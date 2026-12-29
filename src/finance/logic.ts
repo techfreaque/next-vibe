@@ -690,6 +690,44 @@ function unassignedAdvice(
     : `${parked}: assign them to the active API key and top up, the total stays below ${amount(warningFloor)}.`;
 }
 
+const hostRates = (price: { input: number; output: number }): string =>
+  `${money(price.input)}/${money(price.output)}`;
+
+/**
+ * A router whose own account at a cheaper host is empty: our balance is fine,
+ * but every call to these models costs more until the router pays its host.
+ */
+export function detectEmptyHostAccounts(
+  provider: typeof FinanceSourceValue,
+  providerLabel: string,
+  models: readonly {
+    model: string;
+    hosts: readonly string[];
+    was: { input: number; output: number };
+    now: { host: string; input: number; output: number } | null;
+  }[],
+): AlertCandidate | null {
+  if (models.length === 0) {
+    return null;
+  }
+  const hosts = [...new Set(models.flatMap((entry) => entry.hosts))].toSorted();
+  const prices = models
+    .map(({ model, was, now }) =>
+      now
+        ? `${model} ${hostRates(was)} → ${hostRates(now)} (${now.host})`
+        : `${model} ${hostRates(was)} → no host left`,
+    )
+    .join(", ");
+  return {
+    type: FinanceAlertType.LOW_BALANCE,
+    severity: AlertSeverity.WARNING,
+    subject: provider,
+    dedupKey: `empty-hosts:${provider}:${hosts.join(",")}`,
+    message: `${providerLabel} has no credit left at ${hosts.join(", ")}. Input/output per 1M tokens now: ${prices}. Our balance is not the cause: tell ${providerLabel}.`,
+    metadata: { emptyHosts: hosts.join(", "), emptyHostPrices: prices },
+  };
+}
+
 export function detectCreditLowBalance(input: {
   provider: typeof FinanceSourceValue;
   providerLabel: string;

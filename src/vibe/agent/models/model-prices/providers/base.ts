@@ -82,6 +82,16 @@ export interface ToolPriceUpdate {
   source: string;
 }
 
+/** Live tariff of one host our requests are pinned to (verified-endpoints.ts). USD per 1M tokens. */
+export interface HostTariffUpdate {
+  model: string;
+  slug: string;
+  input: number;
+  output: number;
+  cached: number;
+  source: string;
+}
+
 export interface PriceFailure {
   modelId: string;
   provider: ApiProvider;
@@ -158,6 +168,8 @@ export interface ProviderPriceResult {
   settingsUpdates?: SettingsUpdate[];
   /** Upstream prices of billable tools (web search) */
   toolPriceUpdates?: ToolPriceUpdate[];
+  /** Tariffs of the exact hosts a request is pinned to */
+  hostTariffUpdates?: HostTariffUpdate[];
   /** Operations to add/remove provider entries in model definitions */
   providerEntryOps?: ProviderEntryOperation[];
   failures: PriceFailure[];

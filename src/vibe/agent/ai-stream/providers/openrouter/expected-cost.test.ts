@@ -78,6 +78,7 @@ describe("OpenRouter verified endpoint routing", () => {
         waitForProviderStream(upstream, timing, ApiProvider.OPENROUTER),
         JSON.stringify,
         { endpoints, guardedSlugs: ["wafer/us"] },
+        logger,
       );
       const body: JsonRecord = {
         model: "moonshotai/kimi-k3-20260715",
@@ -108,6 +109,36 @@ describe("OpenRouter verified endpoint routing", () => {
     } finally {
       clock.mockRestore();
       clearRouteSpeeds();
+    }
+  });
+
+  it("names the host that refuses under our price limit and asks the next one", async () => {
+    const warn = spyOn(logger, "warn");
+    try {
+      const answers = [new Response("no endpoint", { status: 404 }), new Response("data: [DONE]\n\n")];
+      const dispatch = withVerifiedEndpointDispatch(
+        Object.assign(async () => answers.shift() ?? new Response("never", { status: 500 }), {
+          preconnect: fetch.preconnect,
+        }),
+        JSON.stringify,
+        { endpoints, guardedSlugs: ["wafer/us", "wafer/fast"] },
+        logger,
+      );
+      const body: JsonRecord = {
+        model: "moonshotai/kimi-k3-20260715",
+        provider: { only: ["wafer/us", "wafer/fast"], max_price: { prompt: 1, completion: 20 } },
+      };
+      const response = await dispatch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        bindProviderRequestBody({ method: "POST" }, JSON.stringify(body), body),
+      );
+      expect(response.ok).toBe(true);
+      expect(warn).toHaveBeenCalledWith(
+        "[OpenRouter] Host refused under our price limit",
+        expect.objectContaining({ endpoint: "wafer/us", ourInputPrice: 0.517 }),
+      );
+    } finally {
+      warn.mockRestore();
     }
   });
 

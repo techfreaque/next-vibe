@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     ledger: "Costo contabilizzato",
     unexplained: "Differenza senza spiegazione",
     unavailable: "Impossibile leggere il saldo del fornitore.",
+    emptyHosts:
+      "{{provider}} ha finito il credito presso i propri host: {{hosts}}. Prezzo attuale di input e output per 1 mln di token: {{prices}}. Il nostro saldo è a posto: scrivi a {{provider}}.",
     exhausted:
       "Il fornitore rifiuta le richieste perché la sua quota è esaurita.",
     topUp:

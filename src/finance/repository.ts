@@ -114,6 +114,7 @@ import {
   detectBalanceRunway,
   detectCreditLowBalance,
   detectDayAnomalies,
+  detectEmptyHostAccounts,
   detectProviderAnomalies,
   detectStaleReading,
   formatProviderSpendAlert,
@@ -1001,6 +1002,23 @@ export class FinanceRepository {
       : null;
     if (!apiKey && !credentials) {
       return { ...base, reason: "no API key configured" };
+    }
+    if (adapter.fetchEmptyHostAccounts) {
+      try {
+        const emptyHosts = detectEmptyHostAccounts(
+          provider,
+          adapter.label,
+          await adapter.fetchEmptyHostAccounts(deps.http),
+        );
+        if (emptyHosts) {
+          candidates.push(emptyHosts);
+        }
+      } catch (error) {
+        logger.warn("[Finance] Host accounts of a provider not readable", {
+          provider,
+          error: parseError(error).message,
+        });
+      }
     }
     let stage = adapter.dashboard && credentials ? "dashboard" : "balance";
     let stageStartedAt = performance.now();

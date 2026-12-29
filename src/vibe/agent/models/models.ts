@@ -854,6 +854,12 @@ export interface ModelProviderConfigTokenBased {
    */
   maxInputTokenCost?: number;
   /**
+   * What the price refresh lists for a route whose router picks the host.
+   * Unset = the cheapest host that can serve a turn. "every-host" = the most
+   * any serving host asks: the router moves between them within one model.
+   */
+  priceBasis?: "every-host";
+  /**
    * Input modalities THIS route accepts, when narrower than the model's
    * `inputs` (an aggregator serving a text-only build of a vision model).
    * Unset = the model's `inputs`. A route that drops images must say so:

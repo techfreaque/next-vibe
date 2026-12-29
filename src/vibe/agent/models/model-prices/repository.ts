@@ -43,6 +43,8 @@ import type { Modality } from "../enum";
 import type { ModelDefinition } from "../models";
 import { ApiProvider } from "../models";
 import type { ModelPricesGetResponseOutput } from "./definition";
+import { PRICE_FETCHERS } from "./fetchers";
+import { applyHostTariffChanges, planHostTariffChanges } from "./host-tariffs";
 import type { ModelPricesT } from "./i18n";
 import type {
   PriceFetcher,
@@ -51,27 +53,7 @@ import type {
   SettingsUpdate,
 } from "./providers/base";
 import { tariffLiteral } from "./providers/base";
-import { DeepgramPriceFetcher } from "./providers/deepgram";
-import { EdenAiPriceFetcher } from "./providers/eden-ai";
-import { ElevenLabsPriceFetcher } from "./providers/elevenlabs";
-import { FalAiPriceFetcher } from "./providers/fal-ai";
-import { FreedomGptPriceFetcher } from "./providers/freedomgpt";
-import { GabAiPriceFetcher } from "./providers/gab-ai";
-import { ModelslabPriceFetcher } from "./providers/modelslab";
-import { NanoGptPriceFetcher } from "./providers/nano-gpt";
-import { OpenAiImagePriceFetcher } from "./providers/openai-images";
-import { OpenAiSttPriceFetcher } from "./providers/openai-stt";
-import { OpenAiTtsPriceFetcher } from "./providers/openai-tts";
-import { OpenRouterAudioPriceFetcher } from "./providers/openrouter-audio";
-import { OpenRouterImagePriceFetcher } from "./providers/openrouter-image";
-import { OpenRouterTokenPriceFetcher } from "./providers/openrouter-token";
-import { OpenRouterVideoPriceFetcher } from "./providers/openrouter-video";
-import { OpenUncensoredPriceFetcher } from "./providers/openuncensored";
-import { ReplicatePriceFetcher } from "./providers/replicate";
 import { UnbottledPriceFetcher } from "./providers/unbottled";
-import { UncensoredAiPriceFetcher } from "./providers/uncensored-ai";
-import { VenicePriceFetcher } from "./providers/venice-ai";
-import { WebSearchToolPriceFetcher } from "./providers/web-search-tools";
 import {
   findField,
   formatTsLiteral,
@@ -87,30 +69,6 @@ import {
 } from "./tool-prices";
 
 export type { PriceFetcher, ProviderPriceResult };
-
-/** Fetchers that run on every platform */
-const BASE_FETCHERS: PriceFetcher[] = [
-  new OpenRouterTokenPriceFetcher(),
-  new OpenRouterAudioPriceFetcher(),
-  new OpenRouterImagePriceFetcher(),
-  new OpenRouterVideoPriceFetcher(),
-  new ReplicatePriceFetcher(),
-  new OpenAiImagePriceFetcher(),
-  new FalAiPriceFetcher(),
-  new OpenAiTtsPriceFetcher(),
-  new ElevenLabsPriceFetcher(),
-  new OpenAiSttPriceFetcher(),
-  new DeepgramPriceFetcher(),
-  new EdenAiPriceFetcher(),
-  new ModelslabPriceFetcher(),
-  new UncensoredAiPriceFetcher(),
-  new FreedomGptPriceFetcher(),
-  new GabAiPriceFetcher(),
-  new VenicePriceFetcher(),
-  new NanoGptPriceFetcher(),
-  new OpenUncensoredPriceFetcher(),
-  new WebSearchToolPriceFetcher(),
-];
 
 /** Unbottled fetcher - web-only, instantiated per call with platform */
 const UNBOTTLED_FETCHER = new UnbottledPriceFetcher();
@@ -898,7 +856,7 @@ export class ModelPricesRepository {
     logger: EndpointLogger,
   ): Promise<ProviderPriceResult[]> {
     const base = await Promise.all(
-      BASE_FETCHERS.map((fetcher) => fetcher.fetch(logger)),
+      PRICE_FETCHERS.map((fetcher) => fetcher.fetch(logger)),
     );
     // Relay rows are priced from this run's fresh primary prices.
     return [...base, await UNBOTTLED_FETCHER.fetch(logger, base)];
@@ -1607,6 +1565,27 @@ export class ModelPricesRepository {
       }
       updatedCount += toolPatch.applied.length;
 
+      const hostTariffsPath = join(
+        agentDir,
+        "ai-stream/providers/openrouter/verified-endpoints.ts",
+      );
+      const hostTariffsOriginal = readFileSync(hostTariffsPath, "utf-8");
+      const hostTariffChanges = planHostTariffChanges(
+        providerResults.flatMap((r) => r.hostTariffUpdates ?? []),
+      );
+      const hostPatch = applyHostTariffChanges(
+        hostTariffsOriginal,
+        hostTariffChanges,
+      );
+      for (const change of hostTariffChanges.filter((c) => c.suspect)) {
+        allFailures.push({
+          modelId: change.model,
+          provider: ApiProvider.OPENROUTER,
+          reason: `[suspect] ${change.slug} ${change.rate} ${change.oldValue} -> ${change.newValue} (${change.changePercent}%): not applied`,
+        });
+      }
+      updatedCount += hostPatch.applied;
+
       const changedFiles = Object.entries(roleFilePaths).filter(
         ([role]) => roleFileContents[role] !== originalContents[role],
       );
@@ -1627,18 +1606,30 @@ export class ModelPricesRepository {
               toolPricesOriginal,
               toolPatch.content,
             );
-      const fullDiff = [diff, toolDiff].filter(Boolean).join("\n");
+      const hostDiff =
+        hostPatch.content === hostTariffsOriginal
+          ? ""
+          : createPatch(
+              "src/vibe/agent/ai-stream/providers/openrouter/verified-endpoints.ts",
+              hostTariffsOriginal,
+              hostPatch.content,
+            );
+      const fullDiff = [diff, toolDiff, hostDiff].filter(Boolean).join("\n");
 
       if (writeSource) {
         if (toolDiff) {
           writeFileSync(toolPricesPath, toolPatch.content, "utf-8");
+        }
+        if (hostDiff) {
+          writeFileSync(hostTariffsPath, hostPatch.content, "utf-8");
         }
         for (const [role, path] of changedFiles) {
           writeFileSync(join(agentDir, path), roleFileContents[role], "utf-8");
         }
       }
 
-      const filesWithChanges = changedFiles.length + (toolDiff ? 1 : 0);
+      const filesWithChanges =
+        changedFiles.length + (toolDiff ? 1 : 0) + (hostDiff ? 1 : 0);
       const fileUpdated = writeSource && filesWithChanges > 0;
       logger.info("Model price comparison completed", {
         providers: providerResults.length,

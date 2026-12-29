@@ -7,7 +7,7 @@ import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/pricing/provid
 import { composeFinanceAlertMail } from "./alert-mail";
 import { AlertSeverity, FinanceAlertType, FinanceAlertTypeDB, FinanceSource } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { detectBalanceRunway } from "./logic";
+import { detectBalanceRunway, detectEmptyHostAccounts } from "./logic";
 import { evaluateMargins } from "./margin-guard/logic";
 import { buildMarginGuardMail } from "./margin-guard/mail";
 
@@ -44,6 +44,20 @@ it("renders each finance alert from named evidence without dumping its metadata"
     expect(mail.text).not.toContain("privateField");
     expect(await render(mail.jsx)).not.toContain("private application detail");
   }
+});
+
+it("says that the router's own host accounts are empty, not ours", () => {
+  const alert = detectEmptyHostAccounts(FinanceSource.OPEN_UNCENSORED, "OpenUncensored", [
+    { model: "fixture", hosts: ["cheap"], was: { input: 0.39, output: 1.32 }, now: { host: "dear", input: 1, output: 2 } },
+  ]);
+  if (!alert) {
+    expect.unreachable("an empty host raises an alert");
+  }
+  const { text } = composeFinanceAlertMail(alert, "en-US");
+  expect(text).toContain("fixture $0.39/$1.32 → $1.00/$2.00 (dear)");
+  expect(text).toContain("write to OpenUncensored");
+  expect(text).not.toContain("top up");
+  expect(detectEmptyHostAccounts(FinanceSource.OPEN_UNCENSORED, "OpenUncensored", [])).toBeNull();
 });
 
 it("routes overdue Whop holds through the decided-payment mail", () => {

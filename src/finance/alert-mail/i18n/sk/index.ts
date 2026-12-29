@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     ledger: "Evidované náklady",
     unexplained: "Nevysvetlený rozdiel",
     unavailable: "Zostatok u poskytovateľa sa nepodarilo načítať.",
+    emptyHosts:
+      "{{provider}} už nemá kredit u vlastných hostiteľov: {{hosts}}. Aktuálna cena vstupu a výstupu za 1 mil. tokenov: {{prices}}. Náš zostatok je v poriadku, napíš do {{provider}}.",
     exhausted:
       "Poskytovateľ odmieta požiadavky, pretože jeho limit je vyčerpaný.",
     topUp:

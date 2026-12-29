@@ -7,11 +7,13 @@ import {
 import type { SenseTableColumn } from "next-vibe/dataflow/views/table/widget";
 import type { CollectionRow } from "next-vibe/unified-ui/templates/collection/workspace";
 
+import { priceRiseTexts } from "./diff";
 import type { ModelCatalogScanT } from "./i18n";
 import type { CatalogReport, CatalogScanSummary } from "./schema";
 
 type ScanViewId =
   | "newModels"
+  | "rises"
   | "priceChanges"
   | "missing"
   | "deprecations"
@@ -202,26 +204,50 @@ export function scanViews(
     },
   ];
 
-  if (report.observedCostGaps?.length) {
-    views.splice(2, 0, {
-      id: "observed",
-      label: t("reportEmail.observed"),
+  if (report.priceRises?.length) {
+    views.splice(1, 0, {
+      id: "rises",
+      label: t("reportEmail.rises"),
       columns: modelColumns,
-      rows: report.observedCostGaps.map((gap, index) => {
-        const ratio = number.format(gap.medianRatio);
-        return modelRow(gap, gap.modelId, index, `${ratio}×`, [
-          {
-            label: t("reportEmail.observed"),
-            value: t("reportEmail.observedRow", {
-              ratio,
-              samples: number.format(gap.samples),
-              listed: price(gap.listedUsd),
-              observed: price(gap.observedUsd),
-            }),
-          },
+      rows: report.priceRises.map((rise, index) => {
+        const { prices, ownCost } = priceRiseTexts(rise, locale);
+        const summary = join(
+          prices,
+          ownCost,
+          rise.suspect ? t("widget.suspect") : "",
+        );
+        return modelRow(rise, rise.modelId, index, summary, [
+          { label: t("reportEmail.riseRates"), value: prices },
+          { label: t("widget.details"), value: ownCost },
         ]);
       }),
     });
+  }
+
+  if (report.observedCostGaps?.length) {
+    views.splice(
+      views.findIndex(({ id }) => id === "missing"),
+      0,
+      {
+        id: "observed",
+        label: t("reportEmail.observed"),
+        columns: modelColumns,
+        rows: report.observedCostGaps.map((gap, index) => {
+          const ratio = number.format(gap.medianRatio);
+          return modelRow(gap, gap.modelId, index, `${ratio}×`, [
+            {
+              label: t("reportEmail.observed"),
+              value: t("reportEmail.observedRow", {
+                ratio,
+                samples: number.format(gap.samples),
+                listed: price(gap.listedUsd),
+                observed: price(gap.observedUsd),
+              }),
+            },
+          ]);
+        }),
+      },
+    );
   }
 
   if (history.length > 1) {

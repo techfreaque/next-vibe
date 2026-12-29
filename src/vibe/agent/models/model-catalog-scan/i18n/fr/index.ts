@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       force: {
         label: "Lancer même si récent",
         description:
-          "Ignore le garde-fou de 5 jours. Sans cette option, un scan de moins de 5 jours est renvoyé tel quel.",
+          "Relance un scan même s'il existe déjà un rapport d'aujourd'hui. Sans cette option, vous recevez le rapport du jour.",
       },
       sendEmail: {
         label: "Envoyer le rapport par e-mail",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
         "Le premier scan suit son planning quotidien. Lancez-en un maintenant pour voir ce qui a changé en amont.",
     },
     skipped:
-      "Un scan de moins de 5 jours existe déjà, rien de nouveau n'a donc été récupéré. Cochez « Lancer même si récent » pour en forcer un.",
+      "Il existe déjà un rapport d'aujourd'hui, rien de nouveau n'a donc été récupéré. Cochez « Lancer même si récent » pour relancer un scan.",
     scannedAt: "Scanné le",
     newSince: "Nouveau depuis",
     emailedTo: "Envoyé à",
@@ -102,6 +102,11 @@ export const translations: typeof enTranslations = {
       "Nouveaux modèles chez les fournisseurs depuis le {{date}}. Aucune modification automatique.",
     underPriced: "{{count}} tarifs sous-évalués",
     belowLive: "Tarif affiché inférieur au tarif actuel",
+    rises: "Hausses de prix jusqu'à la prochaine version",
+    riseRates: "entrée / sortie / cache, USD par million de tokens",
+    riseCost:
+      "nous coûte environ {{cost}} par jour au niveau d'utilisation actuel",
+    riseCostUnknown: "coût par jour inconnu",
     observed: "Tarif affiché inférieur au coût constaté",
     observedRow:
       "Les requêtes coûtent {{ratio}} fois le tarif affiché ({{samples}} requêtes, affiché {{listed}}, constaté {{observed}})",
@@ -114,7 +119,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Scan du catalogue de modèles",
     description:
-      "Tous les 5 jours : compare les listes de modèles et les prix des fournisseurs à notre catalogue, enregistre et envoie le rapport.",
+      "Chaque jour : compare les listes de modèles et les prix des fournisseurs à notre catalogue, enregistre le rapport et l'envoie s'il y a du nouveau.",
   },
 
   errors: {

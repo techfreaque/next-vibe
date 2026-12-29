@@ -32,6 +32,12 @@ import {
   EDEN_AI_URLS,
   edenAiCreditsSchema,
 } from "@/vibe/agent/media/shared/eden-ai";
+import {
+  type EmptyHostAccount,
+  emptyHostAccounts,
+  openUncensoredModels,
+  openUncensoredModelUrl,
+} from "@/vibe/agent/models/model-prices/providers/openuncensored";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "../config";
@@ -89,6 +95,8 @@ export interface ProviderAdapter {
     from: Date,
     to: Date,
   ): Promise<number | null>;
+  /** Models a router serves dearer because its own account at a cheaper host is empty. */
+  fetchEmptyHostAccounts?(http: FinanceHttp): Promise<EmptyHostAccount[]>;
   /** Ledger provider IDs billed by the monitored account. */
   apiProviders: readonly string[];
   fetchBalance(
@@ -920,6 +928,19 @@ const openUncensored: ProviderAdapter = {
   spendBasis: "provider-api",
   reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.OPENUNCENSORED],
+  async fetchEmptyHostAccounts(http) {
+    const models = await Promise.all(
+      [...openUncensoredModels().keys()].map(async (model) => {
+        const res = await http({
+          url: openUncensoredModelUrl(model),
+          method: "GET",
+          headers: {},
+        });
+        return res.status === 200 ? emptyHostAccounts(res.json) : null;
+      }),
+    );
+    return models.filter((model) => model !== null);
+  },
   async fetchBalance(http, apiKey) {
     const res = await http({
       url: "https://openuncensored.com/api/credits/balance",

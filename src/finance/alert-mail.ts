@@ -188,6 +188,7 @@ export function composeFinanceAlertMail(
     const [, label, formatter, divisor = 1] = field;
     return [{ label, value: formatter.format(value / divisor) }];
   });
+  const { emptyHosts, emptyHostPrices } = candidate.metadata;
   const analysis = candidate.dedupKey.startsWith("stale-reading:")
     ? mailT("metric.unavailable")
     : candidate.dedupKey.includes(":credits-exhausted:")
@@ -201,11 +202,18 @@ export function composeFinanceAlertMail(
             })
           : ""));
   const action = {
-    [FinanceAlertType.LOW_BALANCE]: balanceAlertAction(
-      candidate.metadata,
-      (value) => usd.format(value),
-      t,
-    ),
+    [FinanceAlertType.LOW_BALANCE]:
+      typeof emptyHosts === "string" && typeof emptyHostPrices === "string"
+        ? mailT("metric.emptyHosts", {
+            provider: target,
+            hosts: emptyHosts,
+            prices: emptyHostPrices,
+          })
+        : balanceAlertAction(
+            candidate.metadata,
+            (value) => usd.format(value),
+            t,
+          ),
     [FinanceAlertType.SPEND_SPIKE]: mailT("spend"),
     [FinanceAlertType.BALANCE_DRAIN]: mailT("spend"),
     [FinanceAlertType.NEGATIVE_MARGIN]: mailT("margins"),

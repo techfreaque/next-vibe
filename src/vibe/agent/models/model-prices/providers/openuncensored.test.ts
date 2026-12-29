@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it, spyOn } from "bun:test";
+import type { JSONValue } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -12,8 +13,10 @@ import { chatModelDefinitions, ChatModelId } from "../../../ai-stream/models";
 import { ApiProvider } from "../../models";
 import {
   cheapestServingHost,
+  emptyHostAccounts,
   fetchOpenUncensoredHostPrice,
   fetchOpenUncensoredPricedHost,
+  openUncensoredModels,
   OpenUncensoredPriceFetcher,
   servingHostCeiling,
 } from "./openuncensored";
@@ -92,6 +95,73 @@ describe("cheapestServingHost", () => {
     expect(
       cheapestServingHost(HOSTS.filter((host) => host.name === "refuseless")),
     ).toBeUndefined();
+  });
+});
+
+describe("emptyHostAccounts", () => {
+  const host = (name: string, input: number, status: string, last_error?: string): object => ({
+    name,
+    status,
+    supports_tools: true,
+    pricing: { input_per_mtok: input, output_per_mtok: input * 3, known: true },
+    circuit_breaker: { state: "half_open", last_error: last_error ?? null },
+  });
+  const model = (...providers: object[]): JSONValue =>
+    JSON.parse(JSON.stringify({ id: "fixture", providers }));
+
+  it("names the cheaper hosts that refuse for want of credit and what a call costs now", () => {
+    expect(
+      emptyHostAccounts(
+        model(
+          host("entrim", 1, "online"),
+          host("refuseless", 0.5, "degraded", "Balance too low for this request. Top up to continue."),
+          host("uncensuredai", 0.4, "degraded", "Insufficient account credit. Add credit and try again."),
+          // Down for another reason, or empty but dearer: nothing to top up for.
+          host("slow", 0.1, "degraded", "upstream timed out"),
+          host("heabsy", 2, "degraded", "Insufficient balance"),
+        ),
+      ),
+    ).toEqual({
+      model: "fixture",
+      hosts: ["uncensuredai", "refuseless"],
+      was: { input: 0.4, output: expect.closeTo(1.2) },
+      now: { host: "entrim", input: 1, output: 3 },
+    });
+  });
+
+  it("stays silent while the cheapest host serves", () => {
+    expect(
+      emptyHostAccounts(model(host("cheap", 0.1, "online"), host("dear", 1, "degraded", "Insufficient balance"))),
+    ).toBeNull();
+    expect(emptyHostAccounts({ error: "not found" })).toBeNull();
+  });
+});
+
+describe("priceBasis", () => {
+  it("lists the most any host asks only for a route that says so", async () => {
+    const pricing = (input: number): object => ({ input_per_mtok: input, output_per_mtok: input * 4, known: true });
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+      stubFetch((input) =>
+        Response.json({
+          id: String(input).split("/").at(-1),
+          providers: [
+            { name: "cheap", status: "online", supports_tools: true, pricing: pricing(0.1) },
+            { name: "dear", status: "online", supports_tools: true, pricing: pricing(0.4) },
+          ],
+        }),
+      ),
+    );
+    try {
+      const { updates } = await new OpenUncensoredPriceFetcher().fetch(
+        createEndpointLogger(false, defaultLocale),
+      );
+      const input = (id: ChatModelId): number | undefined =>
+        updates.find((row) => row.modelId === id && row.field === "inputTokenCost")?.value;
+      expect(input(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED)).toBe(0.4);
+      expect(input(ChatModelId.GLM_5_3_UNCENSORED)).toBe(0.1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 
@@ -185,16 +255,16 @@ describe("OpenUncensoredPriceFetcher", () => {
       );
       expect(result.error).toBeUndefined();
       expect(result.failures).toEqual([]);
-      for (const providerModel of ouProviderModels) {
+      for (const [providerModel, everyHost] of openUncensoredModels()) {
         const fields = Object.fromEntries(
           result.updates
             .filter((update) => update.providerModel === providerModel)
             .map((update) => [update.field, update.value]),
         );
         expect(fields).toMatchObject({
-          inputTokenCost: 0.2,
+          inputTokenCost: everyHost ? 0.22 : 0.2,
           outputTokenCost: 0.8001,
-          cacheReadTokenCost: 0.0641,
+          cacheReadTokenCost: everyHost ? 0.08 : 0.0641,
         });
       }
     } finally {

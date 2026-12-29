@@ -8,7 +8,7 @@ import { renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 
 import { apiProviderDisplayNames } from "../models";
-import { composeReportText, isUnderPriced } from "./diff";
+import { composeReportText, isUnderPriced, priceRiseTexts } from "./diff";
 import { scopedTranslation } from "./i18n";
 import type { CatalogReport } from "./schema";
 
@@ -75,9 +75,22 @@ export function buildModelCatalogScanMail(
     [getInternalMailModelName(id), providerNameOf(provider)]
       .filter(Boolean)
       .join(" · ") || t("get.title");
-  const priceChanges = report.priceChanges.toSorted(
-    (left, right) => Number(isUnderPriced(right)) - Number(isUnderPriced(left)),
-  );
+  const rises = report.priceRises ?? [];
+  const priceChanges = report.priceChanges
+    .filter(
+      (change) =>
+        change.field === "contextWindow" ||
+        !rises.some(
+          (rise) =>
+            rise.modelId === change.modelId &&
+            rise.apiProvider === change.apiProvider &&
+            rise.providerModel === change.providerModel,
+        ),
+    )
+    .toSorted(
+      (left, right) =>
+        Number(isUnderPriced(right)) - Number(isUnderPriced(left)),
+    );
   return {
     subject,
     ...renderInternalMail({
@@ -85,6 +98,19 @@ export function buildModelCatalogScanMail(
       headline: subject.replace(/^\[unbottled\] /, ""),
       figures,
       tables: [
+        {
+          title: t("reportEmail.rises"),
+          columns: ["", t("reportEmail.riseRates")],
+          rows: rises.map((rise) => {
+            const { prices, ownCost } = priceRiseTexts(rise, locale);
+            return [
+              displayName(rise.modelId, rise.apiProvider),
+              [prices, ownCost, rise.suspect ? t("widget.suspect") : ""]
+                .filter(Boolean)
+                .join("\n"),
+            ];
+          }),
+        },
         {
           title: t("widget.sections.newModels"),
           columns: ["", t("reportEmail.input"), t("reportEmail.output")],

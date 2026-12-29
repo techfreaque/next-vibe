@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     ledger: "Koszt w rejestrze",
     unexplained: "Niewyjaśniona różnica",
     unavailable: "Nie udało się odczytać salda u dostawcy.",
+    emptyHosts:
+      "{{provider}} nie ma już środków u swoich hostów: {{hosts}}. Cena wejścia i wyjścia za 1 mln tokenów teraz: {{prices}}. Nasze saldo jest w porządku, napisz do {{provider}}.",
     exhausted: "Dostawca odrzuca wywołania, bo jego limit został wyczerpany.",
     topUp:
       "Sprawdź saldo i limit klucza API, a w razie potrzeby doładuj konto lub podnieś limit.",

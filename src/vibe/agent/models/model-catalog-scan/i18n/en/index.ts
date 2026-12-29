@@ -24,7 +24,7 @@ export const translations = {
       force: {
         label: "Run even if recent",
         description:
-          "Skip the 5-day guard. Without it, a scan younger than 5 days is returned as is.",
+          "Scan again even if there is a report from today. Without it you get today's report back.",
       },
       sendEmail: {
         label: "Email the report",
@@ -61,7 +61,7 @@ export const translations = {
         "The first scan runs on its daily schedule. Run one now to see what changed upstream.",
     },
     skipped:
-      'A scan from the last 5 days already exists, so nothing new was fetched. Tick "Run even if recent" to force one.',
+      'There is already a report from today, so nothing new was fetched. Tick "Run even if recent" to scan again.',
     scannedAt: "Scanned",
     newSince: "New since",
     emailedTo: "Emailed to",
@@ -100,6 +100,10 @@ export const translations = {
       "New upstream models since {{date}}. The scan made no automatic changes.",
     underPriced: "{{count}} underpriced",
     belowLive: "Listed below the live price",
+    rises: "Price rises until the next release",
+    riseRates: "input / output / cached, USD per 1M tokens",
+    riseCost: "costs us about {{cost}} a day at the present use",
+    riseCostUnknown: "cost per day not known",
     observed: "Listed below observed cost",
     observedRow:
       "Turns cost {{ratio}}× the listed price ({{samples}} turns, listed {{listed}}, observed {{observed}})",
@@ -112,7 +116,7 @@ export const translations = {
   task: {
     name: "Model Catalog Scan",
     description:
-      "Every 5 days: diff provider model lists and prices against our catalog, store and mail the report.",
+      "Every day: compare the providers' model lists and prices with our catalog, store the report and mail it when something is new.",
   },
 
   errors: {

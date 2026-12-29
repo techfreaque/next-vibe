@@ -478,6 +478,7 @@ export class ProviderFactory {
                         requestFetch,
                         serializeSorted,
                         route,
+                        logger,
                       )
                     : requestFetch,
                   { logger, serialize: serializeSorted },

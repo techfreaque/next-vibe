@@ -1,7 +1,7 @@
 /**
  * Model Catalog Scan Endpoint Definition
  * GET  - latest stored scan + history (what a coding session reads to act on)
- * POST - run a scan now (the 5-day cron calls this); stores and mails the report
+ * POST - run a scan now (the daily cron calls this); stores and mails the report
  * Prod only reports. Code changes always happen in a coding session.
  */
 

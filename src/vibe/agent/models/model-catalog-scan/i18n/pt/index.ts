@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       force: {
         label: "Executar mesmo com verificação recente",
         description:
-          "Ignore o intervalo mínimo de 5 dias. Por padrão, uma verificação feita há menos de 5 dias é reutilizada.",
+          "Faz uma nova verificação mesmo que já exista um relatório de hoje. Sem essa opção, você recebe o relatório de hoje.",
       },
       sendEmail: {
         label: "Enviar relatório por e-mail",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
         "A primeira verificação segue a agenda diária. Rode uma agora para ver o que mudou nos provedores.",
     },
     skipped:
-      "Já existe uma verificação dos últimos 5 dias. Para buscar dados novos, marque “Executar mesmo com verificação recente”.",
+      "Já existe um relatório de hoje, então nada novo foi buscado. Para verificar de novo, marque “Executar mesmo com verificação recente”.",
     scannedAt: "Data da verificação",
     newSince: "Novidades desde",
     emailedTo: "Enviado para",
@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Novos modelos dos fornecedores desde {{date}}. A verificação não fez alterações automáticas.",
     underPriced: "{{count}} com preço abaixo do devido",
     belowLive: "Preço no catálogo inferior ao preço atual",
+    rises: "Aumentos de preço até a próxima versão",
+    riseRates: "entrada / saída / cache, USD por 1 mi de tokens",
+    riseCost: "com o uso atual, nos custa cerca de {{cost}} por dia",
+    riseCostUnknown: "custo por dia desconhecido",
     observed: "Preço no catálogo inferior ao custo observado",
     observedRow:
       "Os pedidos custam {{ratio}} vezes o preço no catálogo ({{samples}} pedidos, preço no catálogo {{listed}}, custo observado {{observed}})",
@@ -114,7 +118,7 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Verificação do catálogo de modelos",
     description:
-      "A cada 5 dias, compara as listas de modelos e preços dos provedores com nosso catálogo, salva o relatório e o envia por e-mail.",
+      "Todos os dias, compara as listas de modelos e preços dos provedores com nosso catálogo, salva o relatório e o envia por e-mail quando há novidades.",
   },
 
   errors: {

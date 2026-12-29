@@ -372,6 +372,7 @@ export function withVerifiedEndpointDispatch(
     endpoints,
     guardedSlugs,
   }: Pick<ExpectedCostRoute, "endpoints" | "guardedSlugs">,
+  logger: EndpointLogger,
 ): typeof globalThis.fetch {
   return Object.assign(
     async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -443,6 +444,15 @@ export function withVerifiedEndpointDispatch(
         }
         if (!VERIFIED_RETRY_STATUSES.has(last.status)) {
           break;
+        }
+        if (last.status === 404 && isJsonRecord(maxPrice)) {
+          // It asks more than the tariff we hold for it (verified-endpoints.ts).
+          logger.warn("[OpenRouter] Host refused under our price limit", {
+            model,
+            endpoint: slug,
+            ourInputPrice: endpoint.input,
+            ourOutputPrice: endpoint.output,
+          });
         }
         const detail =
           last.status === 402 || last.status === 503

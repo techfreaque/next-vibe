@@ -19,6 +19,8 @@ export const translations = {
     ledger: "Ledger cost",
     unexplained: "Unexplained difference",
     unavailable: "The provider balance could not be read.",
+    emptyHosts:
+      "{{provider}} has no credit left with its own hosts: {{hosts}}. Input and output per 1M tokens now: {{prices}}. Our balance is fine, so write to {{provider}}.",
     exhausted:
       "The provider is refusing calls because its allowance is exhausted.",
     topUp:

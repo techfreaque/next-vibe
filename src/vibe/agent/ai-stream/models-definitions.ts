@@ -10757,11 +10757,11 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         cacheReadTokenCost: 0.019, // updated: 2026-12-16 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
       },
-      // Ceiling across serving hosts because the router can fail over within this model.
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "deepseek-v4.1-flash-1214-uncensored",
+        priceBasis: "every-host",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.4, // updated: 2026-12-16 from openuncensored-api
         outputTokenCost: 1.4, // updated: 2026-12-16 from openuncensored-api

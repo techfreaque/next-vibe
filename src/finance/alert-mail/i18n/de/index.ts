@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     ledger: "Kosten laut Buchung",
     unexplained: "Ungeklärte Differenz",
     unavailable: "Das Anbieterguthaben konnte nicht abgerufen werden.",
+    emptyHosts:
+      "{{provider}} hat bei seinen eigenen Hostern kein Guthaben mehr: {{hosts}}. Preis für Eingabe und Ausgabe je 1 Mio. Token jetzt: {{prices}}. Unser Guthaben ist in Ordnung, schreib {{provider}} an.",
     exhausted:
       "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
     topUp:

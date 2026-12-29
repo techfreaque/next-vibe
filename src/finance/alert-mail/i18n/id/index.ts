@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     ledger: "Biaya di buku besar",
     unexplained: "Selisih tak terjelaskan",
     unavailable: "Saldo penyedia tidak dapat dibaca.",
+    emptyHosts:
+      "Kredit {{provider}} di host miliknya sendiri sudah habis: {{hosts}}. Harga input dan output per 1 juta token sekarang: {{prices}}. Saldo kita aman, hubungi {{provider}}.",
     exhausted: "Penyedia menolak permintaan karena kuotanya habis.",
     topUp:
       "Periksa saldo dan batas kunci API. Isi ulang saldo atau naikkan batas jika diperlukan.",
