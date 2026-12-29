@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "Kúpené kredity",
+      creditsUnused: "Nevyužité zaplatené kredity",
       nothingRecorded: "Bez zaznamenaných údajov",
       paidShareHint2:
         "Podiel zakúpených balíkov a predplatného na spotrebe so známym zdrojom. Neznámy zdroj: {{missing}}.",

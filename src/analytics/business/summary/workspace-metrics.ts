@@ -6,9 +6,7 @@ import { loadFleetHealth } from "next-vibe/remote-connection/health-summary";
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 
 import { companies } from "@/companies/db";
-import { creditPacks, creditTransactions } from "@/credits/db";
-import { CreditPackType, CreditTransactionType } from "@/credits/enum";
-import { notSignupCarryover } from "@/credits/usage-filter";
+import { getCreditTotals } from "@/credits/analytics/totals";
 import { MessageChannel } from "@/messenger/accounts/enum";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
@@ -61,40 +59,19 @@ export async function getWorkspaceMetrics(
   const base = { attention: [], attentionAvailable: false };
   switch (section) {
     case "credits": {
-      const [[activity], [wallets]] = await Promise.all([
-        db
-          .select({
-            purchased: sql<number>`coalesce(sum(${creditTransactions.amount}) filter (where ${creditTransactions.type} = ${CreditTransactionType.PURCHASE}), 0)::float8`,
-            used: sql<number>`coalesce(sum(-${creditTransactions.amount}) filter (where ${creditTransactions.type} = ${CreditTransactionType.USAGE} AND ${notSignupCarryover}), 0)::float8`,
-          })
-          .from(creditTransactions)
-          .where(
-            sql`${creditTransactions.createdAt} >= ${from} AND ${creditTransactions.createdAt} < ${to}`,
-          ),
-        db
-          .select({
-            unused: sql<number>`coalesce(sum(${creditPacks.remaining}), 0)::float8`,
-          })
-          .from(creditPacks)
-          .where(sql`${creditPacks.type} IN (${CreditPackType.PERMANENT}, ${CreditPackType.SUBSCRIPTION})
-            AND ${creditPacks.remaining} > 0 AND (${creditPacks.expiresAt} IS NULL OR ${creditPacks.expiresAt} > now())`),
-      ]);
+      const { purchased, used, unused } = await getCreditTotals(win);
       return {
         ...base,
         kpis: [
           metric(
             "platformSummary.creditsPurchased",
-            activity?.purchased,
+            purchased,
             "subscription-admin-purchases",
           ),
-          metric(
-            "platformSummary.creditsUsed",
-            activity?.used,
-            "credit-usage-report",
-          ),
+          metric("platformSummary.creditsUsed", used, "credit-usage-report"),
           metric(
             "platformSummary.creditsUnused",
-            wallets?.unused,
+            unused,
             "finance-credit-liabilities",
           ),
         ],

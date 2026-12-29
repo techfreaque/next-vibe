@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     extra: {
+      creditsPurchased: "Kredit yang dibeli",
+      creditsUnused: "Kredit berbayar yang belum dipakai",
       nothingRecorded: "Belum ada catatan",
       paidShareHint2:
         "Porsi paket yang dibeli dan langganan dalam pemakaian yang sumber kreditnya diketahui. Sumber kredit untuk {{missing}} belum tercatat",

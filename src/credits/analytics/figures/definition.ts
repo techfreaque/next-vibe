@@ -39,6 +39,12 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      creditsPurchased: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.creditsPurchased",
+      }),
+      creditsUnused: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.creditsUnused",
+      }),
       creditsSpent: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.creditsSpent",
       }),

@@ -14,6 +14,7 @@ import {
   linesFigure,
 } from "next-vibe/dataflow/dashboard/analytics";
 import {
+  countFigure,
   coveredDays,
   moneyUnit,
   numberColumn,
@@ -28,6 +29,9 @@ import type {
   TimeSeries,
 } from "next-vibe/unified-ui/analytics/schema";
 
+import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "@/subscription/admin/purchases/constants";
+
+import { getCreditTotals } from "../totals";
 import { CREDIT_USAGE_REPORT_ALIAS } from "../usage/constants";
 import usageDefinition from "../usage/definition";
 import type { CreditUsageReportT } from "../usage/i18n";
@@ -72,19 +76,24 @@ export class CreditFiguresRepository {
     const win = analyticsSourceWindow(data);
     const open = analyticsLink(win, data.granularity);
     const link = open(CREDIT_USAGE_REPORT_ALIAS, undefined, t("get.title"));
-    const answer = await CreditUsageReportRepository.getReport(
-      usageDefinition.GET.requestSchema.parse(link.data),
-      logger,
-      t,
-      locale,
-    );
+    const wants = (name: keyof Figures): boolean =>
+      wantsFigure(data.figures, name);
+    const [answer, totals] = await Promise.all([
+      CreditUsageReportRepository.getReport(
+        usageDefinition.GET.requestSchema.parse(link.data),
+        logger,
+        t,
+        locale,
+      ),
+      wants("creditsPurchased") || wants("creditsUnused")
+        ? getCreditTotals(win)
+        : undefined,
+    ]);
     if (!answer.success) {
       return answer;
     }
     const report = answer.data;
     const { kpis } = report;
-    const wants = (name: keyof Figures): boolean =>
-      wantsFigure(data.figures, name);
     const costed = t("widget.extra.marginHint2", {
       value: formatAnalyticsValue(kpis.costCoverage.value, {
         format: "percent",
@@ -169,6 +178,21 @@ export class CreditFiguresRepository {
       };
     };
     return success({
+      creditsPurchased:
+        totals && wants("creditsPurchased")
+          ? countFigure(totals.purchased, {
+              range: win,
+              better: "higher",
+              link: { tool: SUBSCRIPTION_ADMIN_PURCHASES_ALIAS },
+            })
+          : undefined,
+      // What is left now, whatever period the dashboard shows.
+      creditsUnused:
+        totals && wants("creditsUnused")
+          ? countFigure(totals.unused, {
+              link: { tool: "finance-credit-liabilities" },
+            })
+          : undefined,
       creditsSpent: number("creditsSpent"),
       spendUsd: number("spendUsd"),
       activeSpenders: number("activeSpenders"),
