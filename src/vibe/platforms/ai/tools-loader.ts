@@ -391,9 +391,10 @@ function resolveOfferedTarget(
   user: JwtPayloadType,
 ): { args: Record<string, WidgetData>; candidates: readonly string[] } {
   const normalized = normalizeExecuteToolArgs(args);
-  const { toolName, input } = normalized;
+  const { toolName, input, instanceId, callbackMode, ...outerFields } =
+    normalized;
   if (
-    normalized["instanceId"] !== undefined ||
+    instanceId !== undefined ||
     (typeof toolName === "string" &&
       toolName.trim() !== "" &&
       toolName !== EXECUTE_TOOL_ALIAS) ||
@@ -402,20 +403,34 @@ function resolveOfferedTarget(
     Array.isArray(input) ||
     input instanceof Date ||
     Object.hasOwn(input, "toolName") ||
-    Object.keys(normalized).some(
-      (key) => key !== "toolName" && key !== "input" && key !== "callbackMode",
+    Object.entries(outerFields).some(
+      ([key, value]) =>
+        Object.hasOwn(input, key) && !Object.is(input[key], value),
     )
   ) {
     return { args, candidates: [] };
   }
-  const named = targetInNameField(offered, input, user);
+  const named =
+    Object.keys(outerFields).length === 0
+      ? targetInNameField(offered, input, user)
+      : undefined;
   if (named) {
     return { args: { ...normalized, ...named }, candidates: [named.toolName] };
   }
-  const candidates = toolsTakingFields(offered, input, user);
+  // The model can split a target's arguments across the dispatcher and input.
+  // Preserve every field and lift them only when exactly one offered schema accepts them.
+  const targetInput = { ...input, ...outerFields };
+  const candidates = toolsTakingFields(offered, targetInput, user);
   const [only] = candidates;
   return candidates.length === 1 && only !== undefined
-    ? { args: { ...normalized, toolName: only }, candidates }
+    ? {
+        args: {
+          toolName: only,
+          input: targetInput,
+          ...(callbackMode !== undefined && { callbackMode }),
+        },
+        candidates,
+      }
     : { args, candidates };
 }
 

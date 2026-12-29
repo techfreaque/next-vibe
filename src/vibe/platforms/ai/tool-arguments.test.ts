@@ -2470,6 +2470,24 @@ describe("model tool arguments", () => {
         expect(value.data?.toolName).toContain(target);
       }
     }
+    const splitRename = {
+      input: "<description>Trains</description>",
+      title: "Plans",
+      description: "Trains",
+    };
+    const split = await schema.validate?.(splitRename);
+    expect(dispatch.safeParse(split?.success && split.value).data).toMatchObject({
+      toolName: THREAD_RENAME_ALIAS,
+      input: { title: "Plans", description: "Trains" },
+    });
+    for (const rejected of [
+      { ...splitRename, description: "Buses" },
+      { ...splitRename, unrelated: "extra" },
+      { ...splitRename, input: "unstructured text" },
+      { ...splitRename, instanceId: "peer" },
+    ]) {
+      expect(await schema.validate?.(rejected)).toMatchObject({ success: false });
+    }
     // The target named under input.name, as native calls spell it.
     for (const envelope of [
       { toolName: "execute-tool", input: { name: THREAD_RENAME_ALIAS, title: "Plans", description: "Trains" } },
