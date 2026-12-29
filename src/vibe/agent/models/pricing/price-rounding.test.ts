@@ -110,6 +110,14 @@ describe("media prices", () => {
     }
   });
 
+  it("charge the quote when the receipt only rounds up its own unit", () => {
+    const quote = toLedgerCredits(providerUsdToCredits(0.42));
+    expect(resolveMediaCharge(0.4200005, quote).credits).toBe(quote);
+    expect(resolveMediaCharge(0.4205, quote).credits).toBe(
+      roundPrice(providerUsdToCredits(0.4205)),
+    );
+  });
+
   it("charge a cost that differs from the list price instead of the quote", () => {
     expect(resolveMediaCharge(0.5, 40).credits).toBe(
       roundPrice(providerUsdToCredits(0.5)),

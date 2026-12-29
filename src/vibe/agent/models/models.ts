@@ -1832,6 +1832,8 @@ export function chargeForRouteCredits(
 
 /** Unit price and total each round up by less than 1 %. */
 const MAX_PRICE_ROUNDING = 1.01 ** 2;
+/** A receipt counts in the provider's own units, so it can end a hair above its list price. */
+const MAX_RECEIPT_ROUNDING = 1.0001;
 
 /**
  * Credits for a use whose provider reported its cost. While the report agrees
@@ -1842,11 +1844,8 @@ export function settleReportedCost(
   exactCredits: number,
   quotedCredits: number,
 ): number {
-  const matchesLedgerPrice = toLedgerCredits(exactCredits) === quotedCredits;
-  const matchesRoundedPrice =
-    exactCredits <= quotedCredits &&
-    quotedCredits <= exactCredits * MAX_PRICE_ROUNDING;
-  return matchesLedgerPrice || matchesRoundedPrice
+  return exactCredits <= quotedCredits * MAX_RECEIPT_ROUNDING &&
+    quotedCredits <= exactCredits * MAX_PRICE_ROUNDING
     ? quotedCredits
     : roundMediaCost(exactCredits);
 }
