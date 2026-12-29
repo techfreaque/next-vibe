@@ -96,7 +96,7 @@ const { GET } = createEndpoint({
       }),
       companyName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.company" as const,
+        label: "create.fields.companyId.label" as const,
         schema: z.string(),
       }),
       batchNumber: responseField(scopedTranslation, {
@@ -166,7 +166,7 @@ const { GET } = createEndpoint({
       }),
       approvedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.approvedAt" as const,
+        label: "approve.response.approvedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
       approvalNote: responseField(scopedTranslation, {
@@ -186,7 +186,7 @@ const { GET } = createEndpoint({
       }),
       exportedAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.widget.exportedAt" as const,
+        label: "export.response.exportedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
       exportSha256: responseField(scopedTranslation, {

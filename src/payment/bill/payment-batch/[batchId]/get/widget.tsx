@@ -1,21 +1,19 @@
 "use client";
 
-import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -24,7 +22,16 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordFormView,
+  RecordSheet,
+  RecordSheetTitle,
+} from "next-vibe/unified-ui/templates/record/form-view";
+import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -37,6 +44,12 @@ import {
 } from "../../enum";
 import type definition from "./definition";
 
+/** An IBAN in groups of four, as on a bank card. */
+function groupedIban(iban: string): string {
+  return iban.replaceAll(/\s/g, "").replaceAll(/(.{4})(?=.)/g, "$1 ");
+}
+
+/** One payment run: how much, from which account, who approved it, which bills. */
 export function PaymentBatchGetWidget({
   field,
 }: {
@@ -48,6 +61,7 @@ export function PaymentBatchGetWidget({
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const recordPage = useRecordPage();
 
   const backButton = canGoBack ? (
     <Button
@@ -83,17 +97,18 @@ export function PaymentBatchGetWidget({
     );
   }
 
-  const openApprove = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../approve/definition");
+  const openDecision = (action: "approve" | "cancel"): void => {
+    void import("../approve/definition").then((def) =>
       push(def.default.POST, {
         urlPathParams: { batchId: data.id },
-        data: {
-          action: "approve",
-          expectedRevision: data.revision,
-        },
-      });
-    })();
+        data: { action, expectedRevision: data.revision },
+      }),
+    );
+  };
+  const openBill = (billId: string): void => {
+    void import("@/payment/bill/[billId]/get/definition").then((def) =>
+      push(def.default.GET, { urlPathParams: { billId } }),
+    );
   };
 
   const openExport = (): void => {
@@ -108,170 +123,240 @@ export function PaymentBatchGetWidget({
     })();
   };
 
-  return (
-    <WidgetShell layout="page">
+  /** "10 Dec 2026 · name", the part that is known. */
+  const by = (
+    at: Date | string | null,
+    email: string | null,
+    userId: string | null,
+  ): string =>
+    [at ? formatDocDate(at, locale) : null, email ?? userId]
+      .filter(Boolean)
+      .join(" · ");
+  const buttons = interactive ? (
+    <>
+      {data.canApprove ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={(): void => openDecision("approve")}
+        >
+          {t("get.widget.reviewAndApprove")}
+        </Button>
+      ) : null}
+      {data.canExport ? (
+        <Button type="button" size="sm" onClick={openExport}>
+          {t("get.widget.exportFile")}
+        </Button>
+      ) : null}
+      {data.canApprove || data.isMakerSelfApprovalBlocked ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={(): void => openDecision("cancel")}
+        >
+          {t("approve.widget.submitCancel")}
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+
+  const sheet = (
+    <RecordSheet>
       <RecordStageActions
         actions={
           {
-            APPROVED: interactive && data.canApprove ? openApprove : undefined,
+            APPROVED:
+              interactive && data.canApprove
+                ? (): void => openDecision("approve")
+                : undefined,
             EXPORTED: interactive && data.canExport ? openExport : undefined,
           } satisfies Partial<Record<PaymentBatchStatusValue, () => void>>
         }
       />
+      <RecordSheetTitle
+        title={formatMoney(data.controlSum, data.currency, locale)}
+        subtitle={`${t("get.widget.metricExecutionDate")}: ${formatDocDate(data.requestedExecutionDate, locale)}`}
+        badges={
+          recordPage ? undefined : (
+            <StatusPill
+              status={data.status}
+              label={t(paymentBatchStatusLabelKey(data.status))}
+              variant={paymentBatchStatusVariant(data.status)}
+            />
+          )
+        }
+      />
+      <FormAlertWidget field={{}} />
+      {data.isMakerSelfApprovalBlocked ? (
+        <ResultBanner
+          variant="info"
+          title={t("get.widget.selfApprovalNoticeTitle")}
+          message={t("get.widget.selfApprovalNoticeBody")}
+        />
+      ) : null}
+      {data.canExport ? (
+        <ResultBanner variant="info" title={t("disclaimer")} />
+      ) : null}
+      <RecordFieldGroups>
+        <RecordFieldGroup
+          title={t("get.widget.detailsSection")}
+          fields={[
+            {
+              id: "debtorIban",
+              label: t("get.widget.debtorIban"),
+              value: groupedIban(data.debtorIban),
+            },
+            {
+              id: "debtorName",
+              label: t("get.widget.debtorName"),
+              value: data.debtorName,
+            },
+            ...(data.debtorBic
+              ? [
+                  {
+                    id: "debtorBic",
+                    label: t("get.widget.debtorBic"),
+                    value: data.debtorBic,
+                  },
+                ]
+              : []),
+            {
+              id: "revision",
+              label: t("get.widget.metricRevision"),
+              value: data.revision,
+            },
+          ]}
+        />
+        <RecordFieldGroup
+          title={t("get.response.status")}
+          fields={[
+            {
+              id: "preparedBy",
+              label: t("get.widget.preparedBy"),
+              value: by(
+                data.createdAt,
+                data.preparedByEmail,
+                data.preparedByUserId,
+              ),
+            },
+            {
+              id: "approvedBy",
+              label: t("get.widget.approvedBy"),
+              value: by(
+                data.approvedAt,
+                data.approvedByEmail,
+                data.approvedByUserId,
+              ),
+            },
+            ...(data.approvalNote
+              ? [
+                  {
+                    id: "approvalNote",
+                    label: t("get.widget.approvalNote"),
+                    value: data.approvalNote,
+                  },
+                ]
+              : []),
+            {
+              id: "exportedBy",
+              label: t("get.widget.exportedBy"),
+              value: by(
+                data.exportedAt,
+                data.exportedByEmail,
+                data.exportedByUserId,
+              ),
+            },
+            ...(data.exportSha256
+              ? [
+                  {
+                    id: "exportSha256",
+                    label: t("get.widget.exportSha256"),
+                    value: data.exportSha256,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </RecordFieldGroups>
+      <Div className="flex min-w-0 flex-col gap-2">
+        <P className="text-base font-semibold">
+          {t("get.widget.itemsSection")}
+        </P>
+        <RecordTable
+          label={t("get.widget.itemsSection")}
+          compact={data.items.map((item) => (
+            <RecordCompactRow
+              key={item.id}
+              title={item.supplierName}
+              amount={formatMoney(item.amount, item.currency, locale)}
+              onOpen={
+                interactive ? (): void => openBill(item.billId) : undefined
+              }
+              details={
+                <>
+                  <Span>{item.billNumber}</Span>
+                  <Span>{groupedIban(item.creditorIban)}</Span>
+                  {item.creditorBic ? <Span>{item.creditorBic}</Span> : null}
+                  <Span>{`${item.remittanceInfo} · ${item.endToEndId}`}</Span>
+                </>
+              }
+            />
+          ))}
+          columns={[
+            { id: "supplier", label: t("get.widget.supplier") },
+            { id: "bill", label: t("get.widget.billNumber") },
+            { id: "account", label: t("get.widget.creditorIban") },
+            { id: "reference", label: t("get.widget.remittanceInfo") },
+            { id: "amount", label: t("get.widget.amount"), numeric: true },
+          ]}
+          rows={data.items.map((item) => ({
+            id: item.id,
+            onOpen: interactive ? (): void => openBill(item.billId) : undefined,
+            cells: {
+              supplier: item.supplierName,
+              bill: item.billNumber,
+              account: [groupedIban(item.creditorIban), item.creditorBic]
+                .filter(Boolean)
+                .join(" · "),
+              reference: `${item.remittanceInfo} · ${item.endToEndId}`,
+              amount: formatMoney(item.amount, item.currency, locale),
+            },
+          }))}
+          footer={{
+            supplier: t("get.widget.metricTotal"),
+            amount: formatMoney(data.controlSum, data.currency, locale),
+          }}
+        />
+      </Div>
+    </RecordSheet>
+  );
+
+  if (recordPage) {
+    return (
+      <RecordFormView
+        locale={locale}
+        title={data.batchNumber}
+        buttons={buttons}
+      >
+        {sheet}
+      </RecordFormView>
+    );
+  }
+  return (
+    <WidgetShell layout="page" className="mx-auto w-full max-w-5xl gap-3">
       <WidgetHeader
         size="page"
         title={data.batchNumber}
         subtitle={data.companyName}
         backButton={backButton}
         actions={
-          <Div className="flex flex-wrap items-center gap-2">
-            <StatusPill
-              status={data.status}
-              label={t(paymentBatchStatusLabelKey(data.status))}
-              variant={paymentBatchStatusVariant(data.status)}
-            />
-            {interactive && data.canApprove && (
-              <Button type="button" size="sm" onClick={openApprove}>
-                {t("get.widget.reviewAndApprove")}
-              </Button>
-            )}
-            {interactive && data.canExport && (
-              <Button type="button" size="sm" onClick={openExport}>
-                {t("get.widget.exportFile")}
-              </Button>
-            )}
-          </Div>
+          buttons ? (
+            <Div className="flex flex-wrap gap-2">{buttons}</Div>
+          ) : undefined
         }
       />
-
-      <FormAlertWidget field={{}} />
-
-      {data.isMakerSelfApprovalBlocked && (
-        <ResultBanner
-          variant="warning"
-          title={t("get.widget.selfApprovalNoticeTitle")}
-          message={t("get.widget.selfApprovalNoticeBody")}
-        />
-      )}
-
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("get.widget.metricTotal")}
-          value={formatMoney(data.controlSum, data.currency, locale)}
-        />
-        <MetricCard
-          label={t("get.widget.metricItems")}
-          value={data.itemCount}
-        />
-        <MetricCard
-          label={t("get.widget.metricExecutionDate")}
-          value={data.requestedExecutionDate}
-        />
-        <MetricCard
-          label={t("get.widget.metricRevision")}
-          value={data.revision}
-        />
-      </MetricGrid>
-
-      <SectionGroup title={t("get.widget.detailsSection")}>
-        <DetailGrid columns={2}>
-          <DetailField
-            label={t("get.widget.company")}
-            value={data.companyName}
-          />
-          <DetailField
-            label={t("get.widget.debtorName")}
-            value={data.debtorName}
-          />
-          <DetailField
-            label={t("get.widget.debtorIban")}
-            value={data.debtorIban}
-            mono
-          />
-          <DetailField
-            label={t("get.widget.debtorBic")}
-            value={data.debtorBic ?? undefined}
-            mono
-          />
-          <DetailField
-            label={t("get.widget.preparedBy")}
-            value={data.preparedByEmail ?? data.preparedByUserId}
-          />
-          <DetailField
-            label={t("get.widget.approvedBy")}
-            value={
-              data.approvedByEmail ??
-              data.approvedByUserId ??
-              t("get.widget.notYetApproved")
-            }
-          />
-          <DetailField
-            label={t("get.widget.approvedAt")}
-            value={
-              data.approvedAt
-                ? formatDate(data.approvedAt, locale)
-                : t("get.widget.notYetApproved")
-            }
-          />
-          <DetailField
-            label={t("get.widget.approvalNote")}
-            value={data.approvalNote ?? undefined}
-          />
-          <DetailField
-            label={t("get.widget.exportedBy")}
-            value={
-              data.exportedByEmail ??
-              data.exportedByUserId ??
-              t("get.widget.notYetExported")
-            }
-          />
-          <DetailField
-            label={t("get.widget.exportedAt")}
-            value={
-              data.exportedAt
-                ? formatDate(data.exportedAt, locale)
-                : t("get.widget.notYetExported")
-            }
-          />
-          {data.exportSha256 && (
-            <DetailField
-              label={t("get.widget.exportSha256")}
-              value={data.exportSha256}
-              mono
-            />
-          )}
-        </DetailGrid>
-      </SectionGroup>
-
-      <SectionGroup title={t("get.widget.itemsSection")}>
-        <Div className="flex flex-col gap-2">
-          {data.items.map((item) => (
-            <ListItem
-              key={item.id}
-              title={`${item.supplierName} · ${item.billNumber}`}
-              subtitle={item.remittanceInfo}
-              meta={
-                <>
-                  <Span className="font-semibold text-foreground">
-                    {formatMoney(item.amount, item.currency, locale)}
-                  </Span>
-                  <Span className="font-mono">{item.creditorIban}</Span>
-                  {item.creditorBic && (
-                    <Span className="font-mono">{item.creditorBic}</Span>
-                  )}
-                  <Span className="font-mono">{item.endToEndId}</Span>
-                </>
-              }
-            />
-          ))}
-        </Div>
-      </SectionGroup>
-
-      {(data.status === "APPROVED" || data.status === "EXPORTED") && (
-        <P className="border-t pt-3 text-xs text-muted-foreground">
-          {t("disclaimer")}
-        </P>
-      )}
+      {sheet}
     </WidgetShell>
   );
 }

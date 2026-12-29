@@ -859,7 +859,7 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
     expect(exported.data.content).toContain("<CtrlSum>400.00</CtrlSum>");
     expect(exported.data.content).toContain(`<IBAN>${CREDITOR_IBAN_SK}</IBAN>`);
     expect(exported.data.content).toContain(`<IBAN>${CREDITOR_IBAN_AT}</IBAN>`);
-    expect(exported.data.disclaimer).toContain("manual upload to your bank");
+    expect(exported.data.disclaimer).toContain("Check IBANs and amounts");
 
     // Re-exporting returns identical deterministic XML & SHA-256
     const reExported = await PaymentBatchExportRepository.exportBatch(

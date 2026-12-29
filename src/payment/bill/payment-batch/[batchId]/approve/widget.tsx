@@ -64,6 +64,12 @@ export function PaymentBatchApproveWidget({
   const batch = loaded?.id === batchId ? loaded : undefined;
 
   useEffect(() => {
+    if (batch && !form.getValues("action")) {
+      form.setValue(
+        "action",
+        batch.isMakerSelfApprovalBlocked ? "cancel" : "approve",
+      );
+    }
     if (batch && !form.getValues("expectedRevision")) {
       form.setValue("expectedRevision", batch.revision);
     }
@@ -154,7 +160,7 @@ export function PaymentBatchApproveWidget({
         </ResultBanner>
       ) : (
         <Div className="flex flex-col gap-4">
-          {batch?.isMakerSelfApprovalBlocked && (
+          {batch?.isMakerSelfApprovalBlocked && action !== "cancel" && (
             <ResultBanner
               variant="warning"
               title={t("get.widget.selfApprovalNoticeTitle")}
@@ -171,16 +177,20 @@ export function PaymentBatchApproveWidget({
 
           <SelectFieldWidget fieldName="action" field={field.children.action} />
 
-          <NumberFieldWidget
-            fieldName="expectedRevision"
-            field={field.children.expectedRevision}
-          />
+          {batch ? null : (
+            <NumberFieldWidget
+              fieldName="expectedRevision"
+              field={field.children.expectedRevision}
+            />
+          )}
 
           <TextareaFieldWidget fieldName="note" field={field.children.note} />
 
-          <P className="text-xs text-muted-foreground">
-            {t("approve.widget.makerCheckerNotice")}
-          </P>
+          {action === "approve" ? (
+            <P className="text-xs text-muted-foreground">
+              {t("approve.widget.makerCheckerNotice")}
+            </P>
+          ) : null}
         </Div>
       )}
     </AdminForm>

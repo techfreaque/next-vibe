@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     sepa: "sepa",
   },
   disclaimer:
-    "Plik płatności wygenerowany do ręcznego wgrania w banku. Zweryfikuj numery IBAN i kwoty w portalu bankowym przed zatwierdzeniem realizacji.",
+    "Wgraj plik w bankowości internetowej. Przed potwierdzeniem sprawdź tam numery IBAN i kwoty.",
   enums: {
     batchStatus: {
       DRAFT: "Szkic",
@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
       CANCELLED: "Anulowana",
     },
     approvalAction: {
-      approve: "Zatwierdź paczkę",
-      reject: "Odrzuć paczkę",
+      approve: "Zatwierdź",
+      reject: "Odrzuć",
       cancel: "Anuluj paczkę",
     },
     exportFormat: {
@@ -263,18 +263,18 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Szczegóły paczki przelewów",
-    titleShort: "Szczegóły paczki",
+    title: "Paczka przelewów",
+    titleShort: "Paczka przelewów",
     description:
-      "Sprawdź dyspozycje płatności, status akceptacji czterech oczu i historię eksportu.",
+      "Które faktury są płacone razem, z jakiego konta i kto to zatwierdził.",
     success: {
-      title: "Załadowano paczkę przelewów",
-      description: "Pobrano szczegóły paczki przelewów.",
+      title: "Wczytano paczkę przelewów",
+      description: "Wczytano paczkę przelewów",
     },
     fields: {
       batchId: {
         label: "Paczka przelewów",
-        description: "Identyfikator paczki przelewów",
+        description: "Paczka, o którą chodzi.",
       },
     },
     response: {
@@ -293,39 +293,33 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      submit: "Wczytaj paczkę",
+      submit: "Pokaż",
       reviewAndApprove: "Sprawdź i zatwierdź",
-      exportFile: "Eksportuj plik płatności",
-      selfApprovalNoticeTitle: "Aktywna separacja maker-checker",
+      exportFile: "Pobierz plik dla banku",
+      selfApprovalNoticeTitle: "Zatwierdzić musi ktoś inny",
       selfApprovalNoticeBody:
-        "To Ty przygotowałeś tę paczkę. Inny administrator lub właściciel firmy musi ją sprawdzić i zatwierdzić przed eksportem.",
-      metricTotal: "Suma kontrolna",
-      metricItems: "Dyspozycje",
-      metricExecutionDate: "Data realizacji",
-      metricRevision: "Rewizja",
-      detailsSection: "Szczegóły paczki i ścieżka audytu",
-      company: "Firma",
-      debtorName: "Nazwa nadawcy",
-      debtorIban: "IBAN nadawcy",
-      debtorBic: "BIC nadawcy",
-      preparedBy: "Przygotował (maker)",
-      approvedBy: "Zweryfikował (checker)",
-      approvedAt: "Data weryfikacji",
-      approvalNote: "Notatka z weryfikacji",
-      exportedBy: "Wyeksportował",
-      exportedAt: "Data eksportu",
-      exportSha256: "SHA-256 eksportu",
-      itemsSection: "Dyspozycje płatności",
+        "To Twoja paczka. Sprawdzi ją inny właściciel lub administrator firmy, potem dostaniesz plik dla banku.",
+      metricTotal: "Razem",
+      metricExecutionDate: "Data płatności",
+      metricRevision: "Wersja",
+      detailsSection: "Płatność",
+      debtorName: "Właściciel konta",
+      debtorIban: "Płatne z konta",
+      debtorBic: "BIC",
+      preparedBy: "Utworzył(a)",
+      approvedBy: "Zatwierdził(a)",
+      approvalNote: "Notatka",
+      exportedBy: "Plik dla banku utworzył(a)",
+      exportSha256: "Suma kontrolna pliku",
+      itemsSection: "Faktury w tej paczce",
       supplier: "Dostawca",
-      billNumber: "Numer faktury",
-      creditorIban: "IBAN odbiorcy",
+      billNumber: "Faktura",
+      creditorIban: "Konto dostawcy",
       creditorBic: "BIC odbiorcy",
       remittanceInfo: "Tytuł przelewu",
       endToEndId: "ID End-to-End",
       amount: "Kwota",
       openAtPrep: "Otwarte w chwili przygotowania",
-      notYetApproved: "Oczekuje na akceptację checkera",
-      notYetExported: "Jeszcze nie wyeksportowano",
     },
   },
   approve: {
@@ -333,25 +327,27 @@ export const translations: typeof enTranslations = {
     titleShort: "Zatwierdź",
     description: "Zatwierdzić musi ktoś inny niż autor paczki.",
     success: {
-      title: "Zaktualizowano paczkę przelewów",
-      description: "Zapisano decyzję o zatwierdzeniu paczki.",
+      title: "Zapisano decyzję",
+      description: "Zapisano decyzję",
     },
     fields: {
       batchId: {
         label: "Paczka przelewów",
-        description: "Identyfikator paczki przelewów",
+        description: "Paczka, o którą chodzi.",
       },
       action: {
         label: "Decyzja",
-        description: "Zatwierdź, odrzuć lub anuluj tę paczkę przelewów",
+        description:
+          "Po odrzuceniu lub anulowaniu faktury mogą trafić do innej paczki.",
       },
       expectedRevision: {
         label: "Wersja",
-        description: "Numer rewizji do optymistycznej kontroli współbieżności",
+        description:
+          "Wersja, którą widzisz. Jeśli ktoś zmienił paczkę w międzyczasie, nic nie zostanie zatwierdzone.",
       },
       note: {
-        label: "Notatka z weryfikacji",
-        description: "Opcjonalna notatka audytowa uzasadniająca decyzję",
+        label: "Notatka",
+        description: "Opcjonalnie. Zostaje przy paczce przelewów.",
         placeholder: "Zweryfikowano numery IBAN dostawców i kwoty faktur",
       },
     },
@@ -374,28 +370,28 @@ export const translations: typeof enTranslations = {
       selfApprovalBlocked:
         "To Ty utworzyłeś tę paczkę, więc musi ją zatwierdzić ktoś inny z firmy.",
       batchSummary: "{{batchNumber}} · {{count}} faktur · {{total}}",
-      viewBatch: "Powrót do paczki",
-      exportNow: "Eksportuj plik płatności",
+      viewBatch: "Wróć do paczki",
+      exportNow: "Pobierz plik dla banku",
     },
   },
   export: {
-    title: "Eksportuj plik płatności",
-    titleShort: "Eksportuj plik",
+    title: "Pobierz plik dla banku",
+    titleShort: "Pobierz plik dla banku",
     description: "Pobierz plik do wgrania w bankowości internetowej.",
     success: {
-      title: "Wygenerowano plik płatności",
+      title: "Plik jest gotowy",
       description:
-        "Wygenerowano plik dyspozycji płatniczych i zapisano skrót kontrolny.",
+        "Wgraj plik w bankowości internetowej. Przed potwierdzeniem sprawdź tam numery IBAN i kwoty.",
     },
     fields: {
       batchId: {
         label: "Paczka przelewów",
-        description: "Identyfikator zatwierdzonej paczki przelewów",
+        description: "Paczka, o którą chodzi.",
       },
       format: {
-        label: "Format eksportu",
+        label: "Typ pliku",
         description:
-          "SEPA pain.001.001.03 XML dla paczek w EUR lub zestawienie CSV/JSON dla dowolnej waluty",
+          "Dla przelewów w euro banki przyjmują SEPA XML. CSV i JSON działają dla każdej waluty.",
       },
     },
     response: {
@@ -406,8 +402,8 @@ export const translations: typeof enTranslations = {
       fileName: "Nazwa pliku",
       mimeType: "Typ MIME",
       currency: "Waluta",
-      itemCount: "Pozycje",
-      controlSum: "Suma kontrolna",
+      itemCount: "Faktury",
+      controlSum: "Razem",
       sha256: "Skrót SHA-256",
       content: "Zawartość pliku",
       disclaimer: "Informacja o wgraniu do banku",
@@ -415,19 +411,18 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Wstecz",
-      generateButton: "Generuj plik płatności",
+      generateButton: "Utwórz plik",
       downloadButton: "Pobierz {{fileName}}",
       copyButton: "Kopiuj zawartość pliku",
       copiedButton: "Skopiowano",
       copyFailedButton: "Kopiowanie nie powiodło się",
-      previewButton: "Podgląd wygenerowanego pliku",
-      sha256Label: "Skrót SHA-256",
+      previewButton: "Pokaż zawartość pliku",
+      sha256Label: "Suma kontrolna pliku",
       fileNameLabel: "Nazwa pliku",
       formatLabel: "Format",
-      disclaimerTitle: "Wymagane ręczne wgranie w banku",
-      nonEurNotice:
-        "Paczki w walutach innych niż EUR eksportowane są jako ustrukturyzowane zestawienia CSV lub JSON.",
-      viewBatch: "Powrót do paczki",
+      disclaimerTitle: "Nic nie zostało jeszcze zapłacone",
+      nonEurNotice: "SEPA XML działa tylko dla paczek w euro.",
+      viewBatch: "Wróć do paczki",
     },
   },
 };
