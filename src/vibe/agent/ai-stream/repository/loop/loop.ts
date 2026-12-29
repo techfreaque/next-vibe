@@ -21,20 +21,17 @@
 import "server-only";
 
 import type {
+  APICallError,
   GeneratedFile,
   JSONValue,
   LanguageModel,
   ModelMessage,
+  RetryError,
   StepResult,
   TextStreamPart,
   ToolSet,
 } from "ai";
-import {
-  APICallError,
-  InvalidToolInputError,
-  NoOutputGeneratedError,
-  RetryError,
-} from "ai";
+import { InvalidToolInputError, NoOutputGeneratedError } from "ai";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -48,7 +45,6 @@ import {
   watchForAccessRevocation,
 } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { isDrainRequested } from "next-vibe/platforms/web/drain";
 
 import { PublicCapRepository } from "@/credits/public-cap/repository";
@@ -71,18 +67,9 @@ import {
   type OpenUncensoredCharge,
 } from "../../providers/openuncensored/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
-import {
-  activeProviderAccountHold,
-  activeProviderFamilyHold,
-  activeProviderModelHold,
-} from "../../providers/routing/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/wire/cancellable-reader";
 import { readThoughtSignature } from "../../providers/wire/gemini-thought-signature";
-import {
-  isProviderFailureLogged,
-  isProviderRequestFailureLogged,
-  takeStreamFailureReceipt,
-} from "../../providers/wire/provider-failure-receipt";
+import { takeStreamFailureReceipt } from "../../providers/wire/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/wire/sdk-image-parts";
 import {
   surfaceMissingToolCall,
@@ -100,7 +87,6 @@ import {
   turnRequestType,
 } from "../billing/run-meter";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
-import { rememberAnnouncedImageLimit } from "../context/media-limits";
 import { nameStepMedia } from "../context/step-media-names";
 import { toolResultCharLimit } from "../context/tool-result-bound";
 import { abortInterruptionMessage } from "../errors/abort-message";
@@ -108,17 +94,8 @@ import {
   readOpenRouterGenerationId,
   readRawStreamResponseId,
 } from "../errors/cut-off-cost";
-import {
-  upstreamConnectionCodes,
-  upstreamHttpAttempt,
-} from "../errors/error-utils";
-import {
-  explicitUpstreamHttpStatus,
-  providerErrorTranslationKey,
-} from "../errors/provider-error-key";
-import { isTransientErrorText } from "../errors/transient";
+import { reportProviderErrorPart } from "../errors/provider-error-part";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
-import { isLoggedUncensoredRouteFilter } from "../model-choice/route-refusal-failover";
 import {
   AbortReason,
   StreamAbortError,
@@ -178,12 +155,7 @@ import {
   ModelRuns,
   type PreparedStep,
 } from "./model-run";
-import {
-  isContextOverflowText,
-  summarizePromptImages,
-  summarizePromptSize,
-  summarizePromptToolHistory,
-} from "./prompt-size";
+import { summarizePromptToolHistory } from "./prompt-size";
 import { ReplacedAttempts } from "./replaced-attempts";
 import type {
   AssistantPrepResult,
@@ -1434,8 +1406,6 @@ export class StreamLoop implements StreamLoopState {
   ): Promise<{ shouldAbort: boolean }> {
     const {
       ctx,
-      threadId,
-      model,
       streamAbortController,
       ttsHandler,
       logger,
@@ -1955,278 +1925,17 @@ export class StreamLoop implements StreamLoopState {
       ) {
         return { shouldAbort: false };
       }
-      // After the SDK's own request retries the part is a RetryError whose
-      // message only names the last error's class ("Last error:
-      // AI_APICallError: <none>", prod 2026-11-27 Uncensored LM): read the
-      // status and body from that last APICallError.
-      const retryError = RetryError.isInstance(rawError) ? rawError : null;
-      const retriedLastError = retryError?.lastError;
-      const upstreamError = APICallError.isInstance(rawError)
-        ? rawError
-        : APICallError.isInstance(retriedLastError)
-          ? retriedLastError
-          : null;
-      // The AI SDK often surfaces only the human-readable `message`, burying the
-      // HTTP status and the provider's own error-type (e.g. OpenRouter's
-      // `{ code: 502, metadata: { error_type: "provider_unavailable" } }`) in
-      // sibling fields. Fold the structured fields into the text so the
-      // transient classifier below sees the `502` / `provider_unavailable`
-      // signal and treats the outage as the transient upstream failure it is.
-      const errorText = upstreamError
-        ? [
-            retriedLastError === upstreamError && rawError instanceof Error
-              ? rawError.message
-              : "",
-            upstreamError.message,
-            upstreamError.statusCode === undefined
-              ? ""
-              : `HTTP ${upstreamError.statusCode}`,
-            typeof upstreamError.responseBody === "string"
-              ? upstreamError.responseBody
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" ")
-        : rawError instanceof Error
-          ? rawError.message
-          : rawError !== undefined && rawError !== null
-            ? JSON.stringify(rawError)
-            : "unknown";
-      // Keep transient upstream failures identifiable for routing and triage.
-      const transient = isTransientErrorText(errorText);
-      const lastHttpAttempt = upstreamError
-        ? upstreamHttpAttempt(upstreamError)
-        : null;
-      const failureDetail = this.p.timing?.latestProviderFailure();
-      const upstreamReason = providerErrorTranslationKey(
-        errorText,
-        upstreamError?.statusCode ?? explicitUpstreamHttpStatus(errorText),
+      this.lastProviderHttpError = reportProviderErrorPart(
+        this.p,
+        part,
         {
-          ...failureDetail,
-          code: failureDetail?.code ?? lastHttpAttempt?.code?.toString(),
+          messages: this.lastPromptMessages,
+          step: this.lastPromptStep,
+          system: this.lastPromptSystem,
         },
+        this.receivedStreamFailureReceipt,
       );
-      // The route named its image cap in the rejection: later requests of
-      // this process keep the newest images within it (context/media-limits).
-      const announcedImageCap =
-        upstreamReason === "errors.tooManyImages"
-          ? rememberAnnouncedImageLimit(this.p.modelConfig, errorText)
-          : null;
-      const failedHttpAttempts = retryError?.errors
-        .slice(-5)
-        .filter((attempt) => APICallError.isInstance(attempt))
-        .map(upstreamHttpAttempt);
-      const promptImages = summarizePromptImages(this.lastPromptMessages);
-      const providerRequestId =
-        ctx.activeProviderRequestId ??
-        lastHttpAttempt?.providerRequestId ??
-        null;
-      // Mid-stream error parts are NOT retried (the AI SDK's maxRetries only
-      // covers the initial request) - the turn ends with an error bubble.
-      // Record which upstream served it and how far the stream got so an
-      // idle-timeout / outage is attributable to the provider at a glance.
-      const errorMeta = {
-        error: errorText,
-        promptToolHistory: summarizePromptToolHistory(this.lastPromptMessages),
-        // Which call lacked a result (ids/names only, never tool input).
-        unansweredToolCalls: findUnansweredToolCalls(this.lastPromptMessages)
-          .slice(0, 5)
-          .map(({ toolCallId, toolName, closedBy }) => ({
-            toolCallId,
-            toolName,
-            closedBy,
-          })),
-        promptStep: this.lastPromptStep,
-        providerStepEvidence: {
-          sawVisibleText: this.p.ctx.stepHasAnswerText,
-          waitingToolResults: this.p.ctx.pendingToolMessages.size,
-          providerRequestCount: this.p.ctx.providerJobIds.length,
-          failedHttpAttempts,
-          upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
-          upstreamFailureStage: !upstreamError
-            ? "stream-part"
-            : upstreamError.statusCode === undefined
-              ? "before-http-response"
-              : upstreamError.statusCode >= 200 &&
-                  upstreamError.statusCode < 300
-                ? "response-body"
-                : "http-rejection",
-          maxOutputTokens: this.p.ctx.creditBudgetOutputTokens,
-          stepElapsedMs:
-            this.p.ctx.stepPricingStartedAt === undefined
-              ? null
-              : Date.now() - this.p.ctx.stepPricingStartedAt,
-          imageInputs: promptImages.samples,
-          requestSize:
-            upstreamError?.statusCode === 413 ||
-            upstreamReason === "errors.providerRequestTooLarge"
-              ? {
-                  ...summarizePromptSize(
-                    this.lastPromptSystem,
-                    this.lastPromptMessages,
-                  ),
-                }
-              : undefined,
-        },
-        initialPromptToolHistory:
-          this.lastPromptStep > 0
-            ? summarizePromptToolHistory(this.p.messages)
-            : undefined,
-        upstreamStatus: upstreamError?.statusCode,
-        upstreamErrorCode: lastHttpAttempt?.code,
-        upstreamCauseName:
-          upstreamError?.cause instanceof Error
-            ? upstreamError.cause.name
-            : null,
-        upstreamContentType: upstreamError?.responseHeaders?.["content-type"],
-        upstreamResponseBytes: upstreamError?.responseBody?.length,
-        completedTokenSteps: this.p.ctx.tokenStepCount,
-        providerRequestId,
-        occurrenceEvidence: {
-          runId: ctx.streamRunId ?? null,
-          providerRequestId,
-          providerModel: this.p.modelConfig.providerModel,
-          upstreamCode: failureDetail?.code ?? lastHttpAttempt?.code ?? null,
-          upstreamStatus:
-            failureDetail?.upstreamStatus ?? upstreamError?.statusCode ?? null,
-          errorKey: upstreamReason,
-          stepIndex: this.lastPromptStep,
-        },
-        errorPartPhase: this.p.ctx.stepHasAnswerText
-          ? "after-answer-text"
-          : this.p.ctx.currentAssistantContent.length > 0
-            ? "after-reasoning-or-partial-content"
-            : "before-output",
-        upstreamReason,
-        model,
-        apiProvider: this.p.modelConfig.apiProvider,
-        providerModel: this.p.modelConfig.providerModel,
-        offeredToolCount: Object.keys(this.p.tools ?? {}).length,
-        promptImageCount: promptImages.count,
-        announcedImageCap,
-        promptImageUrlCount: promptImages.urlCount,
-        threadId,
-        // Who the failure hit: the error-log day rows count affected users
-        // and leads from these ids (this row is often the event's only one).
-        userId: this.p.userId ?? null,
-        leadId: this.p.user.leadId,
-        transient,
-        retried: retryError !== null && retryError.errors.length > 1,
-        requestAttempts: retryError?.errors.length,
-        retryTermination: retryError?.reason,
-        elapsedMs:
-          this.p.ctx.requestStartTime === null
-            ? null
-            : Date.now() - this.p.ctx.requestStartTime,
-        partialOutputChars: this.p.ctx.currentAssistantContent.length,
-      };
-      this.p.ctx.lastProviderErrorText = errorText;
-      ctx.lastProviderErrorKey = upstreamReason;
-      ctx.lastProviderErrorRecorded = false;
-      this.lastProviderHttpError = upstreamError
-        ? (retryError ?? upstreamError)
-        : null;
-      const modelHold = lastHttpAttempt?.code
-        ? activeProviderModelHold(
-            this.p.modelConfig.apiProvider,
-            this.p.modelConfig.providerModel,
-          )
-        : null;
-      const streamFailureRecorded = this.receivedStreamFailureReceipt;
       this.receivedStreamFailureReceipt = false;
-      if (
-        streamFailureRecorded ||
-        isProviderFailureLogged(upstreamError) ||
-        (!upstreamError &&
-          isProviderRequestFailureLogged(errorMeta.providerRequestId)) ||
-        (modelHold && modelHold.code === lastHttpAttempt?.code)
-      ) {
-        ctx.lastProviderErrorRecorded = true;
-        // The wrapper recorded the terminal SSE request or the HTTP refusal.
-        // For a held route, the matching refusal code identifies the episode
-        // for which the wrapper already wrote the error.
-        logger.info(
-          "[AI Stream] Provider error part already logged by the provider",
-          errorMeta,
-        );
-      } else if (transient) {
-        ctx.lastProviderErrorRecorded = true;
-        logger.error(
-          "[AI Stream] Provider emitted transient error part",
-          errorMeta,
-        );
-      } else if (
-        upstreamReason === "errors.contentFiltered" &&
-        errorMeta.errorPartPhase === "before-output" &&
-        this.p.ctx.tokenStepCount === 0
-      ) {
-        // A content refusal before any output: StreamErrorHandler counts it
-        // (UNBILLED_CONTENT_FILTER_REFUSAL) and shows the content-filter
-        // bubble; this line keeps the provider detail next to it.
-        logger.info(
-          "[AI Stream] Provider refused the request under its content rules",
-          errorMeta,
-        );
-      } else if (
-        upstreamReason === "errors.contentFiltered" &&
-        errorMeta.errorPartPhase === "before-output" &&
-        isLoggedUncensoredRouteFilter(this.p.modelConfig)
-      ) {
-        // A safety filter on an uncensored model's route after earlier steps
-        // of the turn (prod 2026-12-17 IDDepH8IVg_TdrDO: NanoGPT DealignAI
-        // Qwen4, step 2 after a tool call): the refusal failover logged the
-        // ERROR per provider and route and sent the request to the next route
-        // if the model has one; this line keeps the turn's detail next to it.
-        logger.info(
-          "[AI Stream] Provider filtered an uncensored route",
-          errorMeta,
-        );
-      } else if (
-        errorMeta.errorPartPhase === "before-output" &&
-        this.p.ctx.tokenStepCount === 0 &&
-        (activeProviderAccountHold(this.p.modelConfig.apiProvider) ||
-          activeProviderFamilyHold(
-            this.p.modelConfig.apiProvider,
-            this.p.modelConfig.providerModel,
-          ))
-      ) {
-        // Our provider account refuses every request (spend cap, balance) or
-        // this model's family (paused until a stated time): the provider
-        // wrapper and the route-refusal failover logged the failure and hold
-        // the route; StreamErrorHandler shows the unbilled "unavailable" /
-        // "paused until" bubble.
-        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
-          source: "chat-error-part",
-          ...errorMeta,
-        });
-      } else {
-        ctx.lastProviderErrorRecorded = true;
-        logger.error("[AI Stream] Provider emitted error part", errorMeta);
-      }
-      // A context-length overflow names only the total: log where the
-      // characters are (per role / part type, largest parts) so an inlined
-      // payload (e.g. media as base64 text) is identifiable from the log.
-      if (isContextOverflowText(errorText)) {
-        const promptSize = summarizePromptSize(
-          this.lastPromptSystem,
-          this.lastPromptMessages,
-        );
-        logger.error("[AI Stream] Context overflow: prompt size breakdown", {
-          model,
-          apiProvider: this.p.modelConfig.apiProvider,
-          providerModel: this.p.modelConfig.providerModel,
-          contextWindow: this.p.modelConfig.contextWindow,
-          threadId,
-          ...promptSize,
-          streamFailureEvidence: {
-            ...promptSize.streamFailureEvidence,
-            estimatedInputTokens: ctx.estimatedInputTokens,
-            upstreamStatus: upstreamError?.statusCode ?? null,
-            requestAttempts: retryError?.errors.length ?? null,
-            forwardedOutput: this.p.ctx.stepHasAnswerText,
-          },
-        });
-      }
     }
 
     return { shouldAbort: false };
