@@ -40,11 +40,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Dati non validi",
-      description: "Controlli la richiesta",
+      description: "Controlla la richiesta",
     },
     unauthorized: {
       title: "Accesso non effettuato",
-      description: "Acceda come admin",
+      description: "Accedi come amministratore",
     },
     forbidden: {
       title: "Solo admin",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche",
+      description: "Prima salva o scarta le modifiche",
     },
   },
   success: {

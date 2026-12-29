@@ -46,11 +46,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los parámetros del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver su catálogo",
+        description: "Inicia sesión para ver tu catálogo",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Productos Conseguidos",
-      description: "Sus productos de catálogo están listados a continuación.",
+      description: "Aquí tienes los productos de tu catálogo.",
     },
     customFilters: "Filtros de campos propios",
     response: {
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       active: "Activa",
       inactive: "Inactivo",
       empty:
-        "No hay productos encontrados. Ajuste los filtros o agregue un nuevo producto.",
+        "No hay productos que coincidan. Ajusta los filtros o añade un producto.",
       columnProduct: "Producto",
       columnTypePrice: "Tipo / Precio / Estado",
       filterLoad: "Carga",

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Categorías",
     titleShort: "Categorías",
     description:
-      "Grupos para sus productos, por ejemplo servicios o merchandising.",
+      "Agrupa tus productos, por ejemplo, servicios o artículos promocionales.",
     companyId: {
       label: "Company ID",
       description: "Categorías de filtros pertenecientes a esta empresa",
@@ -26,11 +26,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los parámetros del filtro e inténtelo de nuevo",
+        description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver categorías",
+        description: "Inicia sesión para ver las categorías",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",

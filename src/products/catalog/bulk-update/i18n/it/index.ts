@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
   errors: {
     noChange: "Scegli il campo da modificare.",
     validation: {
-      title: "Controlli il valore",
+      title: "Controlla il valore",
       description: "Il valore manca o ha un formato errato.",
     },
     network: {
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       description: "Il server non risponde. Riprova.",
     },
     unauthorized: {
-      title: "Acceda prima",
+      title: "Accedi",
       description: "I prodotti appartengono a un account.",
     },
     forbidden: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Conflitto",

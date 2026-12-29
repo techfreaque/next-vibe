@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       deactivated: "Desactivados",
     },
     widget: {
-      hint: "Se ejecuta solo cada día. Puede lanzarlo a mano sin riesgo: las filas se emparejan por SKU y nunca se duplican.",
+      hint: "Se ejecuta automáticamente cada día. También puedes iniciar la sincronización. Los productos se vinculan por SKU y no se duplican.",
       submit: "Sincronizar ahora",
       summary:
         "{{companies}} empresas, {{created}} creados, {{updated}} actualizados, {{prices}} precios, {{deactivated}} desactivados",
@@ -40,11 +40,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise la solicitud",
+      description: "Revisa la solicitud",
     },
     unauthorized: {
       title: "Sin sesión",
-      description: "Inicie sesión como admin",
+      description: "Inicia sesión como administrador",
     },
     forbidden: {
       title: "Solo admins",
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios primero",
+      description: "Guarda o descarta primero los cambios",
     },
   },
   success: {

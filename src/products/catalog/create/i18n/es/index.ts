@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos del formulario e inténtelo de nuevo",
+        description: "Revisa los campos del formulario y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Producto Creado",
-      description: "Su producto está ahora en el catálogo.",
+      description: "Tu producto ya está en el catálogo.",
     },
     response: {
       id: "Producto ID",

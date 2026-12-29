@@ -78,11 +78,11 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos e inténtelo de nuevo",
+        description: "Revisa los campos y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para actualizar un producto",
+        description: "Inicia sesión para actualizar un producto",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",

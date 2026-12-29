@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Editar categoría",
     description:
-      "Cambie el nombre, colóquela bajo otra categoría, cambie el orden u ocúltela.",
+      "Cambia el nombre, la categoría superior o el orden de esta categoría, o escóndela.",
     isActiveLabel: "En uso",
     isActiveHint:
       "Las categorías ocultas ya no se pueden elegir. Los productos conservan la suya.",
@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     title: "Crear categoría de producto",
     titleShort: "Crear categoría",
     description:
-      "Añadir una categoría para organizar sus productos de catálogo.",
+      "Añade una categoría para organizar los productos de tu catálogo.",
     name: {
       label: "Nombre de la categoría",
       placeholder: "Servicios de diseño",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Revise los campos del formulario e inténtelo de nuevo",
+        description: "Revisa los campos del formulario y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
