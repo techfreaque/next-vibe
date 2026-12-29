@@ -1159,7 +1159,7 @@ export class SmtpRepository {
     dsn?: {
       ret: "HDRS";
       envid: string;
-      notify: Array<"FAILURE" | "DELAY" | "SUCCESS">;
+      notify: Array<"FAILURE" | "DELAY">;
     };
   } {
     const resolvedSenderName = account.fromName ?? params.senderName;
@@ -1204,9 +1204,7 @@ export class SmtpRepository {
         dsn: {
           ret: "HDRS",
           envid: receiptId ?? deliveryReportMessageId.slice(1, -1),
-          notify: receiptId
-            ? ["FAILURE", "DELAY", "SUCCESS"]
-            : ["FAILURE", "DELAY"],
+          notify: ["FAILURE", "DELAY"],
         },
       }),
     };
@@ -1410,9 +1408,10 @@ export class SmtpRepository {
         accountId: account.id,
         inReplyTo: params.reply?.messageId,
         bodyText: params.reply ? params.text : undefined,
-        envelopeId: mailOptions.dsn?.notify.includes("SUCCESS")
-          ? mailOptions.dsn.envid
-          : undefined,
+        envelopeId:
+          mailOptions.dsn?.envid === mailOptions.messageId?.slice(1, -1)
+            ? undefined
+            : mailOptions.dsn?.envid,
         campaignType: params.selectionCriteria?.campaignType,
         emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
         emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
