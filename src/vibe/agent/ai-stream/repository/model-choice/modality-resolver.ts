@@ -80,7 +80,6 @@ import {
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-  FORMER_DEFAULT_VISION_MODEL_IDS,
   getDefaultImageVisionModel,
   VIDEO_VISION_SERVABLE_DEFAULT_IDS,
 } from "../../constants";
@@ -723,86 +722,6 @@ export class ModalityResolver {
   }
 
   /**
-   * The bridge context with stored copies of a former system default that
-   * can no longer run removed (FORMER_DEFAULT_VISION_MODEL_IDS), so the
-   * cascade goes on to the skill and today's default instead of turning the
-   * copy into its selection's filter match.
-   */
-  private static withoutStaleDefaultCopies(
-    modality: "image" | "video" | "audio",
-    ctx: BridgeContext,
-    user: JwtPayloadType,
-    availability: AgentEnvAvailability,
-  ): BridgeContext {
-    /** Manual id and first servable id of one level's selection. */
-    const probe = (
-      level: BridgeFavorite | BridgeSkill | null,
-    ): { pickedId: string; firstId: string | undefined } | null => {
-      if (modality === "video") {
-        const selection = level?.videoVisionModelSelection;
-        return selection?.selectionType === ModelSelectionType.MANUAL
-          ? {
-              pickedId: selection.manualModelId,
-              firstId: filterVideoVisionModels(
-                selection,
-                user,
-                availability,
-              ).find(this.isVideoVisionRoute)?.id,
-            }
-          : null;
-      }
-      if (modality === "audio") {
-        const selection = level?.audioVisionModelSelection;
-        return selection?.selectionType === ModelSelectionType.MANUAL
-          ? {
-              pickedId: selection.manualModelId,
-              firstId: filterAudioVisionModels(selection, user, availability)[0]
-                ?.id,
-            }
-          : null;
-      }
-      const selection = level?.imageVisionModelSelection;
-      return selection?.selectionType === ModelSelectionType.MANUAL
-        ? {
-            pickedId: selection.manualModelId,
-            firstId: filterImageVisionModels(
-              selection,
-              user,
-              availability,
-            ).find(this.isVisionRoute)?.id,
-          }
-        : null;
-    };
-    const stale = (level: BridgeFavorite | BridgeSkill | null): boolean => {
-      const found = probe(level);
-      if (
-        !found ||
-        !FORMER_DEFAULT_VISION_MODEL_IDS[modality].includes(found.pickedId)
-      ) {
-        return false;
-      }
-      return found.firstId !== found.pickedId;
-    };
-    const field =
-      modality === "video"
-        ? "videoVisionModelSelection"
-        : modality === "audio"
-          ? "audioVisionModelSelection"
-          : "imageVisionModelSelection";
-    return {
-      ...ctx,
-      favorite:
-        ctx.favorite && stale(ctx.favorite)
-          ? { ...ctx.favorite, [field]: null }
-          : ctx.favorite,
-      skill:
-        ctx.skill && stale(ctx.skill)
-          ? { ...ctx.skill, [field]: null }
-          : ctx.skill,
-    };
-  }
-
-  /**
    * A MANUAL vision pick (the favorite's, else the skill's, in cascade
    * order) that cannot run on this instance. The resolvers then return null
    * and the caller refuses by name with the models that can (Max
@@ -871,14 +790,6 @@ export class ModalityResolver {
       if (resolvedId === pickedId) {
         return null;
       }
-      if (
-        modality !== "text" &&
-        FORMER_DEFAULT_VISION_MODEL_IDS[modality].includes(pickedId)
-      ) {
-        // A stored copy of a former system default, not the user's choice:
-        // the next level (skill, then today's default) decides.
-        continue;
-      }
       return {
         id: pickedId,
         name: (chatId && chatModelDefinitions[chatId]?.name) ?? pickedId,
@@ -896,16 +807,10 @@ export class ModalityResolver {
     if (this.unservableVisionPick("image", ctx, user, availability)) {
       return null;
     }
-    const context = this.withoutStaleDefaultCopies(
-      "image",
-      ctx,
-      user,
-      availability,
-    );
     return (
       this.cascadeBridgeModel(
-        context.favorite?.imageVisionModelSelection,
-        context.skill?.imageVisionModelSelection,
+        ctx.favorite?.imageVisionModelSelection,
+        ctx.skill?.imageVisionModelSelection,
         null,
         (sel, u, avail) =>
           filterImageVisionModels(sel, u, avail).find(this.isVisionRoute) ??
@@ -925,16 +830,10 @@ export class ModalityResolver {
     if (this.unservableVisionPick("video", ctx, user, availability)) {
       return null;
     }
-    const context = this.withoutStaleDefaultCopies(
-      "video",
-      ctx,
-      user,
-      availability,
-    );
     return (
       this.cascadeBridgeModel(
-        context.favorite?.videoVisionModelSelection,
-        context.skill?.videoVisionModelSelection,
+        ctx.favorite?.videoVisionModelSelection,
+        ctx.skill?.videoVisionModelSelection,
         DEFAULT_VIDEO_VISION_MODEL_SELECTION,
         (sel, u, avail) =>
           filterVideoVisionModels(sel, u, avail).find(
@@ -978,15 +877,9 @@ export class ModalityResolver {
     if (this.unservableVisionPick("audio", ctx, user, availability)) {
       return null;
     }
-    const context = this.withoutStaleDefaultCopies(
-      "audio",
-      ctx,
-      user,
-      availability,
-    );
     return this.cascadeBridgeModel(
-      context.favorite?.audioVisionModelSelection,
-      context.skill?.audioVisionModelSelection,
+      ctx.favorite?.audioVisionModelSelection,
+      ctx.skill?.audioVisionModelSelection,
       DEFAULT_AUDIO_VISION_MODEL_SELECTION,
       (sel, u, avail) => getBestAudioVisionModel(sel, u, avail),
       user,

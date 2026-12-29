@@ -40,6 +40,8 @@ import {
 import { chunkTextForTTS } from "./chunking";
 
 export enum TtsModelId {
+  LEGACY_FEMALE = "voices.FEMALE",
+  LEGACY_MALE = "voices.MALE",
   POLLY_INES = "polly-ines",
   POLLY_CAMILA = "polly-camila",
   OPENAI_ALLOY = "openai-alloy",
@@ -602,7 +604,34 @@ export function getTtsEngineId(
   return TTS_ENGINE_ALIASES[family] ?? family;
 }
 
+// Old selections stored the voice preference key itself. Keep it readable
+// as an unavailable voice, with no route that could substitute an active one.
+const retiredVoiceDefinition: Omit<ModelDefinition, "name"> = {
+  enabled: false,
+  by: "openAI",
+  description: "textToSpeech.models.descriptions.openaiAlloy",
+  contextWindow: 0,
+  parameterCount: undefined,
+  icon: "volume-2",
+  inputs: ["text"],
+  outputs: ["audio"],
+  utilities: [ModelUtility.LEGACY, ModelUtility.TTS],
+  supportsTools: false,
+  intelligence: IntelligenceLevel.QUICK,
+  content: ContentLevel.MAINSTREAM,
+  features: defaultFeatures,
+  providers: [],
+};
+
 export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
+  [TtsModelId.LEGACY_FEMALE]: {
+    ...retiredVoiceDefinition,
+    name: TtsModelId.LEGACY_FEMALE,
+  },
+  [TtsModelId.LEGACY_MALE]: {
+    ...retiredVoiceDefinition,
+    name: TtsModelId.LEGACY_MALE,
+  },
   [TtsModelId.OPENAI_ALLOY]: {
     name: "Alloy",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
@@ -16342,6 +16371,7 @@ export const TtsModelIdOptions = Object.keys(TtsModelId)
   .filter((key): key is keyof typeof TtsModelId =>
     Object.hasOwn(TtsModelId, key),
   )
+  .filter((key) => key !== "LEGACY_FEMALE" && key !== "LEGACY_MALE")
   .map((key) => ({
     value: TtsModelId[key],
     label: `models.names.${key}` as const,

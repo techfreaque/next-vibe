@@ -81,14 +81,25 @@ const allModelOptions: AnyModelOption[] = [
   ...sttModelOptions,
 ];
 
-export const allModelDefinitions: ModelDefinition[] = [
-  ...Object.values(chatModelDefinitions),
-  ...Object.values(imageGenModelDefinitions),
-  ...Object.values(musicGenModelDefinitions),
-  ...Object.values(videoGenModelDefinitions),
-  ...Object.values(ttsModelDefinitions),
-  ...Object.values(sttModelDefinitions),
+const modelCatalogs: ReadonlyArray<
+  Readonly<Record<string, ModelDefinition | undefined>>
+> = [
+  chatModelDefinitions,
+  imageGenModelDefinitions,
+  musicGenModelDefinitions,
+  videoGenModelDefinitions,
+  ttsModelDefinitions,
+  sttModelDefinitions,
 ];
+
+export const allModelDefinitions = modelCatalogs.flatMap((catalog) =>
+  Object.values(catalog).filter((definition) => definition !== undefined),
+);
+
+/** Catalog metadata is available even when a model has no routes. */
+export function findModelDefinition(id: string): ModelDefinition | undefined {
+  return modelCatalogs.find((catalog) => Object.hasOwn(catalog, id))?.[id];
+}
 
 /**
  * Ids of models (every role: chat, image, video, music, voice, transcription)
@@ -100,7 +111,7 @@ export function getUnavailableModelIds(
   availability: AgentEnvAvailability,
 ): ReadonlySet<string> {
   const available = new Set<string>();
-  const all = new Set<string>();
+  const all = new Set(modelCatalogs.flatMap((catalog) => Object.keys(catalog)));
   // Every route of every model, straight from the definitions: the option
   // lists keep one (cheapest) route per model, which may be the unconfigured one.
   for (const def of allModelDefinitions) {

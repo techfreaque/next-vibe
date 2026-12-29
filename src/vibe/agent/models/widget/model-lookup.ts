@@ -46,7 +46,10 @@ import {
   videoGenModelOptions,
 } from "../../media/video-generation/models";
 import { ModelSelectionType } from "../../skills/enum";
-import type { AnyModelOptionWithVision } from "../all-models";
+import {
+  type AnyModelOptionWithVision,
+  findModelDefinition,
+} from "../all-models";
 import type { ModelRole } from "../enum";
 import type { AnyModelId, AnyModelOption } from "../models";
 import { endedChatModelRoute } from "../selection/model-retirement";
@@ -233,7 +236,7 @@ export type UnservablePickReason =
 
 export interface UnservableManualPick {
   /** The saved model, for its name and icon on the card. */
-  model: AnyModelOption;
+  model: Pick<AnyModelOption, "name" | "icon"> & { id: AnyModelId };
   reason: UnservablePickReason;
   ended?: EndedRoute;
   /** providerPaused: epoch ms the provider's hold on the last route ends. */
@@ -307,7 +310,17 @@ export function unservableManualPick(
   const pickedId = selection.manualModelId;
   const model = catalogModelById(pickedId);
   if (!model) {
-    return null;
+    const definition = findModelDefinition(pickedId);
+    if (!definition) {
+      return null;
+    }
+    return {
+      model: { id: pickedId, name: definition.name, icon: definition.icon },
+      reason:
+        definition.enabled === false && !definition.enabledWithoutPrice
+          ? "retired"
+          : "noRoute",
+    };
   }
   const chat = chatModelOptionsIndex[pickedId];
   const ended =

@@ -310,13 +310,12 @@ describe("Gab Arya video attachments", () => {
     }
   });
 
-  it("restores saved Arya video preferences as the default video bridge", () => {
-    expect(
-      videoVisionModelSelectionSchema.parse({
-        ...DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-        manualModelId: ChatModelId.GAB_AI_ARYA,
-      }),
-    ).toEqual(DEFAULT_VIDEO_VISION_MODEL_SELECTION);
+  it("keeps a saved Arya video pick until the user replaces it", () => {
+    const selection = {
+      ...DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+      manualModelId: ChatModelId.GAB_AI_ARYA,
+    };
+    expect(videoVisionModelSelectionSchema.parse(selection)).toEqual(selection);
   });
 });
 

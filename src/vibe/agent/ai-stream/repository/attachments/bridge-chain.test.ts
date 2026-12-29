@@ -654,7 +654,7 @@ describe("resolveVideoBridgeModel", () => {
     expect(reason).not.toContain(`video: ${pick.name}`);
   });
 
-  test("a stored copy of the former GLM video default is no pick, not a refusal (prod favorite 4aa1b74f)", async () => {
+  test("a saved GLM video pick is preserved even if it matches a former default", async () => {
     const availability = {
       ...(await getEnvAvailability()),
       openRouter: true,
@@ -677,10 +677,10 @@ describe("resolveVideoBridgeModel", () => {
         videoGenModelSelection: null,
       },
     };
-    expect(ModalityResolver.unservableVisionPick("video", ctx, user, availability)).toBeNull();
-    expect(resolveVideoBridgeModel(ctx, user, availability)?.id).toBe(
-      VideoVisionModelId.QWEN_3_8_FLASH,
-    );
+    expect(
+      ModalityResolver.unservableVisionPick("video", ctx, user, availability)?.id,
+    ).toBe(VideoVisionModelId.GLM_5_3_FLASH);
+    expect(resolveVideoBridgeModel(ctx, user, availability)).toBeNull();
   });
 
   test("video bridge skips the text-only GLM endpoint and keeps a ToS-stalled pick", async () => {

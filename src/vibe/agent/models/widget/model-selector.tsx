@@ -165,7 +165,6 @@ import {
   type VoiceGender,
 } from "./model-kind-ui";
 import {
-  lookupModelById,
   modelIdMatchesRole,
   resolveManualPick,
   type UnservableManualPick,
@@ -1626,7 +1625,12 @@ export function ModelSelector({
 
   const bestModel = useMemo(() => {
     if (mode === ModelSelectionType.MANUAL && manualModelId) {
-      return lookupModelById(manualModelId) ?? null;
+      return resolveManualPick(
+        manualModelId,
+        allowedRoles ?? ["llm"],
+        user,
+        availability,
+      );
     } else if (mode === ModelSelectionType.CHARACTER_BASED) {
       if (characterModelSelection) {
         return getBestModelByRoleDispatch(

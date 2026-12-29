@@ -88,10 +88,16 @@ export const audioVisionModelOptions: AudioVisionModelOption[] =
 // VISION MODEL SELECTION SCHEMAS
 // ============================================================
 
+// A saved bridge pick stays readable if the chat model loses this input role.
+const savedChatModelIdSchema = z.enum(ChatModelId);
+
 const imageVisionManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
-    manualModelId: z.enum(ImageVisionModelId),
+    manualModelId: z.union([
+      z.enum(ImageVisionModelId),
+      savedChatModelIdSchema,
+    ]),
   })
   .merge(sharedFilterPropsSchema);
 export type ImageVisionManualModelSelection = z.infer<
@@ -117,19 +123,13 @@ export const imageVisionModelSelectionSchema: z.ZodType<ImageVisionModelSelectio
     filtersSelectionSchema,
   ]);
 
-const GAB_AI_ARYA_MODEL_ID: string = ChatModelId.GAB_AI_ARYA;
-
 const videoVisionManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
-    // Older skills and favorites can still contain the former Arya option:
-    // it becomes the default video model (DEFAULT_VIDEO_VISION_MODEL_SELECTION
-    // in constants.ts, which imports this module).
-    manualModelId: z.preprocess(
-      (id: string) =>
-        id === GAB_AI_ARYA_MODEL_ID ? VideoVisionModelId.QWEN_3_8_FLASH : id,
+    manualModelId: z.union([
       z.enum(VideoVisionModelId),
-    ),
+      savedChatModelIdSchema,
+    ]),
   })
   .merge(sharedFilterPropsSchema);
 export type VideoVisionManualModelSelection = z.infer<
@@ -149,7 +149,10 @@ export const videoVisionModelSelectionSchema: z.ZodType<VideoVisionModelSelectio
 const audioVisionManualModelSelectionSchema = z
   .object({
     selectionType: z.literal(ModelSelectionType.MANUAL),
-    manualModelId: z.enum(AudioVisionModelId),
+    manualModelId: z.union([
+      z.enum(AudioVisionModelId),
+      savedChatModelIdSchema,
+    ]),
   })
   .merge(sharedFilterPropsSchema);
 export type AudioVisionManualModelSelection = z.infer<

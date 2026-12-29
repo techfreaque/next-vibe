@@ -4,6 +4,13 @@
  * Catalog tests for exact saved selections, retirement and public successors.
  */
 
+import { ImageGenModelId, imageGenModelSelectionSchema } from "../../media/image-generation/models";
+import { MusicGenModelId, musicGenModelSelectionSchema } from "../../media/music-generation/models";
+import { SttModelId, sttModelSelectionSchema } from "../../media/speech-to-text/models";
+import { TtsModelId, voiceModelSelectionSchema } from "../../media/text-to-speech/models";
+import { VideoGenModelId, videoGenModelSelectionSchema } from "../../media/video-generation/models";
+import { readFileSync } from "node:fs";
+
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type {
   JwtPayloadType,
@@ -23,6 +30,7 @@ import { IntelligenceLevel, ModelSelectionType } from "../../skills/enum";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import {
   chatModelDefinitions,
+  chatModelSelectionSchema,
   ChatModelId,
   ChatModelIdOptions,
   chatModelOptions,
@@ -37,7 +45,15 @@ import {
   pickedChatModelId,
   resolveChatModelSuccessor,
 } from "../../ai-stream/models";
-import { getBestVideoVisionModel } from "../../ai-stream/vision-models";
+import {
+  audioVisionModelSelectionSchema,
+  AudioVisionModelId,
+  getBestImageVisionModel,
+  getBestVideoVisionModel,
+  ImageVisionModelId,
+  imageVisionModelSelectionSchema,
+  videoVisionModelSelectionSchema,
+} from "../../ai-stream/vision-models";
 import { VideoVisionModelId } from "../../ai-stream/vision-models.generated";
 
 const LEAD_ID = "00000000-0000-4000-8000-000000000001";
@@ -428,5 +444,57 @@ describe("per-user provider resolution", () => {
         openRouterAndNano,
       ).apiProvider,
     ).toBe(ApiProvider.NANO_GPT);
+  });
+});
+
+describe("published model selection IDs", () => {
+  const roles = [
+    { role: "Chat", ids: ChatModelId, schema: chatModelSelectionSchema },
+    { role: "ImageVision", ids: ImageVisionModelId, schema: imageVisionModelSelectionSchema },
+    { role: "VideoVision", ids: VideoVisionModelId, schema: videoVisionModelSelectionSchema },
+    { role: "AudioVision", ids: AudioVisionModelId, schema: audioVisionModelSelectionSchema },
+    { role: "ImageGen", ids: ImageGenModelId, schema: imageGenModelSelectionSchema },
+    { role: "VideoGen", ids: VideoGenModelId, schema: videoGenModelSelectionSchema },
+    { role: "MusicGen", ids: MusicGenModelId, schema: musicGenModelSelectionSchema },
+    { role: "Stt", ids: SttModelId, schema: sttModelSelectionSchema },
+    { role: "Tts", ids: TtsModelId, schema: voiceModelSelectionSchema },
+  ];
+
+  it("keeps every previously published ID in its saved selection schema", () => {
+    // Keep retired IDs in the catalog with retirement metadata and no callable
+    // routes. This independent list catches deleting them from the enum too.
+    const baseline = readFileSync(
+      new URL("./published-model-ids.txt", import.meta.url),
+      "utf8",
+    ).trim();
+    for (const { role, ids, schema } of roles) {
+      const match = baseline.match(new RegExp(String.raw`^\[${role}\]\n([^\[]+)`, "m"));
+      expect(match?.[1], role).toBeTruthy();
+      const publishedIds = new Set(match?.[1]?.trim().split(/\s+/));
+      for (const id of Object.values(ids)) {
+        expect(publishedIds.has(id), `Add ${role}: ${id} to published-model-ids.txt`).toBe(true);
+      }
+      for (const id of publishedIds) {
+        const picked = {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: id,
+        };
+        expect(schema.safeParse(picked).data, `${role}: ${id}`).toEqual(picked);
+      }
+    }
+  });
+
+  it.each([
+    ChatModelId.GLM_5_4_UNCENSORED_PROMO,
+    ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS,
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+  ])("preserves %s without offering it as an image bridge", (id) => {
+    const picked = {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: id,
+    } as const;
+    const parsed = imageVisionModelSelectionSchema.safeParse(picked);
+    expect(parsed.data).toEqual(picked);
+    expect(getBestImageVisionModel(parsed.data ?? picked, publicUser, openRouterAndNano)).toBeNull();
   });
 });
