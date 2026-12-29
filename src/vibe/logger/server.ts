@@ -161,6 +161,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "profiledHotFrames",
   "hotFrameCode",
   "hostCpuWindowMs",
+  "hostCpuMinWindowMs",
   "profileWindowStartedAt",
   "profileWindowEndedAt",
   "pgResultDecodes",

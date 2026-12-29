@@ -428,6 +428,7 @@ export async function register(): Promise<void> {
               mainThreadRunnableMs: cpu.mainThreadRunnableMs ?? null,
               hostCpuStealPct: cpu.hostCpuStealPct ?? null,
               hostCpuWindowMs: cpu.hostCpuWindowMs ?? null,
+              hostCpuMinWindowMs: cpu.hostCpuMinWindowMs ?? null,
               mainThreadVcpuStealMs: cpu.mainThreadVcpuStealMs ?? null,
               hostPeakVcpuStealMs: cpu.hostPeakVcpuStealMs ?? null,
               profileEvidence: profile?.profileEvidence ?? null,
