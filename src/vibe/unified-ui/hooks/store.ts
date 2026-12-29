@@ -16,7 +16,11 @@ import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { executeQuery } from "./query-executor";
-import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
+import {
+  buildKey,
+  type CacheKeyRequestData,
+  matchesCollectionQueryScope,
+} from "./query-key-builder";
 import { markReadsOutOfDate } from "./stale-reads";
 import { generateStorageKey } from "./storage-client";
 import type { ApiMutationOptions, ApiQueryOptions } from "./types";
@@ -36,6 +40,25 @@ export const queryClient = (globalThis.__vibeQueryClient ??= new QueryClient({
     },
   },
 }));
+
+function updateQueryData<T>(
+  key: string,
+  collection: boolean,
+  updater: (oldData: T | undefined) => T | undefined,
+): void {
+  if (collection) {
+    queryClient.setQueriesData<T>(
+      {
+        predicate: ({ queryKey: [candidate] }) =>
+          typeof candidate === "string" &&
+          candidate !== key &&
+          matchesCollectionQueryScope(candidate, key),
+      },
+      updater,
+    );
+  }
+  queryClient.setQueryData<T>([key], updater);
+}
 
 type CustomStateValue = string | number | boolean | null | undefined;
 
@@ -324,12 +347,7 @@ export const useApiStore = create<ApiStore>((set, get) => ({
       logger,
       options?.requestData,
     );
-    queryClient.setQueryData(
-      [builtKey],
-      (
-        oldData: ResponseType<TEndpoint["types"]["ResponseOutput"]> | undefined,
-      ) => updater(oldData),
-    );
+    updateQueryData(builtKey, endpoint.ui?.kind === "collection", updater);
   },
 
   getEndpointData: <TEndpoint extends CreateApiEndpointAny>(
@@ -588,6 +606,10 @@ export const apiClient = {
           requestData?: CacheKeyRequestData<TEndpoint>;
         }
       | undefined;
+    if (endpoint.ui?.kind === "collection" && !options) {
+      await apiClient.refetchEndpointVariants(endpoint, logger);
+      return;
+    }
     const builtKey = buildKey(
       "query",
       endpoint,
@@ -595,8 +617,15 @@ export const apiClient = {
       logger,
       options?.requestData,
     );
-    const queryKey = [builtKey];
-    await queryClient.invalidateQueries({ queryKey });
+    await queryClient.invalidateQueries(
+      endpoint.ui?.kind === "collection"
+        ? {
+            predicate: ({ queryKey: [candidate] }): boolean =>
+              typeof candidate === "string" &&
+              matchesCollectionQueryScope(candidate, builtKey),
+          }
+        : { queryKey: [builtKey] },
+    );
   },
 
   /** Refresh each cached request for an endpoint after changing its records. */
@@ -608,7 +637,8 @@ export const apiClient = {
     await queryClient.invalidateQueries({
       predicate: ({ queryKey: [candidate] }) =>
         typeof candidate === "string" &&
-        (candidate === key || candidate.startsWith(`${key}-`)),
+        (matchesCollectionQueryScope(candidate, key) ||
+          candidate.startsWith(`${key}-`)),
     });
   },
 
@@ -694,12 +724,7 @@ export const apiClient = {
       logger,
       options?.requestData,
     );
-    queryClient.setQueryData(
-      [builtKey],
-      (
-        oldData: ResponseType<TEndpoint["types"]["ResponseOutput"]> | undefined,
-      ) => updater(oldData),
-    );
+    updateQueryData(builtKey, endpoint.ui?.kind === "collection", updater);
   },
 
   getEndpointData: <TEndpoint extends CreateApiEndpointAny>(

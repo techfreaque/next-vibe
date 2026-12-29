@@ -2,6 +2,7 @@
 
 import { afterAll, afterEach, beforeAll, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
@@ -269,4 +270,15 @@ it("reads again when the page was left before its read had an answer", async () 
   // An answered read is fresh again.
   await page.leaveAndReturn();
   expect(calls).toHaveLength(2);
+});
+
+
+it("gives a list entered after a reply a different cache key from the ticket search", async () => {
+  const { buildKey, matchesCollectionQueryScope } = await import("./query-key-builder");
+  const { default: queue } = await import("../../../contact/tickets/admin/list/definition");
+  const key = (search: string) => buildKey<CreateApiEndpointAny>("query", queue.GET, undefined, logger, { needsReply: true, search });
+  expect(key("")).not.toBe(key("T-2527"));
+  const scope = buildKey<CreateApiEndpointAny>("query", queue.GET, undefined, logger);
+  expect(matchesCollectionQueryScope(key("T-2527"), scope)).toBe(true);
+  expect(matchesCollectionQueryScope(key("T-2527"), key(""))).toBe(false);
 });

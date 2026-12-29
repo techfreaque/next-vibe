@@ -118,6 +118,18 @@ export type CacheKeyRequestInput<TEndpoint extends CreateApiEndpointAny> = [
   ? CacheKeyParams | undefined
   : CacheKeyRequestData<TEndpoint>;
 
+const COLLECTION_FILTER_SEPARATOR = "\u001f";
+
+export function matchesCollectionQueryScope(
+  candidate: string,
+  scope: string,
+): boolean {
+  return (
+    candidate === scope ||
+    candidate.startsWith(`${scope}${COLLECTION_FILTER_SEPARATOR}`)
+  );
+}
+
 /**
  * Build cache/storage key - SINGLE implementation
  *
@@ -136,6 +148,7 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
 
   // Build suffix parts: urlPathParams + cacheKey request fields
   const parts: string[] = [];
+  const filters: FormQueryParams = {};
 
   // 1. urlPathParams
   if (
@@ -159,6 +172,10 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
     }
   }
 
+  // Collection reads cache the result of the entire request, including its counts.
+  // Form storage and realtime channels still use the declared scope fields.
+  const collectionRead =
+    prefix === "query" && endpoint.ui?.kind === "collection";
   // 2. Request fields marked includeInCacheKey: true
   // endpoint.fields is an ObjectWidgetConfig with children (a Record of field definitions)
   if (requestData && hasChildren(endpoint.fields)) {
@@ -171,13 +188,13 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
         // must produce identical keys. `{subFolderId: undefined}` serializing
         // differently from `{}` split the WS channel between subscriber and
         // emitter, silently dropping every event on that channel.
-        if (
-          "includeInCacheKey" in field &&
-          field.includeInCacheKey &&
-          data[key] !== undefined &&
-          data[key] !== null
-        ) {
+        if (data[key] === undefined || data[key] === null) {
+          continue;
+        }
+        if ("includeInCacheKey" in field && field.includeInCacheKey) {
           cacheKeyFields[key] = data[key];
+        } else if (collectionRead) {
+          filters[key] = data[key];
         }
       }
       if (Object.keys(cacheKeyFields).length > 0) {
@@ -194,5 +211,8 @@ export function buildKey<TEndpoint extends CreateApiEndpointAny>(
     }
   }
 
-  return parts.length > 0 ? `${baseKey}-${parts.join("-")}` : baseKey;
+  const scope = parts.length > 0 ? `${baseKey}-${parts.join("-")}` : baseKey;
+  return Object.keys(filters).length > 0
+    ? `${scope}${COLLECTION_FILTER_SEPARATOR}${JSON.stringify(filters)}`
+    : scope;
 }

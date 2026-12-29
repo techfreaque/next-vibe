@@ -286,6 +286,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       // Otherwise fall back to the prop value.
       // Deserialize any JSON-stringified nested objects
       const hasStoredParams =
+        endpoint.ui?.kind !== "collection" &&
         !hasUrlPathParams &&
         !customQueryKey &&
         !hasCacheKeyFields &&

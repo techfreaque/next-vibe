@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { storage } from "next-vibe/ui/lib/storage";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormProps } from "react-hook-form";
 import { z } from "zod";
 
@@ -252,23 +252,58 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
         state.forms[formId]?.queryParams,
     [formId],
   );
-  const rawQueryParams = useApiStore(rawQueryParamsSelector);
+  const isCollection = endpoint.ui?.kind === "collection";
+  const storedQueryParams = useApiStore(rawQueryParamsSelector);
+  const [collectionQueryParams, setCollectionQueryParams] =
+    useState<FormQueryParams>();
+  const rawQueryParams = isCollection
+    ? collectionQueryParams
+    : storedQueryParams;
+
+  const defaultsSignature = JSON.stringify(mergedDefaultValues);
+  const [entry, setEntry] = useState({
+    defaultsSignature,
+    formId,
+    rawQueryParams,
+  });
+  const changedEntry =
+    entry.defaultsSignature !== defaultsSignature || entry.formId !== formId;
+  if (changedEntry) {
+    setEntry({ defaultsSignature, formId, rawQueryParams });
+  }
+  const usesNewDefaults =
+    changedEntry || rawQueryParams === entry.rawQueryParams;
 
   // Deserialize outside selector to avoid infinite loop from new object references
   const queryParams = useMemo((): TEndpoint["types"]["RequestOutput"] => {
-    if (!rawQueryParams) {
+    if (!rawQueryParams || usesNewDefaults) {
       return defaultQueryParams;
     }
     // Deserialize JSON-stringified nested objects back to their original form
     return deserializeQueryParams(rawQueryParams, endpoint.requestSchema);
-  }, [rawQueryParams, defaultQueryParams, endpoint.requestSchema]);
+  }, [
+    rawQueryParams,
+    defaultQueryParams,
+    endpoint.requestSchema,
+    usesNewDefaults,
+  ]);
 
-  // Create a function to update query params in the store
+  const saveQueryParams = useCallback(
+    (params: FormQueryParams) => {
+      if (isCollection) {
+        setCollectionQueryParams(params);
+      } else {
+        setFormQueryParams(formId, params);
+      }
+    },
+    [formId, isCollection, setFormQueryParams],
+  );
+
   const setQueryParams = useCallback(
     (params: TEndpoint["types"]["RequestOutput"]) => {
       // Type-safe conversion for form query params
       if (params === undefined || params === null) {
-        setFormQueryParams(formId, {});
+        saveQueryParams({});
       } else if (typeof params === "object") {
         // Convert object to FormQueryParams
         const safeParams: FormQueryParams = {};
@@ -302,13 +337,13 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             }
           }
         }
-        setFormQueryParams(formId, safeParams);
+        saveQueryParams(safeParams);
       } else {
         // For primitive types, create a simple object
-        setFormQueryParams(formId, { value: String(params) });
+        saveQueryParams({ value: String(params) });
       }
     },
-    [formId, setFormQueryParams],
+    [saveQueryParams],
   );
 
   // Form selectors and state management
@@ -408,7 +443,10 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       // anyway re-rendered every subscriber synchronously right after
       // hydration (zustand updates are sync), which blanked lazy widgets that
       // were still hydrating.
-      if (useApiStore.getState().forms[formId]?.queryParams === undefined) {
+      if (
+        isCollection ||
+        useApiStore.getState().forms[formId]?.queryParams === undefined
+      ) {
         return;
       }
     }
@@ -423,7 +461,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
         keepTouched: false,
       });
     }
-  }, [mergedDefaultValues, setQueryParams, formMethods, formId]);
+  }, [mergedDefaultValues, setQueryParams, formMethods, formId, isCollection]);
 
   // Load saved form values on mount - merge with schema defaults
   useEffect((): (() => void) | undefined => {
@@ -562,7 +600,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     typeof urlPathParams === "object" &&
     Object.keys(urlPathParams).length > 0;
   const effectiveRequestData =
-    hasUrlPathParamsForQuery || queryOptions.queryKey
+    (hasUrlPathParamsForQuery && !isCollection) || queryOptions.queryKey
       ? mergedDefaultValues
       : queryParams;
 
@@ -688,11 +726,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       const hasChanged =
         JSON.stringify(prevQueryParamsRef.current) !==
         JSON.stringify(queryParams);
-      if (
-        hasChanged &&
-        manualSubmission.current?.cacheKey !== query.cacheKey &&
-        Object.keys(queryParams).length > 0
-      ) {
+      if (hasChanged && manualSubmission.current?.cacheKey !== query.cacheKey) {
         // queryParams changed means a filter/search changed - always refetch.
         // Don't gate on isCachedData: that check was only meant to prevent
         // double-fetching on SSR hydration, but it also blocks filter-driven refetches.
