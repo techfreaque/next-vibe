@@ -26,6 +26,7 @@ import { NO_SKILL_ID } from "../../skills/constants";
 import { resolveAgentContext } from "../../skills/resolve-context";
 import { ChatModelId, getChatModelById } from "../models";
 import { AiStreamRepository } from "../repository";
+import { HeadlessRun } from "./headless-run";
 import { ProviderFactory } from "../repository/model-choice/infra";
 import { StreamControl } from "../repository/run-state/stream-control";
 import { TurnTiming } from "../repository/timing/turn-timing";
@@ -77,7 +78,7 @@ describe("ai-run availableTools and pinnedTools forwarding", () => {
     const run = async (
       overrides: Partial<AiStreamRunPostRequestOutput>,
     ): Promise<void> => {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: { ...baseRunRequest, ...overrides },
         user: guestUser,
         locale: defaultLocale,
@@ -512,7 +513,7 @@ describe("ai-run pre-call refused for something only a human can give", () => {
       }),
     );
     try {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: {
           ...baseRunRequest,
           preCalls: [{ routeId: "forum-threads", args: { limit: 1 } }],

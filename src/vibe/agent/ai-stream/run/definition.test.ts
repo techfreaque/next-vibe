@@ -107,13 +107,13 @@ describe("ai-run model source", () => {
   });
 
   it("rejects direct dispatch before executing pre-calls", async () => {
-    const { AiStreamRepository } = await import("../repository");
+    const { HeadlessRun } = await import("./headless-run");
     const logger = createEndpointLogger(false, "en-US");
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     const execute = spyOn(dispatch, "runEndpointByName");
     const { t } = scopedTranslation.scopedT("en-US");
     try {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: {
           prompt: "fixture",
           favoriteId: undefined,
@@ -159,11 +159,11 @@ describe("ai-run model source", () => {
   });
 
   it("denies auto to a non-admin before it can execute a pre-call or read quota", async () => {
-    const { AiStreamRepository } = await import("../repository");
+    const { HeadlessRun } = await import("./headless-run");
     const { t } = scopedTranslation.scopedT("en-US");
     const execute = spyOn(dispatch, "runEndpointByName");
     try {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: POST.requestSchema.parse({
           model: "auto",
           prompt: "fixture",
@@ -199,6 +199,7 @@ describe("ai-run model source", () => {
 describe("ai-run task deadline", () => {
   it("forwards cancellation to the running pre-call and skips pending work", async () => {
     const { AiStreamRepository } = await import("../repository");
+    const { HeadlessRun } = await import("./headless-run");
     const { t } = scopedTranslation.scopedT("en-US");
     const logger = createEndpointLogger(false, "en-US");
     const abort = new AbortController();
@@ -218,8 +219,8 @@ describe("ai-run task deadline", () => {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       }),
     );
-    const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
-      AiStreamRepository.runAndWait({
+    const invoke = (): ReturnType<typeof HeadlessRun.runAndWait> =>
+      HeadlessRun.runAndWait({
         data: {
           prompt: "fixture",
           favoriteId: undefined,
@@ -293,13 +294,13 @@ describe("ai-run guest background runs", () => {
   };
 
   it("refuses a direct guest run into the background root before pre-calls", async () => {
-    const { AiStreamRepository } = await import("../repository");
+    const { HeadlessRun } = await import("./headless-run");
     const logger = createEndpointLogger(false, "en-US");
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     const execute = spyOn(dispatch, "runEndpointByName");
     const { t } = scopedTranslation.scopedT("en-US");
     try {
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         data: baseData,
         user: guest,
         locale: "en-US",
@@ -319,7 +320,8 @@ describe("ai-run guest background runs", () => {
   });
 
   it("only exempts sub-agent and task runs, never signed-in users' checks", async () => {
-    const { isGuestDirectBackgroundRun } = await import("../repository");
+    const { isGuestDirectBackgroundRun } =
+      await import("../repository/request-access");
     const base = {
       isPublic: true,
       rootFolderId: DefaultFolderId.BACKGROUND,

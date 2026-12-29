@@ -27,7 +27,6 @@ import {
 
 import { ThreadStreamingState } from "../../chat/enum";
 import type { NativeRunOptions } from "../providers/native-agent/options/schema";
-import { AiStreamRepository } from "../repository";
 import { checkRunRootAccess } from "../repository/request-access";
 import { resolveStreamTransport } from "../repository/request-transport";
 import {
@@ -36,6 +35,7 @@ import {
 } from "../repository/run-state/constants";
 import type { AiStreamT } from "../stream/i18n";
 import type { AiStreamRunPostResponseOutput } from "./definition";
+import { HeadlessRun } from "./headless-run";
 import { scopedTranslation as runTranslation } from "./i18n";
 import { agentOwner } from "./owner";
 import { findAgentThread } from "./session";
@@ -49,7 +49,7 @@ import {
 import { openAgentTerminal } from "./terminal";
 import { textFrom } from "./text-source";
 
-type RunParams = Parameters<typeof AiStreamRepository.runAndWait>[0] & {
+type RunParams = Parameters<typeof HeadlessRun.runAndWait>[0] & {
   platform: Platform;
   request?: NextRequest;
 };
@@ -124,7 +124,7 @@ export class AiStreamRunRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    return AiStreamRepository.runAndWait(run);
+    return HeadlessRun.runAndWait(run);
   }
 
   /** The subscription a request names, directly or through its model. */
@@ -242,8 +242,8 @@ export class AiStreamRunRepository {
     const hasPersona = Boolean(data.skill || data.favoriteId);
     const start = (
       context: ToolExecutionContext,
-    ): ReturnType<typeof AiStreamRepository.runAndWait> =>
-      AiStreamRepository.runAndWait({
+    ): ReturnType<typeof HeadlessRun.runAndWait> =>
+      HeadlessRun.runAndWait({
         ...params,
         data: {
           ...data,

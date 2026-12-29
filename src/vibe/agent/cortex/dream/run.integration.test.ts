@@ -35,7 +35,7 @@ import {
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
-import { AiStreamRepository } from "../../ai-stream/repository";
+import { HeadlessRun } from "../../ai-stream/run/headless-run";
 import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -73,7 +73,7 @@ let room = 1_000;
 const answer = (changes: string[], summary = "Noted."): string =>
   [...changes, `<summary>\n${summary}\n</summary>`].join("\n");
 
-const model = spyOn(AiStreamRepository, "runAndWait").mockImplementation(
+const model = spyOn(HeadlessRun, "runAndWait").mockImplementation(
   ({ data, toolExecutionContext }) => {
     asked.push(data.prompt);
     brief.push(toolExecutionContext.conciseThinking === true);

@@ -18,10 +18,10 @@ import {
   type ChatModelOption,
   getChatModelForUser,
 } from "../../ai-stream/models";
-import { AiStreamRepository } from "../../ai-stream/repository";
 import { estimateRequestMessageTokens } from "../../ai-stream/repository/context/request-input";
 import { resolveModelSkill } from "../../ai-stream/repository/model-choice/modality-resolver";
 import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
+import { HeadlessRun } from "../../ai-stream/run/headless-run";
 import { resolveRunFavorite } from "../../ai-stream/run/run-favorite";
 import { getEnvAvailability } from "../../availability/env-availability";
 import {
@@ -35,9 +35,7 @@ import { materialLine } from "./instructions";
 import type { PaidAnswer } from "./paid-answer";
 import { type PieceBudget, pieceCredits } from "./piece";
 
-export type DreamRunParams = Parameters<
-  typeof AiStreamRepository.runAndWait
->[0] & {
+export type DreamRunParams = Parameters<typeof HeadlessRun.runAndWait>[0] & {
   user: JwtPrivatePayloadType;
   taskId: string;
 };
@@ -204,7 +202,7 @@ export class DreamAsker {
       if (price > left - credits) {
         break;
       }
-      const turn = await AiStreamRepository.runAndWait({
+      const turn = await HeadlessRun.runAndWait({
         ...this.params,
         toolExecutionContext: {
           ...toolExecutionContext,

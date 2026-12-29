@@ -85,8 +85,8 @@ beforeAll(async () => {
   ];
   admin = { ...first.user, roles: [UserPermissionRole.ADMIN] };
   customer = { ...second.user, roles: [UserPermissionRole.CUSTOMER] };
-  const { AiStreamRepository } = await import("../repository");
-  spyOn(AiStreamRepository, "runAndWait").mockImplementation(runAndWait);
+  const { HeadlessRun } = await import("./headless-run");
+  spyOn(HeadlessRun, "runAndWait").mockImplementation(runAndWait);
 }, 60_000); // Applies every migration.
 
 beforeEach(() => {

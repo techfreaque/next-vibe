@@ -13,7 +13,6 @@ import { DefaultFolderId } from "../../../core/execution-context";
 import type { Platform } from "../../../platforms/platforms";
 import { mayStreamInRoot } from "../guest-stream-roots";
 import type { AiStreamT } from "../stream/i18n";
-import { isGuestDirectBackgroundRun } from "./index";
 
 /**
  * A guest root refusal for a caller that is provably not our client (prod
@@ -101,4 +100,23 @@ export function checkRunRootAccess(
     message: t("route.errors.authenticationRequired"),
     errorType: ErrorResponseTypes.FORBIDDEN,
   });
+}
+
+/**
+ * A guest asking to persist a run in the BACKGROUND root without a parent AI
+ * tool call or task: not allowed (only server-side sub-agent runs of the
+ * guest's own chat may create lead-owned background threads).
+ */
+export function isGuestDirectBackgroundRun(params: {
+  isPublic: boolean;
+  rootFolderId: DefaultFolderId;
+  callerToolCallId: string | undefined;
+  cronTaskId: string | undefined;
+}): boolean {
+  return (
+    params.isPublic &&
+    params.rootFolderId === DefaultFolderId.BACKGROUND &&
+    !params.callerToolCallId &&
+    !params.cronTaskId
+  );
 }

@@ -20,7 +20,7 @@ import { createE2EUser } from "../../chat/testing/e2e-seed";
 import { chatFolders, chatThreads } from "../../chat/db";
 import { ChatModelId } from "../models";
 import { isolateNativeIndexing } from "../providers/native-agent/tests/replay-user";
-import { AiStreamRepository } from "../repository";
+import { HeadlessRun } from "./headless-run";
 import { scopedTranslation } from "../stream/i18n";
 import { seedFixtureThread } from "../testing/fixture-seed";
 import { fixtures } from "../testing/fixtures.db";
@@ -109,7 +109,7 @@ it.skipIf(process.env.VIBE_FIXTURE_REPLAY_ONLY !== "1")(
       context.callerToolCallId = fixtureScopeId;
       context.threadId = parentId;
       context.fixtureScopeId = fixtureScopeId;
-      const result = await AiStreamRepository.runAndWait({
+      const result = await HeadlessRun.runAndWait({
         user,
         logger,
         locale: defaultLocale,

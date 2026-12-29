@@ -67,7 +67,7 @@ function result(
 }
 
 it("uses the explicit skill for a missing legacy favorite and preserves an owned favorite", async () => {
-  const { AiStreamRepository } = await import("./index");
+  const { HeadlessRun } = await import("../run/headless-run");
   const modality = await import("./model-choice/modality-resolver");
   const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
     fail({
@@ -76,8 +76,8 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
     }),
   );
   const userId = crypto.randomUUID();
-  const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
-    AiStreamRepository.runAndWait({
+  const invoke = (): ReturnType<typeof HeadlessRun.runAndWait> =>
+    HeadlessRun.runAndWait({
       data: {
         prompt: "fixture",
         skill: "thea-dreamer",
