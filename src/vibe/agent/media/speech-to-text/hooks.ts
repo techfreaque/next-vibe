@@ -702,7 +702,7 @@ export function useEdenAISpeech({
             setIsProcessing(false);
           }
         },
-        onError: ({ error: apiError }) => {
+        onError: ({ error: apiError, requestId }) => {
           // Server already interpolated its placeholders, so the message is
           // display-ready - no client-side substitution left to do.
           const errorMessage =
@@ -716,6 +716,7 @@ export function useEdenAISpeech({
               ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
           const isServerFailure = (apiError.errorType?.errorCode ?? 500) >= 500;
           const details = {
+            requestId,
             errorType: apiError.errorType,
             errorMessage: apiError.message,
             chunkCount: audioFiles.length,
