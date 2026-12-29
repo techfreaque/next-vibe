@@ -51,6 +51,13 @@ const { GET } = createEndpoint({
   category: "ai",
   subCategory: "skillsModeration",
   tags: ["tags.moderation" as const],
+  ui: {
+    kind: "collection",
+    job: "ai-media",
+    recordOf: "skill-moderation",
+    scope: "platform",
+    readError: "widget",
+  },
 
   fields: customWidgetObject({
     render: SkillModerationContainer,
@@ -60,6 +67,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "get.fields.minReports.label" as const,
+        includeInCacheKey: true,
         description: "get.fields.minReports.description" as const,
         columns: 4,
         schema: z.number().int().min(0).optional(),
@@ -68,6 +76,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "get.fields.limit.label" as const,
+        includeInCacheKey: true,
         description: "get.fields.limit.description" as const,
         columns: 4,
         schema: z.number().int().min(1).max(200).optional(),
@@ -76,6 +85,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "get.fields.offset.label" as const,
+        includeInCacheKey: true,
         description: "get.fields.offset.description" as const,
         columns: 4,
         schema: z.number().int().min(0).optional(),
