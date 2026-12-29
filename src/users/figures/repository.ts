@@ -20,6 +20,7 @@ import {
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type {
   SenseColumn,
   SenseUnit,
@@ -49,7 +50,20 @@ const SHARE: SenseUnit = { kind: "ratio" };
 const DOLLARS = moneyUnit("USD");
 
 export class UserFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: UserFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => UserFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: UserFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,

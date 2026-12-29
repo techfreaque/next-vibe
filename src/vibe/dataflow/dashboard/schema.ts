@@ -233,6 +233,8 @@ export const dashboardViewSchema = z.object({
   canShare: z.boolean(),
   period: sensePeriodSchema.nullable(),
   range: senseIntervalSchema.nullable(),
+  /** When the oldest figure was read. Missing: all were read just now. */
+  readAt: z.iso.datetime().optional(),
   /** Create buttons, the main one last. */
   actions: z.array(senseLinkSchema),
   /** Pages behind the dashboard. */

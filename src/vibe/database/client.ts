@@ -65,6 +65,7 @@ import {
   observePgPoolCheckouts,
   PG_APP_NAME_ENV,
   processSharedPool,
+  REPORT_PARALLEL_QUERIES,
   ResilientPool,
   resolveConnectRetryOptions,
   resolvePgApplicationName,
@@ -164,12 +165,21 @@ export function createPool(): Pool {
 }
 
 /**
- * Separate pool for work that legitimately runs statements past the normal
- * statement timeout (admin SQL, embedding backfills, bulk maintenance).
- * Same keepalive / dead-client handling, longer statement timeout.
- * Real Postgres only: PGlite callers use the main pool.
+ * Separate pool for reports and for work that legitimately runs statements
+ * past the normal statement timeout (admin SQL, embedding backfills, bulk
+ * maintenance). Same keepalive / dead-client handling, longer statement
+ * timeout. PGlite answers one statement at a time, so there its size is how
+ * many statements of all reports a request can find in front of it.
  */
 export function createLongRunningPool(): Pool {
+  if (isPglite) {
+    const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
+    return createSocketPool(
+      getPglitePort(resolvedUrl),
+      resolvedUrl,
+      "long-running",
+    );
+  }
   return createStandardPool({
     connectionString: DATABASE_URL,
     max: LONG_RUNNING_POOL_MAX,
@@ -189,15 +199,18 @@ export function createGuestLeadPool(): Pool {
   });
 }
 
-function resolvePgliteProxyApplicationName(
-  poolName: "app" | "guest-lead",
-): string {
+const PGLITE_POOLS = {
+  app: { max: 10, suffix: "" },
+  "guest-lead": { max: 2, suffix: ":guest" },
+  "long-running": { max: REPORT_PARALLEL_QUERIES, suffix: ":long" },
+} as const;
+type PglitePoolName = keyof typeof PGLITE_POOLS;
+
+function resolvePgliteProxyApplicationName(poolName: PglitePoolName): string {
   const envName =
     process.env[PG_APP_NAME_ENV]?.trim() || process.env["PGAPPNAME"]?.trim();
   const base = envName ? `vibe-pglite-proxy:${envName}` : "vibe-pglite-proxy";
-  return sanitizePgApplicationName(
-    poolName === "guest-lead" ? `${base}:guest` : base,
-  );
+  return sanitizePgApplicationName(`${base}${PGLITE_POOLS[poolName].suffix}`);
 }
 
 function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
@@ -216,7 +229,7 @@ function pgliteConnectionErrorDetails(error: Error): LoggerMetadata {
 
 async function recoverPgliteAfterIdleError(
   resolvedUrl: string,
-  poolName: "app" | "guest-lead",
+  poolName: PglitePoolName,
   socketPool: Pool,
 ): Promise<void> {
   try {
@@ -245,7 +258,7 @@ async function recoverPgliteAfterIdleError(
 function createSocketPool(
   port: number,
   resolvedUrl: string,
-  poolName: "app" | "guest-lead" = "app",
+  poolName: PglitePoolName = "app",
 ): Pool {
   // Database connection errors must reach the dev archive without trying to
   // persist them through the connection that just failed.
@@ -258,7 +271,7 @@ function createSocketPool(
       user: "postgres",
       password: "postgres",
       application_name: resolvePgliteProxyApplicationName(poolName),
-      max: poolName === "guest-lead" ? 2 : 10,
+      max: PGLITE_POOLS[poolName].max,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 30_000,
     },

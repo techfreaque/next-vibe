@@ -17,8 +17,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client, type Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createStandardPool, describePgPoolCheckouts } from "./pool";
-import { runOnPgPoolLane, runWithPgCaller } from "./query-context";
+import {
+  createStandardPool,
+  describePgPoolCheckouts,
+  REPORT_PARALLEL_QUERIES,
+} from "./pool";
+import { runOnPgPoolLane, runWithPgCaller, Turns } from "./query-context";
 
 const PG_URL =
   process.env["VIBE_TEST_PG_URL"] ??
@@ -140,6 +144,60 @@ describe("pool lanes", () => {
     const results = await heavy;
     expect(results).toHaveLength(3);
     expect(longPool.waitingCount).toBe(0);
+  }, 20_000);
+
+  it("one report holds only its share of the pool and hands it back", async () => {
+    if (!reachable) {
+      return;
+    }
+    const pool = createStandardPool({
+      connectionString: PG_URL,
+      max: 5,
+      statementTimeoutMs: 30_000,
+    });
+    let held = 0;
+    let peak = 0;
+    let checkouts = 0;
+    pool.on("acquire", () => {
+      checkouts++;
+      peak = Math.max(peak, ++held);
+    });
+    pool.on("release", () => {
+      held--;
+    });
+    const db = drizzle(requestPool);
+    const report = async (): Promise<string[]> =>
+      runOnPgPoolLane(
+        { from: requestPool, to: pool, turns: new Turns(REPORT_PARALLEL_QUERIES) },
+        async () => {
+          const settled = await Promise.allSettled([
+            db.execute(sql`SELECT no_such_column`),
+            db.transaction((tx) => tx.execute(sql`SELECT pg_sleep(0.02)`)),
+            ...Array.from({ length: 18 }, () => db.execute(sql`SELECT pg_sleep(0.02)`)),
+          ]);
+          return settled.map(({ status }) => status);
+        },
+      );
+    try {
+      // The failed query gives its turn back, or the rest would never run.
+      const [failed, ...others] = await report();
+      expect(failed).toBe("rejected");
+      expect(others).toEqual(others.map(() => "fulfilled"));
+      expect({ checkouts, peak, held }).toEqual({
+        checkouts: 20,
+        peak: REPORT_PARALLEL_QUERIES,
+        held: 0,
+      });
+      // Every report has its own share, up to the size of the pool.
+      await Promise.all([report(), report()]);
+      expect({ checkouts, peak, held }).toEqual({
+        checkouts: 60,
+        peak: 2 * REPORT_PARALLEL_QUERIES,
+        held: 0,
+      });
+    } finally {
+      await pool.end();
+    }
   }, 20_000);
 
   it("pool checkout diagnostics name the endpoint holding a connection", async () => {

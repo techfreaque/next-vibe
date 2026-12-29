@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { formatTimestamp } from "../../../core/i18n/core/localization-utils";
 import type { WidgetData } from "../../../core/utils/json";
 import { LandingSlotContext } from "../../../unified-ui/_shared/landing-slot";
 import {
@@ -152,7 +153,18 @@ export function SenseDashboardWidget({
         <ControlPanel
           locale={locale}
           title={view.title}
-          caption={<P>{translate(endpoint.description)}</P>}
+          caption={
+            <>
+              <P>{translate(endpoint.description)}</P>
+              {view.readAt && (
+                <P>
+                  {t("view.readAt", {
+                    time: formatTimestamp(view.readAt, locale),
+                  })}
+                </P>
+              )}
+            </>
+          }
           actions={
             interactive &&
             !view.notice && (

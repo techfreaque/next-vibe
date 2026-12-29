@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     dbPool: "long-running",
     handler: ({ data, t, logger, locale }) =>
-      CreditFiguresRepository.read(data, t, logger, locale),
+      CreditFiguresRepository.read({ data, t, logger, locale }),
   },
 });

@@ -18,9 +18,10 @@ import {
   GUEST_LEAD_POOL_KEY,
   LONG_RUNNING_POOL_KEY,
   processSharedPool,
+  REPORT_PARALLEL_QUERIES,
   takeProcessSharedPool,
 } from "./pool";
-import { runOnPgPoolLane } from "./query-context";
+import { currentPgQueryContext, runOnPgPoolLane, Turns } from "./query-context";
 import { pgDispatchLogger } from "./recent-dispatches";
 
 export {
@@ -114,21 +115,26 @@ function getLongRunningPool(): Pool {
 }
 
 /**
- * Run a heavy read (admin dashboards, reports, analytics) on the long-running
- * pool: every request-pool checkout inside `fn`, including the ones made by
- * repositories that import `db`, is served by the long-running pool instead.
- * A slow admin load then queues on its own small pool and never holds the
- * connections user requests need (prod 2026-12-08: business overview loads
- * made anonymous lead creation and a chat send fail). PGlite: runs `fn` as is.
+ * Run a report on the long-running pool: every request-pool checkout inside
+ * `fn`, including the ones made by repositories that import `db`, is served by
+ * that pool instead, at most `REPORT_PARALLEL_QUERIES` at a time. A slow load
+ * then queues on its own and never holds the connections user requests need
+ * (prod 2026-12-08: business overview loads made anonymous lead creation and a
+ * chat send fail; PGlite 2026-12-29: ten statements of one dashboard in front
+ * of every request). A report inside a report keeps to the outer one's share.
  */
 export function runOnLongRunningPool<T>(fn: () => Promise<T>): Promise<T> {
-  if (isPglite || !pool) {
+  if (!pool) {
+    return fn();
+  }
+  const to = getLongRunningPool();
+  if (currentPgQueryContext()?.lane?.to === to) {
     return fn();
   }
   // Await inside the lane: a Drizzle query is a lazy thenable that would
   // otherwise start (and check out) after the lane context is gone.
   return runOnPgPoolLane(
-    { from: pool, to: getLongRunningPool() },
+    { from: pool, to, turns: new Turns(REPORT_PARALLEL_QUERIES) },
     async () => await fn(),
   );
 }

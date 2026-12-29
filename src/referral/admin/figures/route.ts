@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     dbPool: "long-running",
     handler: ({ data, logger, locale }) =>
-      ReferralProgramFiguresRepository.read(data, logger, locale),
+      ReferralProgramFiguresRepository.read({ data, logger, locale }),
   },
 });

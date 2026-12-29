@@ -14,6 +14,7 @@ import {
   linesFigure,
 } from "next-vibe/dataflow/dashboard/analytics";
 import { moneyUnit, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
@@ -34,7 +35,20 @@ const COUNT: SenseUnit = { kind: "count" };
 const DOLLARS = moneyUnit("USD");
 
 export class ReferralProgramFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: ReferralProgramFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => ReferralProgramFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: ReferralProgramFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,

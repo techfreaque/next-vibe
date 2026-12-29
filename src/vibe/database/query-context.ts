@@ -20,6 +20,34 @@ import type { Pool } from "pg";
 export interface PgPoolLane {
   readonly from: Pool;
   readonly to: Pool;
+  /** Bounds the connections all work on this lane holds at the same time. */
+  readonly turns?: Turns;
+}
+
+/** A fixed number of turns, handed on in the order they were asked for. */
+export class Turns {
+  private readonly waiting: (() => void)[] = [];
+
+  constructor(private free: number) {}
+
+  async take(): Promise<void> {
+    if (this.free > 0) {
+      this.free--;
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      this.waiting.push(resolve);
+    });
+  }
+
+  give(): void {
+    const next = this.waiting.shift();
+    if (next) {
+      next();
+    } else {
+      this.free++;
+    }
+  }
 }
 
 export interface PgQueryContext {

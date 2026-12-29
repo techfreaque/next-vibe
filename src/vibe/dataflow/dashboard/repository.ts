@@ -40,6 +40,7 @@ import {
   type SensePeriod,
   sensePeriodRange,
 } from "./schema";
+import { withReadTime } from "./shared-read";
 
 /** The shipped side of a dashboard: what it shows until somebody changes it. */
 export interface DashboardDefault {
@@ -138,18 +139,20 @@ export class SenseDashboardRepository {
           );
           return figure ? [{ block, figure }] : [];
         });
-    const outcomes = editing
-      ? undefined
-      : await runBlocks({
-          blocks: blocks.map(({ block }) => block),
-          period,
-          range,
-          defaultRange,
-          sourceParams,
-          companyId: companyId ?? undefined,
-          actor,
-          logger,
-        });
+    const { value: outcomes, readAt } = await withReadTime(async () =>
+      editing
+        ? undefined
+        : await runBlocks({
+            blocks: blocks.map(({ block }) => block),
+            period,
+            range,
+            defaultRange,
+            sourceParams,
+            companyId: companyId ?? undefined,
+            actor,
+            logger,
+          }),
+    );
     const shownRange =
       range ?? (period ? sensePeriodRange(period) : defaultRange);
     return success({
@@ -167,6 +170,7 @@ export class SenseDashboardRepository {
               to: shownRange.to.toISOString(),
             }
           : null,
+        readAt: readAt?.toISOString(),
         actions,
         links,
         blocks: blocks.map(({ block, figure }) => ({

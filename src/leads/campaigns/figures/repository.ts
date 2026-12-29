@@ -20,6 +20,7 @@ import {
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -39,7 +40,20 @@ const COUNT: SenseUnit = { kind: "count" };
 const SHARE: SenseUnit = { kind: "ratio" };
 
 export class CampaignFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: CampaignFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => CampaignFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: CampaignFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,

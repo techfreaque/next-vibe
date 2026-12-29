@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "last-30-days": "30 hari terakhir",
       "last-12-months": "12 bulan terakhir",
     },
+    readAt: "Diperbarui: {{time}}",
     empty: "Belum ada apa-apa",
     failed: "Angka ini tidak dapat dimuat.",
     target: "dari {{target}}",

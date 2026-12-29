@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "last-30-days": "Últimos 30 dias",
       "last-12-months": "Últimos 12 meses",
     },
+    readAt: "Atualizado: {{time}}",
     empty: "Ainda não há nada aqui",
     failed: "Não foi possível carregar estes números.",
     target: "de {{target}}",

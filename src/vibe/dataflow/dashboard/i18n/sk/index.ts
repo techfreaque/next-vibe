@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       "last-30-days": "Posledných 30 dní",
       "last-12-months": "Posledných 12 mesiacov",
     },
+    readAt: "Stav k: {{time}}",
     empty: "Zatiaľ tu nič nie je",
     failed: "Tieto čísla sa nepodarilo načítať.",
     target: "z {{target}}",

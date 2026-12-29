@@ -13,6 +13,7 @@ export const translations = {
       "last-30-days": "Last 30 days",
       "last-12-months": "Last 12 months",
     },
+    readAt: "As of {{time}}",
     empty: "Nothing here yet",
     failed: "These figures could not be loaded.",
     target: "of {{target}}",

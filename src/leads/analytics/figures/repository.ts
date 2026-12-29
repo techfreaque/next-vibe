@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ABUSE_FIGURES, abuseFigures } from "./abuse";
@@ -19,7 +20,20 @@ import { funnelFigures } from "./funnels";
 import { landingPageFigures } from "./landing-pages";
 
 export class LeadFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: LeadFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => LeadFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: LeadFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,

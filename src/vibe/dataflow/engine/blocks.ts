@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { runOnLongRunningPool } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
 import {
   type SenseBlock,
@@ -107,24 +108,27 @@ export async function runBlocks({
   });
 
   const problems = new Map<string, string>();
-  await Promise.all(
-    [...nodes].map(async ([nodeId, node]) => {
-      ctx.nodeRanges.set(nodeId, node.range);
-      const config = {
-        endpointPath: node.tool,
-        persist: "never" as const,
-        params: {
-          ...sourceParams,
-          ...(companyId ? { companyId } : {}),
-          figures: [...node.figures],
-        },
-      };
-      ctx.graphNodes[nodeId] = config;
-      const outcome = await executeNode(nodeId, config, ctx);
-      if (outcome && "error" in outcome) {
-        problems.set(nodeId, outcome.error);
-      }
-    }),
+  // All sources share one report's share of the database.
+  await runOnLongRunningPool(() =>
+    Promise.all(
+      [...nodes].map(async ([nodeId, node]) => {
+        ctx.nodeRanges.set(nodeId, node.range);
+        const config = {
+          endpointPath: node.tool,
+          persist: "never" as const,
+          params: {
+            ...sourceParams,
+            ...(companyId ? { companyId } : {}),
+            figures: [...node.figures],
+          },
+        };
+        ctx.graphNodes[nodeId] = config;
+        const outcome = await executeNode(nodeId, config, ctx);
+        if (outcome && "error" in outcome) {
+          problems.set(nodeId, outcome.error);
+        }
+      }),
+    ),
   );
 
   const outcomes = await Promise.all(

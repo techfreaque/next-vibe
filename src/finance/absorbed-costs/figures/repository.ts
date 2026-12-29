@@ -22,6 +22,7 @@ import {
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { bucketKey } from "next-vibe/unified-ui/analytics/window";
@@ -42,7 +43,20 @@ const fraction = (percent: number | null | undefined): number | null =>
   typeof percent === "number" ? percent / 100 : null;
 
 export class AbsorbedCostFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: AbsorbedCostFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => AbsorbedCostFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: AbsorbedCostFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,

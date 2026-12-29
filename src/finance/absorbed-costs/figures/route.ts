@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     dbPool: "long-running",
     handler: ({ data, logger, locale }) =>
-      AbsorbedCostFiguresRepository.read(data, logger, locale),
+      AbsorbedCostFiguresRepository.read({ data, logger, locale }),
   },
 });

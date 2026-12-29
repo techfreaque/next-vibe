@@ -10,7 +10,7 @@ import {
   getActivePgQuery,
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
-import { currentPgQueryContext } from "./query-context";
+import { currentPgQueryContext, type PgPoolLane } from "./query-context";
 
 // A bare Date inside `sql` skips Drizzle's encoding. pg would write it in the
 // host's zone and a `timestamp` column would keep the shifted clock time.
@@ -50,6 +50,12 @@ export const QUERY_TIMEOUT_MARGIN_MS = 5_000;
  * starve it. Sized for one admin dashboard section's parallel aggregates.
  */
 export const LONG_RUNNING_POOL_MAX = 5;
+
+/**
+ * Queries one report or dashboard runs at the same time. The rest of the pool
+ * stays free for the next viewer.
+ */
+export const REPORT_PARALLEL_QUERIES = 2;
 
 /**
  * Heavy admin reads queue here instead of failing when every slot is busy:
@@ -408,7 +414,7 @@ export class ResilientPool extends Pool {
     if (lane && lane.from === this && !lane.to.ending && !lane.to.ended) {
       // pool.query() checks out through here too, so plain queries and
       // transactions both move. Each client releases to its own pool.
-      return callback ? lane.to.connect(callback) : lane.to.connect();
+      return answerCheckout(connectOnLane(lane), callback);
     }
     const caller = context?.caller;
     const requestedAt = performance.now();
@@ -471,27 +477,60 @@ export class ResilientPool extends Pool {
       }
       return Promise.reject(caught);
     });
-    if (!callback) {
-      return connected;
-    }
-    void (async (): Promise<void> => {
-      let client: PoolClient;
-      try {
-        client = await connected;
-      } catch (error) {
-        callback(
-          error instanceof Error ? error : new Error(String(error)),
-          undefined,
-          () => undefined,
-        );
-        return;
-      }
-      callback(undefined, client, (release?: Error | boolean) => {
-        client.release(release);
-      });
-    })();
-    return undefined;
+    return answerCheckout(connected, callback);
   }
+}
+
+/** A client of the lane's pool, once the work on this lane has a turn left. */
+async function connectOnLane({ to, turns }: PgPoolLane): Promise<PoolClient> {
+  if (!turns) {
+    return await to.connect();
+  }
+  await turns.take();
+  let client: PoolClient;
+  try {
+    client = await to.connect();
+  } catch (error) {
+    turns.give();
+    return Promise.reject(error);
+  }
+  const release = client.release.bind(client);
+  let held = true;
+  client.release = (error?: Error | boolean): void => {
+    release(error);
+    if (held) {
+      held = false;
+      turns.give();
+    }
+  };
+  return client;
+}
+
+/** Hand a checkout over the way it was asked for: promise or callback. */
+function answerCheckout(
+  connected: Promise<PoolClient>,
+  callback: PoolConnectCallback | undefined,
+): Promise<PoolClient> | void {
+  if (!callback) {
+    return connected;
+  }
+  void (async (): Promise<void> => {
+    let client: PoolClient;
+    try {
+      client = await connected;
+    } catch (error) {
+      callback(
+        error instanceof Error ? error : new Error(String(error)),
+        undefined,
+        () => undefined,
+      );
+      return;
+    }
+    callback(undefined, client, (release?: Error | boolean) => {
+      client.release(release);
+    });
+  })();
+  return undefined;
 }
 
 /** pg reports queue expiry, startup expiry and a peer closing during startup separately. */

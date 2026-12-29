@@ -17,6 +17,7 @@ import {
   linesFigure,
 } from "next-vibe/dataflow/dashboard/analytics";
 import { moneyUnit, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -55,7 +56,20 @@ const NUMBERS = {
 type NumberName = keyof typeof NUMBERS;
 
 export class RevenueFiguresRepository {
-  static async read(
+  /** The same for every viewer, so one read serves all of them. */
+  static readonly read = sharedFigures(
+    ({
+      data,
+      logger,
+      locale,
+    }: {
+      data: RevenueFiguresRequestOutput;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => RevenueFiguresRepository.load(data, logger, locale),
+  );
+
+  private static async load(
     data: RevenueFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
