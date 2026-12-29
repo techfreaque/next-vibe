@@ -31,6 +31,7 @@ import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 
 import { CREDIT_USAGE_REPORT_ALIAS } from "@/credits/analytics/usage/constants";
+import { CreditUsageReportRepository } from "@/credits/analytics/usage/repository";
 import { ACQUISITION_REPORT_ALIAS } from "@/leads/analytics/acquisition/constants";
 import { LeadChannelFilter, TrafficFilter } from "@/leads/analytics/enum";
 import { FUNNEL_REPORT_ALIAS } from "@/leads/analytics/funnel/constants";
@@ -255,13 +256,10 @@ function acquisitionFigures({
   };
 }
 
-function moneyFigures({
-  sections: { money },
-  win,
-  t,
-  open,
-  write,
-}: Scope): Partial<Figures> {
+function moneyFigures(
+  { sections: { money }, win, t, open, write }: Scope,
+  hasRecordedCost: boolean | null,
+): Partial<Figures> {
   if (!money) {
     return {};
   }
@@ -293,29 +291,39 @@ function moneyFigures({
       range: win,
       better: "higher",
       note:
-        costBefore === null
-          ? t(
-              win.previousFrom === null
-                ? "get.widget.kpi.creditSpendHintNoCompare"
-                : "get.widget.kpi.creditSpendHintNoPrevCost",
-              { cost, guests },
-            )
-          : t("get.widget.kpi.creditSpendHint", {
-              cost,
-              guests,
-              previous: write.money(costBefore),
-            }),
+        hasRecordedCost === null
+          ? t("platformSummary.unavailable")
+          : !hasRecordedCost
+            ? t("get.widget.kpi.creditSpendHintNoCost", { guests })
+            : costBefore === null
+              ? t(
+                  win.previousFrom === null
+                    ? "get.widget.kpi.creditSpendHintNoCompare"
+                    : "get.widget.kpi.creditSpendHintNoPrevCost",
+                  { cost, guests },
+                )
+              : t("get.widget.kpi.creditSpendHint", {
+                  cost,
+                  guests,
+                  previous: write.money(costBefore),
+                }),
       trend: values("spendUsd"),
       link: usage,
     }),
     aiMargin:
       marginRate === null
-        ? comparedFigure(margin, DOLLARS, {
-            range: win,
-            better: "higher",
-            note: t("get.widget.kpi.marginHint", { cost }),
-            link: usage,
-          })
+        ? comparedFigure(
+            { ...margin, value: hasRecordedCost ? margin.value : null },
+            DOLLARS,
+            {
+              range: win,
+              better: "higher",
+              note: hasRecordedCost
+                ? t("get.widget.kpi.marginHint", { cost })
+                : t("platformSummary.unavailable"),
+              link: usage,
+            },
+          )
         : comparedFigure(
             {
               value: marginRate,
@@ -464,9 +472,30 @@ export class BusinessFiguresRepository {
             formatAnalyticsValue(value, { format: "percent", locale }),
         },
       };
+      const { money } = scope.sections;
+      let hasRecordedCost: boolean | null =
+        (money?.kpis.costedSpendUsd.value ?? 0) > 0;
+      // A sub-cent credit valuation can round to zero even with recorded costs.
+      if (
+        money &&
+        !hasRecordedCost &&
+        (wantsFigure(data.figures, "aiUsage") ||
+          wantsFigure(data.figures, "aiMargin"))
+      ) {
+        try {
+          const usage = await CreditUsageReportRepository.headline(win);
+          hasRecordedCost = usage.estimatedCostUsd !== null;
+        } catch (error) {
+          hasRecordedCost = null;
+          logger.error(
+            "Business figures: could not check for recorded usage costs",
+            parseError(error),
+          );
+        }
+      }
       const all: Partial<Figures> = {
         ...acquisitionFigures(scope),
-        ...moneyFigures(scope),
+        ...moneyFigures(scope, hasRecordedCost),
         ...referralFigures(scope),
         ...operationsFigures(scope),
       };

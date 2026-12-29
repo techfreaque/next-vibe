@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} बॉट और {{unknown}} अनजान विज़िट बाहर रखी गईं",
         creditSpendHintNoPrevCost:
           "प्रोवाइडर कॉस्ट {{cost}} (पिछली अवधि में दर्ज नहीं थी)। गेस्ट: {{guests}}।",
+        creditSpendHintNoCost:
+          "इस अवधि में प्रोवाइडर की लागत दर्ज नहीं है। गेस्ट ने {{guests}} इस्तेमाल किए।",
         creditSpendHintNoCompare: "प्रोवाइडर कॉस्ट {{cost}}। गेस्ट: {{guests}}।",
         payersHint: "अवधि में अलग-अलग पेयर",
         signups: "साइनअप",

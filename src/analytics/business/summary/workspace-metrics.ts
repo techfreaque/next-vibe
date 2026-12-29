@@ -1,18 +1,30 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { and, eq, min, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { loadFleetHealth } from "next-vibe/remote-connection/health-summary";
-import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
+import {
+  type AnalyticsWindow,
+  recordedWindow,
+} from "next-vibe/unified-ui/analytics/window";
+import {
+  inPreviousWindowSql,
+  inWindowSql,
+} from "next-vibe/unified-ui/analytics/window-sql";
 
 import { companies } from "@/companies/db";
 import { getCreditTotals } from "@/credits/analytics/totals";
 import { MessageChannel } from "@/messenger/accounts/enum";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
-import { utcTs } from "@/payment/analytics/money-sql";
-import { payoutRequests } from "@/referral/db";
+import {
+  messageBounced,
+  messageSent,
+} from "@/messenger/messages/stats/repository";
+import { centsToUsd } from "@/referral/analytics/overview";
+import { queryPayoutStates } from "@/referral/analytics/queries";
 import { PayoutStatus } from "@/referral/enum";
+import { effectiveSubscriptionStatus } from "@/subscription/admin/effective-status";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -46,16 +58,40 @@ function metric(
   label: Summary["kpis"][number]["label"],
   value: number | undefined,
   alias: string,
+  previous?: number,
 ): Summary["kpis"][number] {
-  return { label, value: value ?? 0, format: "number", drill: { alias } };
+  return {
+    label,
+    value: value ?? null,
+    previous,
+    format: "number",
+    drill: { alias },
+  };
+}
+
+async function emailCounts(condition: SQL): Promise<
+  | {
+      sent: number;
+      bounced: number;
+      failed: number;
+    }
+  | undefined
+> {
+  const [row] = await db
+    .select({
+      sent: sql<number>`count(*) filter (where ${messageSent})::int`,
+      bounced: sql<number>`count(*) filter (where ${messageBounced})::int`,
+      failed: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.FAILED})::int`,
+    })
+    .from(emails)
+    .where(and(eq(emails.channel, MessageChannel.EMAIL), condition));
+  return row;
 }
 
 export async function getWorkspaceMetrics(
   section: WorkspaceSection,
   win: AnalyticsWindow,
 ): Promise<Pick<Summary, "kpis" | "attention" | "attentionAvailable">> {
-  const from = utcTs(win.from);
-  const to = utcTs(win.to);
   const base = { attention: [], attentionAvailable: false };
   switch (section) {
     case "credits": {
@@ -78,14 +114,15 @@ export async function getWorkspaceMetrics(
       };
     }
     case "subscriptions": {
+      const effective = effectiveSubscriptionStatus(new Date());
       const [row] = await db
         .select({
-          active: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.ACTIVE})::int`,
+          active: sql<number>`count(*) filter (where ${effective} = ${SubscriptionStatus.ACTIVE})::int`,
           renewals: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.ACTIVE}
             AND NOT ${subscriptions.cancelAtPeriodEnd} AND ${subscriptions.cancelAt} IS NULL
             AND ${subscriptions.currentPeriodEnd} >= now()
             AND ${subscriptions.currentPeriodEnd} < now() + interval '7 days')::int`,
-          pastDue: sql<number>`count(*) filter (where ${subscriptions.status} = ${SubscriptionStatus.PAST_DUE})::int`,
+          pastDue: sql<number>`count(*) filter (where ${effective} = ${SubscriptionStatus.PAST_DUE})::int`,
         })
         .from(subscriptions);
       return {
@@ -110,30 +147,28 @@ export async function getWorkspaceMetrics(
       };
     }
     case "referral": {
-      const [row] = await db
-        .select({
-          pending: sql<number>`count(*)::int`,
-          usd: sql<number>`coalesce(sum(${payoutRequests.amountCents}) / 100.0, 0)::float8`,
-        })
-        .from(payoutRequests)
-        .where(sql`${payoutRequests.status} = ${PayoutStatus.PENDING}`);
+      const states = await queryPayoutStates({});
+      const pending = states.find(
+        ({ status }) => status === PayoutStatus.PENDING,
+      );
+      const count = pending?.count ?? 0;
       const alias = "referral_admin_payouts_GET";
       return {
         kpis: [
-          metric("platformSummary.pendingPayouts", row?.pending, alias),
+          metric("platformSummary.pendingPayouts", count, alias),
           {
             label: "platformSummary.pendingPayoutValue",
-            value: row?.usd ?? 0,
+            value: centsToUsd(pending?.amountCents ?? 0),
             format: "money",
             currency: "USD",
             drill: { alias },
           },
         ],
-        attention: row?.pending
+        attention: count
           ? [
               {
                 label: "platformSummary.reviewPayouts",
-                count: row.pending,
+                count: count,
                 severity: "info",
                 drill: { alias },
               },
@@ -143,26 +178,38 @@ export async function getWorkspaceMetrics(
       };
     }
     case "messenger": {
-      const [row] = await db
-        .select({
-          sent: sql<number>`count(*) filter (where ${emails.sentAt} IS NOT NULL)::int`,
-          bounced: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.BOUNCED})::int`,
-          failed: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.FAILED})::int`,
-        })
+      const [first] = await db
+        .select({ at: min(emails.createdAt) })
         .from(emails)
-        .where(
-          sql`${emails.createdAt} >= ${from} AND ${emails.createdAt} < ${to} AND ${emails.channel} = ${MessageChannel.EMAIL}`,
-        );
+        .where(eq(emails.channel, MessageChannel.EMAIL));
+      const recorded = recordedWindow(win, first?.at ?? null);
+      const [row, previous] = await Promise.all([
+        emailCounts(inWindowSql(emails.createdAt, recorded)),
+        recorded.previousFrom
+          ? emailCounts(inPreviousWindowSql(emails.createdAt, recorded))
+          : undefined,
+      ]);
       return {
         ...base,
         kpis: [
-          metric("platformSummary.messagesSent", row?.sent, "email-stats"),
+          metric(
+            "platformSummary.messagesSent",
+            row?.sent,
+            "email-stats",
+            previous?.sent,
+          ),
           metric(
             "platformSummary.messagesBounced",
             row?.bounced,
             "email-stats",
+            previous?.bounced,
           ),
-          metric("platformSummary.messagesFailed", row?.failed, "email-stats"),
+          metric(
+            "platformSummary.messagesFailed",
+            row?.failed,
+            "email-stats",
+            previous?.failed,
+          ),
         ],
       };
     }

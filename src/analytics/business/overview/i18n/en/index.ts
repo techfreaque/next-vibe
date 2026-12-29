@@ -70,6 +70,8 @@ export const translations = {
           "{{bots}} bot and {{unknown}} unknown visits excluded",
         creditSpendHintNoPrevCost:
           "Provider cost {{cost}} (not recorded in the previous period). {{guests}} by guests.",
+        creditSpendHintNoCost:
+          "No provider costs recorded for this period. Guests used {{guests}}.",
         creditSpendHintNoCompare:
           "Provider cost {{cost}}. {{guests}} by guests.",
         payersHint: "Distinct payers in period",

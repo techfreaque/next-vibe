@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} visitas de bots e {{unknown}} sem classificação excluídas",
         creditSpendHintNoPrevCost:
           "Custo do provedor de {{cost}} (sem registro no período anterior). Visitantes usaram {{guests}}.",
+        creditSpendHintNoCost:
+          "Nenhum custo de provedor registrado no período. Visitantes usaram {{guests}}.",
         creditSpendHintNoCompare:
           "Custo do provedor de {{cost}}. Visitantes usaram {{guests}}.",
         payersHint: "Pagantes únicos no período",

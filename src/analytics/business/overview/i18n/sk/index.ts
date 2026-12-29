@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
           "Vylúčené návštevy botov: {{bots}}. Vylúčené návštevy neznámeho typu: {{unknown}}.",
         creditSpendHintNoPrevCost:
           "Náklady na služby poskytovateľov: {{cost}} (za predchádzajúce obdobie chýbajú údaje). Spotreba hostí: {{guests}}.",
+        creditSpendHintNoCost:
+          "Za toto obdobie nemáme zaznamenané náklady poskytovateľov. Hostia využili {{guests}}.",
         creditSpendHintNoCompare:
           "Náklady na služby poskytovateľov: {{cost}}. Spotreba hostí: {{guests}}.",
         payersHint: "Počet rôznych zákazníkov, ktorí v danom období zaplatili",

@@ -32,6 +32,7 @@ import {
   reportingUserSql,
   utcTs,
 } from "@/payment/analytics/money-sql";
+import { RevenueKind } from "@/payment/analytics/revenue/enum";
 import { RevenueReportRepository } from "@/payment/analytics/revenue/repository";
 import { DisputeStatus, PaymentStatus } from "@/payment/enum";
 import { humanUserSql } from "@/users/audience-sql";
@@ -244,17 +245,17 @@ async function recentActivity(
 async function paymentAttention(
   win: ReturnType<typeof resolveAnalyticsWindow>,
 ): Promise<Summary["attention"]> {
-  const from = utcTs(win.from),
-    to = utcTs(win.to);
-  const counts = await db.execute<{ failed: string; disputes: string }>(sql`
-      SELECT
-        (SELECT count(*) FROM payment_transactions pt
-          WHERE pt.status = ${PaymentStatus.FAILED} AND pt.created_at >= ${from} AND pt.created_at < ${to}
-            AND ${REPORTABLE_PAYMENT_SQL} AND ${reportingUserSql("pt.user_id")})::text AS failed,
-        (SELECT count(*) FROM payment_disputes d
-          WHERE d.status IN (${DisputeStatus.NEEDS_RESPONSE}, ${DisputeStatus.WARNING_NEEDS_RESPONSE}, ${DisputeStatus.UNDER_REVIEW}, ${DisputeStatus.WARNING_UNDER_REVIEW}))::text AS disputes`);
-  const failed = Number(counts.rows[0]?.failed ?? 0);
-  const disputes = Number(counts.rows[0]?.disputes ?? 0);
+  const [{ failed }, counts] = await Promise.all([
+    RevenueReportRepository.paymentTotals(
+      { kind: RevenueKind.ALL, includeInternal: false },
+      win.from,
+      win.to,
+    ),
+    db.execute<{ disputes: number }>(sql`
+      SELECT count(*)::int AS disputes FROM payment_disputes d
+      WHERE d.status IN (${DisputeStatus.NEEDS_RESPONSE}, ${DisputeStatus.WARNING_NEEDS_RESPONSE}, ${DisputeStatus.UNDER_REVIEW}, ${DisputeStatus.WARNING_UNDER_REVIEW})`),
+  ]);
+  const disputes = counts.rows[0]?.disputes ?? 0;
   const attention: Summary["attention"] = [];
   if (disputes) {
     attention.push({

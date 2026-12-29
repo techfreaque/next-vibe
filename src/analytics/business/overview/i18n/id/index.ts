@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
           "{{bots}} kunjungan bot dan {{unknown}} kunjungan tak dikenal tidak dihitung",
         creditSpendHintNoPrevCost:
           "Biaya penyedia {{cost}} (belum tercatat pada periode sebelumnya). Tamu memakai {{guests}}.",
+        creditSpendHintNoCost:
+          "Tidak ada biaya penyedia yang tercatat untuk periode ini. Tamu memakai {{guests}}.",
         creditSpendHintNoCompare:
           "Biaya penyedia {{cost}}. Tamu memakai {{guests}}.",
         payersHint: "Pelanggan unik yang membayar pada periode ini",
