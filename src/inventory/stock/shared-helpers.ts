@@ -46,6 +46,7 @@ export async function applyStockMovement(
     issueUnitCost?: number;
     reference?: string;
     notes?: string;
+    requireAvailable?: boolean;
     sourceId?: string;
     sourceType?: string;
     userId: string;
@@ -152,7 +153,7 @@ export async function applyStockMovement(
       0;
   let negativeStockWarning = false;
   if (wouldGoNegative) {
-    if (warehouse.negativeStockPolicy === "BLOCK") {
+    if (opts.requireAvailable || warehouse.negativeStockPolicy === "BLOCK") {
       return invalid;
     }
     if (warehouse.negativeStockPolicy === "WARN") {

@@ -13,6 +13,18 @@ export const translations: typeof enTranslations = {
     catalog: "कैटलॉग",
     create: "बनाएँ",
   },
+  opening: {
+    piece: "नग",
+    quantity: "शुरुआती स्टॉक",
+    warehouse: "शुरुआती स्टॉक का गोदाम",
+    more: "और जानकारी",
+    saved: "स्टॉक में {{quantity}} हैं। उत्पाद सेव हो गया।",
+    viewStock: "स्टॉक देखें",
+    warehouseError: "शुरुआती स्टॉक के लिए अपनी कंपनी का चालू गोदाम चुनें।",
+    quantityError: "0 या उससे ज़्यादा की मात्रा डालें, दशमलव के बाद अधिकतम चार अंक।",
+    priceHint: "कर से पहले प्रति नग",
+    nameExample: "जैसे सिरेमिक मग",
+  },
   post: {
     title: "नया प्रोडक्ट",
     titleShort: "नया प्रोडक्ट",

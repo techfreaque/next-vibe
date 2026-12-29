@@ -13,6 +13,20 @@ export const translations: typeof enTranslations = {
     catalog: "Catalogo",
     create: "Creare",
   },
+  opening: {
+    piece: "pezzo",
+    quantity: "Giacenza iniziale",
+    warehouse: "Magazzino per la giacenza iniziale",
+    more: "Altri dati",
+    saved: "{{quantity}} in magazzino. Il prodotto è stato salvato.",
+    viewStock: "Vedi giacenze",
+    warehouseError:
+      "Per la giacenza iniziale serve un magazzino attivo della tua azienda.",
+    quantityError:
+      "Inserisci una quantità da 0 in su, con al massimo quattro decimali.",
+    priceHint: "Al pezzo, imposte escluse",
+    nameExample: "es. Tazza in ceramica",
+  },
   post: {
     title: "Nuovo prodotto",
     titleShort: "Nuovo prodotto",

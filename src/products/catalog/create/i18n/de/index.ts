@@ -13,6 +13,20 @@ export const translations: typeof enTranslations = {
     catalog: "Katalog",
     create: "Erstellen",
   },
+  opening: {
+    piece: "Stück",
+    quantity: "Anfangsbestand",
+    warehouse: "Lager für den Anfangsbestand",
+    more: "Weitere Angaben",
+    saved: "{{quantity}} auf Lager. Das Produkt ist gespeichert.",
+    viewStock: "Bestand ansehen",
+    warehouseError:
+      "Der Anfangsbestand braucht ein aktives Lager in deinem Unternehmen.",
+    quantityError:
+      "Gib eine Menge ab 0 mit höchstens vier Nachkommastellen ein.",
+    priceHint: "Pro Stück, ohne Mehrwertsteuer",
+    nameExample: "z. B. Keramikbecher",
+  },
   post: {
     title: "Neues Produkt",
     titleShort: "Neues Produkt",
@@ -35,7 +49,7 @@ export const translations: typeof enTranslations = {
       placeholder: "WD-001",
     },
     type: {
-      label: "Produkttyp",
+      label: "Was verkaufst du?",
       description: "Dienstleistung, physisches Produkt oder digitales Gut",
       placeholder: "Typ wählen",
     },
@@ -45,8 +59,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Stunde",
     },
     basePrice: {
-      label: "Preis netto",
-      description: "Ohne MwSt., je Einheit",
+      label: "Verkaufspreis",
+      description: "Preis pro Einheit, ohne Mehrwertsteuer",
       placeholder: "150,00",
     },
     currency: {
@@ -55,7 +69,7 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "MwSt.",
+      label: "Mehrwertsteuer",
       description:
         "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",

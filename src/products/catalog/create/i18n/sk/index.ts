@@ -13,6 +13,19 @@ export const translations: typeof enTranslations = {
     catalog: "Katalóg",
     create: "Vytvoriť",
   },
+  opening: {
+    piece: "kus",
+    quantity: "Počiatočná zásoba",
+    warehouse: "Sklad pre počiatočnú zásobu",
+    more: "Ďalšie údaje",
+    saved: "Na sklade: {{quantity}}. Produkt je uložený.",
+    viewStock: "Zobraziť zásoby",
+    warehouseError: "Pre počiatočnú zásobu treba aktívny sklad vašej firmy.",
+    quantityError:
+      "Zadajte množstvo od 0 s najviac štyrmi desatinnými miestami.",
+    priceHint: "Za kus bez dane",
+    nameExample: "napr. Keramický hrnček",
+  },
   post: {
     title: "Nový produkt",
     titleShort: "Nový produkt",

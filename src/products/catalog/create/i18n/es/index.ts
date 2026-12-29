@@ -13,6 +13,20 @@ export const translations: typeof enTranslations = {
     catalog: "Catálogo",
     create: "Crear",
   },
+  opening: {
+    piece: "unidad",
+    quantity: "Existencias iniciales",
+    warehouse: "Almacén para las existencias iniciales",
+    more: "Más datos",
+    saved: "Hay {{quantity}} en el almacén. El producto está guardado.",
+    viewStock: "Ver existencias",
+    warehouseError:
+      "Las existencias iniciales necesitan un almacén activo de tu empresa.",
+    quantityError:
+      "Introduce una cantidad a partir de 0 con hasta cuatro decimales.",
+    priceHint: "Por unidad, sin impuestos",
+    nameExample: "p. ej., Taza de cerámica",
+  },
   post: {
     title: "Nuevo producto",
     titleShort: "Nuevo producto",

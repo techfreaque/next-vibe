@@ -13,6 +13,20 @@ export const translations: typeof enTranslations = {
     catalog: "Catalogue",
     create: "Créer",
   },
+  opening: {
+    piece: "pièce",
+    quantity: "Stock initial",
+    warehouse: "Entrepôt du stock initial",
+    more: "Autres informations",
+    saved: "{{quantity}} en stock. Le produit est enregistré.",
+    viewStock: "Voir le stock",
+    warehouseError:
+      "Le stock initial doit être rattaché à un entrepôt actif de votre entreprise.",
+    quantityError:
+      "Saisissez une quantité positive ou nulle avec quatre décimales au maximum.",
+    priceHint: "Par pièce, hors taxes",
+    nameExample: "p. ex. Tasse en céramique",
+  },
   post: {
     title: "Nouveau produit",
     titleShort: "Nouveau produit",

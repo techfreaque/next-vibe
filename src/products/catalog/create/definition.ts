@@ -127,6 +127,22 @@ const { POST } = createEndpoint({
             description: "post.companyId.description",
             schema: z.uuid().optional(),
           }),
+          openingQuantity: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.NUMBER,
+            label: "opening.quantity",
+            schema: z.number().nonnegative().optional(),
+          }),
+          openingWarehouseId: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.ENTITY_PICKER,
+            label: "opening.warehouse",
+            listEndpoint: async () =>
+              (await import("@/inventory/warehouse/list/definition")).default
+                .GET,
+            labelField: "name",
+            schema: z.uuid().optional(),
+          }),
           categoryId: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
             fieldType: FieldDataType.ENTITY_PICKER,
@@ -187,6 +203,17 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             label: "post.response.id",
             schema: z.uuid(),
+          }),
+          openingQuantity: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "opening.quantity",
+            schema: z.number().optional(),
+          }),
+          openingWarehouseId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "opening.warehouse",
+            hidden: true,
+            schema: z.uuid().optional(),
           }),
           name: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

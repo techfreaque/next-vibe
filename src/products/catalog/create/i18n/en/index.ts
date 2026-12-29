@@ -11,6 +11,19 @@ export const translations = {
     catalog: "Catalog",
     create: "Create",
   },
+  opening: {
+    piece: "piece",
+    quantity: "Opening stock",
+    warehouse: "Warehouse for opening stock",
+    more: "More details",
+    saved: "{{quantity}} in stock. Your product is saved.",
+    viewStock: "View stock",
+    warehouseError: "Opening stock needs an active warehouse in your company.",
+    quantityError:
+      "Enter a quantity of 0 or more with up to four decimal places.",
+    priceHint: "Per piece, before tax",
+    nameExample: "e.g. Ceramic mug",
+  },
   post: {
     title: "New product",
     titleShort: "New product",

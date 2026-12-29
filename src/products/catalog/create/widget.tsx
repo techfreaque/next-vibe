@@ -4,15 +4,22 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -23,8 +30,11 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useCallback } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 
+import warehouseList from "@/inventory/warehouse/list/definition";
+
+import { ProductType } from "../../enum";
 import { ProductVatField } from "../product-vat-field";
 import type definition from "./definition";
 
@@ -42,7 +52,69 @@ export function CatalogCreateWidget({
   const companyId = form.watch("details.companyId");
   const interactive = useWidgetIsInteractive();
   const disabled = useWidgetDisabled();
-  const { setValue } = form;
+  const { setValue, getValues, setError } = form;
+  const response = useWidgetResponse();
+  const warehouseErrorMessage = t("opening.warehouseError");
+  const quantityErrorMessage = t("opening.quantityError");
+  const warehouseError =
+    response?.success === false && response.message === warehouseErrorMessage;
+  const openingQuantityError =
+    response?.success === false && response.message === quantityErrorMessage;
+  useEffect(() => {
+    if (warehouseError) {
+      setError("details.openingWarehouseId", {
+        message: warehouseErrorMessage,
+      });
+    }
+    if (openingQuantityError) {
+      setError("details.openingQuantity", { message: quantityErrorMessage });
+    }
+  }, [
+    openingQuantityError,
+    quantityErrorMessage,
+    setError,
+    warehouseError,
+    warehouseErrorMessage,
+  ]);
+  const type = form.watch("details.type");
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const [stockEntry] = useState(
+    () => getValues("details.type") === ProductType.PHYSICAL,
+  );
+  const hasOpeningStock = Boolean(companyId && type === ProductType.PHYSICAL);
+  const request = companyId ? { companyId, activeOnly: true } : undefined;
+  const warehouseQuery = useApiQuery({
+    endpoint: warehouseList.GET,
+    requestData: request ?? {},
+    options: { enabled: interactive && hasOpeningStock },
+    logger,
+    user,
+  });
+  const availableWarehouses = warehouseQuery.data?.warehouses;
+  useEffect(() => {
+    if (!hasOpeningStock) {
+      setValue("details.openingQuantity", undefined);
+      setValue("details.openingWarehouseId", undefined);
+      return;
+    }
+    if (!availableWarehouses) {
+      return;
+    }
+    const selected = getValues("details.openingWarehouseId");
+    if (!availableWarehouses.some(({ id }) => id === selected)) {
+      setValue(
+        "details.openingWarehouseId",
+        (
+          availableWarehouses.find(({ isDefault }) => isDefault) ??
+          (availableWarehouses.length === 1
+            ? availableWarehouses[0]
+            : undefined)
+        )?.id,
+      );
+    }
+  }, [availableWarehouses, getValues, hasOpeningStock, setValue]);
   const setVat = useCallback(
     (rate: number, typed: boolean): void =>
       setValue("details.defaultTaxRate", rate, { shouldDirty: typed }),
@@ -69,30 +141,75 @@ export function CatalogCreateWidget({
     })();
   };
 
-  useOpenSaved(data?.result?.id, handleViewProduct);
+  useOpenSaved(
+    stockEntry || data?.result?.openingWarehouseId
+      ? undefined
+      : data?.result?.id,
+    handleViewProduct,
+  );
 
   const result = data?.result;
 
   if (result?.id) {
+    const viewStock = (): void => {
+      void import("@/inventory/stock/list/definition").then(
+        ({ default: stock }) =>
+          replace(stock.GET, {
+            data: {
+              companyId,
+              productId: result.id,
+              warehouseId: result.openingWarehouseId,
+            },
+          }),
+      );
+    };
     return (
       <AdminForm
         title={result.name}
         backButton={back}
         secondaryActions={
-          <Button type="button" variant="outline" onClick={handleBrowse}>
-            {t("post.widget.backToList")}
-          </Button>
+          <Div className="flex flex-wrap gap-2">
+            {result.openingWarehouseId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleViewProduct(result.id)}
+              >
+                {t("post.widget.viewProduct")}
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={handleBrowse}>
+              {t("post.widget.backToList")}
+            </Button>
+          </Div>
         }
         primaryAction={
-          <Button type="button" onClick={() => handleViewProduct(result.id)}>
-            {t("post.widget.viewProduct")}
+          <Button
+            type="button"
+            onClick={
+              result.openingWarehouseId
+                ? viewStock
+                : () => handleViewProduct(result.id)
+            }
+          >
+            {t(
+              result.openingWarehouseId
+                ? "opening.viewStock"
+                : "post.widget.viewProduct",
+            )}
           </Button>
         }
       >
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={t("post.success.description")}
+          message={
+            result.openingQuantity === undefined
+              ? t("post.success.description")
+              : t("opening.saved", {
+                  quantity: formatQuantity(result.openingQuantity, locale),
+                })
+          }
         />
       </AdminForm>
     );
@@ -102,7 +219,9 @@ export function CatalogCreateWidget({
   return (
     <AdminForm
       title={t("post.title")}
-      description={t("post.description")}
+      description={stockEntry ? undefined : t("post.description")}
+      stickyPrimaryAction
+      alert={warehouseError || openingQuantityError ? <></> : undefined}
       backButton={back}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
@@ -111,39 +230,48 @@ export function CatalogCreateWidget({
       }
     >
       <Div className="flex min-w-0 flex-col gap-4">
-        <EntityPickerFieldWidget
-          fieldName="details.companyId"
-          field={fields.companyId}
-        />
         <TextFieldWidget
           fieldName="details.name"
           field={withValue(
-            { ...fields.name, description: undefined },
+            {
+              ...fields.name,
+              description: undefined,
+              placeholder: stockEntry
+                ? "opening.nameExample"
+                : fields.name.placeholder,
+            },
             undefined,
             null,
           )}
         />
+        {!stockEntry && (
+          <>
+            <EntityPickerFieldWidget
+              fieldName="details.companyId"
+              field={fields.companyId}
+            />
+            <SelectFieldWidget
+              fieldName="details.type"
+              field={withValue(fields.type, undefined, null)}
+            />
+          </>
+        )}
         <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-          <SelectFieldWidget
-            fieldName="details.type"
-            field={withValue(fields.type, undefined, null)}
-          />
-          <EntityPickerFieldWidget
-            fieldName="details.categoryId"
-            field={fields.categoryId}
-            listData={companyId ? { filters: { companyId } } : undefined}
-          />
-        </Div>
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-4">
           <NumberFieldWidget
             fieldName="details.basePrice"
             presentation="money"
             currency={currency}
-            field={withValue(fields.basePrice, undefined, null)}
-          />
-          <TextFieldWidget
-            fieldName="details.unit"
-            field={withValue(fields.unit, undefined, null)}
+            field={withValue(
+              stockEntry
+                ? {
+                    ...fields.basePrice,
+                    description: "opening.priceHint",
+                    placeholder: undefined,
+                  }
+                : fields.basePrice,
+              undefined,
+              null,
+            )}
           />
           {interactive ? (
             <ProductVatField
@@ -161,37 +289,88 @@ export function CatalogCreateWidget({
               field={withValue(fields.defaultTaxRate, undefined, null)}
             />
           )}
-          <CurrencySelectFieldWidget
-            fieldName="details.currency"
-            field={withValue(fields.currency, undefined, null)}
-          />
-        </Div>
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-          <TextFieldWidget
-            fieldName="details.sku"
-            field={withValue(fields.sku, undefined, null)}
-          />
-          <Div className="flex min-w-0 flex-col justify-end gap-3">
-            <BooleanFieldWidget
-              fieldName="details.isSubscription"
-              field={withValue(fields.isSubscription, undefined, null)}
+          {hasOpeningStock && (
+            <NumberFieldWidget
+              fieldName="details.openingQuantity"
+              presentation="quantity"
+              field={withValue(fields.openingQuantity, undefined, null)}
             />
-          </Div>
+          )}
         </Div>
-        {isSubscription && (
-          <SelectFieldWidget
-            fieldName="details.billingInterval"
-            field={withValue(
-              { ...fields.billingInterval, hidden: false },
-              undefined,
-              null,
-            )}
+        {hasOpeningStock && (
+          <EntityPickerFieldWidget
+            fieldName="details.openingWarehouseId"
+            field={fields.openingWarehouseId}
+            listData={request}
+            showPrefilled
+            selectedLabel={
+              availableWarehouses?.find(
+                ({ id }) => id === form.watch("details.openingWarehouseId"),
+              )?.name
+            }
           />
         )}
-        <TextareaFieldWidget
-          fieldName="details.productDescription"
-          field={withValue(fields.productDescription, undefined, null)}
-        />
+        <SectionGroup
+          title={t("opening.more")}
+          collapsible={stockEntry}
+          defaultOpen={!stockEntry}
+        >
+          <Div className="flex min-w-0 flex-col gap-4">
+            {stockEntry && (
+              <>
+                <EntityPickerFieldWidget
+                  fieldName="details.companyId"
+                  field={fields.companyId}
+                />
+                <SelectFieldWidget
+                  fieldName="details.type"
+                  field={withValue(fields.type, undefined, null)}
+                />
+              </>
+            )}
+            <EntityPickerFieldWidget
+              fieldName="details.categoryId"
+              field={fields.categoryId}
+              listData={companyId ? { filters: { companyId } } : undefined}
+            />
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+              <TextFieldWidget
+                fieldName="details.unit"
+                field={withValue(fields.unit, undefined, null)}
+              />
+              <CurrencySelectFieldWidget
+                fieldName="details.currency"
+                field={withValue(fields.currency, undefined, null)}
+              />
+            </Div>
+            <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
+              <TextFieldWidget
+                fieldName="details.sku"
+                field={withValue(fields.sku, undefined, null)}
+              />
+              <Div className="flex min-w-0 flex-col justify-end gap-3">
+                <BooleanFieldWidget
+                  fieldName="details.isSubscription"
+                  field={withValue(fields.isSubscription, undefined, null)}
+                />
+              </Div>
+            </Div>
+            {isSubscription && (
+              <SelectFieldWidget
+                fieldName="details.billingInterval"
+                field={withValue(
+                  { ...fields.billingInterval, hidden: false },
+                  undefined,
+                  null,
+                )}
+              />
+            )}
+            <TextareaFieldWidget
+              fieldName="details.productDescription"
+              field={withValue(fields.productDescription, undefined, null)}
+            />
+          </Div>
+        </SectionGroup>
       </Div>
     </AdminForm>
   );

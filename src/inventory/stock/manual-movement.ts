@@ -14,7 +14,10 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { withTransaction } from "next-vibe/database/utils/repository-helpers";
+import {
+  type DbTransaction,
+  withTransaction,
+} from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
@@ -42,23 +45,27 @@ export interface ValuedMovementResult {
  * Cost: the given unit cost for stock in, the moving average otherwise. The
  * default counter account is cost of goods sold (inventory gains and losses).
  */
-export async function recordValuedStockMovement(opts: {
-  companyId: string;
-  warehouseId: string;
-  productId: string;
-  type: (typeof StockMovementTypeDB)[number];
-  quantity: number;
-  unitCost?: number;
-  reference?: string;
-  notes?: string;
-  counterAccountId?: string;
-  description: string;
-  userId: string;
-  logger: EndpointLogger;
-  locale: CountryLanguage;
-  insufficientStockError: TranslatedKeyType;
-  serverError: TranslatedKeyType;
-}): Promise<ResponseType<ValuedMovementResult>> {
+export async function recordValuedStockMovement(
+  opts: {
+    companyId: string;
+    warehouseId: string;
+    productId: string;
+    type: (typeof StockMovementTypeDB)[number];
+    quantity: number;
+    unitCost?: number;
+    reference?: string;
+    notes?: string;
+    requireAvailable?: boolean;
+    counterAccountId?: string;
+    description: string;
+    userId: string;
+    logger: EndpointLogger;
+    locale: CountryLanguage;
+    insufficientStockError: TranslatedKeyType;
+    serverError: TranslatedKeyType;
+  },
+  parent?: DbTransaction,
+): Promise<ResponseType<ValuedMovementResult>> {
   let failure: ErrorResponseType | null = null;
   return await withTransaction<ResponseType<ValuedMovementResult>>(
     opts.logger,
@@ -74,6 +81,7 @@ export async function recordValuedStockMovement(opts: {
           unitCost: opts.quantity > 0 ? opts.unitCost : undefined,
           reference: opts.reference,
           notes: opts.notes,
+          requireAvailable: opts.requireAvailable,
           userId: opts.userId,
           logger: opts.logger,
           insufficientStockError: opts.insufficientStockError,
@@ -122,5 +130,6 @@ export async function recordValuedStockMovement(opts: {
         message: opts.serverError,
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       }),
+    parent,
   );
 }

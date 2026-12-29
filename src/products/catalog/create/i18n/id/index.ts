@@ -13,6 +13,19 @@ export const translations: typeof enTranslations = {
     catalog: "Katalog",
     create: "Buat",
   },
+  opening: {
+    piece: "buah",
+    quantity: "Stok awal",
+    warehouse: "Gudang untuk stok awal",
+    more: "Rincian lainnya",
+    saved: "Stok tersedia: {{quantity}}. Produk telah disimpan.",
+    viewStock: "Lihat stok",
+    warehouseError: "Stok awal memerlukan gudang aktif milik perusahaan Anda.",
+    quantityError:
+      "Masukkan jumlah mulai dari 0 dengan paling banyak empat angka desimal.",
+    priceHint: "Per buah, sebelum pajak",
+    nameExample: "mis. Cangkir keramik",
+  },
   post: {
     title: "Produk baru",
     titleShort: "Produk baru",
