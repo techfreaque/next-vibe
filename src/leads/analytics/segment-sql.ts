@@ -318,8 +318,12 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
     ), agent_families AS MATERIALIZED (
       SELECT ua, family, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM agent_shapes INNER JOIN shape_families USING (shape)
+    ), chatted_leads AS MATERIALIZED (
+      SELECT chat.lead_id, min(chat.created_at) AS first_at
+      FROM lead_agents agents JOIN chat_threads chat ON chat.lead_id = agents.id
+      GROUP BY chat.lead_id
     ), ${browserIdentityBursts}, ${busyVisitors}, ${distributedArrivalBursts}`;
-  const noLeadChat = sql`NOT EXISTS (SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id)`;
+  const noLeadChat = sql`chatted_leads.lead_id IS NULL`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${browserWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
     noLeadChat,
     sql`agent_families.mac_chrome_agent IS TRUE`,
@@ -335,9 +339,11 @@ export function leadTrafficSql(leadCondition: SQL): SQL {
 
   return sql`
     ${agentCtes}
-    SELECT l.id, l.created_at, ident.ua, ${family} AS bot_family
+    SELECT l.id, l.created_at, ident.ua, ${family} AS bot_family,
+      chatted_leads.first_at AS first_lead_thread_at
     FROM lead_agents ident JOIN leads l ON l.id = ident.id
     LEFT JOIN agent_families ON agent_families.ua = ident.ua
+    LEFT JOIN chatted_leads ON chatted_leads.lead_id = l.id
     ${burstJoin}
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
   `;
@@ -374,18 +380,13 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       -- existing account (login on a new device) is long after its signup.
       u.created_at AS signed_up_at,
       coalesce(u.email_verified, false) AS email_verified,
-      coalesce(j.first_chat_at, lead_chat.first_at, user_chat.first_at) AS first_chat_at,
-      coalesce(j.first_chat_at, lead_chat.first_at) AS lead_first_chat_at,
+      coalesce(j.first_chat_at, traffic.first_lead_thread_at, user_chat.first_at) AS first_chat_at,
+      coalesce(j.first_chat_at, traffic.first_lead_thread_at) AS lead_first_chat_at,
       coalesce(j.first_paid_at, pay.first_at) AS first_paid_at
     FROM traffic JOIN leads l ON l.id = traffic.id
     CROSS JOIN LATERAL (SELECT ${leadIpSql("l")} AS ip) ident
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
-    LEFT JOIN (
-      SELECT chat.lead_id, min(chat.created_at) AS first_at
-      FROM traffic JOIN chat_threads chat ON chat.lead_id = traffic.id
-      GROUP BY chat.lead_id
-    ) lead_chat ON lead_chat.lead_id = l.id
     LEFT JOIN (
       SELECT chat.user_id, min(chat.created_at) AS first_at
       FROM cohort_accounts cohort JOIN chat_threads chat ON chat.user_id = cohort.user_id

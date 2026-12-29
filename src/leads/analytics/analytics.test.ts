@@ -1385,4 +1385,9 @@ test("lead facts find account activity outside the selected lead cohort", async 
   expect(rows).toEqual([
     { first_chat_at: firstChat, lead_first_chat_at: null, first_paid_at: firstPayment },
   ]);
+  const { rows: earlierFacts } = await db.execute(sql`
+    SELECT lead_first_chat_at::text
+    FROM (${leadFactsSql(sql`l.id = ${earlierLead}`)}) facts
+  `);
+  expect(earlierFacts).toEqual([{ lead_first_chat_at: firstChat }]);
 });
