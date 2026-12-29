@@ -132,6 +132,7 @@ const { POST } = createEndpoint({
       treatyRatePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.treatyRatePercent" as const,
         description: "fields.treatyRateHelp" as const,
         schema: z.coerce.number().min(0).max(100).optional(),
@@ -139,6 +140,7 @@ const { POST } = createEndpoint({
       manualRatePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.manualRatePercent" as const,
         description: "fields.manualRateHelp" as const,
         schema: z.coerce.number().min(0).max(100).optional(),

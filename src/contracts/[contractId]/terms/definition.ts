@@ -121,6 +121,7 @@ const { POST } = createEndpoint({
       priceTolerancePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.tolerance" as const,
         description: "fields.toleranceHint" as const,
         schema: z.number().min(0).max(100).optional(),

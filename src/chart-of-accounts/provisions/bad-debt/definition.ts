@@ -84,6 +84,7 @@ const fields = customWidgetObject({
     tier91To180RatePercent: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
+      presentation: "percent-points",
       label: "fields.tier91To180RatePercent" as const,
       includeInCacheKey: true,
       schema: z.coerce.number().min(0).max(100).optional(),
@@ -91,6 +92,7 @@ const fields = customWidgetObject({
     tier181To365RatePercent: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
+      presentation: "percent-points",
       label: "fields.tier181To365RatePercent" as const,
       includeInCacheKey: true,
       schema: z.coerce.number().min(0).max(100).optional(),
@@ -98,6 +100,7 @@ const fields = customWidgetObject({
     tierOver365RatePercent: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
+      presentation: "percent-points",
       label: "fields.tierOver365RatePercent" as const,
       includeInCacheKey: true,
       schema: z.coerce.number().min(0).max(100).optional(),

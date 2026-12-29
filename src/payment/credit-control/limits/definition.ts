@@ -375,6 +375,7 @@ const { POST } = createEndpoint({
       warningThresholdPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.warningThresholdPercent" as const,
         schema: z.coerce
           .number()

@@ -121,6 +121,7 @@ const { POST } = createEndpoint({
       taxRate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent",
         label: "fields.taxRate.label" as const,
         description: "fields.taxRate.description" as const,
         schema: z.number().min(0).max(1).optional(),

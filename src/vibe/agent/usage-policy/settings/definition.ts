@@ -173,6 +173,7 @@ const { PUT } = createEndpoint({
       reservePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "settings.put.fields.reservePercent.label",
         description: "settings.put.fields.reservePercent.description",
         schema: sourcePacingSchema.shape.reservePercent.optional(),
@@ -180,6 +181,7 @@ const { PUT } = createEndpoint({
       resetDayReservePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "settings.put.fields.resetDayReservePercent.label",
         description: "settings.put.fields.resetDayReservePercent.description",
         schema: sourcePacingSchema.shape.resetDayReservePercent.optional(),

@@ -169,6 +169,7 @@ const { POST } = createEndpoint({
       annualInterestRatePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.annualInterestRatePercent" as const,
         schema: z.coerce.number().min(0).max(100).default(0),
       }),

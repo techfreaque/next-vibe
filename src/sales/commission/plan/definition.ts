@@ -91,6 +91,7 @@ const { POST } = createEndpoint({
       ratePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.ratePercent" as const,
         description: "fields.ratePercentHelp" as const,
         schema: z.coerce.number().min(0).max(100).optional(),

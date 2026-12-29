@@ -217,6 +217,7 @@ const { POST } = createEndpoint({
             percentage: requestField(scopedTranslation, {
               type: WidgetType.FORM_FIELD,
               fieldType: FieldDataType.NUMBER,
+              presentation: "percent-points",
               label: "fields.percentage" as const,
               schema: z.number().positive().max(100).optional(),
             }),

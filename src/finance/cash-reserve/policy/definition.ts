@@ -91,6 +91,7 @@ const { POST } = createEndpoint({
       outflowBufferPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.outflowBufferPercent" as const,
         description: "fields.outflowBufferPercentHint" as const,
         schema: z.number().min(0).max(100),
@@ -98,6 +99,7 @@ const { POST } = createEndpoint({
       receivablesPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.receivablesPercent" as const,
         description: "fields.receivablesPercentHint" as const,
         schema: z.number().min(0).max(100),

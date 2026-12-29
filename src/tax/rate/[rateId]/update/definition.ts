@@ -78,6 +78,7 @@ const { PATCH } = createEndpoint({
       rate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent",
         label: "rate.update.rate.label" as const,
         description: "rate.update.rate.description" as const,
         placeholder: "rate.update.rate.placeholder" as const,

@@ -149,13 +149,13 @@ export function DocumentDraftLines({
                       <DecimalInput
                         className="h-10"
                         aria-label={labels.discount}
-                        presentation="percent"
-                        value={(row.discountPercent ?? 0) / 100}
+                        presentation="percent-points"
+                        value={row.discountPercent ?? 0}
                         locale={locale}
                         disabled={disabled}
                         aria-invalid={Boolean(row.errors?.discount)}
                         onChange={(value) =>
-                          onDiscount?.(index, Math.round(value * 10_000) / 100)
+                          onDiscount?.(index, Math.round(value * 100) / 100)
                         }
                       />
                     ) : (

@@ -419,8 +419,7 @@ export function LateChargesPostWidget({
           <SelectFieldWidget fieldName="regime" field={field.children.regime} />
           <DecimalTextFieldWidget
             fieldName="annualInterestRatePercent"
-            presentation="quantity"
-            suffix="%"
+            presentation="percent-points"
             field={field.children.annualInterestRatePercent}
           />
           <NumberFieldWidget
@@ -435,8 +434,7 @@ export function LateChargesPostWidget({
           {regime === "CONTRACTUAL_PERCENT" && (
             <DecimalTextFieldWidget
               fieldName="contractualPenaltyPercent"
-              presentation="quantity"
-              suffix="%"
+              presentation="percent-points"
               field={field.children.contractualPenaltyPercent}
             />
           )}

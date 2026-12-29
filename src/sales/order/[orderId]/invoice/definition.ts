@@ -108,6 +108,7 @@ const { POST } = createEndpoint({
       downPaymentPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.downPaymentPercent.label" as const,
         description: "fields.downPaymentPercent.description" as const,
         placeholder: "fields.downPaymentPercent.placeholder" as const,

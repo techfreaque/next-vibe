@@ -120,6 +120,7 @@ const { POST } = createEndpoint({
       reverseChargeRatePercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "reverseCharge.rate",
         schema: z.number().positive().max(100).optional(),
       }),

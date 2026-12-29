@@ -79,6 +79,7 @@ const { POST } = createEndpoint({
       dropPct: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent",
         label: "post.fields.dropPct.label",
         description: "post.fields.dropPct.description",
         schema: z.number().min(0.01).max(1).default(0.5),

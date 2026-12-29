@@ -11,6 +11,7 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import type { JSX, ReactNode } from "react";
 
 /**
@@ -160,11 +161,9 @@ export function TermLinesEditor({
         >
           <Div className="flex flex-col gap-1">
             <Label>{labels.percent}</Label>
-            <NumberInput
+            <DecimalInput
               aria-label={labels.percent}
-              min={0}
-              max={100}
-              step={1}
+              presentation="percent-points"
               locale={locale}
               value={line.percent}
               onChange={(percent) => patch(index, { percent })}
@@ -183,16 +182,16 @@ export function TermLinesEditor({
           </Div>
           <Div className="flex flex-col gap-1">
             <Label>{labels.discountPercent}</Label>
-            <NumberInput
+            <DecimalInput
               aria-label={labels.discountPercent}
-              min={0}
-              max={100}
-              step={0.5}
+              presentation="percent-points"
               locale={locale}
               value={line.discountPercent ?? 0}
+              onClear={() => patch(index, { discountPercent: null })}
               onChange={(discountPercent) =>
                 patch(index, {
-                  discountPercent: discountPercent > 0 ? discountPercent : null,
+                  discountPercent:
+                    discountPercent === 0 ? null : discountPercent,
                 })
               }
             />
@@ -235,6 +234,7 @@ export function TermLinesEditor({
           type="button"
           variant="outline"
           size="sm"
+          disabled={!Number.isFinite(sum)}
           onClick={() =>
             onChange([
               ...lines,

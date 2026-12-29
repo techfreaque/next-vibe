@@ -87,6 +87,7 @@ const { POST } = createEndpoint({
       initialDeductionPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.initialDeductionPercent" as const,
         schema: z.coerce.number().min(0).max(100),
       }),
@@ -99,6 +100,7 @@ const { POST } = createEndpoint({
       currentDeductionPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
         label: "fields.currentDeductionPercent" as const,
         schema: z.coerce.number().min(0).max(100),
       }),
