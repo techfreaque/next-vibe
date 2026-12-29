@@ -22,8 +22,6 @@ import "server-only";
 
 import type {
   APICallError,
-  GeneratedFile,
-  JSONValue,
   LanguageModel,
   ModelMessage,
   RetryError,
@@ -471,7 +469,7 @@ export class StreamLoop implements StreamLoopState {
       this.grantAnswerStep(budgetDecision.limit, stepNumber);
     }
     const endPrepare = this.p.timing?.stepPreparation(stepNumber, "prepareMs");
-    const next = await this.prepareStep(nextMessages, stepNumber).finally(() =>
+    const next = await prepareStep(this, nextMessages, stepNumber).finally(() =>
       endPrepare?.(),
     );
     const prepared = this.answerUnansweredToolCalls(
@@ -682,7 +680,7 @@ export class StreamLoop implements StreamLoopState {
                 model: this.p.model,
                 logger,
                 isIncognito: this.p.isIncognito,
-                abortReason: this.abortReasonAsError(
+                abortReason: abortReasonAsError(
                   this.p.streamAbortController.signal.reason,
                 ),
                 error: fail({
@@ -731,8 +729,9 @@ export class StreamLoop implements StreamLoopState {
     // stop before estimating, reserving credits or starting a model attempt.
     if (streamAbortController.signal.aborted) {
       setPhase("terminal");
-      await this.runAbortHandler(
-        this.abortReasonAsError(streamAbortController.signal.reason),
+      await runAbortHandler(
+        this,
+        abortReasonAsError(streamAbortController.signal.reason),
       );
       ctx.abortHandled = true;
       return;
@@ -880,7 +879,7 @@ export class StreamLoop implements StreamLoopState {
     // into a real turn), but the ack steps run with toolChoice:"none".
     const tools = loadedTools && this.modelRuns.boundTools(loadedTools);
 
-    this.p.ctx.mediaPrompt = this.extractMediaPrompt();
+    this.p.ctx.mediaPrompt = extractMediaPrompt(this);
     this.p.ctx.mediaCreditCost = calculateCreditCost(modelConfig, 0, 0, 0, 0);
 
     const mediaOptions = this.modelRuns.mediaOptions();
@@ -1235,8 +1234,9 @@ export class StreamLoop implements StreamLoopState {
         ttsHandler.cancel();
       }
       if (!ctx.abortHandled) {
-        await this.runAbortHandler(
-          this.abortReasonAsError(streamAbortController.signal.reason),
+        await runAbortHandler(
+          this,
+          abortReasonAsError(streamAbortController.signal.reason),
         );
         ctx.abortHandled = true;
       }
@@ -1308,8 +1308,9 @@ export class StreamLoop implements StreamLoopState {
           // the orchestrator's finally) sees the state and skips.
           if (streamAbortController.signal.aborted && !ctx.abortHandled) {
             setPhase("terminal");
-            await this.runAbortHandler(
-              this.abortReasonAsError(streamAbortController.signal.reason),
+            await runAbortHandler(
+              this,
+              abortReasonAsError(streamAbortController.signal.reason),
             );
             ctx.abortHandled = true;
           }
@@ -1327,12 +1328,12 @@ export class StreamLoop implements StreamLoopState {
       // cleanup (save partial content, deduct credits, emit interruption
       // message). Idempotent via ctx.abortHandled.
       if (streamAbortController.signal.aborted) {
-        const abortError = this.abortReasonAsError(
+        const abortError = abortReasonAsError(
           streamAbortController.signal.reason,
         );
 
         if (!ctx.abortHandled) {
-          await this.runAbortHandler(abortError);
+          await runAbortHandler(this, abortError);
           ctx.abortHandled = true;
         } else {
           logger.debug(
@@ -1353,7 +1354,7 @@ export class StreamLoop implements StreamLoopState {
 
       // Non-abort error: try the abort handler (handles e.g. "Client disconnected")
       if (streamError instanceof Error) {
-        const { wasHandled } = await this.runAbortHandler(streamError);
+        const { wasHandled } = await runAbortHandler(this, streamError);
         if (wasHandled) {
           ctx.abortHandled = true;
           return { sawFinish, terminated: true };
@@ -1426,52 +1427,7 @@ export class StreamLoop implements StreamLoopState {
     // Raw chunks carry retry markers and the active provider receipt id.
     // They must not reach the inline-think flush below.
     if (part.type === "raw") {
-      if (takeStreamFailureReceipt(part.rawValue)) {
-        this.receivedStreamFailureReceipt = true;
-      }
-      const preview = toolInputPreviewSchema.safeParse(part.rawValue);
-      if (preview.success) {
-        if (preview.data) {
-          this.toolInputPreviews.show(
-            `buffer:${preview.data.index}`,
-            preview.data.id,
-            preview.data.name,
-          );
-        } else {
-          this.toolInputPreviews.discard();
-        }
-        return { shouldAbort: false };
-      }
-      // The request in flight's generation id: a step cut off by a stop is
-      // priced from OpenRouter's generation stats (AbortErrorHandler).
-      if (
-        this.p.modelConfig.apiProvider === ApiProvider.OPENROUTER &&
-        ctx.activeProviderRequestId === null
-      ) {
-        ctx.activeProviderRequestId = readOpenRouterGenerationId(part);
-      } else if (
-        this.p.modelConfig.apiProvider !== ApiProvider.OPENROUTER &&
-        this.p.modelConfig.apiProvider !== ApiProvider.OPENUNCENSORED &&
-        this.p.modelConfig.apiProvider !== ApiProvider.NANO_GPT &&
-        ctx.activeProviderRequestId === null
-      ) {
-        ctx.activeProviderRequestId = readRawStreamResponseId(part);
-      }
-      const retry = attemptReplacedMarkerSchema.safeParse(part.rawValue);
-      if (retry.success) {
-        this.onProviderRetry(retry.data[ATTEMPT_REPLACED_MARKER_KEY].rule);
-      }
-      this.stepFailoverRoute =
-        readNanoGptRouteFailover(part.rawValue) ?? this.stepFailoverRoute;
-      if (
-        this.p.modelConfig.apiProvider === ApiProvider.NANO_GPT ||
-        this.stepFailoverRoute?.startsWith("nano-gpt:")
-      ) {
-        const receiptId = readNanoGptStreamReceiptId(part.rawValue);
-        if (receiptId !== undefined) {
-          ctx.activeProviderRequestId = receiptId;
-        }
-      }
+      this.onRawPart(part);
       return { shouldAbort: false };
     }
     if (part.type === "start-step") {
@@ -1507,7 +1463,7 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "file") {
-      await this.onFilePart(part.file);
+      await onFilePart(this, part.file);
       return { shouldAbort: false };
     }
 
@@ -1603,9 +1559,61 @@ export class StreamLoop implements StreamLoopState {
     return { shouldAbort: false };
   }
 
+  /** What a provider wrapper or the wire says beside the answer: receipts, retries, routes. */
+  private onRawPart(
+    part: Extract<TextStreamPart<ToolSet>, { type: "raw" }>,
+  ): void {
+    const { ctx } = this.p;
+    if (takeStreamFailureReceipt(part.rawValue)) {
+      this.receivedStreamFailureReceipt = true;
+    }
+    const preview = toolInputPreviewSchema.safeParse(part.rawValue);
+    if (preview.success) {
+      if (preview.data) {
+        this.toolInputPreviews.show(
+          `buffer:${preview.data.index}`,
+          preview.data.id,
+          preview.data.name,
+        );
+      } else {
+        this.toolInputPreviews.discard();
+      }
+      return;
+    }
+    // The request in flight's generation id: a step cut off by a stop is
+    // priced from OpenRouter's generation stats (AbortErrorHandler).
+    if (
+      this.p.modelConfig.apiProvider === ApiProvider.OPENROUTER &&
+      ctx.activeProviderRequestId === null
+    ) {
+      ctx.activeProviderRequestId = readOpenRouterGenerationId(part);
+    } else if (
+      this.p.modelConfig.apiProvider !== ApiProvider.OPENROUTER &&
+      this.p.modelConfig.apiProvider !== ApiProvider.OPENUNCENSORED &&
+      this.p.modelConfig.apiProvider !== ApiProvider.NANO_GPT &&
+      ctx.activeProviderRequestId === null
+    ) {
+      ctx.activeProviderRequestId = readRawStreamResponseId(part);
+    }
+    const retry = attemptReplacedMarkerSchema.safeParse(part.rawValue);
+    if (retry.success) {
+      this.onProviderRetry(retry.data[ATTEMPT_REPLACED_MARKER_KEY].rule);
+    }
+    this.stepFailoverRoute =
+      readNanoGptRouteFailover(part.rawValue) ?? this.stepFailoverRoute;
+    if (
+      this.p.modelConfig.apiProvider === ApiProvider.NANO_GPT ||
+      this.stepFailoverRoute?.startsWith("nano-gpt:")
+    ) {
+      const receiptId = readNanoGptStreamReceiptId(part.rawValue);
+      if (receiptId !== undefined) {
+        ctx.activeProviderRequestId = receiptId;
+      }
+    }
+  }
+
   // ─── per-part handlers ──────────────────────────────────────────────────────
 
-  /** The next text starts a new assistant message at the chain tip. */
   /**
    * A message sent while a native run works goes where the run reads it: below
    * what it has written so far, above the text that starts now.
@@ -1674,20 +1682,6 @@ export class StreamLoop implements StreamLoopState {
         keptChars,
       },
     );
-  }
-
-  /**
-   * Process a `file` stream part from a media generation provider
-   * (openai-images, replicate-image, fal-ai-image, etc. emit a single `file`
-   * part instead of text deltas when generation finishes):
-   *  1. Determines the media type (image / audio).
-   *  2. Uploads the raw base64 bytes to the storage adapter → gets a permanent URL.
-   *  3. Creates an ASSISTANT message with `generatedMedia` metadata so the
-   *     frontend can render the result immediately.
-   *  4. Emits CONTENT_DONE so the completion handler can flush cleanly.
-   */
-  private async onFilePart(file: GeneratedFile): Promise<void> {
-    return onFilePart(this, file);
   }
 
   /**
@@ -1786,35 +1780,5 @@ export class StreamLoop implements StreamLoopState {
       ...prepared,
       messages: answerMissingToolResults(candidate, unanswered),
     };
-  }
-
-  private async prepareStep(
-    stepMessages: ModelMessage[],
-    stepNumber: number,
-  ): Promise<{ messages?: ModelMessage[]; toolChoice?: "none" }> {
-    return prepareStep(this, stepMessages, stepNumber);
-  }
-
-  // ─── abort + completion ─────────────────────────────────────────────────────
-  // (see loop/finalize.ts)
-
-  private abortReasonAsError(reason: JSONValue | Error | undefined): Error {
-    return abortReasonAsError(reason);
-  }
-
-  /** ONE abort-handler invocation shared by the pump-return and catch paths
-   *  (previously duplicated verbatim). */
-  private async runAbortHandler(
-    error: Error,
-  ): Promise<{ wasHandled: boolean }> {
-    return runAbortHandler(this, error);
-  }
-
-  // ─── helpers ────────────────────────────────────────────────────────────────
-
-  /** Extract the user prompt for generated-media metadata (image/audio models):
-   *  walk messages backwards to the last user text part. */
-  private extractMediaPrompt(): string {
-    return extractMediaPrompt(this);
   }
 }
