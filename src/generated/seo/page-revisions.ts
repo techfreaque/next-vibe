@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 154
+ * routes: 155
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -12,6 +12,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/checkout/[checkoutId]": "2c4f8f90",
   "/creator/[userId]": "02005ea0",
   "/docs/api": "5b9831ce",
+  "/documents/attachment/[attachmentId]": "8217e2fb",
   "/help": "4eae3729",
   "/media-studio": "0aee0cd3",
   "/media-studio/[kind]": "33278cf1",
