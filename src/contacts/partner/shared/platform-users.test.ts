@@ -4,6 +4,8 @@
  * least once; users never paid; a user with a contact record shows once.
  */
 
+import assert from "node:assert/strict";
+
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -12,6 +14,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { PaymentStatus } from "@/payment/enum";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -25,7 +28,7 @@ import {
 import type { PartnerListResponseOutput } from "../list/definition";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const logger = createEndpointLogger(false, defaultLocale);
 const seller = crypto.randomUUID();
 const shop = crypto.randomUUID();
@@ -41,17 +44,31 @@ const vendor = crypto.randomUUID();
 beforeAll(async () => {
   await pg.exec(`
     create table companies(id uuid primary key,is_active boolean,name text);
-    create table company_members(company_id uuid,user_id uuid,role text,is_active boolean);
+    create table company_members(
+      id uuid primary key default gen_random_uuid(),
+      company_id uuid not null,
+      user_id uuid not null,
+      role text not null,
+      is_active boolean not null default true,
+      invited_by_user_id uuid,
+      joined_at timestamp not null default now(),
+      created_at timestamp not null default now(),
+      updated_at timestamp not null default now()
+    );
     create table users(id uuid primary key,email text,private_name text,public_name text,is_active boolean default true,is_banned boolean default false,created_at timestamp default now());
     create table contact_partners(id uuid primary key,company_id uuid,kind text,parent_id uuid,address_type text,name text,code text,email text,phone text,city text,country text,vat_number text,is_customer boolean default false,is_vendor boolean default false,is_active boolean default true,customer_payment_terms_days integer,tags jsonb default '[]',user_id uuid,created_at timestamp default now());
     create table payment_accounting_offers(id uuid primary key default gen_random_uuid(),company_id uuid,active boolean);
     create table payment_transactions(id uuid primary key default gen_random_uuid(),user_id uuid,status text,created_at timestamp default now());
+    create table payment_invoices(id uuid primary key,company_id uuid,partner_id uuid,currency text,amount numeric(10,2),status text,metadata jsonb);
+    create table account_nodes(id uuid primary key,company_id uuid,subtype text);
+    create table journal_entries(id uuid primary key,company_id uuid,source_type text,source_id uuid,status text,reversal_of_id uuid,reversed_by_id uuid);
+    create table journal_entry_lines(journal_entry_id uuid,account_id uuid,type text,amount numeric,currency text);
     create table subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid unique,status text,cancel_at_period_end boolean default false,cancel_at timestamp);
     create table custom_field_definitions(id uuid primary key default gen_random_uuid(),company_id uuid,entity text,key text,label text,field_type text,options jsonb default '[]',required boolean default false,show_in_list boolean default true,position integer default 0,is_active boolean default true,created_by_user_id uuid,created_at timestamp default now(),updated_at timestamp default now());
     create table custom_field_values(company_id uuid,entity text,record_id uuid,values jsonb default '{}',updated_by_user_id uuid,updated_at timestamp default now());
 
     insert into companies values ('${seller}',true,'Platform'),('${shop}',true,'Shop');
-    insert into company_members values
+    insert into company_members(company_id,user_id,role,is_active) values
       ('${seller}','${admin}','${CompanyMemberRole.OWNER}',true),
       ('${shop}','${admin}','${CompanyMemberRole.OWNER}',true);
     insert into payment_accounting_offers(company_id,active) values ('${seller}',true);
@@ -75,6 +92,7 @@ beforeAll(async () => {
       ('${linkedPartner}','${seller}','${PartnerKind.PERSON}','enums.partnerAddressType.contact','Lina Linked','linked@example.com',true,false,'${linked}'),
       ('${vendor}','${seller}','${PartnerKind.COMPANY}','enums.partnerAddressType.contact','Hosting AG','bills@example.com',false,true,null);
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
 
@@ -118,7 +136,7 @@ const listResult = async (
     defaultLocale,
   );
   if (!result.success) {
-    throw new Error(result.message);
+    assert.fail(result.message);
   }
   return result.data;
 };
