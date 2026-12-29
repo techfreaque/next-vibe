@@ -4,12 +4,18 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { roundPrice } from "@/credits/precision";
+import { roundPrice, toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { imageGenModelOptions } from "../../media/image-generation/models";
 import { priceImageGeneration } from "../../media/image-generation/pricing";
 import { musicGenModelOptions } from "../../media/music-generation/models";
+import {
+  resolveSoundEffectSeconds,
+  soundEffectCredits,
+  soundEffectModels,
+  soundEffectProviderCredits,
+} from "../../media/sound-effects/models";
 import { calculateSttCharge, sttModelOptions } from "../../media/speech-to-text/models";
 import {
   calculateTtsCharge,
@@ -25,10 +31,10 @@ import {
   calculateCreditCost,
   calculateSttCreditCost,
   calculateTtsCreditCost,
+  chargeForRouteCredits,
   isModelOptionImageBased,
   providerUsdToCredits,
   resolveMediaCharge,
-  routeRetailCredits,
   sttCreditsPerMinute,
 } from "../models";
 
@@ -67,7 +73,7 @@ describe("media prices", () => {
     }
   });
 
-  it("charge a clip its seconds x the shown rate, also when the provider reports the cost", () => {
+  it("prices video at ledger precision, including a receipt at catalog cost", () => {
     for (const option of videoGenModelOptions) {
       const resolutions = [
         undefined,
@@ -77,18 +83,19 @@ describe("media prices", () => {
         const provider =
           (resolution ? option.pricingByResolution?.[resolution] : undefined) ??
           option.creditCostPerSecond;
-        const rate = routeRetailCredits(option, provider);
         const label = `${option.id} ${resolution ?? ""}`;
-        expectFairPrice(
-          rate,
-          providerUsdToCredits(provider * CREDIT_VALUE_USD, option),
-          label,
-        );
         for (const wanted of [4, 5, 8, 10]) {
           const duration = resolveVideoClipSeconds(option, wanted);
           const quote = resolveVideoRequest(option, { duration, resolution });
           if (quote.durationSeconds === duration && resolution) {
-            expect(quote.creditCost, label).toBe(roundPrice(rate * duration));
+            expect(quote.creditCost, label).toBe(
+              toLedgerCredits(
+                providerUsdToCredits(
+                  provider * duration * CREDIT_VALUE_USD,
+                  option,
+                ),
+              ),
+            );
           }
           expect(
             resolveMediaCharge(
@@ -107,6 +114,17 @@ describe("media prices", () => {
     expect(resolveMediaCharge(0.5, 40).credits).toBe(
       roundPrice(providerUsdToCredits(0.5)),
     );
+  });
+
+  it("quotes each sound model at every available clip length", () => {
+    for (const model of Object.values(soundEffectModels)) {
+      for (let seconds = model.minSeconds; seconds <= model.maxSeconds; seconds++) {
+        const serverSeconds = resolveSoundEffectSeconds(model, seconds);
+        expect(soundEffectCredits(model, seconds), model.id).toBe(
+          chargeForRouteCredits(model, soundEffectProviderCredits(model, serverSeconds)),
+        );
+      }
+    }
   });
 
   it("charge speech at the shown price per 1,000 characters, whole or in pieces", () => {
@@ -149,9 +167,9 @@ describe("media prices", () => {
         ),
         option.id,
       );
-      for (const seconds of [60, 600, 3600]) {
+      for (const seconds of [0.25, 1.25, 60, 600, 3600]) {
         const quote = calculateSttCreditCost(option, seconds);
-        if (option.minimumCreditsPerRequest === undefined) {
+        if (option.minimumCreditsPerRequest === undefined && !option.roundUpAudioSeconds) {
           expect(quote).toBe(roundPrice((perMinute * seconds) / 60));
         }
         expect(

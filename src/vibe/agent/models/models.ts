@@ -1842,8 +1842,11 @@ export function settleReportedCost(
   exactCredits: number,
   quotedCredits: number,
 ): number {
-  return exactCredits <= quotedCredits &&
-    quotedCredits <= exactCredits * MAX_PRICE_ROUNDING
+  const matchesLedgerPrice = toLedgerCredits(exactCredits) === quotedCredits;
+  const matchesRoundedPrice =
+    exactCredits <= quotedCredits &&
+    quotedCredits <= exactCredits * MAX_PRICE_ROUNDING;
+  return matchesLedgerPrice || matchesRoundedPrice
     ? quotedCredits
     : roundMediaCost(exactCredits);
 }
@@ -2084,10 +2087,11 @@ export function calculateCreditCost(
     modelOption.creditCostPerSecond !== undefined &&
     modelOption.defaultDurationSeconds !== undefined
   ) {
-    return chargeForRouteCredits(
+    return listedCostToCredits(
+      modelOption.creditCostPerSecond *
+        modelOption.defaultDurationSeconds *
+        CREDIT_VALUE_USD,
       modelOption,
-      modelOption.creditCostPerSecond,
-      modelOption.defaultDurationSeconds,
     );
   }
   if (modelOption.creditCostPerSecond !== undefined) {

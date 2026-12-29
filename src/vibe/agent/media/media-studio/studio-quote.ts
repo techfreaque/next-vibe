@@ -15,6 +15,7 @@ import {
   resolveVideoRequest,
   videoFrameNeeds,
   VideoGenModelId,
+  type VideoGenModelOption,
 } from "next-vibe/agent/media/video-generation/models";
 import {
   type MediaRefusalQuote,
@@ -32,13 +33,29 @@ export interface StudioModelQuote {
   refusal?: MediaRefusalQuote;
 }
 
+interface StudioVideoSettings {
+  duration?: number;
+  resolution?: string;
+  frameReferences?: Parameters<typeof videoFrameNeeds>[0];
+}
+
+export function resolveStudioVideoQuote(
+  route: VideoGenModelOption,
+  settings: StudioVideoSettings,
+): ReturnType<typeof resolveVideoRequest> {
+  return resolveVideoRequest(route, {
+    saveToStudio: true,
+    duration: settings.duration ?? route.defaultDurationSeconds,
+    resolution: route.supportedResolutions?.find(
+      (item) => item === settings.resolution,
+    ),
+    frameReferences: settings.frameReferences,
+  });
+}
+
 export function quoteStudioVideo(
   id: string,
-  settings: {
-    duration?: number;
-    resolution?: string;
-    frameReferences?: { url: string; role?: "first" | "last" | "reference" }[];
-  } = {},
+  settings: StudioVideoSettings = {},
 ): StudioModelQuote | undefined {
   const modelId = matchEnumValue(Object.values(VideoGenModelId), id);
   const listed = modelId && getVideoGenModelById(modelId);
@@ -55,11 +72,9 @@ export function quoteStudioVideo(
   const quoteAt = (
     value: string | undefined,
   ): ReturnType<typeof resolveVideoRequest> =>
-    resolveVideoRequest(route, {
-      saveToStudio: true,
-      duration: settings.duration ?? route.defaultDurationSeconds,
+    resolveStudioVideoQuote(route, {
+      ...settings,
       resolution: value,
-      frameReferences: frames,
     });
   const quote = quoteAt(resolution);
   return {
@@ -75,7 +90,7 @@ export function quoteStudioVideo(
 }
 
 export function quoteStudioImage(
-  model: StudioModel,
+  model: Pick<StudioModel, "id" | "rate">,
   settings: {
     size: string;
     quality: string;

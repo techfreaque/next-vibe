@@ -27,6 +27,7 @@ import { StudioDefaultsControl } from "next-vibe/agent/media/media-studio/studio
 import {
   quoteStudioImage,
   quoteStudioVideo,
+  resolveStudioVideoQuote,
   type StudioModelQuote,
 } from "next-vibe/agent/media/media-studio/studio-quote";
 import {
@@ -42,7 +43,6 @@ import {
   getVideoGenModelById,
   resolveVideoClipSeconds,
   resolveVideoGenRouteForFrames,
-  resolveVideoRequest,
   videoFrameNeeds,
   videoGenModelCapabilities,
   VideoGenModelId,
@@ -378,14 +378,9 @@ export function StudioVideo({
     name: "resolution",
   });
   const quote = route
-    ? resolveVideoRequest(route, {
-        saveToStudio: true,
+    ? resolveStudioVideoQuote(route, {
         duration: requested,
-        resolution:
-          selectedResolution &&
-          route.supportedResolutions?.includes(selectedResolution)
-            ? selectedResolution
-            : undefined,
+        resolution: selectedResolution,
         frameReferences: frames,
       })
     : undefined;

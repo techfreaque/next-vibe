@@ -401,7 +401,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       duration: 15,
       saveToStudio: true,
     }).creditCost;
-    const rejectedQuote = await generate(quote + 100);
+    const rejectedQuote = await generate(quote - 0.000001);
     expect(rejectedQuote).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
@@ -409,12 +409,12 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     });
     expect(httpFailureSource(rejectedQuote)).toMatchObject({
       denialCode: "studio-video-quote-changed",
-      evidence: { quotedCredits: quote + 100, currentCredits: quote },
+      evidence: { quotedCredits: quote - 0.000001, currentCredits: quote },
     });
     expect(balance).not.toHaveBeenCalled();
     expect(provider).not.toHaveBeenCalled();
 
-    expect(await generate(quote)).toMatchObject({
+    expect(await generate(quote + 100)).toMatchObject({
       success: true,
       data: {
         videoUrl: "https://example.test/stored.mp4",

@@ -1,5 +1,5 @@
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
-import type { ApiProvider } from "next-vibe/agent/models/models";
+import type { ApiProvider, SttPriceRoute } from "next-vibe/agent/models/models";
 import type {
   ContentLevelValue,
   IntelligenceLevelValue,
@@ -25,6 +25,8 @@ export interface StudioModel {
   providerRate: number;
   /** Provider of the voice or transcription route; null for other kinds. */
   providerApi: ApiProvider | null;
+  /** Transcription route prices include the minimum and duration billing unit. */
+  transcriptionPrice?: SttPriceRoute;
   /** Omitted when unknown; restricted/unclear models get a label in the picker. */
   commercialUse?: CommercialUseInfo;
   /** Picker data from the catalog: icon, maker, quality tier, fast tag. */

@@ -690,10 +690,7 @@ export class VideoGenerationRepository {
       data.saveToStudio === true && !toolExecutionContext.threadId
         ? data.quotedCredits
         : undefined;
-    if (
-      verifiedStudioQuote !== undefined &&
-      verifiedStudioQuote !== creditCost
-    ) {
+    if (verifiedStudioQuote !== undefined && creditCost > verifiedStudioQuote) {
       return withRouteFailureSource(
         fail({
           message: t("post.errors.conflict.description"),
@@ -1221,10 +1218,14 @@ export class VideoGenerationRepository {
               policySubject: providerResult.policySubject ?? null,
             };
             const upstreamCostUsd = providerResult.upstreamCostUsd ?? 0;
-            const refusalCredits = mediaRefusalCredits(
+            const providerRefusalCredits = mediaRefusalCredits(
               upstreamCostUsd,
               videoModel.apiProvider,
             );
+            const refusalCredits =
+              verifiedStudioQuote === undefined
+                ? providerRefusalCredits
+                : Math.min(providerRefusalCredits, creditCost);
             let chargedMessage;
             if (refusalCredits > 0) {
               const deduction = await deductMediaCredits(
@@ -1535,7 +1536,7 @@ export class VideoGenerationRepository {
       // provider's real cost x markup when reported (OpenRouter usage.cost),
       // else the priced estimate. The ledger keeps the reported cost as is.
       let finalCreditCost =
-        verifiedStudioQuote ??
+        (verifiedStudioQuote === undefined ? undefined : creditCost) ??
         generated.creditCost ??
         // A failover route bills the price quoted for the model (we absorb
         // any difference); the ledger row records the serving route.

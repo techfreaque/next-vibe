@@ -1,6 +1,8 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import {
   commercialUse,
@@ -14,12 +16,12 @@ import {
   filterRoleModels,
   getProviderPrice,
   isProviderSellable,
+  listedCostToCredits,
   type ModelDefinition,
   type ModelOptionVideoBased,
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
-  roundMediaCost,
-  routeRetailCredits,
+  providerUsdToCredits,
 } from "../../models/models";
 import {
   type MediaRefusalQuote,
@@ -4181,27 +4183,28 @@ export function videoClipCredits(
   resolution: string | undefined,
   referenceImageCount = 0,
 ): number {
-  const { perSecond, image } = videoProviderRates(
-    route,
-    resolution,
-    referenceImageCount,
-  );
-  return roundMediaCost(
-    routeRetailCredits(route, perSecond) * durationSeconds +
-      routeRetailCredits(route, image),
-  );
+  return priceVideoClip(route, durationSeconds, resolution, referenceImageCount)
+    .creditCost;
 }
 
-/** Provider credits per second and for the start image of a clip. */
-function videoProviderRates(
+interface VideoClipPrice {
+  /** Listed price of one second at this resolution. */
+  creditsPerSecond: number;
+  creditCost: number;
+  catalogProviderCredits: number;
+}
+
+/** Price the full clip at ledger precision. The display formats its own digits. */
+function priceVideoClip(
   route: Pick<
     VideoGenModelOption,
     "creditCostPerSecond" | "pricingByResolution"
   > &
-    Partial<Pick<VideoGenModelOption, "providerModel">>,
+    Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
+  durationSeconds: number,
   resolution: string | undefined,
   referenceImageCount: number,
-): { perSecond: number; image: number } {
+): VideoClipPrice {
   const perSecond =
     (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
     route.creditCostPerSecond;
@@ -4211,7 +4214,15 @@ function videoProviderRates(
     route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
       ? Math.min(referenceImageCount, 1)
       : 0;
-  return { perSecond, image };
+  const catalogProviderCredits = perSecond * durationSeconds + image;
+  return {
+    creditsPerSecond: providerUsdToCredits(perSecond * CREDIT_VALUE_USD, route),
+    creditCost: listedCostToCredits(
+      catalogProviderCredits * CREDIT_VALUE_USD,
+      route,
+    ),
+    catalogProviderCredits,
+  };
 }
 
 export function cheapestVideoResolution(
@@ -4236,15 +4247,11 @@ export function resolveVideoRequest(
     saveToStudio?: boolean;
     frameReferences?: ReadonlyArray<{ role?: "first" | "last" | "reference" }>;
   },
-): {
+): VideoClipPrice & {
   durationSeconds: number;
   resolution: string | undefined;
   requiresEightSeconds: boolean;
   referenceImageCount: number;
-  /** Listed price of one second at this resolution. */
-  creditsPerSecond: number;
-  creditCost: number;
-  catalogProviderCredits: number;
 } {
   const requiresEightSeconds =
     route.apiProvider === ApiProvider.OPENROUTER &&
@@ -4269,19 +4276,11 @@ export function resolveVideoRequest(
         ? route.supportedResolutions?.[0]
         : undefined);
   const referenceImageCount = request.frameReferences?.length ?? 0;
-  const rates = videoProviderRates(route, resolution, referenceImageCount);
   return {
     durationSeconds,
     resolution,
     requiresEightSeconds,
     referenceImageCount,
-    creditsPerSecond: routeRetailCredits(route, rates.perSecond),
-    creditCost: videoClipCredits(
-      route,
-      durationSeconds,
-      resolution,
-      referenceImageCount,
-    ),
-    catalogProviderCredits: rates.perSecond * durationSeconds + rates.image,
+    ...priceVideoClip(route, durationSeconds, resolution, referenceImageCount),
   };
 }

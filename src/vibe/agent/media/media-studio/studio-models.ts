@@ -248,6 +248,12 @@ export async function studioModelLists(
       providerRate:
         speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
+      transcriptionPrice: stt && {
+        apiProvider: stt.apiProvider,
+        creditCostPerSecond: stt.creditCostPerSecond,
+        minimumCreditsPerRequest: stt.minimumCreditsPerRequest,
+        roundUpAudioSeconds: stt.roundUpAudioSeconds,
+      },
       commercialUse: commercialUseById.get(entry.id),
       icon: option?.icon ?? "sparkles",
       provider: option?.provider ?? entry.ownedBy,

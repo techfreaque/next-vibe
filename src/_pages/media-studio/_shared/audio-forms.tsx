@@ -294,14 +294,8 @@ export function StudioTranscribe({
       models={models}
       model={model}
       cost={
-        duration && model?.providerApi
-          ? calculateSttCreditCost(
-              {
-                apiProvider: model.providerApi,
-                creditCostPerSecond: model.providerRate,
-              },
-              duration,
-            )
+        duration && model?.transcriptionPrice
+          ? calculateSttCreditCost(model.transcriptionPrice, duration)
           : undefined
       }
       ready={!!file && !!duration}
