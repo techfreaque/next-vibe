@@ -66,16 +66,42 @@ export function AttachmentCollectionControls({
   return (
     <CollectionSlots
       wrapPresetTabs
-      rowActions={({ id, deletedAt }) =>
-        interactive && copyAddress && typeof id === "string" && !deletedAt
+      rowActions={({ id, deletedAt, recordType, canDelete }) =>
+        interactive && typeof id === "string" && !deletedAt
           ? [
-              {
-                id: "copy-address",
-                label: t("filing.copyAddress"),
-                placement: "button",
-                showOnPhone: true,
-                run: () => void copyAddress(id),
-              },
+              ...(copyAddress
+                ? [
+                    {
+                      id: "copy-address",
+                      label: t("filing.copyAddress"),
+                      placement: "button" as const,
+                      showOnPhone: true as const,
+                      run: () => void copyAddress(id),
+                    },
+                  ]
+                : []),
+              ...(companyId &&
+              recordType === AttachmentRecordType.COMPANY &&
+              canDelete === true
+                ? [
+                    {
+                      id: "link-customer",
+                      label: t("linkCustomer.title"),
+                      placement: "menu" as const,
+                      showOnPhone: true as const,
+                      run: () => {
+                        void import("../[attachmentId]/link-customer/definition").then(
+                          ({ default: link }) =>
+                            navigation.push(link.POST, {
+                              urlPathParams: { attachmentId: id },
+                              data: { companyId },
+                              renderInModal: true,
+                            }),
+                        );
+                      },
+                    },
+                  ]
+                : []),
             ]
           : []
       }

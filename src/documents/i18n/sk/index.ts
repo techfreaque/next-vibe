@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Dobropis od dodávateľa",
     },
   },
+  linkCustomer: {
+    title: "Priradiť k zákazníkovi",
+    description: "Vyber zákazníka, ktorému patrí tento súbor.",
+    done: "Súbor {{filename}} je teraz priradený k zákazníkovi {{customerName}}.",
+    conflict: "Súbor už je priradený alebo zákazník už má jeho kópiu.",
+    customerMissing: "Vyber zákazníka z tejto firmy.",
+  },
   filing: {
     copyAddress: "Skopírovať adresu súboru",
     duplicateNext:

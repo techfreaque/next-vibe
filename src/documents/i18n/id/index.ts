@@ -23,6 +23,14 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Nota kredit pemasok",
     },
   },
+  linkCustomer: {
+    title: "Tautkan ke pelanggan",
+    description: "Pilih pelanggan yang terkait dengan berkas ini.",
+    done: "{{filename}} kini terlampir pada {{customerName}}.",
+    conflict:
+      "Berkas sudah ditautkan atau pelanggan sudah memiliki salinannya.",
+    customerMissing: "Pilih pelanggan dari perusahaan ini.",
+  },
   filing: {
     copyAddress: "Salin alamat berkas",
     duplicateNext:

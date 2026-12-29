@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Korekta od dostawcy",
     },
   },
+  linkCustomer: {
+    title: "Przypisz do klienta",
+    description: "Wybierz klienta, do którego należy ten plik.",
+    done: "Plik {{filename}} jest teraz przypisany do {{customerName}}.",
+    conflict: "Plik został już przypisany lub klient ma już jego kopię.",
+    customerMissing: "Wybierz klienta z tej firmy.",
+  },
   filing: {
     copyAddress: "Skopiuj adres pliku",
     duplicateNext:

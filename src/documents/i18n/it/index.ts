@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Nota di credito fornitore",
     },
   },
+  linkCustomer: {
+    title: "Collega al cliente",
+    description: "Scegli il cliente a cui appartiene questo file.",
+    done: "{{filename}} è ora associato a {{customerName}}.",
+    conflict: "Il file è già associato o il cliente ne ha già una copia.",
+    customerMissing: "Scegli un cliente di questa azienda.",
+  },
   filing: {
     copyAddress: "Copia indirizzo del file",
     duplicateNext:

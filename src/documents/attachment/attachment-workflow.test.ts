@@ -23,6 +23,7 @@ import { recordAttachments } from "../db";
 import { AttachmentRecordType } from "../enum";
 import deleteDefinition from "./[attachmentId]/delete/definition";
 import downloadDefinition from "./[attachmentId]/download/definition";
+import linkCustomer from "./[attachmentId]/link-customer/definition";
 import listDefinition from "./list/definition";
 import uploadDefinition from "./upload/definition";
 
@@ -117,6 +118,38 @@ describe("documents workflow", () => {
     for (const cleanup of cleanups) {
       await cleanup();
     }
+  }, TIMEOUT);
+
+  it("files an existing company upload under its customer without uploading again", async () => {
+    const uploaded = await sendTestRequest({
+      endpoint: uploadDefinition.POST,
+      toolExecutionContext: undefined,
+      user: admin,
+      data: {
+        companyId,
+        recordType: AttachmentRecordType.COMPANY,
+        filename: "customer-after-upload.pdf",
+        mimeType: "application/pdf",
+        contentBase64: pdf("customer after upload"),
+      },
+    });
+    expect(uploaded.success).toBe(true);
+    if (!uploaded.success) {
+      return;
+    }
+    const result = await sendTestRequest({
+      endpoint: linkCustomer.POST,
+      toolExecutionContext: undefined,
+      user: admin,
+      urlPathParams: { attachmentId: uploaded.data.id },
+      data: { companyId, recordId: contactId },
+    });
+    expect(result.success && result.data.customerName).toBe("Paperclip Supplies GmbH");
+    const [row] = await db.select().from(recordAttachments)
+      .where(eq(recordAttachments.id, uploaded.data.id));
+    expect(row?.recordId).toBe(contactId);
+    expect(row?.sha256).toBe(uploaded.data.sha256);
+    await db.delete(recordAttachments).where(eq(recordAttachments.id, uploaded.data.id));
   }, TIMEOUT);
 
   it(

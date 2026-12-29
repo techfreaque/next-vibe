@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Avoir fournisseur",
     },
   },
+  linkCustomer: {
+    title: "Associer à un client",
+    description: "Choisis le client auquel appartient ce fichier.",
+    done: "{{filename}} est maintenant associé à {{customerName}}.",
+    conflict: "Le fichier est déjà associé ou ce client en a déjà une copie.",
+    customerMissing: "Choisis un client de cette entreprise.",
+  },
   filing: {
     copyAddress: "Copier l’adresse du fichier",
     duplicateNext:

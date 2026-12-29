@@ -21,6 +21,14 @@ export const translations = {
       vendorCredit: "Supplier credit note",
     },
   },
+  linkCustomer: {
+    title: "Link to customer",
+    description: "Choose the customer this file belongs to.",
+    done: "{{filename}} is now attached to {{customerName}}.",
+    conflict:
+      "This file is already linked, or the customer already has the same file.",
+    customerMissing: "Choose a customer from this company.",
+  },
   filing: {
     copyAddress: "Copy file address",
     duplicateNext:

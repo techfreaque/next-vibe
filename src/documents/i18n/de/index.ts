@@ -23,6 +23,14 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Gutschrift vom Lieferanten",
     },
   },
+  linkCustomer: {
+    title: "Kunden zuordnen",
+    description: "Wähle den Kunden, zu dem diese Datei gehört.",
+    done: "{{filename}} ist jetzt bei {{customerName}} abgelegt.",
+    conflict:
+      "Die Datei ist schon zugeordnet oder bei diesem Kunden bereits vorhanden.",
+    customerMissing: "Wähle einen Kunden aus diesem Unternehmen.",
+  },
   filing: {
     copyAddress: "Adresse kopieren",
     duplicateNext:

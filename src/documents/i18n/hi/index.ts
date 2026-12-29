@@ -23,6 +23,13 @@ export const translations: typeof enTranslations = {
       vendorCredit: "सप्लायर क्रेडिट नोट",
     },
   },
+  linkCustomer: {
+    title: "ग्राहक से जोड़ें",
+    description: "वह ग्राहक चुनें जिससे यह फ़ाइल जुड़ी है।",
+    done: "{{filename}} अब {{customerName}} से जुड़ी है।",
+    conflict: "फ़ाइल पहले से जुड़ी है या ग्राहक के पास इसकी एक प्रति है।",
+    customerMissing: "इस कंपनी का कोई ग्राहक चुनें।",
+  },
   filing: {
     copyAddress: "फ़ाइल का पता कॉपी करें",
     duplicateNext:
