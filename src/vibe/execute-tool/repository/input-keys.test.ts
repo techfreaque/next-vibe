@@ -439,6 +439,50 @@ describe("executeGenericHandler unknown keys", () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain("fixture-private");
   });
 
+  it("keeps a safe input-key receipt for each rejected or forwarded call", async () => {
+    const warn = mock<EndpointLogger["warn"]>();
+    const requestLogger = { ...logger, warn };
+    const handler = mock<GenericHandlerBase>(async () => success({}));
+    await runWithInput({
+      data: { "fixture-private-key": "fixture-private-value" },
+      platform: Platform.NEXT_API,
+      handler,
+      requestLogger,
+    });
+    await runWithInput({
+      data: {
+        targetUserId: "fixture-private-value",
+        "fixture-private-key": "fixture-private-value",
+      },
+      platform: Platform.NEXT_API,
+      handler,
+      requestLogger,
+    });
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    for (const [index, disposition] of ["rejected", "forwarded"].entries()) {
+      const occurrence = warn.mock.calls[index]?.[1];
+      expect(occurrence).toMatchObject({
+        occurrenceEvidence: {
+          inputKeyDisposition: disposition,
+          knownInputKeyCount: index,
+          unknownInputKeyCount: 1,
+          pathParamCount: 0,
+          bodyKeyCount: index + 1,
+        },
+      });
+      if (
+        occurrence &&
+        typeof occurrence === "object" &&
+        "occurrenceEvidence" in occurrence
+      ) {
+        expect(JSON.stringify(occurrence.occurrenceEvidence)).not.toContain(
+          "fixture-private",
+        );
+      }
+    }
+  });
+
   it("counts a script stopped by key validation and warns if its call still runs", async () => {
     const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
     const request = new NextRequest(

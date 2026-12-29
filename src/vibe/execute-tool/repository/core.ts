@@ -430,6 +430,9 @@ export class RouteExecutionExecutor {
           params.platform === Platform.NEXT_API
             ? httpCallerForLogger(params.logger)
             : undefined;
+        const disposition = rejected ? "rejected" : "forwarded";
+        const pathParamCount = Object.keys(resolvedUrlPathParams).length;
+        const bodyKeyCount = Object.keys(resolvedData).length;
         const evidence = {
           toolName: effectiveToolName,
           platform: params.platform,
@@ -438,24 +441,23 @@ export class RouteExecutionExecutor {
           refusalDetail: {
             knownKeyCount: keyAudit.knownKeyCount,
             explicitPathParams: params.urlPathParams !== undefined,
-            pathParamCount: Object.keys(resolvedUrlPathParams).length,
-            bodyKeyCount: Object.keys(resolvedData).length,
+            pathParamCount,
+            bodyKeyCount,
           },
-          ...httpValidationEvidence(
-            params.logger,
-            rejected ? "rejected" : "forwarded",
-          ),
-          ...(caller !== undefined && {
-            occurrenceEvidence: httpRefusalOccurrenceForLogger(
-              params.logger,
-              caller,
-              {
+          ...httpValidationEvidence(params.logger, disposition),
+          occurrenceEvidence: {
+            ...(caller !== undefined &&
+              httpRefusalOccurrenceForLogger(params.logger, caller, {
                 stage: "request-validation",
                 endpointPath: definition?.path.join("/"),
                 source: rejected ? httpFailureSource(rejected) : undefined,
-              },
-            ),
-          }),
+              })),
+            inputKeyDisposition: disposition,
+            knownInputKeyCount: keyAudit.knownKeyCount,
+            unknownInputKeyCount: keyAudit.unknownKeys.length,
+            pathParamCount,
+            bodyKeyCount,
+          },
         };
         const scriptedOutcome = rejected
           ? foreignScriptRejectionOutcome(caller)

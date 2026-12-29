@@ -99,6 +99,13 @@ it("names model and tools when an answer links to a file nobody stored", async (
     filenameShownInAnotherNamespace: false,
     storedLinksShown: 1,
     turnTools: [{ tool: "execute-tool", target: "rename-thread", result: "json" }],
+    occurrenceEvidence: {
+      contentStage: "published",
+      linkUsesThisThread: true,
+      linkFailure: "file-not-found",
+      filenameShownInAnotherNamespace: false,
+      storedLinksShown: 1,
+    },
   });
 });
 
@@ -113,7 +120,29 @@ it("reports a copied filename in the wrong namespace", async () => {
     linkUsesThisThread: false,
     linkFailure: "file-not-found",
     filenameShownInAnotherNamespace: true,
+    occurrenceEvidence: {
+      contentStage: "published",
+      linkUsesThisThread: false,
+      linkFailure: "file-not-found",
+      filenameShownInAnotherNamespace: true,
+      storedLinksShown: 1,
+    },
   });
+});
+
+it("keeps a private invalid-namespace receipt without probing storage", async () => {
+  const malformedNamespace = "fixture-private-namespace";
+  const link = buildStorageFilePath(malformedNamespace, STORED.filename);
+  const error = await report(`![image](${link})`, STORED);
+  const evidence = error.mock.calls[0]?.[1]?.occurrenceEvidence;
+  expect(evidence).toEqual({
+    contentStage: "published",
+    linkUsesThisThread: false,
+    linkFailure: "invalid-namespace",
+    filenameShownInAnotherNamespace: false,
+    storedLinksShown: 1,
+  });
+  expect(JSON.stringify(evidence)).not.toContain(malformedNamespace);
 });
 
 it("accepts a link the chat already showed and one that exists in storage", async () => {

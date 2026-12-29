@@ -129,18 +129,22 @@ export async function reportMissingFileLinks(params: {
           continue;
         }
       }
+      const linkEvidence = {
+        linkUsesThisThread: namespace === threadId.toLowerCase(),
+        linkFailure: validNamespace ? "file-not-found" : "invalid-namespace",
+        filenameShownInAnotherNamespace: shown.has(name),
+        // 0: the model had no stored link to copy or imitate.
+        storedLinksShown: shown.size,
+      };
       logger.error("[AI Stream] Answer links to a file that does not exist", {
         model: modelConfig.id,
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
         threadId,
         isIncognito,
-        linkUsesThisThread: namespace === threadId.toLowerCase(),
-        linkFailure: validNamespace ? "file-not-found" : "invalid-namespace",
-        filenameShownInAnotherNamespace: shown.has(name),
-        // 0: the model had no stored link to copy or imitate.
-        storedLinksShown: shown.size,
+        ...linkEvidence,
         turnTools: turnToolOutcomes(promptMessages),
+        occurrenceEvidence: { contentStage: "published", ...linkEvidence },
       });
     }
   } catch (error) {
