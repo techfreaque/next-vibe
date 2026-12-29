@@ -29,6 +29,8 @@ for base in apt-daily-upgrade apt-daily dpkg-db-backup man-db fstrim e2scrub_all
   [ -f "$s_file" ] || { echo "FAIL: missing $s_file" >&2; exit 1; }
   # Ensure OnCalendar is cleared first and never set to :00:00
   grep -q "^OnCalendar=$" "$t_file"
+  calendar="$(sed -n 's/^OnCalendar=\(..*\)$/\1/p' "$t_file")"
+  systemd-analyze calendar "$calendar" >/dev/null
   if grep -Eq "^OnCalendar=.*:00:00$" "$t_file"; then
     echo "FAIL: $t_file schedules at :00:00" >&2
     exit 1

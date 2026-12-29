@@ -45,7 +45,7 @@ DROPIN_NAME="10-off-hour-stagger.conf"
 # repeatable offsets derived from each host's machine-id.
 TIMERS=(
   "apt-daily-upgrade|*-*-* 06:25:00|25m"
-  "apt-daily|*-*-* 04:20,16:20:00|35m"
+  "apt-daily|*-*-* 04,16:20:00|35m"
   "dpkg-db-backup|*-*-* 01:35:00|20m"
   "man-db|*-*-* 04:45:00|30m"
   "fstrim|Mon *-*-* 03:35:00|20m"
