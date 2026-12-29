@@ -31,6 +31,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "api-reliability"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: ["v1-request-outcomes"],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "API विश्वसनीयता",
     titleShort: "API विश्वसनीयता",
     description:
@@ -43,6 +44,18 @@ const chunk0: EndpointMeta[] = [
       inputs: { default: { hours: 24 } },
       responses: {
         default: {
+          view: {
+            dashboard: "api-reliability",
+            title: "API reliability",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           since: "2026-12-03T09:00:00.000Z",
           requests: 120,
           ok: 114,
@@ -5153,7 +5166,11 @@ const chunk0: EndpointMeta[] = [
         rows: "entries",
         identity: "id",
         title: "entryNumber",
-        presentation: { priority: ["amount", "status", "date", "description"] },
+        presentation: {
+          heading: "description",
+          reference: "entryNumber",
+          priority: ["amount", "status", "date"],
+        },
         columns: [
           "entryNumber",
           "date",
@@ -22219,7 +22236,6 @@ const chunk1: EndpointMeta[] = [
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
             ask: ["quantity", "unitCost", "reference"],
-            placement: "button",
           },
           {
             method: "POST",

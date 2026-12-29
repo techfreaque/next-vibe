@@ -31,6 +31,7 @@ const chunk0: EndpointMeta[] = [
     path: ["analytics", "api-reliability"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: ["v1-request-outcomes"],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "API-Zuverlässigkeit",
     titleShort: "API-Zuverlässigkeit",
     description:
@@ -43,6 +44,18 @@ const chunk0: EndpointMeta[] = [
       inputs: { default: { hours: 24 } },
       responses: {
         default: {
+          view: {
+            dashboard: "api-reliability",
+            title: "API reliability",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           since: "2026-12-03T09:00:00.000Z",
           requests: 120,
           ok: 114,
@@ -5164,7 +5177,11 @@ const chunk0: EndpointMeta[] = [
         rows: "entries",
         identity: "id",
         title: "entryNumber",
-        presentation: { priority: ["amount", "status", "date", "description"] },
+        presentation: {
+          heading: "description",
+          reference: "entryNumber",
+          priority: ["amount", "status", "date"],
+        },
         columns: [
           "entryNumber",
           "date",
@@ -5204,8 +5221,8 @@ const chunk0: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true, paged: true },
-    title: "Buchungssätze",
-    titleShort: "Buchungssätze",
+    title: "Buchungen",
+    titleShort: "Buchungen",
     description:
       "Buchungen nach Unternehmen, Periode, Status, Quelle, Suchbegriff und Datum durchsuchen",
     icon: "list",
@@ -22269,7 +22286,6 @@ const chunk1: EndpointMeta[] = [
               data: { warehouseId: "warehouseId", productId: "productId" },
             },
             ask: ["quantity", "unitCost", "reference"],
-            placement: "button",
           },
           {
             method: "POST",
@@ -22354,7 +22370,7 @@ const chunk1: EndpointMeta[] = [
     title: "Wareneingang buchen",
     titleShort: "Wareneingang",
     description:
-      "Ware ist angekommen. Trag die Menge und den Einkaufspreis je Stück ein.",
+      "Trag ein, wie viel angekommen ist. Wenn du den Einkaufspreis kennst, kannst du ihn dazuschreiben.",
     icon: "package",
     category: "inventory",
     subCategory: "Inventory: Stock",

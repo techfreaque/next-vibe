@@ -5402,7 +5402,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Journal entries",
           "en-GLOBAL": "Journal entries",
-          "de-DE": "Buchungssätze",
+          "de-DE": "Buchungen",
           "pl-PL": "Zapisy księgowe",
           "fr-FR": "Écritures comptables",
           "it-IT": "Scritture contabili",
@@ -5452,7 +5452,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Journal entries",
               "en-GLOBAL": "Journal entries",
-              "de-DE": "Buchungssätze",
+              "de-DE": "Buchungen",
               "pl-PL": "Zapisy księgowe",
               "fr-FR": "Écritures comptables",
               "it-IT": "Scritture contabili",
