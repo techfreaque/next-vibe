@@ -362,97 +362,99 @@ route {
 			}
 		}
 	}
-	@prefer_peer file {
-		root /data/ha-drain
-		try_files /{args[2]}
-	}
-	handle @prefer_peer {
-		vars edge_phase peer-first-selection
-		log_append surface deploy-drain
-		# Select with a bodyless probe before attempting the original request.
-		# If the serving peer reboots, this edge can use its own ready app.
-		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
-	}
-	# Soft drain (scripts/ha-node-drain.sh soft-drain / soft-swap): this node
-	# keeps serving, but NEW AI runs start on the peer, so a deploy waits for
-	# the node's older agent runs while both nodes serve, never one alone for
-	# an open-ended time. Peer first, local fallback when the peer refuses.
-	@ai_drain {
-		vars edge_ai_start 1
-		file {
-			root /data/ha-drain
-			try_files /ai-drain.{args[2]}
-		}
-	}
-	handle @ai_drain {
-		# Same phase as the optional peer preference: select.caddy marks the
-		# local fallback as the last lane by it.
-		vars edge_phase peer-first-selection
-		log_append surface ai-drain
-		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
-	}
-	@local_shed {
-		not path /api/en-US/credits /robots.txt
-		file {
-			root /data/ha-drain
-			try_files /shed.{args[2]}
-		}
-	}
-	handle @local_shed {
+	handle {
 		route {
-			vars edge_phase peer-first-selection
-			# A peer probe that times out or breaks is an error, not a response,
-			# so the local fallback below never runs. Selection stays pending
-			# until a lane is chosen and fresh-admission.caddy then asks this
-			# origin (prod 2026-12-23 21:01: a 12 s path loss gave visitors 503s
-			# from a shed edge whose own app was ready).
-			vars edge_selection_pending 1
-			import /data/ha-routing/probe-admission.caddy 127.0.0.1:19382 127.0.0.1:19381 /_ha/ready
-			vars edge_selection_pending 0
-			reverse_proxy 127.0.0.1:19381 {
-				header_up X-Vibe-Edge-Last-Lane 1
-				stream_close_delay 10m
+			@prefer_peer file {
+				root /data/ha-drain
+				try_files /{args[2]}
 			}
-		}
-	}
-	# In steady state S1 owns the writer. Prefer it for requests the edge
-	# cannot replay: loss of S2's DB tunnel can cancel a write after its
-	# body has been forwarded, even if S2 passed the admission probe.
-	# CPU shed, a handoff and a planned drain take precedence. An operator
-	# preference moves reads only: an app away from the writer pays a tunnel
-	# round trip per statement, 200 to 550 ms per chat start (2026-12-28).
-	@api_write {
-		path /api/* /v1/*
-		not method GET HEAD OPTIONS
-		not vars edge_body_read 1
-	}
-	handle @api_write {
-		route {
-			@standby expression `"{args[2]}" == "s2"`
-			handle @standby {
+			handle @prefer_peer {
 				vars edge_phase peer-first-selection
-				import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
+				log_append surface deploy-drain
+			}
+			# Soft drain (scripts/ha-node-drain.sh soft-drain / soft-swap): this node
+			# keeps serving, but NEW AI runs start on the peer, so a deploy waits for
+			# the node's older agent runs while both nodes serve, never one alone for
+			# an open-ended time. Peer first, local fallback when the peer refuses.
+			@ai_drain {
+				vars edge_ai_start 1
+				file {
+					root /data/ha-drain
+					try_files /ai-drain.{args[2]}
+				}
+			}
+			handle @ai_drain {
+				# Same phase as the optional peer preference: select.caddy marks the
+				# local fallback as the last lane by it.
+				vars edge_phase peer-first-selection
+				log_append surface ai-drain
+			}
+			@local_shed {
+				not path /api/en-US/credits /robots.txt
+				file {
+					root /data/ha-drain
+					try_files /shed.{args[2]}
+				}
+			}
+			handle @local_shed {
+				route {
+					vars edge_phase peer-first-selection
+					# A peer probe that times out or breaks is an error, not a response,
+					# so the local fallback below never runs. Selection stays pending
+					# until a lane is chosen and fresh-admission.caddy then asks this
+					# origin (prod 2026-12-23 21:01: a 12 s path loss gave visitors 503s
+					# from a shed edge whose own app was ready).
+					vars edge_selection_pending 1
+					import /data/ha-routing/probe-admission.caddy 127.0.0.1:19382 127.0.0.1:19381 /_ha/ready
+					vars edge_selection_pending 0
+					reverse_proxy 127.0.0.1:19381 {
+						header_up X-Vibe-Edge-Last-Lane 1
+						stream_close_delay 10m
+					}
+				}
+			}
+			# In steady state S1 owns the writer. Prefer it for requests the edge
+			# cannot replay: loss of S2's DB tunnel can cancel a write after its
+			# body has been forwarded, even if S2 passed the admission probe.
+			# CPU shed, a handoff and a planned drain take precedence. An operator
+			# preference moves reads only: an app away from the writer pays a tunnel
+			# round trip per statement, 200 to 550 ms per chat start (2026-12-28).
+			@api_write {
+				path /api/* /v1/*
+				not method GET HEAD OPTIONS
+				not vars edge_body_read 1
+			}
+			handle @api_write {
+				route {
+					vars edge_phase local-first-selection
+					@standby expression `"{args[2]}" == "s2"`
+					vars @standby edge_phase peer-first-selection
+				}
+			}
+			@prefer_healthy_peer {
+				# DNS and deploy canaries also verify the local origin on these paths.
+				not path /api/en-US/credits /robots.txt
+				file {
+					root /data/ha-drain
+					try_files /prefer-peer.{args[2]}
+				}
+			}
+			handle @prefer_healthy_peer {
+				vars edge_phase peer-first-selection
 			}
 			handle {
 				vars edge_phase local-first-selection
+			}
+
+			# Share the selectors across request classes. Each reverse_proxy
+			# instance independently schedules active probes for both lanes.
+			@peer_first vars edge_phase peer-first-selection
+			route @peer_first {
+				import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
+			}
+			route {
 				import /data/ha-routing/select.caddy 127.0.0.1:19381 127.0.0.1:19382 {args[0]}
 			}
 		}
-	}
-	@prefer_healthy_peer {
-		# DNS and deploy canaries also verify the local origin on these paths.
-		not path /api/en-US/credits /robots.txt
-		file {
-			root /data/ha-drain
-			try_files /prefer-peer.{args[2]}
-		}
-	}
-	handle @prefer_healthy_peer {
-		vars edge_phase peer-first-selection
-		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
-	}
-	handle {
-		vars edge_phase local-first-selection
-		import /data/ha-routing/select.caddy 127.0.0.1:19381 127.0.0.1:19382 {args[0]}
 	}
 }
