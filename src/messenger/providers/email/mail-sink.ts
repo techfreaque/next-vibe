@@ -60,25 +60,25 @@ function storeSinkedMail(
   raw: Buffer,
   meta: { from: string; to: string; subject: string },
   logger: EndpointLogger,
-  done: (file: string) => void,
+  done: (error: NodeJS.ErrnoException | null, file: string) => void,
 ): void {
   const file = join(MAIL_SINK_DIR, sinkFileName(meta.to, new Date()));
   const finish = (error: NodeJS.ErrnoException | null): void => {
     if (error) {
-      // The sink must never turn into a real send; a failed write only logs.
-      logger.warn("mail-sink: could not store message", {
+      logger.error("mail-sink: could not store message", {
         file,
         error: parseError(error).message,
       });
+    } else {
+      logger.info("mail-sink: email captured, not sent (non-production)", {
+        from: meta.from,
+        to: meta.to,
+        subject: meta.subject,
+        file,
+        enableRealSending: "VIBE_DEV_REAL_SMTP=true",
+      });
     }
-    logger.info("mail-sink: email captured, not sent (non-production)", {
-      from: meta.from,
-      to: meta.to,
-      subject: meta.subject,
-      file,
-      enableRealSending: "VIBE_DEV_REAL_SMTP=true",
-    });
-    done(file);
+    done(error, file);
   };
   mkdir(MAIL_SINK_DIR, { recursive: true }, (mkdirError) => {
     if (mkdirError) {
@@ -98,8 +98,14 @@ export function writeSinkedMail(
   meta: { from: string; to: string; subject: string },
   logger: EndpointLogger,
 ): Promise<string> {
-  return new Promise<string>((resolve) => {
-    storeSinkedMail(raw, meta, logger, resolve);
+  return new Promise<string>((resolve, reject) => {
+    storeSinkedMail(raw, meta, logger, (error, file) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve(file);
+      }
+    });
   });
 }
 
@@ -137,7 +143,11 @@ class MailSinkTransport implements Transport<SMTPTransport.SentMessageInfo> {
           subject: mail.data.subject ?? "",
         },
         this.logger,
-        (file) =>
+        (error, file) => {
+          if (error) {
+            callback(error);
+            return;
+          }
           callback(null, {
             envelope,
             messageId,
@@ -147,7 +157,8 @@ class MailSinkTransport implements Transport<SMTPTransport.SentMessageInfo> {
             messageTime: Date.now() - started,
             messageSize: raw.length,
             response: `250 mail-sink ${file}`,
-          }),
+          });
+        },
       );
     });
   }
