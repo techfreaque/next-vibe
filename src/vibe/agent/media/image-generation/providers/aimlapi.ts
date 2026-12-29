@@ -1138,12 +1138,25 @@ export async function generateWithAimlapi(params: {
             },
           });
         }
-        if (response.ok && data) {
-          logger.error("[AIMLAPI Images] No image URL in response", {
-            model: providerModel,
-            status: response.status,
+        const supplierEvidence = {
+          model: providerModel,
+          status: response.status,
+          failureClass,
+          providerJobId: receipt.providerJobId,
+          supplierAttempts: previousFailure
+            ? [previousFailure, receipt]
+            : [receipt],
+          occurrenceEvidence: {
+            providerModel,
             failureClass,
-            providerJobId: providerJobId ?? null,
+            ...receipt,
+          },
+        };
+        // A maintenance envelope can arrive with HTTP 200. Preserve its
+        // reason so the route selector can handle it like other outages.
+        if (response.ok && data && !modelUnderMaintenance) {
+          logger.error("[AIMLAPI Images] No image URL in response", {
+            ...supplierEvidence,
             error: errorMessage.slice(0, 300),
           });
           return markMediaFailureLogged(
@@ -1164,22 +1177,16 @@ export async function generateWithAimlapi(params: {
         // Transient HTTP 500s happen on Nano Banana edits while surrounding
         // edits succeed; after the single retry above, log both job IDs.
         logger.error("[AIMLAPI Images] API error", {
-          status: response.status,
-          failureClass,
+          ...supplierEvidence,
           error: gatewayHtml
             ? `Gateway returned HTML (HTTP ${String(response.status)})`
             : detail.slice(0, 300),
-          model: providerModel,
           size: submittedSize,
-          providerJobId: providerJobId ?? null,
           ...(previousFailure && {
             attempts: attempt + 1,
             previousStatus: previousFailure.status,
             previousProviderJobId: previousFailure.providerJobId,
           }),
-          supplierAttempts: previousFailure
-            ? [previousFailure, receipt]
-            : [receipt],
           retryAfterMs: lastRetryAfterMs,
           hasReference: Boolean(inputMediaUrl),
           promptLength: prompt.length,
