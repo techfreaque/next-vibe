@@ -20,7 +20,7 @@
  * - Fixture replay has no native events: the step's finish usage arrives
  *   through `observeStepUsage` and counts as a turn total.
  *
- * The run grant (loop/credit-holds.ts) reads `liveCredits` after every usage
+ * The run grant (native-run-grant.ts) reads `liveCredits` after every usage
  * update (`onUpdate`) to renew its hold or stop the run through `signal`.
  */
 

@@ -33,9 +33,9 @@ import { FETCH_URL_ALIAS } from "../../../tools/fetch-url-content/constants";
 import fetchUrlDefinitions from "../../../tools/fetch-url-content/definition";
 import { ChatModelId, getChatModelById } from "../../models";
 import { scopedTranslation } from "../../stream/i18n";
-import { NativeRunMeter, takeNativeWireCharge } from "../../providers/native-agent/billing/native-run-meter";
+import { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
+import { SubscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
 import { ToolExecutionContextImpl } from "../run-state/stream";
-import { TurnCreditHolds } from "./credit-holds";
 
 beforeAll(async () => {
   expect(await pgliteReady).toBeUndefined();
@@ -121,7 +121,8 @@ async function runFixture() {
   });
   const streamAbortController = new AbortController();
   const meter = new NativeRunMeter(modelConfig);
-  const holds = new TurnCreditHolds({
+  const run = new SubscriptionRunMeter(
+    {
     p: {
       ctx,
       user,
@@ -131,12 +132,12 @@ async function runFixture() {
       logger,
       locale: defaultLocale,
       t,
-      nativeMeter: meter,
       streamAbortController,
       threadId: crypto.randomUUID(),
+      toolExecutionContext,
     },
-  });
-  cleanups.push(() => holds.releaseAll());
+  }, meter);
+  cleanups.push(() => run.finish());
   const probe = await CreditRepository.reserveModelRequest(
     { user, apiProvider: undefined, model, desired: 0, minimum: 0 },
     logger,
@@ -149,11 +150,11 @@ async function runFixture() {
   const balance = probe.data.available;
   expect(
     (
-      await holds.reserveNativeRun({
-        meter,
+      await run.reserve({
         inputTokens: 0,
-        ceilingCredits: balance,
-        onStop: () => undefined,
+        cap: { kind: "uncapped" },
+        budgetModel: modelConfig,
+        remainingCredits: balance,
       })
     ).kind,
   ).toBe("granted");
@@ -215,7 +216,7 @@ async function runFixture() {
     reject?: boolean;
     beforeResult?: () => Promise<void>;
   }) =>
-    holds.wrapNativeGatewayTool(
+    run.wrapTool(
       tool({
         inputSchema: z.object({}),
         execute: async () => {
@@ -268,11 +269,7 @@ async function runFixture() {
     );
   };
   const settleParent = async (expected = measured): Promise<void> => {
-    const charge = takeNativeWireCharge(
-      meter,
-      "chat-turn",
-      await holds.settleNativeRun(),
-    );
+    const charge = await run.charge("chat-turn");
     expect(charge?.credits).toBeCloseTo(expected, 6);
     if (!charge) {
       return expect.unreachable("Expected one parent charge");
@@ -287,12 +284,12 @@ async function runFixture() {
       upstreamCost: charge.upstreamCost,
       apiProvider: modelConfig.apiProvider,
     });
-    expect(takeNativeWireCharge(meter, "chat-turn")).toBeNull();
+    expect(await run.charge("chat-turn")).toBe(charge);
     expect(await heldCredits(parentIds)).toBe(0);
   };
   return {
     user,
-    holds,
+    run,
     meter,
     balance,
     parentIds,
@@ -349,8 +346,8 @@ describe("native gateway wallet billing", () => {
       f.startingWalletBalance - f.toolCost,
       6,
     );
-    await f.holds.finishNativeGatewayTool("one", true);
-    await f.holds.finishNativeGatewayTool("two", true);
+    await f.run.toolFinished("one", true);
+    await f.run.toolFinished("two", true);
     await f.settleParent();
     const rows = await usage(f.user);
     expect(rows).toHaveLength(2);

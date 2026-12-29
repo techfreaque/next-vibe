@@ -52,7 +52,7 @@ function settle(
     chargeRows: 1,
     billingBasis: "upstream_cost",
     wireReceipt: true,
-    nativeMeter: false,
+    selfMeasured: false,
   });
 }
 

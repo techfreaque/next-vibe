@@ -2,9 +2,10 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
+  type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -12,7 +13,7 @@ import {
   finishPacingReservation,
   type PacingRunKey,
 } from "../../../../usage-policy/reservations";
-import type { StreamLoopParams } from "../../../repository/loop/state";
+import type { RunMeterState } from "../../../repository/billing/run-meter";
 import { StreamErrorType } from "../../../repository/run-state/constants";
 import { hasActiveFixtureReplay } from "../../../testing/fetch-cache";
 import {
@@ -25,12 +26,14 @@ import type { NativeMeterReading } from "./native-run-meter";
 
 /** Check admission before the CLI starts or the wallet takes a hold. */
 export async function checkNativeTurnAdmission(
-  params: StreamLoopParams,
-): Promise<ErrorResponseType | null> {
+  params: RunMeterState["p"],
+): Promise<
+  ResponseType<{ reservation?: PacingRunKey; claudeAccount?: string }>
+> {
   const { modelConfig, ctx, threadId, user, locale, logger } = params;
   // Replay launches no CLI: the host's own quota must not fail a fixture test.
   if (await hasActiveFixtureReplay(params.toolExecutionContext)) {
-    return null;
+    return success({});
   }
   const result = await checkNativeAdmissionDecision({
     providerModel: modelConfig.providerModel,
@@ -58,16 +61,13 @@ export async function checkNativeTurnAdmission(
   }
   const decision = result.data;
   if (!decision.block) {
-    if (decision.reservation) {
-      params.nativePacingReservation = decision.reservation;
-    }
-    if (params.nativeMeter) {
-      params.nativeMeter.claudeAccount = decision.claudeAccount;
-    }
     if (decision.maxValueUsd !== null) {
       params.toolExecutionContext.nativeMaxValueUsd = decision.maxValueUsd;
     }
-    return null;
+    return success({
+      reservation: decision.reservation ?? undefined,
+      claudeAccount: decision.claudeAccount,
+    });
   }
   const blocked = decision.block;
   logger.info("[AI Stream] Native agent admission blocked by usage policy", {

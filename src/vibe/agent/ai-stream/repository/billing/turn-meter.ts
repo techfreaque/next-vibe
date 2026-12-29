@@ -90,8 +90,8 @@ export function settleTurnMeter(params: {
   chargeRows: number;
   billingBasis: string | null;
   wireReceipt: boolean;
-  /** A native CLI turn: its own meter, not the step counters. */
-  nativeMeter: boolean;
+  /** The run measured itself (run-meter.ts), not the step counters. */
+  selfMeasured: boolean;
 }): TurnMeterMetadata {
   const { ctx, modelConfig } = params;
   const meterModelCredits =
@@ -117,7 +117,7 @@ export function settleTurnMeter(params: {
   // The limit reads the meter only between AI SDK steps: a turn whose steps
   // never reached the counters (one request without onStepFinish, a native
   // CLI turn with its own meter) had no meter reading to drift.
-  const meterWasRead = ctx.tokenStepCount > 0 && !params.nativeMeter;
+  const meterWasRead = ctx.tokenStepCount > 0 && !params.selfMeasured;
   if (meterWasRead && Math.abs(drift) > tolerance + 1e-9) {
     params.logger.error(
       "[AI Stream] Turn meter disagrees with the turn charge",

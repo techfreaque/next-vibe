@@ -1072,9 +1072,7 @@ export function onStepFinish(
         modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
     );
   const totalTokens = stepResult.usage.totalTokens ?? 0;
-  // Fixture replay has no native events: the step's finish usage is the
-  // meter's only report (a live run already metered every request).
-  state.p.nativeMeter?.observeStepUsage({
+  state.meter?.observeStep({
     inputTokens,
     outputTokens,
     cachedInputTokens,
@@ -1129,7 +1127,7 @@ export function onStepFinish(
     metered,
     reportedCostUsd: upstream.costUsd,
     failedOver: upstream.nanoGptRouteFailover !== undefined,
-    native: Boolean(state.p.nativeMeter),
+    native: Boolean(state.meter?.measured()),
   });
   const finished: FinishedStep = {
     outcome,

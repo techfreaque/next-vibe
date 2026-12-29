@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { ChatModelId, getChatModelById } from "../../models";
+import { ChatModelId, getChatModelById } from "../../../models";
 import {
   NATIVE_GRANT_CHUNK_CREDITS,
   type NativeChunkResult,
   type NativeGrantStop,
   NativeRunGrant,
   nativeRequestMinimumCredits,
-} from "./credit-holds";
+} from "./native-run-grant";
 
 /** A meter whose spend the test sets by hand. */
 class FakeMeter {

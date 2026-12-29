@@ -243,7 +243,7 @@ export interface NativeAdmissionDecision {
   block: NativeQuotaBlock | null;
   /**
    * Trusted per-run USD list-value cap to attach to `toolExecutionContext.nativeMaxValueUsd`
-   * before `reserveNativeRun`. Null when uncapped.
+   * before the run reserves its credits. Null when uncapped.
    */
   maxValueUsd: number | null;
   reservation: PacingRunKey | null;

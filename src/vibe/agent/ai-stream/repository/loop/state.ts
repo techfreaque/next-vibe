@@ -10,7 +10,11 @@
 
 import "server-only";
 
-import type { ModelMessage, streamText as aiStreamText } from "ai";
+import type {
+  LanguageModel,
+  ModelMessage,
+  streamText as aiStreamText,
+} from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -18,14 +22,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import type { PacingRunKey } from "../../../usage-policy/reservations";
 import type { ChatModelId, ChatModelOption } from "../../models";
-import type { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
+import type { CreateRunMeter, RunMeter } from "../billing/run-meter";
 import type { TokenCounters } from "../billing/token-accumulator";
 import type { DecideCompaction } from "../compacting/notice";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
@@ -85,14 +88,8 @@ export interface StreamLoopParams {
   dailyLimitMessage?: TranslatedKeyType;
   /** Flat pre-check cost of the model (0 = free model: never capped). */
   modelCost: number;
-  /**
-   * Usage meter of a native agent turn (core/native-run-meter.ts): the same
-   * object the provider reports to. Its measured usage is the turn's model
-   * charge and sizes the turn-wide credit grant. Absent for other models.
-   */
-  nativeMeter?: NativeRunMeter | null;
-  /** Present only after this loop owns a durable native source reservation. */
-  nativePacingReservation?: PacingRunKey;
+  /** The meter of this run's route; by default the loop's own requests. */
+  createMeter?: CreateRunMeter;
   /** Receives the SDK's final step usage, including steps with no visible output. */
   onModelStepUsage?:
     | ((step: ModelStepUsage, requestStartedAt: number | undefined) => void)
@@ -167,6 +164,10 @@ export interface StreamLoopState {
   readonly fallbackToolOutputs: FallbackToolOutputs;
   /** Tool calls cut off at the output limit this run (truncated-tool-calls.ts). */
   readonly truncatedToolCalls: TruncatedToolCalls;
+  /** What the run may spend, spends and is charged. */
+  readonly meter?: RunMeter;
+  /** The model whose wire receipts set the charge, when its route has them. */
+  readonly wireBillingModel?: LanguageModel;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
   /**
    * Charge rows of the requests a step-billed model (NanoGPT) failed over to

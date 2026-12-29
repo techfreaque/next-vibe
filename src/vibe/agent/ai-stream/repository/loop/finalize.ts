@@ -394,7 +394,7 @@ export async function billCompletedSteps(
   abort?: Error,
 ): Promise<{ messageId: string | null; creditCost: number } | null> {
   const { ctx, modelConfig, model, user, logger } = state.p;
-  if (!state.p.nativeMeter) {
+  if (!state.meter?.measured()) {
     // The AI SDK posts finish-step before onStepFinish accumulates its usage.
     // Native turns wait for CLI settlement in takeWireCharge instead.
     await new Promise<void>((resolve) => {
@@ -413,7 +413,7 @@ export async function billCompletedSteps(
   ];
   const failoverCredits = routeFailoverCredits(failoverCharges);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
-  const metered = state.p.nativeMeter?.reading();
+  const metered = state.meter?.measured();
   if (
     !steps &&
     !wireCharge?.credits &&
@@ -468,7 +468,7 @@ export async function billCompletedSteps(
     chargeRows: 1 + failoverCharges.length,
     billingBasis: upstreamCost?.billingBasis ?? null,
     wireReceipt: wireCharge !== null,
-    nativeMeter: Boolean(state.p.nativeMeter),
+    selfMeasured: Boolean(state.meter?.measured()),
   });
   ctx.tokensBilled = true;
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
@@ -555,10 +555,10 @@ export async function billCompletedSteps(
  * Whether the request in flight has written no answer text and no image so
  * far. A run that metered itself (native) is billed for what it measured.
  */
-function stepWroteNothing({ p }: StreamLoopState): boolean {
+function stepWroteNothing({ p, meter }: StreamLoopState): boolean {
   const { ctx } = p;
   return (
-    !p.nativeMeter &&
+    !meter?.measured() &&
     ctx.stepPricingStartedAt !== undefined &&
     ctx.lastStep?.startedAt !== ctx.stepPricingStartedAt &&
     !ctx.stepHasAnswerText &&
@@ -580,7 +580,7 @@ export async function runAbortHandler(
     state.p.ctx.stepPricingStartedAt,
     state.p.ctx.activeProviderRequestId,
   );
-  if (!state.p.nativeMeter) {
+  if (!state.meter?.measured()) {
     // The SDK reports a step it finished before the abort first (as in
     // billCompletedSteps); only a step still in its tool phase is left.
     await new Promise<void>((resolve) => {
@@ -674,7 +674,7 @@ export async function runAbortHandler(
       ),
     cutOffStepSettled,
     cutWithoutText,
-    settledNativeUsage: state.p.nativeMeter?.reading(),
+    measuredUsage: state.meter?.measured() ?? undefined,
     logger: state.p.logger,
     threadId: state.p.threadId,
     isIncognito: state.p.isIncognito,
@@ -894,7 +894,7 @@ export async function complete(
     chargeRows: 1 + routeCharges.length,
     billingBasis: upstreamCost?.billingBasis ?? null,
     wireReceipt: wireCharge !== null,
-    nativeMeter: Boolean(state.p.nativeMeter),
+    selfMeasured: Boolean(state.meter?.measured()),
   });
   const completedAt = Date.now();
   const turnTotalDurationMs =

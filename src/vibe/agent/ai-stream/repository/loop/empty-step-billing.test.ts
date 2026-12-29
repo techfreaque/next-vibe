@@ -70,6 +70,7 @@ import {
 } from "../run-state/constants";
 import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
 import { NativeRunMeter } from "../../providers/native-agent/billing/native-run-meter";
+import { subscriptionRunMeter } from "../../providers/native-agent/billing/subscription-run-meter";
 import * as stream from "../run-state/stream";
 import {
   readOpenRouterGenerationId,
@@ -172,6 +173,7 @@ function setup(
   body: string,
   providerOverride?: StreamLoopParams["provider"],
   routeProvider?: ApiProvider,
+  createMeter?: StreamLoopParams["createMeter"],
 ): Harness {
   const logger = createEndpointLogger(false, defaultLocale);
   const warning = spyOn(logger, "warn");
@@ -254,6 +256,7 @@ function setup(
     toolExecutionContext,
     creditBalance: 100,
     modelCost: 1,
+    createMeter,
     midStreamCompactingThreshold: 1,
     midStreamCompactingParams: {
       model,
@@ -1480,9 +1483,14 @@ it.each([
   "bills a failed turn without waiting for a native agent $agent",
   async ({ ended }) => {
     const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
-    const { loop } = setup(model, "");
     const meter = new NativeRunMeter(getChatModelById(model));
-    loop.p.nativeMeter = meter;
+    const { loop } = setup(
+      model,
+      "",
+      undefined,
+      undefined,
+      subscriptionRunMeter(meter),
+    );
     meter.liveTurnStarted();
     // An agent at work ends only when it is told to.
     meter.signal.addEventListener("abort", () => meter.liveTurnSettled());
@@ -1517,13 +1525,15 @@ describe("cut-off step on abort", () => {
     async ({ waiveDebit, activePartial }) => {
       const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
       const modelConfig = getChatModelById(model);
+      const meter = new NativeRunMeter(modelConfig);
       const { loop, ctx, charges, billed, interruptionTypes } = setup(
         model,
         "",
+        undefined,
+        undefined,
+        subscriptionRunMeter(meter),
       );
       loop.p.isIncognito = false;
-      const meter = new NativeRunMeter(modelConfig);
-      loop.p.nativeMeter = meter;
       if (waiveDebit) {
         const takeWireCharge = loop.takeWireCharge.bind(loop);
         spyOn(loop, "takeWireCharge").mockImplementation(async () => {

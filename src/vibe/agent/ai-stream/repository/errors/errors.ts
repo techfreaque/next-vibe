@@ -50,7 +50,6 @@ import {
   type ChatModelOption,
   getChatModelById,
 } from "../../models";
-import type { NativeMeteredTokens } from "../../providers/native-agent/billing/native-run-meter";
 import {
   activeProviderAccountHold,
   recordRouteStall,
@@ -59,6 +58,7 @@ import { publicFailureReason } from "../../providers/wire/provider-failure-detai
 import { isProviderFailureLogged } from "../../providers/wire/provider-failure-receipt";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
+import type { MeasuredUsage } from "../billing/run-meter";
 import {
   billsUpstreamCost,
   chargeCutOffStep,
@@ -671,7 +671,7 @@ export class AbortErrorHandler {
     cutOffStepSettled?: boolean;
     /** The person ended the run before the step wrote any text: not billed. */
     cutWithoutText?: boolean;
-    settledNativeUsage?: NativeMeteredTokens | undefined;
+    measuredUsage?: MeasuredUsage | undefined;
     logger: EndpointLogger;
     threadId: string;
     isIncognito: boolean;
@@ -687,7 +687,7 @@ export class AbortErrorHandler {
       error,
       ctx,
       completedCharge,
-      settledNativeUsage,
+      measuredUsage,
       logger,
       threadId,
       isIncognito,
@@ -780,10 +780,10 @@ export class AbortErrorHandler {
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
-          const usage = settledNativeUsage
+          const usage = measuredUsage
             ? {
-                promptTokens: settledNativeUsage.inputTokens,
-                cachedInputTokens: settledNativeUsage.cachedInputTokens,
+                promptTokens: measuredUsage.inputTokens,
+                cachedInputTokens: measuredUsage.cachedInputTokens,
               }
             : {
                 promptTokens: cutPrompt.cost.inputTokens,
@@ -791,7 +791,7 @@ export class AbortErrorHandler {
               };
           const { imageOutputTokens } = stepEstimate;
           const completionTokens =
-            settledNativeUsage?.outputTokens ?? stepEstimate.completionTokens;
+            measuredUsage?.outputTokens ?? stepEstimate.completionTokens;
           const totalTokens = usage.promptTokens + completionTokens;
           // A provider stall or first-token timeout is the provider cutting
           // the step: the user pays nothing for it, answer text or not; the
@@ -843,7 +843,7 @@ export class AbortErrorHandler {
                 })
               : null;
 
-          if (!settledNativeUsage) {
+          if (!measuredUsage) {
             logger.debug("[AI Stream] Estimated usage for aborted stream", {
               messageId: partialMessageId,
               promptTokens: usage.promptTokens,
@@ -1074,7 +1074,7 @@ export class AbortErrorHandler {
                 completionTokens,
                 finishReason: cutOffFinish(streamAbort),
                 cachedInputTokens: usage.cachedInputTokens,
-                cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
+                cacheWriteTokens: measuredUsage?.cacheWriteTokens ?? 0,
                 creditCost: charged + completedCredits,
               };
               await dbWriter.writeTokenMetadataOnly(chargeMessageId, metadata);

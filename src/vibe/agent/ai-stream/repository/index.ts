@@ -98,6 +98,7 @@ import { settledBudgetCredits } from "../../usage-meter/budget";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import { incognitoPageContactChannel } from "../incognito-page-contact";
 import { getChatModelById } from "../models";
+import { subscriptionRunMeter } from "../providers/native-agent/billing/subscription-run-meter";
 import {
   formatNoEligibleNativeModelMessage,
   resolveAutoNativeModelDetailed,
@@ -3379,7 +3380,9 @@ export class AiStreamRepository {
             toolExecutionContext,
             creditBalance,
             freeTierReservationId,
-            nativeMeter,
+            createMeter: nativeMeter
+              ? subscriptionRunMeter(nativeMeter)
+              : undefined,
             onModelStepUsage:
               !nativeMeter && toolExecutionContext.ownerUsageRun
                 ? (step, requestStartedAt): void =>
