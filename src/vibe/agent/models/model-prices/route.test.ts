@@ -46,6 +46,12 @@ const models = {
           { minPromptTokens: 500, inputTokenCost: 3, cacheWriteTokenCost: 7 },
         ],
       },
+      {
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.3-codex",
+        inputTokenCost: 3.7,
+        outputTokenCost: 29.6,
+      },
     ],
   },
 };
@@ -57,8 +63,14 @@ ${mediaEnum}}
 const models = {
   [ImageGenModelId.FLUX_2_MAX]: {
     providers: [{
+      apiProvider: ApiProvider.MODELSLAB,
       providerModel: "flux-2-max",
       creditCostPerImage: 24,
+      },
+      {
+      apiProvider: ApiProvider.UNBOTTLED,
+      providerModel: "flux-2-max",
+      creditCostPerImage: 31,
     }],
   },
 };
@@ -292,6 +304,10 @@ it("reports the scheduled diff and writes that same diff only with the CLI flag"
     const { diff } = definition.GET.responseSchema.parse(scheduled.data);
     expect(diff).toContain("+      creditCostPerImage: 25,");
     expect(diff).toContain("+        cacheWriteTokenCost: 2.5,");
+    // Other hosts sell the same model under the same name at their own price.
+    expect(diff).not.toContain("-        inputTokenCost: 3.7,");
+    expect(diff).not.toContain("-      creditCostPerImage: 31,");
+    expect(diff.match(/^\+ +cacheWriteTokenCost/gm)).toHaveLength(1);
     expect(diff).toContain('+  GPT_5_3_CODEX = "gpt-53-codex",');
     expect(diff).toContain(
       "+const MOJEEK_SEARCH_BASE_COST_PER_1000_USD = 5.0;",

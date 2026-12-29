@@ -461,7 +461,6 @@ describe("per-route output limits", () => {
       131_072,
       "nano-gpt-api",
       "outputTokenCost",
-      true,
       "NANO_GPT",
     );
     expect(inserted.changed).toBe(true);
@@ -477,7 +476,6 @@ describe("per-route output limits", () => {
       943_718,
       "openrouter-api",
       "outputTokenCost",
-      true,
       "OPENROUTER",
     );
     expect(updated.content.match(/maxOutputTokens: /g)).toHaveLength(2);

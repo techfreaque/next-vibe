@@ -58,7 +58,6 @@ import {
   findField,
   formatTsLiteral,
   isProviderRowAt,
-  isRelayRowAt,
   literalsEqual,
   patchRelayBlock,
 } from "./source-patch";
@@ -137,7 +136,7 @@ function applyPriceUpdate(
   field: string,
   newValue: number,
   source: string,
-  skipRelayRows: boolean,
+  apiProviderKey: string,
 ): { content: string; changed: boolean } {
   const comment = buildUpdateComment(source);
 
@@ -153,8 +152,8 @@ function applyPriceUpdate(
     blockRegex,
     (fullMatch: string, prefix: string, priceLine: string, offset: number) => {
       // fullMatch === prefix + priceLine by regex definition; prefix used to reconstruct
-      // Upstream prices never land on a relay row sharing the providerModel.
-      if (skipRelayRows && isRelayRowAt(content, offset)) {
+      // Hosts share model names: a price belongs on its own host's row only.
+      if (!isProviderRowAt(content, offset, apiProviderKey)) {
         return fullMatch;
       }
       // Skip if value matches and line already has a valid update comment
@@ -187,9 +186,8 @@ export function applyCacheCostUpdate(
   newValue: number,
   source: string,
   insertAfterField: string,
-  skipRelayRows: boolean,
-  /** Only rows of this ApiProvider enum key (per-route, non-price values). */
-  onlyApiProviderKey?: string,
+  /** Only rows of this ApiProvider enum key: hosts share model names. */
+  apiProviderKey: string,
 ): { content: string; changed: boolean } {
   const comment = buildUpdateComment(source);
 
@@ -203,13 +201,7 @@ export function applyCacheCostUpdate(
   const updated = content.replace(
     routes,
     (route: string, indent: string, offset: number) => {
-      if (skipRelayRows && isRelayRowAt(content, offset)) {
-        return route;
-      }
-      if (
-        onlyApiProviderKey !== undefined &&
-        !isProviderRowAt(content, offset, onlyApiProviderKey)
-      ) {
+      if (!isProviderRowAt(content, offset, apiProviderKey)) {
         return route;
       }
       const fieldLine = new RegExp(`^${indent}${field}: [^\\n]*`, "m");
@@ -1014,7 +1006,12 @@ export class ModelPricesRepository {
           /[.*+?^${}()|[\]\\]/g,
           "\\$&",
         );
-        const skipRelayRows = update.provider !== ApiProvider.UNBOTTLED;
+        const providerKey = Object.entries(ApiProvider).find(
+          ([, value]) => value === update.provider,
+        )?.[0];
+        if (providerKey === undefined) {
+          continue;
+        }
 
         // Token cost fields: insert if missing, update if present
         if (
@@ -1050,9 +1047,9 @@ export class ModelPricesRepository {
                 tail: string,
                 offset: number,
               ) =>
-                skipRelayRows && isRelayRowAt(before, offset)
-                  ? match
-                  : `${prefix}${field}calculateCreditCost${tail}`,
+                isProviderRowAt(before, offset, providerKey)
+                  ? `${prefix}${field}calculateCreditCost${tail}`
+                  : match,
             );
             if (migrated !== before) {
               roleFileContents[role] = migrated;
@@ -1067,7 +1064,7 @@ export class ModelPricesRepository {
             update.value,
             update.source,
             insertAfter,
-            skipRelayRows,
+            providerKey,
           );
           if (result.changed) {
             roleFileContents[role] = result.content;
@@ -1081,12 +1078,6 @@ export class ModelPricesRepository {
           update.field === "maxOutputTokens" ||
           update.field === "maxContextTokens"
         ) {
-          const providerKey = Object.entries(ApiProvider).find(
-            ([, value]) => value === update.provider,
-          )?.[0];
-          if (providerKey === undefined) {
-            continue;
-          }
           const result = applyCacheCostUpdate(
             roleFileContents[role],
             escaped,
@@ -1094,7 +1085,6 @@ export class ModelPricesRepository {
             update.value,
             update.source,
             "outputTokenCost",
-            skipRelayRows,
             providerKey,
           );
           if (result.changed) {
@@ -1111,7 +1101,7 @@ export class ModelPricesRepository {
           update.field,
           update.value,
           update.source,
-          skipRelayRows,
+          providerKey,
         );
         if (result.changed) {
           roleFileContents[role] = result.content;
