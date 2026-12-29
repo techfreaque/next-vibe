@@ -13976,8 +13976,8 @@ const chunk1: EndpointMeta[] = [
     ],
     aliases: [],
     ui: { kind: "record", recordOf: "attachment", scope: "company" },
-    title: "Download file",
-    titleShort: "Download file",
+    title: "File details",
+    titleShort: "File details",
     description: "Get one attached file with its name and type.",
     icon: "download",
     category: "documents",
@@ -13992,6 +13992,7 @@ const chunk1: EndpointMeta[] = [
           id: "00000000-0000-4000-8000-0000000000d3",
           companyId: "00000000-0000-4000-8000-0000000000d1",
           filename: "signed-order.pdf",
+          folder: null,
           mimeType: "application/pdf",
           length: 15,
           sha256:
@@ -14028,10 +14029,17 @@ const chunk1: EndpointMeta[] = [
         identity: "id",
         title: "filename",
         presentation: {
-          priority: ["recordLabel", "createdAt", "recordType", "length"],
+          priority: [
+            "folder",
+            "recordLabel",
+            "createdAt",
+            "recordType",
+            "length",
+          ],
         },
         columns: [
           "filename",
+          "folder",
           "recordType",
           "recordLabel",
           "length",
@@ -14039,7 +14047,7 @@ const chunk1: EndpointMeta[] = [
           "createdAt",
           "note",
         ],
-        filters: ["search", "recordType", "tag"],
+        filters: ["search", "folder", "recordType", "tag"],
         paging: {
           kind: "page",
           page: "page",
@@ -14135,6 +14143,7 @@ const chunk1: EndpointMeta[] = [
             {
               id: "00000000-0000-4000-8000-0000000000d3",
               filename: "signed-order.pdf",
+              folder: null,
               mimeType: "application/pdf",
               length: 48213,
               recordType: "enums.recordType.salesOrder",
@@ -14201,12 +14210,14 @@ const chunk1: EndpointMeta[] = [
         default: {
           id: "00000000-0000-4000-8000-0000000000d3",
           savedFilename: "signed-order.pdf",
+          savedFolder: null,
           savedMimeType: "application/pdf",
           length: 15,
           sha256:
             "0f343b0931126a20f133d67c2b018a3b5b8c1f5b6f2d5b6c1a2d3e4f5a6b7c8d",
           savedRecordType: "enums.recordType.salesOrder",
           savedRecordId: "00000000-0000-4000-8000-0000000000d2",
+          savedRecordLabel: "SO-2026-0001",
           createdAt: "2026-12-07T10:00:00.000Z",
         },
       },
