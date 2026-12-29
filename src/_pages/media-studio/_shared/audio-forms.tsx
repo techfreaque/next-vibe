@@ -100,7 +100,7 @@ export function StudioMusic({
       ready={
         !!prompt.trim() &&
         prompt.length <= getMusicPromptLimit(id) &&
-        (!ref?.trim() || isValidStudioMediaReference(ref))
+        (!ref?.trim() || isValidStudioMediaReference(ref, "audio"))
       }
       onModel={(value) => {
         const next = matchEnumValue(Object.values(MusicGenModelId), value);

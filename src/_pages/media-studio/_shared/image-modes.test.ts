@@ -2,50 +2,47 @@ import { describe, expect, it } from "bun:test";
 
 import {
   isValidStudioMediaReference,
-  resolvePreviewImageSrc,
+  resolveReferenceSrc,
 } from "./image-modes";
 
-describe("resolvePreviewImageSrc", () => {
-  it("accepts root-relative local and storage paths", () => {
-    expect(
-      resolvePreviewImageSrc("/api/en-US/vibe/agent/chat/threads/files/a.png"),
-    ).toBe("/api/en-US/vibe/agent/chat/threads/files/a.png");
-    expect(resolvePreviewImageSrc("  /images/example.webp  ")).toBe(
+describe("resolveReferenceSrc", () => {
+  it("accepts root-relative local paths", () => {
+    expect(resolveReferenceSrc("  /images/example.webp  ")).toBe(
       "/images/example.webp",
     );
   });
 
   it("accepts complete http(s) URLs with valid hosts", () => {
-    expect(resolvePreviewImageSrc("https://example.test/photo.png")).toBe(
+    expect(resolveReferenceSrc("https://example.test/photo.png")).toBe(
       "https://example.test/photo.png",
     );
-    expect(resolvePreviewImageSrc("http://localhost:3000/sample.jpg")).toBe(
+    expect(resolveReferenceSrc("http://localhost:3000/sample.jpg")).toBe(
       "http://localhost:3000/sample.jpg",
     );
     expect(
-      resolvePreviewImageSrc("https://photos.example.test/share-link"),
+      resolveReferenceSrc("https://photos.example.test/share-link"),
     ).toBe("https://photos.example.test/share-link");
   });
 
   it("skips empty strings, partial keystrokes, protocol-relative paths, and non-web schemes", () => {
-    expect(resolvePreviewImageSrc(undefined)).toBeUndefined();
-    expect(resolvePreviewImageSrc("")).toBeUndefined();
-    expect(resolvePreviewImageSrc("   ")).toBeUndefined();
-    expect(resolvePreviewImageSrc("h")).toBeUndefined();
-    expect(resolvePreviewImageSrc("https://")).toBeUndefined();
-    expect(resolvePreviewImageSrc("https://photos")).toBeUndefined();
-    expect(resolvePreviewImageSrc("https://photos.")).toBeUndefined();
+    expect(resolveReferenceSrc(undefined)).toBeUndefined();
+    expect(resolveReferenceSrc("")).toBeUndefined();
+    expect(resolveReferenceSrc("   ")).toBeUndefined();
+    expect(resolveReferenceSrc("h")).toBeUndefined();
+    expect(resolveReferenceSrc("https://")).toBeUndefined();
+    expect(resolveReferenceSrc("https://photos")).toBeUndefined();
+    expect(resolveReferenceSrc("https://photos.")).toBeUndefined();
     expect(
-      resolvePreviewImageSrc("https://.example.test/a.png"),
+      resolveReferenceSrc("https://.example.test/a.png"),
     ).toBeUndefined();
     expect(
-      resolvePreviewImageSrc("https://example..test/a.png"),
+      resolveReferenceSrc("https://example..test/a.png"),
     ).toBeUndefined();
-    expect(resolvePreviewImageSrc("//example.test/a.png")).toBeUndefined();
-    expect(resolvePreviewImageSrc("ftp://example.test/a.png")).toBeUndefined();
-    expect(resolvePreviewImageSrc("javascript:alert(1)")).toBeUndefined();
+    expect(resolveReferenceSrc("//example.test/a.png")).toBeUndefined();
+    expect(resolveReferenceSrc("ftp://example.test/a.png")).toBeUndefined();
+    expect(resolveReferenceSrc("javascript:alert(1)")).toBeUndefined();
     expect(
-      resolvePreviewImageSrc("data:image/png;base64,iVBORw0KGgo="),
+      resolveReferenceSrc("data:image/png;base64,iVBORw0KGgo="),
     ).toBeUndefined();
   });
 
@@ -53,12 +50,15 @@ describe("resolvePreviewImageSrc", () => {
     const completeRelative =
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp";
     const completeAbsolute = `https://example.test${completeRelative}?v=1`;
-    expect(resolvePreviewImageSrc(completeRelative)).toBe(completeRelative);
-    expect(resolvePreviewImageSrc(completeAbsolute)).toBe(
+    expect(resolveReferenceSrc(completeRelative)).toBe(completeRelative);
+    expect(resolveReferenceSrc(completeAbsolute)).toBe(
       `${completeRelative}?v=1`,
     );
 
     for (const partial of [
+      // No thread at all, and a thread id cut by one group (prod -8n7UwZ2hEMr0Vpx).
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/a.png",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-5555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp",
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.web",
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.w",
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.",
@@ -68,7 +68,7 @@ describe("resolvePreviewImageSrc", () => {
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/.png",
       "https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa",
     ]) {
-      expect(resolvePreviewImageSrc(partial)).toBeUndefined();
+      expect(resolveReferenceSrc(partial)).toBeUndefined();
     }
   });
 });
@@ -89,6 +89,13 @@ describe("isValidStudioMediaReference", () => {
     expect(
       isValidStudioMediaReference("data:image/png;base64,iVBORw0KGgo="),
     ).toBe(true);
+  });
+
+  it("takes an own sound as a sound, not as a picture", () => {
+    const song =
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.mp3";
+    expect(isValidStudioMediaReference(song, "audio")).toBe(true);
+    expect(isValidStudioMediaReference(song)).toBe(false);
   });
 
   it("rejects bare domains, local paths, non-storage relative paths, and blob URLs", () => {

@@ -32,7 +32,10 @@ import { formatCreditPrice } from "@/products/credit-money";
 
 import { ImageResultPreview } from "../../chat/storage/image-result-preview";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
-import { mediaUrlSchema } from "../../chat/storage/storage-url";
+import {
+  isDamagedStorageUrl,
+  mediaUrlSchema,
+} from "../../chat/storage/storage-url";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
@@ -172,7 +175,8 @@ function SourcePreview({
     pendingFailures.current = null;
   }, [failed, fallbackId, src]);
 
-  const valid = mediaUrlSchema.safeParse(src).success;
+  const valid =
+    mediaUrlSchema.safeParse(src).success && !isDamagedStorageUrl(src);
   const unavailable = failed === src;
   return (
     <>

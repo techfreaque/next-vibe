@@ -142,6 +142,15 @@ export function repairGarbledStorageThreadIdsInText(
     );
 }
 
+/**
+ * A link to one of our files that cannot name one: its thread id was cut or
+ * garbled. A form shows no preview of it (prod -8n7UwZ2hEMr0Vpx).
+ */
+export function isDamagedStorageUrl(url: string): boolean {
+  const ref = parseStorageFileRef(url);
+  return ref !== null && !isStorageThreadUuid(ref.threadId);
+}
+
 /** Root-relative, host-free storage path: the form to persist. */
 export function buildStorageFilePath(
   threadId: string,

@@ -2,7 +2,10 @@
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { signableChatFilePath } from "next-vibe/agent/chat/storage/signed-file-url-params";
-import { isStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
+import {
+  isDamagedStorageUrl,
+  isStorageUrl,
+} from "next-vibe/agent/chat/storage/storage-url";
 import { useSignedChatFileUrl } from "next-vibe/agent/chat/storage/use-signed-file-url";
 import { scopedTranslation as imageTranslation } from "next-vibe/agent/media/image-generation/i18n";
 import {
@@ -82,30 +85,32 @@ export function ImageModeLinks({
 }
 
 const THREAD_FILES_PATH_MARKER = "/vibe/agent/chat/threads/files/";
-const PREVIEW_IMAGE_EXT_RE =
-  /\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i;
+const REFERENCE_FILE_NAME = {
+  image: /^[^.].*\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i,
+  audio: /^[^.].*\.(?:mp3|wav|ogg|oga|opus|m4a|aac|flac|weba)$/i,
+};
+type ReferenceKind = keyof typeof REFERENCE_FILE_NAME;
 export const SOURCE_IMAGE_PREVIEW_DEBOUNCE_MS = 400;
 
-function hasCompleteThreadFilePath(pathname: string): boolean {
-  const markerIndex = pathname.indexOf(THREAD_FILES_PATH_MARKER);
-  if (markerIndex < 0) {
+function hasCompleteThreadFilePath(
+  pathname: string,
+  kind: ReferenceKind,
+): boolean {
+  if (!pathname.includes(THREAD_FILES_PATH_MARKER)) {
     return true;
   }
-  const cleanPath = pathname.split(/[?#]/, 1)[0] ?? "";
-  const remainder = cleanPath.slice(
-    markerIndex + THREAD_FILES_PATH_MARKER.length,
-  );
-  const lastSegment = remainder.split("/").at(-1) ?? "";
+  const [cleanPath = ""] = pathname.split(/[?#]/, 1);
   return (
-    lastSegment.length > 0 &&
-    !lastSegment.startsWith(".") &&
-    PREVIEW_IMAGE_EXT_RE.test(lastSegment)
+    isStorageUrl(cleanPath) &&
+    !isDamagedStorageUrl(cleanPath) &&
+    REFERENCE_FILE_NAME[kind].test(cleanPath.split("/").at(-1) ?? "")
   );
 }
 
-/** Return a previewable image URL, skipping partial typing and non-web schemes. */
-export function resolvePreviewImageSrc(
+/** Return a loadable media URL, skipping partial typing and non-web schemes. */
+export function resolveReferenceSrc(
   value: string | undefined,
+  kind: ReferenceKind = "image",
 ): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) {
@@ -113,7 +118,7 @@ export function resolvePreviewImageSrc(
   }
   const resolved = resolveMediaSrc(trimmed);
   if (resolved.startsWith("/") && !resolved.startsWith("//")) {
-    return hasCompleteThreadFilePath(resolved) ? resolved : undefined;
+    return hasCompleteThreadFilePath(resolved, kind) ? resolved : undefined;
   }
   const parsed = parseUrl(resolved);
   if (
@@ -130,7 +135,7 @@ export function resolvePreviewImageSrc(
       !host.startsWith(".") &&
       !host.endsWith(".") &&
       !host.includes(".."));
-  if (!validHost || !hasCompleteThreadFilePath(parsed.pathname)) {
+  if (!validHost || !hasCompleteThreadFilePath(parsed.pathname, kind)) {
     return undefined;
   }
   return resolved;
@@ -145,6 +150,7 @@ export function resolvePreviewImageSrc(
  */
 export function isValidStudioMediaReference(
   value: string | undefined,
+  kind: ReferenceKind = "image",
 ): boolean {
   const trimmed = value?.trim();
   if (!trimmed) {
@@ -154,12 +160,12 @@ export function isValidStudioMediaReference(
     return true;
   }
   if (isStorageUrl(trimmed)) {
-    return resolvePreviewImageSrc(trimmed) !== undefined;
+    return resolveReferenceSrc(trimmed, kind) !== undefined;
   }
   if (trimmed.startsWith("/")) {
     return false;
   }
-  return resolvePreviewImageSrc(trimmed) !== undefined;
+  return resolveReferenceSrc(trimmed, kind) !== undefined;
 }
 
 export function useStudioSourceImage(value: string | undefined): {
@@ -167,7 +173,7 @@ export function useStudioSourceImage(value: string | undefined): {
   unavailable: boolean;
   previewSrc: string | undefined;
 } {
-  const candidateSrc = resolvePreviewImageSrc(value);
+  const candidateSrc = resolveReferenceSrc(value);
   const [debouncedSrc, setDebouncedSrc] = useState<string | undefined>(
     () => candidateSrc,
   );
