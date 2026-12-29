@@ -24,7 +24,6 @@ import {
   type ModelOptionTokenBased,
   upstreamCostToCredits,
 } from "../../../models/models";
-import { mediaRefusalCredits } from "../../../models/pricing/media-refusal";
 import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
@@ -50,7 +49,6 @@ export type TokenCounters = Pick<
   | "tokenImageOutput"
   | "tokenLastInput"
   | "tokensBilled"
-  | "gabPaidRefusal"
   | "gabQuotaCredits"
   | "tokenStepCount"
   | "upstreamCostUsd"
@@ -573,22 +571,6 @@ export type BillableTokens = StepTokens;
 
 /** Accumulates per-step token counts for accurate multi-step credit billing. */
 export class TokenAccumulator {
-  static recordGabRefusal(
-    ctx: TokenCounters,
-    usage: JSONValue | undefined,
-  ): boolean {
-    const usd = isJsonRecord(usage) ? usage.cost : undefined;
-    if (typeof usd !== "number" || !Number.isFinite(usd) || usd <= 0) {
-      return false;
-    }
-    ctx.tokenStepCount += 1;
-    ctx.gabPaidRefusal = {
-      usd: (ctx.gabPaidRefusal?.usd ?? 0) + usd,
-      steps: (ctx.gabPaidRefusal?.steps ?? 0) + 1,
-    };
-    return true;
-  }
-
   static accumulate(ctx: TokenCounters, step: StepTokens): void {
     ctx.tokenStepCount += 1;
     if (step.inputTokens > 0) {
@@ -987,32 +969,6 @@ export class TokenAccumulator {
       ctx.gabQuotaCredits?.length
         ? { gabQuotaCredits: [...ctx.gabQuotaCredits] }
         : {};
-    if (ctx.gabPaidRefusal && modelConfig.apiProvider === ApiProvider.GAB_AI) {
-      const { usd, steps } = ctx.gabPaidRefusal;
-      const regularSteps = ctx.tokenStepCount - steps;
-      const regular =
-        regularSteps > 0
-          ? TokenAccumulator.resolveRouteCharge(
-              {
-                ...ctx,
-                tokenStepCount: regularSteps,
-                gabPaidRefusal: undefined,
-              },
-              modelConfig,
-              tokens,
-            )
-          : { credits: 0, upstreamCost: undefined };
-      return {
-        credits: regular.credits + mediaRefusalCredits(usd, ApiProvider.GAB_AI),
-        upstreamCost: {
-          ...gabQuota,
-          upstreamCostUsd: usd,
-          fallbackCostUsd: regular.upstreamCost?.fallbackCostUsd ?? 0,
-          upstreamProvider: null,
-          billingBasis: regularSteps > 0 ? "mixed" : "upstream_cost",
-        },
-      };
-    }
     if (billsUpstreamCost(modelConfig) && ctx.upstreamCostSteps > 0) {
       return {
         credits: upstreamCostToCredits(
@@ -1193,9 +1149,6 @@ export class TokenAccumulator {
       tokenImageOutput: ctx.tokenImageOutput,
       tokenLastInput: ctx.tokenLastInput,
       tokensBilled: ctx.tokensBilled,
-      ...(ctx.gabPaidRefusal
-        ? { gabPaidRefusal: { ...ctx.gabPaidRefusal } }
-        : {}),
       gabQuotaCredits: ctx.gabQuotaCredits && [...ctx.gabQuotaCredits],
       tokenStepCount: ctx.tokenStepCount,
       upstreamCostUsd: ctx.upstreamCostUsd,
@@ -1213,8 +1166,6 @@ export class TokenAccumulator {
    * snapshot of the same turn: what one route served between two switches.
    */
   static since(ctx: TokenCounters, base: TokenCounters): TokenCounters {
-    const gabSteps =
-      (ctx.gabPaidRefusal?.steps ?? 0) - (base.gabPaidRefusal?.steps ?? 0);
     return {
       tokenUncachedInput: ctx.tokenUncachedInput - base.tokenUncachedInput,
       tokenCachedInput: ctx.tokenCachedInput - base.tokenCachedInput,
@@ -1223,16 +1174,6 @@ export class TokenAccumulator {
       tokenImageOutput: ctx.tokenImageOutput - base.tokenImageOutput,
       tokenLastInput: ctx.tokenLastInput,
       tokensBilled: ctx.tokensBilled,
-      ...(gabSteps > 0
-        ? {
-            gabPaidRefusal: {
-              usd:
-                (ctx.gabPaidRefusal?.usd ?? 0) -
-                (base.gabPaidRefusal?.usd ?? 0),
-              steps: gabSteps,
-            },
-          }
-        : {}),
       gabQuotaCredits: ctx.gabQuotaCredits?.slice(
         base.gabQuotaCredits?.length ?? 0,
       ),

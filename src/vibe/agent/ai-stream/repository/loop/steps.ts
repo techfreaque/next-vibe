@@ -57,6 +57,7 @@ import {
 } from "./helpers";
 import {
   absorbProviderCutStep,
+  gabReceiptUsd,
   priceProviderCutStep,
   reportedUncensoredCost,
 } from "./provider-cut";
@@ -1105,8 +1106,12 @@ export function onStepFinish(
       estimate: ctx.estimatedInputTokens,
     };
   }
+  const reportedCostUsd =
+    modelConfig.apiProvider === ApiProvider.GAB_AI
+      ? gabReceiptUsd(stepResult.usage.raw)
+      : upstream.costUsd;
   const metered =
-    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null;
+    inputTokens > 0 || outputTokens > 0 || reportedCostUsd !== null;
   const outcome = classifyStep({
     model: modelConfig,
     finishReason: stepResult.finishReason,
@@ -1125,7 +1130,7 @@ export function onStepFinish(
       !stepResult.files?.length,
     continuesPaidTurn: followedToolResults && ctx.tokenStepCount > 0,
     metered,
-    reportedCostUsd: upstream.costUsd,
+    reportedCostUsd,
     failedOver: upstream.nanoGptRouteFailover !== undefined,
     native: Boolean(state.meter?.measured()),
   });
@@ -1183,7 +1188,7 @@ export function onStepFinish(
       reportedCostUsd:
         modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
           ? reportedUncensoredCost(upstream)
-          : upstream.costUsd,
+          : reportedCostUsd,
     });
     const usageIsReported = costSource === "provider-reported";
     return ctx.dbWriter.deductAndEmitCredits({
@@ -1204,20 +1209,6 @@ export function onStepFinish(
         billingBasis: usageIsReported ? "upstream_cost" : "token_price",
       },
     });
-  }
-
-  if (outcome.kind === "refusal-receipt") {
-    const priced = TokenAccumulator.recordGabRefusal(ctx, stepResult.usage.raw);
-    finished.requestId =
-      recordBilledProviderRequestIds(
-        state.p.provider,
-        stepResult.response,
-        priced ? ctx.providerJobIds : undefined,
-      ) ?? null;
-    if (!priced) {
-      ctx.emptyModelSteps += 1;
-    }
-    return undefined;
   }
 
   if (outcome.kind === "absorbed") {
@@ -1261,11 +1252,6 @@ export function onStepFinish(
       // next route served has its own failover charge row.
       return undefined;
     }
-    const gabCost =
-      modelConfig.apiProvider === ApiProvider.GAB_AI &&
-      isJsonRecord(stepResult.usage.raw)
-        ? stepResult.usage.raw.cost
-        : undefined;
     absorbProviderCutStep(
       modelConfig,
       {
@@ -1278,11 +1264,7 @@ export function onStepFinish(
         reportedCostUsd:
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
-            : typeof gabCost === "number" &&
-                Number.isFinite(gabCost) &&
-                gabCost >= 0
-              ? gabCost
-              : upstream.costUsd,
+            : reportedCostUsd,
         reportedCostProvider: upstream.metadataProvider,
         ...(cause === "content-filter" || wireWaiver
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }

@@ -21,6 +21,7 @@
 
 import "server-only";
 
+import type { JSONValue } from "ai";
 import { trackPendingDbWork } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -32,6 +33,7 @@ import {
   recordAbsorbedProviderCharge,
   scheduleUnchargedProviderReceipt,
 } from "../../provider-costs/recorder";
+import { isJsonRecord } from "../../providers/openrouter/routing";
 import type { StepUpstreamCost } from "../billing/token-accumulator";
 import { estimateCompletionTokens } from "../billing/token-estimator";
 
@@ -102,6 +104,14 @@ export function reportedUncensoredCost(
     "costBasis" in reportedUsage &&
     reportedUsage.costBasis === "provider-reported"
     ? upstream.costUsd
+    : null;
+}
+
+/** Gab states its price in the raw usage; without one the plan fee covers the call. */
+export function gabReceiptUsd(usage: JSONValue | undefined): number | null {
+  const usd = isJsonRecord(usage) ? usage["cost"] : undefined;
+  return typeof usd === "number" && Number.isFinite(usd) && usd >= 0
+    ? usd
     : null;
 }
 

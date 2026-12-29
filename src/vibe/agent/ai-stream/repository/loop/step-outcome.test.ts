@@ -74,9 +74,25 @@ describe("classifyStep", () => {
       "absorbed:content-filter",
     ],
     [
-      "a Gab refusal",
-      { ...NOTHING, ...on(ApiProvider.GAB_AI), finishReason: "content-filter" },
-      "refusal-receipt",
+      "a Gab refusal it charges us for, even with a refusal text",
+      {
+        ...NOTHING,
+        ...on(ApiProvider.GAB_AI),
+        finishReason: "content-filter",
+        producedOutput: true,
+        reportedCostUsd: 0.002,
+      },
+      "absorbed:content-filter",
+    ],
+    [
+      "a Gab refusal without a receipt",
+      {
+        ...NOTHING,
+        ...on(ApiProvider.GAB_AI),
+        finishReason: "content-filter",
+        reportedCostUsd: null,
+      },
+      "empty",
     ],
     [
       "an empty Venice stop with a receipt",

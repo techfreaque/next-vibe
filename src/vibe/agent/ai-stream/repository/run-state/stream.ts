@@ -367,8 +367,6 @@ export class ToolExecutionContextImpl {
   emptyModelSteps = 0;
   /** What the latest finished step was; null before the first one finished. */
   lastStep: FinishedStep | null = null;
-  /** Gab output refusals with an explicit positive USD receipt. */
-  gabPaidRefusal?: { usd: number; steps: number };
   gabQuotaCredits?: number[];
   /** Sum of the REAL upstream USD cost the provider reported per finished
    *  step (OpenRouter usage.cost). Billed instead of listed token prices. */

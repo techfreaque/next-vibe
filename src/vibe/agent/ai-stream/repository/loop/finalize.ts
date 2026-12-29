@@ -412,7 +412,7 @@ export async function complete(
     ctx.turnHasAnswerText || producedMedia ? messageIdForTokens : null;
   state.p.ctx.tokensBilled = true;
   // A paused or handed-over turn goes on; a turn the balance or the output
-  // limit ended was no fault, and Gab states a price for a refusal. A
+  // limit ended was no fault. A
   // scheduled run may end without prose ("nothing new today"): it is free only
   // when the provider failed or refused. All others keep their price.
   const endedNormally =
@@ -427,7 +427,6 @@ export async function complete(
     !checkpointedToolStep &&
     !ctx.creditBudgetStopped &&
     finishReason !== "length" &&
-    ctx.lastStep?.outcome.kind !== "refusal-receipt" &&
     (await leftNothing(state))
       ? refused
         ? "provider-refusal"

@@ -487,6 +487,36 @@ describe("turn completion (models without tools)", () => {
     },
   );
 
+  it.each([
+    ["with a price", { cost: 0.002 }, [0.002]],
+    ["without a price", {}, []],
+  ])(
+    "charges the person nothing for a Gab refusal %s, even with refusal text",
+    async (_name, raw, costs) => {
+      const { loop, run, billed, absorbedCharges } = setup(
+        ChatModelId.GAB_AI_ARYA,
+        chunkStream({
+          content: "I cannot help with that.",
+          finishReason: "content_filter",
+          usage: { prompt_tokens: 400, completion_tokens: 20, total_tokens: 420 },
+        }),
+        undefined,
+        ApiProvider.GAB_AI,
+      );
+      onStepFinish(loop, {
+        ...EMPTY_STEP,
+        text: "I cannot help with that.",
+        finishReason: "content-filter",
+        usage: { inputTokens: 400, outputTokens: 20, totalTokens: 420, raw },
+        response: { id: "gab_refusal_fixture" },
+      });
+      await complete(loop, run(false));
+
+      expect(billed()).toBe(0);
+      expect(absorbedCharges().map((charge) => charge.costUsd)).toEqual(costs);
+    },
+  );
+
   it("leaves a metered OpenRouter refusal to its own attempt row (prod 12-19 HE20)", async () => {
     const { loop, run, billed, absorbedCharges } = setup(
       ChatModelId.GROK_4_7,

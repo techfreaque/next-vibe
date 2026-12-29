@@ -14,8 +14,6 @@ import { type ProviderCutStep, recordsOwnAttempts } from "./provider-cut";
 export type StepOutcome =
   /** Delivered something, or continued a paid tool turn: the user pays. */
   | { kind: "billed" }
-  /** Refused by a provider that states a price for its refusals (Gab). */
-  | { kind: "refusal-receipt" }
   | { kind: "waived"; reason: "nothing-delivered" }
   /** The provider cut, refused or left it empty and still charged: our cost. */
   | {
@@ -109,7 +107,10 @@ export function classifyStep(step: {
   const { apiProvider } = model;
   const refused = finishReason === "content-filter";
   if (refused && apiProvider === ApiProvider.GAB_AI && !emptyContinuation) {
-    return { kind: "refusal-receipt" };
+    // Its refusal text is no answer. Without a receipt the plan fee covers it.
+    return step.reportedCostUsd
+      ? { kind: "absorbed", cause: "content-filter" }
+      : { kind: "empty" };
   }
   if (
     !step.native &&
