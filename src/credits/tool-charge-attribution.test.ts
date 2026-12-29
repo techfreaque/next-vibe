@@ -12,6 +12,7 @@ import {
 } from "@/products/constants";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
+import { toLedgerCredits } from "./precision";
 import {
   resolveSearchReattributionCostUsd,
   resolveToolChargeAttribution,
@@ -47,15 +48,13 @@ describe("tool charge cost recording", () => {
       resolveToolChargeAttribution(YEP_SEARCH_ALIAS, undefined),
       FEATURE_COSTS.YEP_SEARCH,
     );
-    // $2 per 1,000 requests x standard markup, at ledger precision.
+    // $1 per 1,000 requests x standard markup, at ledger precision.
     expect(FEATURE_COSTS.YEP_SEARCH).toBe(
-      Number(
-        ((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(
-          6,
-        ),
+      toLedgerCredits(
+        (0.001 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD,
       ),
     );
-    expect(yep?.fallbackCostUsd).toBeCloseTo(0.002, 4);
+    expect(yep?.fallbackCostUsd).toBeCloseTo(0.001, 4);
 
     const kagi = resolveToolChargeCost(
       resolveToolChargeAttribution(KAGI_ALIAS, undefined),
@@ -79,7 +78,7 @@ describe("tool charge cost recording", () => {
       resolveSearchReattributionCostUsd(SearchProvider.MOJEEK),
     ).toBeCloseTo(0.004, 4);
     expect(resolveSearchReattributionCostUsd(SearchProvider.YEP)).toBeCloseTo(
-      0.002,
+      0.001,
       4,
     );
     // Kagi: $0.005 on pre-charge row + $0.010 on settleCharge delta = $0.015 total

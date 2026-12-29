@@ -68,7 +68,7 @@ describe("tool price planning and patching", () => {
       planToolPriceChanges([
         {
           toolId: TOOL_COST_PROVIDERS.YEP.modelId,
-          usdPerRequest: 0.002,
+          usdPerRequest: 0.001,
           source: "x",
         },
       ]),

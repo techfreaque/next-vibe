@@ -79,10 +79,10 @@ export const MOJEEK_SEARCH_COST_PER_REQUEST = toLedgerCredits(
 
 /**
  * Yep (Ahrefs) Search Pricing
- * Balanced ranking, billed per completed request.
+ * One price for every completed search; failed ones are free.
  * With the standard markup applied per request, like Brave.
  */
-const YEP_SEARCH_BASE_COST_PER_1000_USD = 2.0; // updated: 2026-12-07 from platform.yep.com
+const YEP_SEARCH_BASE_COST_PER_1000_USD = 1.0; // updated: 2026-12-29 from platform.yep.com
 const YEP_SEARCH_COST_CALCULATED =
   (YEP_SEARCH_BASE_COST_PER_1000_USD * (1 + STANDARD_MARKUP_PERCENTAGE)) /
   1000 /
@@ -658,11 +658,13 @@ function currencySymbol(c: string): string {
 }
 
 /**
- * "$5", "€8", "19 zł": the złoty sign follows the amount, and so does the
- * euro sign on German, French, Italian, Spanish and Slovak pages ("8 €"), the way
- * those readers write prices (and how Intl formats the same amounts).
+ * "$5", "€8", "19 zł": the złoty sign follows the amount, and so do the euro
+ * and dollar signs on German, French, Italian and Slovak pages ("8 €", "8 $"),
+ * the euro on Spanish and the dollar on Polish ones, the way those readers
+ * write prices (and how Intl formats the same amounts). The space never
+ * breaks, so a sign cannot land alone on the next line.
  */
-function formatPriceLabel(
+export function formatPriceLabel(
   price: number,
   currency: Currencies,
   locale: CountryLanguage,
@@ -677,10 +679,16 @@ function formatPriceLabel(
   }
   const symbolAfter =
     currency === "PLN" ||
-    (currency === "EUR" && /^(de|fr|it|es|sk)-/.test(locale));
+    (currency === "EUR" && /^(de|fr|it|es|sk)-/.test(locale)) ||
+    (currency === "USD" && /^(de|fr|it|sk|pl)-/.test(locale));
+  // "$1,100", "$18.33": cents only where there are any.
+  const amount = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(price);
   return symbolAfter
-    ? `${price} ${currencySymbol(currency)}`
-    : `${currencySymbol(currency)}${price}`;
+    ? `${amount}\u00A0${currencySymbol(currency)}`
+    : `${currencySymbol(currency)}${amount}`;
 }
 
 /**
