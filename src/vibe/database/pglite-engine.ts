@@ -29,6 +29,7 @@ import { serverFileLog } from "../logger/file";
 import {
   describePgliteHost,
   diagnosePgliteHost,
+  type HandOffResult,
   reclaimFromNonPreferredHost,
 } from "./pglite-host";
 import {
@@ -213,40 +214,44 @@ export async function claimPgliteHostPort(
   return { claimed: taken, tookOver: taken !== null };
 }
 
+/**
+ * A host binds the port first and writes its heartbeat once the database is
+ * open, so for a moment somebody listens whom nobody knows. Wait for that
+ * heartbeat instead of staying a client: a short CLI host would end later and
+ * cut the connections of the dev server's own start.
+ */
 async function claimFromNonPreferredHost(
   port: number,
   stateDir: string,
   olderStateDir?: string,
 ): Promise<ClaimedPgliteServer | null> {
-  const result = await reclaimFromNonPreferredHost(
-    stateDir,
-    port,
-    undefined,
-    olderStateDir,
-  );
-  if (result.action === "none") {
-    return null;
-  }
-  if (result.action === "stopped-stalled-host") {
-    engineLogger.error(
-      "[pglite] Stopped a database host whose event loop was blocked",
-      {
-        port,
-        processId: process.pid,
-        hostPid: result.pid,
-        heartbeatAgeMs: result.staleMs,
-      },
-    );
-  } else {
-    engineLogger.info("[pglite] Asked a non-preferred host to hand off", {
-      port,
-      processId: process.pid,
-      hostPid: result.pid,
-    });
-  }
   const { claimWithOldPort } = await import("./pglite-port");
   const deadline = Date.now() + HAND_OFF_WAIT_MS;
+  let askedPid: number | undefined;
   while (Date.now() < deadline) {
+    const current = diagnosePgliteHost(
+      stateDir,
+      port,
+      Date.now(),
+      olderStateDir,
+    );
+    if (
+      (current.state === "healthy" || current.state === "stalled") &&
+      current.host.pid !== askedPid
+    ) {
+      // eslint-disable-next-line no-await-in-loop -- one host at a time
+      const result = await reclaimFromNonPreferredHost(
+        stateDir,
+        port,
+        undefined,
+        olderStateDir,
+      );
+      if (result.action === "none") {
+        return null;
+      }
+      askedPid = result.pid;
+      logHandOff(result, port);
+    }
     // eslint-disable-next-line no-await-in-loop -- sequential claim of one port
     const claimed = await claimWithOldPort(port);
     if (claimed) {
@@ -266,6 +271,29 @@ async function claimFromNonPreferredHost(
     },
   );
   return null;
+}
+
+function logHandOff(
+  result: Exclude<HandOffResult, { action: "none" }>,
+  port: number,
+): void {
+  if (result.action === "stopped-stalled-host") {
+    engineLogger.error(
+      "[pglite] Stopped a database host whose event loop was blocked",
+      {
+        port,
+        processId: process.pid,
+        hostPid: result.pid,
+        heartbeatAgeMs: result.staleMs,
+      },
+    );
+    return;
+  }
+  engineLogger.info("[pglite] Asked a non-preferred host to hand off", {
+    port,
+    processId: process.pid,
+    hostPid: result.pid,
+  });
 }
 
 /** How often the dev-server host refreshes planner statistics. */

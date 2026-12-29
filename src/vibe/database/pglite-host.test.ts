@@ -7,7 +7,7 @@
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +16,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it } from "bun:test";
 import { Client } from "pg";
 
+import { claimPgliteHostPort } from "./pglite-engine";
 import {
   diagnosePgliteHost,
   PGLITE_HOST_STALL_MS,
@@ -57,6 +58,7 @@ async function startFakeHost(
   stateDir: string,
   mode: "stalled" | "healthy",
   preferred: boolean,
+  firstBeatAfterMs = 0,
 ): Promise<{ child: ChildProcess; port: number }> {
   const script = join(stateDir, `fake-host-${mode}.mjs`);
   writeFileSync(
@@ -88,8 +90,10 @@ async function startFakeHost(
            for (;;) Atomics.wait(cell, 0, 0, 1000);
          }, 50);
        } else {
-         beat(Date.now());
-         setInterval(() => beat(Date.now()), 200);
+         setTimeout(() => {
+           beat(Date.now());
+           setInterval(() => beat(Date.now()), 200);
+         }, ${String(firstBeatAfterMs)});
          process.stdout.write(String(port) + "\\n");
        }
      });`,
@@ -222,6 +226,26 @@ describe("PGlite host hand-off", () => {
         });
       }
     }
+  }, 20_000);
+
+  it("waits for a host that still opens the database, then takes over", async () => {
+    const stateDir = tempDir();
+    const { port } = await startFakeHost(
+      stateDir,
+      "healthy",
+      false,
+      1500,
+    );
+    expect(diagnosePgliteHost(stateDir, port).state).toBe("none");
+    const { claimed, tookOver } = await claimPgliteHostPort(
+      port,
+      stateDir,
+      true,
+    );
+    expect(claimed).not.toBeNull();
+    expect(tookOver).toBe(true);
+    expect(existsSync(join(stateDir, "stepped-down"))).toBe(true);
+        claimed?.release();
   }, 20_000);
 
   it("never touches a preferred host, even a stalled one", async () => {
