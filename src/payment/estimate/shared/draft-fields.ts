@@ -16,15 +16,27 @@ import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { scopedTranslation } from "../create/i18n";
 
-export const estimateDraftLineSchema = z.object({
-  description: z.string().min(1).max(500),
-  productId: z.string().uuid().optional(),
-  quantity: z.coerce.number().positive().default(1),
-  /** Left out on a product line: the price list decides. */
-  unitPrice: z.coerce.number().nonnegative().optional(),
-  taxRate: z.coerce.number().min(0).max(1).default(0),
-  sortOrder: z.coerce.number().int().nonnegative().optional(),
-});
+export const estimateDraftLineSchema = z
+  .object({
+    description: z.string().min(1).max(500),
+    productId: z.string().uuid().optional(),
+    quantity: z.coerce.number().positive().default(1),
+    /** Left out on a product line: the price list decides. */
+    unitPrice: z
+      .union([z.number(), z.string().trim().min(1)])
+      .transform((value) => Number(value))
+      .pipe(z.number().nonnegative())
+      .optional(),
+    taxRate: z.coerce.number().min(0).max(1).default(0),
+    sortOrder: z.coerce.number().int().nonnegative().optional(),
+  })
+  .refine(
+    ({ productId, unitPrice }) =>
+      productId !== undefined || unitPrice !== undefined,
+    {
+      path: ["unitPrice"],
+    },
+  );
 
 export const estimateDraftFields = {
   partnerId: requestField(scopedTranslation, {

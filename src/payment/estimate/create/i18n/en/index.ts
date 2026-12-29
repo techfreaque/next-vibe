@@ -84,7 +84,7 @@ export const translations = {
     },
     widget: {
       send: "Send to customer",
-      more: "Notes and terms",
+      more: "Title, expiry date and other details",
       back: "Back",
       submit: "Save quote",
       viewButton: "View quote",

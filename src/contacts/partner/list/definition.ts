@@ -323,6 +323,11 @@ const fields = customWidgetObject({
             label: "fields.vatNumber.label" as const,
             schema: z.string().nullable(),
           }),
+          openBalance: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.openBalance" as const,
+            schema: z.string().optional(),
+          }),
           isCustomer: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.isCustomer.label" as const,
@@ -393,9 +398,10 @@ const { GET } = createEndpoint({
       rows: "partners",
       identity: "id",
       title: "name",
-      presentation: { priority: ["city", "kind", "email"] },
+      presentation: { priority: ["openBalance", "email", "city", "kind"] },
       columns: [
         "name",
+        "openBalance",
         "parentName",
         "email",
         "phone",

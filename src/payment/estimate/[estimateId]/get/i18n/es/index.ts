@@ -60,7 +60,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Editar",
     nextLines: "Añade qué ofreces y a qué precio.",
-    nextSend: "Revisa el presupuesto y envíalo al cliente.",
+    nextSend:
+      "El presupuesto está guardado. Envíalo por correo o indica que ya lo enviaste por otro medio.",
+    nextAcceptDraft:
+      "El presupuesto está guardado. Si el cliente ya ha aceptado, puedes crear el pedido.",
     nextAccept: "El cliente tiene el presupuesto. ¿Ha aceptado?",
     nextOrder: "El presupuesto ya es un pedido.",
     nextInvoice: "El cliente ha aceptado.",
@@ -69,7 +72,7 @@ export const translations: typeof enTranslations = {
     lineActions: "Acciones",
     removeLine: "Quitar",
     removeLineNamed: "Quitar la línea {{description}}",
-    send: "Enviar al cliente",
+    send: "Preparar el envío",
     terms: "Condiciones",
     noItems: "Este presupuesto no tiene líneas.",
     addLine: "Añadir línea",

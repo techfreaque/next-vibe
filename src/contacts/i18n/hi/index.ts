@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "कंपनी के तहत व्यक्ति और पतों के लिए: वे कौन हैं, या इनवॉइस और माल कहाँ जाते हैं।",
     },
     name: {
+      required: "संपर्क का नाम दर्ज करें।",
       label: "नाम",
       description: "कंपनी का कानूनी नाम या व्यक्ति का पूरा नाम।",
       placeholder: "शर्मा ट्रेडर्स प्राइवेट लिमिटेड",
@@ -94,7 +95,7 @@ export const translations: typeof enTranslations = {
     },
     vatNumber: {
       label: "वैट पंजीकरण संख्या",
-      description: "देश कोड के साथ EU VAT ID। रिवर्स चार्ज इनवॉइस के लिए ज़रूरी।",
+      description: "संपर्क के कागज़ों में दी गई ईयू वैट पंजीकरण संख्या दर्ज करें।",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -134,7 +135,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "देश",
-      description: "पते का देश, कोड के रूप में जैसे DE।",
+      description: "वह देश चुनें जहाँ यह पता है।",
       placeholder: "देश चुनें",
     },
     language: {
@@ -393,8 +394,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "“{{name}}” को नया संपर्क बनाएं",
     pickSearch: "नाम, ईमेल या VAT ID",
     pickCustomer: "ग्राहक चुनें या जोड़ें",
-    openBalance: "इनवॉइस की बकाया राशि",
-    noOpenBalance: "कोई बकाया नहीं",
+    openBalance: "ग्राहक से मिलने वाली रकम",
+    noOpenBalance: "कोई बिल बकाया नहीं है",
+    toBill: "जिस रकम का बिल अभी बनाना है",
+    noToBill: "अब कोई बिल बनाना बाकी नहीं है",
+    noOrders: "अभी कोई ऑर्डर नहीं है",
+    noInvoices: "अभी कोई बिल नहीं है",
     orders: "ऑर्डर",
     relationship: "झलक",
     noRelationship: "अभी कोई बिक्री जुड़ी नहीं है",
@@ -408,7 +413,7 @@ export const translations: typeof enTranslations = {
     back: "वापस",
     cancel: "रद्द करें",
     save: "संपर्क सेव करें",
-    nextFirstSale: "इस ग्राहक के साथ अभी कोई बिक्री नहीं हुई।",
+    nextFirstSale: "संपर्क जुड़ गया है। अब आप उसके लिए प्रस्ताव बना सकते हैं।",
     nextDeal: 'डील "{{title}}" चल रही है।',
     openDeal: "डील खोलें",
     newInvoice: "नया इनवॉइस",

@@ -1,13 +1,24 @@
 /**
  * Estimate Accept Repository
- * Transitions estimate from SENT to ACCEPTED status. A quote for a contact
+ * Records acceptance of an estimate. A quote for a contact
  * partner becomes a confirmed sales order in the same transaction, so goods
  * ship and invoice from the order (Odoo quotation -> sales order).
  */
 
 import "server-only";
 
-import { and, asc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  gt,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -59,7 +70,7 @@ export class EstimateAcceptRepository {
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<EstimateAcceptResponseOutput>> {
-    return await EstimateAcceptRepository.acceptSentEstimate(
+    return await EstimateAcceptRepository.recordAcceptance(
       urlPathParams.estimateId,
       { kind: "member", userId },
       logger,
@@ -79,7 +90,7 @@ export class EstimateAcceptRepository {
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<EstimateAcceptResponseOutput>> {
-    return await EstimateAcceptRepository.acceptSentEstimate(
+    return await EstimateAcceptRepository.recordAcceptance(
       estimateId,
       { kind: "customerLink", acceptance },
       logger,
@@ -87,7 +98,7 @@ export class EstimateAcceptRepository {
     );
   }
 
-  private static async acceptSentEstimate(
+  private static async recordAcceptance(
     estimateId: string,
     actor: AcceptActor,
     logger: EndpointLogger,
@@ -146,6 +157,10 @@ export class EstimateAcceptRepository {
             userId = company.ownerUserId;
           }
           await lockLedgerCompany(tx, estimate.companyId);
+          const draftLines = tx
+            .select({ id: paymentEstimateLines.id })
+            .from(paymentEstimateLines)
+            .where(eq(paymentEstimateLines.estimateId, estimateId));
           const now = new Date();
           const [updated] = await tx
             .update(paymentEstimates)
@@ -163,7 +178,16 @@ export class EstimateAcceptRepository {
               and(
                 eq(paymentEstimates.id, estimate.id),
                 eq(paymentEstimates.companyId, estimate.companyId),
-                eq(paymentEstimates.status, EstimateStatus.SENT),
+                actor.kind === "member"
+                  ? or(
+                      eq(paymentEstimates.status, EstimateStatus.SENT),
+                      and(
+                        eq(paymentEstimates.status, EstimateStatus.DRAFT),
+                        isNotNull(paymentEstimates.partnerId),
+                        exists(draftLines),
+                      ),
+                    )
+                  : eq(paymentEstimates.status, EstimateStatus.SENT),
                 actor.kind === "customerLink"
                   ? or(
                       isNull(paymentEstimates.validUntil),

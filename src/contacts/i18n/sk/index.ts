@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Pri osobách a adresách firmy: kto to je alebo kam idú faktúry a tovar.",
     },
     name: {
+      required: "Zadaj meno alebo názov kontaktu.",
       label: "Názov",
       description: "Obchodné meno firmy alebo celé meno osoby.",
       placeholder: "Severný obchod s.r.o.",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "IČ DPH",
       description:
-        "Identifikačné číslo pre DPH s predponou krajiny. Povinné pri faktúrach s prenesením daňovej povinnosti.",
+        "Zadaj IČ DPH pre EÚ tak, ako je uvedené v dokladoch kontaktu.",
       placeholder: "SK2020123456",
     },
     taxId: {
@@ -136,7 +137,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Krajina",
-      description: "Krajina adresy, ako kód napríklad DE.",
+      description: "Vyber krajinu, v ktorej sa adresa nachádza.",
       placeholder: "Vyberte krajinu",
     },
     language: {
@@ -403,8 +404,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Pridať „{{name}}“ ako nový kontakt",
     pickSearch: "Meno, e-mail alebo IČ DPH",
     pickCustomer: "Vyberte alebo pridajte zákazníka",
-    openBalance: "Zostatok otvorených faktúr",
-    noOpenBalance: "Bez otvoreného zostatku",
+    openBalance: "Koľko ti zákazník ešte dlhuje",
+    noOpenBalance: "Žiadne nezaplatené faktúry",
+    toBill: "Suma, na ktorú ešte treba vystaviť faktúru",
+    noToBill: "Všetko už je na faktúrach",
+    noOrders: "Zatiaľ žiadne objednávky",
+    noInvoices: "Zatiaľ žiadne faktúry",
     orders: "Objednávky",
     relationship: "Prehľad",
     noRelationship: "Zatiaľ bez súvisiaceho predaja",
@@ -418,7 +423,7 @@ export const translations: typeof enTranslations = {
     back: "Späť",
     cancel: "Zrušiť",
     save: "Uložiť kontakt",
-    nextFirstSale: "S týmto zákazníkom ešte nie je žiadny predaj.",
+    nextFirstSale: "Kontakt je uložený. Teraz môžeš pripraviť ponuku.",
     nextDeal: "Príležitosť „{{title}}“ prebieha.",
     openDeal: "Otvoriť príležitosť",
     newInvoice: "Nová faktúra",

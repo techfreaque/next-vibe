@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Annulla",
     loading: "Caricamento del preventivo",
-    unavailable: "Solo i preventivi inviati possono essere accettati.",
+    unavailable: "Al momento non puoi creare un ordine da questo preventivo.",
     total: "Totale",
     back: "Indietro",
     submit: "Registra accettazione",

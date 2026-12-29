@@ -8,6 +8,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { PartnerKind, PartnerRoleFilter } from "@/contacts/enum";
+import { scopedTranslation as contactsTranslation } from "@/contacts/i18n";
 
 import type {
   SalesDashboardRequestOutput,
@@ -35,7 +37,13 @@ export class SalesDashboardRepository {
       return access;
     }
     const member = access.data;
+    const { t: contactT } = contactsTranslation.scopedT(locale);
     const data = member ? { companyId: member.companyId } : undefined;
+    const contacts = {
+      tool: "contacts-partners",
+      label: contactT("enums.partnerRoleFilter.customer"),
+      data: { ...data, role: PartnerRoleFilter.CUSTOMER },
+    };
     return SenseDashboardRepository.open({
       shipped: salesDashboard,
       title: t("category"),
@@ -51,6 +59,7 @@ export class SalesDashboardRepository {
       actions:
         member && member.role !== CompanyMemberRole.VIEWER
           ? [
+              contacts,
               {
                 tool: "payment_estimate_create_POST",
                 label: t("get.actions.newQuote"),
@@ -71,9 +80,24 @@ export class SalesDashboardRepository {
                   idPath: ["order", "id"],
                 },
               },
+              {
+                tool: "contacts-partner-create",
+                label: contactT("widget.pickNewCustomer"),
+                data: {
+                  ...data,
+                  kind: PartnerKind.PERSON,
+                  isCustomer: true,
+                },
+                created: {
+                  tool: "contacts-partner",
+                  param: "partnerId",
+                  idPath: ["partner", "id"],
+                },
+              },
             ]
           : [],
       links: [
+        contacts,
         { tool: "sales-register", label: t("get.links.sales"), data },
         { tool: "sales-orders", label: t("get.links.orders"), data },
         { tool: "payment-estimate-list", label: t("get.links.quotes"), data },

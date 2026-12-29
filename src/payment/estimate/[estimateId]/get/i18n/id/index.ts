@@ -60,7 +60,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Edit",
     nextLines: "Isi apa yang Anda tawarkan dan harganya.",
-    nextSend: "Periksa penawaran, lalu kirim ke pelanggan.",
+    nextSend:
+      "Penawaran sudah disimpan. Kirim lewat email atau catat bahwa kamu sudah mengirimnya dengan cara lain.",
+    nextAcceptDraft:
+      "Penawaran sudah disimpan. Kalau pelanggan sudah setuju, kamu bisa langsung membuat pesanan.",
     nextAccept: "Penawaran ada di pelanggan. Apakah mereka setuju?",
     nextOrder: "Penawaran sudah menjadi pesanan.",
     nextInvoice: "Pelanggan sudah setuju.",
@@ -69,7 +72,7 @@ export const translations: typeof enTranslations = {
     lineActions: "Tindakan",
     removeLine: "Hapus",
     removeLineNamed: "Hapus baris {{description}}",
-    send: "Kirim ke pelanggan",
+    send: "Siapkan pengiriman",
     terms: "Ketentuan",
     noItems: "Penawaran ini belum berisi item.",
     addLine: "Tambah baris",

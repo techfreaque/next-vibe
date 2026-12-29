@@ -61,6 +61,7 @@ export const translations = {
         "For people and addresses under a company: who they are or where invoices and goods go.",
     },
     name: {
+      required: "Enter the contact’s name.",
       label: "Name",
       description: "Legal name of the company or full name of the person.",
       placeholder: "Northwind Trading GmbH",
@@ -93,7 +94,7 @@ export const translations = {
     vatNumber: {
       label: "VAT ID",
       description:
-        "EU VAT ID with country prefix. Required for reverse charge invoices.",
+        "Enter the EU VAT number as it appears on the contact’s documents.",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -133,7 +134,7 @@ export const translations = {
     },
     country: {
       label: "Country",
-      description: "Country of the address, as a code for example DE.",
+      description: "Choose the country where the address is located.",
       placeholder: "Choose a country",
     },
     language: {
@@ -395,8 +396,12 @@ export const translations = {
     pickNewNamed: "Add “{{name}}” as a new contact",
     pickSearch: "Name, email or VAT ID",
     pickCustomer: "Choose or add a customer",
-    openBalance: "Open invoice balance",
-    noOpenBalance: "No open balance",
+    openBalance: "What the customer still owes",
+    noOpenBalance: "No unpaid invoices",
+    toBill: "Still to put on an invoice",
+    noToBill: "Nothing left to invoice",
+    noOrders: "No orders yet",
+    noInvoices: "No invoices yet",
     orders: "Orders",
     relationship: "Overview",
     noRelationship: "No related sales yet",
@@ -410,7 +415,7 @@ export const translations = {
     back: "Back",
     cancel: "Cancel",
     save: "Save contact",
-    nextFirstSale: "No sale with this customer yet.",
+    nextFirstSale: "The contact is ready. You can write their quote now.",
     nextDeal: "The deal “{{title}}” is running.",
     openDeal: "Open deal",
     newInvoice: "New invoice",

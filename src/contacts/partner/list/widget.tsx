@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -51,6 +52,11 @@ export function PartnerCollectionControls({
   const user = useWidgetUser();
   return (
     <CollectionSlots
+      renderCell={(key, value) =>
+        key === "country" && typeof value === "string"
+          ? formatCountryDisplayName(value, locale)
+          : undefined
+      }
       customEdit={(row, column) => {
         const companyId = data?.selectedCompanyId;
         const recordId =
@@ -119,6 +125,7 @@ export function PartnerListWidget(
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const onPick = usePickerCallback<{
     id: string;
@@ -357,12 +364,22 @@ export function PartnerListWidget(
                       .filter(Boolean)
                       .join(" · ")}
                   </Span>
+                  {partner.openBalance && (
+                    <Span className="block text-xs text-muted-foreground">
+                      {partner.openBalance}
+                    </Span>
+                  )}
                 </Div>
                 <Span className="min-w-0 break-all text-sm text-muted-foreground @3xl:break-words">
                   {[partner.email, partner.phone].filter(Boolean).join(" · ")}
                 </Span>
                 <Span className="text-sm text-muted-foreground">
-                  {[partner.city, partner.country].filter(Boolean).join(", ")}
+                  {[
+                    partner.city,
+                    formatCountryDisplayName(partner.country, locale),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </Span>
                 <Div className="flex flex-wrap gap-1">
                   {partner.subscription ? (

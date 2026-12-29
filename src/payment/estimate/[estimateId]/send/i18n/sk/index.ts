@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Cenové ponuky",
   tags: { payment: "platba", estimate: "cenová ponuka" },
   post: {
-    title: "Poslať ponuku",
+    title: "Poslať ponuku alebo zaznamenať odoslanie",
     titleShort: "Poslať ponuku",
     description:
       "Pošlite ponuku zákazníkovi e-mailom alebo zaznačte, že ste ju poslali sami.",

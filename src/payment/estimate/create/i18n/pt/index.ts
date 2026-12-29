@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       send: "Enviar ao cliente",
-      more: "Observações e condições",
+      more: "Título, data de validade e outros detalhes",
       back: "Voltar",
       submit: "Salvar orçamento",
       viewButton: "Ver orçamento",

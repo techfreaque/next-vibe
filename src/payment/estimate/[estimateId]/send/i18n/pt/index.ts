@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Orçamentos",
   tags: { payment: "pagamento", estimate: "Orçamento" },
   post: {
-    title: "Enviar orçamento",
+    title: "Enviar proposta ou registar envio",
     titleShort: "Enviar orçamento",
     description:
       "Envie o orçamento ao cliente por e-mail ou registre que você já o enviou.",

@@ -54,7 +54,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Edytuj",
     nextLines: "Wpisz, co oferujesz i za ile.",
-    nextSend: "Sprawdź ofertę i wyślij ją klientowi.",
+    nextSend:
+      "Oferta jest zapisana. Wyślij ją e-mailem lub odnotuj, że została już wysłana w inny sposób.",
+    nextAcceptDraft:
+      "Oferta jest zapisana. Jeśli klient już ją przyjął, możesz teraz utworzyć zamówienie.",
     nextAccept: "Klient ma ofertę. Zgodził się?",
     nextOrder: "Z oferty powstało zamówienie.",
     nextInvoice: "Klient się zgodził.",
@@ -63,7 +66,7 @@ export const translations: typeof enTranslations = {
     lineActions: "Akcje",
     removeLine: "Usuń",
     removeLineNamed: "Usuń pozycję {{description}}",
-    send: "Wyślij do klienta",
+    send: "Przygotuj wysyłkę",
     terms: "Warunki",
     noItems: "Ta oferta nie zawiera pozycji.",
     addLine: "Dodaj pozycję",

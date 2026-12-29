@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  formatCountryDisplayName,
+  formatLanguageDisplayName,
+} from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -63,6 +67,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as invoiceTranslation } from "@/payment/invoice/[invoiceId]/get/i18n";
 import { scopedTranslation as salesTranslation } from "@/sales/i18n";
 
+import { formatPartnerCurrencyAmounts } from "../../shared/balance";
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
 
@@ -341,7 +346,7 @@ export function PartnerGetWidget({
         ) : undefined
       }
       meta={formatMoney(
-        invoice.openAmount || invoice.amount,
+        invoice.openAmount > 0 ? invoice.openAmount : invoice.amount,
         invoice.currency,
         locale,
       )}
@@ -363,13 +368,6 @@ export function PartnerGetWidget({
     />
   ));
 
-  const nameOf = (code: string, type: "region" | "language"): string =>
-    (type === "region" ? /^[A-Z]{2}$/u : /^[a-z]{2,3}(-[A-Za-z]{2,4})*$/u).test(
-      code,
-    )
-      ? (new Intl.DisplayNames([stableIntlLocale(locale)], { type }).of(code) ??
-        code)
-      : code;
   const address = result
     ? [
         result.addressLine1,
@@ -377,7 +375,7 @@ export function PartnerGetWidget({
         [result.postalCode, result.city, result.region]
           .filter(Boolean)
           .join(" "),
-        result.country ? nameOf(result.country, "region") : null,
+        formatCountryDisplayName(result.country, locale),
       ]
         .filter(Boolean)
         .join(", ")
@@ -485,7 +483,7 @@ export function PartnerGetWidget({
           key: "language",
           label: t("fields.language.label"),
           value: result.language
-            ? nameOf(result.language, "language")
+            ? formatLanguageDisplayName(result.language, locale)
             : undefined,
         },
         {
@@ -530,8 +528,11 @@ export function PartnerGetWidget({
     : "";
   const canEdit = interactive && result?.canEdit === true;
   const sells =
-    canEdit && !result.parentId && (result.isCustomer || !result.isVendor);
-  const secondaryActions: AdminRecordAction[] = [
+    canEdit &&
+    isActive &&
+    !result.parentId &&
+    (result.isCustomer || !result.isVendor);
+  const contactActions: AdminRecordAction[] = [
     ...(sells
       ? [
           {
@@ -627,25 +628,23 @@ export function PartnerGetWidget({
         onClick: edit,
       }
     : undefined;
-  // Money the customer owes comes first, then the sale that is running, then
-  // starting the first one.
   const runningDeal = workspace?.requests[0];
   const saleStep =
     !sells || nextInvoice
       ? undefined
-      : runningDeal
+      : !hasHistory && result.quoteCount === 0
         ? {
-            key: "deal",
-            label: t("widget.openDeal"),
-            detail: t("widget.nextDeal", { title: runningDeal.title }),
-            onClick: (): void => openDeal(runningDeal.id),
+            key: "quote",
+            label: t("widget.newQuote"),
+            detail: t("widget.nextFirstSale"),
+            onClick: newQuote,
           }
-        : !hasHistory && result.quoteCount === 0
+        : runningDeal
           ? {
-              key: "opportunity",
-              label: crmT("opportunityCreate.title"),
-              detail: t("widget.nextFirstSale"),
-              onClick: newOpportunity,
+              key: "deal",
+              label: t("widget.openDeal"),
+              detail: t("widget.nextDeal", { title: runningDeal.title }),
+              onClick: (): void => openDeal(runningDeal.id),
             }
           : undefined;
 
@@ -654,9 +653,7 @@ export function PartnerGetWidget({
       title={result?.name ?? t("get.titleShort")}
       subtitle={
         result
-          ? [result.code, roles, result.companyName]
-              .filter(Boolean)
-              .join(" · ") || undefined
+          ? [roles, result.companyName].filter(Boolean).join(" · ") || undefined
           : undefined
       }
       status={
@@ -671,31 +668,36 @@ export function PartnerGetWidget({
           : undefined
       }
       backButton={backButton}
-      primaryAction={saleStep ? undefined : editAction}
+      primaryAction={
+        !saleStep && !nextInvoice && sells && !hasHistory
+          ? { key: "quote", label: t("widget.newQuote"), onClick: newQuote }
+          : undefined
+      }
       summary={
         workspace && hasHistory
           ? [
               {
                 key: "balance",
                 label: t("widget.openBalance"),
-                value: workspace.openByCurrency.length
-                  ? workspace.openByCurrency
-                      .map((row) =>
-                        formatMoney(row.amount, row.currency, locale),
-                      )
-                      .join(" · ")
-                  : t("widget.noOpenBalance"),
+                value:
+                  formatPartnerCurrencyAmounts(
+                    workspace.openByCurrency,
+                    locale,
+                  ) || t("widget.noOpenBalance"),
               },
-              {
-                key: "orders",
-                label: t("widget.orders"),
-                value: number.format(workspace.orderCount),
-              },
-              {
-                key: "invoices",
-                label: t("widget.invoices"),
-                value: number.format(result?.invoiceCount ?? 0),
-              },
+              ...(workspace.toBillByCurrency
+                ? [
+                    {
+                      key: "toBill",
+                      label: t("widget.toBill"),
+                      value:
+                        formatPartnerCurrencyAmounts(
+                          workspace.toBillByCurrency,
+                          locale,
+                        ) || t("widget.noToBill"),
+                    },
+                  ]
+                : []),
             ]
           : undefined
       }
@@ -742,12 +744,10 @@ export function PartnerGetWidget({
           />
         ) : undefined
       }
-      secondaryActions={[
-        ...(saleStep && editAction ? [editAction] : []),
-        ...secondaryActions.filter(({ key }) => key !== saleStep?.key),
-      ]}
-      moreActions={
-        interactive && result?.canEdit && archive
+      moreActions={[
+        ...(editAction ? [editAction] : []),
+        ...contactActions,
+        ...(interactive && result?.canEdit && archive
           ? [
               isActive
                 ? {
@@ -771,8 +771,8 @@ export function PartnerGetWidget({
                     onClick: toggleArchive,
                   },
             ]
-          : undefined
-      }
+          : []),
+      ]}
       feedback={
         archiveFailed ? (
           <ResultBanner
@@ -814,7 +814,7 @@ export function PartnerGetWidget({
         <Div className="flex flex-col gap-4">
           {workspace && (
             <Tabs defaultValue="overview" className="min-w-0">
-              <TabsList>
+              <TabsList className="h-auto w-full flex-wrap justify-start @xl:w-fit">
                 <TabsTrigger value="overview">
                   {t("widget.relationship")}
                 </TabsTrigger>
@@ -857,7 +857,7 @@ export function PartnerGetWidget({
                   {orderRows?.length ? (
                     <Div className="divide-y">{orderRows}</Div>
                   ) : (
-                    <EmptyLine text={t("widget.noRelationship")} />
+                    <EmptyLine text={t("widget.noOrders")} />
                   )}
                   {interactive && (
                     <Button variant="outline" onClick={openOrders}>
@@ -871,7 +871,7 @@ export function PartnerGetWidget({
                   {invoiceRows?.length ? (
                     <Div className="divide-y">{invoiceRows}</Div>
                   ) : (
-                    <EmptyLine text={t("widget.noRelationship")} />
+                    <EmptyLine text={t("widget.noInvoices")} />
                   )}
                   {interactive && (
                     <Button variant="outline" onClick={openInvoices}>

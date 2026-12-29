@@ -252,6 +252,13 @@ export function ControlPanelSearch({
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
+                        if (!disabled && (requested ?? value) !== query) {
+                          setDraft(
+                            (current) =>
+                              current && { ...current, requested: query },
+                          );
+                          onSearch(query);
+                        }
                       }
                     }}
                   />

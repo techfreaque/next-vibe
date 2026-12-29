@@ -630,7 +630,7 @@ export function SalesOrderGetWidget({
       )}
       <RecordSheet>
         <RecordSheetTitle
-          title={order.orderNumber}
+          title={`${t("orderGet.titleShort")} ${order.orderNumber}`}
           subtitle={[order.partnerName, order.customerReference]
             .filter(Boolean)
             .join(" · ")}
@@ -767,7 +767,7 @@ export function SalesOrderGetWidget({
     return (
       <RecordFormView
         locale={locale}
-        title={order.orderNumber}
+        title={`${t("orderGet.titleShort")} ${order.orderNumber}`}
         buttons={buttons}
         statusbar={statusbar}
         chatter={attachments}

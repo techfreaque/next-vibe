@@ -57,8 +57,12 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Bearbeiten",
     nextLines: "Trag ein, was du zu welchem Preis anbietest.",
-    nextSend: "Prüfe das Angebot und schick es dem Kunden.",
-    nextAccept: "Das Angebot liegt beim Kunden. Hat er zugesagt?",
+    nextSend:
+      "Das Angebot ist gespeichert. Schick es per E-Mail oder halte fest, dass du es schon verschickt hast.",
+    nextAcceptDraft:
+      "Das Angebot ist gespeichert. Wenn der Kunde schon zugesagt hat, kannst du jetzt den Auftrag anlegen.",
+    nextAccept:
+      "Der Versand ist erfasst. Wenn der Kunde zusagt, kannst du den Auftrag anlegen.",
     nextOrder: "Aus dem Angebot ist ein Auftrag geworden.",
     nextInvoice: "Der Kunde hat zugesagt.",
     openOrder: "Auftrag öffnen",
@@ -66,8 +70,8 @@ export const translations: typeof enTranslations = {
     lineActions: "Aktionen",
     removeLine: "Entfernen",
     removeLineNamed: "Position {{description}} entfernen",
-    send: "An den Kunden senden",
-    terms: "Konditionen",
+    send: "Versand vorbereiten",
+    terms: "Bedingungen für Zahlung und Lieferung",
     noItems: "Dieses Angebot enthält noch keine Positionen.",
     addLine: "Position hinzufügen",
     accept: "Kunde hat zugesagt",
@@ -82,7 +86,7 @@ export const translations: typeof enTranslations = {
     description: "Beschreibung",
     qty: "Menge",
     unitPrice: "Einzelpreis",
-    tax: "MwSt.",
+    tax: "Steuer (MwSt.)",
     total: "Gesamt",
     subtotal: "Zwischensumme",
     sendEstimate: "Senden",

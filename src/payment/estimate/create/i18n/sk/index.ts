@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       send: "Poslať zákazníkovi",
-      more: "Poznámky a podmienky",
+      more: "Názov, platnosť a ďalšie údaje",
       back: "Späť",
       submit: "Uložiť ponuku",
       viewButton: "Zobraziť ponuku",

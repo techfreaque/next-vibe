@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       send: "An den Kunden senden",
-      more: "Notizen und Bedingungen",
+      more: "Titel, Gültigkeit und weitere Angaben",
       back: "Zurück",
       submit: "Angebot speichern",
       viewButton: "Angebot ansehen",

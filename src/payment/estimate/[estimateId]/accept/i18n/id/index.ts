@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Batal",
     loading: "Memuat estimasi",
-    unavailable: "Hanya estimasi yang sudah dikirim yang dapat diterima.",
+    unavailable: "Saat ini kamu belum bisa membuat pesanan dari penawaran ini.",
     total: "Total",
     back: "Kembali",
     submit: "Terima estimasi",

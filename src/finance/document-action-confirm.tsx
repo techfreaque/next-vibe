@@ -120,7 +120,7 @@ export function DocumentActionConfirm({
               {context.number}
             </Span>
             {context.party && (
-              <Span className="truncate text-sm text-muted-foreground">
+              <Span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                 {context.party}
               </Span>
             )}

@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -33,11 +33,23 @@ import {
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { termNameFor } from "@/payment/payment-terms/shared";
-import { salesOrders, salesPricelists } from "@/sales/db";
+import {
+  salesOrderInvoices,
+  salesOrderLines,
+  salesOrders,
+  salesPricelists,
+} from "@/sales/db";
+import { SalesOrderInvoiceKind } from "@/sales/enum";
+import {
+  OPEN_ORDER_STATUSES,
+  quantityStillToBill,
+  salesLineAmounts,
+} from "@/sales/order/shared/orders";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { requirePartnerAccess } from "../../shared/checks";
+import { readPartnerInvoiceBalances } from "../../shared/invoice-balances";
 import type { PartnerGetResponseOutput } from "./definition";
 
 const writerRoles = [
@@ -66,119 +78,178 @@ async function contactWorkspace(
     sql<boolean>`(${paymentInvoices.status} = ${InvoiceStatus.OPEN} AND coalesce(${paymentInvoices.dueDate} < CURRENT_DATE, false) AND ${openAmount} > 0)`.mapWith(
       Boolean,
     );
-  const [orders, [orderCount], invoices, openByCurrency, requests, mail] =
-    await Promise.all([
-      db
-        .select({
-          id: salesOrders.id,
-          number: salesOrders.orderNumber,
-          currency: salesOrders.currency,
-          amount: salesOrders.total,
-          status: salesOrders.status,
-          createdAt: salesOrders.createdAt,
-        })
-        .from(salesOrders)
-        .where(orderScope)
-        .orderBy(desc(salesOrders.createdAt), desc(salesOrders.id))
-        .limit(5),
-      db.select({ value: count() }).from(salesOrders).where(orderScope),
-      db
-        .select({
-          id: paymentInvoices.id,
-          number: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
-          currency: paymentInvoices.currency,
-          amount: sql<number>`${paymentInvoices.amount}`.mapWith(Number),
-          openAmount:
-            sql<number>`case when ${paymentInvoices.status} = ${InvoiceStatus.OPEN} then ${openAmount} else 0 end`.mapWith(
-              Number,
-            ),
-          overdue,
-          status: paymentInvoices.status,
-          dueDate: paymentInvoices.dueDate,
-          createdAt: paymentInvoices.createdAt,
-        })
-        .from(paymentInvoices)
-        .leftJoin(payments, paymentJoin)
-        .leftJoin(credits, creditJoin)
-        .where(invoiceScope)
-        .orderBy(
-          desc(overdue),
-          desc(paymentInvoices.createdAt),
-          desc(paymentInvoices.id),
-        )
-        .limit(5),
-      db
-        .select({
-          currency: paymentInvoices.currency,
-          amount: sql<number>`sum(${openAmount})`.mapWith(Number),
-        })
-        .from(paymentInvoices)
-        .leftJoin(payments, paymentJoin)
-        .leftJoin(credits, creditJoin)
-        .where(
-          and(
-            invoiceScope,
-            eq(paymentInvoices.status, InvoiceStatus.OPEN),
-            sql`${openAmount} > 0`,
+  const [
+    orders,
+    [orderCount],
+    invoices,
+    openByCurrency,
+    pendingLines,
+    downPayments,
+    requests,
+    mail,
+  ] = await Promise.all([
+    db
+      .select({
+        id: salesOrders.id,
+        number: salesOrders.orderNumber,
+        currency: salesOrders.currency,
+        amount: salesOrders.total,
+        status: salesOrders.status,
+        createdAt: salesOrders.createdAt,
+      })
+      .from(salesOrders)
+      .where(orderScope)
+      .orderBy(desc(salesOrders.createdAt), desc(salesOrders.id))
+      .limit(5),
+    db.select({ value: count() }).from(salesOrders).where(orderScope),
+    db
+      .select({
+        id: paymentInvoices.id,
+        number: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.providerInvoiceId})`,
+        currency: paymentInvoices.currency,
+        amount: sql<number>`${paymentInvoices.amount}`.mapWith(Number),
+        openAmount:
+          sql<number>`case when ${paymentInvoices.status} = ${InvoiceStatus.OPEN} then ${openAmount} else 0 end`.mapWith(
+            Number,
           ),
-        )
-        .groupBy(paymentInvoices.currency),
-      db
-        .select({
-          id: crmOpportunities.id,
-          title: crmOpportunities.title,
-          name: crmStages.name,
-          nameKey: crmStages.nameKey,
-        })
-        .from(crmOpportunities)
-        .innerJoin(
-          crmStages,
-          and(
-            eq(crmOpportunities.stageId, crmStages.id),
-            eq(crmStages.companyId, companyId),
-          ),
-        )
-        .where(
-          and(
-            eq(crmOpportunities.companyId, companyId),
-            eq(crmOpportunities.partnerId, partnerId),
-            eq(crmOpportunities.status, OpportunityStatus.OPEN),
-          ),
-        )
-        .orderBy(desc(crmOpportunities.updatedAt), desc(crmOpportunities.id))
-        .limit(5),
-      db
-        .select({
-          id: documentEmailDeliveries.id,
-          invoiceId: paymentInvoices.id,
-          subject: documentEmailDeliveries.subject,
-          sentAt: documentEmailDeliveries.sentAt,
-          sent: sql<boolean>`${documentEmailDeliveries.status} = 'sent'`.mapWith(
-            Boolean,
-          ),
-        })
-        .from(documentEmailDeliveries)
-        .innerJoin(
-          paymentInvoices,
-          eq(documentEmailDeliveries.documentId, paymentInvoices.id),
-        )
-        .where(
-          and(
-            invoiceScope,
-            eq(documentEmailDeliveries.companyId, companyId),
-            eq(documentEmailDeliveries.documentType, "invoice"),
-          ),
-        )
-        .orderBy(
-          desc(documentEmailDeliveries.sentAt),
-          desc(documentEmailDeliveries.id),
-        )
-        .limit(5),
-    ]);
+        overdue,
+        status: paymentInvoices.status,
+        dueDate: paymentInvoices.dueDate,
+        createdAt: paymentInvoices.createdAt,
+      })
+      .from(paymentInvoices)
+      .leftJoin(payments, paymentJoin)
+      .leftJoin(credits, creditJoin)
+      .where(invoiceScope)
+      .orderBy(
+        desc(overdue),
+        desc(paymentInvoices.createdAt),
+        desc(paymentInvoices.id),
+      )
+      .limit(5),
+    readPartnerInvoiceBalances([companyId], [partnerId]),
+    db
+      .select({
+        orderId: salesOrders.id,
+        currency: salesOrders.currency,
+        line: salesOrderLines,
+      })
+      .from(salesOrders)
+      .innerJoin(salesOrderLines, eq(salesOrderLines.orderId, salesOrders.id))
+      .where(
+        and(
+          orderScope,
+          inArray(salesOrders.status, OPEN_ORDER_STATUSES),
+          sql`${salesOrderLines.quantity} > ${salesOrderLines.quantityInvoiced} + ${salesOrderLines.quantityReturned}`,
+        ),
+      ),
+    db
+      .select({
+        orderId: salesOrders.id,
+        gross: sql<number>`sum(${paymentInvoices.amount})`.mapWith(Number),
+      })
+      .from(salesOrders)
+      .innerJoin(
+        salesOrderInvoices,
+        eq(salesOrderInvoices.orderId, salesOrders.id),
+      )
+      .innerJoin(
+        paymentInvoices,
+        eq(paymentInvoices.id, salesOrderInvoices.invoiceId),
+      )
+      .where(
+        and(
+          orderScope,
+          inArray(salesOrders.status, OPEN_ORDER_STATUSES),
+          eq(salesOrderInvoices.kind, SalesOrderInvoiceKind.DOWN_PAYMENT),
+          ne(paymentInvoices.status, InvoiceStatus.VOID),
+        ),
+      )
+      .groupBy(salesOrders.id),
+    db
+      .select({
+        id: crmOpportunities.id,
+        title: crmOpportunities.title,
+        name: crmStages.name,
+        nameKey: crmStages.nameKey,
+      })
+      .from(crmOpportunities)
+      .innerJoin(
+        crmStages,
+        and(
+          eq(crmOpportunities.stageId, crmStages.id),
+          eq(crmStages.companyId, companyId),
+        ),
+      )
+      .where(
+        and(
+          eq(crmOpportunities.companyId, companyId),
+          eq(crmOpportunities.partnerId, partnerId),
+          eq(crmOpportunities.status, OpportunityStatus.OPEN),
+        ),
+      )
+      .orderBy(desc(crmOpportunities.updatedAt), desc(crmOpportunities.id))
+      .limit(5),
+    db
+      .select({
+        id: documentEmailDeliveries.id,
+        invoiceId: paymentInvoices.id,
+        subject: documentEmailDeliveries.subject,
+        sentAt: documentEmailDeliveries.sentAt,
+        sent: sql<boolean>`${documentEmailDeliveries.status} = 'sent'`.mapWith(
+          Boolean,
+        ),
+      })
+      .from(documentEmailDeliveries)
+      .innerJoin(
+        paymentInvoices,
+        eq(documentEmailDeliveries.documentId, paymentInvoices.id),
+      )
+      .where(
+        and(
+          invoiceScope,
+          eq(documentEmailDeliveries.companyId, companyId),
+          eq(documentEmailDeliveries.documentType, "invoice"),
+        ),
+      )
+      .orderBy(
+        desc(documentEmailDeliveries.sentAt),
+        desc(documentEmailDeliveries.id),
+      )
+      .limit(5),
+  ]);
+  const ordersToBill = new Map<string, { currency: string; amount: number }>();
+  for (const { orderId, currency, line } of pendingLines) {
+    const amounts = salesLineAmounts(
+      { ...line, quantity: quantityStillToBill(line) },
+      currency,
+    );
+    if (amounts) {
+      const current = ordersToBill.get(orderId);
+      ordersToBill.set(orderId, {
+        currency,
+        amount: (current?.amount ?? 0) + amounts.lineTotal + amounts.taxAmount,
+      });
+    }
+  }
+  const advanceByOrder = new Map(
+    downPayments.map(({ orderId, gross }) => [orderId, gross]),
+  );
+  const toBill = new Map<string, number>();
+  for (const [orderId, { currency, amount }] of ordersToBill) {
+    const remaining = Math.max(0, amount - (advanceByOrder.get(orderId) ?? 0));
+    if (remaining > 0) {
+      toBill.set(currency, (toBill.get(currency) ?? 0) + remaining);
+    }
+  }
   const { t } = crmTranslation.scopedT(locale);
   return {
     orderCount: orderCount?.value ?? 0,
-    openByCurrency,
+    openByCurrency: openByCurrency.get(partnerId) ?? [],
+    toBillByCurrency: [...toBill].map(([currency, amount]) => ({
+      currency,
+      amount,
+    })),
     orders,
     invoices,
     requests: requests.map(({ id, title, name, nameKey }) => ({

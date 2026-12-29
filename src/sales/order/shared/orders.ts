@@ -58,7 +58,7 @@ export type SalesTransaction = Parameters<
 >[0];
 
 /** Order statuses that accept deliveries and invoices. */
-export const OPEN_ORDER_STATUSES: readonly string[] = [
+export const OPEN_ORDER_STATUSES: readonly (typeof SalesOrderStatusValue)[] = [
   SalesOrderStatus.CONFIRMED,
   SalesOrderStatus.PARTIALLY_DELIVERED,
   SalesOrderStatus.DELIVERED,
@@ -333,6 +333,19 @@ export function keptUnits(
   return (
     Math.round(line.quantity * UNITS) -
     Math.round(line.quantityReturned * UNITS)
+  );
+}
+
+/** Quantity still missing from invoices, including goods not yet delivered. */
+export function quantityStillToBill(
+  line: Pick<
+    InvoiceStatusLine,
+    "quantity" | "quantityReturned" | "quantityInvoiced"
+  >,
+): number {
+  return (
+    Math.max(0, keptUnits(line) - Math.round(line.quantityInvoiced * UNITS)) /
+    UNITS
   );
 }
 

@@ -302,6 +302,9 @@ const { GET } = createEndpoint({
             openByCurrency: z.array(
               z.object({ currency: z.string(), amount: z.number() }),
             ),
+            toBillByCurrency: z
+              .array(z.object({ currency: z.string(), amount: z.number() }))
+              .optional(),
             orders: z.array(
               z.object({
                 id: z.uuid(),

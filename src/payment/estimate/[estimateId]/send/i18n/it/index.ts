@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Preventivi",
   tags: { payment: "pagamento", estimate: "preventivo" },
   post: {
-    title: "Invia il preventivo",
+    title: "Invia il preventivo o registra l’invio",
     titleShort: "Invia il preventivo",
     description:
       "Invia il preventivo al cliente per email o indica che l'hai già spedito.",

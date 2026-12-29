@@ -60,7 +60,8 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Annuler",
     loading: "Chargement du devis",
-    unavailable: "Seuls les devis envoyés peuvent être acceptés.",
+    unavailable:
+      "Tu ne peux pas créer de commande à partir de ce devis pour le moment.",
     total: "Total",
     back: "Retour",
     submit: "Accepter le devis",

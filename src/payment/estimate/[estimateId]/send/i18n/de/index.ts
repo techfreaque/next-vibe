@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Angebote",
   tags: { payment: "zahlung", estimate: "angebot" },
   post: {
-    title: "Angebot senden",
+    title: "Angebot versenden oder Versand erfassen",
     titleShort: "Angebot senden",
     description:
       "Verschick das Angebot per E-Mail an den Kunden oder halte fest, dass du es schon verschickt hast.",

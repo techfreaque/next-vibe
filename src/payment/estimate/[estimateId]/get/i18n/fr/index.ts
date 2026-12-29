@@ -54,7 +54,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Modifier",
     nextLines: "Indiquez ce que vous proposez et à quel prix.",
-    nextSend: "Vérifiez le devis, puis envoyez-le au client.",
+    nextSend:
+      "Le devis est enregistré. Envoie-le par e-mail ou indique que tu l’as déjà envoyé autrement.",
+    nextAcceptDraft:
+      "Le devis est enregistré. Si le client a déjà accepté, tu peux créer la commande.",
     nextAccept: "Le client a le devis. A-t-il dit oui ?",
     nextOrder: "Le devis est devenu une commande.",
     nextInvoice: "Le client a dit oui.",
@@ -63,7 +66,7 @@ export const translations: typeof enTranslations = {
     lineActions: "Actions",
     removeLine: "Retirer",
     removeLineNamed: "Retirer la ligne {{description}}",
-    send: "Envoyer au client",
+    send: "Préparer l’envoi",
     terms: "Conditions",
     noItems: "Ce devis ne contient aucune ligne.",
     addLine: "Ajouter une ligne",

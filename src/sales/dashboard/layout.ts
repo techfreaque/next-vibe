@@ -25,22 +25,16 @@ export const salesDashboard: DashboardDefault = {
       steps: [anyWaiting],
     },
     {
-      id: "requests",
-      source: sales("requestList"),
-      display: "list",
-      width: 4,
-    },
-    {
       id: "drafts",
       source: sales("draftOrderList"),
       display: "list",
-      width: 4,
+      width: 6,
     },
     {
       id: "to-invoice",
       source: sales("orderToInvoiceList"),
       display: "list",
-      width: 4,
+      width: 6,
     },
     { id: "quotes", source: sales("openQuotes"), display: "tile", width: 3 },
     {
@@ -90,6 +84,12 @@ export const salesDashboard: DashboardDefault = {
       id: "latest",
       source: sales("latestDocuments"),
       display: "table",
+      width: 12,
+    },
+    {
+      id: "requests",
+      source: sales("requestList"),
+      display: "list",
       width: 12,
     },
   ],

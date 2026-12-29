@@ -266,6 +266,14 @@ export function EstimateGetWidget({
   const isDraft = data.status === EstimateStatus.DRAFT;
   const isSent = data.status === EstimateStatus.SENT;
   const isAccepted = data.status === EstimateStatus.ACCEPTED;
+  const canAcceptDraft =
+    canManage && isDraft && Boolean(data.partnerId) && data.lines.length > 0;
+  const acceptAction = action("accept", t("widget.accept"), () =>
+    openStatusAction("accept"),
+  );
+  const sendAction = action("send", t("widget.send"), () =>
+    openStatusAction("send"),
+  );
   const duplicateAction = action(
     "duplicate",
     t("widget.duplicate"),
@@ -283,11 +291,13 @@ export function EstimateGetWidget({
   let nextAction: (AdminRecordAction & { detail: string }) | undefined;
   if (isInteractive && orderId && !invoiceId) {
     nextAction = { ...orderAction, detail: t("widget.nextOrder") };
+  } else if (canAcceptDraft) {
+    nextAction = { ...acceptAction, detail: t("widget.nextAcceptDraft") };
   } else if (canManage && isDraft) {
     nextAction =
       data.lines.length > 0
         ? {
-            ...action("send", t("widget.send"), () => openStatusAction("send")),
+            ...sendAction,
             detail: t("widget.nextSend"),
           }
         : {
@@ -296,7 +306,7 @@ export function EstimateGetWidget({
           };
   } else if (canManage && isSent) {
     nextAction = {
-      ...action("accept", t("widget.accept"), () => openStatusAction("accept")),
+      ...acceptAction,
       detail: t("widget.nextAccept"),
     };
   } else if (canConvert) {
@@ -305,6 +315,7 @@ export function EstimateGetWidget({
   const primaryAction =
     canManage && !nextAction && !invoiceId ? duplicateAction : undefined;
   const secondaryActions: AdminRecordAction[] = [
+    ...(canAcceptDraft ? [sendAction] : []),
     ...(canManage && isDraft ? [editAction] : []),
     ...(canManage && isSent
       ? [
@@ -405,7 +416,9 @@ export function EstimateGetWidget({
           [EstimateStatus.SENT]:
             canManage && isDraft ? () => openStatusAction("send") : undefined,
           [EstimateStatus.ACCEPTED]:
-            canManage && isSent ? () => openStatusAction("accept") : undefined,
+            canManage && (isSent || canAcceptDraft)
+              ? () => openStatusAction("accept")
+              : undefined,
           [EstimateStatus.CONVERTED]:
             isInteractive && orderId && !invoiceId
               ? openOrder

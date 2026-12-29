@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Untuk orang dan alamat di bawah perusahaan: siapa mereka, atau ke mana faktur dan barang dikirim.",
     },
     name: {
+      required: "Masukkan nama kontak.",
       label: "Nama",
       description: "Nama resmi perusahaan atau nama lengkap orang.",
       placeholder: "PT Sumber Makmur Sejahtera",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "Nomor PPN (VAT ID)",
       description:
-        "VAT ID Uni Eropa dengan awalan kode negara. Wajib untuk faktur reverse charge.",
+        "Masukkan nomor PPN Uni Eropa seperti yang tertera pada dokumen kontak.",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -136,7 +137,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Negara",
-      description: "Negara alamat, dalam kode misalnya DE.",
+      description: "Pilih negara tempat alamat itu berada.",
       placeholder: "Pilih negara",
     },
     language: {
@@ -406,8 +407,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Tambahkan “{{name}}” sebagai kontak baru",
     pickSearch: "Nama, email, atau NPWP",
     pickCustomer: "Pilih atau tambah pelanggan",
-    openBalance: "Saldo faktur terbuka",
-    noOpenBalance: "Tidak ada saldo tertunggak",
+    openBalance: "Jumlah yang masih harus dibayar pelanggan",
+    noOpenBalance: "Tidak ada tagihan yang belum dibayar",
+    toBill: "Jumlah yang masih perlu ditagihkan",
+    noToBill: "Tidak ada lagi yang perlu ditagihkan",
+    noOrders: "Belum ada pesanan",
+    noInvoices: "Belum ada tagihan",
     orders: "Pesanan",
     relationship: "Ringkasan",
     noRelationship: "Belum ada penjualan terkait",
@@ -421,7 +426,8 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     cancel: "Batal",
     save: "Simpan kontak",
-    nextFirstSale: "Belum ada penjualan dengan pelanggan ini.",
+    nextFirstSale:
+      "Kontak sudah tersimpan. Sekarang kamu bisa membuat penawarannya.",
     nextDeal: 'Peluang "{{title}}" sedang berjalan.',
     openDeal: "Buka peluang",
     newInvoice: "Faktur baru",

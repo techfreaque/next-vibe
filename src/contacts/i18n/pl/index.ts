@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Dla osób i adresów przypisanych do firmy: kim jest dana osoba albo dokąd trafiają faktury i towar.",
     },
     name: {
+      required: "Wpisz nazwę lub imię i nazwisko kontaktu.",
       label: "Nazwa",
       description: "Pełna nazwa firmy albo imię i nazwisko osoby.",
       placeholder: "Północny Handel sp. z o.o.",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "NIP UE",
       description:
-        "Numer VAT UE z prefiksem kraju. Wymagany na fakturach z odwrotnym obciążeniem.",
+        "Wpisz numer VAT UE w takiej postaci, w jakiej widnieje w dokumentach kontaktu.",
       placeholder: "PL5261234567",
     },
     taxId: {
@@ -136,7 +137,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Kraj",
-      description: "Kraj adresu, jako kod na przykład DE.",
+      description: "Wybierz kraj, w którym znajduje się adres.",
       placeholder: "Wybierz kraj",
     },
     language: {
@@ -403,8 +404,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Dodaj „{{name}}” jako nowy kontakt",
     pickSearch: "Nazwa, e-mail lub NIP",
     pickCustomer: "Wybierz lub dodaj klienta",
-    openBalance: "Saldo otwartych faktur",
-    noOpenBalance: "Brak otwartego salda",
+    openBalance: "Ile klient ma Ci jeszcze zapłacić",
+    noOpenBalance: "Brak niezapłaconych faktur",
+    toBill: "Kwota, na którą trzeba jeszcze wystawić fakturę",
+    noToBill: "Wszystko jest już na fakturach",
+    noOrders: "Nie ma jeszcze zamówień",
+    noInvoices: "Nie ma jeszcze faktur",
     orders: "Zamówienia",
     relationship: "Przegląd",
     noRelationship: "Brak powiązanej sprzedaży",
@@ -418,7 +423,7 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
     cancel: "Anuluj",
     save: "Zapisz kontrahenta",
-    nextFirstSale: "Nie ma jeszcze sprzedaży z tym klientem.",
+    nextFirstSale: "Kontakt jest zapisany. Teraz możesz przygotować ofertę.",
     nextDeal: "Szansa „{{title}}” jest w toku.",
     openDeal: "Otwórz szansę",
     newInvoice: "Nowa faktura",

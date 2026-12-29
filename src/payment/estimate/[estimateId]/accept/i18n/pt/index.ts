@@ -66,7 +66,8 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Cancelar",
     loading: "Carregando orçamento",
-    unavailable: "Somente orçamentos enviados podem ser aceitos.",
+    unavailable:
+      "Neste momento não podes criar uma encomenda a partir desta proposta.",
     total: "Total",
     back: "Voltar",
     submit: "Aceitar orçamento",

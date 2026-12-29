@@ -49,7 +49,10 @@ export const translations = {
   widget: {
     edit: "Edit",
     nextLines: "Add what you offer and at what price.",
-    nextSend: "Check the quote, then send it to the customer.",
+    nextSend:
+      "The quote is saved. Email it to your customer or record that you sent it another way.",
+    nextAcceptDraft:
+      "The quote is saved. If the customer has already agreed, you can create the order now.",
     nextAccept: "The customer has the quote. Did they agree?",
     nextOrder: "The quote became an order.",
     nextInvoice: "The customer agreed.",
@@ -58,7 +61,7 @@ export const translations = {
     lineActions: "Actions",
     removeLine: "Remove",
     removeLineNamed: "Remove line {{description}}",
-    send: "Send to customer",
+    send: "Prepare to send",
     terms: "Terms",
     noItems: "No line items on this quote.",
     addLine: "Add line",

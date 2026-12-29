@@ -10,14 +10,14 @@ export const translations: typeof enTranslations = {
     title: "Verkaufsübersicht",
     titleShort: "Übersicht",
     description:
-      "Offene Angebote, Aufträge zum Ausliefern und Abrechnen und Ihr Umsatz in diesem Monat.",
+      "Hier findest du deine Angebote, Aufträge und Verkäufe in diesem Monat.",
     companyId: {
       label: "Unternehmen",
-      description: "Das Unternehmen, dessen Verkäufe Sie sehen möchten.",
+      description: "Wähle das Unternehmen, dessen Verkäufe du sehen möchtest.",
     },
     period: "Zeitraum",
     noCompany:
-      "Sie gehören noch keinem Unternehmen an. Legen Sie eines an oder lassen Sie sich einladen.",
+      "Du gehörst noch keinem Unternehmen an. Lege eines an oder lass dich einladen.",
     actions: {
       newQuote: "Neues Angebot",
       newOrder: "Neuer Auftrag",
@@ -35,31 +35,30 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Bitte anmelden",
-        description: "Melden Sie sich an, um Ihre Verkäufe zu sehen.",
+        description: "Melde dich an, um deine Verkäufe zu sehen.",
       },
       forbidden: {
         title: "Kein Zugriff auf dieses Unternehmen",
-        description: "Sie sind kein Mitglied dieses Unternehmens.",
+        description: "Du bist kein Mitglied dieses Unternehmens.",
       },
       conflict: {
         title: "Daten haben sich geändert",
         description:
-          "Beim Laden hat sich etwas geändert. Laden Sie die Übersicht neu.",
+          "Beim Laden hat sich etwas geändert. Lade die Übersicht neu.",
       },
       server: {
         title: "Verkäufe nicht geladen",
         description:
-          "Der Server konnte die Übersicht nicht laden. Versuchen Sie es erneut.",
+          "Der Server konnte die Übersicht nicht laden. Versuch es erneut.",
       },
       unknown: {
         title: "Etwas ist schiefgelaufen",
         description:
-          "Die Übersicht ließ sich nicht laden. Versuchen Sie es erneut.",
+          "Die Übersicht konnte nicht geladen werden. Versuch es erneut.",
       },
       network: {
         title: "Keine Verbindung",
-        description:
-          "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+        description: "Prüfe deine Internetverbindung und versuch es erneut.",
       },
       notFound: {
         title: "Unternehmen nicht gefunden",
@@ -67,12 +66,12 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+        description: "Speichere oder verwirf zuerst deine Änderungen.",
       },
     },
     success: {
       title: "Verkaufsübersicht geladen",
-      description: "Ihre aktuellen Angebote und Aufträge.",
+      description: "Deine aktuellen Angebote und Aufträge.",
     },
   },
 };

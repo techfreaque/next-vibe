@@ -55,7 +55,7 @@ export const translations = {
   widget: {
     cancel: "Cancel",
     loading: "Loading quote",
-    unavailable: "Only sent quotes can be accepted.",
+    unavailable: "You can’t create an order from this quote right now.",
     total: "Total",
     back: "Back",
     submit: "Accept quote",

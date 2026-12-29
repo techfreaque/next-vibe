@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Devis",
   tags: { payment: "paiement", estimate: "devis" },
   post: {
-    title: "Envoyer le devis",
+    title: "Envoyer le devis ou noter l’envoi",
     titleShort: "Envoyer le devis",
     description:
       "Envoyez le devis au client par e-mail, ou notez que vous l'avez envoyé vous-même.",

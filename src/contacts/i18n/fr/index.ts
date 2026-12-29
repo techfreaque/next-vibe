@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Pour les interlocuteurs et adresses d'une société : qui ils sont, ou où partent factures et marchandises.",
     },
     name: {
+      required: "Saisis le nom du contact.",
       label: "Nom",
       description:
         "Raison sociale de la société ou nom complet de la personne.",
@@ -97,7 +98,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "N° de TVA intracommunautaire",
       description:
-        "Avec le préfixe du pays. Obligatoire pour les factures en autoliquidation.",
+        "Saisis le numéro de TVA de l’UE tel qu’il figure sur les documents du contact.",
       placeholder: "FR40123456824",
     },
     taxId: {
@@ -137,7 +138,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Pays",
-      description: "Pays de l'adresse, en code par exemple DE.",
+      description: "Choisis le pays où se trouve l’adresse.",
       placeholder: "Choisir un pays",
     },
     language: {
@@ -412,8 +413,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Ajouter « {{name}} » aux contacts",
     pickSearch: "Nom, e-mail ou n° de TVA",
     pickCustomer: "Choisir ou ajouter un client",
-    openBalance: "Solde des factures ouvertes",
-    noOpenBalance: "Aucun solde à payer",
+    openBalance: "Ce que le client te doit",
+    noOpenBalance: "Aucune facture impayée",
+    toBill: "Montant qu’il te reste à facturer",
+    noToBill: "Tout a été facturé",
+    noOrders: "Pas encore de commandes",
+    noInvoices: "Pas encore de factures",
     orders: "Commandes",
     relationship: "Vue d’ensemble",
     noRelationship: "Aucune vente associée",
@@ -427,7 +432,8 @@ export const translations: typeof enTranslations = {
     back: "Retour",
     cancel: "Annuler",
     save: "Enregistrer",
-    nextFirstSale: "Encore aucune vente avec ce client.",
+    nextFirstSale:
+      "Le contact est créé. Tu peux maintenant préparer son devis.",
     nextDeal: "L’opportunité « {{title}} » est en cours.",
     openDeal: "Ouvrir l’opportunité",
     newInvoice: "Nouvelle facture",

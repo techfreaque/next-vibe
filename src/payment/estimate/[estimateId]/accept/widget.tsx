@@ -50,7 +50,12 @@ export function EstimateAcceptWidget(_props: {
     interactive &&
     !loading &&
     estimate &&
-    estimate.status !== EstimateStatus.SENT;
+    estimate.status !== EstimateStatus.SENT &&
+    !(
+      estimate.status === EstimateStatus.DRAFT &&
+      estimate.partnerId &&
+      estimate.lines.length > 0
+    );
 
   return (
     <DocumentActionConfirm

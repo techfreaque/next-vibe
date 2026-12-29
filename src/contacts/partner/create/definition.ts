@@ -70,7 +70,14 @@ const { POST } = createEndpoint({
         description: "fields.name.description" as const,
         placeholder: "fields.name.placeholder" as const,
         columns: 8,
-        schema: z.string().trim().min(1).max(255),
+        schema: z
+          .string({
+            error: (issue) =>
+              issue.input === undefined ? "fields.name.required" : undefined,
+          })
+          .trim()
+          .min(1, "fields.name.required")
+          .max(255),
       }),
       ...partnerEditableFields,
 

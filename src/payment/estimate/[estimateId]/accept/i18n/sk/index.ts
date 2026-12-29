@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Zrušiť",
     loading: "Načítava sa cenová ponuka",
-    unavailable: "Prijať sa dá iba odoslaná cenová ponuka.",
+    unavailable: "Z tejto ponuky teraz nemôžeš vytvoriť objednávku.",
     total: "Spolu",
     back: "Späť",
     submit: "Prijať cenovú ponuku",

@@ -2,7 +2,7 @@ export const translations = {
   category: "Quotes",
   tags: { payment: "payment", estimate: "quote" },
   post: {
-    title: "Send quote",
+    title: "Send the quote or record sending",
     titleShort: "Send quote",
     description:
       "Email the quote to the customer, or note that you sent it yourself.",

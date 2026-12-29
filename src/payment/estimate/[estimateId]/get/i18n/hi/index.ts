@@ -54,7 +54,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "बदलें",
     nextLines: "लिखें कि आप क्या और किस कीमत पर दे रहे हैं।",
-    nextSend: "कोटेशन जाँचें और ग्राहक को भेजें।",
+    nextSend:
+      "प्रस्ताव सहेज लिया गया है। उसे ईमेल करें या दर्ज करें कि आपने उसे किसी और तरीके से भेज दिया है।",
+    nextAcceptDraft:
+      "प्रस्ताव सहेज लिया गया है। अगर ग्राहक पहले ही सहमत है, तो अब ऑर्डर बना सकते हैं।",
     nextAccept: "कोटेशन ग्राहक के पास है। क्या उन्होंने हाँ कहा?",
     nextOrder: "कोटेशन से ऑर्डर बन गया है।",
     nextInvoice: "ग्राहक ने हाँ कह दिया।",
@@ -63,7 +66,7 @@ export const translations: typeof enTranslations = {
     lineActions: "कार्रवाइयाँ",
     removeLine: "हटाएँ",
     removeLineNamed: "लाइन {{description}} हटाएँ",
-    send: "ग्राहक को भेजें",
+    send: "भेजने की तैयारी करें",
     terms: "शर्तें",
     noItems: "इस एस्टिमेट में कोई लाइन आइटम नहीं है।",
     addLine: "लाइन जोड़ें",

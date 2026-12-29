@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Indica se è un referente, un indirizzo di fatturazione, di consegna o di altro tipo.",
     },
     name: {
+      required: "Inserisci il nome del contatto.",
       label: "Nome",
       description:
         "Ragione sociale dell'azienda o nome e cognome della persona.",
@@ -97,7 +98,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "Partita IVA",
       description:
-        "Partita IVA UE con prefisso del Paese. Obbligatoria per le fatture con inversione contabile (reverse charge).",
+        "Inserisci la partita IVA UE come compare sui documenti del contatto.",
       placeholder: "IT12345678901",
     },
     taxId: {
@@ -137,8 +138,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Paese",
-      description:
-        "Paese dell'indirizzo (ad esempio DE se inserisci il codice).",
+      description: "Scegli il Paese in cui si trova l’indirizzo.",
       placeholder: "Scegli un paese",
     },
     language: {
@@ -412,8 +412,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Aggiungi «{{name}}» come nuovo contatto",
     pickSearch: "Nome, email o partita IVA",
     pickCustomer: "Scegli o aggiungi un cliente",
-    openBalance: "Importo delle fatture ancora da incassare",
-    noOpenBalance: "Nessun importo da incassare",
+    openBalance: "Quanto ti deve ancora il cliente",
+    noOpenBalance: "Nessuna fattura da pagare",
+    toBill: "Importo per cui devi ancora emettere fattura",
+    noToBill: "Non c’è più nulla da fatturare",
+    noOrders: "Non ci sono ancora ordini",
+    noInvoices: "Non ci sono ancora fatture",
     orders: "Ordini",
     relationship: "Panoramica",
     noRelationship: "Nessuna vendita collegata",
@@ -427,7 +431,8 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     cancel: "Annulla",
     save: "Salva contatto",
-    nextFirstSale: "Ancora nessuna vendita con questo cliente.",
+    nextFirstSale:
+      "Il contatto è pronto. Ora puoi preparare il suo preventivo.",
     nextDeal: "L’opportunità «{{title}}» è in corso.",
     openDeal: "Apri opportunità",
     newInvoice: "Nuova fattura",

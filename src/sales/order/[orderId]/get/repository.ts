@@ -8,6 +8,7 @@ import "server-only";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import {
   ErrorResponseTypes,
   fail,
@@ -195,7 +196,7 @@ export class SalesOrderGetRepository {
               shipTo.addressLine1,
               shipTo.addressLine2,
               [shipTo.postalCode, shipTo.city].filter(Boolean).join(" "),
-              shipTo.country,
+              formatCountryDisplayName(shipTo.country, locale),
             ].filter((part): part is string => Boolean(part))
           : [],
         warehouseId: order.warehouseId,

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "Abbrechen",
     loading: "Angebot wird geladen",
-    unavailable: "Nur versendete Angebote können angenommen werden.",
+    unavailable: "Du kannst aus diesem Angebot gerade keinen Auftrag anlegen.",
     total: "Summe",
     back: "Zurück",
     submit: "Angebot annehmen",

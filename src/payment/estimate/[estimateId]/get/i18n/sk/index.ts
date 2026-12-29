@@ -63,7 +63,10 @@ export const translations: typeof enTranslations = {
   widget: {
     edit: "Upraviť",
     nextLines: "Doplňte, čo ponúkate a za akú cenu.",
-    nextSend: "Skontrolujte ponuku a pošlite ju zákazníkovi.",
+    nextSend:
+      "Ponuka je uložená. Pošli ju e-mailom alebo zaznamenaj, že si ju už poslal inak.",
+    nextAcceptDraft:
+      "Ponuka je uložená. Ak ju zákazník už prijal, môžeš vytvoriť objednávku.",
     nextAccept: "Zákazník má ponuku. Súhlasil?",
     nextOrder: "Z ponuky vznikla objednávka.",
     nextInvoice: "Zákazník súhlasil.",
@@ -72,7 +75,7 @@ export const translations: typeof enTranslations = {
     lineActions: "Akcie",
     removeLine: "Odstrániť",
     removeLineNamed: "Odstrániť položku {{description}}",
-    send: "Poslať zákazníkovi",
+    send: "Pripraviť odoslanie",
     terms: "Podmienky",
     noItems: "Táto cenová ponuka neobsahuje žiadne položky.",
     addLine: "Pridať položku",

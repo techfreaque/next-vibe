@@ -18,12 +18,18 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { JournalSourceType, LineType } from "@/chart-of-accounts/enum";
 import taxReportDefinition from "@/chart-of-accounts/reports/tax-report/definition";
+import contactDefinition from "@/contacts/partner/[partnerId]/get/definition";
+import contactsDefinition from "@/contacts/partner/list/definition";
+import { formatPartnerCurrencyAmounts } from "@/contacts/partner/shared/balance";
+import { scopedTranslation as contactsTranslation } from "@/contacts/i18n";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { stockLevels, stockMovements } from "@/inventory/db";
 import { paymentEstimateLines, paymentEstimates, paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { EstimateStatus, InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
 import acceptDefinition from "@/payment/estimate/[estimateId]/accept/definition";
 import convertDefinition from "@/payment/estimate/[estimateId]/convert-to-invoice/definition";
+import estimateCreateDefinition from "@/payment/estimate/create/definition";
+import { estimateDraftLineSchema } from "@/payment/estimate/shared/draft-fields";
 import recordPaymentDefinition from "@/payment/invoice/[invoiceId]/record-payment/definition";
 import sendDefinition from "@/payment/invoice/[invoiceId]/send/definition";
 
@@ -148,6 +154,41 @@ describe("order to cash", () => {
       user: admin,
     });
 
+  const customerAmounts = async (
+    openByCurrency: { currency: string; amount: number }[],
+    toBillByCurrency: { currency: string; amount: number }[],
+  ): Promise<void> => {
+    const customer = await sendTestRequest({
+      endpoint: contactDefinition.GET,
+      toolExecutionContext: undefined,
+      urlPathParams: { partnerId: fixture.partnerId },
+      user: admin,
+    });
+    expect(customer).toMatchObject({
+      success: true,
+      data: { workspace: { openByCurrency, toBillByCurrency } },
+    });
+    const list = await sendTestRequest({
+      endpoint: contactsDefinition.GET,
+      toolExecutionContext: undefined,
+      data: contactsDefinition.GET.requestSchema.parse({
+        companyId: fixture.companyId,
+      }),
+      user: admin,
+    });
+    expect(list).toMatchObject({
+      success: true,
+      data: { partners: expect.arrayContaining([
+        expect.objectContaining({
+          partnerId: fixture.partnerId,
+          openBalance:
+            formatPartnerCurrencyAmounts(openByCurrency, defaultLocale) ||
+            contactsTranslation.scopedT(defaultLocale).t("widget.noOpenBalance"),
+        }),
+      ]) },
+    });
+  };
+
   it(
     "accepting the quote opens a confirmed order and bills only what is due",
     async () => {
@@ -181,6 +222,7 @@ describe("order to cash", () => {
         .from(salesOrderLines)
         .where(eq(salesOrderLines.orderId, orderId));
       expect(lines).toHaveLength(2);
+      await customerAmounts([], [{ currency: "EUR", amount: 226 }]);
       goodsLineId =
         lines.find((line) => line.productId === fixture.goodsProductId)?.id ??
         "";
@@ -351,6 +393,10 @@ describe("order to cash", () => {
         status: InvoiceStatus.DRAFT,
       });
       await sendInvoice(result.data.invoice.invoiceId);
+      await customerAmounts(
+        [{ currency: "EUR", amount: 67.8 }],
+        [{ currency: "EUR", amount: 158.2 }],
+      );
     },
     TIMEOUT,
   );
@@ -408,6 +454,7 @@ describe("order to cash", () => {
       });
       const invoiceId = result.data.invoice.invoiceId;
       invoiceIds.push(invoiceId);
+      await customerAmounts([{ currency: "EUR", amount: 67.8 }], []);
 
       const deductions = await db
         .select({
@@ -526,4 +573,44 @@ describe("order to cash", () => {
     },
     TIMEOUT,
   );
+
+  it("requires a manual price and records a verbal yes without sending an offer", async () => {
+    const service = { description: "Consultation" };
+    expect(estimateDraftLineSchema.safeParse(service).success).toBe(false);
+    expect(estimateDraftLineSchema.safeParse({ ...service, unitPrice: "" }).success).toBe(false);
+    expect(estimateDraftLineSchema.safeParse({ ...service, unitPrice: 0 }).success).toBe(true);
+    expect(estimateDraftLineSchema.safeParse({ ...service, productId: fixture.goodsProductId }).success).toBe(true);
+    const draft = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: estimateCreateDefinition.POST,
+      user: admin,
+      data: {
+        companyId: fixture.companyId,
+        partnerId: fixture.partnerId,
+        lines: [{ ...service, quantity: 1, unitPrice: 40, taxRate: 0 }],
+      },
+    });
+    expect(draft.success).toBe(true);
+    if (!draft.success) {
+      return;
+    }
+    const estimateId = draft.data.estimate.id;
+    const accepted = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: acceptDefinition.POST,
+      user: admin,
+      urlPathParams: { estimateId },
+    });
+    expect(accepted).toMatchObject({
+      success: true,
+      data: { orderId: expect.any(String), orderNumber: expect.any(String) },
+    });
+    const [estimate] = await db.select({
+      status: paymentEstimates.status,
+      sentAt: paymentEstimates.sentAt,
+    }).from(paymentEstimates).where(eq(paymentEstimates.id, estimateId));
+    expect(estimate).toEqual({ status: EstimateStatus.ACCEPTED, sentAt: null });
+    await customerAmounts([], [{ currency: "EUR", amount: 40 }]);
+  }, TIMEOUT);
+
 });

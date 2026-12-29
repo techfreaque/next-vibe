@@ -38,21 +38,21 @@ export function PartnerCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const pickCompanyId = form.watch("companyId");
 
-  // A company unless it belongs to one: then a person. The pick stays free.
-  const isChild = Boolean(form.watch("parentId"));
-  const kindChosen = form.formState.dirtyFields.kind === true;
-  const { setValue } = form;
+  const parentId = form.watch("parentId");
+  const { getValues, setValue } = form;
   useEffect(() => {
-    if (!kindChosen) {
-      setValue("kind", isChild ? PartnerKind.PERSON : PartnerKind.COMPANY);
+    if (!getValues("kind")) {
+      setValue("kind", PartnerKind.PERSON);
     }
-  }, [isChild, kindChosen, setValue]);
+    if (getValues("isCustomer") === undefined && !parentId) {
+      setValue("isCustomer", getValues("isVendor") !== true);
+    }
+  }, [getValues, parentId, setValue]);
 
   // Most customers sit in the company's own country.
   const homeCountry = useWorkspaceCompany()?.companies.find(
     ({ id }) => id === pickCompanyId,
   )?.country;
-  const { getValues } = form;
   const suggestedFor = useRef<string | undefined>(undefined);
   useEffect(() => {
     // Once per company, so a cleared country stays empty.
@@ -116,9 +116,7 @@ export function PartnerCreateWidget({
     return (
       <AdminForm
         title={data.partner.name}
-        description={[data.partner.code, data.partner.email]
-          .filter(Boolean)
-          .join(" · ")}
+        description={data.partner.email ?? undefined}
         backButton={backButton}
         secondaryActions={
           <Button type="button" variant="outline" onClick={openList}>
@@ -231,6 +229,7 @@ export function PartnerCreateWidget({
           />
         }
         companyId={pickCompanyId}
+        compact
       />
     </AdminForm>
   );

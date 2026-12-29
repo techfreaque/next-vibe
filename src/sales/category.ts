@@ -131,6 +131,12 @@ export const category: CategoryDefinition = {
       label: appMenuWords.overview,
       items: ["sales-dashboard"],
     },
+    appMenuCustomers: {
+      icon: "users",
+      order: 0,
+      label: appMenuWords.customers,
+      items: [{ alias: "contacts-partners", label: appMenuWords.customers }],
+    },
     appMenuOrders: {
       icon: "file-text",
       order: 0,

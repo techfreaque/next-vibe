@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
         "Para pessoas e endereços de uma empresa: quem é a pessoa ou para onde vão notas e mercadorias.",
     },
     name: {
+      required: "Introduz o nome do contacto.",
       label: "Nome",
       description: "Razão social da empresa ou nome completo da pessoa.",
       placeholder: "Comercial Paulista Ltda.",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "Número de IVA",
       description:
-        "Número de IVA europeu com o prefixo do país. Obrigatório em faturas com inversão do sujeito passivo (reverse charge).",
+        "Introduz o número de IVA da UE como aparece nos documentos do contacto.",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -138,7 +139,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "País",
-      description: "País do endereço; como código, por exemplo DE.",
+      description: "Escolhe o país onde fica a morada.",
       placeholder: "Escolha um país",
     },
     language: {
@@ -408,8 +409,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "Adicionar “{{name}}” como novo contato",
     pickSearch: "Nome, e-mail ou NIF",
     pickCustomer: "Escolha ou adicione um cliente",
-    openBalance: "Saldo de faturas em aberto",
-    noOpenBalance: "Sem saldo em aberto",
+    openBalance: "Quanto o cliente ainda te deve",
+    noOpenBalance: "Não há faturas por pagar",
+    toBill: "Valor para o qual ainda precisas de emitir fatura",
+    noToBill: "Já está tudo faturado",
+    noOrders: "Ainda não há encomendas",
+    noInvoices: "Ainda não há faturas",
     orders: "Pedidos",
     relationship: "Visão geral",
     noRelationship: "Ainda não há vendas vinculadas",
@@ -423,7 +428,7 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
     cancel: "Cancelar",
     save: "Salvar contato",
-    nextFirstSale: "Ainda não há vendas com este cliente.",
+    nextFirstSale: "O contacto está criado. Já podes preparar a proposta.",
     nextDeal: 'A oportunidade "{{title}}" está em andamento.',
     openDeal: "Abrir oportunidade",
     newInvoice: "Nova fatura",

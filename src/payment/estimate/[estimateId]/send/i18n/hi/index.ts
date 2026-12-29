@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "एस्टिमेट",
   tags: { payment: "payment", estimate: "मूल्य प्रस्ताव" },
   post: {
-    title: "कोटेशन भेजें",
+    title: "प्रस्ताव भेजें या उसका भेजा जाना दर्ज करें",
     titleShort: "कोटेशन भेजें",
     description: "कोटेशन ग्राहक को ईमेल करें, या दर्ज करें कि आपने इसे खुद भेज दिया है।",
     form: {

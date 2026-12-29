@@ -106,7 +106,7 @@ export function ProductDocumentLines({
     const current = latest.current;
     if (!started.current && current.lines.length === 0) {
       current.onChange(
-        [{ description: "", quantity: 1, unitPrice: 0, taxRate: usualRate }],
+        [{ description: "", quantity: 1, taxRate: usualRate }],
         false,
       );
     } else if (ratesReady) {
@@ -133,9 +133,6 @@ export function ProductDocumentLines({
         descriptionPlaceholder: t("documentLine.itemExample"),
         quantity: t("documentLine.quantity"),
         unitPrice: t("documentLine.unitPrice"),
-        automaticPrice: t(
-          selling ? "documentLine.listPrice" : "documentLine.supplierPrice",
-        ),
         discount: t("documentLine.discount"),
         taxRate: t("documentLine.taxRate"),
         total: t("documentLine.total"),
@@ -178,7 +175,7 @@ export function ProductDocumentLines({
                 onClick={() =>
                   patch(index, {
                     productId: undefined,
-                    unitPrice: line.unitPrice ?? 0,
+                    unitPrice,
                   })
                 }
               >
@@ -206,8 +203,14 @@ export function ProductDocumentLines({
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           automaticPrice:
-            line.unitPrice === undefined && unitPrice !== undefined
-              ? money(unitPrice)
+            line.productId && line.unitPrice === undefined
+              ? unitPrice === undefined
+                ? t(
+                    selling
+                      ? "documentLine.listPrice"
+                      : "documentLine.supplierPrice",
+                  )
+                : money(unitPrice)
               : undefined,
           discountPercent: line.discountPercent,
           taxRate: line.taxRate ?? 0,
@@ -253,7 +256,6 @@ export function ProductDocumentLines({
             {
               description: "",
               quantity: 1,
-              unitPrice: 0,
               taxRate: vatFree ? 0 : newLineVatRate(vatRates, lines),
             },
           ],
@@ -290,8 +292,8 @@ export function documentLineTotals(
   for (const line of lines) {
     const unitPrice = line.unitPrice ?? listPrice?.(line);
     if (unitPrice === undefined || unitPrice === null) {
-      waitsForPrice ||= unitPrice === undefined;
-      missesPrice ||= unitPrice === null;
+      waitsForPrice ||= Boolean(line.productId) && unitPrice === undefined;
+      missesPrice ||= Boolean(line.productId) && unitPrice === null;
       continue;
     }
     const amount = amounts({ ...line, unitPrice });

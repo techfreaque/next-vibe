@@ -313,7 +313,7 @@ const { GET } = createEndpoint({
         partnerName: "Muster Möbel GmbH",
         deliveryPartnerId: null,
         shipToName: "Muster Möbel GmbH",
-        shipToAddress: ["Hauptstraße 1", "10115 Berlin", "DE"],
+        shipToAddress: ["Hauptstraße 1", "10115 Berlin", "Germany"],
         warehouseId: SALES_EXAMPLE_IDS.warehouse,
         warehouseName: "Main warehouse",
         estimateId: null,

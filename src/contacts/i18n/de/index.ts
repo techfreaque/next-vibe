@@ -64,10 +64,10 @@ export const translations: typeof enTranslations = {
         "Bei Personen und Adressen eines Unternehmens: Ansprechpartner, Rechnungs- oder Lieferadresse.",
     },
     name: {
+      required: "Trag den Namen ein.",
       label: "Name",
-      description:
-        "Firmenname laut Handelsregister oder vollständiger Name der Person.",
-      placeholder: "Nordwind Handels GmbH",
+      description: "Trag den vollständigen Namen der Person oder Firma ein.",
+      placeholder: "Anna Berger",
     },
     code: {
       label: "Kunden-/Lieferantennummer",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     vatNumber: {
       label: "EU-Umsatzsteuernummer",
       description:
-        "Die Nummer für die Umsatzsteuer in der EU (USt-IdNr.). Sie beginnt mit einem Länderkürzel.",
+        "Trag die EU-Umsatzsteuernummer so ein, wie sie auf den Unterlagen des Kontakts steht.",
       placeholder: "DE123456789",
     },
     taxId: {
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Land",
-      description: "Land der Anschrift, als Code zum Beispiel DE.",
+      description: "Wähle das Land, in dem die Adresse liegt.",
       placeholder: "Land wählen",
     },
     language: {
@@ -343,7 +343,7 @@ export const translations: typeof enTranslations = {
     title: "Neuer Kontakt",
     titleShort: "Neuer Kontakt",
     description:
-      "Lege Kunden, Lieferanten, Ansprechpartner oder Adressen im Adressbuch deines Unternehmens an.",
+      "Trag den Namen ein. E-Mail, Telefon und Adresse kannst du gleich oder später ergänzen.",
     success: {
       title: "Kontakt gespeichert",
       description:
@@ -415,8 +415,12 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "„{{name}}“ neu anlegen",
     pickSearch: "Name, E-Mail oder Umsatzsteuer-ID",
     pickCustomer: "Kunden auswählen oder neu anlegen",
-    openBalance: "Offener Rechnungsbetrag",
-    noOpenBalance: "Kein offener Betrag",
+    openBalance: "Das schuldet dir der Kunde",
+    noOpenBalance: "Keine unbezahlten Rechnungen",
+    toBill: "Dafür musst du noch eine Rechnung schreiben",
+    noToBill: "Alles in Rechnung gestellt",
+    noOrders: "Noch keine Aufträge",
+    noInvoices: "Noch keine Rechnungen",
     orders: "Aufträge",
     relationship: "Übersicht",
     noRelationship: "Noch keine zugehörigen Verkäufe",
@@ -430,7 +434,8 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
     cancel: "Abbrechen",
     save: "Kontakt speichern",
-    nextFirstSale: "Noch kein Verkauf mit diesem Kunden.",
+    nextFirstSale:
+      "Der Kontakt ist angelegt. Du kannst jetzt ein Angebot schreiben.",
     nextDeal: "Die Verkaufschance „{{title}}“ läuft.",
     openDeal: "Verkaufschance öffnen",
     newInvoice: "Neue Rechnung",
@@ -458,7 +463,7 @@ export const translations: typeof enTranslations = {
     sectionContact: "Kommunikation",
     sectionAddress: "Adresse",
     sectionTax: "Steuer und Register",
-    sectionTerms: "Konditionen und Bank",
+    sectionTerms: "Zahlungsfristen und Bankdaten",
     sectionMore: "Weitere Angaben",
     sectionNotes: "Notizen",
     customerBadge: "Kunde",

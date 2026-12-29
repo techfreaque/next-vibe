@@ -45,9 +45,9 @@ export const translations: typeof enTranslations = {
       cancelled: "Storniert",
     },
     invoiceStatus: {
-      nothing: "Nichts abzurechnen",
-      toInvoice: "Abzurechnen",
-      partiallyInvoiced: "Teilweise abgerechnet",
+      nothing: "Keine Rechnung zu schreiben",
+      toInvoice: "Rechnung fehlt",
+      partiallyInvoiced: "Ein Teil steht schon auf einer Rechnung",
       invoiced: "Vollständig abgerechnet",
     },
     invoiceKind: {
@@ -338,7 +338,7 @@ export const translations: typeof enTranslations = {
     orderDate: "Auftragsdatum",
     commitmentDate: "Liefertermin",
     currency: "Währung",
-    subtotal: "Netto",
+    subtotal: "Ohne Steuer",
     taxAmount: "Steuer",
     total: "Gesamt",
     createdAt: "Angelegt",
@@ -398,10 +398,10 @@ export const translations: typeof enTranslations = {
       back: "Zurück",
       order: "Auftrag",
       orders: "Aufträge",
-      toInvoice: "Abzurechnen",
+      toInvoice: "Rechnung fehlt",
       presetDrafts: "Entwürfe",
       presetToDeliver: "Zu liefern",
-      presetToInvoice: "Abzurechnen",
+      presetToInvoice: "Rechnung fehlt",
       colOrder: "Auftrag",
       colDate: "Datum",
       colTotal: "Gesamt",
@@ -426,7 +426,8 @@ export const translations: typeof enTranslations = {
         "Bestätige den Auftrag. Danach kannst du liefern und abrechnen.",
       nextAddLine: "Füge die erste Position hinzu.",
       nextDeliver: "Es ist noch Ware zu liefern.",
-      nextInvoice: "Der Kunde hat Ware, die noch auf keiner Rechnung steht.",
+      nextInvoice:
+        "Der Auftrag ist bestätigt. Dafür kannst du jetzt eine Rechnung schreiben.",
       nextIssue: "Der Rechnungsentwurf ist noch nicht ausgestellt.",
       nextPayment: "Der Kunde schuldet dir noch {{amount}}.",
       select: "Auftrag öffnen",
@@ -450,7 +451,7 @@ export const translations: typeof enTranslations = {
       colPrice: "Einzelpreis",
       colDiscount: "Rabatt",
       colTax: "Steuer",
-      colNet: "Netto",
+      colNet: "Ohne Steuer",
       colDelivered: "Geliefert",
       colInvoiced: "Abgerechnet",
       customer: "Kunde und Lieferung",
@@ -596,7 +597,7 @@ export const translations: typeof enTranslations = {
   },
   orderInvoice: {
     title: "Rechnung aus Auftrag erstellen",
-    titleShort: "Abrechnen",
+    titleShort: "Rechnung schreiben",
     description:
       "Erstelle einen Rechnungsentwurf für gelieferte Mengen, eine Anzahlung oder ausgewählte Mengen. Anzahlungen werden in der Schlussrechnung verrechnet.",
     success: {

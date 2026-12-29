@@ -59,6 +59,8 @@ import {
   PartnerSubscriptionDB,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { formatPartnerCurrencyAmounts } from "../shared/balance";
+import { readPartnerInvoiceBalances } from "../shared/invoice-balances";
 import {
   platformSellerCompanyIds,
   userPaidSql,
@@ -359,11 +361,21 @@ export class PartnerListRepository {
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
 
-      const custom = await customColumnsForList(
-        selectedCompanyId,
-        CustomFieldEntity.CONTACT_PARTNER,
-        rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
-      );
+      const [custom, openByPartner] = await Promise.all([
+        customColumnsForList(
+          selectedCompanyId,
+          CustomFieldEntity.CONTACT_PARTNER,
+          rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+        ),
+        readPartnerInvoiceBalances(
+          companyIds,
+          data.recordsOnly
+            ? []
+            : rows.flatMap((row) =>
+                row.isCustomer && row.partnerId ? [row.partnerId] : [],
+              ),
+        ),
+      ]);
       const selectedRole = memberships.find(
         (row) => row.companyId === selectedCompanyId,
       )?.role;
@@ -418,6 +430,13 @@ export class PartnerListRepository {
           city: row.city,
           country: row.country,
           vatNumber: row.vatNumber,
+          openBalance:
+            row.isCustomer && row.partnerId && !data.recordsOnly
+              ? formatPartnerCurrencyAmounts(
+                  openByPartner.get(row.partnerId) ?? [],
+                  locale,
+                ) || t("widget.noOpenBalance")
+              : undefined,
           isCustomer: row.isCustomer,
           isVendor: row.isVendor,
           isActive: row.isActive,

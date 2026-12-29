@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
         label: "Noch auszuliefern",
       },
       ordersToInvoice: {
-        label: "Noch abzurechnen",
+        label: "Rechnung fehlt",
       },
       confirmedOrders: {
         label: "Aufträge",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         label: "Auftragsentwürfe",
       },
       orderToInvoiceList: {
-        label: "Noch abzurechnen",
+        label: "Rechnung fehlt",
       },
       latestDocuments: {
         label: "Neueste Aufträge und Angebote",

@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
   widget: {
     cancel: "रद्द करें",
     loading: "एस्टिमेट लोड हो रहा है",
-    unavailable: "सिर्फ़ भेजे गए एस्टिमेट स्वीकार किए जा सकते हैं।",
+    unavailable: "इस प्रस्ताव से अभी ऑर्डर नहीं बन सकता।",
     total: "कुल",
     back: "वापस",
     submit: "एस्टिमेट स्वीकार करें",

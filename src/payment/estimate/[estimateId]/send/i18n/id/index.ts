@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Penawaran",
   tags: { payment: "pembayaran", estimate: "penawaran" },
   post: {
-    title: "Kirim penawaran",
+    title: "Kirim penawaran atau catat pengiriman",
     titleShort: "Kirim penawaran",
     description:
       "Kirim penawaran ke pelanggan lewat email, atau catat bahwa Anda sudah mengirimnya sendiri.",

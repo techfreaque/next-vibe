@@ -171,41 +171,6 @@ export function EstimateDraftForm({
             field={withValue(fields.partnerId, undefined, null)}
           />
         )}
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-[2fr_1fr_1fr]">
-          <Div className="min-w-0 @md:col-span-2 @2xl:col-span-1">
-            <DocumentField label={t("title.label")}>
-              <TextFieldWidget
-                fieldName="title"
-                field={{
-                  ...withValue(fields.title, undefined, null),
-                  label: undefined,
-                  description: undefined,
-                }}
-              />
-            </DocumentField>
-          </Div>
-          <DocumentField label={t("validUntil.label")}>
-            <DateFieldWidget
-              fieldName="validUntil"
-              utcCalendarDay
-              field={{
-                ...withValue(fields.validUntil, undefined, null),
-                label: undefined,
-                description: undefined,
-              }}
-            />
-          </DocumentField>
-          <DocumentField label={t("currency.label")}>
-            <SelectFieldWidget
-              fieldName="currency"
-              field={{
-                ...fields.currency,
-                label: undefined,
-                description: undefined,
-              }}
-            />
-          </DocumentField>
-        </Div>
         <ProductDocumentLines
           lines={lines}
           errors={
@@ -235,6 +200,41 @@ export function EstimateDraftForm({
           collapsible
           defaultOpen={false}
         >
+          <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-[2fr_1fr_1fr]">
+            <Div className="min-w-0 @md:col-span-2 @2xl:col-span-1">
+              <DocumentField label={t("title.label")}>
+                <TextFieldWidget
+                  fieldName="title"
+                  field={{
+                    ...withValue(fields.title, undefined, null),
+                    label: undefined,
+                    description: undefined,
+                  }}
+                />
+              </DocumentField>
+            </Div>
+            <DocumentField label={t("validUntil.label")}>
+              <DateFieldWidget
+                fieldName="validUntil"
+                utcCalendarDay
+                field={{
+                  ...withValue(fields.validUntil, undefined, null),
+                  label: undefined,
+                  description: undefined,
+                }}
+              />
+            </DocumentField>
+            <DocumentField label={t("currency.label")}>
+              <SelectFieldWidget
+                fieldName="currency"
+                field={{
+                  ...fields.currency,
+                  label: undefined,
+                  description: undefined,
+                }}
+              />
+            </DocumentField>
+          </Div>
           <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
             <TextFieldWidget
               fieldName="notes"

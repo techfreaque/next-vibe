@@ -56,6 +56,7 @@ export function PartnerFormFields({
   nameField,
   companyId,
   filled,
+  compact = false,
 }: {
   fields: PartnerFormChildren;
   /** Create requires a name, an edit may leave it unsent. */
@@ -63,6 +64,7 @@ export function PartnerFormFields({
   companyId: string | undefined;
   /** Which of the closed sections hold saved values. */
   filled?: { terms: boolean; more: boolean };
+  compact?: boolean;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -75,6 +77,35 @@ export function PartnerFormFields({
   // Only the terms that can apply; with no role chosen yet, both.
   const showCustomerTerms = isCustomer || !isVendor;
   const showVendorTerms = isVendor || !isCustomer;
+
+  const address = (
+    <>
+      <TextFieldWidget
+        fieldName="addressLine1"
+        field={withValue(fields.addressLine1, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="addressLine2"
+        field={withValue(fields.addressLine2, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="postalCode"
+        field={withValue(fields.postalCode, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="city"
+        field={withValue(fields.city, undefined, null)}
+      />
+      <CountrySelectFieldWidget
+        fieldName="country"
+        field={withValue(fields.country, undefined, null)}
+      />
+      <TextFieldWidget
+        fieldName="region"
+        field={withValue(fields.region, undefined, null)}
+      />
+    </>
+  );
 
   return (
     <>
@@ -111,45 +142,40 @@ export function PartnerFormFields({
             fieldName="jobTitle"
             field={withValue(fields.jobTitle, undefined, null)}
           />
-        ) : (
+        ) : !compact ? (
           <TextFieldWidget
             fieldName="vatNumber"
             field={withValue(fields.vatNumber, undefined, null)}
           />
-        )}
-        <EntityPickerFieldWidget
-          fieldName="parentId"
-          field={withValue(fields.parentId, undefined, null)}
-          listData={ofCompany}
-        />
+        ) : null}
+        {!compact || isChild ? (
+          <EntityPickerFieldWidget
+            fieldName="parentId"
+            field={withValue(fields.parentId, undefined, null)}
+            listData={ofCompany}
+          />
+        ) : null}
       </Div>
 
-      <AdminFormSection title={t("widget.sectionAddress")} columns={2}>
-        <TextFieldWidget
-          fieldName="addressLine1"
-          field={withValue(fields.addressLine1, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="addressLine2"
-          field={withValue(fields.addressLine2, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="postalCode"
-          field={withValue(fields.postalCode, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="city"
-          field={withValue(fields.city, undefined, null)}
-        />
-        <CountrySelectFieldWidget
-          fieldName="country"
-          field={withValue(fields.country, undefined, null)}
-        />
-        <TextFieldWidget
-          fieldName="region"
-          field={withValue(fields.region, undefined, null)}
-        />
-      </AdminFormSection>
+      {compact ? (
+        <AdminFormMore
+          title={t("widget.sectionAddress")}
+          expanded={Boolean(
+            errors.addressLine1 ||
+            errors.addressLine2 ||
+            errors.postalCode ||
+            errors.city ||
+            errors.country ||
+            errors.region,
+          )}
+        >
+          {address}
+        </AdminFormMore>
+      ) : (
+        <AdminFormSection title={t("widget.sectionAddress")} columns={2}>
+          {address}
+        </AdminFormSection>
+      )}
 
       {isChild ? null : (
         <AdminFormMore
@@ -223,11 +249,26 @@ export function PartnerFormFields({
       <AdminFormMore
         title={t("widget.sectionMore")}
         expanded={
-          filled?.more === true || MORE_FIELDS.some((name) => errors[name])
+          filled?.more === true ||
+          MORE_FIELDS.some((name) => errors[name]) ||
+          (compact && Boolean(errors.vatNumber || errors.parentId))
         }
       >
         {isChild ? null : (
           <>
+            {compact && (
+              <>
+                <EntityPickerFieldWidget
+                  fieldName="parentId"
+                  field={withValue(fields.parentId, undefined, null)}
+                  listData={ofCompany}
+                />
+                <TextFieldWidget
+                  fieldName="vatNumber"
+                  field={withValue(fields.vatNumber, undefined, null)}
+                />
+              </>
+            )}
             <TextFieldWidget
               fieldName="code"
               field={withValue(fields.code, undefined, null)}
