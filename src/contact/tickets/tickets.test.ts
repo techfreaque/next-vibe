@@ -2,7 +2,7 @@
  * Support tickets: integration tests (real DB, SMTP stubbed).
  *
  * - A contact submission becomes a ticket with its opening message.
- * - Customers see only their own tickets (user id or lead), others get 404.
+ * - Customers see their own tickets. Guests need the emailed ticket link.
  * - Internal notes never reach the customer endpoints.
  * - A support reply is saved, mailed with "[#T-n]" and the ticket link, and
  *   sets "waiting for customer"; a customer reply reopens and mails support.
@@ -517,7 +517,7 @@ describe("support tickets", () => {
     expect(peek.success).toBe(false);
   });
 
-  it("a guest sees the tickets of their lead only", async () => {
+  it("requires a signed-in owner to list and open tickets linked to their lead", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,
       leadId: other.user.leadId,
@@ -527,50 +527,52 @@ describe("support tickets", () => {
       guest,
       `Guest ticket body. ${stamp}`,
     );
-    const list = await SupportTicketRepository.listOwn(
+    const ref = formatTicketRef(ticketNumber);
+    const guestList = await SupportTicketRepository.listOwn(
       { paginationInfo: { page: 1, limit: 50 } },
       guest,
       logger,
       t,
     );
-    expect(
-      list.success ? list.data.tickets.map((x) => x.ticketRef) : [],
-    ).toContain(formatTicketRef(ticketNumber));
-    const stranger: JWTPublicPayloadType = {
-      isPublic: true,
-      leadId: owner.user.leadId,
-      roles: [UserPermissionRole.PUBLIC],
-    };
+    expect(guestList.success && guestList.data.tickets).toEqual([]);
     const peek = await SupportTicketRepository.getOwn(
       {},
-      { ticketId: formatTicketRef(ticketNumber) },
-      stranger,
+      { ticketId: ref },
+      guest,
       logger,
       t,
     );
-    expect(peek.success).toBe(false);
+    expect(!peek.success && peek.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
 
-    // The account's own tickets name its lead too. That lead alone, without
-    // the session, opens none of them.
-    const account = await openTicket(owner.user, `Account ticket. ${stamp}`);
-    const accountRef = formatTicketRef(account.ticketNumber);
-    const listed = await SupportTicketRepository.listOwn(
+    const ownerList = await SupportTicketRepository.listOwn(
       { paginationInfo: { page: 1, limit: 50 } },
-      stranger,
+      other.user,
       logger,
       t,
     );
     expect(
-      listed.success ? listed.data.tickets.map((x) => x.ticketRef) : null,
-    ).not.toContain(accountRef);
+      ownerList.success && ownerList.data.tickets.map((x) => x.ticketRef),
+    ).toContain(ref);
     const opened = await SupportTicketRepository.getOwn(
       {},
-      { ticketId: accountRef },
-      stranger,
+      { ticketId: ref },
+      other.user,
       logger,
       t,
     );
-    expect(opened.success).toBe(false);
+    expect(opened.success && opened.data.ticket.ticketRef).toBe(ref);
+
+    const account = await openTicket(other.user, `Account ticket. ${stamp}`);
+    const accountRead = await SupportTicketRepository.getOwn(
+      {},
+      { ticketId: formatTicketRef(account.ticketNumber) },
+      guest,
+      logger,
+      t,
+    );
+    expect(!accountRead.success && accountRead.errorType).toBe(
+      ErrorResponseTypes.NOT_FOUND,
+    );
   });
 
   it("support replies are mailed with the ticket tag and link; notes stay internal", async () => {

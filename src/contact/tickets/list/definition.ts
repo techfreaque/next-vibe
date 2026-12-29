@@ -1,5 +1,5 @@
 /**
- * The signed-in user's (or guest's) own support tickets: status, latest reply
+ * The signed-in user's own support tickets: status, latest reply
  * and how many messages each holds. Independent of any chat thread, so the AI
  * can check on its user's bug reports and feature requests by itself.
  */

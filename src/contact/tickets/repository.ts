@@ -3,8 +3,8 @@
  *
  * Ownership: a signed-in user owns tickets saved with their user id, and the
  * guest tickets of their lead (submitted in the same browser before signing
- * up). A guest owns guest tickets of their lead only. The link in a support reply mail
- * carries an access token that opens that one ticket for reading, replying
+ * up). The link in a support reply mail carries an access token that opens
+ * that one ticket for reading, replying
  * and resolving in any browser. Other tickets read as "not found", never
  * "forbidden", so ticket numbers cannot be probed. Internal notes only leave
  * through the admin methods.
@@ -18,6 +18,7 @@ import {
   desc,
   eq,
   exists,
+  getTableColumns,
   gte,
   ilike,
   inArray,
@@ -195,23 +196,11 @@ function ticketMatch(ticketId: string): SQL | undefined {
 }
 
 /** Tickets the caller may see as their own. */
-function ownerMatch(user: JwtPayloadType): SQL {
-  // A lead id only proves ownership of tickets sent as a guest.
-  const guestTickets = sql`(${contacts.userId} is null and ${contacts.leadId} = ${user.leadId})`;
+function ownerMatch(user: JwtPayloadType): SQL<boolean | null> {
+  // Only an authenticated account can claim guest tickets linked to its lead.
   return user.isPublic
-    ? guestTickets
-    : sql`(${contacts.userId} = ${user.id} or ${guestTickets})`;
-}
-
-/** Whether the caller owns the ticket (same rule as ownerMatch). */
-function ownsTicket(
-  contact: Pick<Contact, "userId" | "leadId">,
-  user: JwtPayloadType,
-): boolean {
-  if (contact.userId !== null) {
-    return !user.isPublic && contact.userId === user.id;
-  }
-  return contact.leadId !== null && contact.leadId === user.leadId;
+    ? sql`false`
+    : sql`(${contacts.userId} = ${user.id} or (${contacts.userId} is null and ${contacts.leadId} = ${user.leadId}))`;
 }
 
 /**
@@ -227,15 +216,17 @@ async function findAccessibleTicket(
   if (!match) {
     return undefined;
   }
-  const [contact] = await db
-    .select()
+  const owner = ownerMatch(user);
+  const [ticket] = await db
+    .select({ contact: getTableColumns(contacts), owner })
     .from(contacts)
-    .where(token ? match : and(match, ownerMatch(user)))
+    .where(token ? match : and(match, owner))
     .limit(1);
-  if (!contact) {
+  if (!ticket) {
     return undefined;
   }
-  if (ownsTicket(contact, user)) {
+  const { contact } = ticket;
+  if (ticket.owner) {
     return { contact, owner: true };
   }
   return token && verifyTicketAccessToken(contact.id, token)
@@ -620,7 +611,7 @@ export class SupportTicketRepository {
       // Staff opening any ticket through the customer-side read endpoint
       // (e.g. `support-ticket T-204` or a `/user/support/T-204` link) still
       // sees the customer-visible view (internal notes omitted) instead of a
-      // 404. Customer writes (replyOwn/resolveOwn) remain strictly owner-only.
+      // 404. Customer writes still require ownership or a ticket token.
       const staffCaller = !user.isPublic && user.roles.includes(UserRole.ADMIN);
       const contact =
         access?.contact ??
