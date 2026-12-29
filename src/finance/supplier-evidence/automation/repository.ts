@@ -34,8 +34,8 @@ import { BillMailboxRepository } from "@/messenger/system-mailbox/bills/reposito
 import { paymentAccountingEvidence } from "@/payment/accounting/db";
 import { BillSettlement } from "@/payment/bill/[billId]/approve/enum";
 import { BillApproveRepository } from "@/payment/bill/[billId]/approve/repository";
-import { readExistingBookingLink } from "@/payment/bill/existing-booking-match";
-import { getBillReverseChargeSupplier } from "@/payment/bill/reverse-charge";
+import { readExistingBookingLink } from "@/payment/bill/shared/existing-booking-match";
+import { getBillReverseChargeSupplier } from "@/payment/bill/shared/reverse-charge";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
 import { CompanyTaxRegime } from "@/tax/regime/enum";

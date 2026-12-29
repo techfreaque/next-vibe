@@ -8,15 +8,15 @@ import { paymentBills } from "@/payment/db";
 import { BillStatus, type BillStatusDBType } from "@/payment/enum";
 import { loadTerms } from "@/payment/payment-terms/shared";
 
-import { paymentBatches, paymentBatchItems } from "../payment-batch/db";
+import { paymentBatches, paymentBatchItems } from "../../payment-batch/db";
 import {
   ACTIVE_PAYMENT_BATCH_STATUSES,
   type PaymentBatchStatusValue,
-} from "../payment-batch/enum";
-import { loadBillOpenSnapshots } from "../payment-batch/model";
-import { paymentBillSchedules } from "./db";
-import type { PlanRowOut } from "./definition-shared";
-import type { PlanDateSourceValue, PlanStatusValue } from "./enum";
+} from "../../payment-batch/enum";
+import { loadBillOpenSnapshots } from "../../payment-batch/model";
+import { paymentBillSchedules } from "../db";
+import type { PlanDateSourceValue, PlanStatusValue } from "../enum";
+import type { PlanRowOut } from "./endpoint-basics";
 import { choosePlanDate, planStatus } from "./plan";
 
 /** Bills the plan covers: received or approved and not fully paid. */
@@ -237,6 +237,7 @@ export function planRowOut(row: PlanRow): PlanRowOut {
     billId: row.billId,
     billNumber: row.billNumber,
     supplierName: row.supplierName,
+    vendorId: row.vendorId,
     approved: row.approved,
     currency: row.currency,
     dueDate: row.dueDate,

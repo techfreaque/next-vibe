@@ -8,7 +8,7 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import { contactPartners } from "@/contacts/db";
 import { isEuCountry } from "@/tax/compliance/identifiers";
 
-import type { paymentBills } from "../db";
+import type { paymentBills } from "../../db";
 
 const billVendor = z.object({ vendorId: z.uuid() });
 

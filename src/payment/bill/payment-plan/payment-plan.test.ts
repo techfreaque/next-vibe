@@ -226,7 +226,7 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.exec(
-    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid",
+    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid, ADD COLUMN IF NOT EXISTS iban text, ADD COLUMN IF NOT EXISTS bic text",
   );
   await runMigrationFor("payment_bill_schedules");
 
@@ -415,6 +415,36 @@ describe("payment plan", () => {
       longer.success &&
         longer.data.rows.some((row) => row.billId === laterBill),
     ).toBe(true);
+  });
+
+  it("pays a bill without its own bank account to the supplier's account", async () => {
+    const { db } = await import("next-vibe/database");
+    const { loadBillOpenSnapshots } = await import("../payment-batch/model");
+    const plain = await insertBill({
+      billNumber: "B-CONTACT",
+      status: BillStatus.APPROVED,
+      total: 10,
+      billDate: day(-1),
+      vendorId,
+      iban: false,
+    });
+    const ibans = async (): Promise<(string | null | undefined)[]> => {
+      const bills = await db.transaction((tx) =>
+        loadBillOpenSnapshots(tx, companyId, [plain, skontoBill]),
+      );
+      return [plain, skontoBill].map((id) => bills.get(id)?.bankDetails.iban);
+    };
+    expect(await ibans()).toEqual([null, CREDITOR_IBAN_AT]);
+    await pg.query("UPDATE contact_partners SET iban = $1 WHERE id = $2", [
+      DEBTOR_IBAN_DE,
+      vendorId,
+    ]);
+    // The account printed on a bill still wins over the contact.
+    expect(await ibans()).toEqual([DEBTOR_IBAN_DE, CREDITOR_IBAN_AT]);
+    await pg.query("UPDATE contact_partners SET iban = NULL WHERE id = $1", [
+      vendorId,
+    ]);
+    await pg.query("DELETE FROM payment_bills WHERE id = $1", [plain]);
   });
 
   it("moves, part-pays, holds and resets a bill", async () => {

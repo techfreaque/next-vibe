@@ -42,14 +42,14 @@ import { scopedTranslation as financeCopy } from "@/finance/i18n";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { SupplierEvidenceRepository } from "@/finance/supplier-evidence/repository";
 
-import { paymentBills } from "../db";
-import { BillStatus } from "../enum";
-import { scopedTranslation as approvalCopy } from "./[billId]/approve/i18n";
-import detail from "./[billId]/get/definition";
-import { scopedTranslation as detailCopy } from "./[billId]/get/i18n";
-import { scopedTranslation as createCopy } from "./create/i18n";
-import list from "./list/definition";
-import { scopedTranslation as listCopy } from "./list/i18n";
+import { paymentBills } from "../../db";
+import { BillStatus } from "../../enum";
+import { scopedTranslation as approvalCopy } from "../[billId]/approve/i18n";
+import detail from "../[billId]/get/definition";
+import { scopedTranslation as detailCopy } from "../[billId]/get/i18n";
+import { scopedTranslation as createCopy } from "../create/i18n";
+import list from "../list/definition";
+import { scopedTranslation as listCopy } from "../list/i18n";
 import { contactPartners } from "@/contacts/db";
 
 const supplier = "E2E Cedar Supply";

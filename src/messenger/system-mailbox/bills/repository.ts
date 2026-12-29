@@ -40,7 +40,7 @@ import {
   parkMailboxTaxPending,
 } from "@/finance/supplier-evidence/tax-pending";
 import { MailParseError } from "@/messenger/mail-parser/parse-mail";
-import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
+import { linkEvidenceBillsToBankBookings } from "@/payment/bill/shared/existing-booking-link";
 import { paymentBills } from "@/payment/db";
 
 import { resolveSystemMailboxConfig } from "../config";

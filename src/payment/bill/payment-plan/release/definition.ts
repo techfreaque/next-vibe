@@ -18,14 +18,14 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   EXAMPLE_BATCH_ID,
   EXAMPLE_COMPANY_ID,
   paymentPlanErrorTypes,
   paymentPlanRoles,
   planDateSchema,
-} from "../definition-shared";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const PaymentPlanReleaseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentPlanReleaseWidget })),

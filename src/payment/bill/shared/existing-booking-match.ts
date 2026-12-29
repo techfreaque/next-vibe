@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { isEarlyBankMatch } from "@/finance/supplier-evidence/upload/bank-match";
 
-import type { paymentBills } from "../db";
+import type { paymentBills } from "../../db";
 
 /** Stored on the bill (metadata.settledByExistingBooking) once linked. */
 export const existingBookingLinkSchema = z.object({

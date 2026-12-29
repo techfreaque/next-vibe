@@ -12,8 +12,8 @@ import { accountingImportApplications } from "@/finance/accounting-import/db";
 import { accountingOriginals } from "@/finance/document-archive/db";
 import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 
-import { paymentBills } from "../db";
-import { BillStatus } from "../enum";
+import { paymentBills } from "../../db";
+import { BillStatus } from "../../enum";
 import type { BillDuplicatePair } from "./duplicate-types";
 
 type BillIdentity = Pick<

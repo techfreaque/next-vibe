@@ -18,8 +18,8 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { scopedTranslation } from "../list/i18n";
 import type { BillDuplicatePair, BillDuplicateRecord } from "./duplicate-types";
-import { scopedTranslation } from "./list/i18n";
 
 function DuplicateBill({ bill }: { bill: BillDuplicateRecord }): JSX.Element {
   const locale = useWidgetLocale();
@@ -52,7 +52,7 @@ function DuplicateBill({ bill }: { bill: BillDuplicateRecord }): JSX.Element {
           onClick={() =>
             openRelated(
               () =>
-                import("./[billId]/get/definition").then(
+                import("../[billId]/get/definition").then(
                   ({ default: detail }) => detail.GET,
                 ),
               { urlPathParams: { billId: bill.id } },

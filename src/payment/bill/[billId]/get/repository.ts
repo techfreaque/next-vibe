@@ -58,13 +58,13 @@ import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
-import { readBillDuplicates } from "../../duplicates";
-import { findExistingBankBookings } from "../../existing-booking";
+import { readBillDuplicates } from "../../shared/duplicates";
+import { findExistingBankBookings } from "../../shared/existing-booking";
 import {
   pickExistingBooking,
   readExistingBookingLink,
-} from "../../existing-booking-match";
-import { getBillReverseChargeSupplier } from "../../reverse-charge";
+} from "../../shared/existing-booking-match";
+import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";

@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Zahlungsplan",
-    titleShort: "Plan",
+    titleShort: "Zahlungsplan",
     description:
       "Wann welche offene Lieferantenrechnung bezahlt wird und mit welchem Betrag. Skonto wird am letzten Skontotag gezahlt, alles andere zur Fälligkeit.",
     success: "Zahlungsplan geladen",
-    show: "Plan anzeigen",
     release: "Zahlungslauf erstellen",
     batches: "Zahlungsläufe",
     empty: "Nichts zu bezahlen",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Ändern",
     hold: "Zurückstellen",
     unhold: "Freigeben",
+    addIban: "Bankkonto eintragen",
   },
   schedule: {
     title: "Zahlung ändern",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "zurückgestellt",
       notApproved: "noch nicht freigegeben",
-      noIban: "keine Bankverbindung (IBAN) auf der Rechnung",
+      noIban: "keine IBAN für diesen Lieferanten",
     },
   },
   fields: {
     companyId: "Unternehmen",
     until: "Planen bis",
     untilHint:
-      "Zeigt Rechnungen, die bis zu diesem Tag zu zahlen sind (JJJJ-MM-TT). Leer bedeutet vier Wochen voraus.",
+      "Zeigt Rechnungen, die bis zu diesem Tag zu zahlen sind. Leer bedeutet vier Wochen voraus.",
     totals: "Summen",
     days: "Zahlungen pro Tag",
     bills: "Rechnungen",
     billId: "Rechnung",
     plannedDate: "Zahlen am",
-    plannedDateHint: "Tag, an dem die Zahlung rausgeht (JJJJ-MM-TT).",
+    plannedDateHint: "Tag, an dem die Zahlung rausgeht.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Zahlbetrag",
     plannedAmountHint: "Für eine Teilzahlung. Leer zahlt den offenen Betrag.",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       "Verwirft Ihre Änderungen; der Plan nimmt wieder Fälligkeit oder Skontofrist.",
     payDate: "Alles zahlen, was geplant ist bis",
     payDateHint:
-      "Alle freigegebenen Rechnungen mit Zahltag an oder vor diesem Tag (JJJJ-MM-TT).",
+      "Alle freigegebenen Rechnungen mit Zahltag an oder vor diesem Tag.",
     currency: "Währung",
     currencyHint:
       "Ein Zahlungslauf je Währung. Leer heißt Unternehmenswährung.",
@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
     supplier: "Lieferant",
     billNumber: "Rechnungsnummer",
     dueDate: "Fällig",
+    open: "Noch offen",
     dateSource: "Warum dieser Tag",
     status: "Status",
   },

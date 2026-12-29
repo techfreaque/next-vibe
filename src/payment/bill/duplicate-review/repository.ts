@@ -16,12 +16,12 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { companies } from "@/companies/db";
 
 import { paymentBills } from "../../db";
+import { scopedTranslation } from "../list/i18n";
 import {
   billDuplicateReportSchema,
   type ScheduledBillDuplicateReport,
-} from "../duplicate-types";
-import { readBillDuplicates } from "../duplicates";
-import { scopedTranslation } from "../list/i18n";
+} from "../shared/duplicate-types";
+import { readBillDuplicates } from "../shared/duplicates";
 import { billDuplicateReviewQueue } from "./db";
 import type { BillDuplicateReviewRun } from "./definition";
 

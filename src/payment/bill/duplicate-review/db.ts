@@ -2,7 +2,7 @@ import { index, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { companies } from "@/companies/db";
 
-import type { BillDuplicateReport } from "../duplicate-types";
+import type { BillDuplicateReport } from "../shared/duplicate-types";
 
 export const billDuplicateReviewQueue = pgTable(
   "bill_duplicate_review_queue",

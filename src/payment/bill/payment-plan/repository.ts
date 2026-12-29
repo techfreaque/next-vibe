@@ -17,7 +17,12 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import type { PaymentPlanRequest, PaymentPlanResponse } from "./definition";
 import { PlanStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { centsToAmount, loadPaymentPlan, planRowOut, todayIso } from "./server";
+import {
+  centsToAmount,
+  loadPaymentPlan,
+  planRowOut,
+  todayIso,
+} from "./shared/load-plan";
 
 /** Default horizon: four weeks ahead. */
 function defaultUntil(today: string): string {

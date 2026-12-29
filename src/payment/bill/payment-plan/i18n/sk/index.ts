@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Platobný plán",
-    titleShort: "Plán",
+    titleShort: "Platobný plán",
     description:
       "Kedy a koľko zaplatíte za každú otvorenú dodávateľskú faktúru. Faktúry so skontom idú v posledný deň skonta, ostatné v deň splatnosti.",
     success: "Platobný plán načítaný",
-    show: "Zobraziť plán",
     release: "Vytvoriť platobnú dávku",
     batches: "Platobné dávky",
     empty: "Nič na úhradu",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Zmeniť",
     hold: "Pozdržať",
     unhold: "Uvoľniť",
+    addIban: "Pridať bankový účet",
   },
   schedule: {
     title: "Zmeniť úhradu",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "pozdržaná",
       notApproved: "ešte neschválená",
-      noIban: "na faktúre chýba účet (IBAN)",
+      noIban: "chýba IBAN tohto dodávateľa",
     },
   },
   fields: {
     companyId: "Firma",
     until: "Plánovať do",
     untilHint:
-      "Zobrazí faktúry na úhradu do tohto dňa (RRRR-MM-DD). Prázdne znamená štyri týždne dopredu.",
+      "Zobrazí faktúry na úhradu do tohto dňa. Prázdne znamená štyri týždne dopredu.",
     totals: "Súčty",
     days: "Úhrady po dňoch",
     bills: "Faktúry",
     billId: "Faktúra",
     plannedDate: "Uhradiť dňa",
-    plannedDateHint: "Deň, keď platba odíde (RRRR-MM-DD).",
+    plannedDateHint: "Deň, keď platba odíde.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Suma na úhradu",
     plannedAmountHint:
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       "Zruší vaše zmeny; plán znova vezme splatnosť alebo lehotu skonta.",
     payDate: "Uhradiť všetko naplánované do",
     payDateHint:
-      "Všetky schválené faktúry naplánované na tento deň alebo skôr (RRRR-MM-DD).",
+      "Všetky schválené faktúry naplánované na tento deň alebo skôr.",
     currency: "Mena",
     currencyHint: "Jedna dávka na menu. Prázdne znamená menu firmy.",
     batchNumber: "Platobná dávka",
@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
     supplier: "Dodávateľ",
     billNumber: "Číslo faktúry",
     dueDate: "Splatné",
+    open: "Zostáva uhradiť",
     dateSource: "Prečo tento deň",
     status: "Stav",
   },

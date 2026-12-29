@@ -46,8 +46,8 @@ import { BillStatus } from "@/payment/enum";
 import { VendorCreditStatusDB } from "@/payment/vendor-credit/enum";
 import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
-import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import { scopedTranslation as payTranslation } from "../pay/i18n";
 import type definition from "./definition";

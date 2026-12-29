@@ -35,7 +35,7 @@ import {
   hasBillSourceEvidence,
   summarizeBillLines,
 } from "../../create/amounts";
-import { billLineRefsInCompany } from "../../line-refs";
+import { billLineRefsInCompany } from "../../shared/line-refs";
 import type {
   BillLineAddRequestOutput,
   BillLineAddResponseOutput,

@@ -25,7 +25,7 @@ import { z } from "zod";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
-import { billDuplicatePairSchema } from "../../duplicate-types";
+import { billDuplicatePairSchema } from "../../shared/duplicate-types";
 import { ExistingBookingStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
 

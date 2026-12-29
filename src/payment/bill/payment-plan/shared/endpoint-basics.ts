@@ -6,7 +6,7 @@ import { EndpointErrorTypes } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
 
-import { PlanDateSourceDB, PlanStatusDB } from "./enum";
+import { PlanDateSourceDB, PlanStatusDB } from "../enum";
 
 export const paymentPlanRoles = [
   UserRole.ADMIN,
@@ -62,6 +62,8 @@ export const planRowSchema = z.object({
   billId: z.uuid(),
   billNumber: z.string().nullable(),
   supplierName: z.string(),
+  /** The supplier's contact, where a missing bank account is added. */
+  vendorId: z.uuid().nullable(),
   approved: z.boolean(),
   currency: z.string(),
   dueDate: z.string().nullable(),

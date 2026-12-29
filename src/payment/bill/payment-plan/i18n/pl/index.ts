@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Plan płatności",
-    titleShort: "Plan",
+    titleShort: "Plan płatności",
     description:
       "Kiedy i ile płacisz za każdy otwarty rachunek dostawcy. Rachunki ze skontem idą w ostatnim dniu skonta, reszta w terminie płatności.",
     success: "Plan płatności wczytany",
-    show: "Pokaż plan",
     release: "Utwórz paczkę przelewów",
     batches: "Paczki przelewów",
     empty: "Nic do zapłaty",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Zmień",
     hold: "Wstrzymaj",
     unhold: "Odblokuj",
+    addIban: "Dodaj konto bankowe",
   },
   schedule: {
     title: "Zmień płatność",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "wstrzymany",
       notApproved: "jeszcze niezaakceptowany",
-      noIban: "brak numeru konta (IBAN) na rachunku",
+      noIban: "brak numeru IBAN tego dostawcy",
     },
   },
   fields: {
     companyId: "Firma",
     until: "Planuj do",
     untilHint:
-      "Pokazuje rachunki do zapłaty do tego dnia (RRRR-MM-DD). Puste oznacza cztery tygodnie naprzód.",
+      "Pokazuje rachunki do zapłaty do tego dnia. Puste oznacza cztery tygodnie naprzód.",
     totals: "Sumy",
     days: "Płatności na dzień",
     bills: "Rachunki",
     billId: "Rachunek",
     plannedDate: "Zapłać dnia",
-    plannedDateHint: "Dzień, w którym przelew ma wyjść (RRRR-MM-DD).",
+    plannedDateHint: "Dzień, w którym przelew ma wyjść.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Kwota do zapłaty",
     plannedAmountHint:
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Usuwa Twoje zmiany; plan znów bierze termin płatności albo termin skonta.",
     payDate: "Zapłać wszystko zaplanowane do",
     payDateHint:
-      "Wszystkie zaakceptowane rachunki zaplanowane na ten dzień lub wcześniej (RRRR-MM-DD).",
+      "Wszystkie zaakceptowane rachunki zaplanowane na ten dzień lub wcześniej.",
     currency: "Waluta",
     currencyHint: "Jedna paczka na walutę. Puste oznacza walutę firmy.",
     batchNumber: "Paczka przelewów",
@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
     supplier: "Dostawca",
     billNumber: "Numer rachunku",
     dueDate: "Termin",
+    open: "Do zapłaty",
     dateSource: "Skąd ten dzień",
     status: "Status",
   },

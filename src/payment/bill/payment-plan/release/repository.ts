@@ -19,7 +19,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { PaymentBatchCreateRepository } from "../../payment-batch/create/repository";
 import { PlanStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { loadPaymentPlan, todayIso } from "../server";
+import { loadPaymentPlan, todayIso } from "../shared/load-plan";
 import type {
   PaymentPlanReleaseRequest,
   PaymentPlanReleaseResponse,

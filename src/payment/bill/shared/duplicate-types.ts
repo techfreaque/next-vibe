@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { BillStatusDB } from "../enum";
+import { BillStatusDB } from "../../enum";
 
 export const billDuplicateRecordSchema = z.object({
   id: z.uuid(),

@@ -62,7 +62,12 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
-  ui: { kind: "action", job: "pay-bills", scope: "company" },
+  ui: {
+    kind: "action",
+    recordOf: "payment-batch",
+    job: "pay-bills",
+    scope: "company",
+  },
 
   fields: customWidgetObject({
     render: PaymentBatchCreateWidgetLazy,

@@ -45,7 +45,7 @@ import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
 import { supplierChargesNoTax } from "@/messenger/system-mailbox/bills/zero-tax";
-import { findCostBankBookings } from "@/payment/bill/existing-booking";
+import { findCostBankBookings } from "@/payment/bill/shared/existing-booking";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { purchasingVendorMailBindings } from "@/purchasing/db";

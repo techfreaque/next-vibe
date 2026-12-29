@@ -1,17 +1,25 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -19,6 +27,7 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import billGet from "../../[billId]/get/definition";
 import type definition from "./definition";
 
 export function PaymentPlanScheduleWidget({
@@ -28,7 +37,20 @@ export function PaymentPlanScheduleWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
+  const interactive = useWidgetIsInteractive();
+  const [billId, onHold] = useWidgetForm<typeof definition.POST>().watch([
+    "billId",
+    "onHold",
+  ]);
+  const bill = useApiQuery({
+    endpoint: billGet.GET,
+    urlPathParams: { billId: billId ?? "" },
+    options: { enabled: interactive && Boolean(billId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data;
   const c = field.children;
   const row = data?.row;
 
@@ -47,19 +69,45 @@ export function PaymentPlanScheduleWidget({
           <ResultBanner
             variant="success"
             title={`${t("schedule.success")}: ${row.supplierName} ${row.billNumber ?? ""}`}
-            message={`${row.plannedDate} · ${formatMoney(row.plannedAmount, row.currency, intlLocale)} · ${t(row.status)}`}
+            message={`${formatDocDate(row.plannedDate, locale)} · ${formatMoney(row.plannedAmount, row.currency, intlLocale)} · ${t(row.status)}`}
           />
         ) : undefined
       }
     >
-      <AdminFormSection title={t("schedule.titleShort")} columns={2}>
+      {bill ? (
+        <DetailGrid columns={2}>
+          <DetailField label={t("fields.supplier")} value={bill.supplierName} />
+          <DetailField label={t("fields.billNumber")} value={bill.billNumber} />
+          <DetailField
+            label={t("fields.dueDate")}
+            value={bill.dueDate ? formatDocDate(bill.dueDate, locale) : "-"}
+          />
+          <DetailField
+            label={t("fields.open")}
+            value={
+              bill.openAmount === null
+                ? "-"
+                : formatMoney(bill.openAmount, bill.currency, intlLocale)
+            }
+          />
+        </DetailGrid>
+      ) : null}
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <TextFieldWidget fieldName="plannedDate" field={c.plannedDate} />
-        <NumberFieldWidget fieldName="amount" field={c.amount} />
-        <BooleanFieldWidget fieldName="onHold" field={c.onHold} />
+        <NumberFieldWidget
+          fieldName="amount"
+          presentation="money"
+          field={c.amount}
+        />
+      </Div>
+      <BooleanFieldWidget fieldName="onHold" field={c.onHold} />
+      {!interactive || onHold ? (
         <TextFieldWidget fieldName="holdReason" field={c.holdReason} />
-        <TextareaFieldWidget fieldName="note" field={c.note} />
+      ) : null}
+      <TextareaFieldWidget fieldName="note" field={c.note} />
+      <AdminFormMore title={t("fields.reset")}>
         <BooleanFieldWidget fieldName="reset" field={c.reset} />
-      </AdminFormSection>
+      </AdminFormMore>
     </AdminForm>
   );
 }

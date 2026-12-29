@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Rencana pembayaran",
-    titleShort: "Rencana",
+    titleShort: "Rencana pembayaran",
     description:
       "Kapan dan berapa setiap tagihan pemasok yang terbuka dibayar. Tagihan dengan diskon dibayar di hari terakhir diskon, sisanya saat jatuh tempo.",
     success: "Rencana pembayaran dimuat",
-    show: "Tampilkan rencana",
     release: "Buat batch pembayaran",
     batches: "Batch pembayaran",
     empty: "Tidak ada yang perlu dibayar",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Ubah",
     hold: "Tahan",
     unhold: "Lepas tahanan",
+    addIban: "Tambah rekening bank",
   },
   schedule: {
     title: "Ubah pembayaran",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "ditahan",
       notApproved: "belum disetujui",
-      noIban: "tidak ada rekening (IBAN) di tagihan",
+      noIban: "IBAN pemasok ini belum ada",
     },
   },
   fields: {
     companyId: "Perusahaan",
     until: "Rencanakan sampai",
     untilHint:
-      "Menampilkan tagihan yang harus dibayar sampai hari ini (YYYY-MM-DD). Kosong berarti empat minggu ke depan.",
+      "Menampilkan tagihan yang harus dibayar sampai hari ini. Kosong berarti empat minggu ke depan.",
     totals: "Total",
     days: "Pembayaran per hari",
     bills: "Tagihan",
     billId: "Tagihan",
     plannedDate: "Bayar pada",
-    plannedDateHint: "Hari pembayaran dikirim (YYYY-MM-DD).",
+    plannedDateHint: "Hari pembayaran dikirim.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Jumlah yang dibayar",
     plannedAmountHint:
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Menghapus perubahan Anda; rencana kembali memakai jatuh tempo atau batas diskon.",
     payDate: "Bayar semua yang dijadwalkan sampai",
     payDateHint:
-      "Semua tagihan disetujui yang dijadwalkan pada hari ini atau sebelumnya (YYYY-MM-DD).",
+      "Semua tagihan disetujui yang dijadwalkan pada hari ini atau sebelumnya.",
     currency: "Mata uang",
     currencyHint:
       "Satu batch per mata uang. Kosong berarti mata uang perusahaan.",
@@ -101,6 +101,7 @@ export const translations: typeof enTranslations = {
     supplier: "Pemasok",
     billNumber: "Nomor tagihan",
     dueDate: "Jatuh tempo",
+    open: "Sisa tagihan",
     dateSource: "Kenapa hari ini",
     status: "Status",
   },

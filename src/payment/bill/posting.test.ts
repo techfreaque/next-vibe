@@ -1,3 +1,4 @@
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
@@ -77,9 +78,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY, company_id uuid, start_date timestamp, end_date timestamp, status text, name text
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, period_id uuid,
       entry_number text, date timestamp, description text, memo text, status text,
@@ -108,7 +107,7 @@ beforeAll(async () => {
       ('${vatId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343'),
       ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221'),
       ('${foreignBankId}', '${foreignCompanyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221');
-    INSERT INTO accounting_periods VALUES
+    INSERT INTO accounting_periods (id, company_id, start_date, end_date, status) VALUES
       ('${priorPeriod}', '${companyId}', '2026-10-01', '2026-10-31', '${PeriodStatus.OPEN}'),
       ('${validPeriod}', '${companyId}', '2026-11-01', '2026-11-30', '${PeriodStatus.OPEN}');
   `);
@@ -296,7 +295,7 @@ async function labelReceivedBill(
 it("posts only one of two concurrent bills sharing an archived original and keeps a balanced journal", async () => {
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");
-  const { readBillDuplicates } = await import("./duplicates");
+  const { readBillDuplicates } = await import("./shared/duplicates");
   const { ArchiveRepository } =
     await import("@/finance/document-archive/repository");
   const { db: dbForMatcher } = await import("next-vibe/database");
@@ -394,7 +393,7 @@ it("warns for close references but books both and excludes identical foreign and
   const { BillApproveRepository } =
     await import("./[billId]/approve/repository");
   const { hasPostedBillDuplicate, readBillDuplicates } =
-    await import("./duplicates");
+    await import("./shared/duplicates");
   const { db: dbForMatcher } = await import("next-vibe/database");
   const vendor = crypto.randomUUID();
   const first = await insertReceivedBill();

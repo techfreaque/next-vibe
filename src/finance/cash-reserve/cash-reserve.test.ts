@@ -74,7 +74,7 @@ const planRows = [
     plannedCents: 999_999,
   },
 ];
-mock.module("@/payment/bill/payment-plan/server", () => ({
+mock.module("@/payment/bill/payment-plan/shared/load-plan", () => ({
   loadPaymentPlan: async () => planRows,
 }));
 

@@ -4,17 +4,17 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -36,7 +36,8 @@ export function PaymentPlanReleaseWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const { push } = useWidgetNavigation();
   const c = field.children;
 
@@ -69,7 +70,7 @@ export function PaymentPlanReleaseWidget({
                   data.currencyOut,
                   intlLocale,
                 ),
-                date: data.executionDate,
+                date: formatDocDate(data.executionDate, locale),
               })}
             >
               <Button
@@ -98,7 +99,7 @@ export function PaymentPlanReleaseWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("release.titleShort")} columns={2}>
+      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <TextFieldWidget fieldName="payDate" field={c.payDate} />
         <CurrencySelectFieldWidget
@@ -106,7 +107,7 @@ export function PaymentPlanReleaseWidget({
           fieldName="currency"
           field={c.currency}
         />
-      </AdminFormSection>
+      </Div>
     </AdminForm>
   );
 }

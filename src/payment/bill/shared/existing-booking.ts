@@ -24,7 +24,7 @@ import {
 } from "@/finance/supplier-evidence/upload/bank-match";
 import { BankMatchKind } from "@/finance/supplier-evidence/upload/enum";
 
-import { paymentBills } from "../db";
+import { paymentBills } from "../../db";
 import {
   type BookedSplit,
   costBookingEntries,

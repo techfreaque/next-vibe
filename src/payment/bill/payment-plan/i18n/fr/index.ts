@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Plan de paiement",
-    titleShort: "Plan",
+    titleShort: "Plan de paiement",
     description:
       "Quand chaque facture fournisseur ouverte sera payée, et combien. Les escomptes sont payés le dernier jour, le reste à l'échéance.",
     success: "Plan de paiement chargé",
-    show: "Afficher le plan",
     release: "Créer un lot de paiement",
     batches: "Lots de paiement",
     empty: "Rien à payer",
@@ -34,6 +33,7 @@ export const translations: typeof enTranslations = {
     change: "Modifier",
     hold: "Suspendre",
     unhold: "Lever la suspension",
+    addIban: "Ajouter le compte bancaire",
   },
   schedule: {
     title: "Modifier le paiement",
@@ -57,20 +57,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "suspendue",
       notApproved: "pas encore validée",
-      noIban: "pas de compte bancaire (IBAN) sur la facture",
+      noIban: "pas d'IBAN pour ce fournisseur",
     },
   },
   fields: {
     companyId: "Entreprise",
     until: "Planifier jusqu'au",
     untilHint:
-      "Affiche les factures à payer jusqu'à ce jour (AAAA-MM-JJ). Vide signifie quatre semaines.",
+      "Affiche les factures à payer jusqu'à ce jour. Vide signifie quatre semaines.",
     totals: "Totaux",
     days: "Paiements par jour",
     bills: "Factures",
     billId: "Facture",
     plannedDate: "Payer le",
-    plannedDateHint: "Jour où le paiement part (AAAA-MM-JJ).",
+    plannedDateHint: "Jour où le paiement part.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Montant à payer",
     plannedAmountHint: "Pour un paiement partiel. Vide paie le montant ouvert.",
@@ -83,8 +83,7 @@ export const translations: typeof enTranslations = {
     resetHint:
       "Annule vos changements ; le plan reprend l'échéance ou la date d'escompte.",
     payDate: "Payer tout ce qui est prévu jusqu'au",
-    payDateHint:
-      "Toutes les factures validées prévues ce jour ou avant (AAAA-MM-JJ).",
+    payDateHint: "Toutes les factures validées prévues ce jour ou avant.",
     currency: "Devise",
     currencyHint: "Un lot par devise. Vide signifie la devise de l'entreprise.",
     batchNumber: "Lot de paiement",
@@ -98,6 +97,7 @@ export const translations: typeof enTranslations = {
     supplier: "Fournisseur",
     billNumber: "N° de facture",
     dueDate: "Échéance",
+    open: "Reste à payer",
     dateSource: "Pourquoi ce jour",
     status: "Statut",
   },

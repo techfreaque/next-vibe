@@ -51,7 +51,7 @@ import {
 import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
 import { BillDuplicateReviewRepository } from "../duplicate-review/repository";
-import { readBillDuplicates } from "../duplicates";
+import { readBillDuplicates } from "../shared/duplicates";
 import {
   billCollectionColumns,
   billCollectionRow,

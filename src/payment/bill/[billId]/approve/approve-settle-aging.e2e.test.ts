@@ -36,12 +36,12 @@ import {
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
-import { paymentBills } from "../db";
-import { BillStatus } from "../enum";
-import { scopedTranslation as approveCopy } from "./[billId]/approve/i18n";
-import billDefinition from "./[billId]/get/definition";
-import { scopedTranslation as billCopy } from "./[billId]/get/i18n";
-import { scopedTranslation as payCopy } from "./[billId]/pay/i18n";
+import { paymentBills } from "../../../db";
+import { BillStatus } from "../../../enum";
+import { scopedTranslation as approveCopy } from "./i18n";
+import billDefinition from "../get/definition";
+import { scopedTranslation as billCopy } from "../get/i18n";
+import { scopedTranslation as payCopy } from "../pay/i18n";
 
 const supplier = "E2E Maple Hardware";
 const companionSupplier = "E2E Linden Supplies";

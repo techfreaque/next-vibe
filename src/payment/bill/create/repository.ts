@@ -36,8 +36,8 @@ import {
 } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../../db";
-import { hasExactIncomingBill } from "../duplicates";
-import { billLineRefsInCompany } from "../line-refs";
+import { hasExactIncomingBill } from "../shared/duplicates";
+import { billLineRefsInCompany } from "../shared/line-refs";
 import { calculateBillLine, summarizeBillLines } from "./amounts";
 import { billDateToday, billDueDateFromTerms } from "./dates";
 import type {

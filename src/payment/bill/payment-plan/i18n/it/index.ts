@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Piano pagamenti",
-    titleShort: "Piano",
+    titleShort: "Piano pagamenti",
     description:
       "Quando e quanto paghi ogni fattura fornitore aperta. Gli sconti si pagano l'ultimo giorno utile, il resto alla scadenza.",
     success: "Piano pagamenti caricato",
-    show: "Mostra piano",
     release: "Crea lotto di pagamento",
     batches: "Lotti di pagamento",
     empty: "Niente da pagare",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Modifica",
     hold: "Sospendi",
     unhold: "Togli sospensione",
+    addIban: "Aggiungi conto bancario",
   },
   schedule: {
     title: "Modifica pagamento",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "sospesa",
       notApproved: "non ancora approvata",
-      noIban: "nessun conto (IBAN) sulla fattura",
+      noIban: "manca l'IBAN di questo fornitore",
     },
   },
   fields: {
     companyId: "Azienda",
     until: "Pianifica fino al",
     untilHint:
-      "Mostra le fatture da pagare fino a questo giorno (AAAA-MM-GG). Vuoto significa quattro settimane.",
+      "Mostra le fatture da pagare fino a questo giorno. Vuoto significa quattro settimane.",
     totals: "Totali",
     days: "Pagamenti per giorno",
     bills: "Fatture",
     billId: "Fattura",
     plannedDate: "Paga il",
-    plannedDateHint: "Giorno in cui parte il pagamento (AAAA-MM-GG).",
+    plannedDateHint: "Giorno in cui parte il pagamento.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Importo da pagare",
     plannedAmountHint:
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Annulla le tue modifiche; il piano torna alla scadenza o al termine dello sconto.",
     payDate: "Paga tutto ciò che è pianificato fino al",
     payDateHint:
-      "Tutte le fatture approvate pianificate in questo giorno o prima (AAAA-MM-GG).",
+      "Tutte le fatture approvate pianificate in questo giorno o prima.",
     currency: "Valuta",
     currencyHint:
       "Un lotto per valuta. Vuoto significa la valuta dell'azienda.",
@@ -101,6 +101,7 @@ export const translations: typeof enTranslations = {
     supplier: "Fornitore",
     billNumber: "N. fattura",
     dueDate: "Scadenza",
+    open: "Ancora da pagare",
     dateSource: "Perché questo giorno",
     status: "Stato",
   },

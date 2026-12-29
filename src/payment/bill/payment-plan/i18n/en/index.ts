@@ -19,11 +19,10 @@ export const translations = {
   },
   plan: {
     title: "Payment plan",
-    titleShort: "Plan",
+    titleShort: "Payment plan",
     description:
       "When each open supplier bill gets paid and how much. Discounts are paid on their last day, everything else on its due date.",
     success: "Payment plan loaded",
-    show: "Show plan",
     release: "Create payment run",
     batches: "Payment runs",
     empty: "Nothing to pay",
@@ -32,6 +31,7 @@ export const translations = {
     change: "Change",
     hold: "Hold",
     unhold: "Release hold",
+    addIban: "Add bank account",
   },
   schedule: {
     title: "Change payment",
@@ -55,20 +55,20 @@ export const translations = {
     reasons: {
       held: "on hold",
       notApproved: "not approved yet",
-      noIban: "no bank account (IBAN) on the bill",
+      noIban: "no bank account (IBAN) for this supplier",
     },
   },
   fields: {
     companyId: "Company",
     until: "Plan until",
     untilHint:
-      "Shows bills to pay up to this day (YYYY-MM-DD). Empty means four weeks ahead.",
+      "Shows bills to pay up to this day. Empty means four weeks ahead.",
     totals: "Totals",
     days: "Payments per day",
     bills: "Bills",
     billId: "Bill",
     plannedDate: "Pay on",
-    plannedDateHint: "Day the bill should go out (YYYY-MM-DD).",
+    plannedDateHint: "Day the bill should go out.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Amount to pay",
     plannedAmountHint: "For a part payment. Empty pays the open amount.",
@@ -80,8 +80,7 @@ export const translations = {
     resetHint:
       "Removes your changes; the plan uses the due date or discount date again.",
     payDate: "Pay everything planned up to",
-    payDateHint:
-      "All approved bills planned on or before this day (YYYY-MM-DD).",
+    payDateHint: "All approved bills planned on or before this day.",
     currency: "Currency",
     currencyHint:
       "One payment run per currency. Empty means the company currency.",
@@ -96,6 +95,7 @@ export const translations = {
     supplier: "Supplier",
     billNumber: "Bill number",
     dueDate: "Due",
+    open: "Still open",
     dateSource: "Why this day",
     status: "Status",
   },

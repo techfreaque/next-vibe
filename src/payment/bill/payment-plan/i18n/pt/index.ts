@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Plano de pagamentos",
-    titleShort: "Plano",
+    titleShort: "Plano de pagamentos",
     description:
       "Quando e quanto você paga de cada fatura de fornecedor em aberto. Com desconto por antecipação, paga no último dia do desconto; o resto, no vencimento.",
     success: "Plano de pagamentos carregado",
-    show: "Ver plano",
     release: "Criar lote de pagamento",
     batches: "Lotes de pagamento",
     empty: "Nada a pagar",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Alterar",
     hold: "Reter",
     unhold: "Liberar",
+    addIban: "Adicionar conta bancária",
   },
   schedule: {
     title: "Alterar pagamento",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "retida",
       notApproved: "ainda não aprovada",
-      noIban: "sem conta bancária (IBAN) na fatura",
+      noIban: "falta o IBAN deste fornecedor",
     },
   },
   fields: {
     companyId: "Empresa",
     until: "Planejar até",
     untilHint:
-      "Mostra as faturas a pagar até este dia (AAAA-MM-DD). Vazio são quatro semanas.",
+      "Mostra as faturas a pagar até este dia. Vazio são quatro semanas.",
     totals: "Totais",
     days: "Pagamentos por dia",
     bills: "Faturas",
     billId: "Fatura",
     plannedDate: "Pagar em",
-    plannedDateHint: "Dia em que o pagamento sai (AAAA-MM-DD).",
+    plannedDateHint: "Dia em que o pagamento sai.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Valor a pagar",
     plannedAmountHint: "Para pagamento parcial. Vazio paga o valor em aberto.",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
       "Desfaz suas mudanças; o plano volta ao vencimento ou ao prazo do desconto.",
     payDate: "Pagar tudo planejado até",
     payDateHint:
-      "Todas as faturas aprovadas planejadas para este dia ou antes (AAAA-MM-DD).",
+      "Todas as faturas aprovadas planejadas para este dia ou antes.",
     currency: "Moeda",
     currencyHint: "Um lote por moeda. Vazio usa a moeda da empresa.",
     batchNumber: "Lote de pagamento",
@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
     supplier: "Fornecedor",
     billNumber: "N.º da fatura",
     dueDate: "Vence",
+    open: "Em aberto",
     dateSource: "Por que este dia",
     status: "Status",
   },

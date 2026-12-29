@@ -69,15 +69,15 @@ import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
 
 import { paymentBillLines, paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
-import { hasPostedBillDuplicate } from "../../duplicates";
-import { findExistingBankBookings } from "../../existing-booking";
-import { attachBillToExistingBooking } from "../../existing-booking-link";
+import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { hasPostedBillDuplicate } from "../../shared/duplicates";
+import { findExistingBankBookings } from "../../shared/existing-booking";
+import { attachBillToExistingBooking } from "../../shared/existing-booking-link";
 import {
   pickExistingBooking,
   readExistingBookingLink,
-} from "../../existing-booking-match";
-import { scopedTranslation as duplicateCopy } from "../../list/i18n";
-import { getBillReverseChargeSupplier } from "../../reverse-charge";
+} from "../../shared/existing-booking-match";
+import { getBillReverseChargeSupplier } from "../../shared/reverse-charge";
 import type {
   BillApprovalTaxInputs,
   BillApproveResponseOutput,

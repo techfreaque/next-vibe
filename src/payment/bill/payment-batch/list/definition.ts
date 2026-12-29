@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -22,12 +23,208 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import paymentBatchGet from "../[batchId]/get/definition";
 import { PaymentBatchStatusDB, PaymentBatchStatusOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
 
 const PaymentBatchListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PaymentBatchListWidget })),
 );
+
+const PaymentBatchListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.PaymentBatchListControls })),
+);
+
+const fields = customWidgetObject({
+  render: PaymentBatchListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "list.fields.companyId.label" as const,
+      description: "list.fields.companyId.description" as const,
+      schema: z.uuid().optional(),
+      includeInCacheKey: true,
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "list.fields.status.label" as const,
+      description: "list.fields.status.description" as const,
+      placeholder: "list.fields.status.placeholder" as const,
+      options: PaymentBatchStatusOptions,
+      includeInCacheKey: true,
+      schema: z.enum(PaymentBatchStatusDB).optional(),
+    }),
+    currency: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.CURRENCY_SELECT,
+      label: "list.fields.currency.label" as const,
+      description: "list.fields.currency.description" as const,
+      placeholder: "list.fields.currency.placeholder" as const,
+      includeInCacheKey: true,
+      schema: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{3}$/)
+        .optional(),
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "list.fields.page.label" as const,
+      description: "list.fields.page.description" as const,
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).default(1),
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "list.fields.pageSize.label" as const,
+      description: "list.fields.pageSize.description" as const,
+      includeInCacheKey: true,
+      schema: z.coerce.number().int().min(1).max(100).default(20),
+    }),
+
+    totalCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.response.totalCount" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.fields.page.label" as const,
+      schema: z.number().int().min(1),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.fields.pageSize.label" as const,
+      schema: z.number().int().min(1),
+    }),
+    pageCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.fields.page.label" as const,
+      schema: z.number().int().min(1),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.fields.companyId.label" as const,
+      schema: z.uuid().nullable(),
+    }),
+    selectedCompanyName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "list.fields.companyId.label" as const,
+      schema: z.string().nullable(),
+    }),
+    canPrepare: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    batches: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID_2_COLUMNS,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          companyName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.fields.companyId.label" as const,
+            schema: z.string().nullable(),
+          }),
+          batchNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.batchNumber" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "list.response.status" as const,
+            options: PaymentBatchStatusOptions,
+            schema: z.enum(PaymentBatchStatusDB),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.currency" as const,
+            hidden: true,
+            schema: z.string(),
+          }),
+          debtorName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.debtorName" as const,
+            schema: z.string(),
+          }),
+          debtorIban: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.debtorIban" as const,
+            schema: z.string(),
+          }),
+          requestedExecutionDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.requestedExecutionDate" as const,
+            schema: z.string(),
+          }),
+          itemCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.itemCount" as const,
+            schema: z.number().int().nonnegative(),
+          }),
+          controlSum: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.controlSum" as const,
+            schema: z.string(),
+          }),
+          preparedByUserId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          approvedByUserId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          approvedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.coerce.date().nullable(),
+          }),
+          exportedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.coerce.date().nullable(),
+          }),
+          revision: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.revision" as const,
+            schema: z.number().int().min(1),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.response.createdAt" as const,
+            schema: z.coerce.date(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -52,196 +249,69 @@ const { GET } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
-  ui: { kind: "collection", job: "pay-bills", scope: "company" },
-
-  fields: customWidgetObject({
-    render: PaymentBatchListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "list.fields.companyId.label" as const,
-        description: "list.fields.companyId.description" as const,
-        schema: z.uuid().optional(),
-        includeInCacheKey: true,
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "list.fields.status.label" as const,
-        description: "list.fields.status.description" as const,
-        placeholder: "list.fields.status.placeholder" as const,
-        options: PaymentBatchStatusOptions,
-        includeInCacheKey: true,
-        schema: z.enum(PaymentBatchStatusDB).optional(),
-      }),
-      currency: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.CURRENCY_SELECT,
-        label: "list.fields.currency.label" as const,
-        description: "list.fields.currency.description" as const,
-        placeholder: "list.fields.currency.placeholder" as const,
-        includeInCacheKey: true,
-        schema: z
-          .string()
-          .trim()
-          .toUpperCase()
-          .regex(/^[A-Z]{3}$/)
-          .optional(),
-      }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "list.fields.page.label" as const,
-        description: "list.fields.page.description" as const,
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).default(1),
-      }),
-      pageSize: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "list.fields.pageSize.label" as const,
-        description: "list.fields.pageSize.description" as const,
-        includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).max(100).default(20),
-      }),
-
-      totalCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.response.totalCount" as const,
-        schema: z.number().int().nonnegative(),
-      }),
-      currentPage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.fields.page.label" as const,
-        schema: z.number().int().min(1),
-      }),
-      pageSizeApplied: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.fields.pageSize.label" as const,
-        schema: z.number().int().min(1),
-      }),
-      pageCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.fields.page.label" as const,
-        schema: z.number().int().min(1),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.fields.companyId.label" as const,
-        schema: z.uuid().nullable(),
-      }),
-      selectedCompanyName: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.fields.companyId.label" as const,
-        schema: z.string().nullable(),
-      }),
-      canPrepare: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      batches: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            companyId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            companyName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.fields.companyId.label" as const,
-              schema: z.string().nullable(),
-            }),
-            batchNumber: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.batchNumber" as const,
-              schema: z.string(),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.status" as const,
-              schema: z.enum(PaymentBatchStatusDB),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.currency" as const,
-              schema: z.string(),
-            }),
-            debtorName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.debtorName" as const,
-              schema: z.string(),
-            }),
-            debtorIban: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.debtorIban" as const,
-              schema: z.string(),
-            }),
-            requestedExecutionDate: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.requestedExecutionDate" as const,
-              schema: z.string(),
-            }),
-            itemCount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.itemCount" as const,
-              schema: z.number().int().nonnegative(),
-            }),
-            controlSum: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.controlSum" as const,
-              schema: z.string(),
-            }),
-            preparedByUserId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            approvedByUserId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.uuid().nullable(),
-            }),
-            approvedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.coerce.date().nullable(),
-            }),
-            exportedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              hidden: true,
-              schema: z.coerce.date().nullable(),
-            }),
-            revision: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.revision" as const,
-              schema: z.number().int().min(1),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "list.response.createdAt" as const,
-              schema: z.coerce.date(),
-            }),
-          },
-        }),
+  ui: {
+    kind: "collection",
+    recordOf: "payment-batch",
+    job: "pay-bills",
+    scope: "company",
+    view: {
+      controls: PaymentBatchListControls,
+      rows: "batches" as const,
+      identity: "id",
+      title: "batchNumber",
+      presentation: {
+        priority: ["requestedExecutionDate", "status", "controlSum"],
+      },
+      columns: [
+        "batchNumber",
+        "requestedExecutionDate",
+        "itemCount",
+        "controlSum",
+        "debtorIban",
+        "status",
+      ],
+      money: [{ field: "controlSum", currency: "currency" }],
+      filters: ["status", "currency"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "totalCount",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "status", filter: "status" },
+      calendar: { field: "requestedExecutionDate", basis: "date" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "to-approve",
+          title: "enums.batchStatus.PENDING_APPROVAL",
+          request: { status: "PENDING_APPROVAL" as const },
+        },
+        {
+          id: "approved",
+          title: "enums.batchStatus.APPROVED",
+          request: { status: "APPROVED" as const },
+        },
+        {
+          id: "exported",
+          title: "enums.batchStatus.EXPORTED",
+          request: { status: "EXPORTED" as const },
+        },
+      ],
+      empty: {
+        title: "list.widget.emptyTitle",
+        hint: "list.widget.emptyMessage",
+      },
+      open: resourceViewRef(fields, "batches", paymentBatchGet.GET, {
+        urlPathParams: { batchId: "id" },
       }),
     },
-  }),
+  },
+
+  fields,
 
   options: {
     formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
@@ -314,7 +384,7 @@ const { GET } = createEndpoint({
             companyId: "00000000-0000-4000-8000-000000000001",
             companyName: "Acme GmbH",
             batchNumber: "PAY-2026-0001",
-            status: "PENDING_APPROVAL",
+            status: "PENDING_APPROVAL" as const,
             currency: "EUR",
             debtorName: "Acme GmbH",
             debtorIban: "DE89370400440532013000",

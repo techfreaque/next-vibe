@@ -21,8 +21,8 @@ import {
 import { readBankBillOrigin } from "@/finance/bank/followup/bill-provenance";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 
-import { paymentBills } from "../db";
-import { BillStatus } from "../enum";
+import { paymentBills } from "../../db";
+import { BillStatus } from "../../enum";
 import { hasPostedBillDuplicate } from "./duplicates";
 import { findExistingBankBookings } from "./existing-booking";
 import {

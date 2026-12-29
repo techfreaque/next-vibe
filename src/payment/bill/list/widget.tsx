@@ -62,8 +62,8 @@ import { documentStatusVariant } from "@/finance/document-status";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
 import { BillStatus, BillStatusDB } from "../../enum";
-import { BillDuplicateEvidence } from "../duplicate-evidence";
 import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
+import { BillDuplicateEvidence } from "../shared/duplicate-evidence";
 import {
   billCollectionDestination,
   billCollectionRow,

@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   },
   plan: {
     title: "Plan de pagos",
-    titleShort: "Plan",
+    titleShort: "Plan de pagos",
     description:
       "Cuándo y cuánto pagas de cada factura de proveedor abierta. Con descuento por pronto pago se paga el último día del descuento; el resto, al vencimiento.",
     success: "Plan de pagos cargado",
-    show: "Ver plan",
     release: "Crear remesa de pagos",
     batches: "Remesas de pagos",
     empty: "Nada que pagar",
@@ -35,6 +34,7 @@ export const translations: typeof enTranslations = {
     change: "Cambiar",
     hold: "Retener",
     unhold: "Liberar",
+    addIban: "Añadir cuenta bancaria",
   },
   schedule: {
     title: "Cambiar pago",
@@ -58,20 +58,20 @@ export const translations: typeof enTranslations = {
     reasons: {
       held: "retenida",
       notApproved: "aún sin aprobar",
-      noIban: "sin cuenta bancaria (IBAN) en la factura",
+      noIban: "sin IBAN de este proveedor",
     },
   },
   fields: {
     companyId: "Empresa",
     until: "Planificar hasta",
     untilHint:
-      "Muestra las facturas a pagar hasta este día (AAAA-MM-DD). Vacío son cuatro semanas.",
+      "Muestra las facturas a pagar hasta este día. Vacío son cuatro semanas.",
     totals: "Totales",
     days: "Pagos por día",
     bills: "Facturas",
     billId: "Factura",
     plannedDate: "Pagar el",
-    plannedDateHint: "Día en que sale el pago (AAAA-MM-DD).",
+    plannedDateHint: "Día en que sale el pago.",
     datePlaceholder: "2026-12-31",
     plannedAmount: "Importe a pagar",
     plannedAmountHint: "Para un pago parcial. Vacío paga el importe pendiente.",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       "Quita tus cambios; el plan vuelve al vencimiento o a la fecha del descuento.",
     payDate: "Pagar todo lo previsto hasta",
     payDateHint:
-      "Todas las facturas aprobadas previstas para este día o antes (AAAA-MM-DD).",
+      "Todas las facturas aprobadas previstas para este día o antes.",
     currency: "Moneda",
     currencyHint: "Una remesa por moneda. Vacío es la moneda de la empresa.",
     batchNumber: "Remesa",
@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
     supplier: "Proveedor",
     billNumber: "N.º de factura",
     dueDate: "Vence",
+    open: "Pendiente",
     dateSource: "Por qué este día",
     status: "Estado",
   },

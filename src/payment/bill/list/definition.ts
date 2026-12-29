@@ -37,7 +37,7 @@ import billDetail from "../[billId]/get/definition";
 import {
   billDuplicateReportSchema,
   scheduledBillDuplicateReportSchema,
-} from "../duplicate-types";
+} from "../shared/duplicate-types";
 import { type BillListTranslationKey, scopedTranslation } from "./i18n";
 
 const BillListWidgetLazy = lazyWidget(() =>

@@ -6,27 +6,29 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import type definition from "./definition";
-import type { PlanRowOut } from "./definition-shared";
 import { PlanDateSource, PlanStatus, type PlanStatusValue } from "./enum";
+import type { PlanRowOut } from "./shared/endpoint-basics";
 
 function statusVariant(
   status: PlanStatusValue,
@@ -43,29 +45,12 @@ function statusVariant(
   }
 }
 
-function statusCell(status: PlanStatusValue, label: string): JSX.Element {
-  return (
-    <StatusPill status={status} label={label} variant={statusVariant(status)} />
-  );
-}
-
-function actionsCell(props: {
-  changeLabel: string;
-  holdLabel: string;
-  onChange: () => void;
-  onHold: () => void;
-}): JSX.Element {
-  return (
-    <Div className="flex flex-wrap gap-1">
-      <Button size="sm" variant="outline" onClick={props.onChange}>
-        {props.changeLabel}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={props.onHold}>
-        {props.holdLabel}
-      </Button>
-    </Div>
-  );
-}
+const supplier = (row: PlanRowOut): JSX.Element => (
+  <Div className="flex min-w-0 flex-col">
+    <Span className="font-semibold wrap-anywhere">{row.supplierName}</Span>
+    <Span className="text-xs text-muted-foreground">{row.billNumber}</Span>
+  </Div>
+);
 
 export function PaymentPlanWidget({
   field,
@@ -75,13 +60,16 @@ export function PaymentPlanWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
+  const interactive = useWidgetIsInteractive();
   const { push } = useWidgetNavigation();
   const c = field.children;
-  const companyId = form?.watch("companyId");
+  const [companyId, until] = form.watch(["companyId", "until"]);
   const rows = data?.rows ?? [];
   const money = (amount: string, currency: string): string =>
     formatMoney(amount, currency, intlLocale);
+  const day = (date: string): string => formatDocDate(date, locale);
 
   const openSchedule = (
     row: PlanRowOut,
@@ -113,156 +101,231 @@ export function PaymentPlanWidget({
     })();
   };
 
+  // The bank account belongs to the supplier: once there, every bill has it.
+  const openSupplier = (partnerId: string): void => {
+    void import("@/contacts/partner/[partnerId]/update/definition").then(
+      (def) => push(def.default.PATCH, { urlPathParams: { partnerId } }),
+    );
+  };
+
+  const canChange = (row: PlanRowOut): boolean =>
+    interactive &&
+    data?.canManage === true &&
+    row.status !== PlanStatus.IN_BATCH;
+  const rowActions = (row: PlanRowOut): JSX.Element | null => {
+    const withoutIban = row.hasIban ? null : row.vendorId;
+    return data && canChange(row) ? (
+      <Div className="flex flex-wrap gap-1">
+        {withoutIban ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={(): void => openSupplier(withoutIban)}
+          >
+            {t("plan.addIban")}
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={(): void =>
+            openSchedule(row, {
+              plannedDate:
+                row.plannedDate < data.today ? data.today : row.plannedDate,
+            })
+          }
+        >
+          {t("plan.change")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={(): void =>
+            openSchedule(row, { onHold: row.status !== PlanStatus.HELD })
+          }
+        >
+          {row.status === PlanStatus.HELD ? t("plan.unhold") : t("plan.hold")}
+        </Button>
+      </Div>
+    ) : null;
+  };
+  const why = (row: PlanRowOut): string =>
+    row.dateSource === PlanDateSource.DISCOUNT && row.discountAmount
+      ? `${t(row.dateSource)} (-${money(row.discountAmount, row.currency)})`
+      : t(row.dateSource);
+  // What keeps a bill out of the next payment run, before someone creates it.
+  const blockers = (row: PlanRowOut): string =>
+    row.status === PlanStatus.IN_BATCH
+      ? ""
+      : [
+          row.approved ? null : t("plan.notApproved"),
+          row.hasIban ? null : t("release.reasons.noIban"),
+          row.holdReason,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  const status = (row: PlanRowOut): JSX.Element => (
+    <Div className="flex min-w-0 flex-col items-start gap-0.5">
+      <StatusPill
+        status={row.status}
+        label={
+          row.batchNumber
+            ? `${t(row.status)} ${row.batchNumber}`
+            : t(row.status)
+        }
+        variant={statusVariant(row.status)}
+      />
+      {blockers(row) ? (
+        <Span className="text-xs text-muted-foreground">{blockers(row)}</Span>
+      ) : null}
+    </Div>
+  );
+  const openRow = (row: PlanRowOut): (() => void) | undefined =>
+    interactive ? (): void => openBill(row.billId) : undefined;
+
   return (
-    <AdminForm
-      width="wide"
+    <AdminReport
       title={t("plan.title")}
       description={t("plan.description")}
-      primaryAction={
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "plan.show" }}
-        />
-      }
-      secondaryActions={
-        data?.canManage ? (
-          <Div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={openRelease}>
-              {t("plan.release")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={openBatches}>
+      runFor={companyId ? `${companyId}|${until ?? ""}` : undefined}
+      submit={null}
+      actions={
+        interactive && data?.canManage ? (
+          <>
+            <Button type="button" variant="outline" onClick={openBatches}>
               {t("plan.batches")}
             </Button>
-          </Div>
+            {rows.length > 0 ? (
+              <Button type="button" onClick={openRelease}>
+                {t("plan.release")}
+              </Button>
+            ) : null}
+          </>
         ) : undefined
       }
-      result={
-        data ? (
-          <Div className="flex flex-col gap-4">
-            {data.totals.length === 0 ? (
-              <ResultBanner
-                variant="success"
-                title={t("plan.empty")}
-                message={t("plan.emptyMessage")}
-              />
-            ) : (
-              <DetailGrid columns={3}>
-                {data.totals.flatMap((total) => [
-                  <DetailField
-                    key={`${total.currency}-due`}
-                    label={`${t("fields.due")} (${total.currency})`}
-                    value={money(total.due, total.currency)}
-                  />,
-                  <DetailField
-                    key={`${total.currency}-overdue`}
-                    label={t("fields.overdue")}
-                    value={money(total.overdue, total.currency)}
-                  />,
-                  <DetailField
-                    key={`${total.currency}-discounts`}
-                    label={t("fields.discounts")}
-                    value={money(total.discounts, total.currency)}
-                  />,
-                ])}
-              </DetailGrid>
-            )}
-            {data.days.length > 0 ? (
-              <RecordTable
-                label={t("fields.days")}
-                compact={null}
-                columns={[
-                  { id: "date", label: t("fields.plannedDate") },
-                  { id: "bills", label: t("fields.billCount"), numeric: true },
-                  { id: "amount", label: t("fields.amount"), numeric: true },
-                ]}
-                rows={data.days.map((day) => ({
-                  id: `${day.date}-${day.currency}`,
-                  cells: {
-                    date: day.date,
-                    bills: String(day.bills),
-                    amount: money(day.amount, day.currency),
-                  },
-                }))}
-              />
-            ) : null}
-            {rows.length > 0 ? (
-              <RecordTable
-                label={t("fields.bills")}
-                compact={
-                  <DetailGrid columns={1}>
-                    {rows.map((row) => (
-                      <DetailField
-                        key={row.billId}
-                        label={`${row.plannedDate} · ${row.supplierName}`}
-                        value={`${money(row.plannedAmount, row.currency)} · ${t(row.status)}`}
-                      />
-                    ))}
-                  </DetailGrid>
-                }
-                columns={[
-                  { id: "date", label: t("fields.plannedDate") },
-                  { id: "supplier", label: t("fields.supplier") },
-                  { id: "bill", label: t("fields.billNumber") },
-                  { id: "due", label: t("fields.dueDate") },
-                  { id: "why", label: t("fields.dateSource") },
-                  { id: "amount", label: t("fields.amount"), numeric: true },
-                  { id: "status", label: t("fields.status") },
-                  { id: "action", label: "" },
-                ]}
-                rows={rows.map((row) => ({
-                  id: row.billId,
-                  onOpen: (): void => openBill(row.billId),
-                  cells: {
-                    date: row.plannedDate,
-                    supplier: row.supplierName,
-                    bill: row.billNumber ?? "-",
-                    due: row.dueDate ?? "-",
-                    why:
-                      row.dateSource === PlanDateSource.DISCOUNT &&
-                      row.discountAmount
-                        ? `${t(row.dateSource)} (-${money(row.discountAmount, row.currency)})`
-                        : t(row.dateSource),
-                    amount: money(row.plannedAmount, row.currency),
-                    status: statusCell(
-                      row.status,
-                      row.batchNumber
-                        ? `${t(row.status)} ${row.batchNumber}`
-                        : row.approved
-                          ? t(row.status)
-                          : `${t(row.status)} · ${t("plan.notApproved")}`,
-                    ),
-                    action:
-                      data.canManage && row.status !== PlanStatus.IN_BATCH
-                        ? actionsCell({
-                            changeLabel: t("plan.change"),
-                            holdLabel:
-                              row.status === PlanStatus.HELD
-                                ? t("plan.unhold")
-                                : t("plan.hold"),
-                            onChange: (): void =>
-                              openSchedule(row, {
-                                plannedDate:
-                                  row.plannedDate < data.today
-                                    ? data.today
-                                    : row.plannedDate,
-                              }),
-                            onHold: (): void =>
-                              openSchedule(row, {
-                                onHold: row.status !== PlanStatus.HELD,
-                              }),
-                          })
-                        : null,
-                  },
-                }))}
-              />
-            ) : null}
-          </Div>
-        ) : undefined
+      filters={
+        <>
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+          <TextFieldWidget fieldName="until" field={c.until} />
+        </>
       }
     >
-      <AdminFormSection title={t("plan.titleShort")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <TextFieldWidget fieldName="until" field={c.until} />
-      </AdminFormSection>
-    </AdminForm>
+      {data && data.totals.length === 0 ? (
+        <ResultBanner
+          variant="success"
+          title={t("plan.empty")}
+          message={t("plan.emptyMessage")}
+        />
+      ) : null}
+      {data?.totals.map((total) => (
+        <DetailGrid key={total.currency} columns={3}>
+          <DetailField
+            label={
+              data.totals.length > 1
+                ? `${t("fields.due")} (${total.currency})`
+                : t("fields.due")
+            }
+            value={money(total.due, total.currency)}
+          />
+          <DetailField
+            label={t("fields.overdue")}
+            value={money(total.overdue, total.currency)}
+          />
+          <DetailField
+            label={t("fields.discounts")}
+            value={money(total.discounts, total.currency)}
+          />
+        </DetailGrid>
+      ))}
+      {data && rows.length > 0 ? (
+        <RecordTable
+          label={t("fields.bills")}
+          compact={
+            <Div className="divide-y rounded-lg border">
+              {rows.map((row) => (
+                <Div key={row.billId} className="flex flex-col gap-2 p-3">
+                  <Div className="flex items-start justify-between gap-3">
+                    {interactive ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto min-w-0 justify-start p-0 text-left font-semibold whitespace-normal wrap-anywhere"
+                        onClick={(): void => openBill(row.billId)}
+                      >
+                        {row.supplierName}
+                      </Button>
+                    ) : (
+                      <Span className="min-w-0 font-semibold wrap-anywhere">
+                        {row.supplierName}
+                      </Span>
+                    )}
+                    <Span className="shrink-0 font-semibold tabular-nums">
+                      {money(row.plannedAmount, row.currency)}
+                    </Span>
+                  </Div>
+                  <Span className="text-xs text-muted-foreground">
+                    {[
+                      row.billNumber,
+                      `${t("fields.plannedDate")}: ${day(row.plannedDate)}`,
+                      why(row),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Span>
+                  {status(row)}
+                  {rowActions(row)}
+                </Div>
+              ))}
+            </Div>
+          }
+          columns={[
+            { id: "supplier", label: t("fields.supplier") },
+            { id: "date", label: t("fields.plannedDate") },
+            { id: "why", label: t("fields.dateSource") },
+            { id: "due", label: t("fields.dueDate") },
+            { id: "amount", label: t("fields.amount"), numeric: true },
+            { id: "status", label: t("fields.status") },
+            ...(rows.some(canChange) ? [{ id: "action", label: "" }] : []),
+          ]}
+          rows={rows.map((row) => ({
+            id: row.billId,
+            onOpen: openRow(row),
+            cells: {
+              supplier: supplier(row),
+              date: day(row.plannedDate),
+              why: why(row),
+              due: row.dueDate ? day(row.dueDate) : "-",
+              amount: money(row.plannedAmount, row.currency),
+              status: status(row),
+              action: rowActions(row),
+            },
+          }))}
+        />
+      ) : null}
+      {data && data.days.length > 1 ? (
+        <SectionGroup title={t("fields.days")}>
+          <RecordTable
+            label={t("fields.days")}
+            compact={null}
+            columns={[
+              { id: "date", label: t("fields.plannedDate") },
+              { id: "bills", label: t("fields.billCount"), numeric: true },
+              { id: "amount", label: t("fields.amount"), numeric: true },
+            ]}
+            rows={data.days.map((entry) => ({
+              id: `${entry.date}-${entry.currency}`,
+              cells: {
+                date: day(entry.date),
+                bills: String(entry.bills),
+                amount: money(entry.amount, entry.currency),
+              },
+            }))}
+          />
+        </SectionGroup>
+      ) : null}
+    </AdminReport>
   );
 }
