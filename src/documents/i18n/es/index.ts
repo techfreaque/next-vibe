@@ -9,8 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Archivo general de la empresa",
-      privateCompany:
-        "Archivo privado de empresa (propietarios y administradores)",
+      privateCompany: "Archivo privado de empresa",
       invoice: "Factura",
       estimate: "Presupuesto",
       bill: "Factura de proveedor",
@@ -168,6 +167,9 @@ export const translations: typeof enTranslations = {
       description: "El archivo queda guardado en el registro.",
     },
     widget: {
+      destination: "Adjuntar a",
+      privateFileHint:
+        "Solo los propietarios y administradores de la empresa pueden abrir este archivo.",
       chooseTypeHint:
         "Sube un archivo general de la empresa o elige el registro al que pertenece.",
       pick: "Elegir archivo",

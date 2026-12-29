@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Všeobecný firemný súbor",
-      privateCompany: "Súkromný firemný súbor (vlastníci a správcovia)",
+      privateCompany: "Súkromný firemný súbor",
       invoice: "Faktúra",
       estimate: "Cenová ponuka",
       bill: "Došlá faktúra",
@@ -161,6 +161,9 @@ export const translations: typeof enTranslations = {
       description: "Súbor je uložený pri zázname.",
     },
     widget: {
+      destination: "Pripojiť k",
+      privateFileHint:
+        "Tento súbor môžu otvoriť iba vlastníci a správcovia firmy.",
       chooseTypeHint:
         "Nahrajte všeobecný firemný súbor alebo vyberte záznam, ku ktorému patrí.",
       pick: "Vybrať súbor",

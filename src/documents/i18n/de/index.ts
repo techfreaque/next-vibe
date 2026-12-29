@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Allgemeine Unternehmensdatei",
-      privateCompany: "Private Firmendatei (nur Inhaber und Admins)",
+      privateCompany: "Private Firmendatei",
       invoice: "Rechnung",
       estimate: "Angebot",
       bill: "Eingangsrechnung",
@@ -168,6 +168,9 @@ export const translations: typeof enTranslations = {
       description: "Die Datei ist am Datensatz gespeichert.",
     },
     widget: {
+      destination: "Datei zuordnen",
+      privateFileHint:
+        "Nur Inhaber und Admins der Firma können diese Datei öffnen.",
       chooseTypeHint:
         "Lade eine allgemeine Unternehmensdatei hoch oder wähl den zugehörigen Datensatz.",
       pick: "Datei auswählen",

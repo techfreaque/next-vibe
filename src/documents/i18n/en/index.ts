@@ -7,7 +7,7 @@ export const translations = {
   enums: {
     recordType: {
       company: "General company file",
-      privateCompany: "Private company file (owners and admins)",
+      privateCompany: "Private company file",
       invoice: "Invoice",
       estimate: "Quote",
       bill: "Vendor bill",
@@ -158,6 +158,8 @@ export const translations = {
       description: "The file is stored on the record.",
     },
     widget: {
+      destination: "Attach to",
+      privateFileHint: "Only company owners and admins can open this file.",
       chooseTypeHint:
         "Upload a general company file or choose the record it belongs to.",
       pick: "Choose file",

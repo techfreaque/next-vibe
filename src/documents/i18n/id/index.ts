@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "File umum perusahaan",
-      privateCompany: "File privat perusahaan (pemilik dan admin)",
+      privateCompany: "File privat perusahaan",
       invoice: "Faktur",
       estimate: "Penawaran",
       bill: "Tagihan pemasok",
@@ -164,6 +164,9 @@ export const translations: typeof enTranslations = {
       description: "File sudah tersimpan di data ini.",
     },
     widget: {
+      destination: "Lampirkan ke",
+      privateFileHint:
+        "Hanya pemilik dan admin perusahaan yang bisa membuka file ini.",
       chooseTypeHint:
         "Unggah file umum perusahaan atau pilih data yang terkait dengan file tersebut.",
       pick: "Pilih file",

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "Ogólny plik firmy",
-      privateCompany: "Prywatny plik firmowy (właściciele i administratorzy)",
+      privateCompany: "Prywatny plik firmowy",
       invoice: "Faktura",
       estimate: "Oferta",
       bill: "Faktura zakupowa",
@@ -162,6 +162,9 @@ export const translations: typeof enTranslations = {
       description: "Plik jest zapisany przy rekordzie.",
     },
     widget: {
+      destination: "Dołącz do",
+      privateFileHint:
+        "Tylko właściciele i administratorzy firmy mogą otworzyć ten plik.",
       chooseTypeHint:
         "Prześlij ogólny plik firmy lub wybierz pozycję, której dotyczy.",
       pick: "Wybierz plik",

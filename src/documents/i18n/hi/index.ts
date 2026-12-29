@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     recordType: {
       company: "कंपनी की सामान्य फ़ाइल",
-      privateCompany: "कंपनी की निजी फ़ाइल (मालिक और एडमिन)",
+      privateCompany: "कंपनी की निजी फ़ाइल",
       invoice: "इनवॉइस",
       estimate: "कोटेशन",
       bill: "विक्रेता बिल",
@@ -159,6 +159,8 @@ export const translations: typeof enTranslations = {
       description: "फ़ाइल रिकॉर्ड के साथ सेव हो गई है।",
     },
     widget: {
+      destination: "किससे जोड़ें",
+      privateFileHint: "यह फ़ाइल सिर्फ़ कंपनी के मालिक और एडमिन खोल सकते हैं।",
       chooseTypeHint: "कंपनी की सामान्य फ़ाइल अपलोड करें या उससे जुड़ा रिकॉर्ड चुनें।",
       pick: "फ़ाइल चुनें",
       reading: "फ़ाइल पढ़ी जा रही है...",

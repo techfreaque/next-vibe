@@ -26,7 +26,11 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import { AttachmentRecordTypeOptions, isCompanyFileType } from "../../enum";
+import {
+  AttachmentRecordType,
+  AttachmentRecordTypeOptions,
+  isCompanyFileType,
+} from "../../enum";
 import {
   attachmentRecordPickers,
   isPickableRecordType,
@@ -197,6 +201,7 @@ export function AttachmentUploadWidget({
               fieldName="recordType"
               field={{
                 ...field.children.recordType,
+                label: "upload.widget.destination",
                 options: AttachmentRecordTypeOptions.filter(
                   (option) =>
                     isCompanyFileType(option.value) ||
@@ -204,6 +209,11 @@ export function AttachmentUploadWidget({
                 ),
               }}
             />
+          )}
+          {recordType === AttachmentRecordType.PRIVATE_COMPANY && (
+            <P className="text-sm text-muted-foreground">
+              {t("upload.widget.privateFileHint")}
+            </P>
           )}
           {!recordGiven && isPickableRecordType(recordType) && (
             <EntityPickerFieldWidget
