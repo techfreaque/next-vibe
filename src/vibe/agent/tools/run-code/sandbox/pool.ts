@@ -831,8 +831,17 @@ function executeOnce(
       }
     };
 
-    child.stdout?.on("data", () => {
+    let stdoutCharsSinceYield = 0;
+    child.stdout?.on("data", (chunk: string) => {
       tryParse();
+      stdoutCharsSinceYield += chunk.length;
+      if (!settled && stdoutCharsSinceYield >= 1024 * 1024) {
+        // A continuously readable pipe can otherwise keep framing and decoding
+        // file output on the renderer while readiness requests are waiting.
+        stdoutCharsSinceYield = 0;
+        child.stdout?.pause();
+        void yieldToEventLoop().then(() => child.stdout?.resume());
+      }
     });
     // The child can exit before the final stdout and stderr chunks arrive.
     // Read the complete result or crash receipt once both pipes are closed.
