@@ -670,7 +670,7 @@ export class FetchUrlSaveRepository {
     let downloadUrl: string;
     if (incognito) {
       const stored = await storeOwnToolMedia({
-        bytes: Buffer.from(bytes),
+        bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
         filename: path.split("/").at(-1) ?? "download",
         mimeType: finalMime,
         user,

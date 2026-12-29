@@ -297,16 +297,21 @@ describe("cortex-save-media", () => {
     }
     const user = owner.user;
     const path = "/documents/media/synthetic-preview.png";
-    const saved = await saveWorkspaceFile({
+    const padded = new Uint8Array(PNG.length + 2).fill(0xff);
+    padded.set(PNG, 1);
+    const upload = spyOn(getStorageAdapter(), "uploadFile");
+    const { saved, forwardedBytes } = await saveWorkspaceFile({
       user,
       locale: defaultLocale,
       path,
-      bytes: PNG,
+      bytes: padded.subarray(1, padded.length - 1),
       savedFrom: "fixture",
       platform: Platform.NEXT_API,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
       logger,
-    });
+    })
+      .then((saved) => ({ saved, forwardedBytes: upload.mock.calls[0]?.[0] }))
+      .finally(() => upload.mockRestore());
     expect(saved).toMatchObject({ success: true, data: { stored: true } });
     const where = and(
       eq(cortexNodes.userId, user.id),
@@ -320,6 +325,10 @@ describe("cortex-save-media", () => {
       expect.unreachable("workspace copy missing");
     }
     stored.push({ fileId, threadId: ref.threadId });
+    if (!Buffer.isBuffer(forwardedBytes)) {
+      expect.unreachable("workspace bytes were not forwarded to storage");
+    }
+    expect(forwardedBytes.buffer).toBe(padded.buffer);
     expect(ref.threadId).not.toBe(chatThreadId);
     expect(
       (await findReferencedNamespaces([ref.threadId])).has(ref.threadId),
