@@ -6,7 +6,8 @@
 An install goes to one server at a time, so for a while the two edges run
 different files. Every combination of the two folders (default for the new one:
 ./routing) must serve reads and dispatch each write exactly once, through a
-drain, a peer preference, an origin that closes, and a switchover pause.
+drain, a soft drain, a peer preference, an origin that closes, and a switchover
+pause.
 """
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +23,7 @@ import time
 HERE = Path(__file__).parent
 SECRET = "Bearer fixture"
 RELEASE = "a" * 40
+NEW = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else HERE.resolve() / "routing"
 
 
 class App(BaseHTTPRequestHandler):
@@ -195,7 +197,8 @@ def run(caddy, work, files):
                 serves(peer, peer, "s2" if drained and node == "s1" else "s1")
                 for drain in drains.values():
                     (drain / marker).unlink()
-            time.sleep(2.2)
+                # The other edge takes this one back at its next check, every 2 s.
+                time.sleep(2.2)
 
             # An origin that closes: its peer takes over from either edge.
             apps[node].ready = False
@@ -226,6 +229,50 @@ def run(caddy, work, files):
                 assert status != 200 or answer == b"asset"
                 for target in staged:
                     target.unlink()
+
+        # A soft drain: new AI runs start on the other server from either edge.
+        # Both edges need the new files for it, one alone still serves once.
+        start = "/api/en-US/vibe/agent/ai-stream/stream"
+        for node in files:
+            peer = other[node]
+            marker = drains[node] / f"ai-drain.{node}"
+            marker.touch()
+            time.sleep(0.1)
+            for edge in files:
+                for app in apps.values():
+                    app.calls.clear()
+                response, _ = request(ports[edge], start, b"run")
+                calls = [(name, call) for name, app in apps.items() for call in app.calls]
+                assert response.status == 200 and len(calls) == 1, (node, edge, response.status, calls)
+                if files["s1"] == files["s2"] == NEW:
+                    assert calls == [(peer, ("POST", start, 3))], (node, edge, calls)
+                serves(edge, edge, "s1")
+            # The other server cannot take it: the draining one does, once.
+            apps[peer].ready = False
+            time.sleep(2.2)
+            for edge in files:
+                serves(edge, node, path=start, body=b"run")
+            # Nobody can: one answer, no run and no passing back and forth.
+            apps[node].ready = False
+            time.sleep(2.2)
+            for edge in files:
+                for app in apps.values():
+                    app.calls.clear()
+                response, _ = request(ports[edge], start, b"run")
+                assert response.status == 503 and response.getheader("Retry-After"), response.status
+                assert not any(app.calls for app in apps.values())
+            apps[node].ready = apps[peer].ready = True
+            # Both leave softly at once: each run still starts exactly once.
+            both = drains[peer] / f"ai-drain.{peer}"
+            both.touch()
+            time.sleep(2.2)
+            for edge in files:
+                for app in apps.values():
+                    app.calls.clear()
+                response, _ = request(ports[edge], start, b"run")
+                assert response.status == 200 and sum(len(app.calls) for app in apps.values()) == 1
+            both.unlink()
+            marker.unlink()
 
         # An operator preference on S1 only, as it is set by hand on that server.
         preference = drains["s1"] / "prefer-peer.s1"
@@ -315,9 +362,8 @@ def run(caddy, work, files):
 
 if __name__ == "__main__":
     installed = Path(sys.argv[2]).resolve()
-    new = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else HERE / "routing"
-    for s1, s2 in ((installed, installed), (new, installed), (installed, new), (new, new)):
+    for s1, s2 in ((installed, installed), (NEW, installed), (installed, NEW), (NEW, NEW)):
         with tempfile.TemporaryDirectory(dir=Path.home() / ".cache") as tmp:
             served = run(sys.argv[1], Path(tmp), {"s1": s1, "s2": s2})
-        print("PASS: s1", "new" if s1 == new else "installed", "- s2", "new" if s2 == new else "installed",
+        print("PASS: s1", "new" if s1 == NEW else "installed", "- s2", "new" if s2 == NEW else "installed",
               "- writes with a preference on s1:", served, flush=True)
