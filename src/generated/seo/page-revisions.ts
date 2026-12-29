@@ -113,7 +113,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/uncensored-ai-pricing-guide": "f599b7d2",
   "/story/blog/uncensored-ai-text-generator": "de5b3f71",
   "/story/blog/uncensored-ai-video-generator": "0535eabc",
-  "/story/blog/uncensored-ai-writer": "fb9c6b12",
+  "/story/blog/uncensored-ai-writer": "5cebbacc",
   "/story/blog/uncensored-chat-alternatives": "cd82367b",
   "/story/blog/uncensored-llm-api": "89bed3bc",
   "/story/blog/uncensored-llm-leaderboard": "ff466130",

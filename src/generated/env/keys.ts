@@ -2119,7 +2119,7 @@ export const ENV_KEYS = [
     key: "S3_ACCESS_KEY_ID",
     module: "agent",
     comment: "Not used with filesystem storage",
-    example: "AKIAIOSFODNN7EXAMPLE",
+    example: "your-access-key-id",
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
