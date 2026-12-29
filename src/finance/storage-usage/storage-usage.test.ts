@@ -129,6 +129,7 @@ describe("storage usage report", () => {
       return;
     }
     const { data } = report;
+    expect(data.snapshotAt).toBe(today.toISOString());
     expect(data.stores).toEqual([
       { store: StorageStore.ORIGINALS, files: 2, bytes: 120 * MB },
       { store: StorageStore.ATTACHMENTS, files: 2, bytes: 8 * MB },
