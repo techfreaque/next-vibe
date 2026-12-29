@@ -244,4 +244,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Miera otvorenia a kliknutí sa počíta z e-mailov odoslaných vo vybranom období, ktoré príjemcovia otvorili alebo v nich klikli kedykoľvek neskôr. Na odoslanie znamená, že e-mail čaká a naplánovaný čas už uplynul. Odosiela ich iba úloha email-campaigns. Jazykové nastavenie sa berie z výsledného e-mailu, prípadne z jazyka a krajiny kontaktu.",
   },
+  figures: {
+    title: "E-maily kampaní",
+    description:
+      "Odoslané, otvorené a uviaznuté e-maily kampaní v porovnaní s predchádzajúcim obdobím.",
+    sent: "Odoslané e-maily kampaní",
+    openRate: "Otvorené e-maily kampaní",
+    clickRate: "E-maily kampaní s kliknutím",
+    unsubscribed: "Odhlásení z e-mailov kampaní",
+    bounced: "Nedoručiteľné e-maily kampaní",
+    failed: "Neúspešné e-maily kampaní",
+    due: "Oneskorené e-maily kampaní",
+    overTime: "E-maily kampaní v čase",
+    byJourney: "E-maily kampaní podľa cesty",
+  },
 };

@@ -235,4 +235,18 @@ export const translations = {
     definitions:
       "Open and click rates count emails sent in the period that were opened or clicked at any time. Due = pending and scheduled in the past: only the email-campaigns dispatcher sends them. Locale = rendered locale, else the lead's language and country.",
   },
+  figures: {
+    title: "Campaign mails",
+    description:
+      "Campaign mails sent, opened and stuck, compared with the period before.",
+    sent: "Campaign mails sent",
+    openRate: "Campaign mails opened",
+    clickRate: "Campaign mails clicked",
+    unsubscribed: "Unsubscribed from campaign mails",
+    bounced: "Campaign mails bounced",
+    failed: "Campaign mails that failed",
+    due: "Campaign mails overdue",
+    overTime: "Campaign mails over time",
+    byJourney: "Campaign mails by journey",
+  },
 };

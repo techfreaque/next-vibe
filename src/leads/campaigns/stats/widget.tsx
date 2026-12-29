@@ -9,11 +9,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import {
-  EmailCampaignStage,
-  EmailJourneyVariant,
-  LeadStatus,
-} from "next-vibe/identity/lead/enum";
+import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadsI18n } from "next-vibe/identity/lead/i18n";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import {
@@ -69,6 +65,7 @@ import type { CampaignQueueGetRequestOutput } from "../queue/definition";
 import { QueueDelivery } from "../queue/enum";
 import type definition from "./definition";
 import type { CampaignAutomation } from "./definition";
+import { leadLabel } from "./labels";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -108,20 +105,6 @@ function formatWhen(value: string | null, locale: CountryLanguage): string {
       timeZoneName: "short",
     },
   );
-}
-
-function leadLabel(key: string | null, locale: CountryLanguage): string {
-  if (!key) {
-    return "-";
-  }
-  const { t } = leadsI18n.scopedT(locale);
-  if (isValidEnumValue(EmailJourneyVariant, key)) {
-    return t(key);
-  }
-  if (isValidEnumValue(EmailCampaignStage, key)) {
-    return t(key);
-  }
-  return key;
 }
 
 const TASK_STATE_VARIANT: Record<

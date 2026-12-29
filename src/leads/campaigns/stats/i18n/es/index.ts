@@ -247,4 +247,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Las tasas de apertura y clic cuentan correos enviados en el periodo que se abrieron o recibieron clic en cualquier momento. Pendientes = en espera y programados en el pasado: solo los envía el despachador de email-campaigns. Idioma = idioma renderizado, o bien el idioma y país del lead.",
   },
+  figures: {
+    title: "Correos de campaña",
+    description:
+      "Correos de campaña enviados, abiertos y atascados, comparados con el periodo anterior.",
+    sent: "Correos de campaña enviados",
+    openRate: "Correos de campaña abiertos",
+    clickRate: "Correos de campaña con clic",
+    unsubscribed: "Bajas de los correos de campaña",
+    bounced: "Correos de campaña rebotados",
+    failed: "Correos de campaña fallidos",
+    due: "Correos de campaña atrasados",
+    overTime: "Correos de campaña a lo largo del tiempo",
+    byJourney: "Correos de campaña por recorrido",
+  },
 };

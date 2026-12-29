@@ -242,4 +242,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "As taxas de abertura e cliques contam e-mails enviados no período que foram abertos ou clicados a qualquer momento. Envios pendentes são os que já passaram do horário agendado. Só a tarefa email-campaigns pode enviá-los. A localidade vem do e-mail ou, na falta dela, do idioma e do país do lead.",
   },
+  figures: {
+    title: "E-mails de campanha",
+    description:
+      "E-mails de campanha enviados, abertos e parados, em comparação com o período anterior.",
+    sent: "E-mails de campanha enviados",
+    openRate: "E-mails de campanha abertos",
+    clickRate: "E-mails de campanha clicados",
+    unsubscribed: "Descadastros dos e-mails de campanha",
+    bounced: "E-mails de campanha devolvidos",
+    failed: "E-mails de campanha com falha",
+    due: "E-mails de campanha atrasados",
+    overTime: "E-mails de campanha ao longo do tempo",
+    byJourney: "E-mails de campanha por jornada",
+  },
 };

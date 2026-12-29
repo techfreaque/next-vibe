@@ -245,4 +245,18 @@ export const translations: typeof enTranslations = {
     definitions:
       "Persentase dibuka dan diklik dihitung dari email yang dikirim pada periode ini, kapan pun penerima membukanya atau mengekliknya. Jatuh tempo berarti email masih mengantre dan jadwalnya telah lewat. Hanya tugas email-campaigns yang mengirimkannya. Bahasa dan wilayah mengikuti versi email yang dibuat atau, jika belum ada, bahasa dan negara prospek.",
   },
+  figures: {
+    title: "Email kampanye",
+    description:
+      "Email kampanye yang terkirim, dibuka, dan tertahan, dibandingkan dengan periode sebelumnya.",
+    sent: "Email kampanye terkirim",
+    openRate: "Email kampanye dibuka",
+    clickRate: "Email kampanye diklik",
+    unsubscribed: "Berhenti berlangganan email kampanye",
+    bounced: "Email kampanye terpental",
+    failed: "Email kampanye gagal",
+    due: "Email kampanye terlambat",
+    overTime: "Email kampanye dari waktu ke waktu",
+    byJourney: "Email kampanye menurut alur",
+  },
 };
