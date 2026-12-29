@@ -113,7 +113,8 @@ export async function readBoundedRequestBody(
       }
       receivedBytes += value.byteLength;
       if (receivedBytes > maxBytes) {
-        await reader.cancel().catch(() => undefined);
+        // A cloned stream can wait for its sibling before cancellation settles.
+        void reader.cancel().catch(() => undefined);
         return { tooLarge: true, receivedBytes };
       }
       chunks.push(value);

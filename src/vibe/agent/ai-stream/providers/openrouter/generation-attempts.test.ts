@@ -953,6 +953,36 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     });
   });
 
+  it("records an oversized rejection and leaves the original response readable", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "flux-3-klein",
+    });
+    const envelope = { error: { message: "x".repeat(17 * 1024) } };
+    const fetchImpl = attempts.scope(
+      replay([
+        (): Response =>
+          Response.json(envelope, {
+            status: 400,
+            headers: { "cf-ray": "fixture-edge-2" },
+          }),
+      ]),
+    );
+    const response = await fetchImpl(
+      "https://openrouter.ai/api/v1/images",
+      post({}),
+    );
+    await attempts.flush();
+    expect(rec.ended).toHaveLength(1);
+    expect(rec.ended[0]).toMatchObject({
+      endedBy: "http-error",
+      receiptUnavailableReason:
+        "HTTP 400 without a generation receipt: error response exceeded the evidence size limit (edge fixture-edge-2)",
+    });
+    expect(await response.json()).toEqual(envelope);
+  });
+
   it("keeps a video job open until its terminal poll carries id and cost", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({

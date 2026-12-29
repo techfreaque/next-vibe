@@ -545,9 +545,13 @@ export class OpenRouterGenerationAttempts {
               copy.body,
               MAX_MEDIA_REJECTION_BYTES,
             );
-            const payload = result.tooLarge
-              ? null
-              : parseJsonValue(new TextDecoder().decode(result.bytes));
+            if (result.tooLarge) {
+              reason = "error response exceeded the evidence size limit";
+              return;
+            }
+            const payload = parseJsonValue(
+              new TextDecoder().decode(result.bytes),
+            );
             const error = isJsonRecord(payload) ? payload["error"] : undefined;
             if (isJsonRecord(error)) {
               const metadata = error["metadata"];

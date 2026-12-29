@@ -57,6 +57,35 @@ it("gives other requests a turn while reading a buffered body", async () => {
   }
 });
 
+it("reports an oversized body while cancellation is still pending", async () => {
+  const cancellationStarted = Promise.withResolvers<void>();
+  const cancellation = Promise.withResolvers<void>();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(8));
+    },
+    cancel() {
+      cancellationStarted.resolve();
+      return cancellation.promise;
+    },
+  });
+
+  const result = readBoundedRequestBody(body, 4);
+  try {
+    await cancellationStarted.promise;
+    const pending = new Promise<null>((resolve) =>
+      setImmediate(() => resolve(null)),
+    );
+    expect(await Promise.race([result, pending])).toEqual({
+      tooLarge: true,
+      receivedBytes: 8,
+    });
+  } finally {
+    cancellation.resolve();
+    await result;
+  }
+});
+
 it.each([
   { wire: "", contentType: "application/json", shape: "empty" },
   { wire: "  ", contentType: "application/json", shape: "empty" },
