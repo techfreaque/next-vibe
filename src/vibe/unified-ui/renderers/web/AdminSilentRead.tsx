@@ -39,7 +39,10 @@ export function AdminSilentRead({
       return undefined;
     }
     const content = containerRef.current;
-    if (!(content instanceof HTMLElement)) {
+    if (
+      typeof HTMLElement === "undefined" ||
+      !(content instanceof HTMLElement)
+    ) {
       return undefined;
     }
     const measure = (): void => {
