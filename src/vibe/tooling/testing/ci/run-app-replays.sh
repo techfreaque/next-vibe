@@ -151,6 +151,17 @@ run_suite() { # <file>
   done
 }
 
+# The run folder goes away with the next run. What explains a red suite stays with the logs.
+keep_evidence() { # <file> <first line of the app's log>
+  local kept
+  kept="$VIBE_RELEASE_LOGS/red-$(basename "$1" .e2e.test.ts)"
+  mkdir -p "$kept"
+  cp "$suite_log" "$kept/suite.log"
+  tail -n "+$2" "$fixture_root/atlas.log" > "$kept/app.log"
+  if [[ -d "$atlas_root/.tmp/e2e/artifacts" ]]; then cp -r "$atlas_root/.tmp/e2e/artifacts" "$kept/"; fi
+  echo "KEPT $kept"
+}
+
 failed=0
 for file in \
   src/user/public/login/login.e2e.test.ts \
@@ -160,7 +171,8 @@ for file in \
   src/vibe/agent/cortex/cortex-sync.test.ts \
   src/vibe/agent/media-studio/history/history-return.e2e.test.ts \
   src/vibe/agent/media-studio/history/lost-response.e2e.test.ts; do
-  run_suite "$file" || failed=1
+  app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
+  run_suite "$file" || { failed=1; keep_evidence "$file" "$app_line"; }
   cat "$suite_log"
 done
 
@@ -176,6 +188,7 @@ for file in \
   run_suite "$file" || state=red
   echo "TRIAL $state $((SECONDS - started))s $file"
   if [[ "$state" == red ]]; then
+    keep_evidence "$file" "$app_line"
     sed 's/^(fail)/(trial fail)/' "$suite_log"
     echo "==> what the app reported meanwhile"
     tail -n "+$app_line" "$fixture_root/atlas.log" | grep -aiE 'error|warn|fixture' | cut -c1-400 | tail -n 40 || true

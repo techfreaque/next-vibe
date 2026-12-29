@@ -130,7 +130,7 @@ start_replay() { # <index>
         bun test --isolate --timeout=60000 \
         ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
       ;;
-    app) run_job "$1" VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh ;;
+    app) run_job "$1" VIBE_RELEASE_TESTS=1 "VIBE_RELEASE_LOGS=$(realpath "$logs")" bash src/vibe/tooling/testing/ci/run-app-replays.sh ;;
   esac
 }
 
