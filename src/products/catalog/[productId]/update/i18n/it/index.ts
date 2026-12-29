@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servizio",
-      physical: "Fisica",
+      physical: "Prodotto fisico",
       digital: "Digitale",
     },
   },
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Modifica prodotto",
     titleShort: "Modifica prodotto",
-    description: "Campi di aggiornamento su un prodotto di catalogo esistente.",
+    description: "Modifica i dati di un prodotto già presente in catalogo.",
     productId: {
       label: "Prodotto ID",
       description: "La ID del prodotto per aggiornare",
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Valuta",
-      description: "Aggiornato il codice di valuta a 3 lettere ISO",
+      description: "Codice ISO a tre lettere della valuta",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "Immagine URL",
-      description: "Immagine prodotto aggiornata URL",
+      description: "Nuovo URL dell’immagine del prodotto",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         description: "Controlla i campi e riprova",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi",
         description: "Accedi per aggiornare un prodotto",
       },
       forbidden: {
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: {
         title: "Non trovato",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   tags: {
     products: "Productos",
     catalog: "Catálogo",
-    get: "¡Vamos!",
+    get: "Consultar",
   },
   get: {
     title: "Ver producto",
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para ver los detalles del producto",
       },
       forbidden: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "Producto ID",
-      companyId: "Company",
+      companyId: "Empresa",
       name: "Nombre del producto",
       description: "Descripción",
       sku: "Referencia",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
       back: "Atrás",
       loading: "Cargando producto...",
       typeService: "Servicio",
-      typePhysical: "Física",
+      typePhysical: "Producto físico",
       typeDigital: "Digital",
       recurring: "Recurriendo",
       billingMonthly: "Mensual",

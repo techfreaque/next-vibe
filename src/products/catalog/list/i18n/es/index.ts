@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para ver tu catálogo",
       },
       forbidden: {

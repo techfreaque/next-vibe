@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
         description: "Controllare i parametri del filtro e riprovare",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi",
         description: "Accedi per visualizzare le categorie",
       },
       forbidden: {
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: {
         title: "Non trovato",

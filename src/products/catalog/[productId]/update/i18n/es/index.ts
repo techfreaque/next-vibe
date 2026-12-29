@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Moneda",
-      description: "Actualizado código postal ISO",
+      description: "Código ISO de tres letras de la moneda",
       placeholder: "EUR",
     },
     defaultTaxRate: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     imageUrl: {
       label: "Imagen URL",
-      description: "Imagen actualizada del producto URL",
+      description: "Nueva URL de la imagen del producto",
       placeholder: "https://example.com/product.jpg",
     },
     isActive: {
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los campos y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para actualizar un producto",
       },
       forbidden: {
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Actualización de productos",
+      title: "Producto actualizado",
       description: "Los detalles del producto han sido guardados.",
     },
     response: {

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     description:
       "Agrupa tus productos, por ejemplo, servicios o artículos promocionales.",
     companyId: {
-      label: "Company ID",
+      label: "ID de empresa",
       description: "Categorías de filtros pertenecientes a esta empresa",
     },
     page: {
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los filtros y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para ver las categorías",
       },
       forbidden: {

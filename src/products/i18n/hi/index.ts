@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     quantity: "मात्रा",
     unitPrice: "प्रति इकाई कीमत",
     discount: "छूट %",
-    taxRate: "VAT",
+    taxRate: "वैट",
     otherRate: "दूसरी दर",
     total: "कुल",
     net: "कर से पहले",

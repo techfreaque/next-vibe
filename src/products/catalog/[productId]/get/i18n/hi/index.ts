@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       unit: "यूनिट",
       basePrice: "नेट कीमत",
       currency: "करेंसी",
-      defaultTaxRate: "VAT",
+      defaultTaxRate: "वैट",
       categoryId: "कैटेगरी",
       imageUrl: "इमेज URL",
       isActive: "सक्रिय",

@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "VAT",
+      label: "वैट",
       description:
         "नए कोटेशन और इनवॉइस पर यही दर लगती है। दशमलव में: 19% के लिए 0.19",
       placeholder: "0.19",

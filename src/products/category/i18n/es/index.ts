@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los campos del formulario y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Iniciar sesión para crear una categoría",
       },
       forbidden: {
@@ -83,8 +83,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Categoría Creado",
-      description: "Su categoría de producto está lista.",
+      title: "Categoría creada",
+      description: "Tu categoría de producto ya está lista.",
     },
     response: {
       id: "Categoría ID",

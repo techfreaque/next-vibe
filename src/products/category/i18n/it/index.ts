@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
         description: "Controlla i campi del modulo e riprova",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accedi",
         description: "Accedi per creare una categoria",
       },
       forbidden: {
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova",
       },
       notFound: {
         title: "Non trovato",
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Categoria Creato",
+      title: "Categoria creata",
       description: "La tua categoria di prodotto è pronta.",
     },
     response: {

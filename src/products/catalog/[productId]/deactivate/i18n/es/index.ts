@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa el ID del producto y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para desactivar un producto",
       },
       forbidden: {

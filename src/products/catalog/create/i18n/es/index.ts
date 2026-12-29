@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servicio",
-      physical: "Física",
+      physical: "Producto físico",
       digital: "Digital",
     },
   },
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       placeholder: "0.19",
     },
     companyId: {
-      label: "Company",
+      label: "Empresa",
       description: "Asocia este producto con una empresa",
     },
     categoryId: {
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     isSubscription: {
       label: "Producto de suscripción",
-      description: "Carga a los clientes sobre una base recurrente",
+      description: "Cobra a los clientes de forma periódica",
     },
     billingInterval: {
       label: "Intervalo de facturación",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
         description: "Revisa los campos del formulario y vuelve a intentarlo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para crear un producto",
       },
       forbidden: {
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Producto Creado",
+      title: "Producto creado",
       description: "Tu producto ya está en el catálogo.",
     },
     response: {

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     searchProduct: "Nome o codice articolo",
     noProduct: "Nessun prodotto trovato.",
     supplierPrice: "Prezzo fornitore",
-    supplierPricesOnSave: "I prezzi fornitore si aggiungono al salvataggio",
+    supplierPricesOnSave: "Al salvataggio si applicano i prezzi del fornitore",
     item: "Articolo o servizio",
     itemExample: "Di cosa si tratta?",
     quantity: "Quantità",
@@ -19,13 +19,13 @@ export const translations: typeof enTranslations = {
     add: "Aggiungi riga",
     remove: "Rimuovi riga",
     empty: "Ancora nessuna riga. Si possono aggiungere anche dopo.",
-    invalid: "Manca il nome, una quantità maggiore di 0 o il prezzo.",
+    invalid: "Indica il nome, una quantità superiore a 0 e il prezzo.",
     pick: "Scegli un prodotto",
     linked: "Dalla lista dei prodotti",
     unlink: "Scollega",
     listPrice: "Prezzo di listino",
     noListPrice: "Nessun prezzo di listino: scrivi un prezzo",
-    pricesOnSave: "I prezzi di listino si aggiungono al salvataggio",
+    pricesOnSave: "Al salvataggio si applicano i prezzi di listino",
   },
 
   // Product category
@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
   enums: {
     productType: {
       service: "Servizio",
-      physical: "Fisica",
+      physical: "Prodotto fisico",
       digital: "Digitale",
     },
   },
