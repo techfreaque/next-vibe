@@ -46,7 +46,7 @@ import { DocumentTextExportButton } from "@/finance/document-text-export";
 import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
 
 import { normalizeIdentifier } from "../compliance/identifiers";
-import { recentTaxPeriods, taxPeriodName } from "../filings/period-name";
+import { recentTaxPeriods, taxPeriodName } from "../filings/shared/period-name";
 import vatReturn from "../vat-return/definition";
 import type definition from "./definition";
 import type { EcDocument } from "./model";

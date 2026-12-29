@@ -10,7 +10,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { VAT_PERIOD_PATTERN } from "../vat-return/period";
+import { VAT_PERIOD_PATTERN } from "../../vat-return/period";
 import {
   FilingKind,
   FilingKindDB,
@@ -24,8 +24,8 @@ import {
   FilingStatus,
   FilingStatusDB,
   FilingStatusOptions,
-} from "./enum";
-import { type FilingKey, scopedTranslation } from "./i18n";
+} from "../enum";
+import { type FilingKey, scopedTranslation } from "../i18n";
 import { MAX_FILING_BASE64_LENGTH, MAX_FILING_FILE_BYTES } from "./limits";
 
 export const filingRoles = [
@@ -94,7 +94,7 @@ export const companyField = requestField(scopedTranslation, {
 export const filingIdField = requestField(scopedTranslation, {
   type: WidgetType.FORM_FIELD,
   fieldType: FieldDataType.ENTITY_PICKER,
-  listEndpoint: async () => (await import("./definition")).default.GET,
+  listEndpoint: async () => (await import("../definition")).default.GET,
   labelField: "name",
   label: "fields.filing",
   schema: z.uuid(),

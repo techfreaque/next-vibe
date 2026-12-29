@@ -66,7 +66,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { getNextVatDueDate } from "@/tax/calendar/model";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 import { FilingKind } from "@/tax/filings/enum";
-import { filingProfile } from "@/tax/filings/profile";
+import { filingProfile } from "@/tax/filings/shared/profile";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import type {

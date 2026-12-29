@@ -16,7 +16,10 @@ import { companies } from "@/companies/db";
 import type { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { type InternationalTaxTranslationKey, scopedTranslation } from "./i18n";
+import {
+  type InternationalTaxTranslationKey,
+  scopedTranslation,
+} from "../i18n";
 
 type ErrorType = (typeof ErrorResponseTypes)[keyof typeof ErrorResponseTypes];
 type Role = (typeof CompanyMemberRole)[keyof typeof CompanyMemberRole];

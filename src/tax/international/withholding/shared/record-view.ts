@@ -1,4 +1,4 @@
-import type { TaxWithholdingRecord } from "./db";
+import type { TaxWithholdingRecord } from "../../db";
 
 export function toRecordView(row: TaxWithholdingRecord): {
   id: string;

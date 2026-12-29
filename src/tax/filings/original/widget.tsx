@@ -14,7 +14,7 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
-import { FilingDownloadButton } from "../download-button";
+import { FilingDownloadButton } from "../shared/download-button";
 import type definition from "./definition";
 
 export function FilingOriginalWidget(): JSX.Element {

@@ -33,6 +33,7 @@ import {
   FilingStatusDB,
   FilingStatusOptions,
 } from "./enum";
+import { type FilingKey, scopedTranslation } from "./i18n";
 import {
   companyField,
   exampleCompany,
@@ -48,9 +49,8 @@ import {
   periodSchema,
   responseText,
   sha256Schema,
-} from "./fields";
-import { type FilingKey, scopedTranslation } from "./i18n";
-import { FILING_PAGE_SIZE } from "./limits";
+} from "./shared/fields";
+import { FILING_PAGE_SIZE } from "./shared/limits";
 
 const RegisterWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FilingsWidget })),

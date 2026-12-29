@@ -16,15 +16,15 @@ import { z } from "zod";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { taxAllowedRoles } from "../../../../allowed-roles";
+import { scopedTranslation } from "../../../i18n";
 import {
   EXAMPLE_RECORD_ID,
   intlTaxErrorTypes,
-} from "../../../definition-shared";
-import { scopedTranslation } from "../../../i18n";
+} from "../../../shared/endpoint-basics";
 import {
   EXAMPLE_RECORD,
   withholdingRecordSchema,
-} from "../../../record-fields";
+} from "../../shared/record-fields";
 
 const WithholdingRemitWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.WithholdingRemitWidget })),

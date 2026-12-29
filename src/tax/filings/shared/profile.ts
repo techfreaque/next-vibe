@@ -1,5 +1,5 @@
-import type { CountryProfile, ProfileCountry } from "../compliance/profiles";
-import { FilingKind, type FilingKindDB } from "./enum";
+import type { CountryProfile, ProfileCountry } from "../../compliance/profiles";
+import { FilingKind, type FilingKindDB } from "../enum";
 
 type Kind = (typeof FilingKindDB)[number];
 type VatXmlVersion = CountryProfile["vatFilingXmlVersions"][number];

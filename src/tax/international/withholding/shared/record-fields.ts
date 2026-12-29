@@ -5,7 +5,7 @@ import {
   WithholdingDirectionDB,
   WithholdingIncomeTypeDB,
   WithholdingStatusDB,
-} from "./enum";
+} from "../../enum";
 
 export const withholdingRecordSchema = z.object({
   id: z.uuid(),

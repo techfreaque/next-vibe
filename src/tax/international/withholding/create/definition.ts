@@ -15,7 +15,6 @@ import { z } from "zod";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { taxAllowedRoles } from "../../../allowed-roles";
-import { EXAMPLE_COMPANY_ID, intlTaxErrorTypes } from "../../definition-shared";
 import {
   WithholdingDirectionDB,
   WithholdingDirectionOptions,
@@ -23,7 +22,14 @@ import {
   WithholdingIncomeTypeOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { EXAMPLE_RECORD, withholdingRecordSchema } from "../../record-fields";
+import {
+  EXAMPLE_COMPANY_ID,
+  intlTaxErrorTypes,
+} from "../../shared/endpoint-basics";
+import {
+  EXAMPLE_RECORD,
+  withholdingRecordSchema,
+} from "../shared/record-fields";
 
 const WithholdingCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.WithholdingCreateWidget })),

@@ -14,8 +14,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { taxWithholdingRecords } from "../../db";
-import { toRecordView } from "../../record-view";
-import { intlFail, loadIntlTaxCompany } from "../../shared";
+import { intlFail, loadIntlTaxCompany } from "../../shared/company";
+import { toRecordView } from "../shared/record-view";
 import type { WithholdingRecordResponse } from "./definition";
 
 export class WithholdingRecordRepository {

@@ -22,11 +22,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
-import { DayField } from "./day-field";
 import definition from "./definition";
-import { FilingDownloadButton } from "./download-button";
 import { FilingAction, FilingStatus } from "./enum";
-import { type FilingSelection, filingSelection } from "./filing-selection";
+import { DayField } from "./shared/day-field";
+import { FilingDownloadButton } from "./shared/download-button";
+import {
+  type FilingSelection,
+  filingSelection,
+} from "./shared/filing-selection";
 
 export function FilingActionWidget({
   field,

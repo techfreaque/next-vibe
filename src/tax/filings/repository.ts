@@ -28,7 +28,6 @@ import { VatXmlValidation } from "../vat-return/enum";
 import { parseVatPeriod } from "../vat-return/period";
 import { VatReturnRepository } from "../vat-return/repository";
 import { prepareVatXmlExport } from "../vat-return/xml-validation";
-import { manualFilingAdapter, sandboxFilingAdapter } from "./adapters";
 import { filingHistoryColumns, statutoryFilings } from "./db";
 import type {
   FilingActionInput,
@@ -38,7 +37,6 @@ import type {
   FilingsReadInput,
   FilingsReadOutput,
 } from "./definition";
-import { filingEntry } from "./entry";
 import {
   FilingAction,
   FilingKind,
@@ -46,17 +44,19 @@ import {
   FilingSource,
   FilingStatus,
 } from "./enum";
-import {
-  readControlStatementIdentity,
-  readFilingOriginal,
-  readFilingXmlRoot,
-} from "./files";
 import { type FilingT, scopedTranslation } from "./i18n";
 import type {
   FilingOriginalInput,
   FilingOriginalOutput,
 } from "./original/definition";
-import { filingProfile } from "./profile";
+import { manualFilingAdapter, sandboxFilingAdapter } from "./shared/adapters";
+import { filingEntry } from "./shared/entry";
+import {
+  readControlStatementIdentity,
+  readFilingOriginal,
+  readFilingXmlRoot,
+} from "./shared/files";
+import { filingProfile } from "./shared/profile";
 
 export class FilingsRepository {
   static async list(

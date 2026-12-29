@@ -16,8 +16,8 @@ import type { JSX, ReactNode } from "react";
 
 import definition from "./definition";
 import { FilingKind } from "./enum";
-import type { FilingSelection } from "./filing-selection";
-import { TaxPeriodSelect } from "./period-select";
+import type { FilingSelection } from "./shared/filing-selection";
+import { TaxPeriodSelect } from "./shared/period-select";
 
 export function FilingsControls({
   children,

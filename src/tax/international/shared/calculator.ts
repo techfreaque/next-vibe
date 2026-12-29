@@ -6,7 +6,7 @@ import {
   EU_STANDARD_VAT_BPS,
   isEuMemberState,
   type WithholdingRules,
-} from "./profile";
+} from "./country-rules";
 
 export type OssSchemeKey = "UNION" | "NON_UNION" | "IMPORT";
 export type OssExclusionKey =

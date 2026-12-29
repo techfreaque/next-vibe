@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { FilingMode } from "./enum";
+import { FilingMode } from "../enum";
 
 interface FilingEnvelope {
   companyId: string;

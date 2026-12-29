@@ -26,6 +26,7 @@ import {
   type LegalSnapshot,
   readLegalSnapshot,
 } from "../../compliance/legal-snapshot";
+import { OssExclusion, OssScheme } from "../enum";
 import {
   aggregateOss,
   buildOssCsv,
@@ -34,10 +35,9 @@ import {
   type OssSchemeKey,
   parseOssPeriod,
   periodKeyOf,
-} from "../calculator";
-import { OssExclusion, OssScheme } from "../enum";
-import { EU_OSS, isEuMemberState } from "../profile";
-import { intlFail, loadIntlTaxCompany } from "../shared";
+} from "../shared/calculator";
+import { intlFail, loadIntlTaxCompany } from "../shared/company";
+import { EU_OSS, isEuMemberState } from "../shared/country-rules";
 import type { OssReturnRequest, OssReturnResponse } from "./definition";
 
 const MAX_DOCUMENTS = 20_000;

@@ -15,8 +15,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { taxWithholdingRecords } from "../../../db";
 import { WithholdingDirection, WithholdingStatus } from "../../../enum";
-import { toRecordView } from "../../../record-view";
-import { intlFail, loadIntlTaxCompany } from "../../../shared";
+import { intlFail, loadIntlTaxCompany } from "../../../shared/company";
+import { toRecordView } from "../../shared/record-view";
 import type {
   WithholdingRemitRequest,
   WithholdingRemitResponse,

@@ -23,7 +23,7 @@ import {
   calculateWithholding,
   parseOssPeriod,
   withholdingDueDate,
-} from "./calculator";
+} from "./shared/calculator";
 import {
   OssScheme,
   WithholdingBasis,
@@ -31,7 +31,7 @@ import {
   WithholdingIncomeType,
   WithholdingStatus,
 } from "./enum";
-import { getWithholdingRules } from "./profile";
+import { getWithholdingRules } from "./shared/country-rules";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);

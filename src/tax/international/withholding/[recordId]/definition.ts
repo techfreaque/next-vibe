@@ -14,13 +14,16 @@ import {
 import { z } from "zod";
 
 import { taxAllowedRoles } from "../../../allowed-roles";
+import { scopedTranslation } from "../../i18n";
 import {
   EXAMPLE_COMPANY_ID,
   EXAMPLE_RECORD_ID,
   intlTaxErrorTypes,
-} from "../../definition-shared";
-import { scopedTranslation } from "../../i18n";
-import { EXAMPLE_RECORD, withholdingRecordSchema } from "../../record-fields";
+} from "../../shared/endpoint-basics";
+import {
+  EXAMPLE_RECORD,
+  withholdingRecordSchema,
+} from "../shared/record-fields";
 
 const WithholdingRecordWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.WithholdingRecordWidget })),

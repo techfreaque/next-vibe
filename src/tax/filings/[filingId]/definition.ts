@@ -10,6 +10,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { requestUrlPathParamsField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   exampleFiling,
   exampleHistory,
@@ -17,8 +18,7 @@ import {
   filingRoles,
   historyFields,
   responseText,
-} from "../fields";
-import { scopedTranslation } from "../i18n";
+} from "../shared/fields";
 
 const FilingWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FilingWidget })),

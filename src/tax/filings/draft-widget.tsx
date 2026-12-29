@@ -24,10 +24,10 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useId } from "react";
 
-import { DayField } from "./day-field";
 import definition from "./definition";
 import { FilingKind, FilingMode } from "./enum";
-import { TaxPeriodSelect, TextChoice } from "./period-select";
+import { DayField } from "./shared/day-field";
+import { TaxPeriodSelect, TextChoice } from "./shared/period-select";
 
 export function FilingDraftWidget({
   field,

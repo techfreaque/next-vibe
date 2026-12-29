@@ -18,8 +18,8 @@ import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { filingHistoryColumns, statutoryFilings } from "../db";
-import { filingEntry } from "../entry";
 import { scopedTranslation } from "../i18n";
+import { filingEntry } from "../shared/entry";
 import type { FilingRecord } from "./definition";
 
 export class FilingRepository {

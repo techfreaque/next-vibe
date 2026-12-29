@@ -25,8 +25,8 @@ import { type JSX, useEffect } from "react";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import { scopedTranslation as calendarTranslation } from "../../calendar/i18n";
-import { taxPeriodName } from "../../filings/period-name";
-import { TaxPeriodSelect } from "../../filings/period-select";
+import { taxPeriodName } from "../../filings/shared/period-name";
+import { TaxPeriodSelect } from "../../filings/shared/period-select";
 import { OssExclusion, OssScheme } from "../enum";
 import type definition from "./definition";
 
