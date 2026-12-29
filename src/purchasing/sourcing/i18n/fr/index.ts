@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Ce que l'équipe veut acheter, qui valide et où en est chaque demande.",
       success: "Demandes d'achat chargées",
-      show: "Afficher les demandes",
+      toOrder: "Approuvées, à commander",
       new: "Nouvelle demande",
       empty: "Aucune demande d'achat",
       emptyMessage:
@@ -109,7 +109,6 @@ export const translations: typeof enTranslations = {
       description:
         "Demandez des prix à plusieurs fournisseurs, comparez les réponses et commandez chez le meilleur.",
       success: "Demandes de devis chargées",
-      show: "Afficher les demandes de devis",
       new: "Nouvelle demande de devis",
       empty: "Aucune demande de devis",
       emptyMessage: "Créez-en une, ou partez d'une demande d'achat validée.",

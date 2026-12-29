@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Was das Team kaufen möchte, wer es freigibt und was daraus wurde.",
       success: "Bestellanforderungen geladen",
-      show: "Anforderungen anzeigen",
+      toOrder: "Freigegeben, noch zu bestellen",
       new: "Neue Anforderung",
       empty: "Keine Bestellanforderungen",
       emptyMessage:
@@ -109,7 +109,6 @@ export const translations: typeof enTranslations = {
       description:
         "Preise bei mehreren Lieferanten anfragen, Angebote vergleichen und beim besten bestellen.",
       success: "Angebotsanfragen geladen",
-      show: "Angebotsanfragen anzeigen",
       new: "Neue Angebotsanfrage",
       empty: "Keine Angebotsanfragen",
       emptyMessage:

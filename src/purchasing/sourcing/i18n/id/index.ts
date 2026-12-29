@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       description:
         "Apa yang ingin dibeli tim, siapa yang menyetujui, dan bagaimana hasilnya.",
       success: "Permintaan pembelian dimuat",
-      show: "Lihat permintaan",
+      toOrder: "Disetujui, perlu dipesan",
       new: "Permintaan baru",
       empty: "Belum ada permintaan pembelian",
       emptyMessage:
@@ -107,7 +107,6 @@ export const translations: typeof enTranslations = {
       description:
         "Minta harga dari beberapa pemasok, bandingkan jawabannya, dan pesan ke yang terbaik.",
       success: "Permintaan penawaran dimuat",
-      show: "Lihat permintaan penawaran",
       new: "Permintaan penawaran baru",
       empty: "Belum ada permintaan penawaran",
       emptyMessage:
