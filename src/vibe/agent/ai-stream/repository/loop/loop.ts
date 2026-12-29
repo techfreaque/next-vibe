@@ -66,7 +66,6 @@ import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
 import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
-import { ChatMessageRole } from "../../../chat/enum";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
@@ -151,7 +150,6 @@ import {
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
-import { buildSseMessageRow } from "../messages/db-writer/sse-row";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
 import { ProviderFactory } from "../model-choice/infra";
 import {
@@ -251,6 +249,7 @@ import {
   onTextDelta,
   type ReasoningProviderMetadata,
 } from "./text-parts";
+import { ToolInputPreviews } from "./tool-input-previews";
 import {
   afterToolStep,
   beforeNextStep,
@@ -437,90 +436,11 @@ export class StreamLoop implements StreamLoopState {
       ? undefined
       : p.shownPrice;
     this.meter = p.createMeter?.(this) ?? new ProviderRunMeter(this);
+    this.toolInputPreviews = new ToolInputPreviews(p);
   }
 
   readonly meter: RunMeter;
-
-  private readonly toolInputPreviews = new Map<
-    string,
-    {
-      messageId: string;
-      callId: string | null;
-      name: string | null;
-      createdAt: Date;
-    }
-  >();
-
-  private showToolInput(
-    key: string,
-    callId: string | null,
-    name: string | null,
-  ): void {
-    const { ctx, threadId, model, skill } = this.p;
-    const existing = this.toolInputPreviews.get(key);
-    if (existing && existing.name === name && existing.callId === callId) {
-      return;
-    }
-    const messageId = existing?.messageId ?? crypto.randomUUID();
-    const createdAt = existing?.createdAt ?? new Date();
-    this.toolInputPreviews.set(key, { messageId, callId, name, createdAt });
-    const previous = [...this.toolInputPreviews.values()];
-    const index = previous.findIndex((entry) => entry.messageId === messageId);
-    ctx.dbWriter.wsEmit("tool-input-preview", {
-      clientEventVersion: 2,
-      responseData: {
-        messages: [
-          buildSseMessageRow({
-            id: messageId,
-            threadId,
-            role: ChatMessageRole.TOOL,
-            isAI: true,
-            parentId:
-              previous[index - 1]?.messageId ??
-              ctx.currentAssistantMessageId ??
-              ctx.currentParentId,
-            sequenceId: ctx.sequenceId,
-            model,
-            skill,
-            createdAt,
-            metadata: {
-              toolCall: {
-                toolCallId: callId ?? messageId,
-                toolName: name ?? "",
-                args: {},
-                isInputStreaming: true,
-              },
-            },
-          }),
-        ],
-      },
-    });
-  }
-
-  private takeToolInput(callId: string): string | undefined {
-    for (const [key, preview] of this.toolInputPreviews) {
-      if (preview.callId === callId) {
-        this.toolInputPreviews.delete(key);
-        return preview.messageId;
-      }
-    }
-    return undefined;
-  }
-
-  private discardToolInputs(): void {
-    if (this.toolInputPreviews.size === 0) {
-      return;
-    }
-    this.p.ctx.dbWriter.wsEmit("tool-input-discarded", {
-      clientEventVersion: 2,
-      responseData: {
-        messages: [...this.toolInputPreviews.values()].map(({ messageId }) => ({
-          id: messageId,
-        })),
-      },
-    });
-    this.toolInputPreviews.clear();
-  }
+  private readonly toolInputPreviews: ToolInputPreviews;
 
   wireBillingModel?: LanguageModel;
   /** Step-billed model whose mid-stream failovers are their own rows. */
@@ -2801,7 +2721,7 @@ export class StreamLoop implements StreamLoopState {
       throw streamError;
     } finally {
       reader.close();
-      this.discardToolInputs();
+      this.toolInputPreviews.discard();
       this.fallbackToolOutputs.close();
       this.consumedSteps.close();
     }
@@ -2876,13 +2796,13 @@ export class StreamLoop implements StreamLoopState {
       const preview = toolInputPreviewSchema.safeParse(part.rawValue);
       if (preview.success) {
         if (preview.data) {
-          this.showToolInput(
+          this.toolInputPreviews.show(
             `buffer:${preview.data.index}`,
             preview.data.id,
             preview.data.name,
           );
         } else {
-          this.discardToolInputs();
+          this.toolInputPreviews.discard();
         }
         return { shouldAbort: false };
       }
@@ -2949,11 +2869,9 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "tool-input-start") {
-      const alreadyPreviewed = [...this.toolInputPreviews.values()].some(
-        (preview) => preview.callId === part.id,
-      );
+      const alreadyPreviewed = this.toolInputPreviews.has(part.id);
       if (!alreadyPreviewed) {
-        this.showToolInput(`sdk:${part.id}`, part.id, part.toolName);
+        this.toolInputPreviews.show(`sdk:${part.id}`, part.id, part.toolName);
       }
       return { shouldAbort: false };
     }
@@ -2964,7 +2882,7 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "finish-step") {
-      this.discardToolInputs();
+      this.toolInputPreviews.discard();
       // In stream order with the step's deltas: the step is reported now.
       ctx.stepStreamedOutputChars = 0;
       setPhase("step-finalization");
@@ -3062,7 +2980,7 @@ export class StreamLoop implements StreamLoopState {
           type: "tool-call",
           toolCallId: effectiveToolCallId,
           toolName: part.toolName,
-          messageId: this.takeToolInput(part.toolCallId),
+          messageId: this.toolInputPreviews.take(part.toolCallId),
           input:
             "input" in part
               ? WidgetDataSchema.safeParse(part.input).data
@@ -3679,7 +3597,7 @@ export class StreamLoop implements StreamLoopState {
    * reasoning-start); after text started the provider drops retry reasoning.
    */
   private onProviderRetry(rule: string): void {
-    this.discardToolInputs();
+    this.toolInputPreviews.discard();
     const { ctx, logger } = this.p;
     // The dropped attempt's receipt id no longer identifies the stream in
     // flight; clear it so the replacement attempt's id is captured next.
