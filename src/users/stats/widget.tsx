@@ -8,7 +8,6 @@
 
 "use client";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import {
   type AnalyticsFilterChip,
@@ -53,7 +52,7 @@ import { useState } from "react";
 
 import { SubscriptionPlan } from "@/subscription/enum";
 
-import { formatDay, subscriptionPlanLabel } from "../format";
+import { formatDay } from "../format";
 import { USERS_CHANNEL_NONE } from "../list/constants";
 import type { UserListRequestOutput } from "../list/definition";
 import {
@@ -68,6 +67,7 @@ import {
 import { scopedTranslation as listScopedTranslation } from "../list/i18n";
 import { USERS_STATS_ALIAS } from "./constants";
 import type definition from "./definition";
+import { localeLabel, planGroupLabel } from "./labels";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -90,19 +90,6 @@ function bucketLastDay(
   const end = new Date(nextBucket(dayDate(key), bucket).getTime() - DAY_MS);
   const cap = dayDate(max);
   return end.getTime() > cap.getTime() ? cap : end;
-}
-
-function localeLabel(key: string, locale: CountryLanguage): string {
-  const [lang, country] = key.split("-");
-  try {
-    const names = new Intl.DisplayNames([locale.split("-")[0] ?? "en"], {
-      type: "language",
-    });
-    const name = lang ? names.of(lang) : undefined;
-    return name && country ? `${name} (${country.toUpperCase()})` : key;
-  } catch {
-    return key;
-  }
 }
 
 export function UsersStatsContainer({
@@ -752,14 +739,7 @@ export function UsersStatsContainer({
       showShare={false}
       rows={value.byPlan.map((row): BreakdownTableRow => ({
         id: row.key ?? "none",
-        label:
-          row.key === "__packs"
-            ? t("widget.planPacks")
-            : row.key === "__lapsed"
-              ? t("widget.planLapsed")
-              : row.key
-                ? subscriptionPlanLabel(row.key, locale)
-                : "-",
+        label: planGroupLabel(row.key, t, locale),
         values: row.metrics,
         onClick:
           row.key === "__lapsed"
