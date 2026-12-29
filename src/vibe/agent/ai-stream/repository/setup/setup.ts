@@ -28,7 +28,6 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { takesChatMedia } from "next-vibe/platforms/ai/chat-arguments";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
-import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -73,21 +72,16 @@ import {
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import {
-  getBestImageGenModel,
   type ImageGenModelSelection,
   imageGenReferenceSupport,
 } from "../../../media/image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../media/image-generation/prompt-limits";
 import { StudioDefaultsRepository } from "../../../media/media-studio/defaults/repository";
-import {
-  getBestMusicGenModel,
-  type MusicGenModelSelection,
-} from "../../../media/music-generation/models";
+import { type MusicGenModelSelection } from "../../../media/music-generation/models";
 import { getMusicPromptLimit } from "../../../media/music-generation/prompt-limits";
 import { aimlapiSafetyIdentifier } from "../../../media/shared/aimlapi-safety-identifier";
 import type { VoiceModelSelection } from "../../../media/text-to-speech/models";
 import {
-  getBestVideoGenModel,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "../../../media/video-generation/models";
@@ -115,7 +109,6 @@ import {
   type SystemPromptParams,
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
-import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import type { SetupCreditRefusal } from "../billing/credit-validator-handler";
 import { checkInputCost } from "../billing/input-cost-gate";
 import {
@@ -158,222 +151,10 @@ import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
 import { stoppedBeforeListening } from "./early-stop";
 import { wireEscalateToTask } from "./escalation-handler";
+import { resolveBridgeModelSelections } from "./media-models";
 import { runModelCreditPhase } from "./model-credit-phase";
+import { resolveRemoteFolderPrompt } from "./remote-folder-prompt";
 import { ToolsSetupHandler } from "./tools-setup-handler";
-
-/**
- * Resolve bridge model selections via cascade: favorite → skill variant → system default.
- * Returns TTS/media-gen selections plus the models resolved once for system-prompt
- * mediaCapabilities (name display only). Media-gen client overrides win when present.
- */
-function resolveBridgeModelSelections(params: {
-  bridgeContext: BridgeContext;
-  mediaModelOverrides:
-    | {
-        musicGenModelSelection?: MusicGenModelSelection;
-        videoGenModelSelection?: VideoGenModelSelection;
-        imageGenModelSelection?: ImageGenModelSelection;
-      }
-    | undefined;
-  user: JwtPayloadType;
-  availability: Awaited<ReturnType<typeof getEnvAvailability>>;
-  logger: EndpointLogger;
-}): {
-  resolvedTtsSelection: VoiceModelSelection;
-  effectiveImageGenModel: ReturnType<typeof getBestImageGenModel>;
-  effectiveMusicGenModel: ReturnType<typeof getBestMusicGenModel>;
-  effectiveVideoGenModel: ReturnType<typeof getBestVideoGenModel>;
-  effectiveImageGenSelection: ImageGenModelSelection;
-  effectiveMusicGenSelection: MusicGenModelSelection;
-  effectiveVideoGenSelection: VideoGenModelSelection;
-  mediaModelSources: MediaCapabilitiesParams["modelSources"];
-} {
-  const { bridgeContext, mediaModelOverrides, user, availability, logger } =
-    params;
-
-  // Resolve TTS selection via cascade (favorite → skill → default). The voice
-  // is never client-supplied — it lives in the active favorite/skill.
-  const resolvedTtsSelection =
-    ModalityResolver.resolveTtsSelection(bridgeContext);
-
-  // Resolve media gen selections via cascade - actual models resolved at tool execution time
-  const imageGenPick = ModalityResolver.resolveImageGenPick(bridgeContext);
-  const musicGenPick = ModalityResolver.resolveMusicGenPick(bridgeContext);
-  const videoGenPick = ModalityResolver.resolveVideoGenPick(bridgeContext);
-  const effectiveImageGenSelection: ImageGenModelSelection =
-    mediaModelOverrides?.imageGenModelSelection ?? imageGenPick.selection;
-  const effectiveMusicGenSelection: MusicGenModelSelection =
-    mediaModelOverrides?.musicGenModelSelection ?? musicGenPick.selection;
-  const effectiveVideoGenSelection: VideoGenModelSelection =
-    mediaModelOverrides?.videoGenModelSelection ?? videoGenPick.selection;
-  // An override is the pick of the favorite the client sent along.
-  const mediaModelSources: MediaCapabilitiesParams["modelSources"] = {
-    image: mediaModelOverrides?.imageGenModelSelection
-      ? "favorite"
-      : imageGenPick.source,
-    music: mediaModelOverrides?.musicGenModelSelection
-      ? "favorite"
-      : musicGenPick.source,
-    video: mediaModelOverrides?.videoGenModelSelection
-      ? "favorite"
-      : videoGenPick.source,
-  };
-
-  // Resolve models once for system-prompt mediaCapabilities (name display only).
-  const effectiveImageGenModel = getBestImageGenModel(
-    effectiveImageGenSelection,
-    user,
-    availability,
-  );
-  const effectiveMusicGenModel = getBestMusicGenModel(
-    effectiveMusicGenSelection,
-    user,
-    availability,
-  );
-  const effectiveVideoGenModel = getBestVideoGenModel(
-    effectiveVideoGenSelection,
-    user,
-    availability,
-  );
-
-  logger.debug("[Setup] Bridge models resolved via cascade", {
-    ttsSelectionType: resolvedTtsSelection.selectionType,
-    sttModelId:
-      ModalityResolver.resolveSttModel(bridgeContext, user, availability)?.id ??
-      null,
-    imageVisionModelId:
-      ModalityResolver.resolveImageVisionModel(
-        bridgeContext,
-        user,
-        availability,
-      )?.id ?? null,
-    imageGenModelId: effectiveImageGenModel?.id ?? null,
-    musicGenModelId: effectiveMusicGenModel?.id ?? null,
-    videoGenModelId: effectiveVideoGenModel?.id ?? null,
-  });
-
-  return {
-    resolvedTtsSelection,
-    effectiveImageGenModel,
-    effectiveMusicGenModel,
-    effectiveVideoGenModel,
-    effectiveImageGenSelection,
-    effectiveMusicGenSelection,
-    effectiveVideoGenSelection,
-    mediaModelSources,
-  };
-}
-
-/**
- * For a REMOTE-folder thread running its loop locally: fetch the remote's
- * complete system prompt (remote identity + tool catalog) cross-instance and
- * use it verbatim, so the thread behaves AS IF used on the remote regardless of
- * where the loop runs. Returns the local prompt unchanged when this is not a
- * remote-folder local loop. Fails loudly (no silent local fallback) when the
- * remote prompt can't be fetched — running with the local identity would
- * silently produce wrong behavior.
- */
-async function resolveRemoteFolderPrompt(params: {
-  data: AiStreamPostRequestOutput;
-  isIncognito: boolean;
-  userId: string | undefined;
-  relayReceiver: boolean | undefined;
-  effectiveContent: string;
-  localPrompt: string;
-  user: JwtPayloadType;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-  aiStreamT: AiStreamT;
-}): Promise<ResponseType<string>> {
-  const {
-    data,
-    isIncognito,
-    userId,
-    relayReceiver,
-    effectiveContent,
-    localPrompt,
-    user,
-    locale,
-    logger,
-    aiStreamT,
-  } = params;
-
-  if (
-    !(
-      data.rootFolderId === DefaultFolderId.REMOTE &&
-      !relayReceiver &&
-      !isIncognito &&
-      userId &&
-      data.subFolderId
-    )
-  ) {
-    return { success: true, data: localPrompt };
-  }
-
-  const { ThreadsRepository: ThreadsRepoForLoop } =
-    await import("../../../chat/threads/repository");
-  // Pure placement walk — the loop-routing variant returns null for
-  // loopLocation:'caller' connections, which is EXACTLY the local-loop case
-  // that needs the remote prompt.
-  const remoteFolderInstance =
-    await ThreadsRepoForLoop.deriveFolderRootInstanceName(data.subFolderId);
-  if (!remoteFolderInstance) {
-    return { success: true, data: localPrompt };
-  }
-
-  const { runEndpointRemote } =
-    await import("next-vibe/execute-tool/repository/run-endpoint-remote");
-  const promptDef = (await import("../../system-prompt/debug/definition"))
-    .default;
-  const remotePromptResult = await runEndpointRemote({
-    definition: promptDef.GET,
-    instanceId: remoteFolderInstance,
-    user,
-    locale,
-    logger,
-    platform: Platform.AI,
-    input: {
-      skillId: data.skill ?? undefined,
-      rootFolderId: DefaultFolderId.PRIVATE,
-      userMessage: effectiveContent.slice(0, 800),
-    },
-  });
-  const remotePrompt = remotePromptResult.success
-    ? remotePromptResult.data?.["systemPrompt"]
-    : undefined;
-  if (typeof remotePrompt === "string" && remotePrompt.length > 0) {
-    logger.debug("[Setup] Remote-folder local loop: remote prompt", {
-      remoteFolderInstance,
-      promptLength: remotePrompt.length,
-    });
-    return { success: true, data: remotePrompt };
-  }
-
-  logger.error("[Setup] Remote-folder local loop: remote prompt fetch failed", {
-    remoteFolderInstance,
-    remotePromptOutcome: remotePromptResult.success
-      ? "empty-prompt"
-      : "request-failed",
-    remotePromptErrorKey: remotePromptResult.success
-      ? null
-      : remotePromptResult.errorType.errorKey,
-    remotePromptCauseKey: remotePromptResult.success
-      ? null
-      : (remotePromptResult.cause?.errorType.errorKey ?? null),
-    refusalDetail: {
-      remotePromptStatus: remotePromptResult.success
-        ? null
-        : remotePromptResult.errorType.errorCode,
-      hasExplicitSkill: Boolean(data.skill),
-      inputExceededExcerptLimit: effectiveContent.length > 800,
-      payloadHasPrompt: typeof remotePrompt === "string",
-    },
-  });
-  return fail({
-    message: aiStreamT("post.errors.serviceUnavailable.title"),
-    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-  });
-}
 
 export interface HeadlessAiStreamResult {
   /** ID of the last assistant message - read content from DB using this */
