@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     notFound: "Člen tímu sa nenašiel",
   },
   get: {
-    search: "Hľadať členov tímu",
-    title: "Členovia tímu",
-    titleShort: "Členovia tímu",
+    search: "Meno alebo časť e-mailovej adresy",
+    title: "Prístup do firmy",
+    titleShort: "Prístup do firmy",
     description: "Zoznam všetkých členov tejto spoločnosti",
     companyId: {
       label: "ID firmy",
@@ -84,10 +84,10 @@ export const translations: typeof enTranslations = {
       joinedAt: "Členstvo od",
     },
     widget: {
-      title: "Členovia tímu",
-      invite: "Pozvať člena",
-      updateRole: "Zmeniť rolu",
-      remove: "Odstrániť",
+      title: "Prístup do firmy",
+      invite: "Udeliť prístup",
+      updateRole: "Zmeniť prístup",
+      remove: "Odobrať prístup",
       active: "Aktívne",
       inactive: "Neaktívne",
       empty: {

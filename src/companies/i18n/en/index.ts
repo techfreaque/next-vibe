@@ -15,6 +15,8 @@ export const translations = {
     companyManagement: "Company Management",
     companyMembers: "Company Members",
   },
+  accountantAccess:
+    "The Accountant role can record income and expenses. It also has access to sales and stock.",
   enums: {
     companyType: {
       b2b: "Sells to businesses",
@@ -60,7 +62,7 @@ export const translations = {
   updateRole: {
     patch: {
       title: "Update member role",
-      titleShort: "Update role",
+      titleShort: "Change access",
       description: "Change a member's role. Owner only.",
       companyId: { label: "Company ID", description: "Company" },
       memberId: { label: "Member ID", description: "The member to update" },
@@ -120,8 +122,8 @@ export const translations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Remove member",
-      titleShort: "Remove member",
+      title: "Remove access",
+      titleShort: "Remove access",
       description:
         "Remove a member from the company. Cannot remove the last Owner.",
       companyId: { label: "Company ID", description: "Company" },
@@ -164,18 +166,19 @@ export const translations = {
       },
       success: {
         title: "Member removed",
-        description: "Member has been removed from the company",
+        description:
+          "This person no longer has access to the company. You can check the team list.",
       },
       response: {
         removedMemberId: "Removed Member ID",
       },
       widget: {
         back: "Back to Members",
-        successLabel: "Member removed",
-        confirmTitle: "Remove this member?",
+        successLabel: "Access removed",
+        confirmTitle: "Remove access?",
         confirmDescription:
-          "They will lose access to this company immediately. This cannot be undone.",
-        confirmButton: "Yes, remove member",
+          "Confirm to remove this person’s access to the company immediately. You can give them access again later.",
+        confirmButton: "Remove access",
         cancelButton: "Cancel",
       },
     },

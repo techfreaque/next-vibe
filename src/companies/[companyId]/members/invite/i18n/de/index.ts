@@ -19,21 +19,21 @@ export const translations: typeof enTranslations = {
     invite: "Einladen",
   },
   post: {
-    title: "Mitglied einladen",
-    titleShort: "Mitglied einladen",
-    description: "Einen registrierten Benutzer per E-Mail einladen",
+    title: "Zugang geben",
+    titleShort: "Zugang geben",
+    description: "Gib einer Person Zugang zu diesem Unternehmen.",
     companyId: {
       label: "Unternehmens-ID",
       description: "Das Unternehmen, in das eingeladen wird",
     },
     email: {
-      label: "Benutzer-E-Mail",
-      description: "E-Mail des einzuladenden registrierten Benutzers",
+      label: "E-Mail-Adresse",
+      description: "Gib die Adresse ein, mit der sich die Person anmeldet.",
       placeholder: "kollege@unternehmen.de",
     },
     role: {
-      label: "Rolle",
-      description: "Die dem neuen Mitglied zugewiesene Rolle",
+      label: "Was darf die Person?",
+      description: "Lege fest, welche Bereiche die Person öffnen darf.",
       placeholder: "Rolle auswählen",
     },
     errors: {
@@ -51,7 +51,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Bereits Mitglied",
-        description: "Dieser Benutzer ist bereits Mitglied des Unternehmens",
+        description:
+          "Diese Adresse hat bereits Zugang. Suche sie in der Teamliste, um den Zugang zu ändern.",
       },
       server: {
         title: "Serverfehler",
@@ -84,10 +85,13 @@ export const translations: typeof enTranslations = {
       role: "Rolle",
     },
     widget: {
-      back: "Zurück zu Mitgliedern",
-      invited: "Einladung verarbeitet",
+      checkAccess: "Zugang prüfen",
+      granted: "Zugang erteilt",
+      grantedHint: "{{person}} hat jetzt Zugang zum Unternehmen als {{role}}.",
+      back: "Zur Teamliste",
+      invited: "Zugang geprüft",
       invitedHint:
-        "Gibt es ein Konto für {{email}}, ist die Person jetzt Mitglied. Sonst bitte sie, sich mit dieser Adresse zu registrieren, und lade sie danach erneut ein.",
+        "Prüfe, ob {{email}} in der Teamliste steht. Fehlt der Eintrag, bitte die Person, sich mit dieser Adresse zu registrieren. Gib ihr danach erneut Zugang.",
     },
   },
 };

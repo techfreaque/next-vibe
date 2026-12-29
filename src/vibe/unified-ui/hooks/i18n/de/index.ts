@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
     minNumber: "Mindestens {{min}} eingeben",
     maxNumber: "Höchstens {{max}} eingeben",
     minItems: "Mindestens {{min}} hinzufügen",
-    email: "Gültige E-Mail-Adresse eingeben",
+    email: "Gib eine gültige E-Mail-Adresse ein.",
     url: "Vollständigen Link eingeben, z. B. https://example.com",
     choose: "Eine der Optionen wählen",
   },

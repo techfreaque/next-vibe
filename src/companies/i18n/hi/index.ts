@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "कंपनी प्रबंधन",
     companyMembers: "कंपनी सदस्य",
   },
+  accountantAccess:
+    "लेखाकार की भूमिका में आय और खर्च दर्ज कर सकते हैं। बिक्री और भंडार की पहुँच भी मिलती है।",
   enums: {
     companyType: {
       b2b: "व्यवसायों को बिक्री",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "सदस्य का रोल बदलें",
-      titleShort: "रोल बदलें",
+      titleShort: "पहुँच बदलें",
       description: "किसी सदस्य का रोल बदलें। सिर्फ़ मालिक।",
       companyId: {
         label: "कंपनी ID",
@@ -128,8 +130,8 @@ export const translations: typeof enTranslations = {
   },
   removeMember: {
     post: {
-      title: "सदस्य हटाएँ",
-      titleShort: "सदस्य हटाएँ",
+      title: "पहुँच हटाएँ",
+      titleShort: "पहुँच हटाएँ",
       description: "कंपनी से सदस्य हटाएँ। आख़िरी मालिक को नहीं हटा सकते।",
       companyId: {
         label: "कंपनी ID",
@@ -180,18 +182,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "सदस्य हटा दिया गया",
-        description: "सदस्य को कंपनी से हटा दिया गया",
+        description:
+          "अब इस व्यक्ति को कंपनी की पहुँच नहीं है। टीम की सूची में बाकी पहुँच देख सकते हैं।",
       },
       response: {
         removedMemberId: "हटाए गए सदस्य की ID",
       },
       widget: {
         back: "सदस्यों पर वापस",
-        successLabel: "सदस्य हटा दिया गया",
-        confirmTitle: "यह सदस्य हटाएँ?",
+        successLabel: "पहुँच हटा दी गई",
+        confirmTitle: "पहुँच हटाएँ?",
         confirmDescription:
-          "उनका इस कंपनी का एक्सेस तुरंत खत्म हो जाएगा। इसे पलटा नहीं जा सकता।",
-        confirmButton: "हाँ, सदस्य हटाएँ",
+          "पुष्टि करते ही कंपनी की पहुँच हट जाएगी। बाद में आप फिर से पहुँच दे सकते हैं।",
+        confirmButton: "पहुँच हटाएँ",
         cancelButton: "रद्द करें",
       },
     },

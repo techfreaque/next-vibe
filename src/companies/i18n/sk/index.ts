@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Správa spoločností",
     companyMembers: "Členovia spoločnosti",
   },
+  accountantAccess:
+    "Účtovník môže zapisovať príjmy a výdavky. Má tiež prístup k predaju a skladu.",
   enums: {
     companyType: {
       b2b: "Predaj firmám",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Zmeniť rolu člena",
-      titleShort: "Aktualizovať rolu",
+      titleShort: "Zmeniť prístup",
       description:
         "Zmení rolu člena. Túto akciu môže vykonať iba vlastník firmy.",
       companyId: { label: "ID firmy", description: "Firma" },
@@ -126,8 +128,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Odstrániť člena",
-      titleShort: "Odstrániť člena",
+      title: "Odobrať prístup",
+      titleShort: "Odobrať prístup",
       description:
         "Odstráni člena z firmy. Posledného vlastníka nemožno odstrániť.",
       companyId: { label: "ID firmy", description: "Firma" },
@@ -170,18 +172,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Člen odstránený",
-        description: "Člen bol odstránený z firmy",
+        description:
+          "Táto osoba už nemá prístup do firmy. Ostatné prístupy nájdeš v zozname tímu.",
       },
       response: {
         removedMemberId: "ID odstráneného člena",
       },
       widget: {
         back: "Späť k členom",
-        successLabel: "Odstránený člen",
-        confirmTitle: "Odstrániť tohto člena?",
+        successLabel: "Prístup odobratý",
+        confirmTitle: "Odobrať prístup?",
         confirmDescription:
-          "Prístup k firme zanikne okamžite. Túto akciu nemožno vrátiť späť.",
-        confirmButton: "Áno, odstrániť člena",
+          "Po potvrdení osoba hneď stratí prístup do firmy. Neskôr jej ho môžeš opäť udeliť.",
+        confirmButton: "Odobrať prístup",
         cancelButton: "Zrušiť",
       },
     },

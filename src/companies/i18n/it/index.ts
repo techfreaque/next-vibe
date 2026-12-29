@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestione aziendale",
     companyMembers: "Membri dell'azienda",
   },
+  accountantAccess:
+    "Il ruolo Contabile permette di registrare entrate e uscite. Consente anche di accedere a vendite e magazzino.",
   enums: {
     companyType: {
       b2b: "Vendita alle imprese",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Cambia il ruolo di un membro",
-      titleShort: "Cambia ruolo",
+      titleShort: "Cambia l’accesso",
       description:
         "Cambia il ruolo di un membro. Solo il proprietario dell'azienda può farlo.",
       companyId: { label: "ID azienda", description: "Azienda" },
@@ -130,8 +132,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Rimuovi membro",
-      titleShort: "Rimuovi membro",
+      title: "Revoca l’accesso",
+      titleShort: "Revoca l’accesso",
       description:
         "Revoca l'accesso a un membro dell'azienda. L'azienda deve avere almeno un proprietario.",
       companyId: { label: "ID azienda", description: "Azienda" },
@@ -181,18 +183,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Membro rimosso",
-        description: "Il membro non ha più accesso all'azienda.",
+        description:
+          "Questa persona non ha più accesso all’azienda. Puoi controllare gli accessi nell’elenco del gruppo.",
       },
       response: {
         removedMemberId: "ID del membro rimosso",
       },
       widget: {
         back: "Torna all'elenco dei membri",
-        successLabel: "Membro rimosso",
-        confirmTitle: "Rimuovere questo membro?",
+        successLabel: "Accesso revocato",
+        confirmTitle: "Revoca l’accesso?",
         confirmDescription:
-          "Questa persona perderà subito l'accesso all'azienda. L'operazione non può essere annullata.",
-        confirmButton: "Sì, revoca l'accesso",
+          "Confermando, la persona perde subito l’accesso all’azienda. Potrai concederglielo di nuovo in seguito.",
+        confirmButton: "Revoca l’accesso",
         cancelButton: "Annulla",
       },
     },

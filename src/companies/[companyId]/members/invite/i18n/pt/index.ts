@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     invite: "Convites",
   },
   post: {
-    title: "Convidar membro",
-    titleShort: "Convidar membro",
+    title: "Dar acesso",
+    titleShort: "Dar acesso",
     description: "Convide para a empresa, por e-mail, alguém que já tem conta",
     companyId: {
       label: "ID da empresa",
@@ -52,7 +52,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Já faz parte da empresa",
-        description: "Essa pessoa já é membro da empresa",
+        description:
+          "Este endereço já tem acesso. Encontre-o na lista da equipe para alterar as permissões.",
       },
       server: {
         title: "Erro no servidor",
@@ -85,6 +86,9 @@ export const translations: typeof enTranslations = {
       role: "Função",
     },
     widget: {
+      checkAccess: "Verificar acesso",
+      granted: "Acesso concedido",
+      grantedHint: "{{person}} agora tem acesso à empresa como {{role}}.",
       back: "Voltar à lista de membros",
       invited: "Convite processado",
       invitedHint:

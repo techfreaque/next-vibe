@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Zarządzanie firmą",
     companyMembers: "Członkowie firmy",
   },
+  accountantAccess:
+    "Księgowy może zapisywać przychody i wydatki. Ma też dostęp do sprzedaży i magazynu.",
   enums: {
     companyType: {
       b2b: "Sprzedaż firmom",
@@ -60,7 +62,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Zmień rolę",
-      titleShort: "Zmień rolę",
+      titleShort: "Zmień dostęp",
       description: "Zmień rolę członka. Tylko właściciel.",
       companyId: { label: "ID firmy", description: "Firma" },
       memberId: {
@@ -125,8 +127,8 @@ export const translations: typeof enTranslations = {
 
   removeMember: {
     post: {
-      title: "Usuń członka",
-      titleShort: "Usuń członka",
+      title: "Odbierz dostęp",
+      titleShort: "Odbierz dostęp",
       description:
         "Usuń członka z firmy. Nie można usunąć ostatniego właściciela.",
       companyId: { label: "ID firmy", description: "Firma" },
@@ -172,18 +174,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Członek usunięty",
-        description: "Członek został usunięty z firmy",
+        description:
+          "Ta osoba nie ma już dostępu do firmy. Pozostałe uprawnienia sprawdzisz na liście zespołu.",
       },
       response: {
         removedMemberId: "ID usuniętego członka",
       },
       widget: {
         back: "Wróć do członków",
-        successLabel: "Członek usunięty",
-        confirmTitle: "Usunąć tego członka?",
+        successLabel: "Dostęp odebrany",
+        confirmTitle: "Odbierz dostęp?",
         confirmDescription:
-          "Natychmiast straci dostęp do tej firmy. Tej operacji nie można cofnąć.",
-        confirmButton: "Tak, usuń członka",
+          "Potwierdź, aby od razu odebrać tej osobie dostęp do firmy. Później możesz nadać jej dostęp ponownie.",
+        confirmButton: "Odbierz dostęp",
         cancelButton: "Anuluj",
       },
     },

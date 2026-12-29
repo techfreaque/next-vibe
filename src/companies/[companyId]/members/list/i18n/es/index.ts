@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     notFound: "No se encontró al miembro",
   },
   get: {
-    search: "Buscar miembros del equipo",
-    title: "Miembros del equipo",
-    titleShort: "Miembros del equipo",
+    search: "Nombre o parte del correo electrónico",
+    title: "Accesos a la empresa",
+    titleShort: "Accesos a la empresa",
     description: "Listar a todos los miembros de esta empresa",
     companyId: {
       label: "ID de empresa",
@@ -84,10 +84,10 @@ export const translations: typeof enTranslations = {
       joinedAt: "Fecha de incorporación",
     },
     widget: {
-      title: "Miembros del equipo",
-      invite: "Invitar a un miembro",
-      updateRole: "Cambiar rol",
-      remove: "Retirar",
+      title: "Accesos a la empresa",
+      invite: "Dar acceso",
+      updateRole: "Cambiar acceso",
+      remove: "Quitar acceso",
       active: "Activo",
       inactive: "Inactivo",
       empty: {

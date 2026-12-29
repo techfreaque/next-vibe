@@ -22,9 +22,9 @@ export const translations = {
     notFound: "Member not found",
   },
   get: {
-    search: "Search team members",
-    title: "Team members",
-    titleShort: "Team members",
+    search: "Name or part of an email address",
+    title: "Company access",
+    titleShort: "Company access",
     description: "List all members of this company",
     companyId: {
       label: "Company ID",
@@ -82,10 +82,10 @@ export const translations = {
       joinedAt: "Joined",
     },
     widget: {
-      title: "Team members",
-      invite: "Invite member",
-      updateRole: "Change role",
-      remove: "Remove",
+      title: "Company access",
+      invite: "Give access",
+      updateRole: "Change access",
+      remove: "Remove access",
       active: "Active",
       inactive: "Inactive",
       empty: {

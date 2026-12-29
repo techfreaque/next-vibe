@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Unternehmensverwaltung",
     companyMembers: "Unternehmensmitglieder",
   },
+  accountantAccess:
+    "Mit „Buchhalter“ kannst du Einnahmen und Ausgaben erfassen. Dazu kommen Verkauf und Lager.",
   enums: {
     companyType: {
       b2b: "Verkauf an Unternehmen",
@@ -60,7 +62,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Rolle ändern",
-      titleShort: "Rolle ändern",
+      titleShort: "Zugang ändern",
       description: "Mitgliederrolle ändern. Nur für Inhaber.",
       companyId: { label: "Unternehmens-ID", description: "Unternehmen" },
       memberId: {
@@ -117,16 +119,16 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Zurück zu Mitgliedern",
-        successLabel: "Rolle aktualisiert",
-        title: "Mitgliederrolle ändern",
+        successLabel: "Zugang geändert",
+        title: "Zugang ändern",
       },
     },
   },
 
   removeMember: {
     post: {
-      title: "Mitglied entfernen",
-      titleShort: "Mitglied entfernen",
+      title: "Zugang entziehen",
+      titleShort: "Zugang entziehen",
       description:
         "Mitglied aus dem Unternehmen entfernen. Der letzte Inhaber kann nicht entfernt werden.",
       companyId: { label: "Unternehmens-ID", description: "Unternehmen" },
@@ -176,18 +178,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Mitglied entfernt",
-        description: "Mitglied wurde aus dem Unternehmen entfernt",
+        description:
+          "Die Person hat keinen Zugang mehr zu diesem Unternehmen. In der Liste siehst du, wer noch Zugang hat.",
       },
       response: {
         removedMemberId: "Entfernte Mitglieds-ID",
       },
       widget: {
-        back: "Zurück zu Mitgliedern",
-        successLabel: "Mitglied entfernt",
-        confirmTitle: "Dieses Mitglied entfernen?",
+        back: "Zur Teamliste",
+        successLabel: "Zugang entzogen",
+        confirmTitle: "Zugang zum Unternehmen entziehen?",
         confirmDescription:
-          "Der Zugriff auf dieses Unternehmen wird sofort entzogen. Dies kann nicht rückgängig gemacht werden.",
-        confirmButton: "Ja, Mitglied entfernen",
+          "Wenn du bestätigst, verliert die Person sofort den Zugang zu diesem Unternehmen. Du kannst ihr später erneut Zugang geben.",
+        confirmButton: "Zugang entziehen",
         cancelButton: "Abbrechen",
       },
     },

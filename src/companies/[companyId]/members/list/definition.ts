@@ -59,6 +59,7 @@ const fields = customWidgetObject({
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,
       label: "get.search",
+      placeholder: "get.search",
       schema: z.string().trim().max(120).optional(),
     }),
     page: requestField(scopedTranslation, {
@@ -197,7 +198,7 @@ const { GET } = createEndpoint({
           {
             urlPathParams: { companyId: "companyId", memberId: "id" },
           },
-          { openForm: true },
+          { openForm: true, placement: "button", showOnPhone: true },
         ),
       ],
       controls: MembersListControlsLazy,

@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestion de l'entreprise",
     companyMembers: "Membres de l'entreprise",
   },
+  accountantAccess:
+    "Le rôle Comptable permet de saisir les recettes et les dépenses. Il donne aussi accès aux ventes et aux stocks.",
   enums: {
     companyType: {
       b2b: "Vente aux professionnels",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Modifier le rôle du membre",
-      titleShort: "Modifier le rôle",
+      titleShort: "Modifier l’accès",
       description: "Changez le rôle d'un membre. Réservé au Propriétaire.",
       companyId: { label: "ID de l'entreprise", description: "Entreprise" },
       memberId: { label: "ID du membre", description: "Le membre à modifier" },
@@ -126,8 +128,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Retirer le membre",
-      titleShort: "Retirer le membre",
+      title: "Retirer l’accès",
+      titleShort: "Retirer l’accès",
       description:
         "Retirez un membre de l'entreprise. Le dernier Propriétaire ne peut pas être retiré.",
       companyId: { label: "ID de l'entreprise", description: "Entreprise" },
@@ -174,18 +176,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Membre retiré",
-        description: "Le membre a été retiré de l'entreprise",
+        description:
+          "Cette personne n’a plus accès à l’entreprise. Tu peux vérifier les accès dans la liste de l’équipe.",
       },
       response: {
         removedMemberId: "ID du membre retiré",
       },
       widget: {
         back: "Retour aux membres",
-        successLabel: "Membre retiré",
-        confirmTitle: "Retirer ce membre ?",
+        successLabel: "Accès retiré",
+        confirmTitle: "Retirer l’accès?",
         confirmDescription:
-          "Il perdra immédiatement l'accès à cette entreprise. Action irréversible.",
-        confirmButton: "Oui, retirer le membre",
+          "Confirme pour retirer immédiatement l’accès de cette personne à l’entreprise. Tu pourras lui redonner accès plus tard.",
+        confirmButton: "Retirer l’accès",
         cancelButton: "Annuler",
       },
     },

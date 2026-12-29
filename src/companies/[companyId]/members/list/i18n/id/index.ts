@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     notFound: "Anggota tidak ditemukan",
   },
   get: {
-    search: "Cari anggota tim",
-    title: "Anggota tim",
-    titleShort: "Anggota tim",
+    search: "Nama atau bagian alamat email",
+    title: "Akses perusahaan",
+    titleShort: "Akses perusahaan",
     description: "Lihat semua anggota perusahaan ini",
     companyId: {
       label: "ID perusahaan",
@@ -84,10 +84,10 @@ export const translations: typeof enTranslations = {
       joinedAt: "Bergabung",
     },
     widget: {
-      title: "Anggota tim",
-      invite: "Undang anggota",
-      updateRole: "Ubah peran",
-      remove: "Keluarkan",
+      title: "Akses perusahaan",
+      invite: "Beri akses",
+      updateRole: "Ubah akses",
+      remove: "Cabut akses",
       active: "Aktif",
       inactive: "Nonaktif",
       empty: {

@@ -16,6 +16,7 @@ import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/wi
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
 
+import memberList from "../../list/definition";
 import { useCompanyMemberLabel } from "../../use-company-member-label";
 import type definition from "./definition";
 
@@ -25,10 +26,8 @@ export function RemoveMemberWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const removedId = data?.removedMemberId;
-  const memberLabel = useCompanyMemberLabel(
-    form?.watch("companyId") ?? "",
-    form?.watch("memberId") ?? "",
-  );
+  const companyId = form.watch("companyId");
+  const memberLabel = useCompanyMemberLabel(companyId, form.watch("memberId"));
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -59,6 +58,7 @@ export function RemoveMemberWidget(): JSX.Element {
           </Button>
         ) : undefined
       }
+      saved={Boolean(removedId)}
       primaryAction={
         removedId ? null : (
           <SubmitButtonWidget<typeof definition.POST>
@@ -69,31 +69,34 @@ export function RemoveMemberWidget(): JSX.Element {
           />
         )
       }
-    >
-      {removedId ? (
-        <ResultBanner
-          variant="success"
-          title={t("removeMember.post.widget.successLabel")}
-        >
-          {navigation.canGoBack && (
+      result={
+        removedId && (
+          <ResultBanner
+            variant="success"
+            title={t("removeMember.post.widget.successLabel")}
+            message={t("removeMember.post.success.description")}
+          >
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              onClick={(): void => navigation.pop()}
+              onClick={() =>
+                navigation.replace(memberList.GET, {
+                  urlPathParams: { companyId },
+                })
+              }
             >
               {t("removeMember.post.widget.back")}
             </Button>
-          )}
-        </ResultBanner>
-      ) : (
-        <Div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-          <Span className="text-sm text-muted-foreground">
-            {t("removeMember.post.widget.confirmDescription")}
-          </Span>
-        </Div>
-      )}
+          </ResultBanner>
+        )
+      }
+    >
+      <Div className="flex items-start gap-3">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+        <Span className="text-sm text-muted-foreground">
+          {t("removeMember.post.widget.confirmDescription")}
+        </Span>
+      </Div>
     </AdminForm>
   );
 }

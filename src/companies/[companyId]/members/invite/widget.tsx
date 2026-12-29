@@ -1,23 +1,30 @@
 "use client";
 
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX } from "react";
+import { type JSX, useEffect } from "react";
 
+import { scopedTranslation as companyText } from "../../../i18n";
+import memberList from "../list/definition";
 import type definition from "./definition";
 
 export function MemberInviteWidget({
@@ -28,7 +35,25 @@ export function MemberInviteWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const invited = Boolean(data?.result?.email);
+  const form = useWidgetForm<typeof definition.POST>();
+  const response = useWidgetResponse();
+  const locale = useWidgetLocale();
+  const tCompany = companyText.scopedT(locale).t;
+  const companyId = form.watch("companyId");
+  const email = data?.result?.email;
+  const conflict =
+    response?.success === false &&
+    response.errorType.errorCode === ErrorResponseTypes.CONFLICT.errorCode;
+
+  useEffect(() => {
+    if (conflict) {
+      form.setError(
+        "email",
+        { type: "server", message: t("post.errors.conflict.description") },
+        { shouldFocus: true },
+      );
+    }
+  }, [conflict, form, t]);
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -47,41 +72,77 @@ export function MemberInviteWidget({
       title={t("post.title")}
       description={t("post.description")}
       backButton={backButton}
+      alert={conflict ? <></> : undefined}
+      saved={Boolean(email)}
+      result={
+        email && <MemberInviteResult companyId={companyId} email={email} />
+      }
       primaryAction={
-        invited ? null : (
-          <SubmitButtonWidget<typeof definition.POST> field={{}} />
-        )
+        email ? null : <SubmitButtonWidget<typeof definition.POST> field={{}} />
       }
     >
-      {data?.result?.email ? (
-        <ResultBanner
-          variant="success"
-          title={t("post.widget.invited")}
-          message={t("post.widget.invitedHint", { email: data.result.email })}
-        >
-          {navigation.canGoBack && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => navigation.pop()}
-            >
-              {t("post.widget.back")}
-            </Button>
-          )}
-        </ResultBanner>
-      ) : (
-        <AdminFormSection title={t("post.title")}>
-          <EmailFieldWidget
-            fieldName="email"
-            field={withValue(field.children.email, undefined, null)}
-          />
-          <SelectFieldWidget
-            fieldName="role"
-            field={withValue(field.children.role, undefined, null)}
-          />
-        </AdminFormSection>
-      )}
+      <EmailFieldWidget
+        fieldName="email"
+        field={withValue(field.children.email, undefined, null)}
+      />
+      <SelectFieldWidget
+        fieldName="role"
+        field={withValue(field.children.role, undefined, null)}
+      />
+      <P className="text-sm text-muted-foreground">
+        {tCompany("accountantAccess")}
+      </P>
     </AdminForm>
+  );
+}
+
+function MemberInviteResult({
+  companyId,
+  email,
+}: {
+  companyId: string;
+  email: string;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const navigation = useWidgetNavigation();
+  const { read } = useEndpoint(
+    { GET: memberList.GET },
+    {
+      read: {
+        urlPathParams: { companyId },
+        initialState: { search: email, pageSize: 25 },
+        queryOptions: { staleTime: 0 },
+      },
+    },
+    useWidgetLogger(),
+    useWidgetUser(),
+  );
+  const granted = read?.data?.members.find((entry) => entry.email === email);
+  return (
+    <ResultBanner
+      variant={granted ? "success" : "info"}
+      title={granted ? t("post.widget.granted") : t("post.widget.invited")}
+      message={
+        granted
+          ? t("post.widget.grantedHint", {
+              person: granted.name ?? email,
+              role: t(granted.role),
+            })
+          : t("post.widget.invitedHint", { email })
+      }
+    >
+      <Button
+        type="button"
+        size="sm"
+        onClick={() =>
+          navigation.replace(memberList.GET, {
+            urlPathParams: { companyId },
+            data: { search: email },
+          })
+        }
+      >
+        {t("post.widget.checkAccess")}
+      </Button>
+    </ResultBanner>
   );
 }

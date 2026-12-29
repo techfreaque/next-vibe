@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Pengelolaan perusahaan",
     companyMembers: "Anggota perusahaan",
   },
+  accountantAccess:
+    "Peran akuntan dapat mencatat pemasukan dan pengeluaran. Peran ini juga dapat membuka penjualan dan persediaan.",
   enums: {
     companyType: {
       b2b: "Penjualan ke bisnis",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Ubah peran anggota",
-      titleShort: "Ubah peran",
+      titleShort: "Ubah akses",
       description: "Ubah peran anggota. Hanya pemilik yang bisa melakukannya.",
       companyId: { label: "ID perusahaan", description: "Perusahaan" },
       memberId: {
@@ -129,8 +131,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Keluarkan anggota",
-      titleShort: "Keluarkan anggota",
+      title: "Cabut akses",
+      titleShort: "Cabut akses",
       description:
         "Keluarkan anggota dari perusahaan. Pemilik terakhir tidak bisa dikeluarkan.",
       companyId: { label: "ID perusahaan", description: "Perusahaan" },
@@ -179,18 +181,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Anggota dikeluarkan",
-        description: "Anggota sudah dikeluarkan dari perusahaan",
+        description:
+          "Orang ini sudah tidak memiliki akses ke perusahaan. Cek daftar tim untuk melihat siapa yang masih punya akses.",
       },
       response: {
         removedMemberId: "ID anggota yang dikeluarkan",
       },
       widget: {
         back: "Kembali ke daftar anggota",
-        successLabel: "Anggota dikeluarkan",
-        confirmTitle: "Keluarkan anggota ini?",
+        successLabel: "Akses dicabut",
+        confirmTitle: "Cabut akses?",
         confirmDescription:
-          "Aksesnya ke perusahaan akan langsung dicabut. Tindakan ini tidak bisa dibatalkan.",
-        confirmButton: "Ya, keluarkan anggota",
+          "Konfirmasi untuk langsung mencabut akses orang ini ke perusahaan. Kamu bisa memberinya akses lagi nanti.",
+        confirmButton: "Cabut akses",
         cancelButton: "Batal",
       },
     },

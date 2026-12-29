@@ -39,12 +39,12 @@ export function MemberRecordWidget(): JSX.Element {
   };
   const changeRole = (): void => {
     void import("./update-role/definition").then(({ default: update }) =>
-      push(update.PATCH, { urlPathParams, popNavigationOnSuccess: 1 }),
+      push(update.PATCH, { urlPathParams }),
     );
   };
   const removeMember = (): void => {
     void import("./remove/definition").then(({ default: remove }) =>
-      push(remove.POST, { urlPathParams, popNavigationOnSuccess: 2 }),
+      push(remove.POST, { urlPathParams }),
     );
   };
   return (
@@ -60,7 +60,7 @@ export function MemberRecordWidget(): JSX.Element {
             }
           : undefined
       }
-      moreActions={
+      secondaryActions={
         interactive
           ? [
               {

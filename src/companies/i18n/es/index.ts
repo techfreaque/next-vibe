@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Administración de empresas",
     companyMembers: "Miembros de la empresa",
   },
+  accountantAccess:
+    "El rol de contabilidad permite registrar ingresos y gastos. También da acceso a ventas e inventario.",
   enums: {
     companyType: {
       b2b: "Venta a empresas",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Cambiar el rol del miembro",
-      titleShort: "Cambiar rol",
+      titleShort: "Cambiar acceso",
       description:
         "Cambia el rol de un miembro. Solo puede hacerlo el propietario de la empresa.",
       companyId: { label: "ID de empresa", description: "Empresa" },
@@ -130,8 +132,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Quitar miembro",
-      titleShort: "Quitar miembro",
+      title: "Quitar acceso",
+      titleShort: "Quitar acceso",
       description:
         "Quita el acceso de un miembro de la empresa. La empresa debe conservar al menos un propietario.",
       companyId: { label: "ID de empresa", description: "Empresa" },
@@ -180,18 +182,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Miembro eliminado",
-        description: "El miembro ya no tiene acceso a la empresa.",
+        description:
+          "La persona ya no tiene acceso a la empresa. Puedes revisarlo en la lista del equipo.",
       },
       response: {
         removedMemberId: "ID del miembro eliminado",
       },
       widget: {
         back: "Volver a miembros",
-        successLabel: "Miembro eliminado",
-        confirmTitle: "¿Retirar a este miembro?",
+        successLabel: "Acceso revocado",
+        confirmTitle: "Quitar acceso?",
         confirmDescription:
-          "Esta persona perderá el acceso a la empresa de inmediato. No podrás deshacerlo.",
-        confirmButton: "Sí, quitar acceso",
+          "Al confirmar, la persona pierde de inmediato el acceso a la empresa. Puedes volver a dárselo más adelante.",
+        confirmButton: "Quitar acceso",
         cancelButton: "Cancelar",
       },
     },

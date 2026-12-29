@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     invite: "Undangan",
   },
   post: {
-    title: "Undang anggota",
-    titleShort: "Undang anggota",
+    title: "Beri akses",
+    titleShort: "Beri akses",
     description:
       "Undang pengguna yang sudah terdaftar untuk bergabung ke perusahaan lewat email",
     companyId: {
@@ -52,7 +52,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Sudah menjadi anggota",
-        description: "Pengguna ini sudah menjadi anggota perusahaan",
+        description:
+          "Alamat ini sudah memiliki akses. Cari di daftar tim untuk mengubah aksesnya.",
       },
       server: {
         title: "Kesalahan server",
@@ -85,6 +86,10 @@ export const translations: typeof enTranslations = {
       role: "Peran",
     },
     widget: {
+      checkAccess: "Periksa akses",
+      granted: "Akses diberikan",
+      grantedHint:
+        "{{person}} kini memiliki akses ke perusahaan sebagai {{role}}.",
       back: "Kembali ke daftar anggota",
       invited: "Undangan diproses",
       invitedHint:

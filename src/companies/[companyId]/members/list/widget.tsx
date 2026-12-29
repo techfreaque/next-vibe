@@ -50,7 +50,6 @@ export function MembersListControls({
     void import("../invite/definition").then(({ default: action }) =>
       push(action.POST, {
         urlPathParams: { companyId },
-        popNavigationOnSuccess: 1,
       }),
     );
   };

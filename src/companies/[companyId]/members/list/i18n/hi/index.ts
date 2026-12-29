@@ -24,9 +24,9 @@ export const translations: typeof enTranslations = {
     notFound: "सदस्य नहीं मिला",
   },
   get: {
-    search: "टीम सदस्य खोजें",
-    title: "टीम के सदस्य",
-    titleShort: "टीम के सदस्य",
+    search: "नाम या ईमेल पते का हिस्सा",
+    title: "कंपनी की पहुँच",
+    titleShort: "कंपनी की पहुँच",
     description: "इस कंपनी के सभी सदस्यों की सूची",
     companyId: {
       label: "कंपनी ID",
@@ -84,10 +84,10 @@ export const translations: typeof enTranslations = {
       joinedAt: "जुड़े",
     },
     widget: {
-      title: "टीम के सदस्य",
-      invite: "सदस्य को आमंत्रित करें",
-      updateRole: "भूमिका बदलें",
-      remove: "हटाएँ",
+      title: "कंपनी की पहुँच",
+      invite: "पहुँच दें",
+      updateRole: "पहुँच बदलें",
+      remove: "पहुँच हटाएँ",
       active: "सक्रिय",
       inactive: "निष्क्रिय",
       empty: {

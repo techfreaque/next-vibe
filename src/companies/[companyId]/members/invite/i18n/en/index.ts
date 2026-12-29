@@ -17,8 +17,8 @@ export const translations = {
     invite: "Invite",
   },
   post: {
-    title: "Invite member",
-    titleShort: "Invite member",
+    title: "Give access",
+    titleShort: "Give access",
     description: "Invite a registered user to the company by email",
     companyId: {
       label: "Company ID",
@@ -49,7 +49,8 @@ export const translations = {
       },
       conflict: {
         title: "Already a member",
-        description: "This user is already a member of the company",
+        description:
+          "This address already has company access. Find it in the team list to change it.",
       },
       server: {
         title: "Server error",
@@ -82,6 +83,9 @@ export const translations = {
       role: "Role",
     },
     widget: {
+      checkAccess: "Check access",
+      granted: "Access granted",
+      grantedHint: "{{person}} now has {{role}} access to the company.",
       back: "Back to Members",
       invited: "Invitation processed",
       invitedHint:

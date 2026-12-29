@@ -82,7 +82,7 @@ describe("Company membership on Atlas", () => {
         data: { result: { email, role: CompanyMemberRole.VIEWER } },
       });
       await inviteView
-        .getByText(inviteT("post.widget.invited"), { exact: true })
+        .getByText(inviteT("post.widget.granted"), { exact: true })
         .first()
         .waitFor();
       // The answer never tells whether the address has an account

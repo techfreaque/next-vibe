@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
     companyManagement: "Gestão de empresas",
     companyMembers: "Membros da empresa",
   },
+  accountantAccess:
+    "A função de contabilidade permite registrar entradas e despesas. Ela também dá acesso a vendas e estoque.",
   enums: {
     companyType: {
       b2b: "Venda para empresas",
@@ -62,7 +64,7 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Alterar função do membro",
-      titleShort: "Alterar função",
+      titleShort: "Alterar acesso",
       description:
         "Altere a função de um membro. Só o proprietário pode fazer isso.",
       companyId: { label: "ID da empresa", description: "Empresa" },
@@ -133,8 +135,8 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Remover membro",
-      titleShort: "Remover membro",
+      title: "Remover acesso",
+      titleShort: "Remover acesso",
       description:
         "Remova um membro da empresa. A empresa precisa manter pelo menos um proprietário.",
       companyId: { label: "ID da empresa", description: "Empresa" },
@@ -183,18 +185,19 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Membro removido",
-        description: "A remoção do membro da empresa foi concluída",
+        description:
+          "Esta pessoa já não tem acesso à empresa. Você pode verificar os acessos na lista da equipe.",
       },
       response: {
         removedMemberId: "ID do membro removido",
       },
       widget: {
         back: "Voltar para membros",
-        successLabel: "Membro removido",
-        confirmTitle: "Remover este membro?",
+        successLabel: "Acesso removido",
+        confirmTitle: "Remover acesso?",
         confirmDescription:
-          "O membro perde o acesso à empresa na hora. Você não pode desfazer essa ação.",
-        confirmButton: "Sim, remover membro",
+          "Ao confirmar, a pessoa perde imediatamente o acesso à empresa. Você pode conceder acesso novamente mais tarde.",
+        confirmButton: "Remover acesso",
         cancelButton: "Cancelar",
       },
     },

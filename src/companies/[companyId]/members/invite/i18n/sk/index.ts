@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     invite: "Pozvať",
   },
   post: {
-    title: "Pozvať člena",
-    titleShort: "Pozvať člena",
+    title: "Udeliť prístup",
+    titleShort: "Udeliť prístup",
     description: "Pozvite registrovaného používateľa do firmy e-mailom.",
     companyId: {
       label: "ID firmy",
@@ -51,7 +51,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Používateľ už je členom",
-        description: "Tento používateľ už je členom firmy",
+        description:
+          "Táto adresa už má prístup. Vyhľadaj ju v zozname tímu a uprav jej oprávnenia.",
       },
       server: {
         title: "Chyba servera",
@@ -85,6 +86,9 @@ export const translations: typeof enTranslations = {
       role: "Rola",
     },
     widget: {
+      checkAccess: "Skontrolovať prístup",
+      granted: "Prístup udelený",
+      grantedHint: "{{person}} má teraz prístup do firmy s rolou {{role}}.",
       back: "Späť k členom",
       invited: "Pozvánka spracovaná",
       invitedHint:

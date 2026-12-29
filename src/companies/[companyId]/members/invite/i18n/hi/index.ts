@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     invite: "आमंत्रित करें",
   },
   post: {
-    title: "सदस्य को आमंत्रित करें",
-    titleShort: "सदस्य को आमंत्रित करें",
+    title: "पहुँच दें",
+    titleShort: "पहुँच दें",
     description: "ईमेल से किसी रजिस्टर्ड यूज़र को कंपनी में आमंत्रित करें",
     companyId: {
       label: "कंपनी ID",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "पहले से सदस्य",
-        description: "यह यूज़र पहले से इस कंपनी का सदस्य है",
+        description: "इस पते को पहले से पहुँच है। उसे बदलने के लिए टीम की सूची में खोजें।",
       },
       server: {
         title: "सर्वर एरर",
@@ -84,6 +84,9 @@ export const translations: typeof enTranslations = {
       role: "रोल",
     },
     widget: {
+      checkAccess: "पहुँच जाँचें",
+      granted: "पहुँच दे दी गई",
+      grantedHint: "{{person}} को अब {{role}} के तौर पर कंपनी की पहुँच है।",
       back: "सदस्यों पर वापस",
       invited: "आमंत्रण पूरा हुआ",
       invitedHint:
