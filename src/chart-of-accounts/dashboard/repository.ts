@@ -18,18 +18,18 @@ import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "@/companies/[companyId]/onboard/setup-country";
 import { CompanyMemberRole } from "@/companies/enum";
 import { COMPANIES_LIST_ALIAS } from "@/companies/list/constants";
 import { CompanyAuthRepository } from "@/companies/repository";
-import {
-  canManageCompanyDocuments,
-  getDocumentCompanies,
-} from "@/finance/document-company-scope";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { VAT_RETURN_ALIAS } from "@/tax/vat-return/definition";
 
 import { accountNodes } from "../db";
+import { ACCOUNTING_FIGURES_ALIAS } from "../figures/constants";
+import { bookedResultReaders } from "../figures/result";
 import { EXPENSE_RECORD_ALIAS } from "../journal/expense/constants";
 import { findOpenPeriod } from "../shared/ledger-write";
 import { scopedTranslation as yearEndTranslation } from "../year-end/i18n";
@@ -46,6 +46,7 @@ interface Books {
   period?: { from: string; to: string };
   canConfigure: boolean;
   canPost: boolean;
+  booksReader: boolean;
   locale: CountryLanguage;
   t: AccountingDashboardT;
 }
@@ -68,7 +69,7 @@ export class AccountingDashboardRepository {
       logger,
     };
     try {
-      const candidates = await getDocumentCompanies(user.id, companyId);
+      const candidates = await listWorkspaceMemberships(user.id, companyId);
       const [company] = candidates;
       if (!company || (!companyId && candidates.length > 1)) {
         return companyId
@@ -90,10 +91,9 @@ export class AccountingDashboardRepository {
               },
             });
       }
-      const access = await CompanyAuthRepository.requireMember(
+      const access = await CompanyAuthRepository.requireBooksReader(
         user.id,
         company.id,
-        null,
         logger,
         locale,
       );
@@ -118,15 +118,32 @@ export class AccountingDashboardRepository {
         canConfigure:
           role === CompanyMemberRole.OWNER || role === CompanyMemberRole.ADMIN,
         canPost: canManageCompanyDocuments(role),
+        booksReader: role === CompanyMemberRole.BOOKS_VIEWER,
         locale,
         t,
       };
       const hasBooks = (accounts?.count ?? 0) > 0;
       return await SenseDashboardRepository.open({
         ...shared,
+        shipped: books.booksReader
+          ? {
+              ...accountingDashboard,
+              sources: [ACCOUNTING_FIGURES_ALIAS],
+              blocks: accountingDashboard.blocks.filter(
+                ({ source }) =>
+                  source.tool === ACCOUNTING_FIGURES_ALIAS &&
+                  bookedResultReaders.some(({ figures }) =>
+                    figures.some((figure) => figure === source.figure),
+                  ),
+              ),
+            }
+          : accountingDashboard,
+        editing: !books.booksReader && editing,
         companyId: company.id,
         canShare: books.canConfigure,
-        notice: hasBooks ? undefined : setupNotice(books, company.country),
+        notice: hasBooks
+          ? undefined
+          : setupNotice(books, company.country ?? null),
         actions: hasBooks ? headerActions(books) : [],
         links: hasBooks ? pages(books) : [],
       });
@@ -248,6 +265,7 @@ function pages(books: Books): DashboardLink[] {
       },
       {
         tool: "coa-journal-list",
+        booksReader: true,
         label: t("get.links.journalEntries"),
         icon: "pencil",
         data,
@@ -260,6 +278,7 @@ function pages(books: Books): DashboardLink[] {
       },
       {
         tool: "coa-period-list",
+        booksReader: true,
         label: t("get.links.periods"),
         icon: "calendar",
         data,
@@ -272,15 +291,17 @@ function pages(books: Books): DashboardLink[] {
       },
     ]),
     ...inGroup(t("get.groups.reports"), [
-      profitLoss(books),
+      { ...profitLoss(books), booksReader: true },
       {
         tool: "coa-trial-balance",
+        booksReader: true,
         label: t("get.links.trialBalance"),
         icon: "bar-chart",
         data: atPeriodEnd,
       },
       {
         tool: "coa-balance-sheet",
+        booksReader: true,
         label: t("get.links.balanceSheet"),
         icon: "scale",
         data: atPeriodEnd,
@@ -320,6 +341,7 @@ function pages(books: Books): DashboardLink[] {
       journalExport(books),
       {
         tool: "coa-account-list",
+        booksReader: true,
         label: t("get.links.chartOfAccounts"),
         icon: "book-open",
         data,
@@ -335,10 +357,15 @@ function pages(books: Books): DashboardLink[] {
         icon: "building",
       },
     ]),
-  ];
+  ].flatMap(({ booksReader, ...link }) =>
+    !books.booksReader || booksReader ? [link] : [],
+  );
 }
 
-function inGroup(group: string, links: DashboardLink[]): DashboardLink[] {
+function inGroup(
+  group: string,
+  links: (DashboardLink & { booksReader?: true })[],
+): (DashboardLink & { booksReader?: true })[] {
   return links.map((link) => ({ ...link, group }));
 }
 

@@ -15,7 +15,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole, CompanyMemberRoleDB } from "@/companies/enum";
 import { ledgerDecimalUnits } from "@/finance/monthly-profit/amount";
 
@@ -85,7 +89,7 @@ async function companyContext(
         eq(companies.id, companyId),
         eq(companies.isActive, true),
         eq(companyMembers.userId, actor.userId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         inArray(companyMembers.role, CompanyMemberRoleDB),
       ),
     )

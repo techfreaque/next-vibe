@@ -2,6 +2,7 @@
 
 import { type Context, createContext, useContext } from "react";
 
+import { CompanyMemberRole } from "../enum";
 import type { WorkspaceCompany } from "./workspace-company";
 
 interface WorkspaceCompanyState {
@@ -31,4 +32,12 @@ export function useWorkspaceCompany(): WorkspaceCompanyState | null {
 
 export function useToolCompanyId(): string | undefined {
   return useContext(ToolCompanyContext);
+}
+
+export function useBooksReadOnly(companyId?: string | null): boolean {
+  const workspace = useWorkspaceCompany();
+  const membership = companyId
+    ? workspace?.companies.find(({ id }) => id === companyId)
+    : workspace?.active;
+  return membership?.role === CompanyMemberRole.BOOKS_VIEWER;
 }

@@ -14,7 +14,11 @@ import {
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
-import { type CompanyMember, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  type CompanyMember,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import {
   isValidIban,
@@ -308,7 +312,7 @@ export async function prepareEmployeeValues(
         .where(
           and(
             eq(companyMembers.companyId, companyId),
-            eq(companyMembers.isActive, true),
+            activeCompanyOperationsMembership(),
             eq(users.email, email),
           ),
         )

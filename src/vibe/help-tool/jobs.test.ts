@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { CompanyMemberRole } from "@/companies/enum";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
@@ -233,4 +234,16 @@ test("signed-out flows stay out of every signed-in user's tool menus", () => {
   for (const actor of [customer, admin]) {
     expect(scopeToolsPageCatalog(signedOutOnly, actor)).toEqual([]);
   }
+});
+
+
+test("the books-only company catalog offers accounting reads but hides operations", () => {
+  const aliases = ["accounting-dashboard", "coa-journal-list", "coa-journal-create", "inventory-stock", "sales-register"];
+  const entries = endpointsMeta.filter((entry) =>
+    [entry.toolName, ...entry.aliases].some((name) => aliases.includes(name)),
+  );
+  expect(entries).toHaveLength(aliases.length);
+  const visible = scopeToolsPageCatalog(entries, customer, CompanyMemberRole.BOOKS_VIEWER);
+  expect(visible).toHaveLength(2);
+  expect(visible.every(({ method, category }) => method === "GET" && category === "accounting")).toBe(true);
 });

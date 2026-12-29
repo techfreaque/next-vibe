@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Anggota perusahaan",
   },
   accountantAccess:
-    "Peran akuntan dapat mencatat pemasukan dan pengeluaran. Peran ini juga dapat membuka penjualan dan persediaan.",
+    "Pilih “Lihat pembukuan saja” agar orang ini dapat melihat catatan dan laporan keuangan. Peran akuntan juga dapat mencatat pemasukan dan pengeluaran serta membuka penjualan dan persediaan.",
   enums: {
     companyType: {
       b2b: "Penjualan ke bisnis",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Perorangan",
     },
     companyMemberRole: {
+      booksViewer: "Lihat pembukuan saja",
       owner: "Pemilik",
       admin: "Admin",
       member: "Anggota",

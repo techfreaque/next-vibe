@@ -26,7 +26,12 @@ import {
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, type CompanyMember, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  type CompanyMember,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { type HrEmployee, hrEmployees } from "@/hr/db";
@@ -208,7 +213,7 @@ export async function resolveExpensesCompany(
     .where(
       and(
         eq(companyMembers.userId, userId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         eq(companies.isActive, true),
       ),
     )

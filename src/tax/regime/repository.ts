@@ -13,7 +13,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -85,7 +89,7 @@ export class CompanyTaxRegimeRepository {
             and(
               eq(companyMembers.companyId, data.companyId),
               eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
+              activeCompanyOperationsMembership(),
               eq(companies.isActive, true),
             ),
           )

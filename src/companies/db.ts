@@ -3,7 +3,7 @@
  * Defines the database tables for company management, membership
  */
 
-import { relations } from "drizzle-orm";
+import { relations, type SQL, sql } from "drizzle-orm";
 import {
   boolean,
   integer,
@@ -91,9 +91,12 @@ export const companyMembers = pgTable(
   (table) => [unique("uq_company_member").on(table.companyId, table.userId)],
 );
 
-/**
- * Relations
- */
+/** An active membership with access to company operations. */
+export function activeCompanyOperationsMembership(): SQL<boolean> {
+  return sql`${companyMembers.isActive} and ${companyMembers.role} <> ${CompanyMemberRole.BOOKS_VIEWER}`;
+}
+
+/** Relations */
 export const companiesRelations = relations(companies, ({ one, many }) => ({
   owner: one(users, {
     fields: [companies.ownerUserId],

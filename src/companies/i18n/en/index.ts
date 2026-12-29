@@ -16,7 +16,7 @@ export const translations = {
     companyMembers: "Company Members",
   },
   accountantAccess:
-    "The Accountant role can record income and expenses. It also has access to sales and stock.",
+    "Choose “Books only” to let someone view entries and accounting reports. The Accountant role can record income and expenses and also opens sales and stock.",
   enums: {
     companyType: {
       b2b: "Sells to businesses",
@@ -24,6 +24,7 @@ export const translations = {
       individual: "Individual",
     },
     companyMemberRole: {
+      booksViewer: "Books only (read access)",
       owner: "Owner",
       admin: "Admin",
       member: "Member",

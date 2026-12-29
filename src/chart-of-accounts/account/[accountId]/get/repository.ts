@@ -17,7 +17,6 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountNodes } from "../../../db";
@@ -48,10 +47,9 @@ export class CoaAccountGetRepository {
       }
 
       // Verify company membership (VIEWER role sufficient)
-      const authResult = await CompanyAuthRepository.requireMember(
+      const authResult = await CompanyAuthRepository.requireBooksReader(
         userId,
         account.companyId,
-        CompanyMemberRole.VIEWER,
         logger,
         locale,
       );

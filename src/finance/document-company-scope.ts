@@ -3,7 +3,11 @@ import "server-only";
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import {
   CompanyMemberRole,
   type CompanyMemberRoleValue,
@@ -18,7 +22,7 @@ const documentManagerRoles = [
 function activeMembership(userId: string, companyId?: string): SQL | undefined {
   return and(
     eq(companyMembers.userId, userId),
-    eq(companyMembers.isActive, true),
+    activeCompanyOperationsMembership(),
     eq(companies.isActive, true),
     companyId ? eq(companies.id, companyId) : undefined,
   );

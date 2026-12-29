@@ -20,6 +20,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { nextAccountingDay } from "../shared/journal-validation";
@@ -28,7 +29,7 @@ import type { AccountingFiguresRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { openItemReaders } from "./open-items";
 import { ratioReaders } from "./ratios";
-import { resultReaders } from "./result";
+import { bookedResultReaders, resultReaders } from "./result";
 import { reviewReaders } from "./review";
 import type { FigureReader, Figures, Scope } from "./shared";
 
@@ -48,7 +49,7 @@ export class AccountingFiguresRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<Figures>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const access = await CompanyAuthRepository.openCompany(
+    const access = await CompanyAuthRepository.openBooksCompany(
       user.id,
       data.companyId,
       logger,
@@ -80,10 +81,12 @@ export class AccountingFiguresRepository {
         locale,
         t,
       };
+      const readers =
+        role === CompanyMemberRole.BOOKS_VIEWER ? bookedResultReaders : READERS;
       const answers = await Promise.all(
-        READERS.filter(({ figures }) =>
-          wantsFigure(data.figures, ...figures),
-        ).map(({ read }) => read(scope)),
+        readers
+          .filter(({ figures }) => wantsFigure(data.figures, ...figures))
+          .map(({ read }) => read(scope)),
       );
       let found: Figures = {};
       for (const answer of answers) {

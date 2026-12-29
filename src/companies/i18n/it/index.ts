@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Membri dell'azienda",
   },
   accountantAccess:
-    "Il ruolo Contabile permette di registrare entrate e uscite. Consente anche di accedere a vendite e magazzino.",
+    "Con «Solo consultazione dei libri» la persona vede registrazioni e rapporti contabili. Il ruolo Contabile permette anche di registrare entrate e uscite e accedere a vendite e magazzino.",
   enums: {
     companyType: {
       b2b: "Vendita alle imprese",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Persona fisica",
     },
     companyMemberRole: {
+      booksViewer: "Solo consultazione dei libri",
       owner: "Proprietario",
       admin: "Amministratore",
       member: "Membro",

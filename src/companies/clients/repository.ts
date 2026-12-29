@@ -22,7 +22,11 @@ import { accountingPeriods } from "@/chart-of-accounts/db";
 import { PeriodStatus } from "@/chart-of-accounts/enum";
 import type { AttentionItem } from "@/companies/attention/definition";
 import { companyCandidates } from "@/companies/attention/repository";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 
 import type {
   ClientOverviewRequest,
@@ -73,7 +77,7 @@ export class ClientOverviewRepository {
         .where(
           and(
             eq(companyMembers.userId, userId),
-            eq(companyMembers.isActive, true),
+            activeCompanyOperationsMembership(),
             eq(companies.isActive, true),
             search
               ? ilike(

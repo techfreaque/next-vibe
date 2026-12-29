@@ -36,7 +36,11 @@ import {
   accountingDay,
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { expenseLines, expenseReports } from "@/expenses/db";
 import {
@@ -146,7 +150,7 @@ export class TaxReportRepository {
             .where(
               and(
                 eq(companyMembers.userId, userId),
-                eq(companyMembers.isActive, true),
+                activeCompanyOperationsMembership(),
                 eq(companies.isActive, true),
               ),
             )

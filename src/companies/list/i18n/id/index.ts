@@ -5,13 +5,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   enums: {
     companyType: companyTranslations.enums.companyType,
-    companyMemberRole: {
-      owner: "Pemilik",
-      admin: "Admin",
-      member: "Anggota",
-      accountant: "Akuntan",
-      viewer: "Peninjau",
-    },
+    companyMemberRole: companyTranslations.enums.companyMemberRole,
   },
   tags: {
     companies: "Perusahaan",

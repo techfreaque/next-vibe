@@ -31,7 +31,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
@@ -90,7 +94,7 @@ export class OrderListRepository {
           .where(
             and(
               eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
+              activeCompanyOperationsMembership(),
               // Deactivated companies stay out of "all my companies" lists.
               eq(companies.isActive, true),
             ),

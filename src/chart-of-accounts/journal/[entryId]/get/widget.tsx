@@ -34,6 +34,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useBooksReadOnly } from "@/companies/_shared/workspace-company-context";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
@@ -167,6 +168,7 @@ export function CoaJournalEntryGetWidget({
   const responseOnly = useWidgetResponseOnly();
 
   const entry = data?.result;
+  const booksReadOnly = useBooksReadOnly(entry?.companyId);
 
   const openCustomerInvoice = (invoiceId: string): void => {
     void (async (): Promise<void> => {
@@ -499,7 +501,7 @@ export function CoaJournalEntryGetWidget({
             <Span className="text-sm text-muted-foreground">
               {sourceDocument.title}
             </Span>
-            {isInteractive && !responseOnly ? (
+            {isInteractive && !responseOnly && !booksReadOnly ? (
               <Button
                 type="button"
                 variant="link"
@@ -539,7 +541,7 @@ export function CoaJournalEntryGetWidget({
       {posting.error && (
         <ResultBanner variant="danger" title={posting.error.message} />
       )}
-      {isInteractive && !responseOnly && (
+      {isInteractive && !responseOnly && !booksReadOnly && (
         <Div className="flex gap-2 flex-wrap">
           {(entry.status === JournalEntryStatus.DRAFT ||
             entry.status === "DRAFT") && (
@@ -575,7 +577,7 @@ export function CoaJournalEntryGetWidget({
             )}
         </Div>
       )}
-      {isInteractive && !responseOnly ? (
+      {isInteractive && !responseOnly && !booksReadOnly ? (
         <RecordAttachmentsPanel
           companyId={entry.companyId}
           recordType={AttachmentRecordType.JOURNAL_ENTRY}

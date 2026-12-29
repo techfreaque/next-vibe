@@ -17,7 +17,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CompanyMember } from "./db";
-import { companies, companyMembers } from "./db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "./db";
 import type { CompanyTypeDB } from "./enum";
 import { CompanyMemberRole } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -29,6 +33,7 @@ export class CompanyAuthRepository {
     [CompanyMemberRole.ACCOUNTANT]: 3,
     [CompanyMemberRole.MEMBER]: 2,
     [CompanyMemberRole.VIEWER]: 1,
+    [CompanyMemberRole.BOOKS_VIEWER]: 0,
   };
 
   /**
@@ -43,6 +48,43 @@ export class CompanyAuthRepository {
     locale: CountryLanguage = defaultLocale,
     client: Pick<typeof db, "select"> = db,
   ): Promise<ResponseType<CompanyMember>> {
+    return this.requireMembership(
+      userId,
+      companyId,
+      minimumRole,
+      logger,
+      locale,
+      client,
+      "operations",
+    );
+  }
+
+  static async requireBooksReader(
+    userId: string,
+    companyId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<ResponseType<CompanyMember>> {
+    return this.requireMembership(
+      userId,
+      companyId,
+      null,
+      logger,
+      locale,
+      db,
+      "books",
+    );
+  }
+
+  private static async requireMembership(
+    userId: string,
+    companyId: string,
+    minimumRole: CompanyMember["role"] | null,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    client: Pick<typeof db, "select">,
+    area: "operations" | "books",
+  ): Promise<ResponseType<CompanyMember>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
@@ -54,7 +96,9 @@ export class CompanyAuthRepository {
           and(
             eq(companyMembers.userId, userId),
             eq(companyMembers.companyId, companyId),
-            eq(companyMembers.isActive, true),
+            area === "books"
+              ? eq(companyMembers.isActive, true)
+              : activeCompanyOperationsMembership(),
             eq(companies.isActive, true),
           ),
         )
@@ -93,7 +137,29 @@ export class CompanyAuthRepository {
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<CompanyMember | null>> {
+    return this.openMembership(userId, companyId, logger, locale, "operations");
+  }
+
+  static async openBooksCompany(
+    userId: string,
+    companyId: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<ResponseType<CompanyMember | null>> {
+    return this.openMembership(userId, companyId, logger, locale, "books");
+  }
+
+  private static async openMembership(
+    userId: string,
+    companyId: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    area: "operations" | "books",
+  ): Promise<ResponseType<CompanyMember | null>> {
     if (companyId) {
+      if (area === "books") {
+        return this.requireBooksReader(userId, companyId, logger, locale);
+      }
       return this.requireMember(
         userId,
         companyId,
@@ -110,7 +176,9 @@ export class CompanyAuthRepository {
         .where(
           and(
             eq(companyMembers.userId, userId),
-            eq(companyMembers.isActive, true),
+            area === "books"
+              ? eq(companyMembers.isActive, true)
+              : activeCompanyOperationsMembership(),
             eq(companies.isActive, true),
           ),
         )

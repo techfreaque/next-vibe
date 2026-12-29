@@ -3,7 +3,11 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { subscriptions } from "@/subscription/db";
 
@@ -25,7 +29,7 @@ export async function readCompanyOwnerBilling(
       and(
         eq(companyMembers.companyId, companies.id),
         eq(companyMembers.userId, companies.ownerUserId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         eq(companyMembers.role, CompanyMemberRole.OWNER),
       ),
     )

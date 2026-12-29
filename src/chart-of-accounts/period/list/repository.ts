@@ -17,7 +17,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies, companyMembers } from "@/companies/db";
-import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountingPeriods } from "../../db";
@@ -49,10 +48,9 @@ export class CoaPeriodListRepository {
 
       if (data.companyId) {
         // Verify VIEWER+ company membership for the specific company
-        const authResult = await CompanyAuthRepository.requireMember(
+        const authResult = await CompanyAuthRepository.requireBooksReader(
           userId,
           data.companyId,
-          CompanyMemberRole.VIEWER,
           logger,
           locale,
         );

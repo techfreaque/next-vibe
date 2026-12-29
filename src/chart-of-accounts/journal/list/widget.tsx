@@ -50,6 +50,7 @@ import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import {
+  useBooksReadOnly,
   useToolCompanyId,
   useWorkspaceCompany,
 } from "@/companies/_shared/workspace-company-context";
@@ -198,8 +199,13 @@ export function JournalCollectionControls({
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
-  const { watchedCompanyId, exportBlocked, handleExport } =
-    useJournalExport(interactive);
+  const toolCompanyId = useToolCompanyId();
+  const booksReadOnly = useBooksReadOnly(
+    form.watch("companyId") ?? toolCompanyId,
+  );
+  const { watchedCompanyId, exportBlocked, handleExport } = useJournalExport(
+    interactive && !booksReadOnly,
+  );
   const addExpense = useExpenseForm(watchedCompanyId);
   const create = (): void => {
     void import("../create/definition").then(({ default: def }) =>
@@ -247,7 +253,7 @@ export function JournalCollectionControls({
         return undefined;
       }}
       buttons={
-        interactive ? (
+        interactive && !booksReadOnly ? (
           <>
             <Button type="button" size="sm" onClick={addExpense}>
               <Plus className="size-4" aria-hidden="true" />
@@ -299,10 +305,13 @@ export function CoaJournalListWidget(
       >[number]
     >();
   const isPickerMode = !!onPick;
-  const showActions = interactive && !isPickerMode;
 
   const workspace = useWorkspaceCompany();
   const toolCompanyId = useToolCompanyId();
+  const booksReadOnly = useBooksReadOnly(
+    form.watch("companyId") ?? toolCompanyId,
+  );
+  const showActions = interactive && !isPickerMode && !booksReadOnly;
   const didAutoSubmit = useRef(false);
   useEffect(() => {
     if (!onSubmit || didAutoSubmit.current) {

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Miembros de la empresa",
   },
   accountantAccess:
-    "El rol de contabilidad permite registrar ingresos y gastos. También da acceso a ventas e inventario.",
+    "Con «Solo consulta de libros» la persona puede ver los movimientos e informes contables. El rol de contabilidad también permite registrar ingresos y gastos y acceder a ventas e inventario.",
   enums: {
     companyType: {
       b2b: "Venta a empresas",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Persona física",
     },
     companyMemberRole: {
+      booksViewer: "Solo consulta de libros",
       owner: "Propietario",
       admin: "Administrador",
       member: "Miembro",

@@ -20,6 +20,8 @@ import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/lis
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useBooksReadOnly } from "@/companies/_shared/workspace-company-context";
+
 import {
   AccountSubtypeOptions,
   AccountType,
@@ -138,6 +140,7 @@ export function CoaAccountListControls({
   const form = useWidgetForm<typeof definition.GET>();
   const { push } = useWidgetNavigation();
   const companyId = form.watch("companyId");
+  const booksReadOnly = useBooksReadOnly(companyId);
   const accounts = new Map(
     (data?.accounts ?? []).map((account) => [account.id, account]),
   );
@@ -153,7 +156,7 @@ export function CoaAccountListControls({
   };
   return (
     <CollectionButtons
-      allowed={Boolean(data)}
+      allowed={Boolean(data) && !booksReadOnly}
       main={{ label: t("get.widget.createButton"), onClick: create }}
       more={
         data?.total === 0

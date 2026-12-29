@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Členovia spoločnosti",
   },
   accountantAccess:
-    "Účtovník môže zapisovať príjmy a výdavky. Má tiež prístup k predaju a skladu.",
+    "Táto rola sprístupní účtovné zápisy a výkazy na čítanie. Účtovník môže navyše zapisovať príjmy a výdavky a otvárať predaj aj sklad.",
   enums: {
     companyType: {
       b2b: "Predaj firmám",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Jednotlivec",
     },
     companyMemberRole: {
+      booksViewer: "Len nahliadanie do účtovných kníh",
       owner: "Vlastník",
       admin: "Správca",
       member: "Člen",

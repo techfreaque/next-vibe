@@ -22,7 +22,12 @@ import { hashHttpRefusalGroup } from "next-vibe/logger/fingerprint-identity";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, type CompanyMember, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  type CompanyMember,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
@@ -162,7 +167,7 @@ export async function resolveProjectsCompany(
     .where(
       and(
         eq(companyMembers.userId, userId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         eq(companies.isActive, true),
       ),
     )

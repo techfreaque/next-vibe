@@ -8,7 +8,11 @@ import "server-only";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
@@ -80,6 +84,7 @@ export async function loadGroup(
       and(
         eq(companyMembers.companyId, companies.id),
         eq(companyMembers.userId, userId),
+        activeCompanyOperationsMembership(),
       ),
     )
     .where(

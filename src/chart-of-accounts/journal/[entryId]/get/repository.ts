@@ -18,7 +18,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
-import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentBills, paymentInvoices } from "@/payment/db";
@@ -77,10 +76,9 @@ export class CoaJournalEntryGetRepository {
       }
 
       // Verify company membership
-      const authResult = await CompanyAuthRepository.requireMember(
+      const authResult = await CompanyAuthRepository.requireBooksReader(
         userId,
         entry.companyId,
-        CompanyMemberRole.VIEWER,
         logger,
         locale,
       );

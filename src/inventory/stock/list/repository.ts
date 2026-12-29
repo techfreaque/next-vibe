@@ -16,7 +16,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { documentAmountMatch } from "@/finance/document-list";
@@ -121,7 +125,7 @@ export class InventoryStockListRepository {
           and(
             eq(companyMembers.companyId, companies.id),
             eq(companyMembers.userId, userId),
-            eq(companyMembers.isActive, true),
+            activeCompanyOperationsMembership(),
           ),
         )
         .leftJoin(

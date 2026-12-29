@@ -42,7 +42,11 @@ import {
   customFieldFilterCondition,
   hasCustomFieldRole,
 } from "@/companies/custom-fields/repository";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
@@ -103,7 +107,7 @@ export class PartnerListRepository {
         .where(
           and(
             eq(companyMembers.userId, userId),
-            eq(companyMembers.isActive, true),
+            activeCompanyOperationsMembership(),
             eq(companies.isActive, true),
             data.companyId ? eq(companies.id, data.companyId) : undefined,
           ),

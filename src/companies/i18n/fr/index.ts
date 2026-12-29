@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Membres de l'entreprise",
   },
   accountantAccess:
-    "Le rôle Comptable permet de saisir les recettes et les dépenses. Il donne aussi accès aux ventes et aux stocks.",
+    "« Consulter les livres uniquement » donne accès aux écritures et aux rapports comptables. Le rôle Comptable permet aussi de saisir les recettes et les dépenses et d’ouvrir les ventes et les stocks.",
   enums: {
     companyType: {
       b2b: "Vente aux professionnels",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Particulier",
     },
     companyMemberRole: {
+      booksViewer: "Consulter les livres uniquement",
       owner: "Propriétaire",
       admin: "Administrateur",
       member: "Membre",

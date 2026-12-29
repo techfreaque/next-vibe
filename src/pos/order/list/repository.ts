@@ -28,7 +28,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { inWindowSql } from "next-vibe/unified-ui/analytics/window-sql";
 import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
 
-import { companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -107,7 +110,7 @@ export class PosOrderListRepository {
           .where(
             and(
               eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
+              activeCompanyOperationsMembership(),
             ),
           );
         if (memberships.length === 0) {

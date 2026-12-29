@@ -59,9 +59,13 @@ import {
 
 const RESULT = ["income", "costs", "profit"] as const;
 
-export const resultReaders: readonly FigureReader[] = [
+export const bookedResultReaders: readonly FigureReader[] = [
   { figures: [...RESULT, "resultByMonth"], read: readResult },
   { figures: ["topCosts"], read: readTopCosts },
+];
+
+export const resultReaders: readonly FigureReader[] = [
+  ...bookedResultReaders,
   { figures: ["planAndActual"], read: readPlan },
   { figures: ["resultForecast"], read: readResultForecast },
   { figures: ["breakEven", "safetyMargin"], read: readBreakEven },

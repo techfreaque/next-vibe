@@ -11,7 +11,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { NotificationType } from "@/notifications/enum";
 import { NotificationsRepository } from "@/notifications/repository";
@@ -30,7 +33,7 @@ async function recipients(contract: Contract): Promise<string[]> {
     .where(
       and(
         eq(companyMembers.companyId, contract.companyId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         inArray(companyMembers.role, [
           CompanyMemberRole.OWNER,
           CompanyMemberRole.ADMIN,
@@ -46,7 +49,7 @@ async function recipients(contract: Contract): Promise<string[]> {
         and(
           eq(companyMembers.companyId, contract.companyId),
           eq(companyMembers.userId, contract.ownerUserId),
-          eq(companyMembers.isActive, true),
+          activeCompanyOperationsMembership(),
         ),
       )
       .limit(1);

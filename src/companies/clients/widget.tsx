@@ -24,18 +24,10 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { CompanyMemberRole } from "@/companies/enum";
+import { scopedTranslation as companyText } from "@/companies/i18n";
 
 import type definition from "./definition";
 import type { ClientOverviewRow } from "./definition";
-
-const ROLE_KEYS = {
-  [CompanyMemberRole.OWNER]: "roles.owner",
-  [CompanyMemberRole.ADMIN]: "roles.admin",
-  [CompanyMemberRole.ACCOUNTANT]: "roles.accountant",
-  [CompanyMemberRole.MEMBER]: "roles.member",
-  [CompanyMemberRole.VIEWER]: "roles.viewer",
-} as const;
 
 function toBook(row: ClientOverviewRow): number {
   return row.documentsToReview + row.bankLinesToBook + row.draftJournalEntries;
@@ -58,7 +50,9 @@ export function ClientOverviewWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
+  const { t: tCompany } = companyText.scopedT(locale);
   const { push } = useWidgetNavigation();
   const c = field.children;
 
@@ -161,7 +155,7 @@ export function ClientOverviewWidget({
                 id: row.companyId,
                 onOpen: () => openCompany(row.companyId),
                 cells: {
-                  company: companyCell(row.companyName, t(ROLE_KEYS[row.role])),
+                  company: companyCell(row.companyName, tCompany(row.role)),
                   openItems: row.openItems,
                   overdue: withAmount(row.overdueInvoices),
                   bills: `${withAmount(row.billsToPay)}${row.billsToApprove > 0 ? ` (+${row.billsToApprove})` : ""}`,

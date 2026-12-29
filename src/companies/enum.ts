@@ -35,6 +35,7 @@ export const {
   MEMBER: "enums.companyMemberRole.member",
   ACCOUNTANT: "enums.companyMemberRole.accountant",
   VIEWER: "enums.companyMemberRole.viewer",
+  BOOKS_VIEWER: "enums.companyMemberRole.booksViewer",
 });
 
 // Create DB enum arrays for Drizzle
@@ -50,4 +51,5 @@ export const CompanyMemberRoleDB = [
   CompanyMemberRole.MEMBER,
   CompanyMemberRole.ACCOUNTANT,
   CompanyMemberRole.VIEWER,
+  CompanyMemberRole.BOOKS_VIEWER,
 ] as const;

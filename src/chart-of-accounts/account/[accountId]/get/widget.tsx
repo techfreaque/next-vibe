@@ -22,6 +22,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { z } from "zod";
 
+import { useBooksReadOnly } from "@/companies/_shared/workspace-company-context";
+
 import { AccountSubtype, AccountType } from "../../../enum";
 import type definition from "./definition";
 
@@ -43,6 +45,7 @@ export function CoaAccountGetWidget({
   const t = useWidgetTranslation<typeof definition.GET>();
 
   const account = data?.result;
+  const booksReadOnly = useBooksReadOnly(account?.companyId);
 
   const handleEdit = (): void => {
     if (!account?.id) {
@@ -146,15 +149,17 @@ export function CoaAccountGetWidget({
             >
               {t("accountGet.widget.viewLedgerButton")}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleEdit}
-            >
-              {t("accountGet.widget.editButton")}
-            </Button>
-            {account.isActive && !account.isSystem && (
+            {!booksReadOnly && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleEdit}
+              >
+                {t("accountGet.widget.editButton")}
+              </Button>
+            )}
+            {!booksReadOnly && account.isActive && !account.isSystem && (
               <Button
                 type="button"
                 variant="destructive"

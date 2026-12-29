@@ -18,7 +18,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
@@ -113,7 +117,7 @@ async function readableCompanies(
     .where(
       and(
         eq(companyMembers.userId, userId),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         // Deactivated companies stay out of "all my companies" lists.
         eq(companies.isActive, true),
       ),

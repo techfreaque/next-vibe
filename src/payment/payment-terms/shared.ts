@@ -20,7 +20,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import {
   CompanyMemberRole,
   type CompanyMemberRoleValue,
@@ -108,7 +112,7 @@ export async function resolveTermsCompany(
       .where(
         and(
           eq(companyMembers.userId, userId),
-          eq(companyMembers.isActive, true),
+          activeCompanyOperationsMembership(),
           eq(companies.isActive, true),
         ),
       )

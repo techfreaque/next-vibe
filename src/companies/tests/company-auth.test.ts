@@ -10,6 +10,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import { getDocumentAccess, getDocumentCompanies } from "@/finance/document-company-scope";
 import { readCompanyOwnerBilling } from "@/subscription/company/[companyId]/owner-billing";
 import { subscriptions } from "@/subscription/db";
 
@@ -168,6 +169,43 @@ for (const { role, allows } of matrix) {
     }
   });
 }
+
+test("grants and revokes books read access while company operations remain closed", async () => {
+  const { companyId, owner } = await createCompany();
+  const colleague = await createUser();
+  expect(await MemberInviteRepository.inviteMember(
+    companyId,
+    owner.userId,
+    { email: colleague.email, role: CompanyMemberRole.BOOKS_VIEWER },
+    logger,
+  )).toMatchObject({ success: true });
+  const reader = await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger);
+  expect(reader).toMatchObject({ success: true, data: { role: CompanyMemberRole.BOOKS_VIEWER } });
+  if (!reader.success) {
+    return;
+  }
+  expect(await CompanyAuthRepository.openBooksCompany(colleague.id, undefined, logger)).toMatchObject({
+    success: true,
+    data: { companyId, role: CompanyMemberRole.BOOKS_VIEWER },
+  });
+  const { companyId: otherCompany } = await createCompany();
+  expect(await CompanyAuthRepository.requireBooksReader(colleague.id, otherCompany, logger)).toMatchObject(forbidden);
+  for (const minimum of minima) {
+    expect(await CompanyAuthRepository.requireMember(colleague.id, companyId, minimum, logger))
+      .toMatchObject(forbidden);
+  }
+  expect(await CompanyAuthRepository.openCompany(colleague.id, undefined, logger)).toMatchObject({
+    success: true,
+    data: null,
+  });
+  expect(await getDocumentCompanies(colleague.id, companyId)).toEqual([]);
+  expect(await getDocumentAccess(colleague.id, { companyId })).toBeNull();
+  expect(await MembersListRepository.listMembers(companyId, colleague.id, logger)).toMatchObject(forbidden);
+
+  expect(await RemoveMemberRepository.removeMember(companyId, reader.data.id, owner.userId, logger))
+    .toMatchObject({ success: true });
+  expect(await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger)).toMatchObject(forbidden);
+});
 
 test("denies inactive, unknown-role, and missing memberships", async () => {
   const { companyId } = await createCompany();

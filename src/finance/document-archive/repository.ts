@@ -30,7 +30,11 @@ import {
   JournalEntryStatus,
   JournalSourceType,
 } from "@/chart-of-accounts/enum";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
@@ -173,7 +177,7 @@ async function lockCompany(
         eq(companies.id, companyId),
         eq(companies.isActive, true),
         eq(companyMembers.userId, actor),
-        eq(companyMembers.isActive, true),
+        activeCompanyOperationsMembership(),
         inArray(companyMembers.role, [
           CompanyMemberRole.OWNER,
           CompanyMemberRole.ADMIN,

@@ -16,7 +16,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { catalogProducts } from "@/products/db";
@@ -124,7 +127,7 @@ export class PosProductLookupRepository {
         .where(
           and(
             eq(companyMembers.userId, userId),
-            eq(companyMembers.isActive, true),
+            activeCompanyOperationsMembership(),
           ),
         );
 

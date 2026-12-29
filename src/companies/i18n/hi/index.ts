@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "कंपनी सदस्य",
   },
   accountantAccess:
-    "लेखाकार की भूमिका में आय और खर्च दर्ज कर सकते हैं। बिक्री और भंडार की पहुँच भी मिलती है।",
+    "«केवल खाते देखें» चुनने पर व्यक्ति लेखे और रिपोर्ट देख सकता है। लेखाकार की भूमिका में आय और खर्च दर्ज करने के साथ बिक्री और भंडार की पहुँच भी मिलती है।",
   enums: {
     companyType: {
       b2b: "व्यवसायों को बिक्री",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "व्यक्तिगत",
     },
     companyMemberRole: {
+      booksViewer: "केवल खाते देखें",
       owner: "मालिक",
       admin: "एडमिन",
       member: "सदस्य",

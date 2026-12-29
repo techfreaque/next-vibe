@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Membros da empresa",
   },
   accountantAccess:
-    "A função de contabilidade permite registrar entradas e despesas. Ela também dá acesso a vendas e estoque.",
+    "Com «Somente consulta aos livros», a pessoa pode ver lançamentos e relatórios contábeis. A função de contabilidade também permite registrar entradas e despesas e acessar vendas e estoque.",
   enums: {
     companyType: {
       b2b: "Venda para empresas",
@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       individual: "Pessoa física",
     },
     companyMemberRole: {
+      booksViewer: "Somente consulta aos livros",
       owner: "Proprietário",
       admin: "Administrador",
       member: "Membro",

@@ -5,13 +5,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   enums: {
     companyType: companyTranslations.enums.companyType,
-    companyMemberRole: {
-      owner: "Inhaber",
-      admin: "Administrator",
-      member: "Mitglied",
-      accountant: "Buchhalter",
-      viewer: "Betrachter",
-    },
+    companyMemberRole: companyTranslations.enums.companyMemberRole,
   },
   tags: {
     companies: "Unternehmen",
@@ -87,7 +81,7 @@ export const translations: typeof enTranslations = {
     widget: {
       checkAccess: "Zugang prüfen",
       granted: "Zugang erteilt",
-      grantedHint: "{{person}} hat jetzt Zugang zum Unternehmen als {{role}}.",
+      grantedHint: "{{person}} hat jetzt den Zugang „{{role}}“.",
       back: "Zur Teamliste",
       invited: "Zugang geprüft",
       invitedHint:

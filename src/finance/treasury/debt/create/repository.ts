@@ -17,7 +17,11 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -269,7 +273,7 @@ export class DebtCreateRepository {
               and(
                 eq(companyMembers.companyId, data.companyId),
                 eq(companyMembers.userId, userId),
-                eq(companyMembers.isActive, true),
+                activeCompanyOperationsMembership(),
                 eq(companies.isActive, true),
               ),
             )

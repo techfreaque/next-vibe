@@ -13,6 +13,7 @@ const roleVariants: Record<typeof CompanyMemberRoleValue, StatusPillVariant> = {
   [CompanyMemberRole.OWNER]: "warning",
   [CompanyMemberRole.ADMIN]: "info",
   [CompanyMemberRole.ACCOUNTANT]: "default",
+  [CompanyMemberRole.BOOKS_VIEWER]: "default",
   [CompanyMemberRole.MEMBER]: "muted",
   [CompanyMemberRole.VIEWER]: "muted",
 };

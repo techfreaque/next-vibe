@@ -31,7 +31,11 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import { documentSearchPattern } from "@/finance/document-list";
 
 import { recordAttachments } from "../../db";
@@ -86,7 +90,7 @@ export class AttachmentListRepository {
           .where(
             and(
               eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
+              activeCompanyOperationsMembership(),
               eq(companies.isActive, true),
             ),
           )

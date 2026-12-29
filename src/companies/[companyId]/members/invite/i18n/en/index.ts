@@ -3,13 +3,7 @@ import { translations as companyTranslations } from "@/companies/i18n/en";
 export const translations = {
   enums: {
     companyType: companyTranslations.enums.companyType,
-    companyMemberRole: {
-      owner: "Owner",
-      admin: "Admin",
-      member: "Member",
-      accountant: "Accountant",
-      viewer: "Viewer",
-    },
+    companyMemberRole: companyTranslations.enums.companyMemberRole,
   },
   tags: {
     companies: "Companies",

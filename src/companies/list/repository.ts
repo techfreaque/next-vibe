@@ -33,7 +33,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, companyMembers } from "../db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "../db";
 import type {
   CompanyListGetRequestOutput,
   CompanyListGetResponseOutput,
@@ -89,8 +93,13 @@ export class CompaniesListRepository {
               ? inArray(sql`upper(${companies.country})`, countryMatches)
               : undefined,
             ilike(companies.currency, searchPattern),
-            ilike(companies.email, searchPattern),
-            ilike(companies.vatNumber, searchPattern),
+            and(
+              includeAll ? undefined : activeCompanyOperationsMembership(),
+              or(
+                ilike(companies.email, searchPattern),
+                ilike(companies.vatNumber, searchPattern),
+              ),
+            ),
           )
         : undefined;
       const membershipCondition = includeAll

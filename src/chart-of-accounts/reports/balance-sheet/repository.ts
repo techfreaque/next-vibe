@@ -69,10 +69,9 @@ export class BalanceSheetRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     if (data.companyId) {
-      const authResult = await CompanyAuthRepository.requireMember(
+      const authResult = await CompanyAuthRepository.requireBooksReader(
         user.id,
         data.companyId,
-        null,
         logger,
         locale,
       );

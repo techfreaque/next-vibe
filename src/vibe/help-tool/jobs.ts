@@ -122,7 +122,18 @@ export function scopeToolsPageCatalog(
   }
   // Signed-out flows (sign in, sign-up options) answer a signed-in user as a
   // guest, so they never belong in a signed-in user's menus.
-  const signedIn = entries.filter((entry) => !isSignedOutOnly(entry));
+  const signedIn = entries.filter((entry) => {
+    if (isSignedOutOnly(entry)) {
+      return false;
+    }
+    if (
+      companyRole === CompanyMemberRole.BOOKS_VIEWER &&
+      resolveUiMeta(entry).scope === "company"
+    ) {
+      return entry.method === "GET" && entry.category === "accounting";
+    }
+    return true;
+  });
   if (!isSelfCatalogActor(user)) {
     return signedIn;
   }

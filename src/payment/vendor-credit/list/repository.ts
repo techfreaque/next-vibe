@@ -28,7 +28,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies, companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companies,
+  companyMembers,
+} from "@/companies/db";
 import {
   getVendorCreditRemainingSubquery,
   vendorCreditRemaining,
@@ -68,7 +72,7 @@ export class VendorCreditListRepository {
           .where(
             and(
               eq(companyMembers.userId, userId),
-              eq(companyMembers.isActive, true),
+              activeCompanyOperationsMembership(),
               eq(companies.isActive, true),
             ),
           )

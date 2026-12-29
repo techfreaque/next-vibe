@@ -13,7 +13,10 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -58,7 +61,7 @@ export class PosSessionListRepository {
                 .where(
                   and(
                     eq(companyMembers.userId, userId),
-                    eq(companyMembers.isActive, true),
+                    activeCompanyOperationsMembership(),
                     ne(companyMembers.role, CompanyMemberRole.VIEWER),
                   ),
                 ),

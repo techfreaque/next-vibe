@@ -3,8 +3,8 @@ import "server-only";
 import { and, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { companies } from "@/companies/db";
-import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
@@ -35,8 +35,11 @@ export async function findLedgerReportCompany(
     return company;
   }
 
-  const candidates = await getDocumentCompanies(userId);
-  return candidates.length === 1 ? candidates[0] : undefined;
+  const candidates = await listWorkspaceMemberships(userId);
+  const [company] = candidates;
+  return candidates.length === 1 && company
+    ? { ...company, country: company.country ?? null }
+    : undefined;
 }
 
 export interface LedgerReportCurrencyScope {

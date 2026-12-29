@@ -18,7 +18,10 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import {
+  activeCompanyOperationsMembership,
+  companyMembers,
+} from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -66,7 +69,7 @@ export class CommissionPlanRepository {
               and(
                 eq(companyMembers.companyId, data.companyId),
                 eq(companyMembers.userId, salespersonUserId),
-                eq(companyMembers.isActive, true),
+                activeCompanyOperationsMembership(),
               ),
             )
             .limit(1);

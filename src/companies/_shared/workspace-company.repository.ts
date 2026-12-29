@@ -20,6 +20,7 @@ export async function listWorkspaceCompanies(
 
 export function listWorkspaceMemberships(
   userId: string,
+  companyId?: string,
 ): Promise<WorkspaceCompany[]> {
   return db
     .select({
@@ -36,6 +37,7 @@ export function listWorkspaceMemberships(
         eq(companyMembers.userId, userId),
         eq(companyMembers.isActive, true),
         eq(companies.isActive, true),
+        companyId ? eq(companies.id, companyId) : undefined,
       ),
     )
     .orderBy(asc(companies.name), asc(companies.id));

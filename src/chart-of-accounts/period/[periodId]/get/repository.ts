@@ -56,10 +56,9 @@ export class CoaPeriodGetRepository {
       }
 
       // Verify company membership
-      const authResult = await CompanyAuthRepository.requireMember(
+      const authResult = await CompanyAuthRepository.requireBooksReader(
         userId,
         period.companyId,
-        CompanyMemberRole.VIEWER,
         logger,
         locale,
       );
