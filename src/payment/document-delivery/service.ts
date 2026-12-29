@@ -1054,7 +1054,9 @@ export class DocumentDeliveryService {
           documentId: row.documentId,
           documentNumber: row.documentNumber,
           recipientEmail: row.recipientEmail,
-          senderEmail: row.senderEmail,
+          // The stored value is the name of the mail account; customers see
+          // the company as the sender.
+          senderEmail: pdfMeta.data.companyName || row.senderEmail,
           subject: row.subject,
           attachmentFilename: row.attachmentFilename,
           status: row.status,
