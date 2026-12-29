@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import { spyOn } from "bun:test";
+import { and, eq, like, lt } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { REMOTE_TOOL_CONFIRMED_HEADER } from "next-vibe/execute-tool/constants";
@@ -346,6 +347,16 @@ export async function connectGatewayFixture(opts: {
         instanceId: GATEWAY_PEER,
       });
     }
+    // An aborted run leaves its peer behind, and the connector keeps calling it.
+    await db
+      .delete(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.instanceId, GATEWAY_PEER),
+          like(remoteConnections.remoteUrl, "http://127.0.0.1:%"),
+          lt(remoteConnections.createdAt, new Date(Date.now() - 3_600_000)),
+        ),
+      );
     await db
       .insert(instanceIdentities)
       .values({ userId: caller.id, instanceId: GATEWAY_CALLER });
