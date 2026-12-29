@@ -9,7 +9,8 @@ import { RefundNoticeRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ logger, t }) => RefundNoticeRepository.list(logger, t),
+    handler: ({ data, logger, t }) =>
+      RefundNoticeRepository.list(data, logger, t),
   },
   [Methods.POST]: {
     handler: ({ data, logger, t }) =>

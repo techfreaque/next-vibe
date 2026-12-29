@@ -35,6 +35,7 @@ import {
 } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { MAX_MANUAL_LINES_TEXT } from "../parser";
+import { refreshPayroll } from "../shared/refresh";
 
 const PayrollImportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PayrollImportWidget })),
@@ -46,6 +47,9 @@ const EXAMPLE_BATCH_ID = "33333333-3333-4333-8333-333333333333";
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
+  options: {
+    mutationOptions: { onSuccess: ({ logger }) => refreshPayroll(logger) },
+  },
   path: ["finance", "payroll-import", "import"],
   aliases: ["finance-payroll-import"],
   title: "import.title" as const,

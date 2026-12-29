@@ -42,6 +42,7 @@ mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: { getAuthMinimalUser: () => Promise.resolve(user) },
 }));
 let archiveRoute: typeof import("./route");
+let recordRoute: typeof import("./[id]/route");
 let originalRoute: typeof import("./original/route");
 let holdRoute: typeof import("./hold/route");
 let exportRoute: typeof import("./export/route");
@@ -54,6 +55,7 @@ const headers = {
 
 beforeAll(async () => {
   archiveRoute = await import("./route");
+  recordRoute = await import("./[id]/route");
   originalRoute = await import("./original/route");
   holdRoute = await import("./hold/route");
   exportRoute = await import("./export/route");
@@ -317,6 +319,17 @@ test("registers original bytes once under concurrent retries and verifies real r
     first.reused ? "renamed.pdf" : "origin.pdf",
   );
   expect(index.originals[0]).not.toHaveProperty("contents");
+  expect(index.originals[0]).not.toHaveProperty("sha256");
+  const openRecord = (): Promise<Response> =>
+    recordRoute.GET(new NextRequest(`${base}/${first.id}`, { headers }), {
+      params: Promise.resolve({ locale: defaultLocale, id: first.id }),
+    });
+  const result = await openRecord();
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toBe("private, no-store");
+  user = { ...owner, id: crypto.randomUUID() };
+  expect((await openRecord()).status).toBe(404);
+  user = owner;
   const otherBill = await newBill(companyId);
   expect(
     (await lookup({ companyId, billId: otherBill, id: first.id })).status,

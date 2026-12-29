@@ -1,28 +1,32 @@
-import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
   submitButton,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
+import record from "./[id]/definition";
+import { noticeErrorTypes } from "./[id]/shared/errors";
+import { refreshNotices } from "./[id]/shared/refresh";
 import {
   NoticeAction,
   NoticeActionDB,
   NoticeActionOptions,
   NoticeProblem,
   NoticeProblemDB,
+  NoticeProblemOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -35,44 +39,79 @@ const settleWidget = lazyWidget(() =>
 const path = ["payment", "risk", "protective-refund", "notice"] as const;
 const exampleCaseId = "00000000-0000-4000-8000-000000000001";
 
-const errorTypes = {
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.forbidden",
-    description: "errors.forbidden",
+const NoticeControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.RefundNoticeControls })),
+);
+
+const fields = customWidgetObject({
+  render: listWidget,
+  usage: { request: "data", response: true },
+  children: {
+    reason: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "list.reason",
+      options: NoticeProblemOptions,
+      schema: z.enum(NoticeProblemDB).optional(),
+      includeInCacheKey: true,
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      hidden: true,
+      schema: z.coerce.number().int().min(1).optional(),
+      includeInCacheKey: true,
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      hidden: true,
+      schema: z.coerce.number().int().min(1).max(100).optional(),
+      includeInCacheKey: true,
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().nonnegative(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().min(1),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.number().int().min(1),
+    }),
+    cases: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          caseId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "settle.caseId",
+            schema: z.uuid(),
+          }),
+          reason: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "list.reason",
+            options: NoticeProblemOptions,
+            schema: z.enum(NoticeProblemDB),
+          }),
+          since: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.since",
+            fieldType: FieldDataType.DATE,
+            schema: z.iso.datetime(),
+          }),
+        },
+      }),
+    }),
   },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden",
-    description: "errors.forbidden",
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.missing",
-    description: "errors.missing",
-  },
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.noMail",
-    description: "errors.noMail",
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict",
-    description: "errors.conflict",
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.failed",
-    description: "errors.failed",
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.failed",
-    description: "errors.failed",
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.failed",
-    description: "errors.failed",
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.failed",
-    description: "errors.failed",
-  },
-} as const;
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -87,34 +126,49 @@ const { GET } = createEndpoint({
   icon: "mail",
   tags: ["list.title"],
   allowedRoles: [UserRole.ADMIN, UserRole.MCP_VISIBLE],
-  ui: { kind: "collection", job: "get-paid", scope: "platform" },
-  fields: customWidgetObject({
-    render: listWidget,
-    usage: { response: true },
-    children: {
-      cases: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "list.title",
-        schema: z.array(
-          z.object({
-            caseId: z.uuid(),
-            userId: z.uuid(),
-            reason: z.enum(NoticeProblemDB),
-            since: dateSchema,
-          }),
-        ),
+  ui: {
+    kind: "collection",
+    job: "get-paid",
+    scope: "platform",
+    recordOf: "refund-notice",
+    view: {
+      rows: "cases",
+      identity: "caseId",
+      title: "caseId",
+      columns: ["caseId", "reason", "since"],
+      presentation: { priority: ["reason", "since"] },
+      filters: ["reason"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      group: { field: "reason", filter: "reason" },
+      open: resourceViewRef(fields, "cases", record.GET, {
+        urlPathParams: { id: "caseId" },
       }),
+      controls: NoticeControls,
+      empty: { title: "list.empty" },
+      create: false,
     },
-  }),
-  errorTypes,
+  },
+  options: { formOptions: { autoSubmit: true, persistForm: false } },
+  fields,
+  errorTypes: noticeErrorTypes,
   successTypes: { title: "list.title", description: "list.description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
+        total: 1,
+        currentPage: 1,
+        pageSizeApplied: 20,
         cases: [
           {
             caseId: exampleCaseId,
-            userId: "00000000-0000-4000-8000-000000000002",
             reason: NoticeProblem.BOUNCED,
             since: "2026-01-02T10:00:00.000Z",
           },
@@ -141,9 +195,7 @@ const { POST } = createEndpoint({
   options: {
     formOptions: { persistForm: false },
     mutationOptions: {
-      onSuccess: async ({ logger }) => {
-        await apiClient.refetchEndpointVariants(GET, logger);
-      },
+      onSuccess: ({ logger }) => refreshNotices(logger),
     },
   },
   fields: customWidgetObject({
@@ -184,7 +236,7 @@ const { POST } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: noticeErrorTypes,
   successTypes: { title: "settle.title", description: "settle.description" },
   examples: {
     requests: {
@@ -201,6 +253,7 @@ const { POST } = createEndpoint({
 const definitions = { GET, POST };
 export default definitions;
 
+export type NoticeListRequest = typeof GET.types.RequestOutput;
 export type NoticeListResponse = typeof GET.types.ResponseOutput;
 export type NoticeSettleRequest = typeof POST.types.RequestOutput;
 export type NoticeSettleResponse = typeof POST.types.ResponseOutput;

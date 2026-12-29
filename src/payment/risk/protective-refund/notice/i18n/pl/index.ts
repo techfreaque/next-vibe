@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    reason: "Problem z dostarczeniem",
+    since: "Data otwarcia sprawy",
     title: "Problemy z mailami o zwrotach",
     description:
       "Klienci, którym zwróciliśmy pieniądze w ramach ochrony przed oszustwem, a którzy nadal nie dostali wiadomości: mail wrócił, wysyłka została przerwana albo nigdy nie ruszyła.",

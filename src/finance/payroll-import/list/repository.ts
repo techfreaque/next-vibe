@@ -1,8 +1,7 @@
 /**
  * External Payroll Journal Import List Repository
  *
- * GET  - batches (discrepancy lines, balanced GL preview of reconciled
- *        batches), the company account mapping and the country profile state.
+ * GET  - batch summaries, the company account mapping and country profile.
  * POST - saves the company payroll account mapping after verifying that every
  *        account belongs to the company, is active and postable, and has the
  *        account type its payroll leg needs.
@@ -10,7 +9,7 @@
 
 import "server-only";
 
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -33,18 +32,10 @@ import {
 } from "@/finance/document-company-scope";
 import { documentPage } from "@/finance/document-list";
 
-import {
-  payrollAccountMappings,
-  payrollImportBatches,
-  payrollImportLines,
-} from "../db";
+import { payrollAccountMappings, payrollImportBatches } from "../db";
 import type { PayrollLegKey } from "../enum";
 import { scopedTranslation } from "../i18n";
-import {
-  buildPayrollGlPreview,
-  type PayrollBatchTotals,
-  type PayrollGlLeg,
-} from "../parser";
+import { formatCentsDecimal } from "../parser";
 import { getPayrollProfile } from "../profile";
 import {
   expectedAccountType,
@@ -61,8 +52,6 @@ import type {
   PayrollMappingSaveRequestOutput,
   PayrollMappingSaveResponseOutput,
 } from "./definition";
-
-const MAX_DISCREPANT_LINES_PER_BATCH = 20;
 
 export class PayrollImportListRepository {
   static async listBatches(
@@ -146,7 +135,19 @@ export class PayrollImportListRepository {
       const offset = (pagination.currentPage - 1) * data.pageSize;
 
       const rows = await db
-        .select()
+        .select({
+          id: payrollImportBatches.id,
+          batchNumber: payrollImportBatches.batchNumber,
+          payrollPeriod: payrollImportBatches.payrollPeriod,
+          payDate: payrollImportBatches.payDate,
+          sourceFileName: payrollImportBatches.sourceFileName,
+          currency: payrollImportBatches.currency,
+          employeeCount: payrollImportBatches.employeeCount,
+          totalGrossCents: payrollImportBatches.totalGrossCents,
+          totalNetPayableCents: payrollImportBatches.totalNetPayableCents,
+          isBalanced: payrollImportBatches.isBalanced,
+          status: payrollImportBatches.status,
+        })
         .from(payrollImportBatches)
         .where(where)
         .orderBy(
@@ -215,41 +216,6 @@ export class PayrollImportListRepository {
 
       const mappingConfigured = mappingAccounts !== null;
 
-      // Discrepant lines for DRAFT batches.
-      const draftIds = rows
-        .filter((row) => row.status === "DRAFT")
-        .map((row) => row.id);
-      const discrepantByBatch = new Map<
-        string,
-        Array<{ employeeRef: string; lineDiscrepancyCents: number }>
-      >();
-      if (draftIds.length > 0) {
-        const discrepantRows = await db
-          .select({
-            batchId: payrollImportLines.batchId,
-            employeeRef: payrollImportLines.employeeRef,
-            lineDiscrepancyCents: payrollImportLines.lineDiscrepancyCents,
-          })
-          .from(payrollImportLines)
-          .where(
-            and(
-              inArray(payrollImportLines.batchId, draftIds),
-              ne(payrollImportLines.lineDiscrepancyCents, 0),
-            ),
-          )
-          .orderBy(payrollImportLines.batchId, payrollImportLines.employeeRef);
-        for (const line of discrepantRows) {
-          const bucket = discrepantByBatch.get(line.batchId) ?? [];
-          if (bucket.length < MAX_DISCREPANT_LINES_PER_BATCH) {
-            bucket.push({
-              employeeRef: line.employeeRef,
-              lineDiscrepancyCents: line.lineDiscrepancyCents,
-            });
-          }
-          discrepantByBatch.set(line.batchId, bucket);
-        }
-      }
-
       return success({
         totalCount: total,
         ...pagination,
@@ -262,85 +228,11 @@ export class PayrollImportListRepository {
         mappingConfigured,
         disclaimer: t("disclaimer"),
         mappingLegs,
-        batches: rows.map((row) => {
-          const totals: PayrollBatchTotals = {
-            employeeCount: row.employeeCount,
-            totalGrossCents: row.totalGrossCents,
-            totalEmployerSocialCents: row.totalEmployerSocialCents,
-            totalEmployerHealthCents: row.totalEmployerHealthCents,
-            totalEmployeeSocialCents: row.totalEmployeeSocialCents,
-            totalEmployeeHealthCents: row.totalEmployeeHealthCents,
-            totalIncomeTaxCents: row.totalIncomeTaxCents,
-            totalOtherDeductionsCents: row.totalOtherDeductionsCents,
-            totalNetPayableCents: row.totalNetPayableCents,
-            totalEmployerCostCents:
-              row.totalGrossCents +
-              row.totalEmployerSocialCents +
-              row.totalEmployerHealthCents,
-            totalDebitsCents:
-              row.totalGrossCents +
-              row.totalEmployerSocialCents +
-              row.totalEmployerHealthCents,
-            totalCreditsCents:
-              row.totalNetPayableCents +
-              row.totalIncomeTaxCents +
-              row.totalEmployeeSocialCents +
-              row.totalEmployerSocialCents +
-              row.totalEmployeeHealthCents +
-              row.totalEmployerHealthCents +
-              row.totalOtherDeductionsCents,
-            isBalanced: row.isBalanced,
-            discrepancyCents: row.discrepancyCents,
-            unbalancedLineCount: 0,
-          };
-          const previewLegs: PayrollGlLeg[] =
-            row.status === "RECONCILED" &&
-            mappingAccounts &&
-            row.companyId === selectedCompanyId
-              ? buildPayrollGlPreview({ totals, mapping: mappingAccounts }).legs
-              : [];
-          return {
-            id: row.id,
-            companyId: row.companyId,
-            companyName: companyNames.get(row.companyId) ?? null,
-            batchNumber: row.batchNumber,
-            payrollPeriod: row.payrollPeriod,
-            payDate: row.payDate,
-            sourceFormat: row.sourceFormat,
-            sourceFileName: row.sourceFileName,
-            sourceSha256: row.sourceSha256,
-            currency: row.currency,
-            employeeCount: row.employeeCount,
-            totalGrossCents: row.totalGrossCents,
-            totalEmployerSocialCents: row.totalEmployerSocialCents,
-            totalEmployerHealthCents: row.totalEmployerHealthCents,
-            totalEmployeeSocialCents: row.totalEmployeeSocialCents,
-            totalEmployeeHealthCents: row.totalEmployeeHealthCents,
-            totalIncomeTaxCents: row.totalIncomeTaxCents,
-            totalOtherDeductionsCents: row.totalOtherDeductionsCents,
-            totalNetPayableCents: row.totalNetPayableCents,
-            isBalanced: row.isBalanced,
-            discrepancyCents: row.discrepancyCents,
-            status: row.status,
-            journalEntryId: row.journalEntryId,
-            reversalJournalEntryId: row.reversalJournalEntryId,
-            notes: row.notes,
-            createdAt: row.createdAt,
-            postedAt: row.postedAt,
-            reversedAt: row.reversedAt,
-            discrepantLines: discrepantByBatch.get(row.id) ?? [],
-            glPreview: previewLegs.map((leg) => {
-              const account = accountById.get(leg.accountId);
-              return {
-                legKey: leg.legKey,
-                side: leg.side,
-                accountCode: account?.code ?? null,
-                accountName: account?.name ?? null,
-                amountCents: leg.amountCents,
-              };
-            }),
-          };
-        }),
+        batches: rows.map((row) => ({
+          ...row,
+          totalGross: formatCentsDecimal(row.totalGrossCents),
+          totalNetPayable: formatCentsDecimal(row.totalNetPayableCents),
+        })),
       });
     } catch (error) {
       logger.error("Failed to list payroll import batches", parseError(error));

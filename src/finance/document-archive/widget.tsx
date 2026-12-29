@@ -2,7 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Label } from "next-vibe/ui/components/label";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -21,14 +20,14 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
-import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -72,186 +71,96 @@ export function BillArchiveLink({
   );
 }
 
-export function ArchiveListWidget({
-  field,
+export function ArchiveListControls({
+  children,
 }: {
-  field: typeof definition.GET.fields;
+  children: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
-  const responseOnly = useWidgetResponseOnly();
-  const editable = useWidgetIsInteractive() && !responseOnly;
-  const result = useWidgetValue<typeof definition.GET>();
-  const [companyId, billId, year, search, before] = form.watch([
-    "companyId",
-    "billId",
-    "year",
-    "search",
-    "before",
-  ]);
-  const locale = useWidgetLocale();
+  const data = useWidgetValue<typeof definition.GET>();
+  const [companyId, billId, year] = form.watch(["companyId", "billId", "year"]);
   // The archive opens on the current year, like a paper binder.
-  const yearUnset = editable && !billId && year === undefined;
   useEffect(() => {
-    if (yearUnset) {
+    if (!billId && year === undefined) {
       form.setValue("year", new Date().getFullYear());
     }
-  }, [yearUnset, form]);
-  const data =
-    result &&
-    (!editable ||
-      (result.selectedCompanyId === companyId &&
-        result.selectedBillId === (billId ?? null)))
-      ? result
-      : undefined;
-  const next = data?.next;
+  }, [billId, year, form]);
 
+  const selected =
+    data?.selectedCompanyId === companyId &&
+    data?.selectedBillId === (billId ?? null)
+      ? data
+      : undefined;
+  const exportArchive = (): void => {
+    if (selected) {
+      void import("./export/definition").then(({ default: endpoint }) =>
+        navigation.push(endpoint.POST, {
+          data: {
+            companyId: selected.selectedCompanyId,
+            year: selected.selectedYear ?? undefined,
+          },
+        }),
+      );
+    }
+  };
+  const attach = (): void => {
+    if (selected?.selectedBillId) {
+      navigation.push(definition.POST, {
+        data: {
+          companyId: selected.selectedCompanyId,
+          billId: selected.selectedBillId,
+        },
+      });
+    }
+  };
+  const canAttach =
+    supportsTextFileDownload && Boolean(selected?.selectedBillId);
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("list.title")}
-        subtitle={data?.billNumber ?? t("list.description")}
-        backButton={<ArchiveBackButton />}
-        actions={
-          editable &&
-          data && (
-            <Div className="flex flex-row flex-wrap gap-2">
-              {data.selectedBillId && supportsTextFileDownload && (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    if (data.selectedBillId) {
-                      navigation.push(definition.POST, {
-                        data: {
-                          companyId: data.selectedCompanyId,
-                          billId: data.selectedBillId,
-                        },
-                      });
-                    }
-                  }}
-                >
-                  {t("attachBillFile")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  void import("./export/definition").then(
-                    ({ default: endpoint }) =>
-                      navigation.push(endpoint.POST, {
-                        data: {
-                          companyId: data.selectedCompanyId,
-                          year: data.selectedYear ?? undefined,
-                        },
-                      }),
-                  );
-                }}
-              >
-                {t("export.title")}
-              </Button>
-            </Div>
-          )
-        }
-      />
-      {editable && (
-        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-4 @lg:items-end">
-          {!billId && (
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={field.children.companyId}
-            />
-          )}
-          <NumberFieldWidget fieldName="year" field={field.children.year} />
-          <TextFieldWidget fieldName="search" field={field.children.search} />
-          <SubmitButtonWidget<typeof definition.GET>
-            field={{ text: "actions.search" }}
-          />
-        </Div>
-      )}
-      <FormAlertWidget field={{}} />
-      {data &&
-        (data.originals.length ? (
-          data.originals.map((row) => (
-            <Div
-              key={row.id}
-              className="flex flex-col items-start gap-1 rounded-lg border p-3"
-            >
-              <P className="break-all font-semibold">{row.filename}</P>
-              <P>
-                {[
-                  row.supplier,
-                  row.billNumber,
-                  formatDocDate(row.documentDate, locale),
-                  formatMoney(row.amount, row.currency, locale),
-                ].join(" · ")}
-              </P>
-              {row.held && <P>{t("fields.held")}</P>}
-              {editable && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    void import("./original/definition").then(
-                      ({ default: endpoint }) =>
-                        navigation.push(endpoint.POST, {
-                          data: {
-                            companyId: row.companyId,
-                            billId: row.recordId,
-                            id: row.id,
-                          },
-                        }),
-                    );
-                  }}
-                >
-                  {t("original.title")}
-                </Button>
-              )}
-            </Div>
-          ))
-        ) : (
-          <EmptyBlock title={t("list.empty")} />
-        ))}
-      {editable && data && (next || before) && (
-        <Div className="flex flex-row gap-2">
-          {Boolean(before) && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                navigation.push(definition.GET, {
-                  data: { companyId, billId, year, search },
-                })
-              }
-            >
-              {t("actions.first")}
-            </Button>
-          )}
-          {typeof next === "number" && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                navigation.push(definition.GET, {
-                  data: {
-                    companyId: data.selectedCompanyId,
-                    billId: data.selectedBillId ?? undefined,
-                    year: data.selectedYear ?? undefined,
-                    search: data.selectedSearch ?? undefined,
-                    before: next,
-                  },
-                })
-              }
-            >
-              {t("actions.next")}
-            </Button>
-          )}
-        </Div>
-      )}
-    </WidgetShell>
+    <CollectionButtons
+      allowed={Boolean(selected)}
+      main={
+        canAttach
+          ? { label: t("attachBillFile"), onClick: attach }
+          : { label: t("export.title"), onClick: exportArchive }
+      }
+      more={
+        canAttach ? [{ label: t("export.title"), onClick: exportArchive }] : []
+      }
+      renderCell={(column, value) =>
+        column === "held"
+          ? t(value === true ? "fields.held" : "hold.clear")
+          : undefined
+      }
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
+
+export function ArchiveListWidget(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const data = useWidgetValue<typeof definition.GET>();
+  return (
+    <CollectionResult
+      title={data?.billNumber ?? t("list.title")}
+      description={t("list.description")}
+      empty={t("list.empty")}
+      emptyHint={t("list.description")}
+      rows={(data?.originals ?? []).map((row) => ({
+        id: row.id,
+        title: row.filename,
+        facts: [
+          row.supplier,
+          row.billNumber,
+          formatDocDate(row.documentDate, locale),
+          formatMoney(row.amount, row.currency, locale),
+          ...(row.held ? [t("fields.held")] : []),
+        ],
+      }))}
+    />
   );
 }
 

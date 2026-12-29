@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    reason: "Problema de entrega",
+    since: "Apertura del caso",
     title: "Avisos de reembolso con problemas",
     description:
       "Clientes a los que devolvimos el dinero para protegerlos del fraude y que siguen sin aviso: el correo rebotó, el envío se interrumpió o nunca salió.",

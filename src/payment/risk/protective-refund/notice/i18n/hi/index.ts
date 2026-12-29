@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    reason: "भेजने में समस्या",
+    since: "मामला खुलने की तारीख",
     title: "रिफ़ंड की सूचना में दिक्कत",
     description:
       "वे ग्राहक जिन्हें धोखाधड़ी से बचाने के लिए पैसे लौटाए गए, पर सूचना अब तक नहीं मिली: मेल लौट आया, भेजना बीच में रुक गया या मेल कभी गया ही नहीं।",

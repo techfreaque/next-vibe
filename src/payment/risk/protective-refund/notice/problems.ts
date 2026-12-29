@@ -64,6 +64,7 @@ export function noticeMails(...conditions: (SQL | undefined)[]): SQL {
 /** Refunded customers whose notice bounced, was abandoned or never went out. */
 export async function listNoticeProblems(
   now = new Date(),
+  requestedCaseId?: string,
 ): Promise<NoticeProblemCase[]> {
   const before = (ms: number): Date => new Date(now.getTime() - ms);
   const abandoned = and(
@@ -109,8 +110,18 @@ export async function listNoticeProblems(
     })
     .from(protectiveRefundCases)
     .innerJoin(users, eq(users.id, protectiveRefundCases.userId))
-    .where(or(abandoned, bounced, notSent, unfinished))
-    .orderBy(asc(protectiveRefundCases.createdAt));
+    .where(
+      and(
+        requestedCaseId
+          ? eq(protectiveRefundCases.id, requestedCaseId)
+          : undefined,
+        or(abandoned, bounced, notSent, unfinished),
+      ),
+    )
+    .orderBy(
+      asc(protectiveRefundCases.createdAt),
+      asc(protectiveRefundCases.id),
+    );
   return rows.map(
     ({ caseId, userId, since, claimedAt, sentAt, completedAt }) => ({
       caseId,

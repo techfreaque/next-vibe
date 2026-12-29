@@ -11,34 +11,33 @@ export const translations: typeof enTranslations = {
   register: {
     title: "Originalbeleg archivieren",
     description:
-      "Wählen Sie den Originalbeleg als PDF, XML, JPG oder PNG mit höchstens 2 MiB.",
+      "Wähle den Originalbeleg als PDF, XML, JPG oder PNG. Die Datei darf höchstens 2 MiB groß sein.",
   },
   original: {
     title: "Prüfen und herunterladen",
-    description: "Prüfen Sie die gespeicherte Datei vor dem Herunterladen.",
+    description: "Prüfe die gespeicherte Datei vor dem Herunterladen.",
     provenance: "Angaben zur Archivierung",
   },
   export: {
     title: "Jahr herunterladen",
     description:
-      "Laden Sie die ZIP-Teile mit Originalbelegen, Verzeichnis und SHA-256-Prüfsummen herunter.",
-    more: "Speichern Sie diesen ZIP-Teil und öffnen Sie dann den nächsten.",
+      "Lade die ZIP-Teile mit Originalbelegen, Verzeichnis und SHA-256-Prüfsummen herunter.",
+    more: "Speichere diesen ZIP-Teil und öffne dann den nächsten.",
     complete: "Dies ist der letzte ZIP-Teil.",
   },
   hold: {
     title: "Aufbewahrung und Löschsperre",
-    description:
-      "Halten Sie den Grund und gegebenenfalls das Aktenzeichen fest.",
+    description: "Halte den Grund und, falls vorhanden, das Aktenzeichen fest.",
     clear: "Keine aktive Löschsperre",
   },
   retention: {
     jurisdiction:
-      "Klären Sie die zuständige Rechtsordnung und die Aufbewahrungspflichten. Bewahren Sie den Originalbeleg bis dahin auf.",
-    date: "Prüfen Sie die am Belegdatum geltende Rechtslage. Bewahren Sie den Beleg bis dahin auf.",
+      "Kläre, welches Recht und welche Aufbewahrungspflichten gelten. Bewahre den Originalbeleg bis dahin auf.",
+    date: "Prüfe, welche Vorschriften am Belegdatum galten. Bewahre den Beleg bis dahin auf.",
     category:
-      "Lassen Sie Belegart und Buchungszeitraum von der Buchhaltung prüfen. Bewahren Sie den Beleg bis dahin auf.",
+      "Lass Belegart und Buchungszeitraum von der Buchhaltung prüfen. Bewahre den Beleg bis dahin auf.",
     extensions:
-      "Lassen Sie prüfen, ob Umsatzsteuer, Prüfverfahren oder andere Pflichten die Frist verlängern.",
+      "Lass prüfen, ob Umsatzsteuer, Prüfverfahren oder andere Pflichten die Frist verlängern.",
     vatAct: "Slowakisches Umsatzsteuergesetz, § 76",
   },
   actions: {
@@ -53,7 +52,7 @@ export const translations: typeof enTranslations = {
     place: "Löschsperre setzen",
     release: "Löschsperre aufheben",
     browserFiles:
-      "Öffnen Sie den Web-Arbeitsbereich zum Hoch- oder Herunterladen von Originalbelegen.",
+      "Öffne den Web-Arbeitsbereich, um Originalbelege hoch- oder herunterzuladen.",
   },
   fields: {
     company: "Unternehmen",
@@ -87,15 +86,15 @@ export const translations: typeof enTranslations = {
     reason: "Grund oder Aktenzeichen",
   },
   errors: {
-    forbidden: "Ihre Rolle im Unternehmen erlaubt diese Archivaktion nicht.",
+    forbidden: "Deine Rolle im Unternehmen erlaubt diese Archivaktion nicht.",
     missing: "Kein passender Eintrag oder Originalbeleg verfügbar.",
     invalid:
-      "Prüfen Sie die Archivangaben und wählen Sie ein unterstütztes Dateiformat mit höchstens 2 MiB.",
+      "Prüfe die Archivangaben und wähle eine unterstützte Datei mit höchstens 2 MiB.",
     conflict:
-      "Die Löschsperre wurde geändert. Öffnen Sie den Beleg erneut und prüfen Sie den aktuellen Status.",
+      "Die Löschsperre wurde geändert. Öffne den Beleg erneut und prüfe den aktuellen Status.",
     integrity:
-      "Die gespeicherten Daten haben die Integritätsprüfung nicht bestanden. Wenden Sie sich an die Archivverwaltung.",
+      "Die gespeicherten Daten haben die Integritätsprüfung nicht bestanden. Wende dich an die Archivverwaltung.",
     server: "Die Archivaktion konnte nicht abgeschlossen werden.",
-    unsaved: "Ihre Änderungen wurden noch nicht gespeichert.",
+    unsaved: "Deine Änderungen sind noch nicht gespeichert.",
   },
 };

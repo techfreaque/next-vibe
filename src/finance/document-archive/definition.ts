@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -13,6 +14,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import record from "./[id]/definition";
+import { refreshArchive } from "./[id]/shared/refresh";
 import {
   billField,
   common,
@@ -42,6 +45,77 @@ const RegisterWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ArchiveRegisterWidget })),
 );
 
+const ArchiveControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.ArchiveListControls })),
+);
+
+const fields = customWidgetObject({
+  render: ListWidget,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: companyField,
+    billId: { ...billField, schema: z.uuid().optional(), hidden: true },
+    year: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.year",
+      schema: yearSchema.optional(),
+      includeInCacheKey: true,
+    }),
+    search: {
+      ...textInput("fields.search", z.string().trim().max(120).optional()),
+      includeInCacheKey: true,
+    },
+    before: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "fields.sequence",
+      schema: sequenceSchema.optional(),
+      hidden: true,
+      includeInCacheKey: true,
+    }),
+    cursor: {
+      ...textInput(
+        "fields.sequence",
+        z
+          .string()
+          .regex(/^\d{1,10}$/u)
+          .refine((value) => sequenceSchema.safeParse(value).success)
+          .optional(),
+      ),
+      hidden: true,
+      includeInCacheKey: true,
+    },
+    selectedCompanyId: textOutput("fields.company", z.uuid()),
+    selectedBillId: textOutput("fields.bill", z.uuid().nullable()),
+    billNumber: textOutput("fields.bill", z.string().nullable()),
+    selectedYear: textOutput("fields.year", z.number().int().nullable()),
+    selectedSearch: textOutput("fields.search", z.string().nullable()),
+    nextCursor: textOutput("fields.sequence", z.string().nullable()),
+    next: textOutput("fields.sequence", responseSequence.nullable()),
+    originals: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          id: { ...metadataFields.id, hidden: true },
+          filename: metadataFields.filename,
+          supplier: metadataFields.supplier,
+          billNumber: metadataFields.billNumber,
+          documentDate: {
+            ...metadataFields.documentDate,
+            fieldType: FieldDataType.DATE,
+          },
+          amount: metadataFields.amount,
+          currency: { ...metadataFields.currency, hidden: true },
+          held: metadataFields.held,
+        },
+      }),
+    }),
+  },
+});
+
 const { GET } = createEndpoint({
   ...common,
   method: Methods.GET,
@@ -55,54 +129,40 @@ const { GET } = createEndpoint({
   ui: {
     kind: "collection",
     recordOf: "accounting-original",
-    canvas: "workspace",
     scope: "company",
+    view: {
+      rows: "originals",
+      identity: "id",
+      title: "filename",
+      columns: [
+        "filename",
+        "supplier",
+        "billNumber",
+        "documentDate",
+        "amount",
+        "held",
+      ],
+      presentation: {
+        reference: "billNumber",
+        priority: ["amount", "documentDate", "held"],
+      },
+      filters: ["search", "year"],
+      paging: { kind: "cursor", cursor: "cursor", next: "nextCursor" },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      money: [{ field: "amount", currency: "currency" }],
+      open: resourceViewRef(fields, "originals", record.GET, {
+        urlPathParams: { id: "id" },
+      }),
+      empty: { title: "list.empty" },
+      create: false,
+      controls: ArchiveControls,
+    },
   },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },
   },
-  fields: customWidgetObject({
-    render: ListWidget,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: companyField,
-      billId: { ...billField, schema: z.uuid().optional(), hidden: true },
-      year: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.year",
-        schema: yearSchema.optional(),
-        includeInCacheKey: true,
-      }),
-      search: {
-        ...textInput("fields.search", z.string().trim().max(120).optional()),
-        includeInCacheKey: true,
-      },
-      before: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "fields.sequence",
-        schema: sequenceSchema.optional(),
-        hidden: true,
-        includeInCacheKey: true,
-      }),
-      selectedCompanyId: textOutput("fields.company", z.uuid()),
-      selectedBillId: textOutput("fields.bill", z.uuid().nullable()),
-      billNumber: textOutput("fields.bill", z.string().nullable()),
-      selectedYear: textOutput("fields.year", z.number().int().nullable()),
-      selectedSearch: textOutput("fields.search", z.string().nullable()),
-      next: textOutput("fields.sequence", responseSequence.nullable()),
-      originals: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          usage: { response: true },
-          children: metadataFields,
-        }),
-      }),
-    },
-  }),
+  fields,
   examples: {
     requests: { default: { companyId: exampleCompany } },
     responses: {
@@ -113,6 +173,7 @@ const { GET } = createEndpoint({
         selectedYear: null,
         selectedSearch: null,
         next: null,
+        nextCursor: null,
         originals: [],
       },
     },
@@ -129,7 +190,10 @@ const { POST } = createEndpoint({
   titleShort: "register.title",
   description: "register.description",
   ui: { canvas: "workspace", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: { onSuccess: ({ logger }) => refreshArchive(logger) },
+  },
   fields: customWidgetObject({
     render: RegisterWidget,
     usage: { request: "data", response: true },

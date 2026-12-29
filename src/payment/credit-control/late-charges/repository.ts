@@ -27,6 +27,10 @@ import {
 } from "../calculator";
 import { invoiceLateChargeDrafts } from "../db";
 import { scopedTranslation } from "../i18n";
+import {
+  LATE_CHARGE_LIST_LIMIT,
+  type lateChargeDraftItemSchema,
+} from "./[id]/shared/fields";
 import type {
   LateChargesGetRequest,
   LateChargesGetResponse,
@@ -56,6 +60,42 @@ export class CreditControlLateChargesRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<LateChargesGetResponse>> {
+    const result = await CreditControlLateChargesRepository.readDrafts(
+      userId,
+      data,
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result;
+    }
+    return success({
+      ...result.data,
+      drafts: result.data.drafts.map((draft) => ({
+        id: draft.id,
+        invoiceNumber: draft.invoiceNumber,
+        asOfDate: draft.asOfDate,
+        daysOverdue: draft.daysOverdue,
+        currency: draft.currency,
+        totalChargeAmount: draft.totalChargeAmount,
+        status: draft.status,
+      })),
+    });
+  }
+
+  static async readDrafts(
+    userId: string,
+    data: LateChargesGetRequest,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    draftId?: string,
+  ): Promise<
+    ResponseType<
+      Omit<LateChargesGetResponse, "drafts"> & {
+        drafts: (typeof lateChargeDraftItemSchema)["_output"][];
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
     const auth = await CompanyAuthRepository.requireMember(
       userId,
@@ -100,6 +140,7 @@ export class CreditControlLateChargesRepository {
           .where(
             and(
               eq(invoiceLateChargeDrafts.companyId, data.companyId),
+              draftId ? eq(invoiceLateChargeDrafts.id, draftId) : undefined,
               data.invoiceId
                 ? eq(invoiceLateChargeDrafts.invoiceId, data.invoiceId)
                 : undefined,
@@ -109,30 +150,35 @@ export class CreditControlLateChargesRepository {
             ),
           )
           .orderBy(desc(invoiceLateChargeDrafts.createdAt))
-          .limit(200),
-        db
-          .select({
-            id: paymentInvoices.id,
-            invoiceNumber: paymentInvoices.invoiceNumber,
-            invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
-            providerInvoiceId: paymentInvoices.providerInvoiceId,
-            currency: paymentInvoices.currency,
-            dueDate: paymentInvoices.dueDate,
-            openAmount: balanceParts.openAmount,
-          })
-          .from(paymentInvoices)
-          .leftJoin(balanceParts.payments, balanceParts.paymentJoin)
-          .leftJoin(balanceParts.credits, balanceParts.creditJoin)
-          .where(
-            and(
-              eq(paymentInvoices.companyId, data.companyId),
-              eq(paymentInvoices.status, InvoiceStatus.OPEN),
-              sql`${paymentInvoices.amount} > 0`,
-              sql`${paymentInvoices.dueDate} IS NOT NULL`,
-            ),
-          )
-          .orderBy(asc(paymentInvoices.dueDate))
-          .limit(200),
+          .limit(draftId ? 1 : LATE_CHARGE_LIST_LIMIT),
+        draftId
+          ? []
+          : db
+              .select({
+                id: paymentInvoices.id,
+                invoiceNumber: paymentInvoices.invoiceNumber,
+                invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
+                providerInvoiceId: paymentInvoices.providerInvoiceId,
+                currency: paymentInvoices.currency,
+                dueDate: paymentInvoices.dueDate,
+                openAmount: balanceParts.openAmount,
+              })
+              .from(paymentInvoices)
+              .leftJoin(balanceParts.payments, balanceParts.paymentJoin)
+              .leftJoin(balanceParts.credits, balanceParts.creditJoin)
+              .where(
+                and(
+                  eq(paymentInvoices.companyId, data.companyId),
+                  eq(paymentInvoices.status, InvoiceStatus.OPEN),
+                  data.invoiceId
+                    ? eq(paymentInvoices.id, data.invoiceId)
+                    : undefined,
+                  sql`${paymentInvoices.amount} > 0`,
+                  sql`${paymentInvoices.dueDate} IS NOT NULL`,
+                ),
+              )
+              .orderBy(asc(paymentInvoices.dueDate))
+              .limit(LATE_CHARGE_LIST_LIMIT),
       ]);
 
       let draftCount = 0;

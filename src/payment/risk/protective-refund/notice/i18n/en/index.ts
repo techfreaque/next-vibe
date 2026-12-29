@@ -1,5 +1,7 @@
 export const translations = {
   list: {
+    reason: "Delivery problem",
+    since: "Case opened",
     title: "Refund notices with problems",
     description:
       "Customers we refunded for fraud protection who still have no working notice: the mail bounced, was abandoned, or never went out.",

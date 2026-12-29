@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeEach, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { TicketAuthorType } from "@/contact/tickets/enum";
@@ -277,4 +278,13 @@ it("resends the standard notice once, never over a delivered one or a mixed case
     success: true,
     data: { settled: false },
   });
+});
+
+it("shows a known notice problem to administrators and hides it from other users", async () => {
+  const { RefundNoticeRecordRepository } = await import("./[id]/repository");
+  const item = await addCase({ completed: ago(500) });
+  const hidden = await RefundNoticeRecordRepository.get(item.id, [UserRole.CUSTOMER], logger, t);
+  expect(hidden).toMatchObject({ success: false, errorType: { errorCode: 404 } });
+  const record = await RefundNoticeRecordRepository.get(item.id, [UserRole.ADMIN], logger, t);
+  expect(record).toMatchObject({ success: true, data: { caseId: item.id, reason: NoticeProblem.NOT_SENT } });
 });

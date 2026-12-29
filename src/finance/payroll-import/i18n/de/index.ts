@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     reconciliation: "abstimmung",
   },
   disclaimer:
-    "Lassen Sie Beträge und Konten vor dem Buchen von Ihrer Lohnverrechnung prüfen.",
+    "Lass die Beträge und Konten vor dem Buchen von deiner Lohnverrechnung prüfen.",
   enums: {
     batchStatus: {
       DRAFT: "Geht nicht auf",
@@ -39,17 +39,16 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description:
-        "Prüfen Sie die Angaben zum Lohnimport und versuchen Sie es erneut.",
+      description: "Prüfe die Angaben zum Lohnimport und versuch es erneut.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um Lohnimporte zu verwalten.",
+      description: "Melde dich an, um Lohnimporte zu verwalten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Sie haben keine Berechtigung für die Lohnimporte dieser Firma.",
+        "Du hast keine Berechtigung für die Lohnimporte dieser Firma.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -62,8 +61,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description:
-        "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      description: "Der Server ist gerade nicht erreichbar. Versuch es erneut.",
     },
     server: {
       title: "Serverfehler",
@@ -77,10 +75,10 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+        "Speichere oder verwirf deine Änderungen, bevor du die Seite verlässt.",
     },
-    invalidDate: "Wählen Sie ein gültiges Datum.",
-    invalidReversalDate: "Wählen Sie einen Tag ab dem Auszahlungstag.",
+    invalidDate: "Wähle ein gültiges Datum.",
+    invalidReversalDate: "Wähle den Auszahlungstag oder einen späteren Tag.",
     idempotencyConflict:
       "Dieser Idempotenzschlüssel wurde bereits für einen anderen Lohnstapel verwendet.",
     duplicatePayload:
@@ -89,7 +87,7 @@ export const translations: typeof enTranslations = {
       "Jedes Lohnkonto muss ein aktives, bebuchbares Konto dieser Firma sein.",
     mappingAccountTypeMismatch:
       "Konto {{account}} hat die falsche Kontoart für diese Lohnposition (Aufwandskonten für Lohnkosten, Verbindlichkeitskonten für Abführungen).",
-    mappingMissing: "Wählen Sie zuerst die Lohnkonten.",
+    mappingMissing: "Wähle zuerst die Lohnkonten.",
     mappingOtherDeductionsMissing:
       "Der Stapel enthält sonstige Abzüge, daher muss ein Verbindlichkeitskonto für sonstige Abzüge zugeordnet sein.",
     alreadyPosted: "Diese Lohnabrechnung ist schon gebucht.",
@@ -106,18 +104,18 @@ export const translations: typeof enTranslations = {
     bankMatchedEntry:
       "Die Lohnbuchung ist einer Bankumsatzzeile zugeordnet und kann nicht storniert werden.",
     parse: {
-      emptyPayload: "Wählen Sie eine Datei oder fügen Sie den Inhalt ein.",
+      emptyPayload: "Wähle eine Datei aus oder füge den Inhalt ein.",
       invalidHeader:
-        "Ordnen Sie jedem Lohnfeld die passende Spalte zu. Die Kostenstelle kann leer bleiben.",
+        "Ordne jedem Lohnfeld die passende Spalte zu. Die Kostenstelle kann leer bleiben.",
       invalidJson:
         "Die JSON-Daten sind fehlerhaft oder entsprechen nicht dem Lohnformat JSON v1.",
       invalidRowColumnCount:
         "Zeile {{line}} hat eine andere Spaltenanzahl als die Kopfzeile.",
       invalidEmployeeRef:
-        "Zeile {{line}}: Geben Sie Name oder Nummer der Person ein.",
+        "Zeile {{line}}: Gib den Namen oder die Nummer der Person ein.",
       invalidAmount:
         "Zeile {{line}} enthält einen fehlenden, negativen oder ungültigen Betrag (höchstens 2 Nachkommastellen).",
-      noLines: "Geben Sie mindestens eine Person ein.",
+      noLines: "Gib mindestens eine Person ein.",
       tooManyLines:
         "Ein Lohnstapel darf höchstens 5000 Mitarbeiterzeilen enthalten.",
       totalTooLarge:
@@ -195,43 +193,35 @@ export const translations: typeof enTranslations = {
     widget: {
       configureAccounts: "Lohnkonten",
       importPayroll: "Lohn übernehmen",
-      allStatuses: "Alle",
       disclaimerTitle: "Prüfen lassen",
       profileNotConfiguredTitle:
         "Für dieses Land gibt es keine Kontovorschläge",
       profileNotConfiguredMessage:
-        "Wählen Sie die Konten selbst. Alles andere funktioniert gleich.",
+        "Wähle die Konten selbst. Alles andere funktioniert gleich.",
       profileDraftTitle: "Die Kontovorschläge sind noch nicht geprüft",
       profileDraftMessage:
-        "Lassen Sie sie vor dem Buchen von Ihrer Lohnverrechnung bestätigen.",
+        "Lass die Angaben vor dem Buchen von deiner Lohnverrechnung bestätigen.",
       mappingHeading: "Lohnkonten",
       mappingSubtitle: "Gelten für jede Lohnbuchung.",
-      mappingEmptyTitle: "Wählen Sie einmal die Lohnkonten",
+      mappingEmptyTitle: "Wähle die Lohnkonten",
       mappingEmptyMessage:
-        "Danach buchen Sie jede Lohnabrechnung mit einem Klick.",
+        "Die Konten werden beim nächsten Lohnimport wieder vorgeschlagen.",
       suggestedLabel: "Vorschlag: {{code}}",
       notMapped: "Nicht gewählt",
-      batchesHeading: "Lohnabrechnungen",
       emptyTitle: "Noch keine Lohnabrechnung",
       emptyMessage:
-        "Laden Sie die Datei aus der Lohnsoftware hoch oder tippen Sie die Lohnzettel ab.",
-      employeesCount: "Mitarbeiter: {{count}}",
-      payDateLabel: "Auszahlung am {{date}}",
+        "Lade die Datei aus der Lohnsoftware hoch oder tippe die Lohnzettel ab.",
       balancedYes: "Ausgeglichen",
       balancedNo: "Nicht ausgeglichen",
       details: "Details",
-      hideDetails: "Details ausblenden",
       postAction: "Prüfen und buchen",
       reverseAction: "Buchung aufheben",
       discrepancyHeading: "Die Beträge gehen nicht auf",
       discrepancyMessage:
-        "{{amount}} Differenz. Korrigieren Sie die Datei und übernehmen Sie sie erneut.",
+        "{{amount}} Differenz. Korrigiere die Datei und importiere sie erneut.",
       previewHeading: "Das wird gebucht",
       sideDebit: "Soll",
       sideCredit: "Haben",
-      pageInfo: "Seite {{page}} von {{total}}",
-      previous: "Zurück",
-      next: "Weiter",
       chooseAccounts: "Konten wählen",
     },
   },
@@ -239,7 +229,7 @@ export const translations: typeof enTranslations = {
     title: "Lohnkonten",
     titleShort: "Lohnkonten",
     description:
-      "Legen Sie einmal fest, auf welches Konto jeder Teil der Lohnabrechnung kommt.",
+      "Lege fest, auf welches Konto jeder Teil der Lohnabrechnung gebucht wird.",
     success: {
       title: "Konten gespeichert",
       description: "Die Lohnkonten-Zuordnung wurde gespeichert.",
@@ -292,7 +282,7 @@ export const translations: typeof enTranslations = {
     title: "Lohnabrechnung übernehmen",
     titleShort: "Lohn übernehmen",
     description:
-      "Laden Sie die Datei aus Ihrer Lohnsoftware hoch oder tippen Sie die Beträge von den Lohnzetteln ab. Gebucht wird noch nichts.",
+      "Lade die Datei aus deiner Lohnsoftware hoch oder übertrage die Beträge von den Lohnzetteln. Gebucht wird noch nichts.",
     success: {
       title: "Lohnstapel importiert",
       description:
@@ -304,7 +294,7 @@ export const translations: typeof enTranslations = {
         description: "Firma, zu der die Lohnabrechnung gehört.",
       },
       sourceFormat: {
-        label: "Wie geben Sie es ein?",
+        label: "Wie möchtest du die Daten eingeben?",
         description:
           "Datei hochladen oder einfügen, oder Beträge von Hand eintippen.",
       },
@@ -325,12 +315,12 @@ export const translations: typeof enTranslations = {
       },
       sourceFileName: {
         label: "Dateiname",
-        description: "Damit Sie die Datei später wiederfinden.",
+        description: "Damit du die Datei später wiederfindest.",
         placeholder: "lohn-2026-01.csv",
       },
       rawPayload: {
         label: "Oder Inhalt hier einfügen",
-        description: "Genau so, wie Ihre Lohnsoftware ihn ausgibt.",
+        description: "Übernimm ihn so, wie ihn deine Lohnsoftware ausgibt.",
         placeholder: "Dateiinhalt einfügen",
       },
       manualLines: {
@@ -365,7 +355,7 @@ export const translations: typeof enTranslations = {
       backToList: "Alle Lohnabrechnungen",
       insertSample: "Beispiel einsetzen",
       csvHeaderHint:
-        "Verwenden Sie die Spaltennamen aus Ihrer Lohnsoftware. Unbekannte Spalten können Sie unten zuordnen.",
+        "Verwende die Spaltennamen deiner Lohnsoftware. Weitere Spalten kannst du unten zuordnen.",
       mapColumns: "Spalten der Lohnabrechnung zuordnen",
       noColumn: "Keine Spalte ausgewählt",
       sourceColumn: "Spalte {{index}}: {{header}}",
@@ -376,7 +366,7 @@ export const translations: typeof enTranslations = {
       liveSummary:
         "Mitarbeiter: {{employees}} · brutto {{gross}} · netto {{net}} · Differenz {{discrepancy}}",
       liveInvalid: "Noch nicht vollständig oder nicht lesbar",
-      liveInvalidMessage: "Prüfen Sie Zeile {{line}}.",
+      liveInvalidMessage: "Prüfe Zeile {{line}}.",
       chooseFile: "Datei wählen",
       otherFile: "Andere Datei wählen",
       dropHint: "CSV- oder JSON-Datei hier ablegen.",
@@ -397,7 +387,7 @@ export const translations: typeof enTranslations = {
         description: "Lohnstapel, der gebucht oder storniert wird.",
       },
       action: {
-        label: "Was möchten Sie tun?",
+        label: "Was möchtest du tun?",
         description: "Stapel ins Hauptbuch buchen oder stornieren.",
       },
       idempotencyKey: {

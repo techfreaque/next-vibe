@@ -649,5 +649,16 @@ describe("payroll import, posting and reversal (PGlite)", () => {
     );
     expect(own.success && own.data.totalCount).toBe(2);
     expect(own.success && own.data.profileStatus).toBe("DRAFT_NEEDS_REVIEW");
+    const draft = own.success ? own.data.batches.find((batch) => batch.status === "DRAFT") : undefined;
+    expect(draft).toBeDefined();
+    if (!draft) {
+      return;
+    }
+    expect(draft).not.toHaveProperty("discrepantLines");
+    const { PayrollBatchRepository } = await import("./[batchId]/repository");
+    const record = await PayrollBatchRepository.get(draft.id, accountantA, logger, defaultLocale);
+    expect(record.success && record.data.discrepantLines.length).toBe(1);
+    const stranger = await PayrollBatchRepository.get(draft.id, accountantB, logger, defaultLocale);
+    expect(stranger).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
   });
 });

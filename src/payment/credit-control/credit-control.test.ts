@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
+import { bindResourceViewRef } from "next-vibe/core/definition/resource-view-resolver";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -455,7 +456,7 @@ describe("customer credit limits & credit hold monitoring (DB integration)", () 
     );
     expect(upsertBeta.success).toBe(true);
 
-    const listRes = await CreditControlLimitsRepository.listLimits(
+    const listRes = await CreditControlLimitsRepository.readLimits(
       accountantA,
       { companyId: companyA, asOfDate: "2026-07-01" },
       logger,
@@ -710,7 +711,7 @@ describe("payment instalment agreements (DB integration)", () => {
     }
 
     // As of 2026-08-15, instalment #2 (due 2026-08-01) is OVERDUE!
-    const listOverdue = await CreditControlInstalmentsRepository.listPlans(
+    const listOverdue = await CreditControlInstalmentsRepository.readPlans(
       accountantA,
       { companyId: companyA, asOfDate: "2026-08-15" },
       logger,
@@ -857,7 +858,7 @@ describe("payment instalment agreements (DB integration)", () => {
         .update(paymentInstalmentPlans)
         .set({ instalments: secondPlan.data.instalments })
         .where(eq(paymentInstalmentPlans.id, secondPlan.data.resultPlanId));
-      const listed = await CreditControlInstalmentsRepository.listPlans(
+      const listed = await CreditControlInstalmentsRepository.readPlans(
         accountantA,
         { companyId: companyA, status: "CANCELLED", asOfDate: "2026-12-01" },
         logger,
@@ -1069,6 +1070,47 @@ describe("RBAC (VIEWER vs ACCOUNTANT), multi-tenant isolation & 10-locale i18n p
     expect(vLimits.success && vLimits.data.canManage === false).toBe(true);
     expect(vPlans.success && vPlans.data.canManage === false).toBe(true);
     expect(vDrafts.success && vDrafts.data.canManage === false).toBe(true);
+
+    const firstLimit = vLimits.success ? vLimits.data.items[0] : undefined;
+    const firstPlan = vPlans.success ? vPlans.data.items[0] : undefined;
+    const [{ default: limitsDefinition }, { default: limitDefinition }, { default: plansDefinition }, { default: planDefinition }] = await Promise.all([
+      import("./limits/definition"),
+      import("./limits/[id]/definition"),
+      import("./instalments/definition"),
+      import("./instalments/[id]/definition"),
+    ]);
+    const openLimit = limitsDefinition.GET.ui?.view?.open;
+    const openPlan = plansDefinition.GET.ui?.view?.open;
+    expect(openLimit && firstLimit && bindResourceViewRef(openLimit, limitDefinition.GET, firstLimit, {})).toMatchObject({ ok: true });
+    expect(openPlan && firstPlan && bindResourceViewRef(openPlan, planDefinition.GET, firstPlan, {})).toMatchObject({ ok: true });
+
+    const limitId = firstLimit?.id;
+    const planId = firstPlan?.id;
+    const draftId = vDrafts.success ? vDrafts.data.drafts[0]?.id : undefined;
+    expect({ limitId, planId, draftId }).toEqual({
+      limitId: expect.any(String),
+      planId: expect.any(String),
+      draftId: expect.any(String),
+    });
+    if (limitId && planId && draftId) {
+      const [{ CreditLimitRecordRepository }, { InstalmentPlanRecordRepository }, { LateChargeRecordRepository }] = await Promise.all([
+        import("./limits/[id]/repository"),
+        import("./instalments/[id]/repository"),
+        import("./late-charges/[id]/repository"),
+      ]);
+      for (const actor of [viewerA, accountantB]) {
+        const records = await Promise.all([
+          CreditLimitRecordRepository.get(actor, limitId, undefined, logger, defaultLocale),
+          InstalmentPlanRecordRepository.get(actor, planId, undefined, logger, defaultLocale),
+          LateChargeRecordRepository.get(actor, draftId, logger, defaultLocale),
+        ]);
+        for (const record of records) {
+          expect(record).toMatchObject(actor === viewerA
+            ? { success: true, data: { canManage: false } }
+            : { success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+        }
+      }
+    }
 
     // VIEWER writes blocked with 403 FORBIDDEN across all 3 endpoints
     const [vWriteLimit, vWritePlan, vWriteDraft] = await Promise.all([

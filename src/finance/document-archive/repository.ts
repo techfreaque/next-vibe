@@ -53,7 +53,7 @@ import { archiveRetention } from "./retention";
 import { archiveZip } from "./zip";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-interface Context {
+export interface ArchiveContext {
   actor: string;
   platform: string;
   locale: CountryLanguage;
@@ -61,7 +61,7 @@ interface Context {
 }
 
 function failure(
-  ctx: Context,
+  ctx: ArchiveContext,
   type:
     | "forbidden"
     | "missing"
@@ -83,7 +83,7 @@ function failure(
 }
 
 async function transaction<T>(
-  ctx: Context,
+  ctx: ArchiveContext,
   work: (tx: Transaction) => Promise<ResponseType<T>>,
 ): Promise<ResponseType<T>> {
   try {
@@ -187,7 +187,7 @@ async function lockCompany(
 export class ArchiveRepository {
   static list(
     data: typeof archive.GET.types.RequestOutput,
-    ctx: Context,
+    ctx: ArchiveContext,
   ): Promise<ResponseType<typeof archive.GET.types.ResponseOutput>> {
     return transaction(ctx, async (tx) => {
       const companyId = data.companyId;
@@ -206,9 +206,17 @@ export class ArchiveRepository {
       }
       const search =
         data.search && `%${data.search.replace(/[\\%_]/gu, "\\$&")}%`;
+      const before = data.cursor ? Number(data.cursor) : data.before;
       const rows = await tx
         .select({
-          ...archiveColumns,
+          id: accountingOriginals.id,
+          sequence: accountingOriginals.sequence,
+          filename: accountingOriginals.filename,
+          supplier: accountingOriginals.supplier,
+          billNumber: accountingOriginals.billNumber,
+          documentDate: accountingOriginals.documentDate,
+          amount: accountingOriginals.amount,
+          currency: accountingOriginals.currency,
           held: sql<boolean>`coalesce((
             select ${accountingOriginalHoldEvents.active}
             from ${accountingOriginalHoldEvents}
@@ -228,9 +236,7 @@ export class ArchiveRepository {
             data.year
               ? eq(accountingOriginals.documentYear, data.year)
               : undefined,
-            data.before
-              ? lt(accountingOriginals.sequence, data.before)
-              : undefined,
+            before ? lt(accountingOriginals.sequence, before) : undefined,
             search
               ? or(
                   ilike(accountingOriginals.supplier, search),
@@ -245,24 +251,35 @@ export class ArchiveRepository {
         .orderBy(desc(accountingOriginals.sequence))
         .limit(ARCHIVE_PAGE_SIZE + 1);
       const page = rows.slice(0, ARCHIVE_PAGE_SIZE);
+      const next =
+        rows.length > ARCHIVE_PAGE_SIZE
+          ? (page.at(-1)?.sequence ?? null)
+          : null;
       return success({
         selectedCompanyId: companyId,
         selectedBillId: data.billId ?? null,
         billNumber: bill?.number ?? null,
         selectedYear: data.year ?? null,
         selectedSearch: data.search ?? null,
-        next:
-          rows.length > ARCHIVE_PAGE_SIZE
-            ? (page.at(-1)?.sequence ?? null)
-            : null,
-        originals: page.map(metadata),
+        next,
+        nextCursor: next === null ? null : String(next),
+        originals: page.map((row) => ({
+          id: row.id,
+          filename: row.filename,
+          supplier: row.supplier,
+          billNumber: row.billNumber,
+          documentDate: row.documentDate,
+          amount: row.amount,
+          currency: row.currency,
+          held: row.held,
+        })),
       });
     });
   }
 
   static register(
     data: typeof archive.POST.types.RequestOutput,
-    ctx: Context,
+    ctx: ArchiveContext,
   ): Promise<ResponseType<typeof archive.POST.types.ResponseOutput>> {
     return transaction<typeof archive.POST.types.ResponseOutput>(
       ctx,
@@ -389,7 +406,7 @@ export class ArchiveRepository {
 
   static original(
     data: typeof original.POST.types.RequestOutput,
-    ctx: Context,
+    ctx: ArchiveContext,
   ): Promise<ResponseType<typeof original.POST.types.ResponseOutput>> {
     return transaction(ctx, async (tx) => {
       if (
@@ -398,69 +415,105 @@ export class ArchiveRepository {
       ) {
         return failure(ctx, "forbidden");
       }
-      const [row] = await tx
-        .select({ ...archiveColumns, bytes: accountingOriginals.contents })
+      return ArchiveRepository.readOriginal(tx, data, ctx);
+    });
+  }
+
+  static record(
+    id: string,
+    before: number | undefined,
+    ctx: ArchiveContext,
+  ): Promise<ResponseType<typeof original.POST.types.ResponseOutput>> {
+    return transaction(ctx, async (tx) => {
+      const [scope] = await tx
+        .select({
+          companyId: accountingOriginals.companyId,
+          billId: accountingOriginals.billId,
+        })
         .from(accountingOriginals)
-        .innerJoin(paymentBills, matchingBill)
-        .where(visibleOriginal(data.companyId, data.billId, data.id))
-        // Hold transitions lock the same original. Read state and history together.
-        .limit(1)
-        .for("share", { of: accountingOriginals });
-      if (!row) {
+        .where(eq(accountingOriginals.id, id))
+        .limit(1);
+      const access =
+        scope &&
+        (await getDocumentAccess(
+          ctx.actor,
+          { companyId: scope.companyId },
+          tx,
+        ));
+      if (!scope || !access?.canManage) {
         return failure(ctx, "missing");
       }
-      const { bytes, ...info } = row;
-      if (bytes.length !== info.length || sha256(bytes) !== info.sha256) {
-        ctx.logger.error("Stored accounting original failed verification", {
-          evidenceId: row.id,
-        });
-        return failure(ctx, "integrity");
-      }
-      const [event] = await holdOn(tx, row.id);
-      const eventRows = await tx
-        .select(holdColumns)
-        .from(accountingOriginalHoldEvents)
-        .where(
-          and(
-            eq(accountingOriginalHoldEvents.evidenceId, row.id),
-            data.before
-              ? lt(accountingOriginalHoldEvents.sequence, data.before)
-              : undefined,
-          ),
-        )
-        .orderBy(desc(accountingOriginalHoldEvents.sequence))
-        .limit(ARCHIVE_PAGE_SIZE + 1);
-      const events = eventRows.slice(0, ARCHIVE_PAGE_SIZE);
-      const originalInfo = { ...metadata(info), held: event?.active ?? false };
-      return success(
-        {
-          original: originalInfo satisfies AuthorizedEvidenceReference,
-          canRelease: (
-            await CompanyAuthRepository.requireMember(
-              ctx.actor,
-              data.companyId,
-              CompanyMemberRole.ADMIN,
-              ctx.logger,
-              ctx.locale,
-              tx,
-            )
-          ).success,
-          currentHold: event?.sequence ?? 0,
-          events: events.map(metadata),
-          next:
-            eventRows.length > ARCHIVE_PAGE_SIZE
-              ? (events.at(-1)?.sequence ?? null)
-              : null,
-          contents: bytes.toString("base64"),
-        },
-        { headers: { "Cache-Control": "private, no-store" } },
-      );
+      return ArchiveRepository.readOriginal(tx, { ...scope, id, before }, ctx);
     });
+  }
+
+  private static async readOriginal(
+    tx: Transaction,
+    data: typeof original.POST.types.RequestOutput,
+    ctx: ArchiveContext,
+  ): Promise<ResponseType<typeof original.POST.types.ResponseOutput>> {
+    const [row] = await tx
+      .select({ ...archiveColumns, bytes: accountingOriginals.contents })
+      .from(accountingOriginals)
+      .innerJoin(paymentBills, matchingBill)
+      .where(visibleOriginal(data.companyId, data.billId, data.id))
+      // Hold transitions lock the same original. Read state and history together.
+      .limit(1)
+      .for("share", { of: accountingOriginals });
+    if (!row) {
+      return failure(ctx, "missing");
+    }
+    const { bytes, ...info } = row;
+    if (bytes.length !== info.length || sha256(bytes) !== info.sha256) {
+      ctx.logger.error("Stored accounting original failed verification", {
+        evidenceId: row.id,
+      });
+      return failure(ctx, "integrity");
+    }
+    const [event] = await holdOn(tx, row.id);
+    const eventRows = await tx
+      .select(holdColumns)
+      .from(accountingOriginalHoldEvents)
+      .where(
+        and(
+          eq(accountingOriginalHoldEvents.evidenceId, row.id),
+          data.before
+            ? lt(accountingOriginalHoldEvents.sequence, data.before)
+            : undefined,
+        ),
+      )
+      .orderBy(desc(accountingOriginalHoldEvents.sequence))
+      .limit(ARCHIVE_PAGE_SIZE + 1);
+    const events = eventRows.slice(0, ARCHIVE_PAGE_SIZE);
+    const originalInfo = { ...metadata(info), held: event?.active ?? false };
+    return success(
+      {
+        original: originalInfo satisfies AuthorizedEvidenceReference,
+        canRelease: (
+          await CompanyAuthRepository.requireMember(
+            ctx.actor,
+            data.companyId,
+            CompanyMemberRole.ADMIN,
+            ctx.logger,
+            ctx.locale,
+            tx,
+          )
+        ).success,
+        currentHold: event?.sequence ?? 0,
+        events: events.map(metadata),
+        next:
+          eventRows.length > ARCHIVE_PAGE_SIZE
+            ? (events.at(-1)?.sequence ?? null)
+            : null,
+        contents: bytes.toString("base64"),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   }
 
   static hold(
     data: typeof hold.POST.types.RequestOutput,
-    ctx: Context,
+    ctx: ArchiveContext,
   ): Promise<ResponseType<typeof hold.POST.types.ResponseOutput>> {
     return transaction(ctx, async (tx) => {
       if (
@@ -538,7 +591,7 @@ export class ArchiveRepository {
 
   static export(
     data: typeof annualExport.POST.types.RequestOutput,
-    ctx: Context,
+    ctx: ArchiveContext,
   ): Promise<ResponseType<typeof annualExport.POST.types.ResponseOutput>> {
     return transaction(ctx, async (tx) => {
       const locked =

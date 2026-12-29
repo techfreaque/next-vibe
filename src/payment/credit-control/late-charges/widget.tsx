@@ -8,17 +8,11 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
-import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
-import { ListItem } from "next-vibe/ui/components/list-item";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
@@ -30,9 +24,6 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
-import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
@@ -43,14 +34,13 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
-  useWidgetOnSubmit,
-  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import {
   AdminForm,
   AdminFormSection,
@@ -61,69 +51,41 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useMemo } from "react";
+import { type JSX, type ReactNode, useEffect, useMemo } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
-import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import {
   DEFAULT_DAY_COUNT_BASIS,
   DEFAULT_EU_B2B_FLAT_RECOVERY_EUR,
   type LateChargeDraftStatus,
 } from "../enum";
+import { draftStatusVariant } from "./[id]/shared/status";
 import definition from "./definition";
 
-const DRAFT_STATUS_VARIANTS: Record<
-  LateChargeDraftStatus,
-  "warning" | "success" | "muted"
-> = {
-  DRAFT: "warning",
-  APPROVED: "success",
-  WAIVED: "muted",
-};
-
-function draftStatusVariant(
-  status: LateChargeDraftStatus,
-): "warning" | "success" | "muted" {
-  return DRAFT_STATUS_VARIANTS[status];
+function chargePill(status: LateChargeDraftStatus, label: string): JSX.Element {
+  return (
+    <StatusPill
+      status={status}
+      variant={draftStatusVariant(status)}
+      label={label}
+    />
+  );
 }
 
-export function LateChargesGetWidget(): JSX.Element {
+export function LateChargeControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const onSubmit = useWidgetOnSubmit();
   const navigation = useWidgetNavigation();
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
-  const responseOnly = useWidgetResponseOnly();
-  const interactive = useWidgetIsInteractive() && !responseOnly;
-  const toolCompanyId = useToolCompanyId();
-  const companyId = form?.watch("companyId") ?? toolCompanyId;
-
-  const quickMutate = useApiMutation(definition.POST, logger, user);
-
-  useEffect(() => {
-    if (!interactive || !form || !toolCompanyId) {
-      return;
-    }
-    if (form.getValues("companyId") !== toolCompanyId) {
-      form.setValue("companyId", toolCompanyId, { shouldDirty: false });
-      onSubmit?.();
-    }
-  }, [form, interactive, onSubmit, toolCompanyId]);
-
-  const matchedData =
-    data && (!companyId || data.selectedCompanyId === companyId)
-      ? data
-      : undefined;
-
-  const canManage = Boolean(matchedData?.canManage);
-
-  const openCalculateDraft = (invoiceId?: string, currency?: string): void => {
+  const companyId = form.watch("companyId");
+  const matchedData = data?.selectedCompanyId === companyId ? data : undefined;
+  const openCalculateDraft = (): void => {
     if (!companyId) {
       return;
     }
@@ -132,49 +94,14 @@ export function LateChargesGetWidget(): JSX.Element {
       data: {
         companyId,
         action: "calculate_draft",
-        invoiceId: invoiceId ?? undefined,
+        invoiceId: form.getValues("invoiceId"),
         asOfDate: matchedData?.evaluatedAsOfDate ?? todayIso,
         regime: "STATUTORY_B2B_DRAFT",
         annualInterestRatePercent: "11.150",
         dayCountBasis: DEFAULT_DAY_COUNT_BASIS,
-        flatRecoveryAmount:
-          currency && currency.toUpperCase() !== "EUR"
-            ? "0.00"
-            : DEFAULT_EU_B2B_FLAT_RECOVERY_EUR,
+        flatRecoveryAmount: DEFAULT_EU_B2B_FLAT_RECOVERY_EUR,
       },
       popNavigationOnSuccess: 1,
-    });
-  };
-
-  const approveDraftNow = (draftId: string): void => {
-    if (!companyId) {
-      return;
-    }
-    quickMutate.mutate({
-      requestData: {
-        companyId,
-        action: "approve_draft",
-        draftId,
-        regime: "STATUTORY_B2B_DRAFT",
-        annualInterestRatePercent: "11.150",
-        dayCountBasis: DEFAULT_DAY_COUNT_BASIS,
-      },
-    });
-  };
-
-  const waiveDraftNow = (draftId: string): void => {
-    if (!companyId) {
-      return;
-    }
-    quickMutate.mutate({
-      requestData: {
-        companyId,
-        action: "waive_draft",
-        draftId,
-        regime: "STATUTORY_B2B_DRAFT",
-        annualInterestRatePercent: "11.150",
-        dayCountBasis: DEFAULT_DAY_COUNT_BASIS,
-      },
     });
   };
 
@@ -194,309 +121,110 @@ export function LateChargesGetWidget(): JSX.Element {
     );
   };
 
-  return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("lateCharges.title")}
-        subtitle={t("lateCharges.description")}
-        backButton={
-          interactive && navigation.canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigation.pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("common.back")}
-            </Button>
-          ) : undefined
-        }
-        actions={
-          interactive && companyId ? (
-            <Div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={openLimits}
-              >
-                {t("common.openLimits")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={openInstalments}
-              >
-                {t("common.openInstalments")}
-              </Button>
-              {canManage && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => openCalculateDraft()}
-                  className="gap-1.5"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t("lateCharges.calculateAction")}
-                </Button>
-              )}
-            </Div>
-          ) : undefined
-        }
+  const openOverdue = (): void => {
+    void import("./overdue/definition").then(({ default: overdue }) =>
+      navigation.push(overdue.GET, {
+        data: companyId
+          ? {
+              companyId,
+              asOfDate:
+                matchedData?.evaluatedAsOfDate ?? form.getValues("asOfDate"),
+              invoiceId: form.getValues("invoiceId"),
+            }
+          : undefined,
+      }),
+    );
+  };
+  const header = matchedData && (
+    <Div className="flex flex-col gap-3">
+      <ResultBanner
+        variant="warning"
+        title={t("lateCharges.disclaimerTitle")}
+        message={matchedData.disclaimer}
       />
+      <MetricGrid columns={4} className="mb-3 grid-cols-2">
+        <MetricCard
+          label={t("lateCharges.summaryDrafts")}
+          value={matchedData.summary.draftCount}
+          variant={matchedData.summary.draftCount > 0 ? "warning" : "default"}
+          icon={<Scale className="h-4 w-4" />}
+        />
+        <MetricCard
+          label={t("lateCharges.summaryApproved")}
+          value={matchedData.summary.approvedCount}
+          variant="success"
+        />
+        <MetricCard
+          label={t("lateCharges.summaryWaived")}
+          value={matchedData.summary.waivedCount}
+          variant="muted"
+        />
+        <MetricCard
+          label={t("lateCharges.summaryOverdueInvoices")}
+          value={matchedData.summary.overdueInvoiceCount}
+          variant={
+            matchedData.summary.overdueInvoiceCount > 0 ? "danger" : "default"
+          }
+        />
+      </MetricGrid>
+    </Div>
+  );
+  return (
+    <CollectionButtons
+      allowed={matchedData?.canManage}
+      main={{
+        label: t("lateCharges.calculateAction"),
+        onClick: openCalculateDraft,
+      }}
+      more={[
+        {
+          label: t("lateCharges.overdueInvoicesSection"),
+          onClick: openOverdue,
+          everybody: true,
+        },
+        { label: t("common.openLimits"), onClick: openLimits, everybody: true },
+        {
+          label: t("common.openInstalments"),
+          onClick: openInstalments,
+          everybody: true,
+        },
+      ]}
+      header={header}
+      renderCell={(column, status) => {
+        if (
+          column === "status" &&
+          (status === "DRAFT" || status === "APPROVED" || status === "WAIVED")
+        ) {
+          return chargePill(status, t(`lateChargeStatus.${status}`));
+        }
+        return undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
 
-      <Alert variant="warning" icon={AlertTriangle}>
-        <AlertTitle>{t("lateCharges.disclaimerTitle")}</AlertTitle>
-        <AlertDescription>
-          {matchedData?.disclaimer ?? t("lateCharges.disclaimer")}
-        </AlertDescription>
-      </Alert>
-
-      {interactive && !toolCompanyId && (
-        <Div className="flex flex-wrap items-start gap-2 rounded-lg border bg-card p-3">
-          <DocumentScopePicker
-            kind="company"
-            required
-            value={companyId}
-            onSelect={(id) => {
-              form.setValue("companyId", id, { shouldDirty: true });
-              onSubmit?.();
-            }}
-          />
-        </Div>
-      )}
-
-      <FormAlertWidget field={{}} />
-
-      {!companyId && interactive ? (
-        <Div className="rounded-lg border border-dashed bg-card">
-          <EmptyBlock
-            size="page"
-            icon={<Building className="h-6 w-6" />}
-            title={t("common.pickCompany")}
-          />
-        </Div>
-      ) : !matchedData ? (
-        <LoadingBlock />
-      ) : (
-        <Div className="flex flex-col gap-4">
-          <MetricGrid columns={4}>
-            <MetricCard
-              label={t("lateCharges.summaryDrafts")}
-              value={matchedData.summary.draftCount}
-              variant={
-                matchedData.summary.draftCount > 0 ? "warning" : "default"
-              }
-              icon={<Scale className="h-4 w-4" />}
-            />
-            <MetricCard
-              label={t("lateCharges.summaryApproved")}
-              value={matchedData.summary.approvedCount}
-              variant="success"
-            />
-            <MetricCard
-              label={t("lateCharges.summaryWaived")}
-              value={matchedData.summary.waivedCount}
-              variant="muted"
-            />
-            <MetricCard
-              label={t("lateCharges.summaryOverdueInvoices")}
-              value={matchedData.summary.overdueInvoiceCount}
-              variant={
-                matchedData.summary.overdueInvoiceCount > 0
-                  ? "danger"
-                  : "default"
-              }
-            />
-          </MetricGrid>
-
-          <SectionGroup title={t("lateCharges.overdueInvoicesSection")}>
-            {matchedData.overdueInvoices.length === 0 ? (
-              <P className="text-sm text-muted-foreground">
-                {t("lateCharges.emptyOverdue")}
-              </P>
-            ) : (
-              <RecordTable
-                label={t("lateCharges.overdueInvoicesSection")}
-                columns={[
-                  { id: "invoiceNumber", label: t("fields.invoiceNumber") },
-                  { id: "dueDate", label: t("fields.dueDate") },
-                  { id: "daysOverdue", label: t("fields.daysOverdue") },
-                  { id: "openAmount", label: t("fields.openAmount") },
-                  ...(interactive && canManage
-                    ? [{ id: "actions", label: t("fields.action") }]
-                    : []),
-                ]}
-                rows={matchedData.overdueInvoices.map((inv) => {
-                  const calcBtn = (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        openCalculateDraft(inv.invoiceId, inv.currency)
-                      }
-                    >
-                      {t("lateCharges.calculateAction")}
-                    </Button>
-                  );
-                  return {
-                    id: inv.invoiceId,
-                    cells: {
-                      invoiceNumber: inv.invoiceNumber,
-                      dueDate: formatDocDate(inv.dueDate, locale),
-                      daysOverdue: t("lateCharges.daysOverdueLabel", {
-                        days: inv.daysOverdue,
-                      }),
-                      openAmount: formatMoney(
-                        inv.openAmount,
-                        inv.currency,
-                        locale,
-                      ),
-                      ...(interactive && canManage ? { actions: calcBtn } : {}),
-                    },
-                  };
-                })}
-                compact={
-                  <Div className="flex flex-col gap-2">
-                    {matchedData.overdueInvoices.map((inv) => (
-                      <ListItem
-                        key={inv.invoiceId}
-                        title={inv.invoiceNumber}
-                        subtitle={`${formatDocDate(inv.dueDate, locale)} · ${t("lateCharges.daysOverdueLabel", { days: inv.daysOverdue })}`}
-                        meta={formatMoney(inv.openAmount, inv.currency, locale)}
-                      />
-                    ))}
-                  </Div>
-                }
-              />
-            )}
-          </SectionGroup>
-
-          <SectionGroup title={t("lateCharges.draftsSection")}>
-            {matchedData.drafts.length === 0 ? (
-              <P className="text-sm text-muted-foreground">
-                {t("lateCharges.emptyDrafts")}
-              </P>
-            ) : (
-              <RecordTable
-                label={t("lateCharges.draftsSection")}
-                columns={[
-                  { id: "invoiceNumber", label: t("fields.invoiceNumber") },
-                  { id: "asOfDate", label: t("fields.asOfDate") },
-                  { id: "regime", label: t("fields.regime") },
-                  { id: "principal", label: t("fields.principalAmount") },
-                  { id: "interest", label: t("fields.interestAmount") },
-                  { id: "recovery", label: t("fields.flatRecoveryAmount") },
-                  {
-                    id: "penalty",
-                    label: t("fields.contractualPenaltyAmount"),
-                  },
-                  { id: "total", label: t("fields.totalChargeAmount") },
-                  { id: "status", label: t("fields.status") },
-                  ...(interactive && canManage
-                    ? [{ id: "actions", label: t("fields.action") }]
-                    : []),
-                ]}
-                rows={matchedData.drafts.map((draft) => {
-                  const statusPill = (
-                    <StatusPill
-                      status={draft.status}
-                      variant={draftStatusVariant(draft.status)}
-                      label={t(`lateChargeStatus.${draft.status}`)}
-                    />
-                  );
-                  const rowActions =
-                    draft.status === "DRAFT" ? (
-                      <Div className="flex flex-wrap gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={quickMutate.isPending}
-                          onClick={() => approveDraftNow(draft.id)}
-                        >
-                          {t("lateCharges.approveAction")}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={quickMutate.isPending}
-                          onClick={() => waiveDraftNow(draft.id)}
-                        >
-                          {t("lateCharges.waiveAction")}
-                        </Button>
-                      </Div>
-                    ) : draft.status === "APPROVED" ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={quickMutate.isPending}
-                        onClick={() => waiveDraftNow(draft.id)}
-                      >
-                        {t("lateCharges.waiveAction")}
-                      </Button>
-                    ) : (
-                      t("common.notAvailable")
-                    );
-
-                  return {
-                    id: draft.id,
-                    cells: {
-                      invoiceNumber: draft.invoiceNumber,
-                      asOfDate: `${formatDocDate(draft.asOfDate, locale)} (${t("lateCharges.daysOverdueLabel", { days: draft.daysOverdue })})`,
-                      regime: t(`lateChargeRegime.${draft.regime}`),
-                      principal: formatMoney(
-                        draft.principalAmount,
-                        draft.currency,
-                        locale,
-                      ),
-                      interest: `${formatMoney(draft.interestAmount, draft.currency, locale)} (${draft.annualInterestRatePercent}%/${draft.dayCountBasis})`,
-                      recovery: formatMoney(
-                        draft.flatRecoveryAmount,
-                        draft.currency,
-                        locale,
-                      ),
-                      penalty: formatMoney(
-                        draft.contractualPenaltyAmount,
-                        draft.currency,
-                        locale,
-                      ),
-                      total: formatMoney(
-                        draft.totalChargeAmount,
-                        draft.currency,
-                        locale,
-                      ),
-                      status: statusPill,
-                      ...(interactive && canManage
-                        ? { actions: rowActions }
-                        : {}),
-                    },
-                  };
-                })}
-                compact={
-                  <Div className="flex flex-col gap-2">
-                    {matchedData.drafts.map((draft) => (
-                      <ListItem
-                        key={draft.id}
-                        title={`${draft.invoiceNumber} · ${formatMoney(draft.totalChargeAmount, draft.currency, locale)}`}
-                        subtitle={`${t(`lateChargeRegime.${draft.regime}`)} · ${t("lateCharges.daysOverdueLabel", { days: draft.daysOverdue })}`}
-                        meta={t(`lateChargeStatus.${draft.status}`)}
-                      />
-                    ))}
-                  </Div>
-                }
-              />
-            )}
-          </SectionGroup>
-        </Div>
-      )}
-    </WidgetShell>
+export function LateChargesGetWidget(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const data = useWidgetValue<typeof definition.GET>();
+  return (
+    <CollectionResult
+      title={t("lateCharges.title")}
+      description={t("lateCharges.description")}
+      empty={t("lateCharges.emptyDrafts")}
+      emptyHint={t("lateCharges.description")}
+      rows={(data?.drafts ?? []).map((draft) => ({
+        id: draft.id,
+        title: draft.invoiceNumber,
+        facts: [
+          formatDocDate(draft.asOfDate, locale),
+          formatMoney(draft.totalChargeAmount, draft.currency, locale),
+        ],
+        badges: chargePill(draft.status, t(`lateChargeStatus.${draft.status}`)),
+      }))}
+    />
   );
 }
 

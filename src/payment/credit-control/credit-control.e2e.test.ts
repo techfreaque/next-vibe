@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import {
   type E2EFixtures,
@@ -129,6 +130,7 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
       const { page, baseUrl } = fixtures;
       const api = `${baseUrl}/api/${E2E_LOCALE}`;
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: collectionT } = collectionTranslation.scopedT(E2E_LOCALE);
 
       await page.route(`${baseUrl}/**`, async (route) => {
         await route.continue({
@@ -197,6 +199,9 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
       expect(limitsData.summary.breachedCount).toBe(1);
       expect(limitsData.items[0]?.openExposure).toBe("1000.00");
       expect(limitsData.items[0]?.alertStatus).toBe("BREACHED");
+      await button(collectionT("openNamed", { name: "E2E Synthetic Buyer" })).click();
+      await button(t("limits.editAction")).waitFor();
+      await button(t("limits.placeHoldAction")).waitFor();
 
       // 2. Create cent-exact 1000.00 / 3 instalment plan & verify UI + DB row
       const createPlanRes = await postAtlas(
@@ -232,6 +237,9 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
         ready: () => page.getByText(planRow?.planNumber ?? "").first().waitFor(),
       });
       await page.getByText("INV-CC-1001").first().waitFor();
+      await button(collectionT("openNamed", { name: planRow?.planNumber ?? "" })).click();
+      await button(t("instalments.recordPaymentAction")).first().waitFor();
+      await page.getByText(t("fields.dueDate"), { exact: true }).first().waitFor();
 
       // 3. Open Late-Charge Drafts screen, verify mandatory disclaimer, calculate B2B draft & verify DB row
       await fixtures.open(lateChargesDef.GET, {
@@ -239,6 +247,7 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
         ready: () =>
           page.getByText(t("lateCharges.disclaimerTitle")).first().waitFor(),
       });
+      await button(t("lateCharges.overdueInvoicesSection")).click();
       await page.getByText("INV-CC-1001").first().waitFor();
 
       const calcDraftRes = await postAtlas(
@@ -266,6 +275,25 @@ describe("E2E: accountant manages customer credit limits, instalment plans, and 
       expect(draftRow?.interestAmount).toBe("9.16");
       expect(draftRow?.flatRecoveryAmount).toBe("40.00");
       expect(draftRow?.totalChargeAmount).toBe("49.16");
+      await fixtures.open(lateChargesDef.GET, {
+        query: { companyId, asOfDate: "2026-07-01" },
+        ready: () => page.getByText("INV-CC-1001", { exact: true }).first().waitFor(),
+      });
+      await button(collectionT("openNamed", { name: "INV-CC-1001" })).click();
+      await button(t("lateCharges.approveAction")).waitFor();
+
+      const outsider = await createCustomer(fixtures, "cc-outsider");
+      if (outsider && planRow && limitRow && draftRow) {
+        const outsiderHeaders = await authAtlas(fixtures, outsider);
+        for (const [kind, id] of [
+          ["limits", limitRow.id],
+          ["instalments", planRow.id],
+          ["late-charges", draftRow.id],
+        ]) {
+          const denied = await getAtlasFixture(`${api}/payment/credit-control/${kind}/${id}`, {}, outsiderHeaders);
+          expect(denied.status).toBe(404);
+        }
+      }
 
       // 4. Enforce RBAC (VIEWER) & foreign tenant 403
       const foreignRead = await getAtlasFixture(
