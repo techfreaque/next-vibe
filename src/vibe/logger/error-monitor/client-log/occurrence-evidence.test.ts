@@ -72,4 +72,56 @@ describe("clientOccurrenceEvidence", () => {
     };
     expect(clientOccurrenceEvidence([pageExit])).toEqual(pageExit);
   });
+
+  it("preserves the document, socket retry and overlapping HTTP request IDs", () => {
+    const documentEdgeRequestId = "00000000-0000-4000-8000-000000000001";
+    const pendingHandshakeRequestId = "00000000-0000-4000-8000-000000000002";
+    const lastHttpFailureRequestId = "00000000-0000-4000-8000-000000000003";
+    const pendingHandshakeIngressRequestId =
+      "00000000-0000-4000-8000-000000000005";
+    expect(
+      clientOccurrenceEvidence([
+        {
+          handshakeContext: { documentEdgeRequestId },
+          pendingHandshakeRequestId,
+          httpAfterClose: { lastFailureRequestId: lastHttpFailureRequestId },
+        },
+        { requestId: "unvalidated client value" },
+        {
+          websocketServerReceipts: [
+            {
+              serverReceiptRequestId: lastHttpFailureRequestId,
+              serverReceiptIngressRequestId: documentEdgeRequestId,
+            },
+            {
+              serverReceiptRequestId: pendingHandshakeRequestId,
+              serverReceiptIngressRequestId: pendingHandshakeIngressRequestId,
+            },
+          ],
+        },
+      ]),
+    ).toEqual({
+      documentEdgeRequestId,
+      pendingHandshakeRequestId,
+      pendingHandshakeIngressRequestId,
+      lastHttpFailureRequestId,
+    });
+  });
+
+  it("retains the receiver outcome and body progress separately from handler status", () => {
+    const serverReceiptIngressRequestId = "00000000-0000-4000-8000-000000000004";
+    const upload = {
+      serverReceiptIngressRequestId,
+      serverReceiptOutcome: "client-left-during-upload",
+      serverReceiptReceivedBytes: 40,
+      serverReceiptContentLength: 80,
+    };
+    const refusal = {
+      serverReceiptIngressRequestId,
+      serverReceiptOutcome: "client-left-before-response",
+      handlerReceiptStatus: 402,
+    };
+    expect(clientOccurrenceEvidence([upload])).toEqual(upload);
+    expect(clientOccurrenceEvidence([refusal])).toEqual(refusal);
+  });
 });
