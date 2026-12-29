@@ -175,66 +175,68 @@ export function InventoryLotReceiveWidget({
       {showActions && (
         <Div className="flex flex-col gap-5">
           <SectionGroup title={t("receive.sectionTitle")}>
-            <Div className="grid gap-4 @md:grid-cols-2">
-              <EntityPickerFieldWidget
-                fieldName="productId"
-                field={children.productId}
-              />
-              <EntityPickerFieldWidget
-                fieldName="warehouseId"
-                field={children.warehouseId}
-              />
-              <SelectFieldWidget
-                fieldName="trackingType"
-                field={children.trackingType}
-              />
-              <TextFieldWidget
-                fieldName="lotNumber"
-                field={withValue(children.lotNumber, undefined, null)}
-              />
-              {serial ? (
+            <Div className="flex flex-col gap-4">
+              <Div className="grid gap-4 @md:grid-cols-2">
+                <EntityPickerFieldWidget
+                  fieldName="productId"
+                  field={children.productId}
+                />
+                <EntityPickerFieldWidget
+                  fieldName="warehouseId"
+                  field={children.warehouseId}
+                />
+                <SelectFieldWidget
+                  fieldName="trackingType"
+                  field={children.trackingType}
+                />
                 <TextFieldWidget
-                  fieldName="serialNumber"
+                  fieldName="lotNumber"
+                  field={withValue(children.lotNumber, undefined, null)}
+                />
+                {serial ? (
+                  <TextFieldWidget
+                    fieldName="serialNumber"
+                    field={{
+                      ...withValue(children.serialNumber, undefined, null),
+                      placeholder: undefined,
+                    }}
+                  />
+                ) : (
+                  <NumberFieldWidget
+                    fieldName="quantity"
+                    presentation="quantity"
+                    field={withValue(children.quantity, undefined, null)}
+                  />
+                )}
+                <NumberFieldWidget
+                  fieldName="unitCostCents"
+                  presentation="cents"
                   field={{
-                    ...withValue(children.serialNumber, undefined, null),
-                    placeholder: undefined,
+                    ...withValue(children.unitCostCents, undefined, null),
+                    label: "fields.unitCost",
                   }}
                 />
-              ) : (
-                <NumberFieldWidget
-                  fieldName="quantity"
-                  presentation="quantity"
-                  field={withValue(children.quantity, undefined, null)}
+                <TextFieldWidget
+                  fieldName="expiresAt"
+                  field={withValue(children.expiresAt, undefined, null)}
                 />
-              )}
-              <NumberFieldWidget
-                fieldName="unitCostCents"
-                presentation="cents"
-                field={{
-                  ...withValue(children.unitCostCents, undefined, null),
-                  label: "fields.unitCost",
-                }}
-              />
-              <TextFieldWidget
-                fieldName="expiresAt"
-                field={withValue(children.expiresAt, undefined, null)}
-              />
+              </Div>
+              <AdminFormMore title={t("receive.moreTitle")}>
+                <EntityPickerFieldWidget
+                  fieldName="binId"
+                  field={children.binId}
+                />
+                <TextFieldWidget
+                  fieldName="sourceReference"
+                  field={withValue(children.sourceReference, undefined, null)}
+                />
+                <AccountFieldWidget
+                  fieldName="counterAccountId"
+                  field={withValue(children.counterAccountId, undefined, null)}
+                />
+                <TextareaFieldWidget fieldName="notes" field={children.notes} />
+              </AdminFormMore>
             </Div>
-            <AdminFormMore title={t("receive.moreTitle")}>
-              <EntityPickerFieldWidget
-                fieldName="binId"
-                field={children.binId}
-              />
-              <TextFieldWidget
-                fieldName="sourceReference"
-                field={withValue(children.sourceReference, undefined, null)}
-              />
-              <AccountFieldWidget
-                fieldName="counterAccountId"
-                field={withValue(children.counterAccountId, undefined, null)}
-              />
-              <TextareaFieldWidget fieldName="notes" field={children.notes} />
-            </AdminFormMore>
           </SectionGroup>
 
           <Div className="flex justify-end">

@@ -19,10 +19,12 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE companies(id uuid PRIMARY KEY,is_active boolean,currency text);
- CREATE TABLE warehouses(id uuid PRIMARY KEY,company_id uuid,is_active boolean,name text,negative_stock_policy text NOT NULL DEFAULT 'BLOCK');
+ CREATE TABLE warehouses(id uuid PRIMARY KEY,company_id uuid,is_active boolean,name text,negative_stock_policy text NOT NULL DEFAULT 'BLOCK',code text);
  CREATE TABLE catalog_products(id uuid PRIMARY KEY,company_id uuid,owner_user_id uuid,name text,sku text);
  CREATE TABLE stock_levels(id uuid PRIMARY KEY default gen_random_uuid(),warehouse_id uuid,product_id uuid,quantity_on_hand numeric,quantity_reserved numeric,quantity_on_order numeric default 0,reorder_point numeric,unit_cost numeric,updated_at timestamp default now());
  CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY,company_id uuid,status text);
+ CREATE TABLE warehouse_bins(id uuid PRIMARY KEY,code text);
+ CREATE TABLE inventory_cost_lots(id uuid PRIMARY KEY,company_id uuid,warehouse_id uuid,product_id uuid,bin_id uuid,tracking_type text,lot_number text,serial_number text,received_at timestamp,expires_at date,remaining_qty numeric,unit_cost_cents integer,currency text,status text);
  INSERT INTO companies VALUES ('${company}',true,'EUR'),('${other}',true,'USD');
  INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${actor}','${CompanyMemberRole.VIEWER}',true);
  INSERT INTO warehouses VALUES ('${a}','${company}',true,'Main'),('${b}','${company}',true,'Annex'),('${foreign}','${other}',true,'Outside');

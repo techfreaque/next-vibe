@@ -96,11 +96,7 @@ export function LotChoice({
                     date: formatDocDate(lot.receivedAt, locale),
                     left: lot.remainingQty,
                     received: lot.initialQty,
-                    value: formatMoney(
-                      String(lot.totalValueCents / 100),
-                      lot.currency,
-                      locale,
-                    ),
+                    value: formatMoney(lot.totalValue, lot.currency, locale),
                   })}
                 </Span>
               </Label>

@@ -209,7 +209,7 @@ export function InventoryStocktakePostWidget({
               <DetailField
                 label={t("fields.netVarianceValue")}
                 value={formatMoney(
-                  session.netVarianceValueCents / 100,
+                  session.netVarianceValue,
                   session.currency,
                   locale,
                 )}

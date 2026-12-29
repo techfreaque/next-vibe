@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Bozza",
-    COUNTING: "In conteggio",
-    POSTED: "Contabilizzato",
+    COUNTING: "Contato",
+    POSTED: "Corretto",
     CANCELLED: "Annullato",
   },
   list: {
@@ -17,18 +17,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Inventari",
     description:
       "Contate ciò che è davvero a scaffale, poi correggete giacenze e contabilità.",
-    success: "Sessioni di inventario caricate",
-    empty: "Ancora nessun inventario.",
-    pickCompany:
-      "Seleziona un'azienda per visualizzare le sessioni di inventario.",
+    success: "Inventari caricati",
+    empty: "Ancora nessun inventario",
     createAction: "Nuovo inventario",
-    postAction: "Correggi giacenze e contabilità",
-    openJournal: "Apri registrazione",
-    allStatuses: "Tutti gli stati",
     back: "Indietro",
-    totalLabel: "Inventari",
-    postedLabel: "Sessioni contabilizzate",
-    openLabel: "Sessioni aperte",
+    openLabel: "Contati, giacenze da correggere",
   },
   create: {
     title: "Nuovo inventario",
@@ -107,7 +100,7 @@ export const translations: typeof enTranslations = {
     idempotentReplay: "Riproduzione idempotente",
     postedAt: "Contabilizzato il",
     createdAt: "Creato il",
-    sessions: "Sessioni",
+    sessions: "Inventari",
     total: "Totale",
     actions: "Azioni",
   },

@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Koncept",
-    COUNTING: "Prebieha",
-    POSTED: "Zaúčtovaná",
+    COUNTING: "Spočítaná",
+    POSTED: "Opravená",
     CANCELLED: "Zrušená",
   },
   list: {
@@ -18,16 +18,10 @@ export const translations: typeof enTranslations = {
     description:
       "Spočítajte, čo je naozaj na sklade, a opravte zásoby aj účtovníctvo.",
     success: "Inventúry načítané",
-    empty: "Zatiaľ žiadna inventúra.",
-    pickCompany: "Vyberte spoločnosť na zobrazenie inventúr.",
+    empty: "Zatiaľ žiadna inventúra",
     createAction: "Nová inventúra",
-    postAction: "Opraviť zásoby a účtovníctvo",
-    openJournal: "Otvoriť účtovný zápis",
-    allStatuses: "Všetky stavy",
     back: "Späť",
-    totalLabel: "Inventúry",
-    postedLabel: "Zaúčtované",
-    openLabel: "Otvorené",
+    openLabel: "Spočítané, zásoby neopravené",
   },
   create: {
     title: "Nová inventúra",

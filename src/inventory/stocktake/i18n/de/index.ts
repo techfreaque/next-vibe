@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Entwurf",
-    COUNTING: "In Zählung",
-    POSTED: "Gebucht",
+    COUNTING: "Gezählt",
+    POSTED: "Korrigiert",
     CANCELLED: "Storniert",
   },
   list: {
@@ -18,16 +18,10 @@ export const translations: typeof enTranslations = {
     description:
       "Zählen Sie, was wirklich im Regal liegt, und korrigieren Sie Bestand und Buchhaltung.",
     success: "Inventuren geladen",
-    empty: "Noch keine Inventur erfasst.",
-    pickCompany: "Wählen Sie ein Unternehmen aus, um Inventuren anzuzeigen.",
+    empty: "Noch keine Inventur",
     createAction: "Neue Inventur",
-    postAction: "Bestand und Buchhaltung korrigieren",
-    openJournal: "Journal öffnen",
-    allStatuses: "Alle Status",
     back: "Zurück",
-    totalLabel: "Inventuren",
-    postedLabel: "Gebuchte Inventuren",
-    openLabel: "Offene Inventuren",
+    openLabel: "Gezählt, Bestand noch offen",
   },
   create: {
     title: "Neue Inventur",

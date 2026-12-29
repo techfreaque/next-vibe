@@ -18,6 +18,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { canWriteInventory } from "../../_shared/can-write";
 import { warehouses } from "../../db";
 import { inventoryStocktakeLines, inventoryStocktakeSessions } from "../db";
 import { scopedTranslation } from "../i18n";
@@ -25,14 +26,6 @@ import type {
   InventoryStocktakeListRequest,
   InventoryStocktakeListResponse,
 } from "./definition";
-
-function canWriteStocktakeRole(role: string): boolean {
-  return (
-    role === CompanyMemberRole.OWNER ||
-    role === CompanyMemberRole.ADMIN ||
-    role === CompanyMemberRole.ACCOUNTANT
-  );
-}
 
 export class InventoryStocktakeListRepository {
   static async listSessions(
@@ -67,7 +60,7 @@ export class InventoryStocktakeListRepository {
         });
       }
 
-      const rows = await db
+      const found = await db
         .select({
           id: inventoryStocktakeSessions.id,
           companyId: inventoryStocktakeSessions.companyId,
@@ -106,9 +99,6 @@ export class InventoryStocktakeListRepository {
             data.warehouseId
               ? eq(inventoryStocktakeSessions.warehouseId, data.warehouseId)
               : undefined,
-            data.status
-              ? eq(inventoryStocktakeSessions.status, data.status)
-              : undefined,
           ),
         )
         .orderBy(
@@ -117,6 +107,9 @@ export class InventoryStocktakeListRepository {
           desc(inventoryStocktakeSessions.id),
         );
 
+      const rows = data.status
+        ? found.filter(({ status }) => status === data.status)
+        : found;
       const sessionIds = rows.map((row) => row.id);
       const statsBySession = new Map<
         string,
@@ -154,8 +147,9 @@ export class InventoryStocktakeListRepository {
 
       return success({
         scopeCompanyId: data.companyId,
-        canWrite: canWriteStocktakeRole(auth.data.role),
+        canWrite: canWriteInventory(auth.data.role),
         total: rows.length,
+        openCount: found.filter(({ status }) => status === "COUNTING").length,
         sessions: rows.map((row) => {
           const stats = statsBySession.get(row.id) ?? {
             lineCount: 0,
@@ -178,7 +172,7 @@ export class InventoryStocktakeListRepository {
             varianceJournalEntryNumber: row.varianceJournalEntryNumber ?? null,
             lineCount: stats.lineCount,
             varianceLineCount: stats.varianceLineCount,
-            netVarianceValueCents: stats.netVarianceValueCents,
+            netVarianceValue: stats.netVarianceValueCents / 100,
             notes: row.notes,
             postedAt: row.postedAt ? row.postedAt.toISOString() : null,
             createdAt: row.createdAt.toISOString(),

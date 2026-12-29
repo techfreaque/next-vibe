@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -18,6 +18,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { catalogProducts } from "@/products/db";
 
+import { canWriteInventory } from "../../_shared/can-write";
 import { warehouseBins } from "../../bins/db";
 import { warehouses } from "../../db";
 import { inventoryCostLots } from "../db";
@@ -29,14 +30,6 @@ import type {
 } from "./definition";
 
 const DEFAULT_EXPIRY_WARNING_DAYS = 30;
-
-function canWriteInventoryRole(role: string): boolean {
-  return (
-    role === CompanyMemberRole.OWNER ||
-    role === CompanyMemberRole.ADMIN ||
-    role === CompanyMemberRole.ACCOUNTANT
-  );
-}
 
 export class InventoryLotsListRepository {
   static async listLots(
@@ -101,7 +94,7 @@ export class InventoryLotsListRepository {
         if (!auth.success) {
           return auth;
         }
-        canWrite = canWriteInventoryRole(auth.data.role);
+        canWrite = canWriteInventory(auth.data.role);
       }
 
       const asOfDateIso = data.asOfDate ?? toIsoDateUtc(new Date());
@@ -116,13 +109,9 @@ export class InventoryLotsListRepository {
       const warningWindow =
         data.expiringWithinDays ?? DEFAULT_EXPIRY_WARNING_DAYS;
 
-      let expiryCutoffIso: string | undefined;
-      if (data.expiringWithinDays !== undefined) {
-        const cutoffDate = new Date(
-          asOfUtc.getTime() + data.expiringWithinDays * 86_400_000,
-        );
-        expiryCutoffIso = toIsoDateUtc(cutoffDate);
-      }
+      const expiryCutoffIso = toIsoDateUtc(
+        new Date(asOfUtc.getTime() + warningWindow * 86_400_000),
+      );
 
       const rows = await db
         .select({
@@ -178,15 +167,8 @@ export class InventoryLotsListRepository {
               ? eq(inventoryCostLots.productId, data.productId)
               : undefined,
             data.binId ? eq(inventoryCostLots.binId, data.binId) : undefined,
-            data.status ? eq(inventoryCostLots.status, data.status) : undefined,
             data.trackingType
               ? eq(inventoryCostLots.trackingType, data.trackingType)
-              : undefined,
-            expiryCutoffIso
-              ? and(
-                  sql`${inventoryCostLots.expiresAt} IS NOT NULL`,
-                  lte(inventoryCostLots.expiresAt, expiryCutoffIso),
-                )
               : undefined,
           ),
         )
@@ -197,15 +179,39 @@ export class InventoryLotsListRepository {
         );
 
       if (!scopedCompanyId) {
-        canWrite = rows.some((row) => canWriteInventoryRole(row.memberRole));
+        canWrite = rows.some((row) => canWriteInventory(row.memberRole));
       }
+
+      const words = data.search?.toLocaleLowerCase();
+      const found = words
+        ? rows.filter((row) =>
+            [row.lotNumber, row.serialNumber, row.productName, row.productSku]
+              .join(" ")
+              .toLocaleLowerCase()
+              .includes(words),
+          )
+        : rows;
+      const expiring = (row: (typeof rows)[number]): boolean =>
+        row.expiresAt !== null && row.expiresAt <= expiryCutoffIso;
+      const inStock = found.filter(({ status }) => status === "OPEN");
+      // What is still on the shelf comes first, used-up batches last.
+      const shown = [
+        ...inStock,
+        ...found.filter(({ status }) => status !== "OPEN"),
+      ].filter(
+        (row) =>
+          (!data.status || row.status === data.status) &&
+          (data.expiringWithinDays === undefined || expiring(row)),
+      );
 
       return success({
         scopeCompanyId: scopedCompanyId,
         canWrite,
         asOfDateOut: asOfDateIso,
-        total: rows.length,
-        lots: rows.map((row) => {
+        total: shown.length,
+        openCount: inStock.length,
+        expiringCount: inStock.filter(expiring).length,
+        lots: shown.map((row) => {
           const { expiryStatus, daysUntilExpiry } = classifyExpiryStatus(
             row.expiresAt,
             asOfDateIso,
@@ -229,8 +235,8 @@ export class InventoryLotsListRepository {
             expiresAt: row.expiresAt,
             initialQty: row.initialQty,
             remainingQty: row.remainingQty,
-            unitCostCents: row.unitCostCents,
-            totalValueCents: Math.round(row.remainingQty * row.unitCostCents),
+            unitCost: row.unitCostCents / 100,
+            totalValue: Math.round(row.remainingQty * row.unitCostCents) / 100,
             currency: row.currency,
             sourceReference: row.sourceReference,
             status: row.status,

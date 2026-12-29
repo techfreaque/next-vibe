@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT: "Rascunho",
-    COUNTING: "Em contagem",
-    POSTED: "Contabilizado",
+    COUNTING: "Contado",
+    POSTED: "Corrigido",
     CANCELLED: "Cancelado",
   },
   list: {
@@ -17,18 +17,11 @@ export const translations: typeof enTranslations = {
     titleShort: "Inventários",
     description:
       "Conte o que está mesmo na prateleira e corrija o estoque e a contabilidade.",
-    success: "Sessões de inventário carregadas",
-    empty: "Ainda não há inventários.",
-    pickCompany:
-      "Selecione uma empresa para visualizar as sessões de inventário.",
+    success: "Inventários carregados",
+    empty: "Ainda não há inventários",
     createAction: "Novo inventário",
-    postAction: "Corrigir estoque e contabilidade",
-    openJournal: "Abrir lançamento",
-    allStatuses: "Todos os status",
     back: "Voltar",
-    totalLabel: "Inventários",
-    postedLabel: "Sessões contabilizadas",
-    openLabel: "Sessões abertas",
+    openLabel: "Contados, estoque a corrigir",
   },
   create: {
     title: "Novo inventário",
@@ -105,7 +98,7 @@ export const translations: typeof enTranslations = {
     idempotentReplay: "Repetição idempotente",
     postedAt: "Contabilizado em",
     createdAt: "Criado em",
-    sessions: "Sessões",
+    sessions: "Inventários",
     total: "Total",
     actions: "Ações",
   },
