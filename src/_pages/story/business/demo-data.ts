@@ -920,6 +920,8 @@ export function notificationsDemo({
   return {
     notifications,
     unreadCount: 1,
+    currentPage: 1,
+    pageSizeApplied: 20,
     paginationInfo: { totalCount: notifications.length, pageCount: 1 },
   };
 }

@@ -80,6 +80,7 @@ export function SupportPageClient({
         user={user}
         locale={locale}
         platform={platform}
+        endpointOptions={{ read: { initialState: {} } }}
       />
     </SupportPageFrame>
   );
