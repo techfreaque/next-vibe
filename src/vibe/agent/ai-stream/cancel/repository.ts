@@ -15,13 +15,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { REVIVAL_ALIAS as RESUME_STREAM_ALIAS } from "next-vibe/execute-tool/revival/definition";
+import { TaskCompletion } from "next-vibe/execute-tool/repository/completion";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { recordStoppedRun } from "next-vibe/realtime/server/request-receipts";
-import { cronTasks } from "next-vibe/tasks/cron/db";
-import { CronTaskStatus } from "next-vibe/tasks/enum";
 
 import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -448,120 +446,7 @@ export class cancelRepository {
       // WAITING state: stream died but a parked escalated task or in-flight remote
       // call is keeping the thread locked. Cancel the parked task and clear state.
       {
-        // No active stream in registry - thread is in "waiting" state
-        // (stream died, escalated task still in flight).
-        // Find the waiting tracking task, write a cancelled result to its tool
-        // message, then cancel the task and emit STREAM_FINISHED.
-
-        // Find the parked resume-stream task for this thread via taskInput jsonb.
-        const [parkedTask] = await db
-          .select({
-            id: cronTasks.id,
-            taskInput: cronTasks.taskInput,
-          })
-          .from(cronTasks)
-          .where(
-            and(
-              eq(cronTasks.routeId, RESUME_STREAM_ALIAS),
-              sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
-              eq(cronTasks.enabled, false),
-            ),
-          )
-          .limit(1);
-
-        const wakeUpToolMessageId =
-          (
-            parkedTask?.taskInput as
-              | { wakeUpToolMessageId?: string }
-              | undefined
-          )?.wakeUpToolMessageId ?? null;
-
-        // Write cancelled result to the waiting tool message
-        if (wakeUpToolMessageId) {
-          try {
-            const [existing] = await db
-              .select({
-                metadata: chatMessages.metadata,
-              })
-              .from(chatMessages)
-              .where(eq(chatMessages.id, wakeUpToolMessageId));
-
-            if (existing?.metadata?.toolCall) {
-              const toolCall = existing.metadata.toolCall;
-              await db
-                .update(chatMessages)
-                .set({
-                  metadata: {
-                    ...existing.metadata,
-                    toolCall: {
-                      ...toolCall,
-                      status: "failed" as const,
-                      isStopped: true,
-                      result: undefined,
-                    },
-                  },
-                  updatedAt: new Date(),
-                })
-                .where(eq(chatMessages.id, wakeUpToolMessageId));
-
-              createMessagesEmitter(logger, user, {
-                threadId,
-                rootFolderId: thread.rootFolderId,
-              })("tool-result", {
-                responseData: {
-                  messages: [
-                    {
-                      id: wakeUpToolMessageId,
-                      metadata: {
-                        toolCall: {
-                          ...toolCall,
-                          status: "failed" as const,
-                          isStopped: true,
-                          result: undefined,
-                        },
-                      },
-                    },
-                  ],
-                },
-              });
-
-              logger.info(
-                "[Cancel] Wrote cancelled result to waiting tool message",
-                {
-                  toolMessageId: wakeUpToolMessageId,
-                  threadId,
-                },
-              );
-            }
-          } catch (writeErr) {
-            logger.warn(
-              "[Cancel] Failed to write cancelled result to tool message",
-              {
-                toolMessageId: wakeUpToolMessageId,
-                error: parseError(writeErr).message,
-              },
-            );
-          }
-        }
-
-        // Cancel any parked resume-stream tasks for this thread
-        if (parkedTask) {
-          try {
-            await db
-              .update(cronTasks)
-              .set({
-                lastExecutionStatus: CronTaskStatus.CANCELLED,
-                enabled: false,
-              })
-              .where(eq(cronTasks.id, parkedTask.id));
-          } catch (cancelErr) {
-            logger.warn("[Cancel] Failed to cancel parked resume task", {
-              threadId,
-              parkedTaskId: parkedTask.id,
-              error: parseError(cancelErr).message,
-            });
-          }
-        }
+        await TaskCompletion.stopParkedCalls(threadId, user, logger);
         // Drain in-memory pending remote calls so clearStreamingState can set IDLE.
         // A remote call in PendingCalls.hasForThread() would pin the thread to WAITING.
         const { PendingCalls } =

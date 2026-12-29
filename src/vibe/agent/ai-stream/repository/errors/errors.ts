@@ -1325,6 +1325,12 @@ export class AbortErrorHandler {
       const { PendingCalls } =
         await import("next-vibe/execute-tool/repository/pending-calls");
       PendingCalls.cancelAllForThread(threadId);
+      // Only a Stop ends them: after a restart their results still count.
+      if (streamAbort.reason === AbortReason.USER_CANCELLED) {
+        const { TaskCompletion } =
+          await import("next-vibe/execute-tool/repository/completion");
+        await TaskCompletion.stopParkedCalls(threadId, user, logger);
+      }
     }
 
     // Clear streaming state in DB + registry.

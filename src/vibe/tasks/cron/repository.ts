@@ -776,15 +776,18 @@ export class CronTasksRepository {
 
   /**
    * Settle a parked task once WITHOUT firing it: merge the result fields,
-   * record the outcome and keep it disabled. For a parked call whose
-   * revival would land in a conversation that already moved on. False when
+   * record the outcome and keep it disabled. For a parked call that was
+   * stopped, or whose conversation already moved on. False when
    * the task is gone or an earlier settle ran (`settledKey` present).
    */
   static async settleParkedWithoutFiring(
     id: string,
     extraInput: Record<string, WidgetData>,
     settledKey: string,
-    status: typeof CronTaskStatus.COMPLETED | typeof CronTaskStatus.FAILED,
+    status:
+      | typeof CronTaskStatus.COMPLETED
+      | typeof CronTaskStatus.FAILED
+      | typeof CronTaskStatus.CANCELLED,
     condition?: SQL,
   ): Promise<boolean> {
     const settled = await db

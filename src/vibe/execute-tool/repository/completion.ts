@@ -15,7 +15,7 @@
 
 import "server-only";
 
-import { and, eq, gt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, like, ne, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
@@ -69,6 +69,7 @@ import {
   type RevivalRequestOutput,
 } from "../revival/definition";
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
+import { announceAnswered } from "./remote-wake-ups";
 import { PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
 
@@ -559,7 +560,8 @@ export class TaskCompletion {
     if (
       (callbackMode === CallbackMode.WAKE_UP ||
         callbackMode === CallbackMode.WAIT) &&
-      threadId
+      threadId &&
+      !(await TaskCompletion.wasStopped(taskId, toolStatus))
     ) {
       try {
         const resumeTaskId = `resume-stream-${taskId}-${Date.now()}`;
@@ -1124,6 +1126,132 @@ export class TaskCompletion {
     });
 
     return true;
+  }
+
+  /**
+   * Ends every call a stopped thread still waits for. Settled, not only marked:
+   * a result that arrives later, in whichever process, finds the call over.
+   */
+  static async stopParkedCalls(
+    threadId: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const parked = await db
+      .select({
+        id: cronTasks.id,
+        callId: sql<string | null>`${cronTasks.taskInput}->>'wakeUpTaskId'`,
+        toolMessageId: sql<
+          string | null
+        >`${cronTasks.taskInput}->>'wakeUpToolMessageId'`,
+      })
+      .from(cronTasks)
+      .where(
+        and(
+          like(cronTasks.id, `${PARKED_RESUME_TASK_PREFIX}%`),
+          sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
+          eq(cronTasks.enabled, false),
+          sql`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
+        ),
+      );
+    for (const call of parked) {
+      try {
+        const stopped = await CronTasksRepository.settleParkedWithoutFiring(
+          call.id,
+          { wakeUpStatus: "failed" },
+          "wakeUpStatus",
+          CronTaskStatus.CANCELLED,
+        );
+        if (!stopped) {
+          continue;
+        }
+        if (call.toolMessageId) {
+          await TaskCompletion.showStoppedCall(
+            call.toolMessageId,
+            threadId,
+            user,
+            logger,
+          );
+        }
+        if (call.callId) {
+          announceAnswered(call.callId, [], user, logger);
+        }
+      } catch (error) {
+        logger.warn("[TaskCompletion] Failed to stop a parked call", {
+          threadId,
+          parkedTaskId: call.id,
+          error: parseError(error).message,
+        });
+      }
+    }
+  }
+
+  /**
+   * Whether a Stop ended the parked call before this result came. Closes its
+   * park otherwise, so that a later Stop cannot take the result away.
+   */
+  private static async wasStopped(
+    taskId: string,
+    wakeUpStatus: "completed" | "failed",
+  ): Promise<boolean> {
+    const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
+    const closed = await CronTasksRepository.settleParkedWithoutFiring(
+      parkedId,
+      { wakeUpStatus },
+      "wakeUpStatus",
+      wakeUpStatus === "completed"
+        ? CronTaskStatus.COMPLETED
+        : CronTaskStatus.FAILED,
+    );
+    if (closed) {
+      return false;
+    }
+    const [parked] = await db
+      .select({ status: cronTasks.lastExecutionStatus })
+      .from(cronTasks)
+      .where(eq(cronTasks.id, parkedId))
+      .limit(1);
+    return parked?.status === CronTaskStatus.CANCELLED;
+  }
+
+  private static async showStoppedCall(
+    toolMessageId: string,
+    threadId: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const [existing] = await db
+      .select({
+        metadata: chatMessages.metadata,
+        rootFolderId: chatThreads.rootFolderId,
+      })
+      .from(chatMessages)
+      .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
+      .where(eq(chatMessages.id, toolMessageId));
+    if (!existing?.metadata?.toolCall) {
+      return;
+    }
+    const toolCall: ToolCall = {
+      ...existing.metadata.toolCall,
+      status: "failed",
+      isStopped: true,
+      result: undefined,
+    };
+    await db
+      .update(chatMessages)
+      .set({
+        metadata: { ...existing.metadata, toolCall },
+        updatedAt: new Date(),
+      })
+      .where(eq(chatMessages.id, toolMessageId));
+    createMessagesEmitter(logger, user, {
+      threadId,
+      rootFolderId: existing.rootFolderId,
+    })("tool-result", {
+      responseData: {
+        messages: [{ id: toolMessageId, metadata: { toolCall } }],
+      },
+    });
   }
 
   private static async fireClaimedRevival(params: {
