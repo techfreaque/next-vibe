@@ -246,6 +246,13 @@ export function TanstackPage({
     question: t(`faq.${key}.q`, stats),
     answer: t(`faq.${key}.a`, stats),
   }));
+  const startWriting = (
+    <Cta
+      href={dark?.chatHref ?? `/${locale}/threads/incognito/new`}
+      label={t("cta.start")}
+      icon={MessageSquare}
+    />
+  );
 
   return (
     <Div className="min-h-screen bg-background">
@@ -255,6 +262,7 @@ export function TanstackPage({
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
         subtitle={t("hero.subtitle", stats)}
+        actions={startWriting}
       />
 
       <ArticleBody>
@@ -441,11 +449,7 @@ export function TanstackPage({
           subtitle={t("cta.subtitle", stats)}
           actions={
             <>
-              <Cta
-                href={dark?.chatHref ?? `/${locale}/threads/incognito/new`}
-                label={t("cta.start")}
-                icon={MessageSquare}
-              />
+              {startWriting}
               <Cta
                 href={`/${locale}/models`}
                 label={t("cta.models")}
