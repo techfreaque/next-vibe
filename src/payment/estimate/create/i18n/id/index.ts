@@ -87,17 +87,6 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "Kirim ke pelanggan",
       more: "Catatan dan ketentuan",
-      linePlaceholder: "Apa yang ditawarkan?",
-      otherRate: "Tarif lain",
-      item: "Deskripsi",
-      quantity: "Jumlah",
-      price: "Harga satuan",
-      vatRate: "PPN %",
-      add: "Tambah item",
-      remove: "Hapus item",
-      empty: "Tambahkan barang atau jasa yang ingin Anda tawarkan.",
-      summary: "Ringkasan",
-
       back: "Kembali",
       submit: "Simpan penawaran",
       viewButton: "Lihat penawaran",

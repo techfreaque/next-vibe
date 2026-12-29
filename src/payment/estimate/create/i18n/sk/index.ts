@@ -87,17 +87,6 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "Poslať zákazníkovi",
       more: "Poznámky a podmienky",
-      linePlaceholder: "Čo ponúkate?",
-      otherRate: "Iná sadzba",
-      item: "Opis",
-      quantity: "Množstvo",
-      price: "Jednotková cena",
-      vatRate: "DPH (%)",
-      add: "Pridať položku",
-      remove: "Odstrániť položku",
-      empty: "Pridajte tovar alebo služby, ktoré ponúkate.",
-      summary: "Súhrn",
-
       back: "Späť",
       submit: "Uložiť ponuku",
       viewButton: "Zobraziť ponuku",

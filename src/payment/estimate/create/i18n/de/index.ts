@@ -87,17 +87,6 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "An den Kunden senden",
       more: "Notizen und Bedingungen",
-      linePlaceholder: "Was bietest du an?",
-      otherRate: "Anderer Steuersatz",
-      item: "Beschreibung",
-      quantity: "Menge",
-      price: "Einzelpreis",
-      vatRate: "USt. %",
-      add: "Position hinzufügen",
-      remove: "Position entfernen",
-      empty: "Füge die angebotenen Waren oder Leistungen hinzu.",
-      summary: "Zusammenfassung",
-
       back: "Zurück",
       submit: "Angebot speichern",
       viewButton: "Angebot ansehen",

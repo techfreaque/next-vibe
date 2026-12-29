@@ -85,17 +85,6 @@ export const translations = {
     widget: {
       send: "Send to customer",
       more: "Notes and terms",
-      linePlaceholder: "What do you offer?",
-      otherRate: "Other rate",
-      item: "Description",
-      quantity: "Quantity",
-      price: "Unit price",
-      vatRate: "VAT %",
-      add: "Add line",
-      remove: "Remove line",
-      empty: "Add the goods or services you are quoting.",
-      summary: "Summary",
-
       back: "Back",
       submit: "Save quote",
       viewButton: "View quote",

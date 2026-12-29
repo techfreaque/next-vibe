@@ -25,11 +25,11 @@ import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import recordPayment from "@/payment/invoice/[invoiceId]/record-payment/definition";
 import { scopedTranslation as paymentTranslation } from "@/payment/invoice/[invoiceId]/record-payment/i18n";
+import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { scopedTranslation as dataflowTranslation } from "@/vibe/dataflow/i18n";
 import { scopedTranslation as widgetTranslation } from "@/vibe/unified-ui/hooks/i18n";
 
 import estimateCreate from "./definition";
-import { scopedTranslation as estimateTranslation } from "./i18n";
 
 async function expectPhoneFit(page: Page): Promise<void> {
   expect(
@@ -123,22 +123,27 @@ describe("Shared ERP form controls", () => {
       });
       await expectPhoneFit(page);
 
-      const { t: estimateT } = estimateTranslation.scopedT(E2E_LOCALE);
+      // The form starts with one line, and the last line can go too.
+      const { t: lineT } = productsTranslation.scopedT(E2E_LOCALE);
       const estimate = await fixtures.open(estimateCreate.POST, {
         query: { companyId },
       });
-      const empty = estimate.root.getByText(estimateT("post.widget.empty"), {
-        exact: true,
+      const remove = estimate.root.getByRole("button", {
+        name: lineT("documentLine.remove"),
       });
-      await empty.waitFor();
+      const add = estimate.root.getByRole("button", {
+        name: lineT("documentLine.add"),
+      });
+      await remove.waitFor();
+      await add.click();
+      await remove.nth(1).waitFor();
+      await remove.last().click();
+      await remove.nth(1).waitFor({ state: "detached" });
+      await remove.click();
       await estimate.root
-        .getByRole("button", { name: estimateT("post.widget.add") })
-        .click();
-      await empty.waitFor({ state: "hidden" });
-      await estimate.root
-        .getByRole("button", { name: estimateT("post.widget.remove") })
-        .click();
-      await empty.waitFor();
+        .getByText(lineT("documentLine.empty"), { exact: true })
+        .waitFor();
+      await expectPhoneFit(page);
 
       const payment = await fixtures.open(recordPayment.POST, {
         query: { invoiceId },
@@ -168,18 +173,17 @@ describe("Shared ERP form controls", () => {
         .click();
       expect(await account.textContent()).toContain(bankAccountName);
       const today = await page.evaluate(() =>
-        new Intl.DateTimeFormat("en-US", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(new Date()),
+        new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date()),
       );
       expect(await date.inputValue()).toBe(today);
-      await payment.root
-        .getByText("E2E-PAY-001 · E2E Billing Customer", { exact: true })
+      await page
+        .getByText(
+          `E2E-PAY-001 · E2E Billing Customer · ${paymentT("widget.amountDue", { amount: "€12.50" })}`,
+          { exact: true },
+        )
         .waitFor();
-      await payment.root
-        .getByRole("button", { name: paymentT("widget.back"), exact: true })
+      await page
+        .getByRole("button", { name: /^Back to / })
         .waitFor();
       await date.fill("11/24/2026");
       const storedDay = payment
@@ -205,7 +209,7 @@ describe("Shared ERP form controls", () => {
         .getByRole("button", { disabled: false })
         .first();
       await day.click();
-      expect(await date.inputValue()).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+      expect(await date.inputValue()).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
       expect(await storedDay.inputValue()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     },
   );

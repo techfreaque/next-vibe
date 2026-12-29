@@ -87,17 +87,6 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "Invia al cliente",
       more: "Note e condizioni",
-      linePlaceholder: "Cosa offri?",
-      otherRate: "Altra aliquota",
-      item: "Descrizione",
-      quantity: "Quantità",
-      price: "Prezzo unitario",
-      vatRate: "IVA %",
-      add: "Aggiungi riga",
-      remove: "Rimuovi riga",
-      empty: "Aggiungi i beni o i servizi del preventivo.",
-      summary: "Riepilogo",
-
       back: "Indietro",
       submit: "Salva preventivo",
       viewButton: "Vedi preventivo",

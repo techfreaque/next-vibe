@@ -118,6 +118,7 @@ describe("Estimate detail", () => {
           .waitFor();
         await page
           .getByText(formatMoney(180, "EUR", locale), { exact: true })
+          .filter({ visible: true })
           .first()
           .waitFor();
         await page
@@ -149,7 +150,7 @@ describe("Estimate detail", () => {
           new URL(reply.url()).pathname.endsWith(path + "/send"),
       );
       await page
-        .getByRole("button", { name: send("widget.submit"), exact: true })
+        .getByRole("button", { name: send("widget.markOnly"), exact: true })
         .filter({ visible: true })
         .last()
         .click();
@@ -522,12 +523,7 @@ describe("Estimate detail", () => {
         status: EstimateStatus.DRAFT,
         total: 48,
       });
-      await dialog
-        .getByRole("button", {
-          name: duplicateT("widget.viewDuplicate"),
-          exact: true,
-        })
-        .click();
+      // The copy opens by itself.
       await page
         .getByRole("heading", {
           name: t("widget.estimateNumber") + " " + (copy?.estimateNumber ?? ""),
@@ -540,15 +536,7 @@ describe("Estimate detail", () => {
           .waitFor(),
       );
       await page
-        .getByRole("button", {
-          name: recordT("widgets.recordState.moreActions"),
-          exact: true,
-        })
-        .filter({ visible: true })
-        .first()
-        .click();
-      await page
-        .getByRole("menuitem", { name: t("widget.decline"), exact: true })
+        .getByRole("button", { name: t("widget.decline"), exact: true })
         .click();
       const declined = post(sentId + "/decline");
       await dialog

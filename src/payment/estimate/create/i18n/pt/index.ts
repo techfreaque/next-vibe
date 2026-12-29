@@ -88,17 +88,6 @@ export const translations: typeof enTranslations = {
     widget: {
       send: "Enviar ao cliente",
       more: "Observações e condições",
-      linePlaceholder: "O que você oferece?",
-      otherRate: "Outra alíquota",
-      item: "Descrição",
-      quantity: "Quantidade",
-      price: "Preço unitário",
-      vatRate: "IVA %",
-      add: "Adicionar item",
-      remove: "Remover item",
-      empty: "Adicione os produtos ou serviços que você quer orçar.",
-      summary: "Resumo",
-
       back: "Voltar",
       submit: "Salvar orçamento",
       viewButton: "Ver orçamento",
