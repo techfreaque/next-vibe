@@ -1,6 +1,6 @@
 [Unit]
 Description=Publish changes to the @@HA_DOMAIN@@ authoritative zone
-After=docker.service
+# The triggered service orders Docker so the path can start with paths.target.
 
 [Path]
 PathChanged=@@EDGE_ZONE_DIR@@/@@HA_DOMAIN@@.zone
