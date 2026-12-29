@@ -272,7 +272,7 @@ export function EntityPickerFieldWidget<
         {isFilled && (
           <Badge
             variant="secondary"
-            className="min-w-0 max-w-[260px] truncate border-primary/20 bg-primary/8 font-medium text-primary"
+            className="min-w-0 wrap-anywhere border-primary/20 bg-primary/8 font-medium text-primary"
           >
             {pickedLabel ?? resolvedLabel}
           </Badge>
@@ -473,7 +473,7 @@ export function EntityPickerField({
         <Div className="flex items-center gap-1.5 min-w-0 flex-1">
           <Badge
             variant="secondary"
-            className="bg-primary/8 text-primary border-primary/20 font-medium max-w-[200px] truncate"
+            className="min-w-0 wrap-anywhere border-primary/20 bg-primary/8 font-medium text-primary"
           >
             {shownLabel ?? shownId}
           </Badge>

@@ -148,11 +148,11 @@ export function CustomerPicker({
           {selected ? (
             <>
               <Span className="flex min-w-0 flex-1 flex-col">
-                <Span className="truncate text-base font-semibold">
+                <Span className="whitespace-normal wrap-anywhere text-base font-semibold">
                   {selected.name}
                 </Span>
                 {selected.email && (
-                  <Span className="truncate text-xs text-muted-foreground">
+                  <Span className="whitespace-normal wrap-anywhere text-xs text-muted-foreground">
                     {selected.email}
                   </Span>
                 )}
@@ -197,12 +197,12 @@ export function CustomerPicker({
                     value={contact.id}
                     onSelect={() => pick(contact)}
                   >
-                    <Div className="flex min-w-0 flex-col">
-                      <Span className="truncate font-medium">
+                    <Div className="flex min-w-0 flex-1 flex-col">
+                      <Span className="wrap-anywhere font-medium">
                         {contact.name}
                       </Span>
                       {contact.email && (
-                        <Span className="truncate text-xs text-muted-foreground">
+                        <Span className="whitespace-normal wrap-anywhere text-xs text-muted-foreground">
                           {contact.email}
                         </Span>
                       )}
