@@ -37,12 +37,12 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan valores o alguno está fuera de rango.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para trabajar con el embudo.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para trabajar con el embudo.",
     },
     forbidden: {
       title: "Sin acceso",
@@ -55,15 +55,15 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Ahora no es posible",
       description:
-        "El registro ha cambiado mientras tanto. Recárguelo e inténtelo de nuevo.",
+        "El registro ha cambiado. Vuelve a cargarlo e inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
-      description: "No se pudo guardar el cambio. Inténtelo de nuevo.",
+      description: "No se pudo guardar el cambio. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Algo ha fallado. Inténtelo de nuevo.",
+      description: "Algo ha fallado. Inténtalo de nuevo.",
     },
     network: {
       title: "Sin conexión",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Primero guarde o descarte sus cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     noCompany: "Primero cree una empresa o únase a una.",
     stageNotFound: "La etapa no existe o pertenece a otra empresa.",
@@ -80,10 +80,10 @@ export const translations: typeof enTranslations = {
       "Todavía hay oportunidades abiertas en esta etapa. Primero muévalas a otra.",
     lastStage: "El embudo necesita al menos una etapa activa.",
     reorderMismatch: "Incluya cada etapa activa una sola vez.",
-    stageNameRequired: "Ponga un nombre a la etapa.",
+    stageNameRequired: "Ponle un nombre a la etapa.",
     invalidReference:
       "La etapa, el comercial o el contacto no pertenecen a esta empresa.",
-    lostReasonRequired: "Indique por qué se perdió la oportunidad.",
+    lostReasonRequired: "Indica por qué se perdió la oportunidad.",
     notOpen:
       "Para cambiar de etapa una oportunidad cerrada, vuelve a abrirla primero.",
     alreadyOpen: "La oportunidad ya está abierta.",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     alreadyLost: "La oportunidad ya está marcada como perdida.",
     quoteExists: "Esta oportunidad ya tiene un presupuesto.",
     quoteNeedsCustomer:
-      "El presupuesto necesita un cliente. Primero añada una empresa, un contacto o un correo.",
+      "Para preparar un presupuesto necesitas un cliente. Añade primero una empresa, una persona de contacto o un correo.",
     alreadyDone: "Esta actividad ya está hecha.",
     invalidPeriod:
       "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     },
     title: {
       label: "Oportunidad",
-      description: "Lo que quiere vender, p. ej. «20 sillas de oficina».",
+      description: "Lo que quieres vender, p. ej. «20 sillas de oficina».",
       placeholder: "20 sillas de oficina para García S.L.",
     },
     partnerId: {
@@ -300,7 +300,7 @@ export const translations: typeof enTranslations = {
   response: {
     platform: "Clientes de la web",
     id: "ID",
-    canWrite: "Puede editar",
+    canWrite: "Puedes editar",
     total: "Total",
     title: "Oportunidad",
     customer: "Cliente",
@@ -365,10 +365,10 @@ export const translations: typeof enTranslations = {
     title: "Etapas del embudo",
     titleShort: "Etapas",
     description:
-      "Las columnas de su embudo, con su orden y su probabilidad de cierre.",
+      "Las columnas de tu embudo, con su orden y su probabilidad de cierre.",
     success: {
       title: "Etapas cargadas",
-      description: "Las etapas de su embudo están al día.",
+      description: "Las etapas de tu embudo están al día.",
     },
     widget: {
       empty: "Todavía no hay etapas.",
@@ -386,10 +386,10 @@ export const translations: typeof enTranslations = {
   stageCreate: {
     title: "Añadir etapa",
     titleShort: "Añadir etapa",
-    description: "Añada una columna a su embudo.",
+    description: "Añade una columna a tu embudo.",
     success: {
       title: "Etapa añadida",
-      description: "La etapa ya aparece en su embudo.",
+      description: "La etapa ya aparece en tu embudo.",
     },
   },
   stageUpdate: {
@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
     description: "Cambie el nombre o la probabilidad de una etapa.",
     success: {
       title: "Etapa guardada",
-      description: "Sus cambios se han guardado.",
+      description: "Se han guardado tus cambios.",
     },
   },
   stageReorder: {
@@ -427,17 +427,17 @@ export const translations: typeof enTranslations = {
   opportunityCreate: {
     title: "Nueva oportunidad",
     titleShort: "Nueva",
-    description: "Añada una operación a su embudo.",
+    description: "Añade una oportunidad a tu embudo.",
     success: {
       title: "Oportunidad creada",
-      description: "Ya aparece en su embudo.",
+      description: "Ya aparece en tu embudo.",
     },
   },
   opportunityList: {
     title: "Embudo de ventas",
     titleShort: "Embudo",
     description:
-      "Sus operaciones abiertas por etapa, con ingreso previsto, ingreso ponderado y próxima actividad.",
+      "Tus oportunidades abiertas por etapa, con los ingresos previstos, los ingresos ponderados y la próxima actividad.",
     success: {
       title: "Embudo cargado",
       description: "Su embudo está al día.",
@@ -447,7 +447,7 @@ export const translations: typeof enTranslations = {
       presetWon: "Ganadas",
       presetLost: "Perdidas",
       empty: "Todavía no hay oportunidades.",
-      emptyHint: "Añada su primera operación para poner en marcha el embudo.",
+      emptyHint: "Añade tu primera oportunidad al embudo.",
       noCompany: "Cree una empresa o únase a una para usar el CRM.",
       expected: "Previsto",
       weighted: "Ponderado",
@@ -479,7 +479,7 @@ export const translations: typeof enTranslations = {
       customer: "Cliente",
       quote: "Presupuesto",
       activities: "Actividades",
-      noActivities: "Nada planificado. Programe el siguiente paso.",
+      noActivities: "Aún no hay nada previsto. Programa el siguiente paso.",
       noValue: "Sin indicar",
       overdue: "Vencida",
       moveFailed: "No se pudo cambiar la etapa.",
@@ -491,14 +491,14 @@ export const translations: typeof enTranslations = {
     description: "Cambie la operación, el cliente o el ingreso.",
     success: {
       title: "Oportunidad guardada",
-      description: "Sus cambios se han guardado.",
+      description: "Se han guardado tus cambios.",
     },
   },
   opportunityMove: {
     title: "Mover a otra etapa",
     titleShort: "Mover",
     description:
-      "Mueva una oportunidad a otra etapa. Se aplica la probabilidad de la etapa, salvo que indique la suya.",
+      "Mueve una oportunidad a otra etapa. Se aplica la probabilidad de esa etapa, salvo que indiques otra.",
     success: {
       title: "Etapa cambiada",
       description: "La oportunidad ha pasado a la nueva etapa.",
@@ -507,7 +507,7 @@ export const translations: typeof enTranslations = {
   opportunityWon: {
     title: "Marcar como ganada",
     titleShort: "Ganada",
-    description: "Cierre la operación como ganada.",
+    description: "Cierra la oportunidad como ganada.",
     success: {
       title: "Operación ganada",
       description: "La oportunidad está marcada como ganada.",
@@ -520,14 +520,14 @@ export const translations: typeof enTranslations = {
   opportunityLost: {
     title: "Marcar como perdida",
     titleShort: "Perdida",
-    description: "Cierre la operación como perdida e indique el motivo.",
+    description: "Cierra la oportunidad como perdida e indica el motivo.",
     success: {
       title: "Marcada como perdida",
       description: "La oportunidad está cerrada como perdida.",
     },
     widget: {
       consequence:
-        "La oportunidad sale del embudo abierto. Puede reabrirla más adelante.",
+        "La oportunidad sale del embudo de oportunidades abiertas. Puedes volver a abrirla más adelante.",
     },
   },
   opportunityReopen: {
@@ -554,25 +554,25 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Crea un borrador de presupuesto para el cliente. Añada las líneas y envíelo desde el presupuesto.",
+        "Crea un borrador de presupuesto para el cliente. Abre el presupuesto para añadir líneas y enviarlo.",
     },
   },
   activityCreate: {
     title: "Planificar actividad",
     titleShort: "Planificar",
-    description: "Programe el siguiente paso de una oportunidad.",
+    description: "Programa el siguiente paso de una oportunidad.",
     success: {
       title: "Actividad planificada",
-      description: "Aparece en la oportunidad y en sus actividades.",
+      description: "Aparece en la oportunidad y en tus actividades.",
     },
   },
   activityList: {
     title: "Actividades",
     titleShort: "Actividades",
-    description: "Llamadas, correos, reuniones y tareas de todo su embudo.",
+    description: "Llamadas, correos, reuniones y tareas de todo tu embudo.",
     success: {
       title: "Actividades cargadas",
-      description: "Sus actividades están al día.",
+      description: "Tus actividades están al día.",
     },
     widget: {
       presetOverdue: "Mis vencidas",
@@ -597,7 +597,7 @@ export const translations: typeof enTranslations = {
     description: "Cambie el tipo, el resumen, el vencimiento o el responsable.",
     success: {
       title: "Actividad guardada",
-      description: "Sus cambios se han guardado.",
+      description: "Se han guardado tus cambios.",
     },
   },
   pipelineReport: {
@@ -610,7 +610,7 @@ export const translations: typeof enTranslations = {
       "Embudo abierto por etapa, operaciones ganadas y perdidas en un periodo, tasa de cierre y días hasta ganar, por comercial.",
     success: {
       title: "Análisis cargado",
-      description: "Las cifras se calculan a partir de sus oportunidades.",
+      description: "Las cifras se calculan a partir de tus oportunidades.",
     },
     widget: {
       platformTitle: "Clientes de la web",
