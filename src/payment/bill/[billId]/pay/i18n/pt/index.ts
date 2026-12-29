@@ -140,6 +140,12 @@ export const translations: typeof enTranslations = {
     description:
       "Conta que recebe a diferença, por exemplo tarifas bancárias ou um desconto financeiro concedido. Deixe vazio para manter o restante em aberto.",
   },
+  reference: {
+    label: "Descrição da transferência",
+    description:
+      "O texto da transferência. Ele fica no lançamento para você achar o pagamento depois.",
+    placeholder: "Opcional",
+  },
   writeOffReason: {
     label: "Motivo da baixa",
     description:

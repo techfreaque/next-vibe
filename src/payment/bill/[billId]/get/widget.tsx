@@ -332,6 +332,8 @@ export function BillGetWidget({
   const supplierOpen = data.supplierOpen ?? 0;
   const unpaid =
     data.status !== BillStatus.PAID && data.status !== BillStatus.VOIDED;
+  // Other bills of this supplier are open too: that belongs at the top.
+  const owesMore = data.status === BillStatus.APPROVED && supplierOpen > open;
   const payDetail = data.dueDate
     ? t(isOverdue ? "widget.overdueSince" : "widget.stillOpenDue", {
         amount: money(open),
@@ -538,6 +540,15 @@ export function BillGetWidget({
                 },
               ]
             : []),
+          ...(owesMore
+            ? [
+                {
+                  key: "supplierOpen",
+                  label: t("widget.supplierOpen"),
+                  value: money(supplierOpen),
+                },
+              ]
+            : []),
           {
             key: "status",
             label: t("get.response.status"),
@@ -563,6 +574,15 @@ export function BillGetWidget({
                     label: creditT("bill.createCreditNote"),
                     onClick: handleCreateCreditNote,
                   },
+                  ...(owesMore
+                    ? [
+                        {
+                          key: "supplier-open",
+                          label: t("widget.showSupplierOpen"),
+                          onClick: handleShowSupplierOpen,
+                        },
+                      ]
+                    : []),
                 ]
               : undefined
         }
@@ -581,7 +601,7 @@ export function BillGetWidget({
                 },
               ]
             : []),
-          ...(data.supplierOpen !== undefined
+          ...(data.supplierOpen !== undefined && !owesMore
             ? [
                 {
                   key: "supplierOpen",

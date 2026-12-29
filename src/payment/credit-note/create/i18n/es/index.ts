@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "¿Cuánto cobraste de más?",
       amountHint: "Con IVA incluido. El IVA se corrige a la vez.",
+      amountLimit:
+        "Puedes abonar {{amount}} como máximo. Escribe un importe menor.",
       amountLine: "Corrección de precio de {{reference}}",
       partial: "Líneas seleccionadas",
       creditTotal: "Importe del abono",

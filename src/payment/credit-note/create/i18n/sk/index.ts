@@ -109,6 +109,8 @@ export const translations: typeof enTranslations = {
       modes: { amount: "Suma", items: "Vybrané položky", full: "Celá faktúra" },
       amountQuestion: "O koľko to bolo viac?",
       amountHint: "Suma s DPH. Daň sa opraví zároveň.",
+      amountLimit:
+        "Dobropisovať môžete najviac {{amount}}. Zadajte nižšiu sumu.",
       amountLine: "Oprava ceny k {{reference}}",
       partial: "Vybrané položky",
       creditTotal: "Suma dobropisu",

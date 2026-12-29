@@ -423,16 +423,21 @@ export function VendorCreditGetWidget({
               label: t("response.total"),
               value: money(note.total),
             },
-            {
-              id: "allocated",
-              label: t("response.allocated"),
-              value: money(note.allocated),
-            },
-            {
-              id: "remaining",
-              label: t("response.remaining"),
-              value: money(note.remaining),
-            },
+            // A draft is applied to nothing yet: it shows what posting changes.
+            ...(isDraft
+              ? []
+              : [
+                  {
+                    id: "allocated",
+                    label: t("response.allocated"),
+                    value: money(note.allocated),
+                  },
+                  {
+                    id: "remaining",
+                    label: t("response.remaining"),
+                    value: money(note.remaining),
+                  },
+                ]),
             ...(note.originalBillOpen === null
               ? []
               : [
@@ -441,6 +446,17 @@ export function VendorCreditGetWidget({
                     label: t("response.originalBillOpen"),
                     value: money(note.originalBillOpen),
                   },
+                  ...(isDraft
+                    ? [
+                        {
+                          id: "afterPosting",
+                          label: t("response.openAfterPosting"),
+                          value: money(
+                            Math.max(0, note.originalBillOpen - note.total),
+                          ),
+                        },
+                      ]
+                    : []),
                 ]),
             {
               id: "entry",

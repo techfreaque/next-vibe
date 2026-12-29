@@ -252,6 +252,7 @@ export const translations: typeof enTranslations = {
     allocated: "Usado",
     reason: "Motivo",
     originalBillOpen: "Em aberto nesta fatura",
+    openAfterPosting: "Em aberto depois de lançar",
     originalBillNumber: "Fatura creditada",
     journalEntryNumber: "Lançamento",
     canWrite: "Editável",

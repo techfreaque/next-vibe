@@ -429,6 +429,10 @@ export function BillPayWidget({
               localizedDate
               field={{ ...field.children.paidAt, description: undefined }}
             />
+            <TextFieldWidget
+              fieldName="reference"
+              field={withValue(field.children.reference, undefined, null)}
+            />
           </AdminFormSection>
           <Collapsible
             defaultOpen={fx.foreign || Boolean(writeOffAccount) || asAdvance}

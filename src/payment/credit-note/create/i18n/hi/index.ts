@@ -106,6 +106,8 @@ export const translations: typeof enTranslations = {
       modes: { amount: "एक रकम", items: "चुने हुए आइटम", full: "पूरा इनवॉइस" },
       amountQuestion: "कितना ज़्यादा लिया गया?",
       amountHint: "VAT के साथ। VAT भी साथ में ठीक हो जाता है।",
+      amountLimit:
+        "ज़्यादा से ज़्यादा {{amount}} का क्रेडिट हो सकता है। इससे कम राशि डालें।",
       amountLine: "{{reference}} की कीमत में सुधार",
       partial: "चुने हुए आइटम",
       creditTotal: "जारी होने वाला क्रेडिट",

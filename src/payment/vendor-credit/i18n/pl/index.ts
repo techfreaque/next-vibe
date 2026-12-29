@@ -249,6 +249,7 @@ export const translations: typeof enTranslations = {
     allocated: "Rozliczono",
     reason: "Przyczyna",
     originalBillOpen: "Do zapłaty na tej fakturze",
+    openAfterPosting: "Do zapłaty po zaksięgowaniu",
     originalBillNumber: "Korygowana faktura",
     journalEntryNumber: "Zapis księgowy",
     canWrite: "Można edytować",

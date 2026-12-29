@@ -110,6 +110,8 @@ export const translations = {
       },
       amountQuestion: "How much was too much?",
       amountHint: "Including VAT. The VAT is corrected with it.",
+      amountLimit:
+        "The most you can credit is {{amount}}. Enter a smaller amount.",
       amountLine: "Price correction for {{reference}}",
       partial: "Selected items",
       creditTotal: "Credit to issue",

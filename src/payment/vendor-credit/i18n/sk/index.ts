@@ -250,6 +250,7 @@ export const translations: typeof enTranslations = {
     allocated: "Započítané",
     reason: "Dôvod",
     originalBillOpen: "Zostáva uhradiť na tejto faktúre",
+    openAfterPosting: "Zostáva uhradiť po zaúčtovaní",
     originalBillNumber: "Dobropisovaná faktúra",
     journalEntryNumber: "Účtovný zápis",
     canWrite: "Dá sa upraviť",

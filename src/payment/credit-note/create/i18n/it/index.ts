@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "Quanto era di troppo?",
       amountHint: "IVA inclusa. Viene corretta insieme all’importo.",
+      amountLimit:
+        "Puoi accreditare al massimo {{amount}}. Inserisci un importo più basso.",
       amountLine: "Correzione di prezzo per {{reference}}",
       partial: "Righe selezionate",
       creditTotal: "Importo della nota di credito",

@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "Berapa kelebihannya?",
       amountHint: "Termasuk PPN. Pajaknya ikut dikoreksi.",
+      amountLimit:
+        "Paling banyak {{amount}} yang bisa dikreditkan. Masukkan jumlah yang lebih kecil.",
       amountLine: "Koreksi harga untuk {{reference}}",
       partial: "Item yang dipilih",
       creditTotal: "Jumlah yang akan dikreditkan",

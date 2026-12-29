@@ -254,6 +254,12 @@ export function VendorCreditCreateWidget({
     mode === undefined ||
     mode === "full" ||
     (lines.length > 0 && total <= creditable);
+  const overLimit =
+    mode !== undefined && mode !== "full" && total > creditable ? (
+      <Span className="text-sm text-destructive" role="alert">
+        {tCredit("post.widget.amountLimit", { amount: money(creditable) })}
+      </Span>
+    ) : undefined;
   const billCreditable =
     !bill ||
     bill.status === BillStatus.APPROVED ||
@@ -392,9 +398,11 @@ export function VendorCreditCreateWidget({
                 onChange={(value) => creditAmount(value)}
                 onClear={() => creditAmount(undefined)}
               />
-              <Span className="text-sm text-muted-foreground">
-                {tCredit("post.widget.amountHint")}
-              </Span>
+              {overLimit ?? (
+                <Span className="text-sm text-muted-foreground">
+                  {tCredit("post.widget.amountHint")}
+                </Span>
+              )}
             </Div>
           ) : null}
         </Div>
@@ -543,6 +551,7 @@ export function VendorCreditCreateWidget({
           </Span>
         </Div>
       ) : null}
+      {mode === "items" ? overLimit : null}
       <TextareaFieldWidget
         fieldName="reason"
         field={withValue(field.children.reason, undefined, null)}

@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "O ile było za dużo?",
       amountHint: "Kwota z VAT. Podatek zostanie od razu skorygowany.",
+      amountLimit:
+        "Możesz skorygować najwyżej {{amount}}. Wpisz mniejszą kwotę.",
       amountLine: "Korekta ceny do {{reference}}",
       partial: "Wybrane pozycje",
       creditTotal: "Kwota korekty",

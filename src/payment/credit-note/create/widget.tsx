@@ -412,9 +412,15 @@ export function CreditNoteCreateWidget({
                 onChange={(value) => creditAmount(value)}
                 onClear={() => creditAmount(undefined)}
               />
-              <P className="text-sm text-muted-foreground">
-                {t("post.widget.amountHint")}
-              </P>
+              {credit > remaining ? (
+                <P className="text-sm text-destructive" role="alert">
+                  {t("post.widget.amountLimit", { amount: money(remaining) })}
+                </P>
+              ) : (
+                <P className="text-sm text-muted-foreground">
+                  {t("post.widget.amountHint")}
+                </P>
+              )}
             </Div>
           )}
           {editingItems && items && (

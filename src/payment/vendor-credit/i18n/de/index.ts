@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
     allocated: "Verrechnet",
     reason: "Grund",
     originalBillOpen: "Auf dieser Rechnung noch offen",
+    openAfterPosting: "Nach dem Buchen noch offen",
     originalBillNumber: "Gutgeschriebene Rechnung",
     journalEntryNumber: "Buchung",
     canWrite: "Bearbeitbar",

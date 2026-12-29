@@ -148,6 +148,16 @@ const { POST } = createEndpoint({
         schema: dateSchema.optional(),
       }),
 
+      reference: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "reference.label" as const,
+        description: "reference.description" as const,
+        placeholder: "reference.placeholder" as const,
+        columns: 6,
+        schema: z.string().trim().max(140).optional(),
+      }),
+
       writeOffAccountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

@@ -140,6 +140,12 @@ export const translations: typeof enTranslations = {
     description:
       "Cuenta que absorbe la diferencia, por ejemplo comisiones bancarias o un descuento por pronto pago concedido. Déjala vacía para mantener abierto el resto.",
   },
+  reference: {
+    label: "Concepto de la transferencia",
+    description:
+      "El texto de la transferencia. Queda en el asiento para que encuentres el pago.",
+    placeholder: "Opcional",
+  },
   writeOffReason: {
     label: "Motivo del ajuste",
     description:

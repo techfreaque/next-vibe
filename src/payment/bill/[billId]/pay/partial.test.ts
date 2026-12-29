@@ -197,7 +197,19 @@ it("pays a bill in two instalments and refuses more than the open amount", async
     success: false,
   });
 
-  const second = await pay({ amount: 60, accountNodeId: bankId });
+  const second = await pay({
+    amount: 60,
+    accountNodeId: bankId,
+    reference: "RE 4711",
+  });
+  const { rows: entries } = await pg.query<{ description: string }>(
+    "SELECT description FROM journal_entries WHERE source_id = $1 AND source_type = $2 ORDER BY description",
+    [billId, JournalSourceType.AP_PAYMENT],
+  );
+  expect(entries.map((entry) => entry.description)).toEqual([
+    "AP payment: Supplier",
+    "AP payment: Supplier · RE 4711",
+  ]);
   expect(second).toMatchObject({
     success: true,
     data: { status: BillStatus.PAID, amountPaid: 100, openAmount: 0 },

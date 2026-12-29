@@ -149,6 +149,12 @@ export const translations: typeof enTranslations = {
     description:
       "Compte qui reçoit la différence, par exemple des frais bancaires ou un escompte accordé. Laissez vide pour garder le reste ouvert.",
   },
+  reference: {
+    label: "Libellé du virement",
+    description:
+      "Le texte du virement. Il figure dans l’écriture pour que vous retrouviez le paiement.",
+    placeholder: "Facultatif",
+  },
   writeOffReason: {
     label: "Motif de l'écart",
     description:

@@ -149,6 +149,12 @@ export const translations: typeof enTranslations = {
     description:
       "Conto che assorbe la differenza, per esempio spese bancarie o uno sconto cassa concesso. Lascia vuoto per tenere aperto il resto.",
   },
+  reference: {
+    label: "Causale del bonifico",
+    description:
+      "Il testo del bonifico. Resta nella registrazione, così ritrovi il pagamento.",
+    placeholder: "Facoltativo",
+  },
   writeOffReason: {
     label: "Motivo dell'abbuono",
     description:

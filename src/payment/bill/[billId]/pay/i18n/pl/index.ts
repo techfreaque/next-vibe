@@ -134,6 +134,12 @@ export const translations: typeof enTranslations = {
     description:
       "Konto na różnicę, na przykład opłaty bankowe albo udzielone skonto. Zostaw puste, jeśli reszta ma pozostać otwarta.",
   },
+  reference: {
+    label: "Tytuł przelewu",
+    description:
+      "Tekst z przelewu. Zostaje w zapisie księgowym, żeby łatwo było znaleźć płatność.",
+    placeholder: "Opcjonalnie",
+  },
   writeOffReason: {
     label: "Powód odpisu",
     description:

@@ -259,6 +259,7 @@ export const translations: typeof enTranslations = {
     allocated: "Aplicado",
     reason: "Motivo",
     originalBillOpen: "Pendiente en esta factura",
+    openAfterPosting: "Pendiente después de contabilizar",
     originalBillNumber: "Factura de proveedor original",
     journalEntryNumber: "Asiento contable",
     canWrite: "Editable",

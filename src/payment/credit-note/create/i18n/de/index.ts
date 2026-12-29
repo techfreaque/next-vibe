@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "Wie viel war zu viel?",
       amountHint: "Mit Umsatzsteuer. Sie wird gleich mit korrigiert.",
+      amountLimit:
+        "Höchstens {{amount}} sind möglich. Gib einen kleineren Betrag ein.",
       amountLine: "Preiskorrektur zu {{reference}}",
       partial: "Einzelne Positionen",
       creditTotal: "Gutschriftsbetrag",

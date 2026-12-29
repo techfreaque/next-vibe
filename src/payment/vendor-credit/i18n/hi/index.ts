@@ -242,6 +242,7 @@ export const translations: typeof enTranslations = {
     allocated: "इस्तेमाल हुआ",
     reason: "कारण",
     originalBillOpen: "इस बिल पर बाकी",
+    openAfterPosting: "पोस्ट करने के बाद बाकी",
     originalBillNumber: "क्रेडिट किया गया बिल",
     journalEntryNumber: "जर्नल एंट्री",
     canWrite: "बदल सकते हैं",

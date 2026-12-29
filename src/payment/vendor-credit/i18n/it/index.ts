@@ -259,6 +259,7 @@ export const translations: typeof enTranslations = {
     allocated: "Utilizzato",
     reason: "Causale",
     originalBillOpen: "Ancora da pagare su questa fattura",
+    openAfterPosting: "Da pagare dopo la registrazione",
     originalBillNumber: "Fattura fornitore di riferimento",
     journalEntryNumber: "Registrazione contabile",
     canWrite: "Modificabile",

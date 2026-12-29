@@ -113,6 +113,8 @@ export const translations: typeof enTranslations = {
       },
       amountQuestion: "Quanto foi cobrado a mais?",
       amountHint: "Com IVA incluído. O IVA é corrigido junto.",
+      amountLimit:
+        "Você pode creditar no máximo {{amount}}. Digite um valor menor.",
       amountLine: "Correção de preço de {{reference}}",
       partial: "Itens selecionados",
       creditTotal: "Crédito a emitir",

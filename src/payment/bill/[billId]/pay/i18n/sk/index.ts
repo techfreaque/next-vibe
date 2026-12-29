@@ -142,6 +142,12 @@ export const translations: typeof enTranslations = {
     description:
       "Účet, na ktorý ide rozdiel, napríklad bankové poplatky alebo poskytnuté skonto. Nechajte prázdne, ak má zvyšok ostať otvorený.",
   },
+  reference: {
+    label: "Správa k prevodu",
+    description:
+      "Text z prevodu. Zostane v účtovnom zápise, aby ste platbu ľahko našli.",
+    placeholder: "Nepovinné",
+  },
   writeOffReason: {
     label: "Dôvod odpisu",
     description:

@@ -144,6 +144,12 @@ export const translations: typeof enTranslations = {
     description:
       "Akun untuk selisih, misalnya biaya bank atau diskon pembayaran awal yang Anda berikan. Kosongkan jika sisanya tetap terbuka.",
   },
+  reference: {
+    label: "Berita transfer",
+    description:
+      "Teks pada transfer. Tersimpan di jurnal supaya pembayarannya mudah Anda temukan.",
+    placeholder: "Opsional",
+  },
   writeOffReason: {
     label: "Alasan penghapusan",
     description:

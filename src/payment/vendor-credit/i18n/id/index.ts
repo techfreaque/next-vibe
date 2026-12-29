@@ -250,6 +250,7 @@ export const translations: typeof enTranslations = {
     allocated: "Terpakai",
     reason: "Alasan",
     originalBillOpen: "Sisa pada tagihan ini",
+    openAfterPosting: "Sisa setelah dibukukan",
     originalBillNumber: "Tagihan yang dikreditkan",
     journalEntryNumber: "Jurnal",
     canWrite: "Bisa diubah",

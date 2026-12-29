@@ -142,6 +142,12 @@ export const translations: typeof enTranslations = {
     description:
       "Konto für die Differenz, zum Beispiel Bankspesen oder gewährtes Skonto. Leer lassen, wenn der Rest offen bleiben soll.",
   },
+  reference: {
+    label: "Verwendungszweck",
+    description:
+      "Der Text der Überweisung. Er steht in der Buchung, damit du die Zahlung wiederfindest.",
+    placeholder: "Optional",
+  },
   writeOffReason: {
     label: "Grund der Ausbuchung",
     description:
