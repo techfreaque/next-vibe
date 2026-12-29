@@ -36,7 +36,11 @@ describe("Company membership on Atlas", () => {
       const { companyId } = await prepareAtlasCompany(fixtures, companyName);
       const companyPath = endpointToUrlSegment(companyList.GET);
       await goto(`/tools/${companyPath}?arg.search=${encodeURIComponent(companyName)}`, locale);
-      await page.getByRole("cell", { name: companyName, exact: true }).click();
+      await page
+        .locator("[data-resource-list]")
+        .getByText(companyName, { exact: true })
+        .filter({ visible: true })
+        .click();
       await page.getByRole("heading", { name: companyName, exact: true }).waitFor();
       const email = uniqueEmail("member");
       const memberName = "Casey Morgan";
@@ -100,7 +104,11 @@ describe("Company membership on Atlas", () => {
 
       const memberPath = endpointToUrlSegment(memberList.GET);
       await goto(`/tools/${memberPath}?${company}&arg.search=${encodeURIComponent(memberName)}`, locale);
-      await page.getByRole("cell", { name: memberName, exact: true }).click();
+      await page
+        .locator("[data-resource-list]")
+        .getByText(memberName, { exact: true })
+        .filter({ visible: true })
+        .click();
       await page.getByRole("heading", { name: memberName, exact: true }).waitFor();
       const stranger = await getCompanyMember(
         companyId,
