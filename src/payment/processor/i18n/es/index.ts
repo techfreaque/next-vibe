@@ -115,7 +115,8 @@ export const translations: typeof enTranslations = {
     "Los registros de procesadores coincidentes están listos.",
   errors: {
     dateRange: "El día de inicio debe ser anterior o igual al día final.",
-    unauthorized: "Inicie sesión para ver los registros del procesador.",
+    unauthorized:
+      "Inicia sesión para ver los registros del proveedor de pagos.",
     validation: "Compruebe los filtros y el número de página.",
     forbidden: "Se requiere un papel de administrador.",
     server: "Los registros de procesadores no se pueden cargar.",

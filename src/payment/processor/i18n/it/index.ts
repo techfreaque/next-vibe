@@ -112,14 +112,16 @@ export const translations: typeof enTranslations = {
     notFound: "Registrazione non trovata",
     unsavedChanges: "Modifiche non salvate",
   },
-  successDescription: "I registri dei processori corrispondenti sono pronti.",
+  successDescription:
+    "I registri dei gestori di pagamento che corrispondono alla ricerca sono pronti.",
   errors: {
     dateRange:
       "Il giorno di inizio deve precedere o coincidere con quello di fine.",
     unauthorized: "Accedi per visualizzare i record del processore.",
     validation: "Controllare i filtri e il numero di pagina.",
     forbidden: "È richiesto un ruolo di amministratore.",
-    server: "I registri del processore non potrebbero essere caricati.",
+    server:
+      "Non è stato possibile caricare i registri del gestore dei pagamenti.",
     unknown: "La richiesta non poteva essere completata.",
     conflict: "I dati sono cambiati durante la richiesta.",
     network: "Il server non poteva essere raggiunto.",
