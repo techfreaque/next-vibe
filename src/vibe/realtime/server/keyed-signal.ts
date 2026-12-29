@@ -206,9 +206,8 @@ export interface KeyedSignalSubscription<T> {
    * Resolves (never rejects) with a reason once the subscription can NO LONGER
    * deliver `signal`: the local hub is unreachable (nothing listens on its
    * port, so the very first connect closed before it opened), there is no hub
-   * URL, or every re-subscribe after a hub close failed. Never resolves on the
-   * in-process path or after `cancel`. Blocking waiters race it to fail fast
-   * instead of hanging until their timeout; retries continue until `cancel`.
+   * URL, the account lost access, or every re-subscribe after a hub close
+   * failed. Never resolves on the in-process path or after `cancel`.
    */
   lost: Promise<KeyedSignalLoss>;
   /**
@@ -221,7 +220,11 @@ export interface KeyedSignalSubscription<T> {
 
 /** Why a keyed-signal subscription can no longer deliver. */
 export interface KeyedSignalLoss {
-  reason: "no-hub-url" | "hub-unreachable" | "resubscribe-exhausted";
+  reason:
+    | "no-hub-url"
+    | "hub-unreachable"
+    | "inactive-account"
+    | "resubscribe-exhausted";
   /** The local hub WS URL the subscription targeted (null: none configured). */
   hubUrl: string | null;
   detail: string;
@@ -371,6 +374,27 @@ export const KeyedRemoteSignal = {
       const connectHub = async (attempt: number): Promise<void> => {
         if (settled || tornDown) {
           return;
+        }
+        if (attempt > 0 && !user.isPublic) {
+          // A revoked account cannot regain its signal by reopening the hub socket.
+          const { checkWsAccountAccess } =
+            await import("../../identity/auth/ws-auth");
+          const access = await checkWsAccountAccess(user.id, logger);
+          if (settled || tornDown) {
+            return;
+          }
+          if (access === "inactive") {
+            const detail =
+              "Account became inactive while waiting for a hub signal";
+            logger.warn("[KeyedRemoteSignal] hub subscription lost", {
+              signalEvent: ref.eventName,
+              reason: "inactive-account",
+              attempt,
+            });
+            reportLost({ reason: "inactive-account", hubUrl: wsBase, detail });
+            cancel();
+            return;
+          }
         }
         let opened: WebSocket | null = null;
         // Correlates this socket with the hub's own upgrade/close logs.
