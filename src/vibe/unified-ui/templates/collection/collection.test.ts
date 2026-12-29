@@ -34,7 +34,7 @@ import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { userCollectionDestination } from "@/users/list/collection";
 import users from "@/users/list/definition";
-import { UsersAudience } from "@/users/list/enum";
+import { UsersDirectoryAudience } from "@/users/list/enum";
 import { GET as userRecord } from "@/users/view/definition";
 
 import { formatCollectionAmount } from "./format-collection-amount";
@@ -287,22 +287,14 @@ describe("collection workspace", () => {
 
 describe("collection deep links", () => {
   it("applies a browsing default before the first read and preserves search and explicit audiences", () => {
-    const browseUsers = {
-      requestSchema: users.GET.requestSchema,
-      ui: {
-        ...users.GET.ui,
-        savedViews: users.GET.ui?.savedViews?.map((view) =>
-          view.id === "humans" ? { ...view, default: true as const } : view,
-        ),
-      },
-    };
-    expect(expandResourcePreset(browseUsers, {})).toEqual({
-      audience: UsersAudience.HUMANS,
+    expect(expandResourcePreset(users.GET, {})).toEqual({
+      audience: UsersDirectoryAudience.DEFAULT,
     });
     expect(
-      expandResourcePreset(browseUsers, { audience: UsersAudience.ALL }),
-    ).toEqual({ audience: UsersAudience.ALL });
-    expect(expandResourcePreset(browseUsers, { search: "Morgan" })).toEqual({
+      expandResourcePreset(users.GET, { audience: UsersDirectoryAudience.ALL }),
+    ).toEqual({ audience: UsersDirectoryAudience.ALL });
+    expect(expandResourcePreset(users.GET, { search: "Morgan" })).toEqual({
+      audience: UsersDirectoryAudience.DEFAULT,
       search: "Morgan",
     });
   });
