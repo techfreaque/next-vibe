@@ -1,5 +1,7 @@
+import type { StatusPillVariant } from "next-vibe/ui/components/status-pill";
 import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 
+import { PaymentStatus, type PaymentStatusValue } from "../enum";
 import { scopedTranslation } from "./i18n";
 
 export const {
@@ -47,3 +49,16 @@ export const {
   ZERO_AMOUNT: "enums.refundBlock.zeroAmount",
   SETUP: "enums.refundBlock.setup",
 });
+
+export const paymentStatusVariants: Record<
+  typeof PaymentStatusValue,
+  StatusPillVariant
+> = {
+  [PaymentStatus.PENDING]: "warning",
+  [PaymentStatus.PROCESSING]: "info",
+  [PaymentStatus.SUCCEEDED]: "success",
+  [PaymentStatus.FAILED]: "danger",
+  [PaymentStatus.CANCELED]: "muted",
+  [PaymentStatus.REFUNDED]: "muted",
+  [PaymentStatus.EXPIRED]: "muted",
+};

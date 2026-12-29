@@ -74,7 +74,7 @@ export const category: CategoryDefinition = {
       de: {
         title: "Zahlungen und Transaktionen",
         description:
-          "Zahlungen bei Whop und anderen Anbietern suchen und ihren Status prüfen.",
+          "Finde Zahlungen bei Whop und anderen Anbietern und prüfe ihren Status.",
       },
       pl: {
         title: "Płatności i transakcje",
