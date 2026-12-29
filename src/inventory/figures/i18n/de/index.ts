@@ -97,11 +97,11 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Nicht autorisiert",
-        description: "Authentifizierung erforderlich",
+        description: "Melde dich an, um fortzufahren",
       },
       forbidden: {
         title: "Verboten",
-        description: "Muss Mitglied dieser Firma sein",
+        description: "Du musst zu dieser Firma gehören",
       },
       notFound: {
         title: "Nicht gefunden",

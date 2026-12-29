@@ -115,11 +115,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para crear almacenes",
+          description: "Inicia sesión para crear almacenes",
         },
         forbidden: {
           title: "Admin Se requiere",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to create warehouse. try again",
+          description: "No se pudo crear el almacén. Inténtalo de nuevo",
         },
         unknown: {
           title: "Error desconocido",
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -183,13 +183,14 @@ export const translations: typeof enTranslations = {
         createWarehouse: "Nuevo almacén",
         empty: "Todavía no hay almacenes.",
         emptyHint:
-          "Cree su primer almacén para iniciar el seguimiento del inventario.",
+          "Crea tu primer almacén para llevar el control de las existencias.",
         emptyIcon: "🏭",
         back: "Atrás",
         loading: "Cargando almacenes...",
         load: "Carga",
         viewStock: "Ver Stock",
-        selectCompany: "Introduzca una empresa ID para cargar almacenes.",
+        selectCompany:
+          "Introduce el ID de la empresa para cargar sus almacenes.",
       },
       search: {
         placeholder: "Buscar por nombre, código o dirección",
@@ -202,11 +203,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en la lista de almacenes",
+          description: "Inicia sesión para consultar la lista de almacenes",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -223,7 +224,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -253,7 +254,7 @@ export const translations: typeof enTranslations = {
   // Warehouse get
   warehouseGet: {
     get: {
-      title: "Ve a Warehouse",
+      title: "Consultar almacén",
       titleShort: "Almacén",
       description: "Recuperar detalles para un almacén específico.",
       widget: {
@@ -267,7 +268,7 @@ export const translations: typeof enTranslations = {
         back: "Atrás",
         edit: "Editar el almacén",
         viewStock: "Ver stock",
-        select: "Seleccione el almacén",
+        select: "Selecciona el almacén",
       },
       warehouseId: {
         label: "Almacén",
@@ -276,11 +277,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Almacén inválido ID",
+          description: "ID de almacén no válido",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ver los almacenes",
+          description: "Inicia sesión para ver los almacenes",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -297,10 +298,10 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
-          title: "Warehouse No encontrado",
+          title: "Almacén no encontrado",
           description: "El almacén no existe",
         },
         unsavedChanges: {
@@ -331,7 +332,7 @@ export const translations: typeof enTranslations = {
   warehouseUpdate: {
     patch: {
       title: "Actualizar Almacén",
-      titleShort: "Editar Warehouse",
+      titleShort: "Editar almacén",
       description: "Actualizar los detalles del almacén.",
       widget: {
         backToWarehouse: "Volver al almacén",
@@ -340,7 +341,7 @@ export const translations: typeof enTranslations = {
       },
       warehouseId: {
         label: "Almacén",
-        description: "Warehouse para actualizar",
+        description: "Almacén que quieres actualizar",
       },
       name: {
         label: "Nombre del almacén",
@@ -373,11 +374,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para actualizar almacenes",
+          description: "Inicia sesión para actualizar almacenes",
         },
         forbidden: {
           title: "Admin Se requiere",
@@ -389,7 +390,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para actualizar el almacén",
+          description: "No se pudo actualizar el almacén",
         },
         unknown: {
           title: "Error desconocido",
@@ -397,10 +398,10 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
-          title: "Warehouse No encontrado",
+          title: "Almacén no encontrado",
           description: "El almacén no existe",
         },
         unsavedChanges: {
@@ -409,8 +410,8 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Warehouse Actualizado",
-        description: "Warehouse actualizado con éxito",
+        title: "Almacén actualizado",
+        description: "Almacén actualizado",
       },
       response: {
         id: "Almacén",
@@ -438,7 +439,7 @@ export const translations: typeof enTranslations = {
       title: "Niveles de existencias",
       titleShort: "Niveles de existencias",
       description:
-        "Vea los niveles de stock para un almacén con disponibilidad e indicadores de bajo valor.",
+        "Consulta las existencias de un almacén y comprueba qué productos están disponibles y cuáles tienen pocas unidades.",
       widget: {
         unnamedProduct: "Nombre del producto no disponible",
         search: "Producto, código de artículo, almacén o coste unitario",
@@ -460,14 +461,14 @@ export const translations: typeof enTranslations = {
         reserved: "Reservado",
         onOrder: "En orden",
         reorderPoint: "Punto de reordenamiento",
-        empty: "Todavía no hay registros de acciones.",
+        empty: "Todavía no hay registros de existencias.",
         emptyHint: "Recibe el stock en un almacén para ver los niveles aquí.",
         emptyIcon: "📦",
         loading: "Niveles de stock de carga...",
         filterProduct: "Filtro por producto",
         load: "Carga",
         selectWarehouse:
-          "Introduzca un almacén ID para ver los niveles de stock.",
+          "Introduce el ID del almacén para ver las existencias.",
         total: "Temas",
         adjust: "Ajuste",
         transfer: "Transferencia",
@@ -488,11 +489,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ver el stock",
+          description: "Inicia sesión para ver las existencias",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -509,10 +510,10 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
-          title: "Warehouse No encontrado",
+          title: "Almacén no encontrado",
           description: "El almacén no existe",
         },
         unsavedChanges: {
@@ -584,7 +585,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Ajustar stock",
       titleShort: "Ajustar stock",
-      description: "Corrija cuántas unidades tiene en realidad.",
+      description: "Ajusta las existencias a la cantidad que realmente tienes.",
       widget: {
         backToStock: "Volver a la acción",
         reserved: "Reservado",
@@ -616,11 +617,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para ajustar el stock",
+          description: "Inicia sesión para ajustar las existencias",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -632,7 +633,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Failed to ajuste stock",
+          description: "No se pudo ajustar el stock",
         },
         unknown: {
           title: "Error desconocido",
@@ -640,7 +641,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -653,7 +654,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Stock ajustado",
-        description: "Ajuste de las existencias registrados",
+        description: "Ajuste de existencias registrado",
       },
       response: {
         movementId: "Movimiento ID",
@@ -670,7 +671,8 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Recibir existencias",
       titleShort: "Recibir existencias",
-      description: "Ha llegado mercancía. Indique cuántas unidades y su coste.",
+      description:
+        "Ha llegado mercancía. Indica cuántas unidades recibiste y cuánto costó cada una.",
       widget: {
         backToStock: "Volver a la acción",
       },
@@ -697,11 +699,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para recibir acciones",
+          description: "Inicia sesión para registrar la entrada de mercancía",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -718,7 +720,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -731,7 +733,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Stock Recibido",
-        description: "Recibimiento de existencias registrado",
+        description: "Entrada de mercancía registrada",
       },
       response: {
         movementId: "Movimiento ID",
@@ -749,18 +751,21 @@ export const translations: typeof enTranslations = {
       title: "Stock de números",
       titleShort: "Stock de números",
       description:
-        "Emitir el almacén de un almacén. Valida suficiente cantidad disponible.",
+        "Registra una salida de mercancía. El sistema comprueba que haya suficientes existencias en el almacén.",
       widget: {
         backToStock: "Volver a la acción",
       },
       warehouseId: {
         label: "Almacén",
-        description: "Warehouse emitiendo acciones",
+        description: "Almacén del que sale la mercancía",
       },
-      productId: { label: "Producto", description: "Producto a la emisión" },
+      productId: {
+        label: "Producto",
+        description: "Producto que vas a retirar",
+      },
       quantity: {
         label: "Cantidad",
-        description: "Número de unidades a las que se ha de emitir",
+        description: "Unidades que vas a retirar",
         placeholder: "10",
       },
       reference: {
@@ -776,11 +781,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para emitir acciones",
+          description: "Inicia sesión para registrar la salida de mercancía",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -788,11 +793,12 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "Stock insuficiente",
-          description: "No hay suficiente stock disponible para emitir",
+          description:
+            "No hay suficientes existencias para registrar la salida",
         },
         server: {
           title: "Error del servidor",
-          description: "Falló en emitir acciones",
+          description: "No se pudo registrar la salida de mercancía",
         },
         unknown: {
           title: "Error desconocido",
@@ -800,7 +806,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -831,7 +837,7 @@ export const translations: typeof enTranslations = {
       title: "Crear transferencia",
       titleShort: "Nueva transferencia",
       description:
-        "Cree una solicitud de transferencia de almacén. Empieza en Borrador de estado.",
+        "Crea una solicitud de traslado entre almacenes. Se guarda como borrador.",
       widget: {
         itemsTitle: "Artículos a mover",
         pickSource: "Elige el almacén de origen para ver sus existencias.",
@@ -840,19 +846,19 @@ export const translations: typeof enTranslations = {
         itemsRequired: "Introduce una cantidad para al menos un producto.",
         backToList: "Volver a las transferencias",
         viewTransfer: "Ver transferencia",
-        browseWarehouses: "Navega los Almacenes",
+        browseWarehouses: "Ver almacenes",
       },
       companyId: {
         label: "Empresa",
         description: "Empresa este traslado pertenece a",
       },
       fromWarehouseId: {
-        label: "De Warehouse",
-        description: "Almacén de envío de acciones",
+        label: "Almacén de origen",
+        description: "Almacén de origen",
       },
       toWarehouseId: {
-        label: "A Warehouse",
-        description: "Almacén que recibe acciones",
+        label: "Almacén de destino",
+        description: "Almacén de destino",
       },
       reference: {
         label: "Referencia",
@@ -871,11 +877,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para crear transferencias",
+          description: "Inicia sesión para crear traslados",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -887,7 +893,7 @@ export const translations: typeof enTranslations = {
           invalidItems:
             "Cada producto una sola vez, con cantidad mayor que cero (hasta 4 decimales).",
           title: "El mismo almacén.",
-          description: "De y a almacén debe ser diferente",
+          description: "Elige almacenes distintos para el origen y el destino",
         },
         server: {
           title: "Error del servidor",
@@ -899,7 +905,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -912,14 +918,14 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Transferencia Creada",
-        description: "Proyecto de transferencia creado",
+        description: "Borrador de traslado creado",
       },
       response: {
         id: "Transferencia ID",
         status: "Situación",
         reference: "Referencia",
-        fromWarehouseId: "De Warehouse",
-        toWarehouseId: "A Warehouse",
+        fromWarehouseId: "Almacén de origen",
+        toWarehouseId: "Almacén de destino",
       },
     },
   },
@@ -934,12 +940,12 @@ export const translations: typeof enTranslations = {
         back: "Atrás",
         newTransfer: "Nueva transferencia",
         empty: "Todavía no hay transferencias.",
-        emptyHint:
-          "Crear una transferencia para mover el stock entre almacenes.",
+        emptyHint: "Crea un traslado para mover mercancía entre almacenes.",
         emptyIcon: "🔄",
         loading: "Cargando transferencias...",
         load: "Carga",
-        selectCompany: "Introduzca una empresa ID para cargar transferencias.",
+        selectCompany:
+          "Introduce el ID de la empresa para cargar sus traslados.",
         total: "Transferencias",
         view: "Vista",
         draft: "Borrador",
@@ -963,11 +969,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Comprobación de campos necesarios",
+          description: "Revisa los campos obligatorios",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión en la lista de transferencias",
+          description: "Inicia sesión para consultar la lista de traslados",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -984,7 +990,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "No encontrado",
@@ -1001,9 +1007,9 @@ export const translations: typeof enTranslations = {
       },
       response: {
         id: "Transferencia ID",
-        fromWarehouseId: "Desde Warehouse ID",
+        fromWarehouseId: "ID del almacén de origen",
         fromWarehouseName: "Desde",
-        toWarehouseId: "A Warehouse ID",
+        toWarehouseId: "ID del almacén de destino",
         toWarehouseName: "A",
         status: "Situación",
         reference: "Referencia",
@@ -1018,8 +1024,7 @@ export const translations: typeof enTranslations = {
     get: {
       title: "Obtener transferencia",
       titleShort: "Transferencia",
-      description:
-        "Recuperar una transferencia con todos sus artículos de línea.",
+      description: "Consulta el traslado con todas sus líneas.",
       widget: {
         cancel: "Cancelar transferencia",
         retry: "Volver a intentar",
@@ -1032,7 +1037,7 @@ export const translations: typeof enTranslations = {
         dispatch: "Transferencia de separación",
         receive: "Marcar como recibida",
         status: "Situación",
-        select: "Seleccione la transferencia",
+        select: "Selecciona el traslado",
       },
       transferId: {
         label: "Transferencia",
@@ -1041,11 +1046,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Transferencia inválida ID",
+          description: "ID de traslado no válido",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Iniciar sesión para ver las transferencias",
+          description: "Inicia sesión para ver los traslados",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1062,7 +1067,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "Transferencia no encontrada",
@@ -1080,10 +1085,10 @@ export const translations: typeof enTranslations = {
       response: {
         id: "Transferencia ID",
         companyId: "Empresa",
-        fromWarehouseId: "De Warehouse",
-        fromWarehouseName: "De Warehouse",
-        toWarehouseId: "A Warehouse",
-        toWarehouseName: "A Warehouse",
+        fromWarehouseId: "Almacén de origen",
+        fromWarehouseName: "Almacén de origen",
+        toWarehouseId: "Almacén de destino",
+        toWarehouseName: "Almacén de destino",
         status: "Situación",
         reference: "Referencia",
         notes: "Notas",
@@ -1178,11 +1183,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Transferencia inválida ID",
+          description: "ID de traslado no válido",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para enviar transferencias",
+          description: "Inicia sesión para enviar traslados",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1192,11 +1197,11 @@ export const translations: typeof enTranslations = {
           insufficientStock:
             "No hay stock suficiente en el almacén de origen para todos los artículos.",
           title: "No es un borrador",
-          description: "Sólo se pueden enviar proyectos de transferencia",
+          description: "Solo puedes enviar traslados en borrador",
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado en el envío de transferencia",
+          description: "No se pudo enviar el traslado",
         },
         unknown: {
           title: "Error desconocido",
@@ -1204,7 +1209,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "Transferencia no encontrada",
@@ -1232,7 +1237,7 @@ export const translations: typeof enTranslations = {
       title: "Recibir transferencia",
       titleShort: "Recibir transferencia",
       description:
-        "Mark transfer as received. Crea movimientos de acciones y actualiza el inventario en ambos extremos.",
+        "Marca el traslado como recibido. El sistema registra los movimientos de mercancía y actualiza las existencias en ambos almacenes.",
       widget: {
         backToTransfer: "Volver a la transferencia",
       },
@@ -1243,11 +1248,11 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Transferencia inválida ID",
+          description: "ID de traslado no válido",
         },
         unauthorized: {
           title: "No se registró",
-          description: "Inicie sesión para recibir transferencias",
+          description: "Inicia sesión para recibir traslados",
         },
         forbidden: {
           title: "Acceso denegado",
@@ -1259,7 +1264,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Error del servidor",
-          description: "Fallado para recibir transferencia",
+          description: "No se pudo registrar la llegada del traslado",
         },
         unknown: {
           title: "Error desconocido",
@@ -1267,7 +1272,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Error de red",
-          description: "Revise su conexión e inténtelo de nuevo",
+          description: "Revisa tu conexión e inténtalo de nuevo",
         },
         notFound: {
           title: "Transferencia no encontrada",

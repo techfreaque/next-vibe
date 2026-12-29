@@ -60,16 +60,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a las ubicaciones de almacén.",
+      description: "Inicia sesión para consultar las ubicaciones del almacén.",
     },
     validation: {
       title: "Datos de ubicación no válidos",
-      description: "Revise el almacén seleccionado y el código de ubicación.",
+      description:
+        "Revisa el almacén seleccionado y el código de la ubicación.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para gestionar las ubicaciones de esta empresa.",
+        "No tienes permiso para gestionar las ubicaciones de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -94,7 +95,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
   },
 };

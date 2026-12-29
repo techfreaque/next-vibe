@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Inventari",
     titleShort: "Inventari",
     description:
-      "Contate ciò che è davvero a scaffale, poi correggete giacenze e contabilità.",
+      "Conta la merce che trovi a scaffale, poi correggi le giacenze e la contabilità.",
     success: "Inventari caricati",
     empty: "Ancora nessun inventario",
     createAction: "Nuovo inventario",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo inventario",
     titleShort: "Nuovo inventario",
     description:
-      "Contate un magazzino. I prodotti lasciati vuoti restano invariati.",
+      "Conta la merce in un magazzino. Se lasci vuoto il campo di un prodotto, la sua giacenza resta invariata.",
     success: "Conteggio salvato",
     createdNotice:
       "{{sessionNumber}}: {{lineCount}} prodotto/i contati, valore della differenza {{netVariance}}. Le giacenze cambiano solo con la correzione.",
@@ -38,12 +38,12 @@ export const translations: typeof enTranslations = {
     addLine: "Aggiungi un altro prodotto",
     removeLine: "Rimuovi",
     countHint:
-      "Inserite la quantità contata. Lasciate vuoto ciò che non avete contato.",
+      "Inserisci la quantità che hai contato. Lascia vuoti i campi dei prodotti che non hai contato.",
     allMatch: "Tutto corrisponde",
     summary: "{{count}} prodotti contati su {{total}}, differenza {{value}}",
-    pickWarehouse: "Scegliete un magazzino per vedere i prodotti.",
+    pickWarehouse: "Scegli un magazzino per vederne i prodotti.",
     noStock:
-      "Questo magazzino non ha ancora giacenze. Aggiungete i prodotti trovati.",
+      "Questo magazzino non ha ancora giacenze. Aggiungi i prodotti che hai trovato.",
     defaultAccount: "Conto standard",
     uncountedOnly: "Solo prodotti ancora da contare",
     noMatchingRows: "Nessun prodotto corrisponde a questi filtri.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     invalidAccount:
       "I conti di attivo magazzino e differenze devono essere conti attivi e movimentabili di questa azienda.",
     missingAccounts:
-      "L'azienda non ha un conto per rimanenze o costo del venduto. Scegliete entrambi i conti o aggiungeteli al piano dei conti.",
+      "L'azienda non ha un conto per rimanenze o costo del venduto. Scegli entrambi i conti o aggiungili al piano dei conti.",
     periodClosed:
       "Nessun periodo contabile aperto copre la data dell'inventario.",
     alreadyPosted: "Questa sessione di inventario è già stata contabilizzata.",

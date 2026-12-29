@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     replayNotice:
       "Repetición idempotente: se devolvió la asignación FIFO existente para la clave {{idempotencyKey}}.",
     submitAction: "Sacar",
-    sectionTitle: "¿Qué saca?",
+    sectionTitle: "¿Qué retiras?",
     slicesTitle: "De estos lotes",
     backToList: "Todos los lotes",
     consumeAnother: "Sacar más",
@@ -132,16 +132,17 @@ export const translations: typeof enTranslations = {
       "Falta el tipo de cambio de la moneda del lote para esta fecha. Añádelo e inténtalo de nuevo.",
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a los lotes de inventario.",
+      description: "Inicia sesión para acceder a los lotes de inventario.",
     },
     validation: {
       title: "Parámetros de lote no válidos",
       description:
-        "Revise las cantidades, requisitos de número de serie, coste y fechas.",
+        "Revisa las cantidades, los requisitos del número de serie, el coste y las fechas.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para gestionar los lotes de esta empresa.",
+      description:
+        "No tienes permiso para gestionar los lotes de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -167,14 +168,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
     serialRequiresOne:
       "Los artículos serializados deben tener cantidad igual a 1 y un número de serie no vacío.",
     duplicateSerial:
       "Este número de serie ya está registrado para el producto seleccionado en esta empresa.",
     invalidBin: "La ubicación seleccionada no pertenece al almacén elegido.",
-    invalidDate: "Introduzca una fecha de calendario válida (AAAA-MM-DD).",
+    invalidDate: "Introduce una fecha válida (AAAA-MM-DD).",
     insufficientFifoStock:
       "No hay tanta cantidad de este producto en el almacén. Introduce menos o recibe mercancía primero.",
     mixedCurrency:

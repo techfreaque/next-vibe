@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     replayNotice:
       "Riproduzione idempotente: restituita l'allocazione FIFO esistente per la chiave {{idempotencyKey}}.",
     submitAction: "Preleva",
-    sectionTitle: "Cosa preleva?",
+    sectionTitle: "Cosa prelevi?",
     slicesTitle: "Da questi lotti",
     backToList: "Tutti i lotti",
     consumeAnother: "Altro prelievo",

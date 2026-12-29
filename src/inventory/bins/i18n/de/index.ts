@@ -10,20 +10,20 @@ export const translations: typeof enTranslations = {
     title: "Lagerplätze",
     titleShort: "Lagerplätze",
     description:
-      "Regale und Plätze in Ihren Lagern, damit jeder die Ware findet.",
+      "Regale und Lagerplätze in deinen Lagern, damit jeder die Ware findet.",
     success: "Lagerplätze geladen",
     empty: "Noch keine Lagerplätze",
     back: "Zurück",
     createAction: "Neuer Lagerplatz",
     statusInactive: "Inaktiv",
     emptyHint:
-      "Geben Sie jedem Regal einen kurzen Code wie A-01. Dann lagern Sie Chargen dort ein und finden sie wieder.",
+      "Gib jedem Regal einen kurzen Code wie A-01. So findest du die Chargen wieder, die du dort einlagerst.",
   },
   create: {
     title: "Neuer Lagerplatz",
     titleShort: "Neuer Lagerplatz",
     description:
-      "Geben Sie einem Regal einen kurzen Code. Zone, Gang und Regal helfen beim Finden.",
+      "Gib dem Regal einen kurzen Code. Mit Zone, Gang und Regal findest du den Platz leichter.",
     success: "Lagerplatz angelegt",
     createdNotice: "Lagerplatz {{code}} ist im Lager {{warehouseName}} bereit.",
     submitAction: "Lagerplatz anlegen",
@@ -59,16 +59,16 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf Lagerplätze zuzugreifen.",
+      description: "Melde dich an, um auf Lagerplätze zuzugreifen.",
     },
     validation: {
       title: "Ungültige Lagerplatzdaten",
-      description: "Prüfen Sie das ausgewählte Lager und den Lagerplatzcode.",
+      description: "Prüfe das ausgewählte Lager und den Lagerplatzcode.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Lagerplätze dieses Unternehmens zu verwalten.",
+        "Du darfst die Lagerplätze dieses Unternehmens nicht verwalten.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
   },
 };

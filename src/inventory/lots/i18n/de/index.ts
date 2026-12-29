@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     openLabel: "Auf Lager",
     expiringLabel: "Abgelaufen oder bald ablaufend",
     emptyHint:
-      "Lagern Sie Ware mit Chargen- oder Seriennummer ein. Dann sehen Sie, was abläuft und was noch da ist.",
+      "Lagere Ware mit Chargen- oder Seriennummer ein. So siehst du, was abläuft und was noch da ist.",
   },
   receive: {
     title: "Charge oder Seriennummer einlagern",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     replayNotice:
       "Idempotente Wiederholung: bestehende FIFO-Zuordnung für Schlüssel {{idempotencyKey}} zurückgegeben.",
     submitAction: "Entnehmen",
-    sectionTitle: "Was entnehmen Sie?",
+    sectionTitle: "Was entnimmst du?",
     slicesTitle: "Aus diesen Chargen",
     backToList: "Alle Chargen",
     consumeAnother: "Weitere Entnahme",
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
   fields: {
     counterAccountId: "Gegenkonto",
     counterAccountIdHint:
-      "Konto, das gegen den Warenbestand gebucht wird. Leer lassen für das Standardkonto Wareneinsatz.",
+      "Konto, das gegen den Warenbestand gebucht wird. Lass das Feld leer, wenn du das Standardkonto für Wareneinsatz verwenden willst.",
     valuation: "Buchung im Hauptbuch",
     valuationPosted: "Gebucht",
     valuationJournalEntryId: "Buchungssatz",
@@ -129,20 +129,18 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     missingRate:
-      "Für die Chargenwährung fehlt zu diesem Datum ein Wechselkurs. Kurs erfassen und erneut versuchen.",
+      "Für die Chargenwährung fehlt zu diesem Datum ein Wechselkurs. Erfasse den Wechselkurs und versuche es erneut.",
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf Chargen zuzugreifen.",
+      description: "Melde dich an, um auf die Chargen zuzugreifen.",
     },
     validation: {
       title: "Ungültige Chargendaten",
-      description:
-        "Prüfen Sie Mengen, Seriennummern, Kosten und Datumsangaben.",
+      description: "Prüfe Mengen, Seriennummern, Kosten und Datumsangaben.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description:
-        "Sie haben keine Berechtigung, Chargen dieses Unternehmens zu verwalten.",
+      description: "Du darfst die Chargen dieses Unternehmens nicht verwalten.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -169,17 +167,17 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
     serialRequiresOne:
       "Serienartikel müssen die Menge 1 und eine nicht-leere Seriennummer haben.",
     duplicateSerial:
       "Diese Seriennummer ist für das ausgewählte Produkt bereits vergeben.",
     invalidBin: "Der gewählte Lagerplatz gehört nicht zum ausgewählten Lager.",
-    invalidDate: "Geben Sie ein gültiges Kalenderdatum (JJJJ-MM-TT) ein.",
+    invalidDate: "Gib ein gültiges Kalenderdatum (JJJJ-MM-TT) ein.",
     insufficientFifoStock:
-      "So viel ist von diesem Produkt nicht im Lager. Geben Sie eine kleinere Menge ein oder lagern Sie zuerst Ware ein.",
+      "So viel ist von diesem Produkt nicht im Lager. Gib eine kleinere Menge ein oder lagere zuerst Ware ein.",
     mixedCurrency:
-      "Diese Chargen wurden in verschiedenen Währungen gekauft. Entnehmen Sie eine kleinere Menge, damit nur eine Währung betroffen ist.",
+      "Diese Chargen wurden in verschiedenen Währungen gekauft. Entnimm weniger, damit die Entnahme nur Chargen in einer Währung umfasst.",
   },
 };

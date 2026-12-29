@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     empty: "Kein Anbieterguthaben und keine digitalen Produkte",
     success: "Digitaler Bestand geladen",
     back: "Zurück",
-    pickCompany: "Wählen Sie eine Firma, um ihren digitalen Bestand zu sehen.",
+    pickCompany: "Wähle eine Firma, um ihren digitalen Bestand zu sehen.",
     walletsSection: "Anbieterguthaben",
     walletsHint:
       "Stände aus den stündlichen Anbieterabfragen. Meldebestand = Warnschwelle für niedriges Guthaben.",
@@ -85,15 +85,15 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie Firma und Jahr.",
+      description: "Prüfe Firma und Jahr.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um den digitalen Bestand zu sehen.",
+      description: "Melde dich an, um den digitalen Bestand zu sehen.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Sie dürfen den Bestand dieser Firma nicht sehen.",
+      description: "Du darfst den Bestand dieser Firma nicht einsehen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Die Daten haben sich geändert, bitte neu laden.",
+      description: "Die Daten haben sich geändert. Lade sie neu.",
     },
     server: {
       title: "Serverfehler",

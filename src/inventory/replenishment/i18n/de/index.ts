@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Unternehmen",
-      description: "Das Unternehmen, dessen Bestand Sie nachbestellen.",
+      description: "Das Unternehmen, für das du Ware nachbestellst.",
       placeholder: "Unternehmen wählen",
     },
     warehouseId: {
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       empty:
         "Nichts nachzubestellen. Alle Produkte mit Regel liegen über ihrem Mindestbestand.",
       noVendor: "Kein Lieferant",
-      noCompany: "Sie sind noch keinem Unternehmen zugeordnet.",
+      noCompany: "Du bist noch keinem Unternehmen zugeordnet.",
       onOrderNote:
         "„Bestellt“ zählt offene Bestellungen samt Entwürfen. Wer zweimal bestellt, verdoppelt die Menge also nicht.",
       presetNoVendor: "Ohne Lieferant",
@@ -104,12 +104,12 @@ export const translations: typeof enTranslations = {
   order: {
     title: "Diese Artikel bestellen",
     titleShort: "Bestellen",
-    description: "Sie erhalten einen Bestellentwurf je Lieferant und Lager.",
+    description: "Du bekommst einen Bestellentwurf je Lieferant und Lager.",
     consequence:
-      "Bestellentwürfe werden nicht versendet. Prüfen und versenden Sie sie im Einkauf.",
+      "Bestellentwürfe werden nicht versendet. Prüfe und versende sie im Einkauf.",
     success: {
       title: "Bestellentwürfe angelegt",
-      description: "Prüfen und versenden Sie sie im Einkauf.",
+      description: "Prüfe und versende sie im Einkauf.",
     },
     response: {
       orders: "Bestellentwürfe",
@@ -144,8 +144,8 @@ export const translations: typeof enTranslations = {
       edit: "Bearbeiten",
       remove: "Entfernen",
       empty:
-        "Noch keine Meldebestände. Legen Sie einen an, damit die Disposition weiß, wann bestellt werden muss.",
-      noCompany: "Sie sind noch keinem Unternehmen zugeordnet.",
+        "Noch keine Meldebestände. Lege einen an, damit die Disposition weiß, wann sie nachbestellen soll.",
+      noCompany: "Du bist noch keinem Unternehmen zugeordnet.",
       below: "Unter Mindestbestand",
     },
   },
@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     title: "Meldebestand festlegen",
     titleShort: "Meldebestand",
     description:
-      "Legen Sie Mindestbestand und Bestellmenge eines Produkts in einem Lager fest.",
+      "Lege Mindestbestand und Bestellmenge für ein Produkt im Lager fest.",
     success: {
       title: "Meldebestand gespeichert",
       description:
@@ -172,16 +172,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Verbindungsproblem",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuche es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um die Disposition zu verwalten.",
+      description: "Melde dich an, um die Disposition zu verwalten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Dafür brauchen Sie Schreibrechte im Lager dieses Unternehmens.",
+        "Dafür brauchst du Schreibrechte im Lager dieses Unternehmens.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -190,29 +190,29 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description: "Die Anfrage ist fehlgeschlagen. Versuchen Sie es erneut.",
+      description: "Die Anfrage ist fehlgeschlagen. Versuche es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuche es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
       description:
-        "Die Daten wurden inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Die Daten wurden inzwischen geändert. Lade die Daten neu und versuche es erneut.",
     },
     noVendor:
-      "Kein Lieferantenpreis für: {{products}}. Legen Sie zuerst einen Lieferantenpreis an und bestellen Sie dann erneut.",
+      "Kein Lieferantenpreis für: {{products}}. Hinterlege zuerst einen Lieferantenpreis und versuche dann erneut zu bestellen.",
     warehouseNotFound:
       "Dieses Lager gibt es nicht, es ist inaktiv oder gehört zu einem anderen Unternehmen.",
     productNotFound:
       "Dieses Produkt gibt es nicht, oder es gehört zu einem anderen Unternehmen.",
     invalidRule: "Eine Bestellmenge braucht einen Mindestbestand.",
-    noCompany: "Sie sind noch keinem Unternehmen zugeordnet.",
+    noCompany: "Du bist noch keinem Unternehmen zugeordnet.",
     orderFailed:
       "Der Bestellentwurf für {{vendor}} konnte nicht angelegt werden: {{reason}}",
   },

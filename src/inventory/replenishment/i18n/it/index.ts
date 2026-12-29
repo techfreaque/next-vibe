@@ -9,23 +9,23 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: {
       label: "Azienda",
-      description: "L'azienda di cui riassortisce le scorte.",
-      placeholder: "Selezioni un'azienda",
+      description: "L'azienda per cui riordini la merce.",
+      placeholder: "Scegli un'azienda",
     },
     warehouseId: {
       label: "Magazzino",
       description: "Il magazzino per cui si ordina la merce.",
-      placeholder: "Selezioni un magazzino",
+      placeholder: "Scegli un magazzino",
     },
     productId: {
       label: "Prodotto",
       description: "Il prodotto a cui si applica la regola.",
-      placeholder: "Selezioni un prodotto",
+      placeholder: "Scegli un prodotto",
     },
     vendorId: {
       label: "Fornitore",
       description: "Mostra solo i prodotti ordinati a questo fornitore.",
-      placeholder: "Selezioni un fornitore",
+      placeholder: "Scegli un fornitore",
     },
     noVendor: {
       label: "Senza fornitore",
@@ -102,12 +102,12 @@ export const translations: typeof enTranslations = {
   order: {
     title: "Ordina questi prodotti",
     titleShort: "Ordina",
-    description: "Ottiene una bozza d'ordine per fornitore e magazzino.",
+    description: "Ricevi una bozza d'ordine per fornitore e magazzino.",
     consequence:
-      "Le bozze non vengono inviate. Le controlli e le invii da Acquisti.",
+      "Le bozze non vengono inviate. Controllale e inviale da Acquisti.",
     success: {
       title: "Bozze di ordini d'acquisto create",
-      description: "Le controlli e le invii da Acquisti.",
+      description: "Controllale e inviale da Acquisti.",
     },
     response: {
       orders: "Bozze di ordini d'acquisto",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
       edit: "Modifica",
       remove: "Rimuovi",
       empty:
-        "Nessuna regola di riordino. Ne aggiunga una, così il riapprovvigionamento sa quando ordinare.",
+        "Nessuna regola di riordino. Aggiungine una, così il sistema sa quando proporre un ordine.",
       noCompany: "Non fa ancora parte di nessuna azienda.",
       below: "Sotto la scorta minima",
     },
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     title: "Imposta regola di riordino",
     titleShort: "Regola di riordino",
     description:
-      "Imposti scorta minima e quantità da ordinare di un prodotto in un magazzino.",
+      "Imposta la scorta minima e la quantità da ordinare di un prodotto in un magazzino.",
     success: {
       title: "Regola di riordino salvata",
       description:
@@ -165,16 +165,16 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     validation: {
-      title: "Controlli i dati",
+      title: "Controlla i dati",
       description: "Uno o più campi mancano o non sono validi.",
     },
     network: {
       title: "Problema di connessione",
-      description: "Il server non è raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire il riapprovvigionamento.",
+      description: "Accedi per gestire il riapprovvigionamento.",
     },
     forbidden: {
       title: "Accesso negato",
@@ -187,22 +187,23 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "La richiesta non è andata a buon fine. Riprovi.",
+      description: "La richiesta non è andata a buon fine. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvi o annulli le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono cambiati nel frattempo. Ricarichi e riprovi.",
+      description:
+        "I dati sono cambiati nel frattempo. Ricarica i dati e riprova.",
     },
     noVendor:
-      "Nessun prezzo fornitore per: {{products}}. Aggiunga prima un prezzo fornitore, poi ordini di nuovo.",
+      "Manca il prezzo del fornitore per {{products}}. Aggiungilo e poi riprova a ordinare.",
     warehouseNotFound:
       "Questo magazzino non esiste, è inattivo o appartiene a un'altra azienda.",
     productNotFound:

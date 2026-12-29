@@ -11,68 +11,67 @@ export const translations: typeof enTranslations = {
   rate: {
     details: "Dati dell’aliquota",
     create: {
-      title: "Creare Tasso Fiscale",
-      titleShort: "Creare",
-      description: "Aggiungi una tassa per la tua azienda",
+      title: "Crea aliquota",
+      titleShort: "Crea aliquota",
+      description: "Aggiungi un'aliquota per la tua azienda",
       widget: {
         save: "Crea aliquota",
-        backToList: "Torna a Tassi di Tassa",
+        backToList: "Torna alle aliquote",
       },
       companyId: {
         label: "Società",
-        description: "La società questo tasso di imposta appartiene a",
+        description: "Azienda a cui appartiene l'aliquota",
         placeholder: "Scegli un’azienda",
       },
       name: {
         label: "Nome",
-        description: "Nome descrittivo dell'aliquota fiscale",
+        description: "Nome descrittivo dell’aliquota",
         placeholder: "ad esempio. VAT 20%",
       },
       code: {
         label: "Codice",
-        description: "Identificativo breve per questo tasso fiscale",
+        description: "Identificativo breve dell’aliquota",
         placeholder: "ad esempio. AT - VAT20",
       },
       type: {
         label: "Tipo di imposta",
         description: "La categoria delle imposte",
-        placeholder: "Selezionare il tipo di imposta",
+        placeholder: "Scegli il tipo di imposta",
       },
       rate: {
-        label: "Tasso",
-        description: "Tasso fiscale come decimale (0.2 = 20%)",
+        label: "Aliquota",
+        description: "Aliquota in formato decimale (0.2 = 20%)",
         placeholder: "0.2000",
       },
       country: {
         label: "Paese",
-        description:
-          "Paese in cui si applica questo tasso d'imposta (opzionale)",
+        description: "Paese in cui si applica l’aliquota (facoltativo)",
         placeholder: "ad esempio. AT",
       },
       region: {
         label: "Regione",
         description:
-          "Regione o stato in cui si applica questo tasso (opzionale)",
+          "Regione o stato in cui si applica l’aliquota (facoltativo)",
         placeholder: "ad esempio. Vienna",
       },
       isDefault: {
-        label: "Tasso di default",
+        label: "Aliquota predefinita",
         description:
-          "Utilizzare questa velocità come predefinito per nuovi elementi",
+          "Usa questa aliquota come predefinita per i nuovi articoli",
       },
       response: {
-        id: "Tasso di imposta ID",
-        code: "Codice fiscale",
-        name: "Tasso d'imposta Nome",
+        id: "ID dell’aliquota",
+        code: "Codice dell’aliquota",
+        name: "Nome dell’aliquota",
       },
       success: {
-        title: "Tasso d'imposta Creato",
-        description: "Il tasso di imposta è stato aggiunto alla tua azienda",
+        title: "Aliquota creata",
+        description: "L'aliquota è stata aggiunta alla tua azienda",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controlla i tuoi input e riprova",
+          description: "Controlla i dati che hai inserito e riprova",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -80,12 +79,12 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Non hai il permesso di gestire i tassi fiscali",
+          description: "Non hai il permesso di gestire le aliquote",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         conflict: {
           title: "Codice duplicato",
-          description: "Un tasso fiscale con questo codice esiste già",
+          description: "Esiste già un’aliquota con questo codice",
         },
         server: {
           title: "Errore del server",
@@ -108,30 +107,30 @@ export const translations: typeof enTranslations = {
     list: {
       title: "Aliquote fiscali",
       titleShort: "Aliquote fiscali",
-      description: "Tutte le tariffe fiscali configurate per la vostra azienda",
+      description: "Tutte le aliquote configurate per la tua azienda",
       widget: {
         actions: "Azioni",
         retry: "Riprova",
         previous: "Precedente",
         next: "Successiva",
-        addRate: "Tasso",
+        addRate: "Aggiungi un’aliquota",
         labelDefault: "Predefinito",
         labelActive: "Attivo",
         labelInactive: "Inattivo",
         labelEdit: "Modifica",
         labelDelete: "Disattiva",
         anyCountry: "Qualsiasi paese",
-        labelCompound: "Compound",
+        labelCompound: "Composta",
         empty: "Ancora nessuna aliquota",
         emptySetup:
           "Configura le aliquote che la tua azienda applica in fattura.",
-        columnRate: "Tasso d'imposta",
-        columnTypeRateActions: "Tipo / Tariffa / Stato",
+        columnRate: "Aliquota",
+        columnTypeRateActions: "Tipo / Aliquota / Stato",
         backToCatalog: "← Prodotti",
       },
       companyId: {
         label: "Società",
-        description: "Società di elencare le aliquote fiscali",
+        description: "Azienda di cui vuoi consultare le aliquote",
         placeholder: "Scegli un’azienda",
       },
       country: {
@@ -142,7 +141,7 @@ export const translations: typeof enTranslations = {
       type: {
         label: "Tipo di filtro",
         description: "Filtra per tipo di imposta (opzionale)",
-        placeholder: "Selezionare il tipo di imposta",
+        placeholder: "Scegli il tipo di imposta",
       },
       page: {
         label: "Pagina",
@@ -161,12 +160,12 @@ export const translations: typeof enTranslations = {
           name: "Nome",
           code: "Codice",
           type: "Tipologia",
-          rate: "Tasso",
+          rate: "Aliquota",
           country: "Paese",
           region: "Regione",
           isDefault: "Predefinito",
           isActive: "Attivo",
-          isCompound: "Compound",
+          isCompound: "Composta",
           createdAt: "Creato",
           updatedAt: "Aggiornato",
           validFrom: "Valida dal",
@@ -174,13 +173,13 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Tassi fiscali accumulati",
-        description: "Tassi fiscali recuperati con successo",
+        title: "Aliquote caricate",
+        description: "Le aliquote sono state caricate",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controlla i tuoi input e riprova",
+          description: "Controlla i dati che hai inserito e riprova",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -188,7 +187,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Non hai il permesso di visualizzare i tassi fiscali",
+          description: "Non hai il permesso di consultare le aliquote",
         },
         notFound: { title: "Non trovato", description: "Società non trovata" },
         conflict: {
@@ -224,7 +223,7 @@ export const translations: typeof enTranslations = {
       description: "Cambia un'aliquota",
       widget: {
         save: "Salva aliquota",
-        backToList: "Torna a Tassi di Tassa",
+        backToList: "Torna alle aliquote",
         failed: "Aliquota non salvata",
         subtitle: "{{company}} · {{code}}",
         notFoundTitle: "Questa aliquota non esiste più",
@@ -233,40 +232,40 @@ export const translations: typeof enTranslations = {
         loadErrorTitle: "Impossibile caricare l’aliquota",
       },
       rateId: {
-        label: "Tasso di imposta ID",
-        description: "La ID del tasso di imposta per aggiornare",
+        label: "ID dell’aliquota",
+        description: "ID dell'aliquota da aggiornare",
         placeholder: "Scegli un’aliquota",
       },
       name: {
         label: "Nome",
-        description: "Nome aggiornato per il tasso fiscale",
+        description: "Nome aggiornato dell’aliquota",
         placeholder: "ad esempio. VAT 20%",
       },
       rate: {
-        label: "Tasso",
-        description: "Tasso d'imposta aggiornato come decimale (0.2 = 20%)",
+        label: "Aliquota",
+        description: "Aliquota aggiornata in formato decimale (0.2 = 20%)",
         placeholder: "0.2000",
       },
       isDefault: {
-        label: "Tasso di default",
+        label: "Aliquota predefinita",
         description:
-          "Utilizzare questa velocità come predefinito per nuovi elementi",
+          "Usa questa aliquota come predefinita per i nuovi articoli",
       },
       isActive: {
         label: "Attivo",
-        description: "Se questo tasso fiscale è attualmente attivo",
+        description: "Indica se l’aliquota è attiva",
       },
       response: {
         updated: "Aggiornato",
       },
       success: {
-        title: "Tasso d'imposta Aggiornato",
+        title: "Aliquota aggiornata",
         description: "L'aliquota fiscale è stata aggiornata",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controlla i tuoi input e riprova",
+          description: "Controlla i dati che hai inserito e riprova",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -274,11 +273,11 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Non hai il permesso di gestire i tassi fiscali",
+          description: "Non hai il permesso di gestire le aliquote",
         },
         notFound: {
           title: "Non trovato",
-          description: "Tasso fiscale non trovato",
+          description: "Aliquota non trovata",
         },
         conflict: {
           title: "Conflitto",
@@ -308,31 +307,31 @@ export const translations: typeof enTranslations = {
       description:
         "Smetti di usare un'aliquota. I documenti esistenti la mantengono.",
       widget: {
-        backToList: "Torna a Tassi di Tassa",
+        backToList: "Torna alle aliquote",
         warning:
-          "Questo disattiva il tasso di imposta. Questa azione non può essere annullata.",
-        confirmTitle: "Disattivare questo tasso fiscale?",
+          "Stai per disattivare questa aliquota. Non puoi annullare l’operazione.",
+        confirmTitle: "Vuoi disattivare questa aliquota?",
         confirmDescription:
-          "Le tariffe disattivate non possono più essere applicate alle fatture. Le linee di fattura esistenti non sono interessate.",
-        confirmButton: "Sì, disattivare",
+          "Le aliquote disattivate non si possono più applicare alle fatture. Le righe delle fatture esistenti conservano l’aliquota.",
+        confirmButton: "Sì, disattiva",
         cancelButton: "Annulla",
       },
       rateId: {
-        label: "Tasso di imposta ID",
-        description: "La ID della tassa di disattivare",
+        label: "ID dell’aliquota",
+        description: "ID dell'aliquota da disattivare",
         placeholder: "Scegli un’aliquota",
       },
       response: {
         deleted: "Disattivato",
       },
       success: {
-        title: "Tasso d'imposta disattivato",
+        title: "Aliquota disattivata",
         description: "L'aliquota fiscale è stata disattivata",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Controlla i tuoi input e riprova",
+          description: "Controlla i dati che hai inserito e riprova",
         },
         unauthorized: {
           title: "Autenticazione richiesta",
@@ -340,7 +339,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Accesso negato",
-          description: "Non hai il permesso di gestire i tassi fiscali",
+          description: "Non hai il permesso di gestire le aliquote",
         },
         notFound: {
           title: "Non trovato",
