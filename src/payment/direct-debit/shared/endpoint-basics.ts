@@ -12,7 +12,7 @@ import {
   MandateStatusDB,
   SequenceTypeDB,
   SkipReasonDB,
-} from "./enum";
+} from "../enum";
 
 export const directDebitRoles = [
   UserRole.ADMIN,
@@ -76,7 +76,9 @@ export const mandateRowSchema = z.object({
   bic: z.string().nullable(),
   status: z.enum(MandateStatusDB),
   lastCollectionOn: z.string().nullable(),
+  revokedOn: z.string().nullable(),
   revokeReason: z.string().nullable(),
+  note: z.string().nullable(),
 });
 export type MandateRowOut = z.infer<typeof mandateRowSchema>;
 
@@ -98,23 +100,33 @@ export const collectionRowSchema = z.object({
   id: z.uuid(),
   collectionNumber: z.string(),
   collectionDate: z.string(),
-  total: z.string(),
+  createdAt: z.string(),
   itemCount: z.number().int(),
   returnedCount: z.number().int(),
+  total: z.string(),
+  currency: z.string(),
   fileName: z.string(),
-  createdAt: z.string(),
 });
 
-export const collectionItemSchema = z.object({
+/** One invoice in a collection file, for the file and for its mandate. */
+export const collectedItemSchema = z.object({
   id: z.uuid(),
+  collectionId: z.uuid(),
   collectionNumber: z.string(),
+  collectionDate: z.string(),
+  invoiceId: z.uuid(),
   invoiceNumber: z.string(),
+  invoicePaid: z.boolean(),
   partnerName: z.string(),
+  mandateId: z.uuid(),
+  mandateReference: z.string(),
   amount: z.string(),
+  currency: z.string(),
   sequenceType: z.enum(SequenceTypeDB),
   status: z.enum(DirectDebitItemStatusDB),
   returnReason: z.string().nullable(),
 });
+export type CollectedItemOut = z.infer<typeof collectedItemSchema>;
 
 export const profileSchema = z.object({
   country: z.string(),

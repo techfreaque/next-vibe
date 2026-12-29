@@ -5,15 +5,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { groupedIban } from "../shared/mandate-words";
 import type definition from "./definition";
 
 export function DirectDebitSettingsWidget({
@@ -34,6 +32,7 @@ export function DirectDebitSettingsWidget({
           field={{ text: "settings.submit" }}
         />
       }
+      saved={data !== undefined}
       result={
         data ? (
           <ResultBanner
@@ -41,7 +40,9 @@ export function DirectDebitSettingsWidget({
             title={`${t("settings.success")}: ${data.creditorIdOut}`}
             message={
               data.creditorIban
-                ? t("settings.ibanFrom", { iban: data.creditorIban })
+                ? t("settings.ibanFrom", {
+                    iban: groupedIban(data.creditorIban),
+                  })
                 : t("settings.noIban")
             }
           />
@@ -49,9 +50,7 @@ export function DirectDebitSettingsWidget({
       }
     >
       <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-      <AdminFormSection title={t("settings.titleShort")} columns={1}>
-        <TextFieldWidget fieldName="creditorId" field={c.creditorId} />
-      </AdminFormSection>
+      <TextFieldWidget fieldName="creditorId" field={c.creditorId} />
     </AdminForm>
   );
 }

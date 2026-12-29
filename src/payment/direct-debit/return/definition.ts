@@ -16,14 +16,14 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { DirectDebitItemStatus, DirectDebitItemStatusDB } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   directDebitErrorTypes,
   directDebitRoles,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_ITEM_ID,
-} from "../definition-shared";
-import { DirectDebitItemStatus, DirectDebitItemStatusDB } from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const ReturnWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DirectDebitReturnWidget })),
@@ -47,11 +47,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, overview] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(overview.default.GET, logger);
+        const { refetchDirectDebit } = await import("../shared/refetch");
+        await refetchDirectDebit(logger);
       },
     },
   },
@@ -68,11 +65,20 @@ const { POST } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
+      collectionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "fields.collectionNumber" as const,
+        description: "fields.collectionIdHint" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       itemId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,
         label: "fields.itemId" as const,
         description: "fields.itemIdHint" as const,
+        hidden: true,
         schema: z.uuid(),
       }),
       reasonCode: requestField(scopedTranslation, {
@@ -98,6 +104,11 @@ const { POST } = createEndpoint({
         label: "fields.invoiceNumber" as const,
         schema: z.string(),
       }),
+      invoicePaid: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.invoicePaid" as const,
+        schema: z.boolean(),
+      }),
       mandateRevoked: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.mandateRevoked" as const,
@@ -122,6 +133,7 @@ const { POST } = createEndpoint({
       default: {
         status: DirectDebitItemStatus.RETURNED,
         invoiceNumber: "INV-2026-0090",
+        invoicePaid: false,
         mandateRevoked: false,
       },
     },

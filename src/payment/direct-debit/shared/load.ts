@@ -11,14 +11,16 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import { formatCentsDecimal } from "@/payment/bill/payment-batch/sepa-pain001";
 import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
 import {
   directDebitCollectionItems,
+  directDebitCollections,
   directDebitSettings,
   sepaMandates,
-} from "./db";
+} from "../db";
 import {
   DirectDebitItemStatus,
   MandateScheme,
@@ -29,7 +31,8 @@ import {
   type SequenceTypeValue,
   SkipReason,
   type SkipReasonValue,
-} from "./enum";
+} from "../enum";
+import type { CandidateOut, CollectedItemOut } from "./endpoint-basics";
 import {
   addBusinessDays,
   addDays,
@@ -116,7 +119,9 @@ export interface MandateRow {
   bic: string | null;
   status: MandateStatusValue;
   lastCollectionOn: string | null;
+  revokedOn: string | null;
   revokeReason: string | null;
+  note: string | null;
 }
 
 /** Stored status, with an unused-for-too-long active mandate shown EXPIRED. */
@@ -143,6 +148,7 @@ export async function loadMandates(
   companyId: string,
   onDate: string,
   profile: DirectDebitProfile,
+  mandateId?: string,
 ): Promise<MandateRow[]> {
   const rows = await tx
     .select({
@@ -157,15 +163,75 @@ export async function loadMandates(
       bic: sepaMandates.bic,
       status: sepaMandates.status,
       lastCollectionOn: sepaMandates.lastCollectionOn,
+      revokedAt: sepaMandates.revokedAt,
       revokeReason: sepaMandates.revokeReason,
+      note: sepaMandates.note,
     })
     .from(sepaMandates)
     .innerJoin(contactPartners, eq(contactPartners.id, sepaMandates.partnerId))
-    .where(eq(sepaMandates.companyId, companyId))
+    .where(
+      and(
+        eq(sepaMandates.companyId, companyId),
+        mandateId ? eq(sepaMandates.id, mandateId) : undefined,
+      ),
+    )
     .orderBy(contactPartners.name, desc(sepaMandates.signedOn));
-  return rows.map((row) => ({
+  return rows.map(({ revokedAt, ...row }) => ({
     ...row,
+    revokedOn: revokedAt?.toISOString().slice(0, 10) ?? null,
     status: effectiveMandateStatus(row, onDate, profile),
+  }));
+}
+
+/** The invoices of one collection file, or those taken under one mandate. */
+export async function loadCollectedItems(
+  tx: Pick<LedgerTransaction, "select">,
+  scope: { collectionId: string } | { mandateId: string },
+): Promise<CollectedItemOut[]> {
+  const rows = await tx
+    .select({
+      id: directDebitCollectionItems.id,
+      collectionId: directDebitCollections.id,
+      collectionNumber: directDebitCollections.collectionNumber,
+      collectionDate: directDebitCollections.collectionDate,
+      invoiceId: paymentInvoices.id,
+      invoiceNumber: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.id}::text)`,
+      invoiceStatus: paymentInvoices.status,
+      partnerName: contactPartners.name,
+      mandateId: sepaMandates.id,
+      mandateReference: sepaMandates.reference,
+      amount: directDebitCollectionItems.amount,
+      currency: directDebitCollections.currency,
+      sequenceType: directDebitCollectionItems.sequenceType,
+      status: directDebitCollectionItems.status,
+      returnReason: directDebitCollectionItems.returnReason,
+    })
+    .from(directDebitCollectionItems)
+    .innerJoin(
+      directDebitCollections,
+      eq(directDebitCollections.id, directDebitCollectionItems.collectionId),
+    )
+    .innerJoin(
+      paymentInvoices,
+      eq(paymentInvoices.id, directDebitCollectionItems.invoiceId),
+    )
+    .innerJoin(
+      sepaMandates,
+      eq(sepaMandates.id, directDebitCollectionItems.mandateId),
+    )
+    .innerJoin(contactPartners, eq(contactPartners.id, sepaMandates.partnerId))
+    .where(
+      "collectionId" in scope
+        ? eq(directDebitCollectionItems.collectionId, scope.collectionId)
+        : eq(directDebitCollectionItems.mandateId, scope.mandateId),
+    )
+    .orderBy(
+      desc(directDebitCollections.collectionDate),
+      directDebitCollectionItems.endToEndId,
+    );
+  return rows.map(({ invoiceStatus, ...row }) => ({
+    ...row,
+    invoicePaid: invoiceStatus === InvoiceStatus.PAID,
   }));
 }
 
@@ -344,4 +410,20 @@ export async function loadCollectionCandidates(
     });
   }
   return out;
+}
+
+/** A candidate as the endpoints return it, without its bank details. */
+export function candidateOut(row: CollectionCandidate): CandidateOut {
+  return {
+    invoiceId: row.invoiceId,
+    invoiceNumber: row.invoiceNumber,
+    invoiceDate: row.invoiceDate,
+    dueDate: row.dueDate,
+    partnerName: row.partnerName,
+    currency: row.currency,
+    amount: formatCentsDecimal(row.openCents),
+    mandateReference: row.mandateReference,
+    sequenceType: row.sequenceType,
+    skipReason: row.skipReason,
+  };
 }

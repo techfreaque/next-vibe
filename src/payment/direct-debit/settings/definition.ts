@@ -16,12 +16,12 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { scopedTranslation } from "../i18n";
 import {
   directDebitErrorTypes,
   directDebitRoles,
   EXAMPLE_COMPANY_ID,
-} from "../definition-shared";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const SettingsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DirectDebitSettingsWidget })),
@@ -45,11 +45,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, overview] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(overview.default.GET, logger);
+        const { refetchDirectDebit } = await import("../shared/refetch");
+        await refetchDirectDebit(logger);
       },
     },
   },

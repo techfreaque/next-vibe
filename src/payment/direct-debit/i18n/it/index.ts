@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Ricorrente",
     },
     itemStatus: {
-      submitted: "Inviato alla banca",
+      submitted: "In attesa dell’incasso",
       returned: "Insoluto",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Incassa le fatture aperte dei clienti che hanno firmato un mandato SEPA. Crea qui la distinta e caricala in banca. L'incasso viene registrato quando abbini la riga dell'estratto conto.",
     success: "Addebiti diretti caricati",
-    show: "Mostra",
-    createCollection: "Crea distinta",
     addMandate: "Aggiungi mandato",
-    settings: "ID creditore",
     notAvailableTitle: "Addebito diretto non disponibile",
     setupTitle: "Configurazione mancante",
     setupMessage:
-      "Inserisci il tuo identificativo creditore SEPA e il conto bancario (IBAN nelle impostazioni di pagamento) prima di creare una distinta.",
+      "La banca accetta una distinta solo con il tuo ID creditore e il tuo conto bancario.",
     rules:
-      "Avviso al cliente {{notice}} giorni prima, invio in banca {{lead}} giorno lavorativo prima, i mandati scadono dopo {{months}} mesi senza utilizzo.",
-    change: "Modifica",
-    revoke: "Revoca",
+      "Avvisa il cliente {{notice}} giorni prima. Anticipo richiesto dalla banca in giorni lavorativi: {{lead}}. Un mandato scade dopo {{months}} mesi senza utilizzo.",
     markReturned: "Segna come insoluto",
-    nextTitle: "{{count}} fatture da incassare il {{date}}, {{total}}",
-    noMandates: "Ancora nessun mandato",
-    openFile: "Apri file",
-    enterCreditorId: "Inserisci codice creditore",
+    enterCreditorId: "Inserisci l’ID creditore",
     enterIban: "Aggiungi il conto bancario",
+    empty: "Ancora nessuna distinta",
+    emptyHint:
+      "Il cliente firma un mandato e tu lo inserisci qui. Poi una sola distinta incassa tutte le sue fatture scadute.",
+    readyFor: "Da incassare il {{date}}",
+    nothingReady: "Per ora niente",
+    setupOthers:
+      "Manca l’ID creditore o il conto bancario. Può inserirli un titolare o un amministratore dell’azienda.",
   },
   mandate: {
     title: "Mandato SEPA",
@@ -89,6 +88,19 @@ export const translations: typeof enTranslations = {
         "Questo cliente ha già un mandato attivo per questo schema. Modificalo o revocalo.",
     },
     more: "Riferimento, intestatario e nota",
+    loaded: "Mandato caricato",
+    recordDescription:
+      "Un mandato con coordinate bancarie, stato e tutto ciò che è stato addebitato.",
+    change: "Modifica",
+    changeTitle: "Modifica mandato",
+    signAgain: "Aggiungi nuovo mandato",
+    lapsedTitle: "Questo mandato è scaduto",
+    lapsedHint:
+      "Non viene usato da troppo tempo. Chiedi al cliente di firmarne uno nuovo.",
+    revokedOn: "Revocato il {{date}}",
+    nothingCollected: "Ancora nessun addebito",
+    nothingCollectedHint:
+      "Le fatture scadute del cliente entrano nella prossima distinta.",
   },
   settings: {
     title: "Identificativo creditore SEPA",
@@ -113,13 +125,13 @@ export const translations: typeof enTranslations = {
       "Prende tutte le fatture aperte dei clienti con mandato attivo, in scadenza entro la data di addebito. Controlla prima l'anteprima, poi disattivala per creare il file.",
     success: "Fatto",
     submit: "Calcola",
-    download: "Scarica {{fileName}}",
+    download: "Scarica il file",
     copy: "Copia XML",
     copied: "Copiato",
     copyFailed: "Copia non riuscita",
     created: "Distinta {{number}} creata",
     previewTitle: "Anteprima: nessun file ancora creato",
-    summary: "{{count}} fatture, {{total}}",
+    summary: "Fatture: {{count}}, {{total}}",
     errors: {
       tooEarly:
         "La banca vuole il file prima. La prima data di addebito possibile è il {{date}}.",
@@ -127,23 +139,28 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "L'IBAN o il BIC aziendale nelle impostazioni di pagamento manca o è errato.",
       nothingToCollect: "Il {{date}} non c'è niente da addebitare.",
-      notFound: "Questo file di incasso non esiste nell’azienda.",
+      notFound: "Questa distinta non esiste.",
     },
-    create: "Crea file di incasso",
+    create: "Crea distinta",
     uploadHint:
-      "{{count}} fatture, {{total}}. Scarichi il file e lo carichi nell’home banking.",
+      "Scaricalo e caricalo nell’home banking. Fino ad allora non si muove denaro.",
     nothing: "Nessuna fattura incassabile in questo giorno",
     nothingHint:
-      "Il cliente deve avere un mandato attivo e la fattura deve essere scaduta alla data di incasso.",
+      "Il cliente deve avere un mandato attivo e la fattura deve essere scaduta alla data di addebito.",
     leftOut: "Escluse: {{count}}",
     intro:
-      "Scelga il giorno e le fatture. Il file va alla Sua banca, che incassa dai conti dei clienti.",
+      "Scegli il giorno e le fatture. La distinta va alla tua banca, che incassa dai conti dei clienti.",
+    loaded: "Distinta caricata",
+    recordDescription:
+      "Una distinta con le sue fatture. Scaricala per la banca e registra gli insoluti.",
+    uploadTitle: "Questo file va alla tua banca",
+    moneyReceived: "Denaro ricevuto",
   },
   returned: {
     title: "Addebito insoluto",
     titleShort: "Insoluto",
     description:
-      "La banca ha respinto un addebito. Inserisci il codice causale dall'estratto conto: la fattura torna aperta, e un conto chiuso o un mandato mancante chiude il mandato.",
+      "La banca ha respinto un addebito. Scegli la causale dell’estratto conto.",
     success: "Insoluto registrato",
     submit: "Registra insoluto",
     done: "Insoluto per {{invoice}} registrato",
@@ -155,6 +172,27 @@ export const translations: typeof enTranslations = {
       notFound: "Questa riga della distinta non esiste.",
       alreadyReturned: "Questo addebito è già segnato come insoluto.",
     },
+    question: "Che cosa dice la banca?",
+    endsMandate:
+      "Questa causale chiude il mandato. Il cliente deve firmarne uno nuovo.",
+    pickTitle: "Quale fattura è tornata insoluta?",
+    pickHint:
+      "Apri la distinta e premi «Segna come insoluto» accanto alla fattura.",
+    stillPaid:
+      "La fattura risulta ancora pagata. Annulla lì il pagamento, poi si potrà incassare di nuovo.",
+    reasons: {
+      am04: "Fondi insufficienti",
+      md06: "Il cliente ha chiesto il rimborso",
+      ms02: "Il cliente ha rifiutato l’addebito",
+      ac04: "Conto chiuso",
+      md01: "Nessun mandato valido",
+      ac01: "IBAN errato",
+      ac06: "Conto bloccato",
+      ac13: "Conto privato, non ammesso per il B2B",
+      md07: "Intestatario deceduto",
+      ms03: "La banca non indica il motivo",
+      sl01: "La banca del cliente blocca i tuoi addebiti",
+    },
   },
   fields: {
     companyId: "Azienda",
@@ -162,14 +200,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Giorno in cui viene addebitato l'importo (AAAA-MM-GG). Vuoto significa il primo giorno possibile.",
     datePlaceholder: "2026-12-31",
-    profile: "Regole",
     rules: "Regole",
     creditorId: "ID creditore",
     creditorIdHint:
       "Codice paese, cifre di controllo, codice attività e identificativo nazionale.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Incassa su",
-    mandates: "Mandati",
     candidates: "Fatture per questa data",
     collections: "Distinte",
     items: "Fatture addebitate",
@@ -209,19 +245,23 @@ export const translations: typeof enTranslations = {
     itemIdHint: "La fattura addebitata che la banca ha respinto.",
     reasonCode: "Codice causale",
     reasonCodeHint:
-      "Quattro caratteri dall'estratto conto, per esempio AM04 (fondi insufficienti) o MD01 (nessun mandato).",
+      "Quattro caratteri dell’estratto conto, se riporta un’altra causale.",
     reasonCodePlaceholder: "AM04",
     status: "Stato",
     invoiceNumber: "Fattura",
-    invoiceDate: "Data fattura",
     dueDate: "Scadenza",
     amount: "Importo",
     mandateRevoked: "Mandato revocato",
     lastCollection: "Ultimo addebito",
     sequence: "Tipo di addebito",
-    existingCollectionId: "Incasso precedente",
-    existingCollectionIdHint:
-      "Restituisce il file salvato di questo incasso invece di crearne uno nuovo.",
+    createdAt: "Creata il",
+    currency: "Valuta",
+    returnedCount: "Insoluti",
+    revokedOn: "Revocato il",
+    withReturns: "Con insoluti",
+    withReturnsHint: "Solo le distinte da cui la banca ha respinto qualcosa.",
+    collectionIdHint: "La distinta che contiene la fattura.",
+    invoicePaid: "Fattura pagata",
   },
   errors: {
     validation: {
@@ -263,5 +303,14 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "L'addebito diretto SEPA non è disponibile per aziende in {{country}}. Serve un'azienda in un paese SEPA e fatture in euro.",
+  },
+  mandates: {
+    title: "Mandati",
+    description:
+      "I clienti che ti autorizzano ad addebitare il loro conto, e se l’autorizzazione vale ancora.",
+    success: "Mandati caricati",
+    empty: "Ancora nessun mandato",
+    emptyHint:
+      "Fai firmare al cliente il modulo di mandato, poi inserisci qui data e IBAN.",
   },
 };

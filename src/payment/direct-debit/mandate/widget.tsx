@@ -13,10 +13,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -26,8 +23,9 @@ import { type JSX, useEffect } from "react";
 
 import { billDateToday } from "@/payment/bill/create/dates";
 
-import overviewDefinition from "../definition";
 import { MandateAction } from "../enum";
+import { groupedIban } from "../shared/mandate-words";
+import mandateGet from "./[mandateId]/definition";
 import type definition from "./definition";
 
 export function DirectDebitMandateWidget({
@@ -41,20 +39,16 @@ export function DirectDebitMandateWidget({
   const c = field.children;
   const revoking = form?.watch("action") === MandateAction.REVOKE;
   const interactive = useWidgetIsInteractive();
-  const [companyId, mandateId, reference] = form.watch([
-    "companyId",
-    "mandateId",
-    "reference",
-  ]);
+  const [mandateId, reference] = form.watch(["mandateId", "reference"]);
   const editing = Boolean(mandateId);
   const mandate = data?.mandate;
   const current = useApiQuery({
-    endpoint: overviewDefinition.GET,
-    requestData: { companyId: companyId ?? "" },
-    options: { enabled: interactive && editing && Boolean(companyId) },
+    endpoint: mandateGet.GET,
+    urlPathParams: { mandateId: mandateId ?? "" },
+    options: { enabled: interactive && editing },
     logger: useWidgetLogger(),
     user: useWidgetUser(),
-  }).data?.mandates.find((row) => row.id === mandateId);
+  }).data?.mandate;
   // A change starts from what is stored; a new mandate was signed today.
   useEffect(() => {
     if (!interactive || revoking || mandate) {
@@ -70,12 +64,20 @@ export function DirectDebitMandateWidget({
       form.setValue("iban", current.iban);
       form.setValue("bic", current.bic ?? "");
       form.setValue("debtorName", current.debtorName);
+      form.setValue("note", current.note ?? "");
     }
   }, [current, editing, form, interactive, mandate, reference, revoking]);
 
   return (
     <AdminForm
-      title={revoking ? t("mandate.revokeTitle") : t("mandate.title")}
+      title={
+        revoking
+          ? t("mandate.revokeTitle")
+          : editing
+            ? t("mandate.changeTitle")
+            : t("overview.addMandate")
+      }
+      about={current?.partnerName}
       description={
         revoking ? t("mandate.revokeDescription") : t("mandate.description")
       }
@@ -94,7 +96,7 @@ export function DirectDebitMandateWidget({
                 ? `${mandate.reference}: ${t(mandate.status)}`
                 : `${t("mandate.success")}: ${mandate.reference}`
             }
-            message={`${mandate.partnerName}, ${mandate.iban}, ${t(mandate.status)}`}
+            message={`${mandate.partnerName}, ${groupedIban(mandate.iban)}`}
           />
         ) : undefined
       }
@@ -102,8 +104,8 @@ export function DirectDebitMandateWidget({
       {current && !mandate ? (
         <DetailGrid columns={3}>
           <DetailField
-            label={t("fields.partnerId")}
-            value={current.partnerName}
+            label={t("fields.iban")}
+            value={groupedIban(current.iban)}
           />
           <DetailField
             label={t("fields.reference")}
@@ -113,9 +115,7 @@ export function DirectDebitMandateWidget({
         </DetailGrid>
       ) : null}
       {revoking ? (
-        <AdminFormSection title={t("mandate.titleShort")} columns={1}>
-          <TextFieldWidget fieldName="revokeReason" field={c.revokeReason} />
-        </AdminFormSection>
+        <TextFieldWidget fieldName="revokeReason" field={c.revokeReason} />
       ) : (
         <>
           <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">

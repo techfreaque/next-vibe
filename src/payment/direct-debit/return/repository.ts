@@ -15,33 +15,16 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 
-import {
-  directDebitCollectionItems,
-  directDebitCollections,
-  sepaMandates,
-} from "../db";
+import { directDebitCollectionItems, sepaMandates } from "../db";
 import { DirectDebitItemStatus, MandateStatus, SequenceType } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { MANDATE_ENDING_REASONS } from "../shared/return-reasons";
 import type {
   DirectDebitReturnRequest,
   DirectDebitReturnResponse,
 } from "./definition";
-
-/**
- * Return reasons that mean the mandate cannot be used again: closed or
- * wrong account, no or cancelled mandate, debtor deceased, refused by the
- * debtor's bank for good (ISO 20022 / EPC reason codes).
- */
-export const MANDATE_ENDING_REASONS: ReadonlySet<string> = new Set([
-  "AC01",
-  "AC04",
-  "AC06",
-  "AC13",
-  "MD01",
-  "MD07",
-  "SL01",
-]);
 
 export class DirectDebitReturnRepository {
   static async markReturned(
@@ -69,17 +52,10 @@ export class DirectDebitReturnRepository {
             status: directDebitCollectionItems.status,
             mandateId: directDebitCollectionItems.mandateId,
             sequenceType: directDebitCollectionItems.sequenceType,
-            collectionDate: directDebitCollections.collectionDate,
+            invoiceStatus: paymentInvoices.status,
             invoiceNumber: sql<string>`coalesce(${paymentInvoices.invoiceNumber}, ${paymentInvoices.id}::text)`,
           })
           .from(directDebitCollectionItems)
-          .innerJoin(
-            directDebitCollections,
-            eq(
-              directDebitCollections.id,
-              directDebitCollectionItems.collectionId,
-            ),
-          )
           .innerJoin(
             paymentInvoices,
             eq(paymentInvoices.id, directDebitCollectionItems.invoiceId),
@@ -88,6 +64,9 @@ export class DirectDebitReturnRepository {
             and(
               eq(directDebitCollectionItems.id, data.itemId),
               eq(directDebitCollectionItems.companyId, data.companyId),
+              data.collectionId
+                ? eq(directDebitCollectionItems.collectionId, data.collectionId)
+                : undefined,
             ),
           )
           .for("update", { of: directDebitCollectionItems })
@@ -164,6 +143,7 @@ export class DirectDebitReturnRepository {
         return success({
           status: DirectDebitItemStatus.RETURNED,
           invoiceNumber: item.invoiceNumber,
+          invoicePaid: item.invoiceStatus === InvoiceStatus.PAID,
           mandateRevoked,
         });
       });

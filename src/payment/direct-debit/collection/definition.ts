@@ -16,6 +16,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { SequenceType } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   candidateSchema,
   ddDateSchema,
@@ -24,9 +26,7 @@ import {
   EXAMPLE_COLLECTION_ID,
   EXAMPLE_COMPANY_ID,
   EXAMPLE_INVOICE_ID,
-} from "../definition-shared";
-import { SequenceType } from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../shared/endpoint-basics";
 
 const CollectionWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DirectDebitCollectionWidget })),
@@ -50,11 +50,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, overview] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(overview.default.GET, logger);
+        const { refetchDirectDebit } = await import("../shared/refetch");
+        await refetchDirectDebit(logger);
       },
     },
   },
@@ -92,15 +89,6 @@ const { POST } = createEndpoint({
         label: "fields.preview" as const,
         description: "fields.previewHint" as const,
         schema: z.boolean().default(true),
-      }),
-
-      existingCollectionId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.UUID,
-        label: "fields.existingCollectionId" as const,
-        description: "fields.existingCollectionIdHint" as const,
-        hidden: true,
-        schema: z.uuid().optional(),
       }),
 
       collectionId: responseField(scopedTranslation, {

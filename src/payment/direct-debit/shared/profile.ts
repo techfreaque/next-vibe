@@ -16,7 +16,6 @@
 export interface DirectDebitProfile {
   country: string;
   available: boolean;
-  scheme: "SEPA" | null;
   currency: "EUR";
   /** Days the debtor must know the amount and date before collection. */
   preNotificationDays: number;
@@ -84,7 +83,6 @@ export function directDebitProfile(
   return {
     country: code,
     available,
-    scheme: available ? "SEPA" : null,
     currency: "EUR",
     preNotificationDays: 14,
     leadBusinessDays: 1,

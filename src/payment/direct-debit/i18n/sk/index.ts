@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       recurring: "Opakované",
     },
     itemStatus: {
-      submitted: "Odoslané do banky",
+      submitted: "Čaká sa na peniaze",
       returned: "Vrátené",
     },
     mandateAction: {
@@ -43,24 +43,23 @@ export const translations: typeof enTranslations = {
     description:
       "Inkasujte otvorené faktúry od zákazníkov, ktorí podpísali mandát SEPA inkaso. Tu vytvoríte inkasný súbor a nahráte ho do banky. Platba sa zaúčtuje po spárovaní riadku z výpisu.",
     success: "Inkaso načítané",
-    show: "Zobraziť",
-    createCollection: "Vytvoriť inkasný súbor",
     addMandate: "Pridať mandát",
-    settings: "Identifikátor veriteľa",
     notAvailableTitle: "Inkaso nie je dostupné",
     setupTitle: "Chýba nastavenie",
     setupMessage:
-      "Pred vytvorením inkasného súboru zadajte identifikátor veriteľa SEPA a bankový účet firmy (IBAN v nastaveniach platieb).",
+      "Banka prijme inkasný súbor len s vaším identifikátorom veriteľa a bankovým účtom.",
     rules:
-      "Zákazníka upozorniť {{notice}} dní vopred, súbor do banky {{lead}} pracovný deň vopred, mandát prepadne po {{months}} mesiacoch bez použitia.",
-    change: "Zmeniť",
-    revoke: "Zrušiť",
+      "Zákazníka upozornite {{notice}} dní vopred. Predstih pre banku v pracovných dňoch: {{lead}}. Mandát prepadne po {{months}} mesiacoch bez použitia.",
     markReturned: "Označiť ako vrátené",
-    nextTitle: "Faktúry na inkaso {{date}}: {{count}}, {{total}}",
-    noMandates: "Zatiaľ žiadne mandáty",
-    openFile: "Otvoriť súbor",
-    enterCreditorId: "Zadať ID veriteľa",
+    enterCreditorId: "Zadať identifikátor veriteľa",
     enterIban: "Pridať bankový účet",
+    empty: "Zatiaľ žiadne inkasné súbory",
+    emptyHint:
+      "Zákazník podpíše mandát a vy ho sem zadáte. Potom jeden súbor stiahne všetky jeho splatné faktúry.",
+    readyFor: "Na inkaso {{date}}",
+    nothingReady: "Momentálne nič",
+    setupOthers:
+      "Chýba identifikátor veriteľa alebo bankový účet. Zadať ich môže vlastník alebo správca firmy.",
   },
   mandate: {
     title: "Mandát SEPA inkaso",
@@ -89,6 +88,19 @@ export const translations: typeof enTranslations = {
         "Tento zákazník už má aktívny mandát v tejto schéme. Zmeňte ho alebo ho zrušte.",
     },
     more: "Referencia, majiteľ účtu a poznámka",
+    loaded: "Mandát načítaný",
+    recordDescription:
+      "Jeden mandát s bankovými údajmi, stavom a všetkým, čo sa naň inkasovalo.",
+    change: "Zmeniť",
+    changeTitle: "Zmeniť mandát",
+    signAgain: "Pridať nový mandát",
+    lapsedTitle: "Tento mandát prepadol",
+    lapsedHint:
+      "Príliš dlho sa naň nič neinkasovalo. Požiadajte zákazníka o podpis nového.",
+    revokedOn: "Zrušený {{date}}",
+    nothingCollected: "Zatiaľ sa nič neinkasovalo",
+    nothingCollectedHint:
+      "Splatné faktúry zákazníka pôjdu do ďalšieho inkasného súboru.",
   },
   settings: {
     title: "Identifikátor veriteľa SEPA",
@@ -112,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Zoberie všetky otvorené faktúry zákazníkov s aktívnym mandátom, splatné do dátumu inkasa. Najprv skontrolujte náhľad, potom ho vypnite a vytvorte súbor.",
     success: "Hotovo",
     submit: "Vypočítať",
-    download: "Stiahnuť {{fileName}}",
+    download: "Stiahnuť súbor",
     copy: "Kopírovať XML",
     copied: "Skopírované",
     copyFailed: "Kopírovanie zlyhalo",
@@ -126,23 +138,27 @@ export const translations: typeof enTranslations = {
       noCompanyIban:
         "IBAN alebo BIC firmy v nastaveniach platieb chýba alebo je nesprávny.",
       nothingToCollect: "Dňa {{date}} nie je čo inkasovať.",
-      notFound: "Tento súbor inkasa vo firme neexistuje.",
+      notFound: "Tento inkasný súbor neexistuje.",
     },
-    create: "Vytvoriť súbor inkasa",
+    create: "Vytvoriť inkasný súbor",
     uploadHint:
-      "Faktúry: {{count}}, {{total}}. Stiahnite súbor a nahrajte ho do internetbankingu.",
-    nothing: "V tento deň nemožno inkasovať žiadnu faktúru",
+      "Stiahnite ho a nahrajte do internetbankingu. Dovtedy sa žiadne peniaze nepohnú.",
+    nothing: "V tento deň sa nedá inkasovať žiadna faktúra",
     nothingHint:
       "Zákazník potrebuje aktívny mandát a faktúra musí byť splatná do dňa inkasa.",
     leftOut: "Vynechané: {{count}}",
     intro:
       "Vyberte deň a faktúry. Súbor ide do banky, ktorá stiahne peniaze z účtov zákazníkov.",
+    loaded: "Inkasný súbor načítaný",
+    recordDescription:
+      "Jeden inkasný súbor s faktúrami. Stiahnite ho pre banku a zaznamenajte vrátené platby.",
+    uploadTitle: "Tento súbor patrí vašej banke",
+    moneyReceived: "Peniaze prišli",
   },
   returned: {
     title: "Vrátené inkaso",
     titleShort: "Vrátenie",
-    description:
-      "Banka vrátila inkaso. Zadajte kód dôvodu z bankového výpisu: faktúra bude znova otvorená a zrušený účet alebo chýbajúci mandát mandát ukončí.",
+    description: "Banka vrátila inkaso. Vyberte dôvod z bankového výpisu.",
     success: "Vrátenie zaznamenané",
     submit: "Zaznamenať vrátenie",
     done: "Vrátenie pre {{invoice}} zaznamenané",
@@ -154,6 +170,26 @@ export const translations: typeof enTranslations = {
       notFound: "Tento riadok inkasa neexistuje.",
       alreadyReturned: "Toto inkaso je už označené ako vrátené.",
     },
+    question: "Čo uvádza banka?",
+    endsMandate: "Tento dôvod mandát ukončí. Zákazník musí podpísať nový.",
+    pickTitle: "Ktorá faktúra sa vrátila?",
+    pickHint:
+      "Otvorte inkasný súbor a pri faktúre kliknite na „Označiť ako vrátené“.",
+    stillPaid:
+      "Faktúra je stále vedená ako uhradená. Zrušte pri nej platbu, potom ju možno inkasovať znova.",
+    reasons: {
+      am04: "Na účte nie je dosť peňazí",
+      md06: "Zákazník žiadal peniaze späť",
+      ms02: "Zákazník inkaso odmietol",
+      ac04: "Účet je zrušený",
+      md01: "Bez platného mandátu",
+      ac01: "Nesprávny IBAN",
+      ac06: "Účet je zablokovaný",
+      ac13: "Súkromný účet, pre B2B nepovolený",
+      md07: "Majiteľ účtu zomrel",
+      ms03: "Banka dôvod neuvádza",
+      sl01: "Banka zákazníka blokuje vaše inkasá",
+    },
   },
   fields: {
     companyId: "Firma",
@@ -161,14 +197,12 @@ export const translations: typeof enTranslations = {
     collectionDateHint:
       "Deň stiahnutia peňazí (RRRR-MM-DD). Prázdne znamená najskorší možný deň.",
     datePlaceholder: "2026-12-31",
-    profile: "Pravidlá",
     rules: "Pravidlá",
     creditorId: "Identifikátor veriteľa",
     creditorIdHint:
       "Kód krajiny, kontrolné číslice, obchodný kód a národný identifikátor.",
     creditorIdPlaceholder: "DE98ZZZ09999999999",
     creditorIban: "Inkasuje sa na",
-    mandates: "Mandáty",
     candidates: "Faktúry k tomuto dátumu",
     collections: "Inkasné súbory",
     items: "Inkasované faktúry",
@@ -208,20 +242,23 @@ export const translations: typeof enTranslations = {
     itemId: "Riadok inkasa",
     itemIdHint: "Inkasovaná faktúra, ktorú banka vrátila.",
     reasonCode: "Kód dôvodu",
-    reasonCodeHint:
-      "Štyri znaky z bankového výpisu, napríklad AM04 (nedostatok prostriedkov) alebo MD01 (bez mandátu).",
+    reasonCodeHint: "Štyri znaky z výpisu, ak je tam iný dôvod.",
     reasonCodePlaceholder: "AM04",
     status: "Stav",
     invoiceNumber: "Faktúra",
-    invoiceDate: "Dátum faktúry",
     dueDate: "Splatnosť",
     amount: "Suma",
     mandateRevoked: "Mandát zrušený",
     lastCollection: "Posledné inkaso",
     sequence: "Typ inkasa",
-    existingCollectionId: "Skoršie inkaso",
-    existingCollectionIdHint:
-      "Vráti uložený súbor tohto inkasa namiesto vytvorenia nového.",
+    createdAt: "Vytvorené dňa",
+    currency: "Mena",
+    returnedCount: "Vrátené",
+    revokedOn: "Zrušené dňa",
+    withReturns: "S vrátenými platbami",
+    withReturnsHint: "Len súbory, z ktorých banka niečo vrátila.",
+    collectionIdHint: "Inkasný súbor, v ktorom je faktúra.",
+    invoicePaid: "Faktúra uhradená",
   },
   errors: {
     validation: {
@@ -264,5 +301,14 @@ export const translations: typeof enTranslations = {
     },
     notAvailable:
       "SEPA inkaso nie je dostupné pre firmy z krajiny {{country}}. Vyžaduje firmu v krajine SEPA a faktúry v eurách.",
+  },
+  mandates: {
+    title: "Mandáty",
+    description:
+      "Zákazníci, ktorí vám dovolili inkasovať z účtu, a či ich súhlas ešte platí.",
+    success: "Mandáty načítané",
+    empty: "Zatiaľ žiadne mandáty",
+    emptyHint:
+      "Dajte zákazníkovi podpísať formulár mandátu a potom sem zadajte dátum a IBAN.",
   },
 };

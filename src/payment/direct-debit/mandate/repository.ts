@@ -28,7 +28,12 @@ import {
 import { sepaMandates } from "../db";
 import { MandateAction, MandateStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { loadDirectDebitContext, loadMandates, todayIso } from "../server";
+import {
+  effectiveMandateStatus,
+  loadDirectDebitContext,
+  loadMandates,
+  todayIso,
+} from "../shared/load";
 import type { MandateRequest, MandateResponse } from "./definition";
 
 function invalid(message: TranslatedKeyType): ErrorResponseType {
@@ -190,55 +195,82 @@ export class DirectDebitMandateRepository {
               iban,
               bic,
               debtorName,
-              note: data.note?.trim() || existing.note,
+              note:
+                data.note === undefined
+                  ? existing.note
+                  : data.note.trim() || null,
               updatedAt: new Date(),
             })
             .where(eq(sepaMandates.id, existing.id));
         } else {
-          const [active] = await db
-            .select({ id: sepaMandates.id })
-            .from(sepaMandates)
-            .where(
-              and(
-                eq(sepaMandates.partnerId, partner.id),
-                eq(sepaMandates.scheme, data.scheme),
-                eq(sepaMandates.status, MandateStatus.ACTIVE),
-              ),
-            )
-            .limit(1);
-          if (active) {
+          const created = await db.transaction(async (tx) => {
+            const [active] = await tx
+              .select({
+                id: sepaMandates.id,
+                status: sepaMandates.status,
+                signedOn: sepaMandates.signedOn,
+                lastCollectionOn: sepaMandates.lastCollectionOn,
+              })
+              .from(sepaMandates)
+              .where(
+                and(
+                  eq(sepaMandates.partnerId, partner.id),
+                  eq(sepaMandates.scheme, data.scheme),
+                  eq(sepaMandates.status, MandateStatus.ACTIVE),
+                ),
+              )
+              .for("update")
+              .limit(1);
+            if (active) {
+              if (
+                effectiveMandateStatus(active, today, context.profile) ===
+                MandateStatus.ACTIVE
+              ) {
+                return null;
+              }
+              // A lapsed mandate makes room for the new signature.
+              await tx
+                .update(sepaMandates)
+                .set({ status: MandateStatus.EXPIRED, updatedAt: new Date() })
+                .where(eq(sepaMandates.id, active.id));
+            }
+            const [row] = await tx
+              .insert(sepaMandates)
+              .values({
+                companyId: data.companyId,
+                partnerId: partner.id,
+                reference,
+                scheme: data.scheme,
+                signedOn,
+                debtorName,
+                iban,
+                bic,
+                status: MandateStatus.ACTIVE,
+                note: data.note?.trim() || null,
+                createdByUserId: userId,
+              })
+              .returning({ id: sepaMandates.id });
+            return row ?? null;
+          });
+          if (!created) {
             return fail({
               message: t("mandate.errors.alreadyActive"),
               errorType: ErrorResponseTypes.CONFLICT,
             });
           }
-          const [created] = await db
-            .insert(sepaMandates)
-            .values({
-              companyId: data.companyId,
-              partnerId: partner.id,
-              reference,
-              scheme: data.scheme,
-              signedOn,
-              debtorName,
-              iban,
-              bic,
-              status: MandateStatus.ACTIVE,
-              note: data.note?.trim() || null,
-              createdByUserId: userId,
-            })
-            .returning({ id: sepaMandates.id });
-          mandateId = created?.id ?? null;
+          mandateId = created.id;
         }
       }
 
-      const mandates = await loadMandates(
-        db,
-        data.companyId,
-        today,
-        context.profile,
-      );
-      const mandate = mandates.find((row) => row.id === mandateId);
+      const [mandate] = mandateId
+        ? await loadMandates(
+            db,
+            data.companyId,
+            today,
+            context.profile,
+            mandateId,
+          )
+        : [];
       if (!mandate) {
         return fail({
           message: t("errors.server.description"),
