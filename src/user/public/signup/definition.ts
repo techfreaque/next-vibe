@@ -527,6 +527,12 @@ const { PATCH } = createEndpoint({
         label: "confirmation.resend",
         schema: z.number().optional(),
       }),
+      codeExhausted: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "confirmation.code",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       redirectTo: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "confirmation.callback",

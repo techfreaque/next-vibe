@@ -153,8 +153,11 @@ export function SignupConfirmationStep({
   const unavailableRef = useRef(false);
   const focusedBounce = useRef(false);
   const addressActionsRef = useRef<HTMLDivElement>(null);
-  const readStatusAfterLostWrite = useCallback(
-    async (id: string): Promise<SignupPatchResponseOutput | null> => {
+  const readConfirmationStatus = useCallback(
+    async (
+      id: string,
+      lostWrite: boolean,
+    ): Promise<SignupPatchResponseOutput | null> => {
       // A hidden tab's requests get frozen or dropped: ask once the person
       // is back. Leaving the page ends the wait and keeps the failure.
       if (!(await untilVisible())) {
@@ -168,7 +171,7 @@ export function SignupConfirmationStep({
         locale,
         logger: withLogContext(logger, {
           signupStatusPoll: true,
-          signupLostWriteProof: true,
+          ...(lostWrite && { signupLostWriteProof: true }),
         }),
         options: { retryIdempotentTransport: true },
       });
@@ -201,7 +204,7 @@ export function SignupConfirmationStep({
       const checkLostWrite =
         id && data.code
           ? async (): Promise<boolean> => {
-              const next = await readStatusAfterLostWrite(id);
+              const next = await readConfirmationStatus(id, true);
               lostConfirmation.status = next?.alreadyConfirmed ? next : null;
               return lostConfirmation.status !== null;
             }
@@ -257,7 +260,7 @@ export function SignupConfirmationStep({
         ) {
           // A lost resend reply does not authorize another email. Refresh
           // the read-only status and show the newer challenge if it exists.
-          const current = await readStatusAfterLostWrite(id);
+          const current = await readConfirmationStatus(id, true);
           if (revision.current !== generation) {
             return false;
           }
@@ -270,16 +273,28 @@ export function SignupConfirmationStep({
             next = current;
           }
         }
-        if (!response.success && next === null) {
-          if (
-            data.code &&
-            response.errorType.errorKey ===
-              ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
-          ) {
-            // Do not burn another guess on the same rejected proof. Keep a
-            // newer edit if the user typed while the request was in flight.
-            setCode((current) => (current === data.code ? "" : current));
+        if (
+          !response.success &&
+          next === null &&
+          id &&
+          data.code &&
+          response.errorType.errorKey ===
+            ErrorResponseTypes.INVALID_TOKEN_ERROR.errorKey
+        ) {
+          // Read the server's attempt state before enabling another submission.
+          setCode((current) => (current === data.code ? "" : current));
+          const current = await readConfirmationStatus(id, false);
+          if (revision.current !== generation) {
+            return false;
           }
+          if (current?.alreadyConfirmed) {
+            next = current;
+          } else if (current) {
+            hasStatus.current = true;
+            setStatus(current);
+          }
+        }
+        if (!response.success && next === null) {
           const alreadyConfirmed =
             response.errorType.errorKey ===
             ErrorResponseTypes.CONFLICT.errorKey;
@@ -344,7 +359,7 @@ export function SignupConfirmationStep({
       }
       return false;
     },
-    [user, locale, logger, platform, readStatusAfterLostWrite],
+    [user, locale, logger, platform, readConfirmationStatus],
   );
   useEffect(() => {
     if (linkToken && !fired.current) {
@@ -451,7 +466,10 @@ export function SignupConfirmationStep({
   }, [deadline]);
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   const suggestion = suggestSignupEmail(address);
-  const visibleError = invalidLink ? t("confirmation.expired") : error;
+  const codeExhausted = status?.codeExhausted === true;
+  const visibleError = invalidLink
+    ? t("confirmation.expired")
+    : error || (!editing && codeExhausted ? t("confirmation.invalid") : "");
   const slowMail =
     !bounced &&
     !unavailable &&
@@ -468,7 +486,7 @@ export function SignupConfirmationStep({
         return;
       }
       void run({ pendingId, newEmail: normalized });
-    } else if (!editing && code.length === 6) {
+    } else if (!editing && !codeExhausted && code.length === 6) {
       void run({ pendingId, code });
     }
   };
@@ -542,6 +560,7 @@ export function SignupConfirmationStep({
                   type={editing ? "email" : "text"}
                   autoComplete={editing ? "email" : "one-time-code"}
                   keyboardType={editing ? "email-address" : "numeric"}
+                  disabled={!editing && codeExhausted}
                   maxLength={editing ? 254 : undefined}
                   className={
                     editing
@@ -586,7 +605,7 @@ export function SignupConfirmationStep({
                     ? !address.trim() ||
                       address.trim().toLowerCase() ===
                         status?.address.toLowerCase()
-                    : code.length !== 6)
+                    : codeExhausted || code.length !== 6)
                 }
                 onClick={submit}
               >

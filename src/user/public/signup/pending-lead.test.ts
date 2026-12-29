@@ -151,6 +151,12 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   expect(pendingStatus(first.pending, t).message).toBe(
     t("confirmation.sent", { email: first.pending.email }),
   );
+  expect(pendingStatus({ ...first.pending, attempts: 4 }, t).codeExhausted).toBe(
+    false,
+  );
+  expect(pendingStatus({ ...first.pending, attempts: 5 }, t).codeExhausted).toBe(
+    true,
+  );
   expect(
     pendingStatus({ ...first.pending, deliveryFailed: true }, t, "link")
       .message,

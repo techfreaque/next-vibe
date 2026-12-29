@@ -80,6 +80,68 @@ describe("E2E: signup page", () => {
   );
 
   e2e.it(
+    "keeps confirmation disabled after the last guess until a new code is sent",
+    async ({ goto, page }) => {
+      const email = "exhausted-signup@example.test";
+      let exhausted = false;
+      let codeAttempts = 0;
+      let resends = 0;
+      await page.route(
+        (url) => url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() !== "PATCH") {
+            return route.fallback();
+          }
+          const parsed = signupEndpoints.PATCH.requestSchema.safeParse(
+            route.request().postDataJSON(),
+          );
+          if (parsed.data?.code) {
+            codeAttempts++;
+            exhausted = true;
+            return route.fulfill({
+              status: 401,
+              json: {
+                success: false,
+                message: t("confirmation.invalid"),
+                errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
+              },
+            });
+          }
+          if (parsed.data?.resend) {
+            resends++;
+            exhausted = false;
+          }
+          return route.fulfill({
+            json: {
+              success: true,
+              data: {
+                address: email,
+                codeExhausted: exhausted,
+                message: t("confirmation.sent", { email }),
+              },
+            },
+          });
+        },
+      );
+      await goto(`${SIGNUP_PAGE}?pending=${crypto.randomUUID()}`);
+      await page.getByText(t("confirmation.sent", { email })).waitFor();
+      const code = page.getByLabel(t("confirmation.code"), { exact: true });
+      const confirm = page.getByRole("button", { name: t("confirmation.confirm") });
+      await code.fill("123456");
+      await confirm.click();
+      await code.and(page.locator(":disabled")).waitFor();
+      expect(await confirm.isDisabled()).toBe(true);
+      expect(codeAttempts).toBe(1);
+      await page.getByRole("button", { name: t("confirmation.resend") }).click();
+      await code.and(page.locator(":enabled")).waitFor();
+      expect(resends).toBe(1);
+      expect(await code.inputValue()).toBe("");
+      await code.fill("654321");
+      expect(await confirm.isEnabled()).toBe(true);
+    },
+  );
+
+  e2e.it(
     "shows an Office 365 bounce after polling and focuses the address action",
     async ({ goto, page }) => {
       const report = await parseDeliveryReport(
