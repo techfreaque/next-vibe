@@ -181,4 +181,19 @@ export const translations = {
     title: "Loaded",
     description: "Referral overview loaded",
   },
+  figures: {
+    title: "Referral program",
+    description:
+      "What referral codes bring in and cost, compared with the period before.",
+    clicks: "Clicks on referral links",
+    leads: "Leads from referral links",
+    signups: "Signups from referrals",
+    payers: "Paying customers from referrals",
+    revenue: "Revenue from referrals",
+    commission: "Referral commission earned",
+    payoutsPaid: "Referral payouts paid",
+    openPayouts: "Open referral payouts",
+    conversionsOverTime: "Referral signups and payers",
+    moneyOverTime: "Referral revenue and commission",
+  },
 };

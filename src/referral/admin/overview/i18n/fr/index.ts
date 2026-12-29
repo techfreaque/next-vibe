@@ -185,4 +185,19 @@ export const translations: typeof enTranslations = {
     title: "Chargé",
     description: "Vue d'ensemble du parrainage chargée",
   },
+  figures: {
+    title: "Programme de parrainage",
+    description:
+      "Ce que les codes de parrainage rapportent et coûtent, par rapport à la période précédente.",
+    clicks: "Clics sur les liens de parrainage",
+    leads: "Leads issus du parrainage",
+    signups: "Inscriptions par parrainage",
+    payers: "Clients payants par parrainage",
+    revenue: "Chiffre d'affaires du parrainage",
+    commission: "Commissions de parrainage gagnées",
+    payoutsPaid: "Commissions versées",
+    openPayouts: "Versements en attente aux partenaires",
+    conversionsOverTime: "Inscriptions et clients payants par parrainage",
+    moneyOverTime: "Chiffre d'affaires et commissions du parrainage",
+  },
 };

@@ -183,4 +183,19 @@ export const translations: typeof enTranslations = {
     title: "लोड हुआ",
     description: "रेफ़रल ओवरव्यू लोड हुआ",
   },
+  figures: {
+    title: "रेफ़रल प्रोग्राम",
+    description:
+      "रेफ़रल कोड कितना लाते हैं और कितना खर्च कराते हैं, पिछली अवधि की तुलना में।",
+    clicks: "रेफ़रल लिंक पर क्लिक",
+    leads: "रेफ़रल लिंक से लीड",
+    signups: "रेफ़रल से साइनअप",
+    payers: "रेफ़रल से भुगतान करने वाले ग्राहक",
+    revenue: "रेफ़रल से आय",
+    commission: "कमाया गया रेफ़रल कमीशन",
+    payoutsPaid: "चुकाया गया कमीशन",
+    openPayouts: "पार्टनर के लंबित पेआउट",
+    conversionsOverTime: "रेफ़रल से साइनअप और भुगतान करने वाले",
+    moneyOverTime: "रेफ़रल से आय और कमीशन",
+  },
 };

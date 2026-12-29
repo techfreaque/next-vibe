@@ -185,4 +185,19 @@ export const translations: typeof enTranslations = {
     title: "Geladen",
     description: "Empfehlungsübersicht geladen",
   },
+  figures: {
+    title: "Empfehlungsprogramm",
+    description:
+      "Was Empfehlungscodes einbringen und kosten, im Vergleich zum Zeitraum davor.",
+    clicks: "Klicks auf Empfehlungslinks",
+    leads: "Leads über Empfehlungslinks",
+    signups: "Registrierungen durch Empfehlungen",
+    payers: "Zahlende Kunden durch Empfehlungen",
+    revenue: "Umsatz durch Empfehlungen",
+    commission: "Verdiente Empfehlungsprovision",
+    payoutsPaid: "Ausgezahlte Provision",
+    openPayouts: "Offene Auszahlungen an Partner",
+    conversionsOverTime: "Registrierungen und Zahlende durch Empfehlungen",
+    moneyOverTime: "Umsatz und Provision durch Empfehlungen",
+  },
 };
