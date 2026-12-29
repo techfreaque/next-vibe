@@ -404,10 +404,8 @@ const { GET } = createEndpoint({
       presentation: {
         heading: "supplierName",
         reference: "billNumber",
-        priority: ["dueDate", "status", "openAmount"],
+        priority: ["dueDate", "status", "billTotal", "openAmount"],
       },
-      // Phone cards show the first three plain columns: supplier, amount and
-      // due date, so the amount sits right after the supplier.
       columns: [
         "billNumber",
         "supplierName",

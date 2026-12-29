@@ -9,7 +9,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { X } from "next-vibe/ui/components/icons/X";
 import type { JSX } from "react";
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 
 import { useTranslation } from "../../../core/i18n/core/client";
 import type { TranslatedKeyType } from "../../../core/i18n/core/scoped-translation";
@@ -78,6 +78,7 @@ export function AutocompleteField({
 }: AutocompleteFieldProps): JSX.Element {
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
+  const choicesId = useId();
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
@@ -157,9 +158,9 @@ export function AutocompleteField({
               role="combobox"
               aria-label={ariaLabel}
               aria-expanded={open}
-              aria-controls="autocomplete-listbox"
+              aria-controls={choicesId}
               className={cn(
-                "w-full justify-between h-10 font-normal",
+                "min-h-10 h-auto w-full justify-between py-2 text-start font-normal whitespace-normal",
                 !value && "text-muted-foreground",
                 disabled && "cursor-not-allowed opacity-50",
                 value && !disabled && "pr-14",
@@ -172,7 +173,7 @@ export function AutocompleteField({
                     {t("common.customValue")}
                   </Badge>
                 )}
-                <span className="truncate">
+                <span className="min-w-0 wrap-anywhere">
                   {value ? displayValue : (placeholder ?? "")}
                 </span>
               </div>
@@ -187,17 +188,18 @@ export function AutocompleteField({
                 e.stopPropagation();
                 clearValue();
               }}
-              title="Clear value"
+              aria-label={t("ui.multiSelect.remove", { label: displayValue })}
             >
               <X className="h-3 w-3" />
             </button>
           )}
         </div>
         <PopoverContent
+          id={choicesId}
           className="w-auto min-w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0"
           align="start"
         >
-          <Command id="autocomplete-listbox" shouldFilter={false}>
+          <Command shouldFilter={false}>
             <CommandInput
               placeholder={searchPlaceholder ?? ""}
               value={searchValue}
@@ -242,9 +244,9 @@ export function AutocompleteField({
                         className="flex items-center justify-between"
                       >
                         <div className="flex flex-col min-w-0">
-                          <span className="truncate">{option.label}</span>
+                          <span className="wrap-anywhere">{option.label}</span>
                           {option.description && (
-                            <span className="text-xs text-muted-foreground truncate">
+                            <span className="text-xs text-muted-foreground wrap-anywhere">
                               {option.description}
                             </span>
                           )}
