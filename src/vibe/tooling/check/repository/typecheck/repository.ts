@@ -377,6 +377,9 @@ function findSharedOwningTsconfig(targets: string[]): string | null {
   return only === "" ? null : only;
 }
 
+/** Codes of the parser: TS1xxx, and the JSX ones about unclosed tags. */
+const SYNTAX_ERROR = /^TS(1\d{3}|17002|17008|17014|17015)$/;
+
 /**
  * Run TypeScript type checking Repository
  */
@@ -583,6 +586,20 @@ export class TypecheckRepository {
       return undefined;
     }
     return command.slice(idx + marker.length).trim();
+  }
+
+  /**
+   * The compiler checks no types at all while any file of the program has a
+   * syntax error: it reports the syntax errors and stops. A half edit in an
+   * imported file must not turn into "0 issues" for the requested ones.
+   */
+  private static findBlockingSyntaxError(
+    issues: readonly TypecheckIssue[],
+  ): TypecheckIssue | undefined {
+    const errors = issues.filter((issue) => issue.severity === "error");
+    return errors.every(({ rule }) => SYNTAX_ERROR.test(rule ?? ""))
+      ? errors[0]
+      : undefined;
   }
 
   /**
@@ -2013,6 +2030,16 @@ export class TypecheckRepository {
             logger.error(`[TYPESCRIPT] Compiler failed: ${commandError}`);
             return failInline({
               message: `TypeScript exited ${execResult.data.exitCode ?? "without a status"} without any error diagnostics, so nothing was verified: ${commandError}`,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          const blocker =
+            parsed.errors.length === 0
+              ? TypecheckRepository.findBlockingSyntaxError(commandOutsideScope)
+              : undefined;
+          if (blocker) {
+            return failInline({
+              message: `No types were checked: ${blocker.file}:${blocker.line ?? 1} has a syntax error (${blocker.message}) and the requested files import it. Run the check again once that file is whole.`,
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
             });
           }

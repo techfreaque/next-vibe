@@ -89,6 +89,40 @@ it("resolves a global declared twice as the full project does", async () => {
   }
 });
 
+it("does not report clean types while an imported file cannot be parsed", async () => {
+  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-syntax-"));
+  const previousDirectory = process.cwd();
+  try {
+    process.chdir(project);
+    writeFileSync(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { module: "esnext", types: [], strict: true },
+        include: ["**/*.ts"],
+      }),
+    );
+    writeFileSync(
+      "mine.ts",
+      'import { other } from "./other";\nexport const n: number = "text" + other;',
+    );
+    writeFileSync("other.ts", "export const other = (1;");
+    const blocked = await check(["mine.ts"]);
+    expect(blocked.success).toBe(false);
+    if (!blocked.success) {
+      expect(blocked.message).toContain("No types were checked: other.ts:1");
+    }
+
+    writeFileSync("other.ts", "export const other: number = false;");
+    const checked = await check(["mine.ts"]);
+    expect(
+      checked.success && checked.data.items?.map(({ file }) => file),
+    ).toEqual(["mine.ts"]);
+  } finally {
+    process.chdir(previousDirectory);
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
 it("checks supported explicit roots and directories in mixed selections", async () => {
   const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-roots-"));
   const previousDirectory = process.cwd();
