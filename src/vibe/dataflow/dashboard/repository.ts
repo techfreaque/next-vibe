@@ -128,7 +128,7 @@ export class SenseDashboardRepository {
   }: OpenDashboardInput): Promise<ResponseType<{ view: DashboardView }>> {
     const [layout, figures] = await Promise.all([
       this.stored(shipped.dashboard, companyId, actor.user.id),
-      this.figures(shipped.sources, actor),
+      this.figures(shipped.sources, actor, logger),
     ]);
     const known = new Map(
       figures.map((item) => [`${item.tool}:${item.figure}`, item]),
@@ -321,13 +321,23 @@ export class SenseDashboardRepository {
   private static async figures(
     sources: readonly string[],
     { user, locale }: SenseActor,
+    logger: EndpointLogger,
   ): Promise<SenseFigure[]> {
     const found = await Promise.all(
       sources.map(async (tool): Promise<SenseFigure[]> => {
         const path = getFullPath(tool);
         const endpoint = path ? await getEndpoint(path) : null;
+        if (!endpoint) {
+          logger.error(
+            "Dashboard figure source is missing from the endpoint registry",
+            {
+              tool,
+              path,
+            },
+          );
+          return [];
+        }
         if (
-          !endpoint ||
           !permissionsRegistry.validateEndpointAccess(
             endpoint,
             user,

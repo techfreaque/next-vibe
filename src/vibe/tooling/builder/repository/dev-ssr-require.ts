@@ -23,6 +23,8 @@ import { createRequire } from "node:module";
 
 const NON_ENGLISH_LOCALE_FILE_PATTERN =
   /^(.+\/(?:i18n|layout-i18n|i18n\/shared))\/(de|pl|fr|it|es|sk|hi|pt|id)(?:\/.*)?\.tsx?$/;
+const GENERATED_ALIAS_MAP_PATTERN =
+  /^(.+\/src)\/generated\/endpoints\/alias-map(?:-dev)?\.ts$/;
 
 /** Matches value `import ... from "..."`, `export ... from "..."`, and `require("...")` specifiers (skipping `import type` / `export type`). */
 const VALUE_IMPORT_PATTERN =
@@ -322,8 +324,8 @@ export interface SsrLocaleHmrResolution<TMod> {
  * Resolve Vite SSR moduleGraph targets for an edited file.
  * Regular files resolve to their own moduleGraph entries.
  * Non-English locale files (loaded via dev-ssr-require outside Vite's SSR
- * graph) map to their Vite-tracked sibling `en/index.ts` (which also carries
- * parent-aggregation edges) and/or `index.ts` scope module.
+ * graph) map to their Vite-tracked scope modules. Generated alias maps also
+ * invalidate the path utility that memoizes their combined contents.
  */
 export function resolveSsrHmrTargets<TMod>(
   sourceFile: string,
@@ -335,6 +337,12 @@ export function resolveSsrHmrTargets<TMod>(
     // A direct import and a native require of the same dictionary can coexist.
     // Invalidate both the direct graph and the scopes with native bindings.
     files.push(localeTarget.enEntry, localeTarget.scopeEntry);
+  }
+  const aliasMap = GENERATED_ALIAS_MAP_PATTERN.exec(
+    sourceFile.replaceAll("\\", "/"),
+  );
+  if (aliasMap?.[1]) {
+    files.push(`${aliasMap[1]}/vibe/core/core-utils/path.ts`);
   }
 
   const triggeredByFiles: string[] = [];

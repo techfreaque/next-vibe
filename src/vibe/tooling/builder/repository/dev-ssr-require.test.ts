@@ -263,6 +263,20 @@ describe("dev-ssr-require", () => {
     expect(readTranslationsRecord(req("./de")).ok).toBe("repariert");
   });
 
+  it("invalidates the path resolver when either generated alias map changes", () => {
+    const resolver = { id: "/repo/src/vibe/core/core-utils/path.ts" };
+    for (const name of ["alias-map", "alias-map-dev"]) {
+      const map = { id: `/repo/src/generated/endpoints/${name}.ts` };
+      const graph = new Map([
+        [map.id, new Set([map])],
+        [resolver.id, new Set([resolver])],
+      ]);
+      const result = resolveSsrHmrTargets(map.id, (file) => graph.get(file));
+      expect(result.triggeredByFiles).toEqual([map.id, resolver.id]);
+      expect(result.modules).toEqual([map, resolver]);
+    }
+  });
+
   it("maps non-English locale edits to Vite-tracked en/index.ts and scope index modules", () => {
     const enMod = { id: "/repo/src/models/i18n/en/index.ts" };
     const scopeMod = { id: "/repo/src/models/i18n/index.ts" };
