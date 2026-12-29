@@ -177,6 +177,7 @@ describe("Cortex embedding attribution", () => {
     const threadId = crypto.randomUUID();
     const writeId = `gen-${threadId}-write`;
     const searchId = `gen-${threadId}-search`;
+    const namesId = `gen-${threadId}-names`;
     const created = await createTestUser(
       `embedding-customer-${threadId}@example.com`,
     );
@@ -200,7 +201,8 @@ describe("Cortex embedding attribution", () => {
       };
       const fetchSpy = spyOn(fixtureFetch, "createFixtureFetch")
         .mockReturnValueOnce(localEmbeddingFetch(writeId))
-        .mockReturnValue(localEmbeddingFetch(searchId));
+        .mockReturnValueOnce(localEmbeddingFetch(searchId))
+        .mockReturnValueOnce(localEmbeddingFetch(namesId));
       const reserveSpy = spyOn(CreditRepository, "reserveModelRequest");
       const path = "/documents/attribution.md";
       const content = "Customer embedding attribution";
@@ -254,10 +256,15 @@ describe("Cortex embedding attribution", () => {
         success: true,
         data: { searchMode: "hybrid" },
       });
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
-      const attempts = await waitForAttempts(threadId, 2);
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      const attempts = await waitForAttempts(threadId, 3);
+      expect(attempts.find((row) => row.generationId === namesId)).toMatchObject({
+        absorptionReason: "system-embedding",
+        providerCostUsd: receiptUsd,
+      });
       const ledger = await usageRows(user);
       expect(ledger).toHaveLength(2);
+      expect(ledger.some((row) => row.providerJobId === namesId)).toBe(false);
       for (const [generationId, feature] of [
         [writeId, CortexCreditFeature.WRITE],
         [searchId, CortexCreditFeature.SEARCH],
@@ -279,7 +286,9 @@ describe("Cortex embedding attribution", () => {
         });
       }
 
-      const attemptIds = attempts.map(({ id }) => id);
+      const attemptIds = attempts
+        .filter(({ generationId }) => generationId === writeId || generationId === searchId)
+        .map(({ id }) => id);
       // Make only these attempts the oldest due rows in the local test database.
       await db
         .update(providerGenerationAttempts)
