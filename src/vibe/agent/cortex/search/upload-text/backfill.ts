@@ -72,6 +72,7 @@ export async function backfillUploadText(
             threadId: thread.id,
             run,
             budget: { maxFiles, maxInputBytes },
+            trigger: "backfill",
           },
           logger,
         );
