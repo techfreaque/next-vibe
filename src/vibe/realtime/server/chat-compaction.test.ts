@@ -25,6 +25,7 @@ function setup() {
   const events: AnyEndpointEventEnvelope[] = [];
   const nodes: ChatCompaction[] = [];
   const present = new Set<string>();
+  const deploy = { drains: false };
   const addNode = (): ChatCompaction => {
     const node = new ChatCompaction(
       () => Promise.resolve(present.size > 0),
@@ -38,11 +39,12 @@ function setup() {
         }
       },
       logger,
+      () => deploy.drains,
     );
     nodes.push(node);
     return node;
   };
-  return { addNode, events, present };
+  return { addNode, deploy, events, present };
 }
 
 describe("chat shortening decisions", () => {
@@ -137,6 +139,26 @@ describe("chat shortening decisions", () => {
     present.clear();
     node.heartbeat();
     expect(await choice).toBe("shorten");
+  });
+
+  it("shortens an open question when a deploy drains the node", async () => {
+    const { addNode, deploy, events, present } = setup();
+    const node = addNode();
+    present.add("tab");
+    const prompt = notice();
+    const signal = new AbortController().signal;
+    const choice = node.wait(channel, prompt, signal, () => {});
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    deploy.drains = true;
+    node.heartbeat();
+    expect(await choice).toBe("shorten");
+    expect(events.at(-1)?.payload).toEqual({ id: prompt.id });
+    // A run that asks during the drain gets no question at all.
+    const shown = events.length;
+    expect(await node.wait(channel, notice(), signal, () => {})).toBe(
+      "shorten",
+    );
+    expect(events).toHaveLength(shown);
   });
 
   it("clears the notice when the loop's cancellation signal fires", async () => {

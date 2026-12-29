@@ -37,12 +37,12 @@ import {
   compactionNoticeChannel,
   isCompactionNoticeChannel,
 } from "../../agent/ai-stream/compaction/compaction-notice";
-import { isIncognitoPageContactChannel } from "../../agent/ai-stream/stream/incognito-page-contact";
 import {
   DRAIN_HANDOFF_CHANNEL,
   DRAIN_HANDOFF_EVENT,
   drainHandoffSignalSchema,
 } from "../../agent/ai-stream/repository/revival/drain-handoff-signal";
+import { isIncognitoPageContactChannel } from "../../agent/ai-stream/stream/incognito-page-contact";
 import {
   PUBLIC_BAN_REVOCATION_CHANNEL,
   PUBLIC_BAN_REVOCATION_EVENT,
@@ -70,7 +70,10 @@ import {
 } from "../../logger/security-event";
 import { readServerBuildId } from "../../logger/server-build";
 import type { EndpointLogger } from "../../logger/types";
-import { isWebSocketDrainActive } from "../../platforms/web/drain";
+import {
+  isDrainRequested,
+  isWebSocketDrainActive,
+} from "../../platforms/web/drain";
 import {
   recordPeerSocketClose,
   recordPeerSocketOpen,
@@ -1622,6 +1625,7 @@ export function startWebSocketServer(
           ),
     (channel, event, data) => adapter.publish(channel, event, data),
     logger,
+    isDrainRequested,
   );
   chatCompaction = compaction;
   const unsubscribeCompaction = adapter.subscribe(
