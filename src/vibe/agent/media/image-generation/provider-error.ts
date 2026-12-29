@@ -108,6 +108,24 @@ export function isProviderModelUnderMaintenance(message: string): boolean {
   return /\bthe model is under maintenance\b/i.test(message);
 }
 
+export function isOpenRouterMetaPolicyRefusal(
+  httpStatus: number,
+  errorStatus: number,
+  providerName: string | null | undefined,
+  message: string,
+): boolean {
+  return (
+    (errorStatus === 400 || errorStatus === 422) &&
+    ((httpStatus >= 200 && httpStatus < 300) ||
+      httpStatus === 400 ||
+      httpStatus === 422) &&
+    providerName === "Meta" &&
+    /^the response was filtered due to the prompt triggering our content management policy\.?$/i.test(
+      message.trim(),
+    )
+  );
+}
+
 export function classifyImageProviderError(
   message: string,
 ): ImageProviderFailureKindValue {

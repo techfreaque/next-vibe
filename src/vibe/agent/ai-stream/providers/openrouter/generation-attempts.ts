@@ -39,6 +39,7 @@ import { readBoundedRequestBody } from "next-vibe/core/route/body-limit";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isOpenRouterMetaPolicyRefusal,
   isUndecodableImageReference,
 } from "../../../media/image-generation/provider-error";
 import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
@@ -535,7 +536,13 @@ export class OpenRouterGenerationAttempts {
     const response = await fetchImpl(input, init);
     const attempt = this.track(response, init, attemptNumber, startedAtMs);
     if (!response.ok || !response.body) {
-      if (!response.ok && response.body && !attempt.generationId) {
+      if (
+        !response.ok &&
+        response.body &&
+        (!attempt.generationId ||
+          response.status === 400 ||
+          response.status === 422)
+      ) {
         const copy = response.clone();
         const { edgeRequestId } = mediaResponseReceipt(response.headers);
         this.readInBackground(async (): Promise<void> => {
@@ -555,18 +562,40 @@ export class OpenRouterGenerationAttempts {
             const error = isJsonRecord(payload) ? payload["error"] : undefined;
             if (isJsonRecord(error)) {
               const metadata = error["metadata"];
-              if (isJsonRecord(metadata)) {
-                attempt.upstreamProvider =
-                  boundedName(metadata["provider_name"]) ??
-                  attempt.upstreamProvider;
+              const providerName = isJsonRecord(metadata)
+                ? boundedName(metadata["provider_name"])
+                : null;
+              attempt.upstreamProvider =
+                providerName ?? attempt.upstreamProvider;
+              const status = error["code"];
+              const message = error["message"];
+              if (
+                typeof message === "string" &&
+                isOpenRouterMetaPolicyRefusal(
+                  response.status,
+                  typeof status === "number" &&
+                    status >= 400 &&
+                    status <= 599 &&
+                    Number.isInteger(status)
+                    ? status
+                    : response.status,
+                  providerName,
+                  message,
+                )
+              ) {
+                attempt.finishReason = "content_filter";
+                reason = ImageProviderFailureKind.CONTENT_POLICY;
+              } else {
+                reason = mediaRejectionReason(error);
               }
-              reason = mediaRejectionReason(error);
             }
           } catch {
             // A failed evidence read must still close the HTTP attempt.
           } finally {
-            const edge = edgeRequestId ? ` (edge ${edgeRequestId})` : "";
-            attempt.receiptUnavailableReason = `HTTP ${response.status} without a generation receipt: ${reason}${edge}`;
+            if (!attempt.generationId) {
+              const edge = edgeRequestId ? ` (edge ${edgeRequestId})` : "";
+              attempt.receiptUnavailableReason = `HTTP ${response.status} without a generation receipt: ${reason}${edge}`;
+            }
             this.finish(attempt, "http-error");
           }
         });

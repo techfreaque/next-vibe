@@ -123,13 +123,14 @@ async function providerFailure(
   at: string,
   status = 400,
   reason = "429 rate_limit_exceeded: Concurrent request limit reached.",
+  finishReason: string | null = null,
 ): Promise<void> {
   await pg.query(
     `INSERT INTO provider_generation_attempts (
        id, api_provider, model_id, http_status, ended_by,
-       last_lookup_failure, started_at, created_at
-     ) VALUES ($1, $2, $3, $4, 'http-error', $5, $6, $6)`,
-    [crypto.randomUUID(), ApiProvider.UNCENSORED_AI, outageModel, status, reason, at],
+       last_lookup_failure, started_at, created_at, finish_reason
+     ) VALUES ($1, $2, $3, $4, 'http-error', $5, $6, $6, $7)`,
+    [crypto.randomUUID(), ApiProvider.UNCENSORED_AI, outageModel, status, reason, at, finishReason],
   );
 }
 
@@ -194,6 +195,24 @@ it("alerts when every recorded request has a context-window 400", async () => {
       400,
       "maximum context length is 32768 tokens",
     );
+  }
+  await ProviderCapAlertRepository.check(logger, defaultLocale, now);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].text).toContain("400");
+});
+
+it("keeps explicit policy refusals outside outage counts and still alerts on unexplained 400s", async () => {
+  const first = "2026-12-03 14:40";
+  const later = ["2026-12-03 15:30", "2026-12-03 16:20"];
+  for (const at of [first, ...later]) {
+    await providerFailure(at, 400, "contentPolicy", "content_filter");
+  }
+  await providerFailure(first, 400, "unclassified rejection");
+  await ProviderCapAlertRepository.check(logger, defaultLocale, now);
+  expect(send).toHaveBeenCalledTimes(0);
+
+  for (const at of later) {
+    await providerFailure(at, 400, "unclassified rejection");
   }
   await ProviderCapAlertRepository.check(logger, defaultLocale, now);
   expect(send).toHaveBeenCalledTimes(1);

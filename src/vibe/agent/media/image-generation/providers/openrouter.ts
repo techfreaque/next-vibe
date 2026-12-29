@@ -26,6 +26,7 @@ import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isOpenRouterMetaPolicyRefusal,
   isUndecodableImageReference,
 } from "../provider-error";
 import { probeReferenceUrl } from "../reference-probe";
@@ -363,12 +364,12 @@ export async function generateWithOpenRouter(params: {
       const callerRejection =
         (errorStatus === 400 || errorStatus === 422) &&
         (response.ok || response.status === 400 || response.status === 422);
-      const metaPolicyRefusal =
-        callerRejection &&
-        providerName === "Meta" &&
-        /^the response was filtered due to the prompt triggering our content management policy\.?$/i.test(
-          errorMsg.trim(),
-        );
+      const metaPolicyRefusal = isOpenRouterMetaPolicyRefusal(
+        response.status,
+        errorStatus,
+        providerName,
+        errorMsg,
+      );
       const reportedKind = metaPolicyRefusal
         ? ImageProviderFailureKind.CONTENT_POLICY
         : classifyImageProviderError(errorWithStatus);

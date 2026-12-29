@@ -953,6 +953,43 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     });
   });
 
+  it.each([400, 503])(
+    "keeps the HTTP failure and records a policy finish only for a policy rejection (%i)",
+    async (status) => {
+      const rec = recorder();
+      const attempts = new OpenRouterGenerationAttempts({
+        recorder: rec.recorder,
+        modelId: "muse-image-2",
+      });
+      const envelope = {
+        error: {
+          code: 400,
+          message:
+            "The response was filtered due to the prompt triggering our content management policy.",
+          metadata: { provider_name: "Meta" },
+        },
+      };
+      const fetchImpl = attempts.scope(
+        replay([() => Response.json(envelope, { status })]),
+      );
+      const response = await fetchImpl(
+        "https://openrouter.ai/api/v1/images",
+        post({ model: "meta/muse-image-2" }),
+      );
+      expect(await response.json()).toEqual(envelope);
+      await attempts.flush();
+      expect(rec.ended).toHaveLength(1);
+      expect(rec.ended[0]).toMatchObject({
+        httpStatus: status,
+        endedBy: "http-error",
+        generationId: null,
+        upstreamProvider: "Meta",
+        finishReason: status === 400 ? "content_filter" : null,
+        reportedCostUsd: null,
+      });
+    },
+  );
+
   it("records an oversized rejection and leaves the original response readable", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({

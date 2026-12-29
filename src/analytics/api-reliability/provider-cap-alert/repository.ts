@@ -403,7 +403,8 @@ export class ProviderCapAlertRepository {
       when ${status} between 400 and 599 then ${status}::text
       when ${status} between 200 and 299 then 'stream'
     end`;
-    const failedAttempt = sql`(${attempts.endedBy} in ('http-error', 'body-error')
+    const failedAttempt = sql`${attempts.finishReason} is distinct from 'content_filter'
+      and (${attempts.endedBy} in ('http-error', 'body-error')
       or ${attempts.finishReason} = 'error') and (${reason}) is not null`;
     const completedAttempt = sql`${attempts.endedBy} = 'body'
       and ${attempts.finishReason} in ('stop', 'length', 'tool_calls', 'tool-calls')`;
