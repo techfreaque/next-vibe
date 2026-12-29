@@ -25,7 +25,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { createGzip } from "node:zlib";
 
 import type {
@@ -71,6 +71,7 @@ import {
   haScriptCommand,
   loadHaDeployConfig,
 } from "./ha-config";
+import { HOST_TOOLS_INSTALL, readHostTools } from "./host-tools";
 import type { ImagePushT } from "./i18n";
 import {
   type HaNode,
@@ -428,6 +429,72 @@ export class ImagePushRepository {
     });
   }
 
+  /** Browser check, release record and host tools once the new image serves. */
+  private static async finishHaRelease(
+    sha: string,
+    shortSha: string,
+    prior: { box: DrainBox; image: string }[],
+    edges: HaNode[],
+    logger: EndpointLogger,
+    t: ImagePushT,
+  ): Promise<ResponseType<void>> {
+    const verified = await ImagePushRepository.verifyHaBrowsers(
+      sha,
+      prior,
+      edges,
+      logger,
+      t,
+    );
+    if (verified.success) {
+      ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
+      await ImagePushRepository.installHostTools(
+        prior.map(({ box }) => box),
+        sha,
+        logger,
+      );
+    }
+    return verified;
+  }
+
+  /**
+   * Brings the collectors of `revision` onto its nodes. The app serves without
+   * them, so a failure only warns; the installer keeps the previous files and
+   * the node's own file check keeps reporting the difference.
+   */
+  private static async installHostTools(
+    boxes: DrainBox[],
+    revision: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const tools = readHostTools(
+      ImagePushRepository.buildPaths().repoRoot,
+      revision,
+    );
+    for (const box of boxes) {
+      const result = tools
+        ? await ImagePushRepository.runRemote(
+            box.target,
+            haScriptCommand(box.node, box.settings, HOST_TOOLS_INSTALL),
+            Readable.from([tools]),
+            box.password,
+          )
+        : { exitCode: -1, error: "The release has no host tools" };
+      if (result.exitCode === 0 && !result.error) {
+        logger.info("Host tools match the release", {
+          node: box.node,
+          revision,
+        });
+      } else {
+        logger.warn("Could not install the release's host tools", {
+          node: box.node,
+          revision,
+          exitCode: result.exitCode,
+          error: result.error,
+        });
+      }
+    }
+  }
+
   static async readRunningNode(
     node: "s1" | "s2",
     settings: string,
@@ -644,7 +711,15 @@ export class ImagePushRepository {
           ),
         ),
     });
-    return failure && ROLLBACK_FAILURES[failure];
+    if (failure) {
+      return ROLLBACK_FAILURES[failure];
+    }
+    await ImagePushRepository.installHostTools(
+      [plan.s1, plan.s2],
+      revision,
+      logger,
+    );
+    return null;
   }
 
   /** How a pair roll moves traffic, the same for a release and a rollback. */
@@ -1490,17 +1565,17 @@ export class ImagePushRepository {
           deployed("s2");
         }
         if (prior.length > 0) {
-          const verified = await ImagePushRepository.verifyHaBrowsers(
+          const finished = await ImagePushRepository.finishHaRelease(
             sha,
+            shortSha,
             prior,
             prior.map(({ box }) => box.node),
             logger,
             t,
           );
-          if (!verified.success) {
-            return verified;
+          if (!finished.success) {
+            return finished;
           }
-          ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
         }
         await retainS1();
         // Server 2 deployed + health-checked (deploy-ha-node.sh exit 0).
@@ -1533,17 +1608,17 @@ export class ImagePushRepository {
       }
 
       if (prior.length > 0) {
-        const verified = await ImagePushRepository.verifyHaBrowsers(
+        const finished = await ImagePushRepository.finishHaRelease(
           sha,
+          shortSha,
           prior,
           ["s1"],
           logger,
           t,
         );
-        if (!verified.success) {
-          return verified;
+        if (!finished.success) {
+          return finished;
         }
-        ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
       }
       await retainS1();
       return success({
@@ -2113,18 +2188,25 @@ export class ImagePushRepository {
         "s1",
         build.ha.s1,
       );
-      const verified = await ImagePushRepository.verifyHaBrowsers(
+      const finished = await ImagePushRepository.finishHaRelease(
         build.sha,
+        build.shortSha,
         [{ box, image: previous }],
         primary ? ["s1", "s2"] : ["s2"],
         logger,
         t,
       );
-      if (!verified.success) {
-        return verified;
+      if (!finished.success) {
+        return finished;
       }
+    } else {
+      ImagePushRepository.recordDeployedSha(
+        build.sha,
+        build.shortSha,
+        logger,
+        t,
+      );
     }
-    ImagePushRepository.recordDeployedSha(build.sha, build.shortSha, logger, t);
     if (imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT && build.remoteCleanup) {
       await ImagePushRemoteRetention.afterDeploy(
         s2Box,
@@ -3170,6 +3252,8 @@ export class ImagePushRepository {
             })
           : spawn("ssh", sshArgs, { stdio, cwd: process.cwd() });
         if (stdin && child.stdin) {
+          // A command that ends early closes its input; the exit code says so.
+          child.stdin.on("error", () => undefined);
           stdin.pipe(child.stdin);
         }
         let stdout = "";

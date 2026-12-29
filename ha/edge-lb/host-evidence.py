@@ -203,10 +203,22 @@ def routing_install_running(env):
     tool ends with `--check-drift` itself, and the next collection checks the
     final state, so a drift that outlives the install still reports.
     """
+    return lock_held(env.get("HA_ROUTING_INSTALL_LOCK", ROUTING_INSTALL_LOCK))
+
+
+def rollout_running(env):
+    """True while ha-rollout-lock.sh holds this node for a release.
+
+    The app of the new release serves before the rollout has checked it and
+    installed the release's host tools. A client that died releases the lock.
+    """
+    folder = env.get("HA_ROLLOUT_LOCK_DIR", "/run/ha-rollout")
+    return lock_held(Path(folder) / "rollout.lock")
+
+
+def lock_held(path):
     try:
-        fd = os.open(
-            env.get("HA_ROUTING_INSTALL_LOCK", ROUTING_INSTALL_LOCK), os.O_RDONLY
-        )
+        fd = os.open(path, os.O_RDONLY)
     except FileNotFoundError:
         return False
     try:
@@ -2302,7 +2314,12 @@ def standing_checks(env, cfg, db, incident, now):
 
     # Apart: a release list that cannot be read must not hide a certificate
     # that was not renewed, nor the other way round.
-    difference, release_failure = read_or_failure(lambda: release_difference(env, cfg))
+    rollout = rollout_running(env)
+    difference, release_failure = (
+        (None, None)
+        if rollout
+        else read_or_failure(lambda: release_difference(env, cfg))
+    )
     read, certificate_failure = read_or_failure(certificates)
     states, overdue = read or ({}, None)
     failure = {
@@ -2325,6 +2342,8 @@ def standing_checks(env, cfg, db, incident, now):
         else f"not read ({certificate_failure})",
         "releaseFiles": f"not read ({release_failure})"
         if release_failure
+        else "compared after the running rollout"
+        if rollout
         else "no list from a release yet"
         if difference is None
         else difference or "all as in the live release",
@@ -2332,7 +2351,7 @@ def standing_checks(env, cfg, db, incident, now):
     if reporter.load_setting(db, "standing_check_receipt", None) != receipt:
         print("Edge check:", json.dumps(receipt), flush=True)
         reporter.save_setting(db, "standing_check_receipt", receipt)
-    if release_failure is None:
+    if release_failure is None and not rollout:
         report_release_difference(difference or {}, db, incident, now)
     if certificate_failure is None:
         report_overdue_certificates(overdue, db, incident, now)

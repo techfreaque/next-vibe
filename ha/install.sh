@@ -278,6 +278,7 @@ if [ "$dry_run" = 0 ]; then
   activated=0
   newly_enabled=()
   newly_started=()
+  paused=()
   restore() {
     local status="$?" failed=0 index i name
     trap - EXIT
@@ -307,6 +308,9 @@ if [ "$dry_run" = 0 ]; then
       if [ "$activated" = 1 ]; then
         systemctl daemon-reload || failed=1
       fi
+      for name in "${paused[@]}"; do
+        systemctl start "$name" || failed=1
+      done
       if [ "$failed" = 1 ]; then
         echo "HA install rollback failed. Previous files are at $snapshot" >&2
         exit "$status"
@@ -322,6 +326,24 @@ if [ "$dry_run" = 0 ]; then
       cp -a -- "${files[i]}" "$snapshot/$i"
     fi
   done
+  if (( evidence )) && [ -z "$stage" ]; then
+    # A timed run that starts between two writes loads files of two versions.
+    for name in "${units[@]}"; do
+      if systemctl is-active --quiet "$name"; then
+        paused+=("$name")
+        systemctl stop "$name"
+      fi
+    done
+    for name in "${stop_units[@]}"; do
+      for ((waited=0; ; waited++)); do
+        case "$(systemctl show -p ActiveState --value "$name")" in
+          inactive|failed) break ;;
+        esac
+        [ "$waited" -lt 120 ] || die "$name is still running"
+        sleep 1
+      done
+    done
+  fi
 fi
 
 for i in "${!files[@]}"; do
@@ -364,7 +386,7 @@ if [ -z "$stage" ]; then
   if [ "$dry_run" = 0 ]; then
     for name in "${units[@]}"; do
       systemctl is-enabled --quiet "$name" || newly_enabled+=("$name")
-      systemctl is-active --quiet "$name" || newly_started+=("$name")
+      [[ " ${paused[*]} " == *" $name "* ]] || systemctl is-active --quiet "$name" || newly_started+=("$name")
     done
     activated=1
   fi

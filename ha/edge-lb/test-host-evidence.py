@@ -2960,6 +2960,30 @@ class Evidence(unittest.TestCase):
                     "missingForRelease": "e" * 10,
                 })
 
+    def test_host_files_are_compared_once_the_rollout_has_ended(self):
+        reports = []
+        with tempfile.TemporaryDirectory() as tmp, closing(sqlite3.connect(":memory:")) as db:
+            edge.spool(db)
+
+            def check(now):
+                with patch.object(host, "command", return_value=b"{}"), patch.object(
+                    host, "release_difference", return_value={"behindRelease": "lib/a.py"}
+                ), patch.object(
+                    host, "certificate_states", return_value={"a": (1, 90)}
+                ), patch("builtins.print"):
+                    host.standing_checks(
+                        {"HA_ROLLOUT_LOCK_DIR": tmp}, {"caddy": "edge"}, db,
+                        lambda message, data, level="error": reports.append(message), now,
+                    )
+
+            with open(Path(tmp) / "rollout.lock", "w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                check(0)
+                self.assertEqual(len(reports), 1)
+                self.assertIn("certificate", reports[0])
+            check(60)
+            self.assertEqual(reports[1:], ["HA edge files differ from the live release"])
+
     def test_standing_edge_states_report_once_a_day_and_again_after_a_change(self):
         reports = []
         behind = {"behindRelease": "routing/a.caddy"}

@@ -92,6 +92,11 @@ keeps its result and is not tested again.
 
 A rollback needs none of this.
 
+Once the browser check has passed, the rollout installs the evidence set of the
+same commit on its nodes. A rollback installs the set of the restored release.
+A failure there only warns: the node keeps its previous collectors, and its
+file check reports the difference.
+
 `vibe ops-deploy --mode=resume` reads both nodes and brings the drained node
 back before replacing the serving peer. `vibe ops-deploy --mode=rollback`
 uses the recorded rollback images and the same drain sequence. Database
