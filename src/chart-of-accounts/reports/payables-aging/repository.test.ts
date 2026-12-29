@@ -4,7 +4,11 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
 
 import {
@@ -15,10 +19,9 @@ import {
 } from "../../enum";
 import { type AgingBucket, billAgingBucket } from "./model";
 import { PayablesAgingRepository } from "./repository";
-import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 const companyId = crypto.randomUUID();
 const otherCompanyId = crypto.randomUUID();
@@ -32,7 +35,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
+    ${looseTable(companyMembers)}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, supplier_name text NOT NULL,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,
@@ -55,8 +58,15 @@ beforeAll(async () => {
     [companyId, otherCompanyId],
   );
   await pg.query(
-    "INSERT INTO company_members VALUES ($1,$2,true),($3,$4,true)",
-    [companyId, userId, otherCompanyId, otherUserId],
+    "INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ($1,$2,true,$5),($3,$4,true,$6)",
+    [
+      companyId,
+      userId,
+      otherCompanyId,
+      otherUserId,
+      CompanyMemberRole.VIEWER,
+      CompanyMemberRole.OWNER,
+    ],
   );
   await pg.query("INSERT INTO account_nodes VALUES ($1,$2,$5),($3,$4,$5)", [
     payableAccount,
@@ -323,10 +333,10 @@ test("rejects explicit unauthorized companies and needs a choice for multiple me
   if (!denied.success) {
     expect(denied.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
   }
-  await pg.query("INSERT INTO company_members VALUES ($1,$2,true)", [
-    otherCompanyId,
-    userId,
-  ]);
+  await pg.query(
+    "INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ($1,$2,true,$3)",
+    [otherCompanyId, userId, CompanyMemberRole.VIEWER],
+  );
   const unselected = await PayablesAgingRepository.getPayablesAging(
     { agingDate },
     logger,

@@ -4,7 +4,10 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
 import {
@@ -17,7 +20,7 @@ import { ReviewIssue, ReviewReason } from "./enum";
 import { PostingReviewRepository } from "./repository";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 const company = crypto.randomUUID();
 const outsideCompany = crypto.randomUUID();
@@ -184,7 +187,7 @@ async function bill({
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
+    ${looseTable(companyMembers)}
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, entry_number text, date timestamp,
@@ -212,8 +215,15 @@ beforeAll(async () => {
     [company, outsideCompany],
   );
   await pg.query(
-    "INSERT INTO company_members VALUES ($1,$2,true),($3,$4,true)",
-    [company, actor, outsideCompany, outsider],
+    "INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ($1,$2,true,$5),($3,$4,true,$6)",
+    [
+      company,
+      actor,
+      outsideCompany,
+      outsider,
+      CompanyMemberRole.VIEWER,
+      CompanyMemberRole.OWNER,
+    ],
   );
   await pg.query(
     "INSERT INTO account_nodes VALUES ($1,$2,$6),($3,$2,$7),($4,$2,$8),($5,$9,$8)",
@@ -415,13 +425,13 @@ test("reviews active original journals per currency at storage precision", async
     report.data.rows
       .filter(({ kind }) => kind === ReviewIssue.MISSING_LINES)
       .map(({ reference }) => reference)
-      .toSorted(),
+      .toSorted((left, right) => String(left).localeCompare(String(right))),
   ).toEqual(["NO-LINES", "ONE-LINE"]);
   expect(
     report.data.rows
       .filter(({ kind }) => kind === ReviewIssue.INVALID_LEGS)
       .map(({ reference }) => reference)
-      .toSorted(),
+      .toSorted((left, right) => String(left).localeCompare(String(right))),
   ).toEqual(["CROSS-CURRENCY", "FOREIGN-ACCOUNT", "SUB-CENT"]);
   expect(report.data.matchedCount).toBe(11);
 });
@@ -503,10 +513,10 @@ test("denies other companies and prompts a multi-company member to choose", asyn
     expect(denied.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
   }
 
-  await pg.query("INSERT INTO company_members VALUES ($1,$2,true)", [
-    outsideCompany,
-    actor,
-  ]);
+  await pg.query(
+    "INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ($1,$2,true,$3)",
+    [outsideCompany, actor, CompanyMemberRole.VIEWER],
+  );
   const unscoped = await PostingReviewRepository.review(
     { page: 1, pageSize: 25 },
     logger,

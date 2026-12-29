@@ -5,7 +5,11 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { InvoiceStatus } from "@/payment/enum";
 
 import {
@@ -14,10 +18,9 @@ import {
   JournalSourceType,
   LineType,
 } from "../../enum";
-import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const company = crypto.randomUUID();
 const other = crypto.randomUUID();
 const customer = crypto.randomUUID();
@@ -35,7 +38,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
+    ${looseTable(companyMembers)}
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, invoice_number text,
       invoice_sequence_number int, amount numeric(10,2), currency text, status text, due_date timestamp, metadata jsonb,
@@ -45,7 +48,7 @@ beforeAll(async () => {
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, source_id uuid, source_type text, company_id uuid, status text, reversal_of_id uuid, reversed_by_id uuid);
     CREATE TABLE journal_entry_lines (account_id uuid, journal_entry_id uuid, amount numeric, currency text, type text);
     INSERT INTO companies (id, name, currency, is_active) VALUES ('${company}', 'Demo Co', 'EUR', true), ('${other}', 'Another Co', 'EUR', true);
-    INSERT INTO company_members VALUES ('${company}', '${user.id}', true);
+    INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ('${company}', '${user.id}', true, '${CompanyMemberRole.VIEWER}');
     INSERT INTO users VALUES ('${customer}', 'Atelier Nord');
     INSERT INTO payment_invoices (id, company_id, amount, currency, status, due_date, metadata, invoice_sequence_number)
       VALUES ('${openInvoice}', '${company}', 100.99, 'EUR', '${InvoiceStatus.OPEN}', '2026-11-24 20:59', '{"customerId":"${customer}"}', 42);
@@ -117,10 +120,10 @@ test("switches denomination explicitly and refuses an unowned company", async ()
 
 test("asks for an explicit company when the user owns multiple sets of books", async () => {
   const { ReceivablesAgingRepository } = await import("./repository");
-  await pg.query("INSERT INTO company_members VALUES ($1,$2,true)", [
-    other,
-    user.id,
-  ]);
+  await pg.query(
+    "INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ($1,$2,true,$3)",
+    [other, user.id, CompanyMemberRole.VIEWER],
+  );
   const result = await ReceivablesAgingRepository.getReceivablesAging(
     {},
     logger,

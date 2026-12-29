@@ -1,20 +1,20 @@
-import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
-import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 
+import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
 import { accountingPeriods, journalEntries, journalEntryLines } from "../db";
-import type { CoaJournalCreateRequestOutput } from "../journal/create/definition";
 import {
   AccountSubtype,
   AccountType,
@@ -23,21 +23,14 @@ import {
   LineType,
   PeriodStatus,
 } from "../enum";
+import type { CoaJournalCreateRequestOutput } from "../journal/create/definition";
 import { migrateCloseReceiptFixture } from "../period/[periodId]/close/test-fixture";
 import { formatJournalUnits } from "../shared/journal-validation";
 import { REVERSAL_SOURCE_TEST_DDL } from "./reversal-source-ddl";
-import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const db = drizzle(pg);
-const asAdmin = (_userId: string, member: string) =>
-  Promise.resolve(
-    success({ companyId: member, role: CompanyMemberRole.ADMIN }),
-  );
-mock.module("next-vibe/database", () => ({ db }));
-mock.module("@/companies/repository", () => ({
-  CompanyAuthRepository: { requireMember: asAdmin, openCompany: asAdmin },
-}));
+void mock.module("next-vibe/database", () => ({ db }));
 
 const id = (n: number): string =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
@@ -83,7 +76,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, currency text, name text,
       country text NOT NULL DEFAULT 'GLOBAL', is_active boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
+    ${looseTable(companyMembers)}
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid, payment_terms_id uuid, due_date timestamp);
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE account_nodes (
@@ -120,7 +113,7 @@ beforeAll(async () => {
     );
     INSERT INTO companies (id, currency, name) VALUES
       ('${companyId}', 'EUR', 'Alpha Company'), ('${otherCompanyId}', 'EUR', 'Beta Company');
-    INSERT INTO company_members VALUES
+    INSERT INTO company_members (company_id, user_id, is_active, role) VALUES
       ('${companyId}', '${user.id}', true, '${CompanyMemberRole.ADMIN}'),
       ('${otherCompanyId}', '${user.id}', false, '${CompanyMemberRole.ADMIN}');
     INSERT INTO accounting_periods (id, company_id, name, start_date, end_date) VALUES
@@ -168,13 +161,15 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
       { accountId: sales, type: "CREDIT", amount: 25, currency: "EUR" },
     ],
   };
-  const create = (data: CoaJournalCreateRequestOutput) =>
+  const create = (
+    data: CoaJournalCreateRequestOutput,
+  ): ReturnType<typeof CoaJournalCreateRepository.createEntry> =>
     CoaJournalCreateRepository.createEntry(data, user, logger, defaultLocale);
   const [preview] = await db
     .select({ updatedAt: accountingPeriods.updatedAt })
     .from(accountingPeriods)
     .where(eq(accountingPeriods.id, january));
-  const close = () =>
+  const close = (): ReturnType<typeof CoaPeriodCloseRepository.closePeriod> =>
     CoaPeriodCloseRepository.closePeriod(
       january,
       {
@@ -185,7 +180,10 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
       logger,
       defaultLocale,
     );
-  const reverse = (entryId: string, date: string) =>
+  const reverse = (
+    entryId: string,
+    date: string,
+  ): ReturnType<typeof CoaJournalReverseRepository.reverseEntry> =>
     CoaJournalReverseRepository.reverseEntry(
       { entryId, reversalDate: new Date(date) },
       user,
@@ -226,7 +224,7 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
     return;
   }
   expect((await close()).success).toBe(false);
-  const post = () =>
+  const post = (): ReturnType<typeof CoaJournalPostRepository.postEntry> =>
     CoaJournalPostRepository.postEntry(
       entry.data.id,
       user,
@@ -269,17 +267,11 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
     logger,
     defaultLocale,
   );
-  expect(postingAccounts).toMatchObject({
-    success: true,
-    data: {
-      total: 2,
-      accounts: expect.arrayContaining(
-        [{ id: bank }, { id: sales }].map((account) =>
-          expect.objectContaining(account),
-        ),
-      ),
-    },
-  });
+  expect(postingAccounts).toMatchObject({ success: true, data: { total: 2 } });
+  expect(
+    postingAccounts.success &&
+      postingAccounts.data.accounts.map((account) => account.id),
+  ).toEqual(expect.arrayContaining([bank, sales]));
 
   const overlap = await CoaPeriodCreateRepository.createPeriod(
     {
@@ -461,7 +453,7 @@ test("accounting dashboard loads a single active company and its current open pe
   ]);
 
   // While editing, the layout comes without its numbers.
-  const open = () =>
+  const open = (): ReturnType<typeof AccountingDashboardRepository.open> =>
     AccountingDashboardRepository.open(
       { editing: true },
       user,
@@ -694,11 +686,11 @@ test("dashboard money keeps currencies apart and uses live document balances and
   const invoice = id(97);
   const bill = id(98);
   const today = new Date().toISOString().slice(0, 10);
-  const monthStart = today.slice(0, 7) + "-01";
+  const monthStart = `${today.slice(0, 7)}-01`;
 
   await pg.exec(`
     INSERT INTO companies (id, currency, name) VALUES ('${metricCompany}', 'EUR', 'Metrics company');
-    INSERT INTO company_members VALUES ('${metricCompany}', '${user.id}', true);
+    INSERT INTO company_members (company_id, user_id, is_active, role) VALUES ('${metricCompany}', '${user.id}', true, '${CompanyMemberRole.ADMIN}');
     INSERT INTO accounting_periods (id, company_id, name, start_date, end_date)
       VALUES ('${periodId}', '${metricCompany}', 'Finance', '${monthStart}', '${today}');
     INSERT INTO account_nodes (id, company_id, code, name, type, subtype) VALUES

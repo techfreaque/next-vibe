@@ -2,12 +2,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-  success,
-} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import {
   AccountSubtype,
@@ -15,13 +12,14 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { companyMembers } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 import { PosOrderStatus } from "@/pos/enum";
 
-import { scopedTranslation } from "../i18n";
 import { CompanyTaxRegime } from "../regime/enum";
 import { TaxReportDirection } from "./enum";
 
@@ -31,29 +29,14 @@ const companyId = id(1);
 const otherCompanyId = id(2);
 const userId = id(3);
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
-mock.module("@/companies/repository", () => ({
-  CompanyAuthRepository: {
-    requireMember: (actorId: string, requestedCompanyId: string) =>
-      Promise.resolve(
-        actorId === userId && requestedCompanyId === companyId
-          ? success({})
-          : fail({
-              message: scopedTranslation
-                .scopedT(defaultLocale)
-                .t("report.errors.forbidden.title"),
-              errorType: ErrorResponseTypes.FORBIDDEN,
-            }),
-      ),
-  },
-}));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (
       id uuid PRIMARY KEY, currency text, name text, is_active boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
+    ${looseTable(companyMembers)}
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid, date timestamp, status text, source_type text, source_id uuid);
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, provider_invoice_id text, created_at timestamp,
@@ -88,8 +71,9 @@ beforeAll(async () => {
 
     INSERT INTO companies (id, currency, name) VALUES
       ('${companyId}', 'EUR', 'Alpha Company'), ('${otherCompanyId}', 'EUR', 'Beta Company');
-    INSERT INTO company_members VALUES
-      ('${companyId}', '${userId}', true), ('${otherCompanyId}', '${userId}', false);
+    INSERT INTO company_members (company_id, user_id, is_active, role) VALUES
+      ('${companyId}', '${userId}', true, '${CompanyMemberRole.ACCOUNTANT}'),
+      ('${otherCompanyId}', '${userId}', false, '${CompanyMemberRole.ACCOUNTANT}');
     INSERT INTO journal_entries VALUES
       ('${id(41)}', '${companyId}', '2026-02-28 23:59:59', '${JournalEntryStatus.REVERSED}', '${JournalSourceType.AR_INVOICE}', '${id(11)}'),
       ('${id(42)}', '${otherCompanyId}', '2026-02-28', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_INVOICE}', '${id(17)}');
@@ -385,7 +369,10 @@ test("groups saved document-line tax by direction and rate within the company, d
     logger,
     defaultLocale,
   );
-  expect(unauthorized.success).toBe(false);
+  expect(unauthorized).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
   const inverted = await TaxReportRepository.getReport(
     { ...filters, dateFrom: new Date("2026-03-01") },
     userId,
@@ -419,7 +406,10 @@ test("defaults to a single active company and asks for selection when ambiguous"
     logger,
     defaultLocale,
   );
-  expect(ambiguous.success).toBe(false);
+  expect(ambiguous).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
 });
 
 test("the endpoint normalizes date-picker values to the same UTC day as date-only input", async () => {
@@ -466,23 +456,20 @@ test("uses the election on a pending bill date and preserves posted input VAT sn
     createEndpointLogger(false, defaultLocale),
     defaultLocale,
   );
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.NON_DEDUCTIBLE,
-          taxableAmount: 100,
-          taxAmount: 19,
-        },
-        {
-          direction: TaxReportDirection.PURCHASES,
-          taxableAmount: 300,
-          taxAmount: 57,
-        },
-      ]),
-    },
-  });
+  expect(result.success && result.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.NON_DEDUCTIBLE,
+        taxableAmount: 100,
+        taxAmount: 19,
+      },
+      {
+        direction: TaxReportDirection.PURCHASES,
+        taxableAmount: 300,
+        taxAmount: 57,
+      },
+    ]),
+  );
 });
 
 test("gives back input VAT for posted supplier credit notes in their issue period", async () => {
@@ -507,23 +494,20 @@ test("gives back input VAT for posted supplier credit notes in their issue perio
     createEndpointLogger(false, defaultLocale),
     defaultLocale,
   );
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.PURCHASES,
-          taxableAmount: -50,
-          taxAmount: -9.5,
-        },
-        {
-          direction: TaxReportDirection.NON_DEDUCTIBLE,
-          taxableAmount: -10,
-          taxAmount: -1.9,
-        },
-      ]),
-    },
-  });
+  expect(result.success && result.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.PURCHASES,
+        taxableAmount: -50,
+        taxAmount: -9.5,
+      },
+      {
+        direction: TaxReportDirection.NON_DEDUCTIBLE,
+        taxableAmount: -10,
+        taxAmount: -1.9,
+      },
+    ]),
+  );
 });
 
 test("reports receipt VAT of posted expense reports in the posting period", async () => {
@@ -558,23 +542,20 @@ test("reports receipt VAT of posted expense reports in the posting period", asyn
   );
   // EXP-1 deducted 19% + 7% (22.50), EXP-2 kept its VAT in the expense,
   // EXP-3 is booked in October, EXP-4 is not posted.
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.PURCHASES,
-          taxableAmount: 150,
-          taxAmount: 22.5,
-        },
-        {
-          direction: TaxReportDirection.NON_DEDUCTIBLE,
-          taxableAmount: 10,
-          taxAmount: 1.9,
-        },
-      ]),
-    },
-  });
+  expect(result.success && result.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.PURCHASES,
+        taxableAmount: 150,
+        taxAmount: 22.5,
+      },
+      {
+        direction: TaxReportDirection.NON_DEDUCTIBLE,
+        taxableAmount: 10,
+        taxAmount: 1.9,
+      },
+    ]),
+  );
 });
 
 test("gives back output VAT of an early payment discount in the payment period", async () => {
@@ -590,39 +571,37 @@ test("gives back output VAT of an early payment discount in the payment period",
       ('${id(132)}', '${id(133)}', '${LineType.DEBIT}', 0.45);
   `);
   const { TaxReportRepository } = await import("./repository");
-  const report = (dateFrom: string, dateTo: string) =>
+  const report = (
+    dateFrom: string,
+    dateTo: string,
+  ): ReturnType<typeof TaxReportRepository.getReport> =>
     TaxReportRepository.getReport(
       { companyId, dateFrom: new Date(dateFrom), dateTo: new Date(dateTo) },
       userId,
       createEndpointLogger(false, defaultLocale),
       defaultLocale,
     );
-  expect(await report("2026-08-01", "2026-08-31")).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.SALES,
-          taxableAmount: 150,
-          taxAmount: 22.5,
-        },
-      ]),
-    },
-  });
+  const august = await report("2026-08-01", "2026-08-31");
+  expect(august.success && august.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.SALES,
+        taxableAmount: 150,
+        taxAmount: 22.5,
+      },
+    ]),
+  );
   // 2% Skonto on 172.50 in September: 0.38 at 19% and 0.07 at 7%.
   const september = await report("2026-09-01", "2026-09-30");
-  expect(september).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.SALES,
-          taxableAmount: -3,
-          taxAmount: -0.45,
-        },
-      ]),
-    },
-  });
+  expect(september.success && september.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.SALES,
+        taxableAmount: -3,
+        taxAmount: -0.45,
+      },
+    ]),
+  );
 });
 
 test("gives back input VAT of a supplier bill discount in the payment period", async () => {
@@ -648,16 +627,13 @@ test("gives back input VAT of a supplier bill discount in the payment period", a
     createEndpointLogger(false, defaultLocale),
     defaultLocale,
   );
-  expect(november).toMatchObject({
-    success: true,
-    data: {
-      totals: expect.arrayContaining([
-        {
-          direction: TaxReportDirection.PURCHASES,
-          taxableAmount: -2,
-          taxAmount: -0.38,
-        },
-      ]),
-    },
-  });
+  expect(november.success && november.data.totals).toEqual(
+    expect.arrayContaining([
+      {
+        direction: TaxReportDirection.PURCHASES,
+        taxableAmount: -2,
+        taxAmount: -0.38,
+      },
+    ]),
+  );
 });
