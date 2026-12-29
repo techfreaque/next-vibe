@@ -17,13 +17,13 @@ export const translations: typeof enTranslations = {
     openInstalments: "Piani di pagamento",
     openLateCharges: "Costi di mora",
     notAvailable: "-",
-    otherCurrenciesNote: "{{count}} fattura/e in altre valute esclusa/e",
+    otherCurrenciesNote: "Fatture escluse perché in altre valute: {{count}}",
   },
   limits: {
     title: "Limiti di credito clienti",
     titleShort: "Limiti di credito",
     description:
-      "Vedi quanto può ancora doverti un cliente prima che tu sospenda le consegne e chi ha già superato il limite.",
+      "Verifica quanto credito resta a ciascun cliente prima di bloccare le consegne e chi ha già superato il limite.",
     loadSuccess: "Limiti di credito caricati",
     saveTitle: "Imposta un limite di credito",
     saveTitleShort: "Imposta un limite di credito",
@@ -44,12 +44,11 @@ export const translations: typeof enTranslations = {
     formSection: "Limite",
     holdSection: "Blocca le consegne a credito",
     utilizationLabel: "{{percent}}% utilizzato",
-    invalidEmail: "È richiesto un indirizzo e-mail cliente valido.",
+    invalidEmail: "Inserisci un indirizzo email valido per il cliente.",
     invalidCurrency:
       "Inserisci un codice valuta ISO di 3 lettere (es. EUR, USD).",
-    invalidAmount:
-      "Il limite di credito deve essere un importo valido non negativo.",
-    holdReasonRequired: "Indica un motivo quando applichi un blocco credito.",
+    invalidAmount: "Inserisci un limite di credito pari o superiore a zero.",
+    holdReasonRequired: "Indica perché blocchi il credito.",
     limitNotFound: "Limite di credito cliente non trovato per questa azienda.",
   },
   limitActions: {
@@ -68,14 +67,15 @@ export const translations: typeof enTranslations = {
     title: "Piani di pagamento",
     titleShort: "Piani di pagamento",
     description:
-      "Clienti che pagano una fattura a rate: cosa scade quando e cosa è in ritardo.",
+      "Controlla quali rate sono in scadenza e quali sono già scadute.",
     loadSuccess: "Piani di rateizzazione caricati",
     saveTitle: "Piano di pagamento",
     saveTitleShort: "Piano di pagamento",
-    saveDescription: "Dividi una fattura aperta in rate con una scadenza.",
+    saveDescription:
+      "Suddividi l’importo da incassare in rate, ognuna con la sua scadenza.",
     saveSuccess: "Piano di pagamento salvato",
     createAction: "Nuovo piano di pagamento",
-    recordPaymentAction: "Segna un pagamento",
+    recordPaymentAction: "Registra pagamento",
     renegotiateAction: "Modifica il piano",
     markDefaultedAction: "Il cliente non paga più",
     cancelAction: "Annulla piano",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     summaryCompleted: "Completati",
     summaryOverdueItems: "Pagamenti in ritardo",
     summaryDefaulted: "Non pagano più",
-    progressLabel: "{{paid}} di {{total}} pagate",
+    progressLabel: "Rate pagate: {{paid}} di {{total}}",
     instalmentNumber: "Rata {{index}}",
     invoiceRequired:
       "Seleziona una fattura aperta appartenente a questa azienda.",
@@ -96,31 +96,31 @@ export const translations: typeof enTranslations = {
     invoiceNotFound: "Fattura non trovata nell'azienda selezionata.",
     planNotFound: "Piano rateale non trovato nell'azienda selezionata.",
     invoiceNotOpen:
-      "I piani rateali possono essere creati solo per fatture APERTE.",
-    invoiceAlreadySettled: "La fattura non ha alcun saldo aperto residuo.",
+      "Puoi creare piani di pagamento solo per le fatture ancora da incassare.",
+    invoiceAlreadySettled: "La fattura è già saldata.",
     duplicateActivePlan: "Questa fattura ha già un piano rateale attivo.",
     amountExceedsOpenBalance:
-      "Il totale concordato non può superare il saldo aperto attuale della fattura.",
+      "Il totale delle rate non può superare l’importo ancora da incassare.",
     invalidSchedule:
       "Impossibile generare un piano rateale valido con questi parametri.",
     invalidPayment: "Inserisci un importo di pagamento positivo valido.",
     overpaymentBlocked:
-      "Il pagamento supera il saldo residuo non pagato della rata o del piano.",
+      "L’importo ricevuto supera quanto resta da pagare per la rata o per il piano.",
     planNotModifiable:
       "Questo piano rateale non può essere modificato nello stato attuale.",
     noRemainingToRenegotiate:
       "Questo piano rateale non ha saldo residuo da rinegoziare.",
     choosePlan: "Scegli un piano",
     whichInstalment: "Quale rata",
-    oldestFirst: "Prima la più vecchia",
+    oldestFirst: "Dalla rata con la scadenza più vicina",
     bookTitle: "Questo aggiorna solo il piano",
     bookHint:
-      "La fattura {{invoice}} resta aperta finché il denaro non è registrato anche lì.",
-    bookAction: "Registralo nella fattura",
+      "La fattura {{invoice}} risulterà ancora da incassare finché non registri il pagamento anche sulla fattura.",
+    bookAction: "Registra il pagamento sulla fattura",
   },
   instalmentActions: {
     create_plan: "Nuovo piano di pagamento",
-    record_payment: "Segna un pagamento",
+    record_payment: "Registra pagamento",
     renegotiate_plan: "Modifica il piano",
     mark_defaulted: "Il cliente non paga più",
     cancel_plan: "Annulla piano",
@@ -132,10 +132,10 @@ export const translations: typeof enTranslations = {
     CANCELLED: "Annullato",
   },
   instalmentItemStatus: {
-    CANCELLED: "Annullato",
+    CANCELLED: "Annullata",
     PENDING: "Non ancora scaduta",
     PAID: "Pagata",
-    OVERDUE: "In ritardo",
+    OVERDUE: "Scaduta",
   },
   cadence: {
     MONTHLY: "Mensile",
@@ -152,9 +152,9 @@ export const translations: typeof enTranslations = {
     saveTitle: "Calcola i costi di mora",
     saveTitleShort: "Calcola i costi di mora",
     saveDescription:
-      "Non viene inviato né contabilizzato nulla. Prima puoi controllare l’importo.",
+      "Controlla l’importo prima di addebitarlo. Il calcolo non genera invii né registrazioni contabili.",
     saveSuccess: "Costi di mora calcolati",
-    calculateAction: "Calcola i costi",
+    calculateAction: "Calcola i costi di mora",
     approveAction: "Controllato",
     waiveAction: "Non addebitare",
     disclaimerTitle: "Controlla l’importo prima di addebitarlo",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     draftsSection: "Calcolati finora",
     overdueInvoicesSection: "Fatture scadute",
     calculationSection: "Come si calcola",
-    breakdownSection: "Da cosa è composto",
+    breakdownSection: "Dettaglio degli importi",
     emptyDrafts: "Ancora nulla di calcolato.",
     emptyOverdue: "Nessuna fattura scaduta.",
     summaryDrafts: "Da controllare",
@@ -171,15 +171,16 @@ export const translations: typeof enTranslations = {
     summaryWaived: "Non addebitati",
     summaryOverdueInvoices: "Fatture scadute",
     invoiceNotOpen:
-      "Gli interessi di mora possono essere calcolati solo per fatture APERTE.",
+      "Puoi calcolare gli oneri di mora solo per le fatture ancora da incassare.",
     invoiceNotOverdue:
       "La fattura non è ancora scaduta alla data selezionata (o è priva di scadenza).",
     invoiceAlreadySettled:
-      "La fattura ha saldo aperto pari a zero e non può maturare interessi di mora.",
+      "La fattura è saldata e non può più maturare oneri di mora.",
     invalidParameters:
       "Verifica tasso d'interesse, base giorni, indennizzo forfettario e valori della penale.",
     draftNotFound: "Bozza di mora non trovata nell'azienda selezionata.",
-    draftAlreadyWaived: "Una bozza rinunciata non può essere approvata.",
+    draftAlreadyWaived:
+      "Non puoi approvare un importo di cui hai già deciso di non chiedere il pagamento.",
     daysOverdueLabel: "{{days}} giorni di ritardo",
     chooseInvoice: "Scegli una fattura scaduta",
     chooseDraft: "Scegli un calcolo",
@@ -206,13 +207,13 @@ export const translations: typeof enTranslations = {
     customerName: "Nome cliente",
     currency: "Valuta",
     creditLimit: "Limite di credito",
-    warningThresholdPercent: "Avvisami al (% del limite)",
+    warningThresholdPercent: "Soglia di avviso (% del limite)",
     creditHold: "Blocca subito le consegne a credito",
     holdReason: "Motivo",
     openExposure: "Ti deve",
     overdueExposure: "Di cui scaduto",
     availableCredit: "Ancora disponibile",
-    excessAmount: "Oltre il limite di",
+    excessAmount: "Importo oltre il limite",
     utilizationPercent: "Usato",
     alertStatus: "Stato",
     onlyAlerts: "Solo avvisi",
@@ -242,11 +243,11 @@ export const translations: typeof enTranslations = {
     draftId: "Calcolo",
     regime: "Cosa addebiti",
     annualInterestRatePercent: "Interesse annuo",
-    dayCountBasis: "Giorni dell'anno per gli interessi",
+    dayCountBasis: "Giorni dell’anno usati nel calcolo",
     flatRecoveryAmount: "Importo fisso",
     contractualPenaltyPercent: "Percentuale da contratto",
     contractualPenaltyFixed: "Importo fisso da contratto",
-    principalAmount: "Ancora aperto",
+    principalAmount: "Importo ancora da incassare",
     daysOverdue: "Giorni di ritardo",
     interestAmount: "Interessi",
     contractualPenaltyAmount: "Da contratto",
@@ -254,7 +255,7 @@ export const translations: typeof enTranslations = {
     disclaimer: "Avviso di verifica legale",
     drafts: "Bozze",
     overdueInvoices: "Fatture scadute",
-    openAmount: "Ancora aperto",
+    openAmount: "Importo ancora da incassare",
   },
   errors: {
     validation: {
