@@ -1429,6 +1429,9 @@ async function runSummary(
               // A stop before this is recorded by the fetch layer
               // (cancelled-before-headers.ts).
               providerAccepted = true;
+              providerTiming.providerRequestId = extractLanguageModelRequestId(
+                response.response,
+              );
               return response;
             },
           },
@@ -1538,6 +1541,7 @@ async function runSummary(
       model,
       apiProvider: servingConfig.apiProvider,
       providerModel: servingConfig.providerModel,
+      providerRequestId: providerTiming.providerRequestId ?? null,
       threadId,
       compactingMessageId,
       elapsedMs: elapsedMs(),

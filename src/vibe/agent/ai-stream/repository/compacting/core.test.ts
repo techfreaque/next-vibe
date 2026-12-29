@@ -982,6 +982,7 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
   ];
   const providerModel = new MockLanguageModelV4({
     doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
+      response: { headers: { "x-request-id": "nano-slow-summary-fixture" } },
       stream: new ReadableStream<LanguageModelV4StreamPart>({
         start(controller): void {
           controller.enqueue({ type: "stream-start", warnings: [] });
@@ -1048,6 +1049,7 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
         isIncognito: true,
         stage: null,
         apiProvider: ApiProvider.NANO_GPT,
+        providerRequestId: "nano-slow-summary-fixture",
         summaryCharsPerSecond: expect.any(Number),
         sdkRequestCount: 1,
         summaryChars: chunks.join("").length,
