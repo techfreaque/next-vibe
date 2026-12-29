@@ -296,4 +296,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}} T.",
     },
   },
+  figures: {
+    title: "Geplante Aufgaben",
+    description:
+      "Wie geplante Aufgaben gelaufen sind, im Vergleich zum Zeitraum davor.",
+    runs: "Aufgabenläufe",
+    failedRuns: "Fehlgeschlagene Läufe",
+    timedOut: "Läufe mit Zeitüberschreitung",
+    successRate: "Erfolgreiche Läufe",
+    slowRuns: "95 % der Läufe dauern höchstens",
+    runsOverTime: "Aufgabenläufe im Verlauf",
+    failuresByTask: "Fehlgeschlagene Läufe nach Aufgabe",
+    enabledOnly: "Nur eingeschaltete Aufgaben",
+  },
 };

@@ -298,4 +298,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}}h",
     },
   },
+  figures: {
+    title: "Tugas terjadwal",
+    description:
+      "Bagaimana tugas terjadwal berjalan, dibandingkan dengan periode sebelumnya.",
+    runs: "Eksekusi tugas",
+    failedRuns: "Eksekusi tugas yang gagal",
+    timedOut: "Eksekusi yang melewati batas waktu",
+    successRate: "Eksekusi tugas yang berhasil",
+    slowRuns: "95% eksekusi selesai dalam",
+    runsOverTime: "Eksekusi tugas dari waktu ke waktu",
+    failuresByTask: "Eksekusi gagal menurut tugas",
+    enabledOnly: "Hanya tugas yang aktif",
+  },
 };

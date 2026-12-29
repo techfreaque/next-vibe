@@ -299,4 +299,17 @@ export const translations: typeof enTranslations = {
       days: "{{n}}d",
     },
   },
+  figures: {
+    title: "Tarefas agendadas",
+    description:
+      "Como as tarefas agendadas rodaram, em comparação com o período anterior.",
+    runs: "Execuções de tarefas",
+    failedRuns: "Execuções de tarefas com falha",
+    timedOut: "Execuções que estouraram o tempo",
+    successRate: "Execuções de tarefas bem-sucedidas",
+    slowRuns: "95% das execuções terminam em",
+    runsOverTime: "Execuções de tarefas ao longo do tempo",
+    failuresByTask: "Execuções com falha por tarefa",
+    enabledOnly: "Só tarefas ativadas",
+  },
 };

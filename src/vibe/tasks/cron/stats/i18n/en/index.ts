@@ -293,4 +293,16 @@ export const translations = {
       days: "{{n}}d",
     },
   },
+  figures: {
+    title: "Scheduled tasks",
+    description: "How scheduled tasks ran, compared with the period before.",
+    runs: "Task runs",
+    failedRuns: "Failed task runs",
+    timedOut: "Task runs that timed out",
+    successRate: "Task runs that succeeded",
+    slowRuns: "95% of task runs finish within",
+    runsOverTime: "Task runs over time",
+    failuresByTask: "Failed runs by task",
+    enabledOnly: "Tasks that are switched on",
+  },
 };
