@@ -383,7 +383,7 @@ describe("absorbed provider cost", () => {
         modelId: "kimi-k3",
         apiProvider: ApiProvider.OPENROUTER,
         absorbedUsd: 0.31,
-        attemptCostUsd: 0,
+        attemptCostUsd: 0.31,
         attempts: 1,
       });
       const usd = await absorbedCostUsd({
@@ -396,6 +396,72 @@ describe("absorbed provider cost", () => {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
     }
   });
+  it("counts an owner run once, whether its attempt was recorded or not", async () => {
+    const runId = crypto.randomUUID();
+    const startedAt = new Date(Date.UTC(2001, 0, 4, 10));
+    const receipt = `gen-${stamp}-owner`;
+    const range = {
+      from: new Date(Date.UTC(2001, 0, 4)),
+      to: new Date(Date.UTC(2001, 0, 5)),
+    };
+    const run = (
+      chargeKey: string,
+      reportedCostUsd: number,
+      providerRequestIds: string[],
+    ): typeof agentUsageLedger.$inferInsert => ({
+      runId,
+      chargeKey: `${chargeKey}-${stamp}`,
+      actorId: crypto.randomUUID(),
+      feature: "kimi-k3",
+      modelId: "kimi-k3",
+      source: `api-key:${ApiProvider.OPENROUTER}`,
+      reportedCostUsd,
+      createdAt: startedAt,
+      entry: {
+        id: crypto.randomUUID(),
+        source: { kind: "api-key", provider: ApiProvider.OPENROUTER },
+        cashCost: { usd: reportedCostUsd, basis: "reported" },
+        evidence: {
+          provider: ApiProvider.OPENROUTER,
+          providerModel: null,
+          upstreamProvider: null,
+          requestCount: null,
+          providerRequestIds,
+          attempts: [],
+          nativeReportedUsd: null,
+          quotaShare: null,
+        },
+        listValue: { basis: "unavailable" },
+        settlement: "completed-turn",
+      },
+    });
+    try {
+      await insert({
+        startedAt,
+        modelId: "kimi-k3",
+        generationId: receipt,
+        ledgered: true,
+        providerCostUsd: 0.2,
+      });
+      await db
+        .insert(agentUsageLedger)
+        .values([
+          run("recorded", 0.2, [receipt]),
+          run("unrecorded", 0.3, [`${receipt}-unknown`]),
+        ]);
+      const groups = await absorbedCostGroups({
+        ...range,
+        apiProviders: [ApiProvider.OPENROUTER],
+      });
+      expect(groups).toHaveLength(1);
+      expect(groups[0]?.absorbedUsd).toBeCloseTo(0.5);
+      expect(groups[0]?.attemptCostUsd).toBeCloseTo(0.5);
+      expect(shapeAbsorbedCosts(groups, range).sharePct).toBe(100);
+    } finally {
+      await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
+    }
+  });
+
   it("reports a free-tier reply past its allowance as settlement shortfall, apart", async () => {
     // Max 2026-12-18 (Q85): free replies run to completion; the uncovered
     // part is marketing cost, never an attempt-share failure.

@@ -49,7 +49,7 @@ export interface AbsorbedCostGroup {
   freeTierOvershootUsd: number;
   /** Charges nobody paid because the turn left nothing, per reason. */
   waived: Record<ChargeWaiver, { usd: number; charges: number }>;
-  /** Provider cost of every settled attempt of the group, USD. */
+  /** Provider cost of every settled attempt and every owner run of the group, USD. */
   attemptCostUsd: number;
   /** Attempts awaiting a ledger check or provider cost evidence. */
   unsettledAttempts: number;
@@ -144,6 +144,7 @@ export async function absorbedCostGroups(params: {
       existing.absorbedUsd += owner.absorbedUsd;
       existing.ownerUsageUsd += owner.ownerUsageUsd;
       existing.ownerUsageRecords += owner.ownerUsageRecords;
+      existing.attemptCostUsd += owner.attemptCostUsd;
     } else {
       groups.set(key, owner);
     }
@@ -156,7 +157,22 @@ export async function absorbedCostGroups(params: {
   );
 }
 
-/** Owner receipts are already covered by the usage ledger in the attempt reconciler. */
+/**
+ * What a metered owner run cost beyond its recorded attempts. Only some
+ * providers record an attempt for a run that has a payer, so the rest is added
+ * here: without it the absorbed cost could exceed the cost it is a share of.
+ */
+function costWithoutAttempt(): SQL<number> {
+  const attempt = providerGenerationAttempts;
+  const ids = sql`${agentUsageLedger.entry}->'evidence'->'providerRequestIds'`;
+  return sql<number>`sum(greatest(${agentUsageLedger.reportedCostUsd} - (
+    select coalesce(sum(${attempt.providerCostUsd}), 0)
+    from jsonb_array_elements_text(case when jsonb_typeof(${ids}) = 'array' then ${ids} else '[]'::jsonb end) as receipt(id)
+    join ${attempt} on ${attempt.generationId} = receipt.id
+    where ${attempt.ledgered} and not (${unconfirmedAttemptCost()})
+  ), 0))`.mapWith(Number);
+}
+
 async function ownerAbsorbedCostGroups(params: {
   from: Date;
   to: Date;
@@ -176,6 +192,7 @@ async function ownerAbsorbedCostGroups(params: {
       modelId: table.modelId,
       attempts: sql<number>`count(*)`.mapWith(Number),
       absorbedUsd: sql<number>`sum(${table.reportedCostUsd})`.mapWith(Number),
+      attemptCostUsd: costWithoutAttempt(),
     })
     .from(table)
     .where(
@@ -202,7 +219,6 @@ async function ownerAbsorbedCostGroups(params: {
       "nothing-delivered": { usd: 0, charges: 0 },
       "provider-refusal": { usd: 0, charges: 0 },
     },
-    attemptCostUsd: 0,
     unsettledAttempts: 0,
   }));
 }
