@@ -577,3 +577,33 @@ it("shows a run that its step limit ended as interrupted, not failed", async () 
     status: AgentStatus.INTERRUPTED,
   });
 });
+
+it("knows a finished answer although its last tool call is the newer row", async () => {
+  const { AgentListRepository } = await import("./list/repository");
+  const threadId = await agent("answered");
+  const at = (offset: number) => new Date(Date.now() + offset);
+  await db.insert(chatMessages).values([
+    {
+      threadId,
+      role: ChatMessageRole.ASSISTANT,
+      content: "The work is done.",
+      metadata: { finishReason: "stop" },
+      createdAt: at(1000),
+    },
+    { threadId, role: ChatMessageRole.TOOL, createdAt: at(1003) },
+  ]);
+  const status = async () => {
+    const list = await AgentListRepository.list({
+      ...verb(),
+      data: { name: "answered", lines: 0 },
+    });
+    return list.success ? list.data.agents[0]?.status : undefined;
+  };
+  expect(await status()).toBe(AgentStatus.COMPLETED);
+  // A later turn that broke off inside a tool call is still interrupted.
+  await db.insert(chatMessages).values([
+    { threadId, role: ChatMessageRole.ASSISTANT, createdAt: at(2000) },
+    { threadId, role: ChatMessageRole.TOOL, createdAt: at(2003) },
+  ]);
+  expect(await status()).toBe(AgentStatus.INTERRUPTED);
+});
