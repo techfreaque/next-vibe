@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { nextFiles, parseRuns, reportRuns } from "./browser-tests";
+import {
+  failureCauses,
+  nextFiles,
+  parseRuns,
+  reportRuns,
+} from "./browser-tests";
 
 const files = ["src/a.e2e.test.ts", "src/b.e2e.test.ts", "src/c.e2e.test.ts"];
 const [a = "", b = "", c = ""] = files;
@@ -29,11 +34,52 @@ describe("browser tests that no release runs", () => {
           "half a line",
         ].join("\n"),
       ),
+      () => ({ causes: ["some cause"], pages: ["/en/a"] }),
     );
     expect(report).toContain("3 files: 1 green, 1 red, 1 never run.");
     expect(report).toContain(`## Red since their last run: 1\n- ${a}`);
     expect(report).toContain(`## Green again: 1\n- ${b}`);
     expect(report).toContain(`## Never run: 1\n- ${c}`);
-    expect(report).not.toContain("## Red: ");
+    expect(report).toContain(`## Red for a cause of its own: 1\n\n**${a}**\n- some cause`);
+    expect(report).not.toContain("## Pages with several red files");
+  });
+
+  it("puts red files with the same cause or page together", () => {
+    const report = reportRuns(
+      files,
+      parseRuns([a, b, c].map((file) => line(1, file, "red")).join("\n")),
+      (file) => ({
+        causes: file === a ? ["alone"] : ["shared"],
+        pages: file === c ? [] : ["/en/page"],
+      }),
+    );
+    expect(report).toContain(
+      `## Red for the same cause: 1\n\n**2 × shared**\n- ${b}\n- ${c}\n\n## Red for a cause of its own: 1\n\n**${a}**\n- alone`,
+    );
+    expect(report).toContain(
+      `## Pages with several red files: 1\n\n**2 × /en/page**\n- ${a}\n- ${b}`,
+    );
+  });
+
+  it("reads the missing element, or the error and its line, from a test log", () => {
+    const at = (place: string): string =>
+      `      at <anonymous> (/x/ci-app-replays-Ab/atlas/${place}:9)`;
+    const log = [
+      "(pass) one [1.00ms]",
+      "error: waitFor: Timeout 30000ms exceeded.",
+      "Call log:",
+      "  - waiting for getByTitle('Stop') to be visible",
+      "(fail) two [31105.46ms]",
+      "error: expect(received).toBe(expected)",
+      at("src/vibe/tooling/testing/e2e/harness.ts:559"),
+      at("src/a.e2e.test.ts:12"),
+      "(fail) three [2.00ms]",
+      "(fail) four [3.00ms]",
+    ].join("\n");
+    expect(failureCauses(log)).toEqual([
+      "waits in vain for getByTitle('Stop') to be visible",
+      "expect(received).toBe(expected) at src/a.e2e.test.ts:12",
+      "(fail) four",
+    ]);
   });
 });

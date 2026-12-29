@@ -70,9 +70,12 @@ docker build --quiet --network host --tag "$image" - < Dockerfile.postgres > "$l
   exit 1
 }
 database_urls=()
+# The browser tests run for hours beside somebody's work.
+limits=()
+if [[ "${2:-}" == browsers ]]; then limits=(--cpus 2); fi
 start_database() {
   local id address
-  id=$(docker run --detach --tmpfs /var/lib/postgresql/data --memory 3g --shm-size 256m \
+  id=$(docker run --detach --tmpfs /var/lib/postgresql/data --memory 3g --shm-size 256m "${limits[@]}" \
     --publish 127.0.0.1::5432 \
     --env POSTGRES_USER=vibe_test --env POSTGRES_PASSWORD=ci-only --env POSTGRES_DB=vibe_test \
     "$image" -c fsync=off -c full_page_writes=off -c max_connections=200) || return 1

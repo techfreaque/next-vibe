@@ -179,9 +179,17 @@ failed=0
 if [[ "${1:-}" == browsers ]]; then
   record="$VIBE_RELEASE_LOGS/record.tsv"
   mapfile -t files < <(cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts next "$record" "${release_files[@]}")
+  free_gb() { awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo; }
   for file in "${files[@]}"; do
+    # Somebody may work on this machine: one file more never takes the last 20 GB.
+    waited=$SECONDS
+    until (($(free_gb) >= 24 || SECONDS - waited > 1800)); do sleep 30; done
+    if (($(free_gb) < 24)); then
+      echo "STOPPED: too little free memory for half an hour. The next run goes on here."
+      break
+    fi
     if [[ -e "$VIBE_RELEASE_LOGS/../context.wanted" ]]; then
-      echo "STOPPED: a build or check needs the export. The next run goes on here."
+      echo "STOPPED: a build needs the export or the time is up. The next run goes on here."
       break
     fi
     if ! kill -0 "$atlas_pid" || ! kill -0 "$hermes_pid"; then
