@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Faltam no commit mudanças que esta implantação deve conter:",
     heldCommitPresent: "O commit contém mudanças retidas:",
+    heldCommitUnknown:
+      "Estes commits retidos não estão no branch, por isso nada prova que a mudança ficou de fora. Informe os IDs atuais:",
     migrationsMissing:
       "O banco ativo tem migrações que faltam neste commit, aplicadas em:",
     migrationsUnexpected:

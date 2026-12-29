@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Dem Commit fehlen Änderungen, die dieses Release enthalten muss:",
     heldCommitPresent: "Der Commit enthält zurückgehaltene Änderungen:",
+    heldCommitUnknown:
+      "Diese zurückgehaltenen Commits liegen nicht auf dem Branch. Ob die Änderung fehlt, ist damit nicht belegt. Gib ihre aktuellen IDs an:",
     migrationsMissing:
       "Die Live-Datenbank hat Migrationen, die in diesem Commit fehlen, angewendet am:",
     migrationsUnexpected:

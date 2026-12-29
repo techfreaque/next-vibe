@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "V commite chýbajú zmeny, ktoré toto nasadenie musí obsahovať:",
     heldCommitPresent: "Commit obsahuje pozdržané zmeny:",
+    heldCommitUnknown:
+      "Tieto pozdržané commity nie sú na vetve, takže nie je isté, že zmena chýba. Zadajte ich aktuálne ID:",
     migrationsMissing:
       "Živá databáza má migrácie, ktoré v tomto commite chýbajú, použité:",
     migrationsUnexpected:

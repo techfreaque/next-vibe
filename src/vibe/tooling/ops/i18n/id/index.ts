@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Commit ini belum memuat perubahan yang wajib ada dalam rilis:",
     heldCommitPresent: "Commit ini memuat perubahan yang ditahan:",
+    heldCommitUnknown:
+      "Commit yang ditahan ini tidak ada di branch, jadi belum terbukti perubahannya tidak ikut. Berikan ID terbarunya:",
     migrationsMissing:
       "Database aktif memiliki migrasi yang tidak ada di commit ini, diterapkan pada:",
     migrationsUnexpected:

@@ -53,6 +53,7 @@ export const releaseReportSchema = z.object({
       "held",
       "commitMissing",
       "heldCommitPresent",
+      "heldCommitUnknown",
       "migrationsMissing",
       "migrationsUnexpected",
       "nodeMismatch",

@@ -57,6 +57,8 @@ export const translations: typeof enTranslations = {
     held: "रिलीज़ रोकी गई हैं।",
     commitMissing: "कमिट में वे बदलाव नहीं हैं जो इस रिलीज़ में होने चाहिए:",
     heldCommitPresent: "कमिट में रोके गए बदलाव हैं:",
+    heldCommitUnknown:
+      "रोके गए ये कमिट ब्रांच पर नहीं हैं, इसलिए यह साबित नहीं होता कि बदलाव बाहर है। इनकी मौजूदा ID दें:",
     migrationsMissing:
       "लाइव डेटाबेस में ऐसे माइग्रेशन हैं जो इस कमिट में नहीं हैं, लागू होने का समय:",
     migrationsUnexpected:

@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Al commit le faltan cambios que este despliegue debe contener:",
     heldCommitPresent: "El commit contiene cambios retenidos:",
+    heldCommitUnknown:
+      "Estos commits retenidos no están en la rama, así que nada prueba que falte el cambio. Indica sus identificadores actuales:",
     migrationsMissing:
       "La base de datos activa tiene migraciones que faltan en este commit, aplicadas el:",
     migrationsUnexpected:

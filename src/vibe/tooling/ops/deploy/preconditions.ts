@@ -30,6 +30,7 @@ export type RolloutRefusal = {
     | "held"
     | "commitMissing"
     | "heldCommitPresent"
+    | "heldCommitUnknown"
     | "migrationsMissing"
     | "migrationsUnexpected"
     | "nodeUnavailable";
@@ -52,15 +53,19 @@ function commitList(value: string | undefined): string[] {
 
 export type GitCommand = (args: string[]) => Promise<string>;
 
-/** Checks which commits the release contains. A reverted commit counts as absent. */
+/**
+ * Checks which commits the release contains. A reverted commit counts as absent.
+ * A held commit has to be on the current branch: after a rewrite its old id is
+ * in no release, although the change is.
+ */
 export async function commitRefusal(
   git: GitCommand,
   revision: string,
   expected: { includes?: string; excludes?: string },
 ): Promise<RolloutRefusal | null> {
-  async function contains(commit: string): Promise<boolean> {
+  async function resolveSha(commit: string): Promise<string> {
     // An unknown commit rejects here: a typing error must not pass as "absent".
-    const sha = (
+    return (
       await git([
         "rev-parse",
         "--verify",
@@ -68,13 +73,14 @@ export async function commitRefusal(
         `${commit}^{commit}`,
       ])
     ).trim();
-    const missing = await git([
-      "rev-list",
-      "--max-count=1",
-      sha,
-      `^${revision}`,
-    ]);
-    if (missing.trim()) {
+  }
+  async function isIn(sha: string, tip: string): Promise<boolean> {
+    const missing = await git(["rev-list", "--max-count=1", sha, `^${tip}`]);
+    return !missing.trim();
+  }
+  async function contains(commit: string): Promise<boolean> {
+    const sha = await resolveSha(commit);
+    if (!(await isIn(sha, revision))) {
       return false;
     }
     const reverts = await git([
@@ -100,8 +106,18 @@ export async function commitRefusal(
     return { reason: "commitMissing", details: missing };
   }
   const held = excluded.filter((commit) => present.has(commit));
-  return held.length > 0
-    ? { reason: "heldCommitPresent", details: held }
+  if (held.length > 0) {
+    return { reason: "heldCommitPresent", details: held };
+  }
+  const unknown: string[] = [];
+  for (const commit of excluded) {
+    const sha = await resolveSha(commit);
+    if (!(await isIn(sha, revision)) && !(await isIn(sha, "HEAD"))) {
+      unknown.push(commit);
+    }
+  }
+  return unknown.length > 0
+    ? { reason: "heldCommitUnknown", details: unknown }
     : null;
 }
 

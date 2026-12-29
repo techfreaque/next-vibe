@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Il manque au commit des changements que ce déploiement doit contenir :",
     heldCommitPresent: "Le commit contient des changements retenus :",
+    heldCommitUnknown:
+      "Ces commits retenus ne sont pas sur la branche : rien ne prouve que le changement est absent. Donnez leurs identifiants actuels :",
     migrationsMissing:
       "La base en service a des migrations absentes de ce commit, appliquées le :",
     migrationsUnexpected:

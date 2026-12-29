@@ -9,8 +9,12 @@ const revision = "f".repeat(40);
 const inRelease = "a".repeat(40);
 const reverted = "b".repeat(40);
 const elsewhere = "c".repeat(40);
+const later = "e".repeat(40);
 
-/** `inRelease` and `reverted` are ancestors of the release, `reverted` was taken back. */
+/**
+ * `inRelease` and `reverted` are ancestors of the release, `reverted` was taken
+ * back. `later` is on the branch after the release, `elsewhere` is not on it.
+ */
 function git(args: string[]): Promise<string> {
   if (args[0] === "rev-parse") {
     const sha = args.at(-1)?.replace("^{commit}", "") ?? "";
@@ -19,7 +23,10 @@ function git(args: string[]): Promise<string> {
       : Promise.reject(new Error("unknown revision"));
   }
   if (args[0] === "rev-list") {
-    return Promise.resolve(args.includes(elsewhere) ? `${elsewhere}\n` : "");
+    const missing =
+      args.includes(elsewhere) ||
+      (args.includes(later) && args.includes(`^${revision}`));
+    return Promise.resolve(missing ? "missing\n" : "");
   }
   return Promise.resolve(
     args.some((arg) => arg.includes(`commit ${reverted}`)) ? "d\n" : "",
@@ -38,13 +45,19 @@ it("stops when a held commit is in the release, not when it was reverted", async
   expect(
     await commitRefusal(git, revision, {
       includes: inRelease,
-      excludes: `${reverted},${elsewhere}`,
+      excludes: `${reverted},${later}`,
     }),
   ).toBeNull();
   expect(await commitRefusal(git, revision, { excludes: inRelease })).toEqual({
     reason: "heldCommitPresent",
     details: [inRelease],
   });
+});
+
+it("names a held commit that is not on the branch, such as an id from before a rewrite", async () => {
+  expect(
+    await commitRefusal(git, revision, { excludes: `${later} ${elsewhere}` }),
+  ).toEqual({ reason: "heldCommitUnknown", details: [elsewhere] });
 });
 
 it("rejects a commit it does not know instead of calling it absent", async () => {
@@ -80,7 +93,7 @@ it("compares the release's migrations with the live database", () => {
 it("waits until enough memory is available", async () => {
   const free = [10, 10, 20, 40];
   await waitForMemory(
-    createEndpointLogger(false, Date.now(), defaultLocale),
+    createEndpointLogger(false, defaultLocale),
     new AbortController().signal,
     38,
     () => free.shift() ?? 0,

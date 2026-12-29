@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "Al commit mancano modifiche che questo rilascio deve contenere:",
     heldCommitPresent: "Il commit contiene modifiche trattenute:",
+    heldCommitUnknown:
+      "Questi commit trattenuti non sono nel branch, quindi nulla prova che la modifica manchi. Indica i loro ID attuali:",
     migrationsMissing:
       "Il database attivo ha migrazioni assenti da questo commit, applicate il:",
     migrationsUnexpected:

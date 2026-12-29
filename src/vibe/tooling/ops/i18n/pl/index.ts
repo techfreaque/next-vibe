@@ -60,6 +60,8 @@ export const translations: typeof enTranslations = {
     commitMissing:
       "W commicie brakuje zmian, które to wdrożenie musi zawierać:",
     heldCommitPresent: "Commit zawiera wstrzymane zmiany:",
+    heldCommitUnknown:
+      "Tych wstrzymanych commitów nie ma na gałęzi, więc nie wiadomo, czy zmiany naprawdę brakuje. Podaj ich aktualne identyfikatory:",
     migrationsMissing:
       "Baza produkcyjna ma migracje, których nie ma w tym commicie, zastosowane:",
     migrationsUnexpected:

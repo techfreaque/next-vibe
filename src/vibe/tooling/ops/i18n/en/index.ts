@@ -56,6 +56,8 @@ export const translations = {
     held: "Releases are on hold.",
     commitMissing: "The commit lacks changes this release has to contain:",
     heldCommitPresent: "The commit contains changes that are held back:",
+    heldCommitUnknown:
+      "These held commits are not on the branch, so nothing proves that the change is absent. Give their current ids:",
     migrationsMissing:
       "The live database has migrations this commit does not contain, applied at:",
     migrationsUnexpected:
