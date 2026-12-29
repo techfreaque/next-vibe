@@ -559,8 +559,11 @@ async function syncSubscription(
   const isCurrent = (): boolean => queues.get(channel) === queue;
 
   const adapter = getPubSubAdapter();
+  // Older pages sent replay cursors for presence channels that carry no events.
+  const presenceOnly = isIncognitoPageContactChannel(channel);
+  const replayAfter = presenceOnly ? undefined : since;
   const readSeq =
-    since === undefined
+    !presenceOnly && since === undefined
       ? seqOfPageRead(subscribeFrame.pageRead, subscribeFrame.frameReceivedAt)
       : undefined;
   let result: ReplayPrepareResult;
@@ -579,7 +582,10 @@ async function syncSubscription(
       const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
-      const prepared = await adapter.prepareReplay(channel, since ?? readSeq);
+      const prepared = await adapter.prepareReplay(
+        channel,
+        replayAfter ?? readSeq,
+      );
       const buffered =
         readSeq === undefined ? prepared : answerPageRead(prepared);
       replayReadMs = Date.now() - relayStartedAt - relaySubscribeMs;
@@ -594,7 +600,7 @@ async function syncSubscription(
       });
       result = {
         cursor: 0,
-        complete: since === undefined && readSeq === undefined,
+        complete: replayAfter === undefined && readSeq === undefined,
         events: [],
       };
     }
@@ -604,7 +610,7 @@ async function syncSubscription(
       return; // unsubscribed (or closed) while the replay was read
     }
 
-    let last = since ?? 0;
+    let last = replayAfter ?? 0;
     const out: WsWireMessage[] = [];
     for (const entry of result.events) {
       if (entry.seq > last) {

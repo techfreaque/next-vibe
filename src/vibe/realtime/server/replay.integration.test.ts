@@ -332,6 +332,29 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     expect(countReplayed(local100.frames)).toBe(60);
   });
 
+  it("acknowledges an expired cursor on a presence-only channel from an older tab", async () => {
+    const { incognitoPageContactChannel } =
+      await import("../../agent/ai-stream/stream/incognito-page-contact");
+    const channel = incognitoPageContactChannel(
+      LEAD_ID,
+      "548b2512-eec4-4a80-912c-d56083886212",
+    );
+    const dataChannel = `${STREAM_CHANNEL}-expired`;
+    const raw = await openRawSocket(
+      "",
+      new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    try {
+      raw.send(subscribeFrame(channel, 1));
+      raw.send(subscribeFrame(dataChannel, 1));
+      expect((await raw.nextAck(channel)).complete).toBe(true);
+      expect(getLocalBroadcast()?.isChannelLive(channel)).toBe(true);
+      expect((await raw.nextAck(dataChannel)).complete).toBe(false);
+    } finally {
+      raw.ws.close();
+    }
+  });
+
   it("WS-REPLAY-3: another user's channel is never replayed (auth runs first)", async () => {
     const foreign =
       "user/11111111-2222-3333-4444-555555555555/ws-replay-test-stream";
