@@ -38,8 +38,8 @@ import { type JSX, useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { TaxTypeDB } from "../../../enum";
-import { formatTaxRateLocation } from "../../format-location";
 import listDefinition from "../../list/definition";
+import { formatTaxRateLocation } from "../../shared/format-location";
 import type definition from "./definition";
 
 export function TaxRateUpdateWidget({

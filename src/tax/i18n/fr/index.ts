@@ -122,8 +122,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "Désactiver",
         anyCountry: "Tous pays",
         labelCompound: "Composé",
-        empty:
-          "Aucun taux de taxe configuré. Ajoutez votre premier taux pour commencer.",
+        empty: "Aucun taux de taxe pour l'instant",
         emptySetup:
           "Configurez les taux de taxe que votre entreprise applique sur ses factures.",
         columnRate: "Taux de taxe",
@@ -222,7 +221,7 @@ export const translations: typeof enTranslations = {
     update: {
       title: "Modifier un taux de taxe",
       titleShort: "Modifier le taux",
-      description: "Modifier un taux de taxe existant",
+      description: "Modifiez un taux de taxe",
       widget: {
         save: "Enregistrer le taux",
         backToList: "Retour aux taux de taxe",
@@ -300,9 +299,10 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "Supprimer un taux de taxe",
-      titleShort: "Supprimer le taux",
-      description: "Désactiver un taux de taxe",
+      title: "Désactiver un taux de taxe",
+      titleShort: "Désactiver le taux",
+      description:
+        "Retirez un taux de l'usage. Les documents existants le conservent.",
       widget: {
         backToList: "Retour aux taux de taxe",
         warning:

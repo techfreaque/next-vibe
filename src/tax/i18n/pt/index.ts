@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "Desativar",
         anyCountry: "Qualquer país",
         labelCompound: "Composta",
-        empty: "Nenhuma alíquota cadastrada. Adicione a primeira.",
+        empty: "Nenhuma alíquota ainda",
         emptySetup: "Configure as alíquotas que sua empresa usa nas faturas.",
         columnRate: "Alíquota",
         columnTypeRateActions: "Tipo / Alíquota / Situação",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
     update: {
       title: "Editar alíquota",
       titleShort: "Editar alíquota",
-      description: "Altere uma alíquota existente",
+      description: "Altere uma alíquota",
       widget: {
         save: "Salvar alíquota",
         backToList: "Voltar às alíquotas",
@@ -300,7 +300,8 @@ export const translations: typeof enTranslations = {
     delete: {
       title: "Desativar alíquota",
       titleShort: "Desativar alíquota",
-      description: "Desative uma alíquota",
+      description:
+        "Deixe de usar uma alíquota. Os documentos existentes a mantêm.",
       widget: {
         backToList: "Voltar às alíquotas",
         warning:

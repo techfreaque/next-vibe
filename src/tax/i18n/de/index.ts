@@ -122,10 +122,9 @@ export const translations: typeof enTranslations = {
         labelDelete: "Deaktivieren",
         anyCountry: "Alle Länder",
         labelCompound: "Zusammengesetzt",
-        empty:
-          "Keine Steuersätze konfiguriert. Legen Sie Ihren ersten Satz an.",
+        empty: "Noch keine Steuersätze",
         emptySetup:
-          "Legen Sie die Steuersätze an, die Ihr Unternehmen für Rechnungen verwendet.",
+          "Lege die Steuersätze an, die deine Firma auf Rechnungen verwendet.",
         columnRate: "Steuersatz",
         columnTypeRateActions: "Typ / Satz / Status",
         backToCatalog: "← Produkte",
@@ -223,8 +222,8 @@ export const translations: typeof enTranslations = {
     },
     update: {
       title: "Steuersatz bearbeiten",
-      titleShort: "Steuersatz ändern",
-      description: "Einen bestehenden Steuersatz anpassen",
+      titleShort: "Bearbeiten",
+      description: "Einen Steuersatz ändern",
       widget: {
         save: "Steuersatz speichern",
         backToList: "Zurück zu Steuersätzen",
@@ -306,8 +305,9 @@ export const translations: typeof enTranslations = {
     },
     delete: {
       title: "Steuersatz deaktivieren",
-      titleShort: "Steuersatz löschen",
-      description: "Einen Steuersatz deaktivieren",
+      titleShort: "Deaktivieren",
+      description:
+        "Einen Steuersatz aus dem Verkehr nehmen. Bestehende Belege behalten ihn.",
       widget: {
         backToList: "Zurück zu Steuersätzen",
         warning:

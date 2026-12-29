@@ -119,10 +119,8 @@ export const translations: typeof enTranslations = {
         labelDelete: "Dezaktywuj",
         anyCountry: "Każdy kraj",
         labelCompound: "Złożona",
-        empty:
-          "Brak skonfigurowanych stawek podatkowych. Dodaj pierwszą stawkę.",
-        emptySetup:
-          "Dodaj stawki podatkowe stosowane na fakturach Twojej firmy.",
+        empty: "Nie ma jeszcze stawek podatkowych",
+        emptySetup: "Dodaj stawki, które Twoja firma stosuje na fakturach.",
         columnRate: "Stawka podatkowa",
         columnTypeRateActions: "Typ / Stawka / Status",
         backToCatalog: "← Produkty",
@@ -213,9 +211,9 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
-      title: "Aktualizuj stawkę podatkową",
-      titleShort: "Zmień stawkę",
-      description: "Zmodyfikuj istniejącą stawkę podatkową",
+      title: "Edytuj stawkę podatkową",
+      titleShort: "Edytuj stawkę",
+      description: "Zmień stawkę podatkową",
       widget: {
         save: "Zapisz stawkę podatku",
         backToList: "Powrót do stawek podatkowych",
@@ -290,9 +288,10 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "Usuń stawkę podatkową",
-      titleShort: "Usuń stawkę",
-      description: "Dezaktywuj stawkę podatkową",
+      title: "Wyłącz stawkę podatkową",
+      titleShort: "Wyłącz stawkę",
+      description:
+        "Wycofaj stawkę z użycia. Istniejące dokumenty ją zachowają.",
       widget: {
         backToList: "Powrót do stawek podatkowych",
         warning:

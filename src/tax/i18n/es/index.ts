@@ -125,8 +125,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "Desactivar",
         anyCountry: "Cualquier país",
         labelCompound: "Compuesto",
-        empty:
-          "No hay tasas de impuestos configuradas. Agregue su primera tasa para empezar.",
+        empty: "Aún no hay tipos impositivos",
         emptySetup:
           "Configura los tipos impositivos que aplica tu empresa en sus facturas.",
         columnRate: "Tasa de impuestos",
@@ -225,9 +224,9 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
-      title: "Tasa de impuestos de actualización",
-      titleShort: "Tasa de actualización",
-      description: "Modificar la tasa tributaria existente",
+      title: "Editar tipo impositivo",
+      titleShort: "Editar tipo",
+      description: "Cambia un tipo impositivo",
       widget: {
         save: "Guardar tipo impositivo",
         backToList: "Volver a Tasas Fiscales",
@@ -310,9 +309,10 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "Suprimir la tasa de impuestos",
-      titleShort: "Tasa de eliminación",
-      description: "Desactivar una tasa de impuestos",
+      title: "Desactivar tipo impositivo",
+      titleShort: "Desactivar tipo",
+      description:
+        "Deja de usar un tipo impositivo. Los documentos existentes lo conservan.",
       widget: {
         backToList: "Volver a Tasas Fiscales",
         warning:

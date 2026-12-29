@@ -122,10 +122,9 @@ export const translations: typeof enTranslations = {
         labelDelete: "Disattiva",
         anyCountry: "Qualsiasi paese",
         labelCompound: "Compound",
-        empty:
-          "Nessuna tassa imposta configurata. Aggiungi il tuo primo tasso per iniziare.",
+        empty: "Ancora nessuna aliquota",
         emptySetup:
-          "Configura le aliquote fiscali che la tua azienda applica in fattura.",
+          "Configura le aliquote che la tua azienda applica in fattura.",
         columnRate: "Tasso d'imposta",
         columnTypeRateActions: "Tipo / Tariffa / Stato",
         backToCatalog: "← Prodotti",
@@ -220,9 +219,9 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
-      title: "Tasso d'imposta di aggiornamento",
-      titleShort: "Tasso di aggiornamento",
-      description: "Modificare il tasso di imposta esistente",
+      title: "Modifica aliquota",
+      titleShort: "Modifica aliquota",
+      description: "Cambia un'aliquota",
       widget: {
         save: "Salva aliquota",
         backToList: "Torna a Tassi di Tassa",
@@ -304,9 +303,10 @@ export const translations: typeof enTranslations = {
       },
     },
     delete: {
-      title: "Eliminare il tasso di imposta",
-      titleShort: "Cancellare il tasso",
-      description: "Disattivare un tasso fiscale",
+      title: "Disattiva aliquota",
+      titleShort: "Disattiva aliquota",
+      description:
+        "Smetti di usare un'aliquota. I documenti esistenti la mantengono.",
       widget: {
         backToList: "Torna a Tassi di Tassa",
         warning:

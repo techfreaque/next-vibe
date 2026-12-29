@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
         labelDelete: "Nonaktifkan",
         anyCountry: "Semua negara",
         labelCompound: "Majemuk",
-        empty: "Belum ada tarif pajak. Tambahkan tarif pertama untuk mulai.",
+        empty: "Belum ada tarif pajak",
         emptySetup:
           "Atur tarif pajak yang dipakai perusahaan Anda pada faktur.",
         columnRate: "Tarif pajak",
@@ -221,8 +221,8 @@ export const translations: typeof enTranslations = {
     },
     update: {
       title: "Edit tarif pajak",
-      titleShort: "Edit tarif pajak",
-      description: "Ubah tarif pajak yang ada",
+      titleShort: "Edit tarif",
+      description: "Ubah tarif pajak",
       widget: {
         save: "Simpan tarif pajak",
         backToList: "Kembali ke daftar tarif pajak",
@@ -302,7 +302,8 @@ export const translations: typeof enTranslations = {
     delete: {
       title: "Nonaktifkan tarif pajak",
       titleShort: "Nonaktifkan tarif",
-      description: "Nonaktifkan satu tarif pajak",
+      description:
+        "Berhenti memakai tarif ini. Dokumen yang sudah ada tetap menyimpannya.",
       widget: {
         backToList: "Kembali ke daftar tarif pajak",
         warning:

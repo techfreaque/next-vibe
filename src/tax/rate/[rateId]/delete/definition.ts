@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -39,6 +40,15 @@ const { POST } = createEndpoint({
   allowedRoles: taxAllowedRoles,
   icon: "trash",
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshTaxRates } = await import("../../shared/refresh");
+        await refreshTaxRates(logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: TaxRateDeleteWidgetLazy,
     usage: { request: "urlPathParams", response: true },
@@ -50,7 +60,7 @@ const { POST } = createEndpoint({
         label: "rate.delete.rateId.label" as const,
         description: "rate.delete.rateId.description" as const,
         schema: z.string().uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../../rate/list/definition")).default.GET,
         labelField: "name",
       }),
