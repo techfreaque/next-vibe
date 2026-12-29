@@ -138,6 +138,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "Pencocokan email",
+    bookingSection: "Pencatatan",
     chooseAccount: "Pilih akun",
     panelTitle: "Tagihan via email",
     panelHint:

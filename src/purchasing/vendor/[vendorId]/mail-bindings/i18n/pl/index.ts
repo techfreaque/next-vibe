@@ -137,6 +137,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "Dopasowanie wiadomości",
+    bookingSection: "Księgowanie",
     chooseAccount: "Wybierz konto",
     panelTitle: "Faktury mailem",
     panelHint:

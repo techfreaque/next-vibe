@@ -19,6 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { mailBindingMutationOptions } from "../cache";
 import {
   accountOptionalField,
   allowAiReviewField,
@@ -96,7 +97,10 @@ const { PATCH } = createEndpoint({
   tags: ["tags.purchasing", "tags.mailBindings"],
   allowedRoles: vendorMailBindingAllowedRoles,
   ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: mailBindingMutationOptions,
+  },
   fields: customWidgetObject({
     render: EditWidget,
     usage: { request: "data&urlPathParams", response: true },
@@ -147,6 +151,7 @@ const { DELETE } = createEndpoint({
   tags: ["tags.purchasing", "tags.mailBindings"],
   allowedRoles: vendorMailBindingAllowedRoles,
   ui: { kind: "action", scope: "company" },
+  options: { mutationOptions: mailBindingMutationOptions },
   fields: customWidgetObject({
     render: RemoveWidget,
     usage: { request: "urlPathParams", response: true },

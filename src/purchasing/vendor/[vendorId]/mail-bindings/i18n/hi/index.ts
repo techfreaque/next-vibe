@@ -132,6 +132,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "ईमेल की पहचान",
+    bookingSection: "लेखा प्रविष्टि",
     chooseAccount: "खाता चुनें",
     panelTitle: "मेल से आने वाले बिल",
     panelHint:

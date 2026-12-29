@@ -132,12 +132,15 @@ export class VendorMailBindingRepository {
         vendorName: vendor.name,
         companyId: vendor.companyId,
         canWrite: access.canManage,
-        bindings: rows.map(({ binding, account }) =>
-          VendorMailBindingRepository.toDto(
+        bindings: rows.map(({ binding, account }) => ({
+          ...VendorMailBindingRepository.toDto(
             binding,
             account ? `${account.code} ${account.name}` : null,
           ),
-        ),
+          vendorId: vendor.id,
+          companyId: vendor.companyId,
+          canWrite: access.canManage,
+        })),
         accounts: accounts.map((account) => ({
           id: account.id,
           label: `${account.code} ${account.name}`,

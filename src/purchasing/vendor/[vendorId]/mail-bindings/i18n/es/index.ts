@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    matchingSection: "Identificación de correos",
+    bookingSection: "Contabilización",
     chooseAccount: "Elegir cuenta",
     panelTitle: "Facturas por correo",
     panelHint:

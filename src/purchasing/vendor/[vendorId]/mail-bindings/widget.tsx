@@ -5,14 +5,12 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetEndpointMutations,
-  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
@@ -25,314 +23,196 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
-import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
-import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
-
-import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
+import type { JSX, ReactNode } from "react";
 
 import definition from "./definition";
 import type { VendorMailBinding } from "./fields";
-import {
-  BindingAccountSelect,
-  bindingFormContext,
-  VendorMailBindingFields,
-  VendorMailBindingFormPage,
-} from "./form-page";
 
-export function VendorMailBindingsWidget(): JSX.Element {
+function useAddSender(): { label: string; onClick: () => void } {
   const data = useWidgetValue<typeof definition.GET>();
-  const response = useWidgetResponse();
-  const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const interactive = useWidgetIsInteractive();
-  const read = useWidgetEndpointMutations()?.read;
-  const canWrite = interactive && data?.canWrite === true;
-  const bindings = data?.bindings ?? [];
-  const refresh = (): void => void read?.refetch();
-
-  const pathVendorId = (): string | undefined => data?.selectedVendorId;
-
-  const shareContext = (): void => {
-    bindingFormContext.accounts = data?.accounts ?? [];
-  };
-  const add = (): void => {
-    const id = pathVendorId();
-    if (!id) {
-      return;
-    }
-    shareContext();
-    navigation.push(definition.POST, {
-      urlPathParams: { vendorId: id },
-      data: { companyId: data?.companyId },
-      renderInModal: true,
-      popNavigationOnSuccess: 1,
-      onSuccessCallback: refresh,
-    });
-  };
-  const edit = (binding: VendorMailBinding): void => {
-    const id = pathVendorId();
-    if (!id) {
-      return;
-    }
-    shareContext();
-    void import("./[bindingId]/definition").then(({ default: endpoint }) =>
-      navigation.push(endpoint.PATCH, {
-        urlPathParams: { vendorId: id, bindingId: binding.id },
-        data: {
-          companyId: data?.companyId,
-          sender: binding.sender,
-          debitAccountId: binding.debitAccountId,
-          recipient: binding.recipient,
-          nativeCurrency: binding.nativeCurrency,
-          costDocument: binding.costDocument,
-          autoDraft: binding.autoDraft,
-          providerSender: binding.providerSender,
-          providerSubjectPrefix: binding.providerSubjectPrefix,
-          allowAiReview: binding.allowAiReview,
-          isActive: binding.isActive,
-        },
-        renderInModal: true,
-        popNavigationOnSuccess: 1,
-        onSuccessCallback: refresh,
-      }),
-    );
-  };
-  const remove = (binding: VendorMailBinding): void => {
-    const id = pathVendorId();
-    if (!id) {
-      return;
-    }
-    void import("./[bindingId]/definition").then(({ default: endpoint }) =>
-      navigation.push(endpoint.DELETE, {
-        urlPathParams: { vendorId: id, bindingId: binding.id },
-        renderInModal: true,
-        popNavigationOnSuccess: 1,
-        onSuccessCallback: refresh,
-      }),
-    );
-  };
-
-  const senderCell = (binding: VendorMailBinding): JSX.Element => (
-    <Div className="flex min-w-0 flex-col gap-0.5">
-      <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <Span className="font-medium [overflow-wrap:anywhere]">
-          {binding.sender}
-        </Span>
-        {!binding.isActive && (
-          <StatusPill
-            status="inactive"
-            variant="muted"
-            label={t("widget.inactive")}
-          />
-        )}
-      </Div>
-      {binding.providerSender && (
-        <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          {[binding.providerSender, binding.providerSubjectPrefix]
-            .filter(Boolean)
-            .join(" · ")}
-        </Span>
-      )}
-    </Div>
-  );
-  const modeCell = (binding: VendorMailBinding): JSX.Element => (
-    <Div className="flex flex-wrap items-center gap-1.5">
-      <StatusPill
-        status={binding.autoDraft ? "automatic" : "review"}
-        variant={binding.autoDraft ? "success" : "muted"}
-        label={t(binding.autoDraft ? "widget.automatic" : "widget.reviewFirst")}
-      />
-      {binding.costDocument && (
-        <Span className="text-xs text-muted-foreground">
-          {t(`enums.costDocument.${binding.costDocument}`)}
-        </Span>
-      )}
-    </Div>
-  );
-  const actionsCell = (binding: VendorMailBinding): JSX.Element | null =>
-    canWrite ? (
-      <Div className="flex flex-wrap justify-end gap-1">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => edit(binding)}
-        >
-          {t("widget.edit")}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="text-destructive"
-          onClick={() => remove(binding)}
-        >
-          {t("widget.remove")}
-        </Button>
-      </Div>
-    ) : null;
-
-  const rows = bindings.map((binding) => ({
-    id: binding.id,
-    cells: {
-      sender: senderCell(binding),
-      recipient: binding.recipient ?? t("widget.anyRecipient"),
-      account: binding.debitAccountName ?? binding.debitAccountId,
-      mode: modeCell(binding),
-      actions: actionsCell(binding),
+  const { push } = useWidgetNavigation();
+  return {
+    label: t("widget.add"),
+    onClick: () => {
+      if (data?.canWrite) {
+        push(definition.POST, {
+          urlPathParams: { vendorId: data.selectedVendorId },
+          data: { companyId: data.companyId },
+          renderInModal: true,
+          popNavigationOnSuccess: 1,
+        });
+      }
     },
-  }));
-  const compact = (
-    <Div className="divide-y rounded-sm border">
-      {bindings.map((binding) => (
-        <Div key={binding.id} className="flex flex-col gap-2 px-3 py-2 text-sm">
-          {senderCell(binding)}
-          <Span className="text-muted-foreground">
-            {[
-              binding.recipient ?? t("widget.anyRecipient"),
-              binding.debitAccountName,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Span>
-          {modeCell(binding)}
-          {actionsCell(binding)}
-        </Div>
-      ))}
-    </Div>
-  );
+  };
+}
 
+export function VendorMailBindingControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const main = useAddSender();
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("widget.panelTitle")}
-        subtitle={t("widget.panelHint")}
-        actions={
-          canWrite && (
-            <Button type="button" size="sm" onClick={add}>
-              {t("widget.add")}
-            </Button>
-          )
+    <CollectionButtons
+      allowed={data?.canWrite}
+      main={main}
+      renderCell={(id, value) => {
+        if (id === "autoDraft" && typeof value === "boolean") {
+          return t(value ? "widget.automatic" : "widget.reviewFirst");
         }
-      />
-      {response?.success === false ? (
-        <EmptyBlock
-          title={t("widget.loadFailed")}
-          message={response.message}
-          action={
-            read && interactive
-              ? { label: t("widget.retry"), onClick: refresh }
-              : undefined
-          }
-        />
-      ) : data === undefined ? (
-        <LoadingBlock message={t("widget.loading")} />
-      ) : (
-        <RecordTable
-          label={t("widget.panelTitle")}
-          columns={[
-            { id: "sender", label: t("fields.sender.label") },
-            { id: "recipient", label: t("widget.arrivesAt") },
-            { id: "account", label: t("widget.account") },
-            { id: "mode", label: t("widget.mode") },
-            { id: "actions", label: "" },
-          ]}
-          rows={rows}
-          compact={compact}
-          empty={{ title: t("widget.empty") }}
-        />
-      )}
-    </WidgetShell>
+        if (id === "isActive" && typeof value === "boolean") {
+          return (
+            <StatusPill
+              status={value ? "active" : "inactive"}
+              variant={value ? "success" : "muted"}
+              label={t(value ? "widget.active" : "widget.inactive")}
+            />
+          );
+        }
+        if (id === "recipient" && !value) {
+          return t("widget.anyRecipient");
+        }
+        return typeof value === "string" &&
+          (id === "providerSender" || id === "providerSubjectPrefix") ? (
+          <Span className="[overflow-wrap:anywhere]">{value}</Span>
+        ) : undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
   );
 }
 
-export function VendorMailBindingAddWidget({
-  field,
-}: {
-  field: (typeof definition.POST)["fields"];
-}): JSX.Element {
-  const data = useWidgetValue<typeof definition.POST>();
-  const t = useWidgetTranslation<typeof definition.POST>();
-  const form = useWidgetForm<typeof definition.POST>();
-  const [companyId, debitAccountId] = form.watch([
-    "companyId",
-    "debitAccountId",
-  ]);
-  const { accounts } = bindingFormContext;
-  return (
-    <VendorMailBindingFormPage
-      title={t("add.title")}
-      description={t("add.description")}
-      labels={{ back: t("widget.back"), cancel: t("widget.cancel") }}
-      submit={
-        <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "widget.save" }}
-        />
-      }
-      done={data?.binding !== undefined}
-      doneTitle={t("add.success.title")}
-      doneMessage={t("add.success.description")}
-    >
-      <VendorMailBindingFields>
-        <EmailFieldWidget fieldName="sender" field={field.children.sender} />
-        {accounts.length > 0 ? (
-          <BindingAccountSelect
-            value={debitAccountId}
-            onChange={(id) =>
-              form.setValue("debitAccountId", id, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
+export function VendorMailBindingsWidget(): JSX.Element {
+  const response = useWidgetResponse();
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const interactive = useWidgetIsInteractive();
+  const { push } = useWidgetNavigation();
+  const read = useWidgetEndpointMutations()?.read;
+  const add = useAddSender();
+
+  if (!data) {
+    return (
+      <WidgetShell layout="page">
+        <WidgetHeader size="page" title={t("widget.panelTitle")} />
+        {response?.success === false ? (
+          <EmptyBlock
+            title={t("widget.loadFailed")}
+            message={response.message}
+            action={
+              read && interactive
+                ? {
+                    label: t("widget.retry"),
+                    onClick: () => void read.refetch(),
+                  }
+                : undefined
             }
-            accounts={accounts}
-            label={t("fields.debitAccountId.label")}
-            description={t("fields.debitAccountId.description")}
-            placeholder={t("widget.chooseAccount")}
           />
         ) : (
-          <AccountFieldWidget
-            fieldName="debitAccountId"
-            field={field.children.debitAccountId}
-            prefer={["EXPENSE"]}
-            companyId={companyId}
-          />
+          <LoadingBlock message={t("widget.loading")} />
         )}
-        <EmailFieldWidget
-          fieldName="recipient"
-          field={field.children.recipient}
+      </WidgetShell>
+    );
+  }
+
+  const canWrite = interactive && data.canWrite;
+  function openAction(
+    binding: VendorMailBinding,
+    action: "PATCH" | "DELETE",
+  ): void {
+    if (!data?.canWrite) {
+      return;
+    }
+    const urlPathParams = {
+      vendorId: data.selectedVendorId,
+      bindingId: binding.id,
+    };
+    void (async (): Promise<void> => {
+      const { default: endpoint } = await import("./[bindingId]/definition");
+      const options = {
+        urlPathParams,
+        renderInModal: true,
+        popNavigationOnSuccess: 1,
+      };
+      if (action === "DELETE") {
+        push(endpoint.DELETE, options);
+      } else {
+        push(endpoint.PATCH, {
+          ...options,
+          data: { ...binding, companyId: data.companyId },
+        });
+      }
+    })();
+  }
+
+  const rowActions = (row: VendorMailBinding): JSX.Element => (
+    <Div className="flex flex-wrap items-center gap-1">
+      {!row.isActive && (
+        <StatusPill
+          status="inactive"
+          variant="muted"
+          label={t("widget.inactive")}
         />
-        <CurrencySelectFieldWidget
-          fieldName="nativeCurrency"
-          field={field.children.nativeCurrency}
-        />
-        <SelectFieldWidget
-          fieldName="costDocument"
-          field={field.children.costDocument}
-        />
-        <EmailFieldWidget
-          fieldName="providerSender"
-          field={field.children.providerSender}
-        />
-        <TextFieldWidget
-          fieldName="providerSubjectPrefix"
-          field={field.children.providerSubjectPrefix}
-        />
-        <BooleanFieldWidget
-          fieldName="autoDraft"
-          field={field.children.autoDraft}
-        />
-        <BooleanFieldWidget
-          fieldName="allowAiReview"
-          field={field.children.allowAiReview}
-        />
-      </VendorMailBindingFields>
-    </VendorMailBindingFormPage>
+      )}
+      {canWrite && (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => openAction(row, "PATCH")}
+          >
+            {t("widget.edit")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-destructive"
+            onClick={() => openAction(row, "DELETE")}
+          >
+            {t("widget.remove")}
+          </Button>
+        </>
+      )}
+    </Div>
+  );
+
+  return (
+    <>
+      {canWrite && (
+        <Div className="flex justify-end">
+          <Button type="button" onClick={add.onClick}>
+            {add.label}
+          </Button>
+        </Div>
+      )}
+      <CollectionResult
+        title={t("widget.panelTitle")}
+        description={t("widget.panelHint")}
+        empty={t("widget.empty")}
+        emptyHint=""
+        rows={data.bindings.map((row) => ({
+          id: row.id,
+          title: row.sender,
+          facts: [
+            row.recipient ?? t("widget.anyRecipient"),
+            row.debitAccountName,
+            t(row.autoDraft ? "widget.automatic" : "widget.reviewFirst"),
+            row.costDocument && t(`enums.costDocument.${row.costDocument}`),
+            row.providerSender,
+            row.providerSubjectPrefix,
+          ],
+          badges: rowActions(row),
+        }))}
+      />
+    </>
   );
 }
 

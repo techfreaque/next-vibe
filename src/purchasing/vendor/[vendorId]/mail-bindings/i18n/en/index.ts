@@ -135,6 +135,8 @@ export const translations = {
     },
   },
   widget: {
+    matchingSection: "Email matching",
+    bookingSection: "Booking",
     chooseAccount: "Choose account",
     panelTitle: "Invoices by email",
     panelHint:
