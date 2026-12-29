@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
       setupAccounting: "Atur akuntansi",
       back: "Kembali",
       loading: "Memuat perusahaan...",
-      edit: "Edit",
+      edit: "Ubah",
       members: "Anggota",
       invite: "Undang anggota",
       chartOfAccounts: "Bagan akun",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
           label: "Penawaran",
         },
         bills: {
-          label: "Tagihan",
+          label: "Tagihan pemasok",
         },
         pos: {
           label: "Kasir (POS)",

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     companies: "Aziende",
     create: "Creare",
     list: "Elenco",
-    get: "Vai!",
+    get: "Consulta",
     update: "Aggiornamento",
     members: "Membri",
     invite: "Invito",
@@ -15,20 +15,20 @@ export const translations: typeof enTranslations = {
   endpointCategories: {
     companies: "Aziende",
     companyManagement: "Gestione aziendale",
-    companyMembers: "Membri della Società",
+    companyMembers: "Membri dell'azienda",
   },
   enums: {
     companyType: {
       b2b: "Vendita alle imprese",
       b2c: "Vendita ai privati",
-      individual: "Individuale",
+      individual: "Persona fisica",
     },
     companyMemberRole: {
       owner: "Proprietario",
       admin: "Amministratore",
       member: "Membro",
-      accountant: "Contabilità",
-      viewer: "Visualizzatore",
+      accountant: "Contabile",
+      viewer: "Sola lettura",
     },
   },
 
@@ -41,19 +41,19 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Società non trovata",
-        description: "Questa società non esiste",
+        description: "Questa azienda non esiste.",
       },
       server: {
         title: "Errore del server",
-        description: "Qualcosa è andato storto. riprovare",
+        description: "Qualcosa è andato storto. Riprova.",
       },
       patchNotFound: {
         title: "Società non trovata",
-        description: "Non è possibile trovare l'azienda per aggiornare",
+        description: "Impossibile trovare l'azienda da modificare.",
       },
       patchServer: {
         title: "Errore del server",
-        description: "Non è riuscito ad aggiornare la società",
+        description: "Impossibile salvare i dati dell'azienda.",
       },
     },
   },
@@ -61,23 +61,27 @@ export const translations: typeof enTranslations = {
   // update-role endpoint translations
   updateRole: {
     patch: {
-      title: "Aggiornamento del ruolo degli utenti",
-      titleShort: "Aggiornamento Role",
-      description: "Cambiare il ruolo di un membro. Solo il proprietario.",
-      companyId: { label: "Società ID", description: "Società" },
-      memberId: { label: "Membro ID", description: "Il membro per aggiornare" },
+      title: "Cambia il ruolo di un membro",
+      titleShort: "Cambia ruolo",
+      description:
+        "Cambia il ruolo di un membro. Solo il proprietario dell'azienda può farlo.",
+      companyId: { label: "ID azienda", description: "Azienda" },
+      memberId: {
+        label: "ID membro",
+        description: "Membro di cui vuoi cambiare il ruolo.",
+      },
       role: {
         label: "Nuovo ruolo",
-        description: "Role da assegnare a questo membro",
-        placeholder: "Selezionare il ruolo",
+        description: "Ruolo da assegnare al membro.",
+        placeholder: "Scegli un ruolo",
       },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Input non valido",
+          description: "Controlla i dati del modulo.",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accesso richiesto",
           description: "Accedi per aggiornare i ruoli dei membri",
         },
         forbidden: {
@@ -85,10 +89,10 @@ export const translations: typeof enTranslations = {
           description:
             "Solo il proprietario dell'azienda può cambiare i ruoli dei membri",
         },
-        conflict: { title: "Conflitto", description: "Conflittuale dei dati" },
+        conflict: { title: "Conflitto", description: "Conflitto tra i dati." },
         server: {
           title: "Errore del server",
-          description: "Qualcosa è andato storto. riprovare",
+          description: "Qualcosa è andato storto. Riprova.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -96,7 +100,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Membro non trovato",
@@ -108,17 +112,17 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Role Aggiornato",
-        description: "Il ruolo degli Stati membri è cambiato con successo",
+        title: "Ruolo aggiornato",
+        description: "Il ruolo del membro è stato aggiornato.",
       },
       response: {
-        memberId: "Membro ID",
+        memberId: "ID membro",
         role: "Nuovo ruolo",
       },
       widget: {
-        back: "Torna ai Membri",
-        successLabel: "Role aggiornato",
-        title: "Cambiare il ruolo dei membri",
+        back: "Torna all'elenco dei membri",
+        successLabel: "Ruolo aggiornato",
+        title: "Cambia ruolo",
       },
     },
   },
@@ -126,25 +130,28 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Rimuovere i membri",
-      titleShort: "Rimuovere i membri",
+      title: "Rimuovi membro",
+      titleShort: "Rimuovi membro",
       description:
-        "Rimuovere un membro dalla società. Non è possibile rimuovere l'ultimo proprietario.",
-      companyId: { label: "Società ID", description: "Società" },
-      memberId: { label: "Membro ID", description: "Il membro da rimuovere" },
+        "Revoca l'accesso a un membro dell'azienda. L'azienda deve avere almeno un proprietario.",
+      companyId: { label: "ID azienda", description: "Azienda" },
+      memberId: {
+        label: "ID membro",
+        description: "Membro a cui vuoi revocare l'accesso.",
+      },
       errors: {
         validation: {
           title: "Errore di convalida",
-          description: "Input non valido",
+          description: "Controlla i dati del modulo.",
         },
         unauthorized: {
-          title: "Non firmata",
+          title: "Accesso richiesto",
           description: "Accedi per rimuovere i membri",
         },
         forbidden: {
           title: "Accesso negato",
           description:
-            "Il ruolo del proprietario o dell'amministratore richiesto. Non è possibile rimuovere l'ultimo proprietario.",
+            "Solo proprietari e amministratori possono rimuovere i membri. L'azienda deve avere almeno un proprietario.",
         },
         conflict: {
           title: "Ultimo proprietario",
@@ -153,7 +160,7 @@ export const translations: typeof enTranslations = {
         },
         server: {
           title: "Errore del server",
-          description: "Qualcosa è andato storto. riprovare",
+          description: "Qualcosa è andato storto. Riprova.",
         },
         unknown: {
           title: "Errore sconosciuto",
@@ -161,7 +168,7 @@ export const translations: typeof enTranslations = {
         },
         network: {
           title: "Errore di rete",
-          description: "Controllare la connessione e riprovare",
+          description: "Controlla la connessione e riprova.",
         },
         notFound: {
           title: "Membro non trovato",
@@ -174,18 +181,18 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Membro rimosso",
-        description: "Il membro è stato rimosso dalla società",
+        description: "Il membro non ha più accesso all'azienda.",
       },
       response: {
-        removedMemberId: "Membro rimosso ID",
+        removedMemberId: "ID del membro rimosso",
       },
       widget: {
-        back: "Torna ai Membri",
-        successLabel: "Rimozione dei membri",
+        back: "Torna all'elenco dei membri",
+        successLabel: "Membro rimosso",
         confirmTitle: "Rimuovere questo membro?",
         confirmDescription:
-          "Perderanno immediatamente l'accesso a questa azienda. Questo non può essere annullato.",
-        confirmButton: "Sì, rimuovere il membro",
+          "Questa persona perderà subito l'accesso all'azienda. L'operazione non può essere annullata.",
+        confirmButton: "Sì, revoca l'accesso",
         cancelButton: "Annulla",
       },
     },

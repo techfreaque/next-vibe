@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     },
     page: {
       label: "Página",
-      description: "Número de página (fotos a 1)",
+      description: "Número de página, a partir de 1.",
     },
     pageSize: {
       label: "Por página",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
         description: "Solicitud inválida",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para ver tus empresas",
       },
       forbidden: {
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "No encontrado",
-        description: "No hay ninguna empresa encontrada",
+        description: "No se ha encontrado ninguna empresa.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -75,20 +75,20 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Empresas cargadas",
-      description: "Lista de la empresa recuperada",
+      description: "Ya puedes consultar la lista de empresas.",
     },
     widget: {
-      noMembership: "Sin pertenencia",
+      noMembership: "Sin acceso como miembro",
       title: "Empresas",
       create: "Nueva empresa",
       previous: "Anterior",
       next: "Siguiente",
-      inactive: "Inactivo",
+      inactive: "Inactiva",
       searchPlaceholder: "Filtrar empresas por nombre, país o moneda...",
       selectedWorkspace: "Activa",
       empty: {
         title: "Todavía no hay ninguna empresa",
-        hint: "Cree una empresa para comenzar a gestionar su contabilidad, facturación y equipo.",
+        hint: "Crea una empresa para empezar a gestionar tu contabilidad, tus facturas y tu equipo.",
       },
     },
     response: {
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
       id: "ID",
       name: "Nombre",
       type: "Tipo",
-      role: "Su papel",
+      role: "Tu rol",
       isActive: "Activa",
       country: "País",
       currency: "Moneda",

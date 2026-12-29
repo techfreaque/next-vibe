@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
           label: "Oferty",
         },
         bills: {
-          label: "Rachunki",
+          label: "Faktury zakupowe",
         },
         pos: {
           label: "Punkt sprzedaży",

@@ -9,7 +9,11 @@ export const translations: typeof enTranslations = {
       SK: "Slovacchia (SK)",
     },
   },
-  tags: { companies: "aziende", onboard: "a bordo", setup: "configurazione" },
+  tags: {
+    companies: "aziende",
+    onboard: "avvio azienda",
+    setup: "configurazione",
+  },
   post: {
     title: "Configura la contabilità",
     titleShort: "Configura la contabilità",
@@ -30,7 +34,7 @@ export const translations: typeof enTranslations = {
       title: "Primo periodo contabile",
       open: "Apri questo periodo durante la configurazione",
       description:
-        "È proposto il mese corrente. Cambia le date per un periodo personalizzato o annuale.",
+        "Il mese in corso è già selezionato. Cambia le date per aprire un periodo diverso o l'intero esercizio.",
       name: "Nome del periodo",
       start: "Data di inizio",
       end: "Data di fine",
@@ -38,10 +42,11 @@ export const translations: typeof enTranslations = {
       kept: "Il calendario contabile esistente viene mantenuto.",
       invalid:
         "Inserisci il nome del periodo e una data di fine uguale o successiva a quella di inizio.",
-      opened: "Il periodo {{name}} è aperto per le registrazioni.",
+      opened: "Puoi inserire registrazioni contabili nel periodo {{name}}.",
       view: "Vedi periodi contabili",
       viewHint: "Controlla il calendario contabile.",
-      createHint: "Scegli le date prima della prima registrazione.",
+      createHint:
+        "Scegli le date prima di inserire la prima registrazione contabile.",
     },
     errors: {
       validation: {
@@ -49,8 +54,8 @@ export const translations: typeof enTranslations = {
         description: "Controlla tutti i campi",
       },
       unauthorized: {
-        title: "Non firmata",
-        description: "Accedi a bordo di un'azienda",
+        title: "Accesso richiesto",
+        description: "Accedi per configurare la contabilità dell'azienda.",
       },
       forbidden: {
         title: "Accesso negato",
@@ -65,7 +70,7 @@ export const translations: typeof enTranslations = {
         "Scegli il modello che corrisponde al paese del profilo aziendale.",
       server: {
         title: "Errore del server",
-        description: "Non poteva completare l'imbarco",
+        description: "Impossibile completare la configurazione iniziale.",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -77,7 +82,7 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Società non trovata",
-        description: "Questa società non esiste",
+        description: "Questa azienda non esiste.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -90,7 +95,7 @@ export const translations: typeof enTranslations = {
         "Il piano dei conti è pronto. Puoi aprire un periodo e iniziare a creare documenti.",
     },
     widget: {
-      books: "Configurazione dei conti",
+      books: "Configurazione contabile",
       setupCounts: "Conti pronti {{accounts}} · Aliquote aggiunte {{rates}}",
       invoiceHint:
         "Prepara una bozza per questa azienda e controllala prima di emetterla.",
@@ -98,8 +103,9 @@ export const translations: typeof enTranslations = {
       company: "Azienda: {{name}}",
       back: "Indietro",
       cashAndBankReady:
-        "I conti di cassa e banca sono pronti per le registrazioni.",
-      nextHint: "Apri un periodo contabile prima di registrare i movimenti.",
+        "I conti di cassa e banca sono pronti per le registrazioni contabili.",
+      nextHint:
+        "Apri un periodo contabile prima di inserire una registrazione contabile.",
       period: "Crea un periodo",
       invoice: "Crea una bozza di fattura",
     },
@@ -107,8 +113,8 @@ export const translations: typeof enTranslations = {
       accountsCreated: "Conti aggiunti",
       accountsSkipped: "Conti già presenti",
       taxRatesCreated: "Aliquote aggiunte",
-      cashAccountId: "Conto in contanti ID",
-      bankAccountId: "Conto bancario ID",
+      cashAccountId: "ID del conto cassa",
+      bankAccountId: "ID del conto bancario",
       success: "Operazione riuscita",
     },
   },

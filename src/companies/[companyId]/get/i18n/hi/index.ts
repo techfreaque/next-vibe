@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
           label: "एस्टिमेट",
         },
         bills: {
-          label: "बिल",
+          label: "आपूर्तिकर्ताओं के बिल",
         },
         pos: {
           label: "पॉइंट ऑफ़ सेल",

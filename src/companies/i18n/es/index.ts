@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     companies: "Empresas",
     create: "Crear",
     list: "Lista",
-    get: "¡Vamos!",
+    get: "Consultar",
     update: "Actualización",
     members: "Miembros",
     invite: "Invitar",
@@ -15,20 +15,20 @@ export const translations: typeof enTranslations = {
   endpointCategories: {
     companies: "Empresas",
     companyManagement: "Administración de empresas",
-    companyMembers: "Socios de la empresa",
+    companyMembers: "Miembros de la empresa",
   },
   enums: {
     companyType: {
       b2b: "Venta a empresas",
       b2c: "Venta a particulares",
-      individual: "Individual",
+      individual: "Persona física",
     },
     companyMemberRole: {
       owner: "Propietario",
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
 
@@ -40,20 +40,20 @@ export const translations: typeof enTranslations = {
         description: "No tienes permiso para realizar esta acción",
       },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe.",
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       patchNotFound: {
-        title: "Company Not Found",
-        description: "No podía encontrar compañía para actualizar",
+        title: "Empresa no encontrada",
+        description: "No se encuentra la empresa que quieres editar.",
       },
       patchServer: {
         title: "Error del servidor",
-        description: "Failed to update company",
+        description: "No se han podido guardar los cambios en la empresa.",
       },
     },
   },
@@ -62,36 +62,37 @@ export const translations: typeof enTranslations = {
   updateRole: {
     patch: {
       title: "Cambiar el rol del miembro",
-      titleShort: "Función de actualización",
-      description: "Cambiar el papel de un miembro. Propietario sólo.",
-      companyId: { label: "Company ID", description: "Company" },
+      titleShort: "Cambiar rol",
+      description:
+        "Cambia el rol de un miembro. Solo puede hacerlo el propietario de la empresa.",
+      companyId: { label: "ID de empresa", description: "Empresa" },
       memberId: {
-        label: "Member ID",
-        description: "El miembro para actualizar",
+        label: "ID de miembro",
+        description: "Miembro cuyo rol quieres cambiar.",
       },
       role: {
-        label: "Nuevo papel",
-        description: "Función para asignar a este miembro",
-        placeholder: "Seleccionar el papel",
+        label: "Nuevo rol",
+        description: "Rol que quieres asignar a este miembro.",
+        placeholder: "Elige un rol",
       },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Entrada inválida",
+          description: "Revisa los datos del formulario.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para cambiar los roles de los miembros",
         },
         forbidden: {
-          title: "Propietario",
+          title: "Solo para el propietario",
           description:
-            "Sólo el propietario de la empresa puede cambiar las funciones de miembro",
+            "Solo el propietario de la empresa puede cambiar el rol de un miembro.",
         },
         conflict: { title: "Conflicto", description: "Conflicto de datos" },
         server: {
           title: "Error del servidor",
-          description: "Algo salió mal. inténtalo de nuevo",
+          description: "Algo ha fallado. Inténtalo de nuevo.",
         },
         unknown: {
           title: "Error desconocido",
@@ -102,7 +103,7 @@ export const translations: typeof enTranslations = {
           description: "Comprueba tu conexión e inténtalo de nuevo",
         },
         notFound: {
-          title: "Member Not Found",
+          title: "Miembro no encontrado",
           description: "Este miembro no existe en la empresa",
         },
         unsavedChanges: {
@@ -111,17 +112,17 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Función actualizada",
-        description: "El papel de los Miembros ha cambiado con éxito",
+        title: "Rol actualizado",
+        description: "Se ha cambiado el rol del miembro.",
       },
       response: {
-        memberId: "Member ID",
-        role: "Nuevo papel",
+        memberId: "ID de miembro",
+        role: "Nuevo rol",
       },
       widget: {
-        back: "Volver a los Miembros",
-        successLabel: "Función actualizada",
-        title: "Función de los Miembros",
+        back: "Volver a miembros",
+        successLabel: "Rol actualizado",
+        title: "Cambiar rol",
       },
     },
   },
@@ -129,33 +130,36 @@ export const translations: typeof enTranslations = {
   // remove endpoint translations
   removeMember: {
     post: {
-      title: "Eliminar Miembro",
-      titleShort: "Eliminar Miembro",
+      title: "Quitar miembro",
+      titleShort: "Quitar miembro",
       description:
-        "Retire a un miembro de la empresa. No puedo quitar el último Propietario.",
-      companyId: { label: "Company ID", description: "Company" },
-      memberId: { label: "Member ID", description: "El miembro para retirar" },
+        "Quita el acceso de un miembro de la empresa. La empresa debe conservar al menos un propietario.",
+      companyId: { label: "ID de empresa", description: "Empresa" },
+      memberId: {
+        label: "ID de miembro",
+        description: "Persona a la que quieres quitar el acceso.",
+      },
       errors: {
         validation: {
           title: "Error de validación",
-          description: "Entrada inválida",
+          description: "Revisa los datos del formulario.",
         },
         unauthorized: {
-          title: "No se registró",
+          title: "Inicia sesión",
           description: "Inicia sesión para quitar miembros",
         },
         forbidden: {
           title: "Acceso denegado",
           description:
-            "Propietario o función de Admin. No puedo quitar el último Propietario.",
+            "Solo un propietario o administrador puede quitar a un miembro. La empresa debe conservar al menos un propietario.",
         },
         conflict: {
           title: "Último propietario",
-          description: "No se puede quitar el último Propietario de la empresa",
+          description: "La empresa debe conservar al menos un propietario.",
         },
         server: {
           title: "Error del servidor",
-          description: "Algo salió mal. inténtalo de nuevo",
+          description: "Algo ha fallado. Inténtalo de nuevo.",
         },
         unknown: {
           title: "Error desconocido",
@@ -166,7 +170,7 @@ export const translations: typeof enTranslations = {
           description: "Comprueba tu conexión e inténtalo de nuevo",
         },
         notFound: {
-          title: "Member Not Found",
+          title: "Miembro no encontrado",
           description: "Este miembro no existe en la empresa",
         },
         unsavedChanges: {
@@ -176,18 +180,18 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Miembro eliminado",
-        description: "Miembro ha sido retirado de la empresa",
+        description: "El miembro ya no tiene acceso a la empresa.",
       },
       response: {
-        removedMemberId: "Miembro eliminado ID",
+        removedMemberId: "ID del miembro eliminado",
       },
       widget: {
-        back: "Volver a los Miembros",
+        back: "Volver a miembros",
         successLabel: "Miembro eliminado",
         confirmTitle: "¿Retirar a este miembro?",
         confirmDescription:
-          "Perderán el acceso a esta empresa inmediatamente. Esto no puede ser deshecho.",
-        confirmButton: "Sí, retirar miembro",
+          "Esta persona perderá el acceso a la empresa de inmediato. No podrás deshacerlo.",
+        confirmButton: "Sí, quitar acceso",
         cancelButton: "Cancelar",
       },
     },

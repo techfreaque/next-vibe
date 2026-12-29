@@ -9,8 +9,8 @@ export const translations: typeof enTranslations = {
       owner: "Proprietario",
       admin: "Amministratore",
       member: "Membro",
-      accountant: "Contabilità",
-      viewer: "Visualizzatore",
+      accountant: "Contabile",
+      viewer: "Sola lettura",
     },
   },
   tags: {
@@ -19,27 +19,28 @@ export const translations: typeof enTranslations = {
     management: "Gestione",
   },
   patch: {
-    title: "Aggiornamento della Società",
-    titleShort: "Aggiornamento della Società",
+    title: "Modifica azienda",
+    titleShort: "Modifica azienda",
     description:
-      "Modificare i dettagli dell'azienda. Richiede ruolo di amministratore o proprietario.",
+      "Modifica i dati aziendali. Devi essere proprietario o amministratore.",
     companyId: {
-      label: "Società ID",
-      description: "L'azienda per aggiornare",
+      label: "ID azienda",
+      description: "Azienda di cui vuoi modificare i dati.",
     },
     name: {
-      label: "Nome della Società",
-      description: "Nome legale della società",
+      label: "Nome dell'azienda",
+      description: "Ragione sociale dell'azienda.",
       placeholder: "Acme GmbH",
     },
     type: {
       label: "Tipo di azienda",
       description: "Modello di business",
-      placeholder: "Selezionare il tipo",
+      placeholder: "Scegli un tipo",
     },
     vatNumber: {
-      label: "Numero di VAT",
-      description: "numero di identificazione VAT",
+      label: "Partita IVA",
+      description:
+        "Numero di partita IVA, con il prefisso del Paese se previsto.",
       placeholder: "DE123456789",
     },
     sections: {
@@ -54,7 +55,7 @@ export const translations: typeof enTranslations = {
     },
     registrationNumber: {
       label: "Numero di registro",
-      description: "Numero REA o registro imprese",
+      description: "Numero REA o di iscrizione al Registro delle imprese.",
       placeholder: "MI-1234567",
     },
     fiscalYearStart: {
@@ -68,7 +69,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Via Roma 12",
     },
     addressLine2: {
-      label: "Indirizzo riga 2",
+      label: "Indirizzo (riga 2)",
       description: "Interno, piano o dettagli aggiuntivi",
       placeholder: "Scala B",
     },
@@ -93,23 +94,23 @@ export const translations: typeof enTranslations = {
       placeholder: "DE",
     },
     currency: {
-      label: "Valuta di default",
-      description: "Moneta di fatturazione primaria",
+      label: "Valuta predefinita",
+      description: "Valuta usata di norma per le fatture.",
       placeholder: "EUR",
     },
     email: {
-      label: "Email della società",
-      description: "E-mail di business primaria",
+      label: "E-mail dell'azienda",
+      description: "Indirizzo e-mail principale dell'azienda.",
       placeholder: "contact@company.com",
     },
     phone: {
       label: "Telefono della società",
-      description: "Telefono aziendale primario",
+      description: "Numero di telefono principale dell'azienda.",
       placeholder: "+43 1 234 5678",
     },
     website: {
       label: "Sito web",
-      description: "Sito web della Società URL",
+      description: "Indirizzo del sito web dell'azienda",
       placeholder: "https://company.com",
     },
     errors: {
@@ -118,21 +119,21 @@ export const translations: typeof enTranslations = {
         description: "Controlla il modulo e riprova",
       },
       unauthorized: {
-        title: "Non firmata",
+        title: "Accesso richiesto",
         description: "Accedi per aggiornare i dettagli dell'azienda",
       },
       forbidden: {
         title: "Accesso negato",
         description:
-          "ruolo di amministratore o proprietario richiesto per aggiornare i dettagli della società",
+          "Solo proprietari e amministratori possono modificare i dati aziendali.",
       },
       conflict: {
         title: "Conflitto",
-        description: "Conflittuale dei dati",
+        description: "Conflitto tra i dati.",
       },
       server: {
         title: "Errore del server",
-        description: "Qualcosa è andato storto. riprovare",
+        description: "Qualcosa è andato storto. Riprova.",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -140,11 +141,11 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Errore di rete",
-        description: "Controllare la connessione e riprovare",
+        description: "Controlla la connessione e riprova.",
       },
       notFound: {
         title: "Società non trovata",
-        description: "Questa società non esiste",
+        description: "Questa azienda non esiste.",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -152,17 +153,17 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Aggiornamento della società",
-      description: "Dati aziendali salvati con successo",
+      title: "Dati aziendali aggiornati",
+      description: "I dati dell'azienda sono stati salvati.",
     },
     response: {
-      id: "Società ID",
-      name: "Nome della Società",
+      id: "ID azienda",
+      name: "Nome dell'azienda",
     },
     widget: {
       back: "Indietro",
-      successLabel: "Aggiornamento della società",
-      viewCompany: "Visualizza Azienda",
+      successLabel: "Azienda aggiornata",
+      viewCompany: "Apri azienda",
     },
   },
 };

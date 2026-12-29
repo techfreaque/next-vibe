@@ -9,7 +9,7 @@ const itemsOne = {
   documentsToReview: "Documento de proveedor por revisar",
   mailBillsToReview: "Factura del buzón por revisar",
   expenseReportsToApprove: "Informe de gastos por aprobar",
-  draftJournalEntries: "Asiento en borrador",
+  draftJournalEntries: "Asiento contable en borrador",
   taxFilingsDue: "Declaración de impuestos por presentar",
   unresolvedErrors: "Error sin resolver",
   openSupportTickets: "Consulta de soporte sin respuesta",
@@ -24,7 +24,7 @@ const items = {
   documentsToReview: "Documentos de proveedores por revisar",
   mailBillsToReview: "Facturas del buzón por revisar",
   expenseReportsToApprove: "Informes de gastos por aprobar",
-  draftJournalEntries: "Asientos en borrador",
+  draftJournalEntries: "Asientos contables en borrador",
   taxFilingsDue: "Declaraciones de impuestos por presentar",
   unresolvedErrors: "Errores sin resolver",
   openSupportTickets: "Consultas de soporte sin respuesta",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   tag: "pendientes",
   companyId: {
     label: "Empresa",
-    description: "Empresa cuyos pendientes se muestran",
+    description: "Empresa que quieres consultar.",
   },
   response: {
     items: "Pendientes",
@@ -49,11 +49,11 @@ export const translations: typeof enTranslations = {
   itemsOne,
   widget: {
     empty: "Ahora mismo no hay nada pendiente.",
-    nextDue: "Próximo vencimiento {{date}}",
-    overdueSince: "Vencida desde el {{date}}",
+    nextDue: "Vence el {{date}}",
+    overdueSince: "Venció el {{date}}",
     open: "Abrir",
     loading: "Revisando pendientes…",
-    selectCompany: "Elija una empresa para ver sus pendientes.",
+    selectCompany: "Elige una empresa para ver qué tiene pendiente.",
   },
   success: {
     title: "Pendientes cargados",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Sin acceso",
-      description: "No es miembro de esta empresa",
+      description: "No eres miembro de esta empresa.",
     },
     server: {
       title: "Error del servidor",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     notFound: { title: "No encontrado", description: "Empresa no encontrada" },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar",
+      description: "Tienes cambios sin guardar.",
     },
   },
 };

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -19,27 +19,28 @@ export const translations: typeof enTranslations = {
     management: "Gestión",
   },
   patch: {
-    title: "Update Company",
-    titleShort: "Update Company",
+    title: "Editar empresa",
+    titleShort: "Editar empresa",
     description:
-      "Editar detalles de la compañía. Requiere el papel de Admin o Propietario.",
+      "Edita los datos de tu empresa. Necesitas permisos de propietario o administrador.",
     companyId: {
-      label: "Company ID",
-      description: "La empresa para actualizar",
+      label: "ID de empresa",
+      description: "Empresa que quieres editar.",
     },
     name: {
       label: "Nombre de la empresa",
-      description: "Nombre legal de la empresa",
+      description: "Razón social de la empresa.",
       placeholder: "Acme GmbH",
     },
     type: {
       label: "Tipo de empresa",
       description: "Modelo de negocio",
-      placeholder: "Seleccione el tipo",
+      placeholder: "Elige un tipo",
     },
     vatNumber: {
-      label: "Número de VAT",
-      description: "Número de identificación VAT",
+      label: "NIF-IVA",
+      description:
+        "Número de identificación a efectos del IVA, con el prefijo del país si corresponde.",
       placeholder: "DE123456789",
     },
     sections: {
@@ -94,22 +95,22 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Moneda por defecto",
-      description: "Moneda de facturación primaria",
+      description: "Moneda habitual de facturación.",
       placeholder: "EUR",
     },
     email: {
-      label: "Company Email",
-      description: "Correo electrónico de negocios primario",
+      label: "Correo de la empresa",
+      description: "Dirección de correo principal de la empresa.",
       placeholder: "contact@company.com",
     },
     phone: {
-      label: "Company Phone",
-      description: "Teléfono de negocios primario",
+      label: "Teléfono de la empresa",
+      description: "Número de teléfono principal de la empresa.",
       placeholder: "+43 1 234 5678",
     },
     website: {
       label: "Sitio web",
-      description: "Sitio web de la empresa URL",
+      description: "Dirección web de la empresa.",
       placeholder: "https://company.com",
     },
     errors: {
@@ -118,13 +119,13 @@ export const translations: typeof enTranslations = {
         description: "Revisa el formulario e inténtalo de nuevo",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para actualizar los datos de la empresa",
       },
       forbidden: {
         title: "Acceso denegado",
         description:
-          "Función de administrador o propietario necesaria para actualizar los detalles de la empresa",
+          "Solo los propietarios y administradores pueden editar los datos de la empresa.",
       },
       conflict: {
         title: "Conflicto",
@@ -132,7 +133,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -143,8 +144,8 @@ export const translations: typeof enTranslations = {
         description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -152,17 +153,17 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Actualización de la empresa",
-      description: "Detalles de la empresa guardados con éxito",
+      title: "Empresa actualizada",
+      description: "Se han guardado los datos de la empresa.",
     },
     response: {
-      id: "Company ID",
+      id: "ID de empresa",
       name: "Nombre de la empresa",
     },
     widget: {
       back: "Atrás",
       successLabel: "Empresa actualizada",
-      viewCompany: "View Company",
+      viewCompany: "Ver empresa",
     },
   },
 };

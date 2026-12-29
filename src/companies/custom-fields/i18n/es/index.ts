@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     label: "Nombre",
     labelHint:
-      "Aparece en el registro y como columna de la lista, tal como lo escribe.",
+      "El nombre se muestra tal como lo escribas en la ficha y en la columna de la lista.",
     labelPlaceholder: "p. ej. Zona, Número de contrato, Tipo de máquina",
     fieldType: "Tipo",
     options: "Opciones",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   },
   list: {
     title: "Campos personalizados",
-    titleShort: "Campos propios",
+    titleShort: "Campos personalizados",
     description:
       "Campos que tu empresa añade a contactos, productos y proyectos. Puedes usarlos como columnas y filtros en las listas.",
     empty: "Todavía no hay campos personalizados",
@@ -67,12 +67,12 @@ export const translations: typeof enTranslations = {
     success: "Campos personalizados cargados",
   },
   create: {
-    title: "Agregar campo personalizado",
-    titleShort: "Agregar campo",
+    title: "Añadir campo personalizado",
+    titleShort: "Añadir campo",
     description:
       "Añade un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparecerá tal como lo escribas.",
-    action: "Agregar campo",
-    success: "Campo agregado",
+    action: "Añadir campo",
+    success: "Campo añadido",
   },
   update: {
     title: "Editar campo personalizado",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
   },
   values: {
     title: "Valores de campos personalizados",
-    titleShort: "Campos propios",
+    titleShort: "Campos personalizados",
     description:
       "Los campos personalizados de la empresa en un contacto, producto o proyecto.",
     success: "Valores cargados",

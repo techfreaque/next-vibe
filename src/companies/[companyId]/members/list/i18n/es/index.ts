@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
       admin: "Administrador",
       member: "Miembro",
       accountant: "Contable",
-      viewer: "Viewer",
+      viewer: "Solo lectura",
     },
   },
   tags: {
@@ -25,20 +25,20 @@ export const translations: typeof enTranslations = {
   },
   get: {
     search: "Buscar miembros del equipo",
-    title: "Miembros del Equipo",
-    titleShort: "Miembros del Equipo",
+    title: "Miembros del equipo",
+    titleShort: "Miembros del equipo",
     description: "Listar a todos los miembros de esta empresa",
     companyId: {
-      label: "Company ID",
-      description: "La empresa cuyos miembros se enumeran",
+      label: "ID de empresa",
+      description: "Empresa cuyos miembros quieres consultar.",
     },
     errors: {
       validation: {
         title: "Error de validación",
-        description: "Inválido ID",
+        description: "El ID de empresa no es válido.",
       },
       unauthorized: {
-        title: "No se registró",
+        title: "Inicia sesión",
         description: "Inicia sesión para ver a los miembros de la empresa",
       },
       forbidden: {
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "Algo salió mal. inténtalo de nuevo",
+        description: "Algo ha fallado. Inténtalo de nuevo.",
       },
       unknown: {
         title: "Error desconocido",
@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
         description: "Comprueba tu conexión e inténtalo de nuevo",
       },
       notFound: {
-        title: "Company Not Found",
-        description: "Esta compañía no existe",
+        title: "Empresa no encontrada",
+        description: "Esta empresa no existe.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -75,24 +75,24 @@ export const translations: typeof enTranslations = {
       description: "Lista de miembros recuperada",
     },
     response: {
-      id: "Member ID",
-      userId: "Usuario ID",
+      id: "ID de miembro",
+      userId: "ID de usuario",
       email: "Correo electrónico",
       name: "Nombre",
       role: "Función",
-      isActive: "Activa",
-      joinedAt: "Únete",
+      isActive: "Activo",
+      joinedAt: "Fecha de incorporación",
     },
     widget: {
-      title: "Miembros del Equipo",
-      invite: "Invitar Miembro",
-      updateRole: "Función del cambio",
+      title: "Miembros del equipo",
+      invite: "Invitar a un miembro",
+      updateRole: "Cambiar rol",
       remove: "Retirar",
-      active: "Activa",
+      active: "Activo",
       inactive: "Inactivo",
       empty: {
         title: "Todavía no hay miembros del equipo",
-        hint: "Invitar a los colegas a colaborar en la contabilidad y las operaciones de esta empresa.",
+        hint: "Invita a tu equipo a colaborar en la contabilidad y la gestión de la empresa.",
       },
     },
   },

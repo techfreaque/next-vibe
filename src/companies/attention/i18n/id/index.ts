@@ -7,7 +7,7 @@ const items = {
   billsToPay: "Tagihan disetujui yang perlu dibayar",
   bankLinesToBook: "Mutasi bank belum dibukukan",
   documentsToReview: "Dokumen pemasok perlu diperiksa",
-  mailBillsToReview: "Tagihan dari kotak surat perlu diperiksa",
+  mailBillsToReview: "Tagihan dari email perlu diperiksa",
   expenseReportsToApprove: "Laporan pengeluaran perlu disetujui",
   draftJournalEntries: "Draf jurnal",
   taxFilingsDue: "Laporan pajak jatuh tempo",

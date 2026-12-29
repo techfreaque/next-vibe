@@ -3,11 +3,11 @@ import type { translations as enTranslations } from "../en";
 /** Labels for a count: one, a few (Slavic plural) and many. */
 const itemsOne = {
   overdueInvoices: "Zaległa faktura od klienta",
-  billsToApprove: "Rachunek od dostawcy do zatwierdzenia",
-  billsToPay: "Zatwierdzony rachunek do zapłaty",
+  billsToApprove: "Faktura zakupowa do zatwierdzenia",
+  billsToPay: "Zatwierdzona faktura zakupowa do zapłaty",
   bankLinesToBook: "Operacja bankowa do zaksięgowania",
   documentsToReview: "Dokument od dostawcy do sprawdzenia",
-  mailBillsToReview: "Rachunek ze skrzynki do sprawdzenia",
+  mailBillsToReview: "Faktura zakupowa z poczty do sprawdzenia",
   expenseReportsToApprove: "Rozliczenie wydatków do zatwierdzenia",
   draftJournalEntries: "Roboczy zapis księgowy",
   taxFilingsDue: "Deklaracja podatkowa do złożenia",
@@ -18,11 +18,11 @@ const itemsOne = {
 
 const itemsFew = {
   overdueInvoices: "Zaległe faktury od klientów",
-  billsToApprove: "Rachunki od dostawców do zatwierdzenia",
-  billsToPay: "Zatwierdzone rachunki do zapłaty",
+  billsToApprove: "Faktury zakupowe do zatwierdzenia",
+  billsToPay: "Zatwierdzone faktury zakupowe do zapłaty",
   bankLinesToBook: "Operacje bankowe do zaksięgowania",
   documentsToReview: "Dokumenty od dostawców do sprawdzenia",
-  mailBillsToReview: "Rachunki ze skrzynki do sprawdzenia",
+  mailBillsToReview: "Faktury zakupowe z poczty do sprawdzenia",
   expenseReportsToApprove: "Rozliczenia wydatków do zatwierdzenia",
   draftJournalEntries: "Robocze zapisy księgowe",
   taxFilingsDue: "Deklaracje podatkowe do złożenia",
@@ -33,11 +33,11 @@ const itemsFew = {
 
 const items = {
   overdueInvoices: "Zaległych faktur od klientów",
-  billsToApprove: "Rachunków od dostawców do zatwierdzenia",
-  billsToPay: "Zatwierdzonych rachunków do zapłaty",
+  billsToApprove: "Faktury zakupowe do zatwierdzenia",
+  billsToPay: "Zatwierdzone faktury zakupowe do zapłaty",
   bankLinesToBook: "Operacji bankowych do zaksięgowania",
   documentsToReview: "Dokumentów od dostawców do sprawdzenia",
-  mailBillsToReview: "Rachunków ze skrzynki do sprawdzenia",
+  mailBillsToReview: "Faktury zakupowe z poczty do sprawdzenia",
   expenseReportsToApprove: "Rozliczeń wydatków do zatwierdzenia",
   draftJournalEntries: "Roboczych zapisów księgowych",
   taxFilingsDue: "Deklaracji podatkowych do złożenia",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   title: "Do zrobienia",
   titleShort: "Do zrobienia",
   description:
-    "Otwarte sprawy w Twojej firmie: zaległe faktury, rachunki do zatwierdzenia, operacje bankowe do zaksięgowania i zbliżające się deklaracje.",
+    "Otwarte sprawy w Twojej firmie: zaległe faktury sprzedaży, faktury zakupowe do zatwierdzenia, operacje bankowe do zaksięgowania i zbliżające się terminy składania deklaracji.",
   tag: "do zrobienia",
   companyId: {
     label: "Firma",
