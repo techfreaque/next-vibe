@@ -4,7 +4,10 @@
  * name, a Cortex path or a storage URL.
  */
 import type { WidgetData } from "next-vibe/core/utils/json";
-import { normalizeChatMediaLink } from "next-vibe/platforms/ai/chat-arguments";
+import {
+  isChatMediaPlaceholder,
+  normalizeChatMediaLink,
+} from "next-vibe/platforms/ai/chat-arguments";
 
 import {
   isStorageUrl,
@@ -40,6 +43,12 @@ export function mediaReferenceFormat(
   }
   if (/^!?\[[^\]\n]*\]\(/.test(trimmed)) {
     return "markdown-link";
+  }
+  if (
+    isChatMediaPlaceholder(trimmed) &&
+    normalizeChatMediaLink(value) === value
+  ) {
+    return "bracketed-placeholder";
   }
   if (/^[`"'(<]/.test(trimmed)) {
     return normalizeChatMediaLink(value) === value

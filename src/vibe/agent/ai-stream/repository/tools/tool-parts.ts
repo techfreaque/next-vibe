@@ -282,9 +282,15 @@ function imageAspectRatioFormat(input: WidgetData): string | undefined {
 }
 
 /** Record frame structure and registered roles without recording media URLs. */
-function videoFrameReferenceEvidence(
-  input: WidgetData,
-): Record<string, LoggerMetadata> {
+function videoFrameReferenceEvidence(input: WidgetData): {
+  frameReferencesShape: string;
+  frameReferenceCount?: number;
+  frameReferenceEntries?: {
+    shape: string;
+    role: string;
+    urlFormat: string | undefined;
+  }[];
+} {
   const frames = isPlainRecord(input) ? input["frameReferences"] : undefined;
   return {
     frameReferencesShape: describeToolArgShape(frames),
@@ -518,6 +524,14 @@ async function logValidationFailure(
   const wrapperInputShape = isExecuteWrapper
     ? describeToolArgShape(input)
     : undefined;
+  const wrappedJsonFailure = describeWrappedJsonFailure(
+    input,
+    wrapperInputEncoding,
+  );
+  const videoFrames =
+    schemaTarget === VIDEO_GEN_ALIAS
+      ? videoFrameReferenceEvidence(targetInput)
+      : undefined;
   const referenceFormat = invalidJson
     ? undefined
     : (mediaReferenceFormat(targetInput, "fileUrl") ??
@@ -579,10 +593,14 @@ async function logValidationFailure(
       argumentStructure,
       wrapperInputShape,
       wrapperInputEncoding,
+      wrapperInputJsonFailure: wrappedJsonFailure.wrapperInputJsonFailure,
       wireSource: wire ? (wire.promptSource ?? "native") : undefined,
       wireBoundary: wire?.streamBoundary,
       wrappedTargetOffered,
       referenceFormat,
+      frameReferenceFormats: videoFrames?.frameReferenceEntries
+        ?.map(({ role, urlFormat }) => `${role}=${urlFormat ?? "missing"}`)
+        .join(", "),
       aspectRatioFormat,
       imageModelArgument: targetFields?.imageModelArgument,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
@@ -640,9 +658,7 @@ async function logValidationFailure(
               })
               .safeParse(routeFailure.evidence).data
           : undefined,
-      ...(schemaTarget === VIDEO_GEN_ALIAS
-        ? videoFrameReferenceEvidence(targetInput)
-        : {}),
+      ...videoFrames,
       targetFields,
       wrapperInputEncoding,
       wrapperInputShape,
@@ -650,7 +666,7 @@ async function logValidationFailure(
       // The arguments are redacted, so this alone tells a mode this chat does
       // not offer from an invented one (prod 9F7vgmv3).
       callbackModeSent,
-      ...describeWrappedJsonFailure(input, wrapperInputEncoding),
+      ...wrappedJsonFailure,
       ...(!isExecuteWrapper &&
         isPlainRecord(raw) &&
         Object.hasOwn(raw, "input") && {

@@ -277,6 +277,15 @@ const MARKDOWN_LINK = /^!?\[[^\]]*\]\(\s*<?([^\s<>()]+)>?\s*\)$/;
 const WRAPPED_LINK =
   /^(?:`([^`\r\n]+)`|<([^<>\r\n]+)>|"([^"\r\n]+)"|'([^'\r\n]+)')$/;
 
+/** A bracketed value left in place of a media link. */
+export function isChatMediaPlaceholder(value: WidgetData): boolean {
+  return typeof value === "string" && /^\[[^\]\n]+\]$/u.test(value.trim());
+}
+
+function mediaPlaceholderHint(field: string): string {
+  return ` Replace the bracketed placeholder in ${field} with an exact file name or link. If you need a result from another tool, wait for that result first.`;
+}
+
 /** Remove formatting around one valid media reference before resolving it. */
 export function normalizeChatMediaLink(value: WidgetData): WidgetData {
   if (typeof value !== "string") {
@@ -453,13 +462,12 @@ export async function resolveChatMedia(
         toolName === IMAGE_GEN_ALIAS
           ? ` For a new picture from the prompt alone, leave ${field} out.`
           : "";
-      const pendingResult =
-        typeof value === "string" && /^\[.*\bresult\b.*\]$/i.test(value.trim())
-          ? ` ${DIRECT_CHAT_MEDIA_GUIDANCE}`
-          : "";
+      const placeholder = isChatMediaPlaceholder(value)
+        ? `${mediaPlaceholderHint(field)} ${DIRECT_CHAT_MEDIA_GUIDANCE}`
+        : "";
       issues.push({
         field,
-        message: `${filesHint(kind, files)}${alone}${pendingResult}`,
+        message: `${filesHint(kind, files)}${alone}${placeholder}`,
         ...(files.length === 0 && !required && { noFile: true }),
       });
     }
@@ -574,7 +582,7 @@ export async function resolveChatMedia(
     ...images,
     ...chatFiles.filter((file) => file.mimeType.startsWith("video/")),
   ];
-  const unresolvedKinds = new Set<"image" | "image or video">();
+  const unresolvedKinds = new Map<"image" | "image or video", boolean>();
   const resolved = frames.map((frame) => {
     if (!isBareFrame(frame) || typeof frame["url"] !== "string") {
       return frame;
@@ -584,16 +592,21 @@ export async function resolveChatMedia(
     if (found) {
       return { ...frame, url: found };
     }
-    unresolvedKinds.add(bookend ? "image" : "image or video");
+    const kind = bookend ? "image" : "image or video";
+    const placeholder = isChatMediaPlaceholder(frame["url"]);
+    unresolvedKinds.set(
+      kind,
+      placeholder || unresolvedKinds.get(kind) === true,
+    );
     return frame;
   });
   return {
     input: { ...input, frameReferences: resolved },
-    issues: [...unresolvedKinds].map((kind) => {
+    issues: [...unresolvedKinds].map(([kind, placeholder]) => {
       const candidates = kind === "image" ? images : files;
       return {
         field: "frameReferences",
-        message: `${filesHint(kind, candidates)}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
+        message: `${filesHint(kind, candidates)}${placeholder ? mediaPlaceholderHint("frameReferences[].url") : ""}${candidates.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
       };
     }),
   };
