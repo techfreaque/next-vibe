@@ -98,12 +98,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true, parent_id uuid, description text, sort_order integer DEFAULT 0,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(), UNIQUE (company_id, code)
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      name text NOT NULL, start_date timestamp NOT NULL, end_date timestamp NOT NULL, status text NOT NULL,
-      closed_at timestamp, closed_by_user_id uuid, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
       period_id uuid NOT NULL, date timestamp NOT NULL, entry_number text NOT NULL,

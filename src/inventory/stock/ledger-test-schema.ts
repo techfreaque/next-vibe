@@ -1,3 +1,7 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+
+import { accountingPeriods } from "@/chart-of-accounts/db";
+
 /**
  * Ledger tables for isolated PGlite repository tests that book stock value.
  * Mirrors the columns of src/chart-of-accounts/db.ts (drizzle inserts name
@@ -21,18 +25,7 @@ export const LEDGER_TEST_TABLES_SQL = `
     created_at timestamp DEFAULT now() NOT NULL,
     updated_at timestamp DEFAULT now() NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS accounting_periods (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    company_id uuid NOT NULL,
-    name text NOT NULL DEFAULT 'Period',
-    start_date timestamp NOT NULL,
-    end_date timestamp NOT NULL,
-    status text NOT NULL DEFAULT 'enums.periodStatus.OPEN',
-    closed_at timestamp,
-    closed_by_user_id uuid,
-    created_at timestamp DEFAULT now() NOT NULL,
-    updated_at timestamp DEFAULT now() NOT NULL
-  );
+  ${looseTable(accountingPeriods)}
   CREATE TABLE IF NOT EXISTS journal_entries (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     company_id uuid NOT NULL,

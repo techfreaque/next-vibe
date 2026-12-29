@@ -132,18 +132,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL,
       UNIQUE (company_id, code)
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL DEFAULT '${PeriodStatus.OPEN}',
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE accounting_year_closings (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

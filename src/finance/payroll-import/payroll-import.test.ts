@@ -1,3 +1,5 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { accountingPeriods } from "@/chart-of-accounts/db";
 import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 /**
  * Payroll import: pure parser/balance tests plus isolated PGlite DB tests for
@@ -129,18 +131,7 @@ beforeAll(async () => {
       is_active boolean NOT NULL DEFAULT true,
       is_postable boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      start_date timestamp NOT NULL,
-      end_date timestamp NOT NULL,
-      status text NOT NULL,
-      closed_at timestamp,
-      closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,

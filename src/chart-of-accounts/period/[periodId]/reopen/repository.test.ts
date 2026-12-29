@@ -1,3 +1,4 @@
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
@@ -68,13 +69,7 @@ beforeAll(async () => {
       invited_by_user_id uuid, joined_at timestamp DEFAULT now(),
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE accounting_periods (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      name text NOT NULL DEFAULT 'Accounting period',
-      start_date timestamp NOT NULL, end_date timestamp NOT NULL, status text NOT NULL,
-      closed_at timestamp, closed_by_user_id uuid,
-      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
-    );
+    ${looseTable(accountingPeriods)}
     CREATE TABLE bank_statement_lines (id uuid, company_id uuid, matched_journal_line_id uuid,
       matched_at timestamp, booked_date date, transaction_id text);
     CREATE TABLE payment_bills (id uuid, company_id uuid, status text, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
