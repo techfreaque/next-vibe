@@ -48,7 +48,7 @@ export const category: CategoryDefinition = {
     "en-US":
       "Issue customer invoices, enter supplier bills and track estimates.",
     "de-DE":
-      "Erstellen Sie Ausgangsrechnungen und Angebote und erfassen Sie Eingangsrechnungen.",
+      "Schreibe Rechnungen und Angebote und erfasse, was andere dir berechnen.",
     "pl-PL": "Wystawiaj faktury, rejestruj faktury zakupu i śledź oferty.",
     "fr-FR":
       "Émettez des factures, enregistrez les factures fournisseurs et suivez les devis.",
@@ -163,7 +163,7 @@ export const category: CategoryDefinition = {
       "company-payment-settings": {
         "en-US": "Your bank account and what customers see when they pay.",
         "en-GLOBAL": "Your bank account and what customers see when they pay.",
-        "de-DE": "Ihr Bankkonto und was Kunden beim Bezahlen sehen.",
+        "de-DE": "Dein Bankkonto und was Kunden beim Bezahlen sehen.",
         "pl-PL": "Twoje konto bankowe i to, co klient widzi przy płatności.",
         "fr-FR":
           "Votre compte bancaire et ce que vos clients voient au paiement.",
@@ -228,6 +228,54 @@ export const category: CategoryDefinition = {
             hi: "पेमेंट रिमाइंडर",
             pt: "Lembretes de pagamento",
             id: "Pengingat pembayaran",
+          }),
+        },
+      ],
+    },
+    appMenuDirectDebit: {
+      icon: "repeat",
+      order: 2,
+      label: menuLabel({
+        en: "Direct debit",
+        de: "Lastschrift",
+        pl: "Polecenie zapłaty",
+        fr: "Prélèvement",
+        it: "Addebito diretto",
+        es: "Domiciliación",
+        sk: "Inkaso",
+        hi: "डायरेक्ट डेबिट",
+        pt: "Débito direto",
+        id: "Debit langsung",
+      }),
+      items: [
+        {
+          alias: "direct-debit",
+          label: menuLabel({
+            en: "Collections",
+            de: "Einzüge",
+            pl: "Pobrania",
+            fr: "Prélèvements",
+            it: "Incassi",
+            es: "Cobros",
+            sk: "Inkasá",
+            hi: "वसूली",
+            pt: "Cobranças",
+            id: "Penagihan",
+          }),
+        },
+        {
+          alias: "direct-debit-mandates",
+          label: menuLabel({
+            en: "Mandates",
+            de: "Mandate",
+            pl: "Upoważnienia",
+            fr: "Mandats",
+            it: "Mandati",
+            es: "Mandatos",
+            sk: "Mandáty",
+            hi: "मैंडेट",
+            pt: "Mandatos",
+            id: "Mandat",
           }),
         },
       ],
