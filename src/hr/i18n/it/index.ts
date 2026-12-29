@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     employeeNumber: {
       label: "Matricola",
       description:
-        "La Sua matricola interna. Univoca all'interno dell'azienda.",
+        "Il numero di matricola del dipendente. Deve essere univoco nell’azienda.",
       placeholder: "E-0001",
     },
     jobTitle: {
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
     scope: {
       label: "Mostra",
       description:
-        "Tutte le richieste, le Sue o quelle in attesa della Sua decisione.",
+        "Tutte le richieste, le tue o quelle che aspettano una tua decisione.",
     },
     decisionNote: {
       label: "Nota per il dipendente",
@@ -693,7 +693,7 @@ export const translations: typeof enTranslations = {
     emptyAllocations: "Nessuna assegnazione",
     emptyAllocationsHint: "Imposta il monte ferie annuale della persona.",
     emptyRequests: "Nessuna richiesta di assenza",
-    nothingToApprove: "Nulla in attesa della Sua approvazione",
+    nothingToApprove: "Non hai richieste da approvare",
     emptyBalances: "Nessun residuo da mostrare",
   },
 };

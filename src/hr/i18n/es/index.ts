@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
     scope: {
       label: "Mostrar",
       description:
-        "Todas las solicitudes, las suyas o las que esperan su decisión.",
+        "Todas las solicitudes, las tuyas o las que esperan tu decisión.",
     },
     decisionNote: {
       label: "Nota para el empleado",
@@ -382,12 +382,12 @@ export const translations: typeof enTranslations = {
     managesOthers:
       "{{name}} sigue siendo responsable de {{names}}. Asígnales primero otra persona responsable.",
     departmentInUse:
-      "{{name}} todavía tiene {{employees}} empleados activos y {{children}} subdepartamentos activos. Muévalos primero.",
+      "{{name}} aún tiene {{employees}} empleados activos y {{children}} subdepartamentos activos. Trasládalos antes de continuar.",
     employeeInactive: "Este empleado está archivado.",
     hoursExceedSpan:
       "{{hours}} horas no caben en {{days}} días. Indica como máximo 24 horas por día.",
     crossYear:
-      "Divida este permiso al final del año: una solicitud hasta el 31 de diciembre de {{year}} y otra desde el 1 de enero. Cada año descuenta sus propios días.",
+      "Divide el permiso en dos solicitudes: una hasta el 31 de diciembre de {{year}} y otra a partir del 1 de enero. Cada día se descuenta del saldo del año al que corresponde.",
     unitInUse:
       "Este tipo ya tiene asignaciones o solicitudes. Para usar otra unidad, crea un tipo nuevo.",
     typeInactive: "Este tipo de ausencia está archivado.",
@@ -440,7 +440,7 @@ export const translations: typeof enTranslations = {
     title: "Editar empleado",
     titleShort: "Editar",
     description:
-      "Cambie el puesto, departamento, responsable, acceso o datos privados.",
+      "Cambia el puesto, el departamento, el responsable, el acceso o los datos privados.",
     success: {
       title: "Empleado guardado",
       description: "Los cambios se han guardado.",
@@ -482,7 +482,8 @@ export const translations: typeof enTranslations = {
   departmentUpdate: {
     title: "Editar departamento",
     titleShort: "Editar",
-    description: "Cambie el nombre, la ubicación o el jefe de un departamento.",
+    description:
+      "Cambia el nombre, la ubicación o el responsable de un departamento.",
     success: {
       title: "Departamento guardado",
       description: "Los cambios se han guardado.",
@@ -491,7 +492,7 @@ export const translations: typeof enTranslations = {
   departmentArchive: {
     title: "Archivar departamento",
     titleShort: "Archivar",
-    description: "Cierre un departamento en el que ya no trabaja nadie.",
+    description: "Archiva un departamento en el que ya no trabaja nadie.",
     success: {
       title: "Departamento archivado",
       description: "Ya no aparece en el organigrama activo.",
@@ -523,7 +524,8 @@ export const translations: typeof enTranslations = {
   typeUpdate: {
     title: "Editar tipo de ausencia",
     titleShort: "Editar",
-    description: "Cambie el nombre o las reglas de un tipo, o archívelo.",
+    description:
+      "Cambia el nombre o las reglas de un tipo de ausencia, o archívalo.",
     success: {
       title: "Tipo de ausencia guardado",
       description: "Los cambios se aplican a las nuevas solicitudes.",
@@ -532,7 +534,8 @@ export const translations: typeof enTranslations = {
   allocationCreate: {
     title: "Asignar días",
     titleShort: "Asignar",
-    description: "Conceda a un empleado días u horas de un tipo para un año.",
+    description:
+      "Asigna a un empleado días u horas de un tipo de ausencia para un año.",
     success: {
       title: "Días asignados",
       description: "El saldo ya los incluye.",
@@ -569,7 +572,7 @@ export const translations: typeof enTranslations = {
   requestSubmit: {
     title: "Enviar solicitud",
     titleShort: "Enviar",
-    description: "Envíe el borrador al responsable.",
+    description: "Envía el borrador a la persona responsable.",
     success: {
       title: "Solicitud enviada",
       description:
@@ -583,7 +586,7 @@ export const translations: typeof enTranslations = {
   requestApprove: {
     title: "Aprobar solicitud",
     titleShort: "Aprobar",
-    description: "Conceda la ausencia.",
+    description: "Aprueba la ausencia.",
     success: {
       title: "Solicitud aprobada",
       description: "Los días cuentan como disfrutados.",
@@ -687,7 +690,7 @@ export const translations: typeof enTranslations = {
     emptyAllocationsHint:
       "Define cuánto tiempo libre puede tomar una persona durante el año.",
     emptyRequests: "No hay solicitudes de ausencia",
-    nothingToApprove: "Nada pendiente de su aprobación",
+    nothingToApprove: "No tienes solicitudes pendientes de aprobar",
     emptyBalances: "No hay saldos que mostrar",
   },
 };
