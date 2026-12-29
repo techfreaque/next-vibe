@@ -43,7 +43,8 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Unternehmen",
     employeeId: "Reisende Person",
-    employeeIdHelp: "Leer lassen, wenn Sie die Reise für sich selbst buchen.",
+    employeeIdHelp:
+      "Lass das Feld leer, wenn du die Reise für dich selbst erfasst.",
     status: "Status",
     purpose: "Reisezweck",
     destination: "Reiseziel",
@@ -160,7 +161,7 @@ export const translations: typeof enTranslations = {
     title: "Dienstreise beantragen",
     titleShort: "Neue Reise",
     description:
-      "Wohin und wann? Verpflegungs- und Kilometerpauschale werden nach Ihren Länderregeln vorab berechnet.",
+      "Gib Reiseziel und Zeitraum an. Die Verpflegungs- und Kilometerpauschale werden nach den Regeln deines Landes geschätzt.",
     success: "Reise beantragt",
     submit: "Genehmigung anfordern",
     more: "Gestellte Mahlzeiten und Vorschuss",
@@ -177,18 +178,18 @@ export const translations: typeof enTranslations = {
     title: "Dienstreise abrechnen",
     titleShort: "Abrechnen",
     description:
-      "Tragen Sie die tatsächliche Rückkehr, die gefahrenen km und die Mahlzeiten ein. Daraus entsteht die Spesenabrechnung mit Verpflegungs- und Kilometerpauschale; Hotel- und Ticketbelege fügen Sie dort hinzu.",
+      "Trag die tatsächliche Rückkehr, die gefahrenen km und die Mahlzeiten ein. Daraus entsteht die Spesenabrechnung mit Verpflegungs- und Kilometerpauschale. Hänge dort die Hotel- und Fahrkartenbelege an.",
     success: "Reise abgerechnet",
     submit: "Reise abrechnen",
     openReport: "Spesenabrechnung öffnen",
-    meals: "Mahlzeiten, die Sie nicht selbst bezahlt haben",
+    meals: "Mahlzeiten, die du nicht selbst bezahlt hast",
     accounts: "Konten für die Buchhaltung",
   },
   vehicle: {
     title: "Firmenwagen erfassen",
     titleShort: "Firmenwagen",
     description:
-      "Ergänzen Sie Kennzeichen, Motor und Erstzulassung zu einem Fahrzeug im Anlagenverzeichnis. Fahrtenbuch und Kfz-Steuer greifen darauf zurück.",
+      "Ergänze Kennzeichen, Motor und Erstzulassung im Anlagenverzeichnis. Fahrtenbuch und Kfz-Steuer verwenden diese Angaben.",
     success: "Fahrzeug gespeichert",
     submit: "Fahrzeug speichern",
   },
@@ -201,7 +202,7 @@ export const translations: typeof enTranslations = {
     show: "Fahrtenbuch anzeigen",
     empty: "Für dieses Fahrzeug sind noch keine Fahrten erfasst.",
     noFindings: "Die Kilometerstände sind lückenlos.",
-    chooseCar: "Wählen Sie einen Firmenwagen, um seine Fahrten zu sehen.",
+    chooseCar: "Wähle einen Firmenwagen, um seine Fahrten zu sehen.",
   },
   trip: {
     title: "Fahrt eintragen",
@@ -223,12 +224,12 @@ export const translations: typeof enTranslations = {
     submit: "Berechnen",
     noVehicles: "In diesem Jahr wurde kein Firmenwagen dienstlich genutzt.",
     missingBase:
-      "Bei einigen Fahrzeugen fehlt noch der Jahresbetrag aus der Tariftabelle. Tragen Sie ihn vor der Abgabe am Fahrzeug nach.",
+      "Bei einigen Fahrzeugen fehlt der Jahresbetrag aus der Tariftabelle. Trag ihn beim jeweiligen Fahrzeug ein, bevor du die Erklärung abgibst.",
   },
   draft: {
     title: "Entwurf zur Prüfung",
     notice:
-      "Sätze und Regeln sind ein Entwurf aus dem Länderprofil. Ihre Buchhaltung oder Steuerberatung prüft sie, bevor etwas gezahlt oder eingereicht wird.",
+      "Die Sätze und Regeln stammen aus dem Länderprofil und sind ein Entwurf. Lass sie von deiner Buchhaltung oder Steuerberatung prüfen, bevor du zahlst oder etwas einreichst.",
   },
   errors: {
     validation: {
@@ -238,25 +239,25 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es erneut.",
     },
     unauthorized: {
-      title: "Bitte anmelden",
-      description: "Melden Sie sich an, um Dienstreisen zu bearbeiten.",
+      title: "Anmelden",
+      description: "Melde dich an, um Dienstreisen zu bearbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
       description:
-        "Diese Reise, dieses Fahrzeug oder dieses Unternehmen gibt es nicht oder gehört nicht zu Ihrem Zugang.",
+        "Die Reise, das Fahrzeug oder das Unternehmen existiert nicht oder du hast keinen Zugriff darauf.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Bei uns ist etwas schiefgelaufen. Bitte gleich noch einmal versuchen.",
+        "Bei uns ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -264,7 +265,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Konflikt",
@@ -272,21 +273,21 @@ export const translations: typeof enTranslations = {
         "Der Datensatz wurde inzwischen geändert. Neu laden und erneut versuchen.",
     },
     notConfigured:
-      "Für {{country}} sind noch keine Reisekostenregeln hinterlegt. Bitten Sie Ihre Buchhaltung, sie im Länderprofil zu ergänzen.",
+      "Für {{country}} sind noch keine Reisekostenregeln hinterlegt. Bitte deine Buchhaltung, sie im Länderprofil zu ergänzen.",
     notConfiguredCurrency:
       "Die Reisekostenregeln gelten nur für Bücher in {{currency}}.",
     motorTaxNotFiled:
       "In diesem Land reichen Unternehmen keine Kfz-Steuererklärung ein; die Behörde setzt die Steuer je Fahrzeug fest.",
     noEmployee:
-      "Für Sie gibt es in diesem Unternehmen keinen Mitarbeiterdatensatz. Bitten Sie die Personalabteilung, Ihr Login zu verknüpfen.",
+      "In diesem Unternehmen fehlt dein Mitarbeitereintrag. Bitte die Personalabteilung, dein Benutzerkonto zu verknüpfen.",
     employeeInvalid:
       "Diese Person ist keine aktive Mitarbeiterin bzw. kein aktiver Mitarbeiter des Unternehmens.",
     notSelfService:
       "Nur Inhaber, Admins und die Buchhaltung buchen Reisen für andere.",
     returnBeforeDeparture: "Die Rückkehr muss nach der Abreise liegen.",
     foreignRateMissing:
-      "Das ist eine Auslandsreise. Tragen Sie das Tagegeld für einen vollen Tag in {{country}} laut amtlicher Tabelle ein.",
-    vehicleRequired: "Wählen Sie den Firmenwagen für diese Reise.",
+      "Für diese Auslandsreise fehlt das Tagegeld. Trag den Satz für einen vollen Tag in {{country}} aus der amtlichen Tabelle ein.",
+    vehicleRequired: "Wähle den Firmenwagen für diese Reise.",
     vehicleInvalid:
       "Dieses Fahrzeug steht nicht im Anlagenverzeichnis des Unternehmens.",
     wrongStatus:
@@ -298,7 +299,7 @@ export const translations: typeof enTranslations = {
       "Dieses Konto gibt es im Kontenplan des Unternehmens nicht.",
     odometerOrder: "Der Endstand darf nicht unter dem Anfangsstand liegen.",
     vehicleNotRegistered:
-      "Erfassen Sie zuerst das Fahrzeug (Kennzeichen, Motor, Erstzulassung).",
+      "Erfasse zuerst Kennzeichen, Motor und Erstzulassung des Fahrzeugs.",
     orderInvalid: "Dieser Dienstreiseauftrag gehört nicht zum Unternehmen.",
   },
 };

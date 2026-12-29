@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     employeeId: {
       label: "Mitarbeiter",
       description:
-        "Wer das Geld ausgelegt hat. Leer lassen, wenn Sie für sich selbst abrechnen.",
+        "Wer hat das Geld ausgelegt? Lass das Feld leer, wenn du für dich selbst abrechnest.",
       placeholder: "Mitarbeiter auswählen",
     },
     employeeFilter: {
@@ -198,23 +198,22 @@ export const translations: typeof enTranslations = {
     title: "Neue Spesenabrechnung",
     titleShort: "Neue Abrechnung",
     description:
-      "Legen Sie eine Spesenabrechnung für sich an oder, als Inhaber, Admin oder Buchhalter, für einen Mitarbeiter.",
+      "Lege eine Spesenabrechnung für dich an. Als Inhaber, Admin oder Buchhalter kannst du auch für einen Mitarbeiter abrechnen.",
     success: {
       title: "Abrechnung angelegt",
-      description:
-        "Erfassen Sie jetzt die Positionen und hängen Sie die Belege an.",
+      description: "Erfasse die Ausgaben und hänge die Belege an.",
     },
     widget: {
       submit: "Abrechnung anlegen",
       selfHint:
-        "Lassen Sie den Mitarbeiter leer, um für sich selbst abzurechnen. Ihr Login muss mit einem Mitarbeiter verknüpft sein.",
+        "Lass das Mitarbeiterfeld leer, wenn du für dich selbst abrechnest. Dein Benutzerkonto muss mit einem Mitarbeiter verknüpft sein.",
     },
   },
   list: {
     title: "Spesenabrechnungen",
     titleShort: "Spesenabrechnungen",
     description:
-      "Spesenabrechnungen nach Status: Ihre eigenen, die zur Genehmigung bei Ihnen liegen und die zum Buchen oder Erstatten.",
+      "Hier findest du deine Spesenabrechnungen, die Abrechnungen, die du genehmigen kannst, und die offenen Buchungen und Erstattungen.",
     success: {
       title: "Abrechnungen geladen",
       description: "Die Spesenabrechnungen werden angezeigt.",
@@ -267,7 +266,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       chooseExpense:
-        "Öffnen Sie den Bericht und wählen Sie die Ausgabe aus, die Sie entfernen möchten.",
+        "Öffne die Abrechnung und wähle die Ausgabe aus, die du entfernen möchtest.",
       consequence: "Die Position wird gelöscht und die Summen neu berechnet.",
       submit: "Position entfernen",
     },
@@ -279,11 +278,12 @@ export const translations: typeof enTranslations = {
       "Die Abrechnung geht an die Führungskraft. Die Positionen sind gesperrt, bis sie genehmigt oder abgelehnt wird.",
     success: {
       title: "Abrechnung eingereicht",
-      description: "Ihre Führungskraft findet sie unter „Zu genehmigen“.",
+      description:
+        "Deine Führungskraft findet die Abrechnung unter „Zu genehmigen“.",
     },
     widget: {
       consequence:
-        "Die Abrechnung geht an Ihre Führungskraft. Positionen können Sie erst nach einer Ablehnung wieder ändern.",
+        "Die Abrechnung geht an deine Führungskraft. Du kannst die Positionen erst wieder ändern, wenn die Abrechnung abgelehnt wurde.",
       submit: "Einreichen",
     },
   },
@@ -314,7 +314,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Die Abrechnung geht mit Ihrer Begründung an den Mitarbeiter zurück.",
+        "Der Mitarbeiter erhält die Abrechnung mit deiner Begründung zurück.",
       submit: "Ablehnen",
     },
   },
@@ -331,7 +331,7 @@ export const translations: typeof enTranslations = {
       consequence:
         "Es wird ein ausgeglichener Buchungssatz erstellt. Vom Mitarbeiter bezahlte Positionen werden zur Verbindlichkeit ihm gegenüber.",
       companyPaidHint:
-        "Einige Positionen hat das Unternehmen bezahlt. Wählen Sie Karte, Bank- oder Kassenkonto.",
+        "Einige Positionen hat das Unternehmen bezahlt. Wähle das Karten-, Bank- oder Kassenkonto.",
       submit: "Buchen",
     },
   },
@@ -368,22 +368,22 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
     loading: "Spesenabrechnungen werden geladen…",
     retry: "Erneut versuchen",
-    noCompany: "Legen Sie zuerst ein Unternehmen an oder treten Sie einem bei.",
+    noCompany: "Lege zuerst ein Unternehmen an oder tritt einem bei.",
     newReport: "Neue Abrechnung",
     allReports: "Alle Abrechnungen",
     openReport: "Abrechnung öffnen",
     empty: "Noch keine Spesenabrechnungen.",
     reimbursementTitle: "Auslagenerstattung für Mitarbeiter",
     useBillsHint:
-      "Erfassen Sie Belege und Rechnungen für betriebliche Einkäufe unter Eingangsrechnungen.",
+      "Erfasse Belege und Rechnungen für betriebliche Einkäufe unter „Eingangsrechnungen“.",
     addEmployeeHint:
-      "Legen Sie einen aktiven Mitarbeiter an, bevor Sie eine Auslagenerstattung erfassen.",
+      "Lege einen aktiven Mitarbeiter an, bevor du eine Auslagenerstattung erfasst.",
     linkEmployeeHint:
-      "Bitten Sie Ihren Firmenadministrator, Ihr Benutzerkonto mit einem aktiven Mitarbeiter zu verknüpfen, damit Sie eine Abrechnung einreichen können.",
+      "Bitte deinen Firmenadmin, dein Benutzerkonto mit einem aktiven Mitarbeiter zu verknüpfen. Dann kannst du eine Abrechnung einreichen.",
     recordBill: "Eingangsrechnung erfassen",
     openEmployees: "Mitarbeiter öffnen",
     emptyHint: "Abrechnung anlegen, Belege erfassen, einreichen.",
-    nothingToApprove: "Nichts wartet auf Ihre Genehmigung.",
+    nothingToApprove: "Keine Abrechnung wartet auf deine Genehmigung.",
     nothingToPost: "Keine genehmigten Abrechnungen zum Buchen.",
     nothingToReimburse: "Niemand wartet auf eine Erstattung.",
     select: "Abrechnung öffnen",
@@ -402,7 +402,7 @@ export const translations: typeof enTranslations = {
     details: "Abrechnung",
     amounts: "Beträge",
     accounting: "Buchhaltung",
-    noLines: "Noch keine Ausgaben. Erfassen Sie den ersten Beleg.",
+    noLines: "Noch keine Ausgaben. Erfasse den ersten Beleg.",
     noValue: "Nicht angegeben",
     colDate: "Datum",
     colDescription: "Beschreibung",
@@ -412,7 +412,7 @@ export const translations: typeof enTranslations = {
     colAmount: "Betrag",
     refusedTitle: "Abgelehnt",
     receiptsMissing:
-      "Hängen Sie unter „Dateien“ mindestens einen Beleg an, bevor Sie einreichen.",
+      "Hänge unter „Dateien“ mindestens einen Beleg an, bevor du die Abrechnung einreichst.",
     blocked: "Dieser Schritt ist für diese Abrechnung gerade nicht möglich.",
   },
   errors: {
@@ -422,42 +422,42 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Verbindungsproblem",
-      description: "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmelden",
-      description: "Melden Sie sich an, um mit Spesenabrechnungen zu arbeiten.",
+      description: "Melde dich an, um mit Spesenabrechnungen zu arbeiten.",
     },
     forbidden: {
       title: "Nicht erlaubt",
-      description: "Ihre Rolle im Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
       description:
-        "Diese Spesenabrechnung existiert nicht oder Sie haben keinen Zugriff darauf.",
+        "Die Abrechnung existiert nicht oder du hast keinen Zugriff darauf.",
     },
     server: {
       title: "Serverfehler",
-      description: "Bei uns ist etwas schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Bei uns ist etwas schiefgelaufen. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Versuchen Sie es erneut.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",
       description:
-        "Die Abrechnung wurde inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+        "Die Abrechnung wurde inzwischen geändert. Lade die Seite neu und versuch es erneut.",
     },
     notSelfService:
-      "Sie können nur Ihre eigenen Spesenabrechnungen bearbeiten.",
+      "Du kannst nur deine eigenen Spesenabrechnungen bearbeiten.",
     selfApproval:
-      "Ihre eigene Spesenabrechnung können Sie weder genehmigen noch ablehnen.",
+      "Deine eigene Spesenabrechnung kannst du weder genehmigen noch ablehnen.",
     notApprover:
       "Über diese Abrechnung entscheiden nur die Führungskraft des Mitarbeiters, ein Inhaber oder ein Admin.",
     notFinance: "Das dürfen nur Inhaber, Admins oder Buchhalter.",
@@ -465,33 +465,33 @@ export const translations: typeof enTranslations = {
       "Die Abrechnung hat den Status {{status}}. Dieser Schritt ist gerade nicht möglich.",
     notEditable:
       "Positionen lassen sich nur ändern, solange die Abrechnung ein Entwurf oder abgelehnt ist.",
-    noLines: "Erfassen Sie zuerst mindestens eine Ausgabe.",
-    receiptMissing: "Hängen Sie vor dem Einreichen mindestens einen Beleg an.",
-    refuseReason: "Geben Sie an, warum Sie die Abrechnung ablehnen.",
+    noLines: "Erfasse zuerst mindestens eine Ausgabe.",
+    receiptMissing: "Hänge vor dem Einreichen mindestens einen Beleg an.",
+    refuseReason: "Gib an, warum du die Abrechnung ablehnst.",
     noEmployee:
-      "Bitte wählen Sie aus, wessen Auslagen das sind. Für eigene Auslagen muss Ihr Login unter Mitarbeiter mit Ihnen verknüpft sein.",
+      "Wähle die Person aus, die das Geld ausgelegt hat. Für eigene Auslagen muss dein Benutzerkonto unter „Mitarbeiter“ mit deinem Eintrag verknüpft sein.",
     employeeInvalid: "Dieser Mitarbeiter gehört nicht zum Unternehmen.",
-    accountInvalid: "Wählen Sie ein aktives Aufwandskonto dieses Unternehmens.",
-    dimensionInvalid: "Wählen Sie eine aktive Dimension dieses Unternehmens.",
-    projectInvalid: "Wählen Sie ein Projekt dieses Unternehmens.",
+    accountInvalid: "Wähle ein aktives Aufwandskonto dieses Unternehmens.",
+    dimensionInvalid: "Wähle eine aktive Dimension dieses Unternehmens.",
+    projectInvalid: "Wähle ein Projekt dieses Unternehmens.",
     lineNotFound: "Diese Position gehört nicht zur Abrechnung.",
     companyPaidAccountRequired:
-      "Einige Positionen hat das Unternehmen bezahlt. Wählen Sie die Karte, das Bank- oder Kassenkonto, über das sie bezahlt wurden.",
+      "Einige Positionen hat das Unternehmen bezahlt. Wähle das Karten-, Bank- oder Kassenkonto, über das die Zahlung lief.",
     companyPaidAccountInvalid:
-      "Wählen Sie ein Bank-, Kassen- oder kurzfristiges Verbindlichkeitskonto dieses Unternehmens.",
+      "Wähle ein Bank-, Kassen- oder kurzfristiges Verbindlichkeitskonto dieses Unternehmens.",
     employeePayableMissing:
-      "Kein Konto für Verbindlichkeiten gegenüber Mitarbeitern. Legen Sie ein Passivkonto mit dem Untertyp „Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)“ (EMPLOYEE_PAYABLE) an oder setzen Sie ihn bei einem bestehenden Konto.",
+      "Es fehlt ein Konto für Schulden gegenüber Mitarbeitern. Lege ein Passivkonto mit dem Untertyp „Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)“ (EMPLOYEE_PAYABLE) an oder weise den Untertyp einem bestehenden Konto zu.",
     postingReversed:
       "Die Buchung dieser Abrechnung wurde storniert. Buche die Abrechnung erneut, bevor du sie auszahlst.",
     paidBeforePosting:
       "Das Zahlungsdatum liegt vor dem Buchungsdatum {{date}}. Wähle den {{date}} oder ein späteres Datum.",
     periodClosed:
-      "Keine offene Buchungsperiode für {{date}}. Öffnen Sie die Periode oder wählen Sie ein anderes Datum.",
+      "Für {{date}} ist keine Buchungsperiode offen. Öffne die Periode oder wähle ein anderes Datum.",
     posting:
-      "Der Buchungssatz konnte nicht gebucht werden. Prüfen Sie die Konten und bei Fremdwährung den Wechselkurs.",
+      "Die Buchung ist fehlgeschlagen. Prüfe die Konten und bei Fremdwährung auch den Wechselkurs.",
     nothingToReimburse:
       "Nichts zu erstatten: Das Unternehmen hat alle Positionen bezahlt.",
     bankAccountInvalid:
-      "Wählen Sie ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+      "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
   },
 };

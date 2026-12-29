@@ -43,8 +43,8 @@ export const translations: typeof enTranslations = {
     employeeId: {
       label: "Dipendente",
       description:
-        "Chi ha sostenuto la spesa. Lasciare vuoto per intestare la nota a sé stessi.",
-      placeholder: "Selezionare un dipendente",
+        "Chi ha anticipato il denaro? Lascia vuoto il campo se la nota è a tuo nome.",
+      placeholder: "Scegli un dipendente",
     },
     employeeFilter: {
       description: "Solo le note di questo dipendente.",
@@ -197,22 +197,22 @@ export const translations: typeof enTranslations = {
     title: "Nuova nota spese",
     titleShort: "Nuova nota",
     description:
-      "Aprire una nota spese per sé o, come titolare, amministratore o contabile, per un dipendente.",
+      "Apri una nota spese a tuo nome. Se sei titolare, amministratore o contabile, puoi aprirla per un dipendente.",
     success: {
       title: "Nota creata",
-      description: "Ora aggiungere le spese e allegare i giustificativi.",
+      description: "Aggiungi le spese e allega i giustificativi.",
     },
     widget: {
       submit: "Crea nota",
       selfHint:
-        "Lasciare vuoto il dipendente per intestare la nota a sé stessi. L'account deve essere collegato a un dipendente.",
+        "Lascia vuoto il campo del dipendente se la nota è a tuo nome. Il tuo account deve essere collegato a un dipendente.",
     },
   },
   list: {
     title: "Note spese",
     titleShort: "Note spese",
     description:
-      "Note spese per stato: le proprie, quelle in attesa di approvazione e quelle da registrare o rimborsare.",
+      "Consulta le tue note spese, quelle da approvare e quelle da registrare o rimborsare.",
     success: {
       title: "Note caricate",
       description: "Le note spese sono visualizzate.",
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
   update: {
     title: "Modifica nota spese",
     titleShort: "Modifica",
-    description: "Modificare titolo o valuta finché la nota è in bozza.",
+    description: "Modifica il titolo o la valuta finché la nota è in bozza.",
     success: {
       title: "Nota salvata",
       description: "Le modifiche sono state salvate.",
@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi spesa",
     titleShort: "Aggiungi spesa",
     description:
-      "Aggiungere un giustificativo alla nota: data, descrizione, importo lordo, aliquota IVA e chi ha pagato.",
+      "Aggiungi un giustificativo e indica la data, la descrizione, l’importo lordo, l’aliquota IVA e chi ha pagato.",
     success: {
       title: "Spesa aggiunta",
       description: "I totali della nota sono aggiornati.",
@@ -256,7 +256,7 @@ export const translations: typeof enTranslations = {
   lineRemove: {
     title: "Elimina spesa",
     titleShort: "Elimina",
-    description: "Eliminare una voce da una nota in bozza o rifiutata.",
+    description: "Elimina una voce da una nota in bozza o respinta.",
     success: {
       title: "Spesa eliminata",
       description: "I totali della nota sono aggiornati.",
@@ -271,10 +271,10 @@ export const translations: typeof enTranslations = {
     title: "Invia per approvazione",
     titleShort: "Invia",
     description:
-      "Inviare la nota al responsabile. Le voci restano bloccate fino all'approvazione o al rifiuto.",
+      "Invia la nota al tuo responsabile. Le voci restano bloccate fino all’approvazione o al rifiuto.",
     success: {
       title: "Nota inviata",
-      description: "Il responsabile la trova in Da approvare.",
+      description: "Il tuo responsabile la trova in «Da approvare».",
     },
     widget: {
       consequence:
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
     title: "Approva nota",
     titleShort: "Approva",
     description:
-      "Approvare una nota inviata. Può farlo solo il responsabile del dipendente, un titolare o un amministratore, mai il dipendente stesso.",
+      "Approva una nota inviata se sei il responsabile del dipendente, titolare o amministratore. Nessuno può approvare la propria nota.",
     success: {
       title: "Nota approvata",
       description: "Ora la contabilità può registrarla.",
@@ -301,7 +301,7 @@ export const translations: typeof enTranslations = {
     title: "Rifiuta nota",
     titleShort: "Rifiuta",
     description:
-      "Restituire una nota inviata al dipendente con un motivo. Il dipendente può correggerla e inviarla di nuovo.",
+      "Restituisci la nota al dipendente e indica il motivo. Potrà correggerla e inviarla di nuovo.",
     success: {
       title: "Nota rifiutata",
       description: "Il dipendente vede il motivo e può correggere la nota.",
@@ -315,7 +315,7 @@ export const translations: typeof enTranslations = {
     title: "Registra in contabilità",
     titleShort: "Registra",
     description:
-      "Contabilizzare una nota approvata: costi e IVA detraibile in dare, dipendente e carta aziendale in avere.",
+      "Contabilizza una nota approvata. Registra costi e IVA detraibile in dare, debito verso il dipendente e carta aziendale in avere.",
     success: {
       title: "Nota registrata",
       description: "La scrittura contabile è stata registrata.",
@@ -324,7 +324,7 @@ export const translations: typeof enTranslations = {
       consequence:
         "Viene registrata una scrittura in pareggio. Le voci pagate dal dipendente diventano un debito verso di lui.",
       companyPaidHint:
-        "Alcune voci sono state pagate dall'azienda. Selezionare il conto della carta, della banca o della cassa.",
+        "L’azienda ha pagato alcune spese. Seleziona il conto della carta, della banca o della cassa.",
       submit: "Registra",
     },
   },
@@ -332,7 +332,7 @@ export const translations: typeof enTranslations = {
     title: "Rimborsa dipendente",
     titleShort: "Rimborsa",
     description:
-      "Rimborsare il dipendente: il debito verso di lui viene chiuso con la banca.",
+      "Rimborsa il dipendente e salda il debito con un pagamento dal conto bancario.",
     success: {
       title: "Dipendente rimborsato",
       description: "La nota è chiusa.",
@@ -347,7 +347,7 @@ export const translations: typeof enTranslations = {
     title: "Annulla nota",
     titleShort: "Annulla",
     description:
-      "Annullare una nota non ancora registrata. Una nota registrata si corregge con uno storno.",
+      "Annulla una nota che non hai ancora registrato. Se è già registrata, correggila con uno storno.",
     success: {
       title: "Nota annullata",
       description: "La nota resta nell'elenco come annullata.",
@@ -361,7 +361,7 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
     loading: "Caricamento note spese…",
     retry: "Riprova",
-    noCompany: "Prima creare un'azienda o unirsi a una.",
+    noCompany: "Prima crea un’azienda o unisciti a una.",
     newReport: "Nuova nota",
     allReports: "Tutte le note",
     openReport: "Apri nota",
@@ -375,7 +375,7 @@ export const translations: typeof enTranslations = {
       "Chiedi all’amministratore dell’azienda di collegare il tuo account a un dipendente attivo per poter presentare una richiesta.",
     recordBill: "Registra una fattura fornitore",
     openEmployees: "Apri Dipendenti",
-    emptyHint: "Aprire una nota, aggiungere i giustificativi e inviarla.",
+    emptyHint: "Apri una nota, allega i giustificativi e inviala.",
     nothingToApprove: "Nessuna nota in attesa di approvazione.",
     nothingToPost: "Nessuna nota approvata da registrare.",
     nothingToReimburse: "Nessun rimborso in sospeso.",
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     details: "Nota",
     amounts: "Importi",
     accounting: "Contabilità",
-    noLines: "Ancora nessuna spesa. Aggiungere il primo giustificativo.",
+    noLines: "Ancora nessuna spesa. Aggiungi il primo giustificativo.",
     noValue: "Non impostato",
     colDate: "Data",
     colDescription: "Descrizione",
@@ -404,21 +404,22 @@ export const translations: typeof enTranslations = {
     colTax: "IVA",
     colAmount: "Importo",
     refusedTitle: "Rifiutata",
-    receiptsMissing: "Allegare almeno un giustificativo prima dell'invio.",
+    receiptsMissing:
+      "Allega almeno un giustificativo prima di inviare la nota.",
     blocked: "Questo passaggio al momento non è possibile per questa nota.",
   },
   errors: {
     validation: {
-      title: "Controllare i dati",
+      title: "Controlla i dati",
       description: "Alcuni campi mancano o non sono validi.",
     },
     network: {
       title: "Problema di connessione",
-      description: "Impossibile raggiungere il server. Riprovare.",
+      description: "Impossibile raggiungere il server. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Accedere per lavorare con le note spese.",
+      description: "Accedi per gestire le note spese.",
     },
     forbidden: {
       title: "Operazione non consentita",
@@ -431,24 +432,23 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Si è verificato un problema da parte nostra. Riprovare.",
+      description: "Si è verificato un problema da parte nostra. Riprova.",
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Si è verificato un errore imprevisto. Riprovare.",
+      description: "Si è verificato un errore imprevisto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Prima salvare o annullare le modifiche.",
+      description: "Salva o annulla prima le modifiche.",
     },
     conflict: {
       title: "Al momento non possibile",
       description:
-        "La nota è stata modificata nel frattempo. Ricaricare e riprovare.",
+        "La nota è cambiata nel frattempo. Ricarica la pagina e riprova.",
     },
-    notSelfService: "È possibile gestire solo le proprie note spese.",
-    selfApproval:
-      "Non è possibile approvare o rifiutare la propria nota spese.",
+    notSelfService: "Puoi gestire solo le tue note spese.",
+    selfApproval: "Non puoi approvare o respingere la tua nota spese.",
     notApprover:
       "Solo il responsabile del dipendente, un titolare o un amministratore può decidere su questa nota.",
     notFinance: "Operazione riservata a titolari, amministratori e contabili.",
@@ -456,33 +456,33 @@ export const translations: typeof enTranslations = {
       "La nota è nello stato {{status}}. Questo passaggio al momento non è possibile.",
     notEditable:
       "Le voci sono modificabili solo se la nota è in bozza o rifiutata.",
-    noLines: "Prima aggiungere almeno una spesa.",
-    receiptMissing: "Allegare almeno un giustificativo prima dell'invio.",
-    refuseReason: "Indicare il motivo del rifiuto.",
+    noLines: "Aggiungi prima almeno una spesa.",
+    receiptMissing: "Allega almeno un giustificativo prima di inviare la nota.",
+    refuseReason: "Indica perché respingi la nota.",
     noEmployee:
-      "Scegliere il dipendente che ha sostenuto la spesa. Per le proprie spese, un amministratore deve collegare l'accesso in Dipendenti.",
+      "Scegli il dipendente che ha anticipato il denaro. Per le tue spese, un amministratore deve collegare il tuo account in «Dipendenti».",
     employeeInvalid: "Questo dipendente non lavora per l'azienda.",
-    accountInvalid: "Selezionare un conto di costo attivo di questa azienda.",
-    dimensionInvalid: "Selezionare una dimensione attiva di questa azienda.",
-    projectInvalid: "Selezionare un progetto di questa azienda.",
+    accountInvalid: "Scegli un conto di costo attivo di questa azienda.",
+    dimensionInvalid: "Scegli una dimensione attiva di questa azienda.",
+    projectInvalid: "Scegli un progetto di questa azienda.",
     lineNotFound: "Questa voce non fa parte della nota.",
     companyPaidAccountRequired:
-      "Alcune voci sono state pagate dall'azienda. Selezionare il conto della carta, della banca o della cassa usato per il pagamento.",
+      "L’azienda ha pagato alcune spese. Scegli il conto della carta, della banca o della cassa usato per pagarle.",
     companyPaidAccountInvalid:
-      "Selezionare un conto bancario, di cassa o di debito a breve termine di questa azienda.",
+      "Scegli un conto bancario, di cassa o di debito a breve termine di questa azienda.",
     employeePayableMissing:
-      'Manca il conto dei debiti verso dipendenti. Creare un conto di passività con il sottotipo "Debiti verso dipendenti per note spese" (EMPLOYEE_PAYABLE) o assegnarlo a un conto esistente.',
+      'Manca il conto dei debiti verso dipendenti. Creare un conto di passività con il sottotipo "Manca il conto per i debiti verso i dipendenti. Crea un conto passivo con il sottotipo «Debiti verso dipendenti per note spese» (EMPLOYEE_PAYABLE) o assegna il sottotipo a un conto esistente." (EMPLOYEE_PAYABLE) o assegnarlo a un conto esistente.',
     postingReversed:
       "La registrazione di questa nota spese è stata stornata. Registrala di nuovo prima di pagarla.",
     paidBeforePosting:
       "La data di pagamento è precedente alla data di registrazione {{date}}. Scegli il {{date}} o una data successiva.",
     periodClosed:
-      "Nessun periodo contabile aperto per il {{date}}. Aprire il periodo o scegliere un'altra data.",
+      "Non c’è un periodo contabile aperto per il {{date}}. Apri il periodo o scegli un’altra data.",
     posting:
-      "Impossibile registrare la scrittura contabile. Verificare i conti e, per la valuta estera, il tasso di cambio.",
+      "Impossibile registrare la scrittura. Controlla i conti e, se usi una valuta estera, il tasso di cambio.",
     nothingToReimburse:
       "Niente da rimborsare: l'azienda ha pagato tutte le voci.",
     bankAccountInvalid:
-      "Selezionare un conto bancario o di cassa attivo di questa azienda.",
+      "Scegli un conto bancario o di cassa attivo di questa azienda.",
   },
 };

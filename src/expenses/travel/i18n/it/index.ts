@@ -200,7 +200,7 @@ export const translations: typeof enTranslations = {
     show: "Mostra libro di bordo",
     empty: "Nessun viaggio registrato per quest'auto.",
     noFindings: "Le letture del contachilometri tornano.",
-    chooseCar: "Scelga un’auto aziendale per vedere i suoi viaggi.",
+    chooseCar: "Scegli un’auto aziendale per vedere i suoi tragitti.",
   },
   trip: {
     title: "Registra un viaggio",

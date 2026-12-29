@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     employeeId: {
       label: "Empleado",
       description:
-        "Quién hizo el gasto. Déjelo vacío para presentar el informe a su nombre.",
+        "¿Quién adelantó el dinero? Deja el campo vacío si presentas el informe a tu nombre.",
       placeholder: "Elegir un empleado",
     },
     employeeFilter: {
@@ -197,22 +197,22 @@ export const translations: typeof enTranslations = {
     title: "Nuevo informe de gastos",
     titleShort: "Nuevo informe",
     description:
-      "Abra un informe de gastos a su nombre o, como propietario, administrador o contable, para un empleado.",
+      "Crea un informe de gastos a tu nombre. Si eres propietario, administrador o contable, puedes crearlo para un empleado.",
     success: {
       title: "Informe creado",
-      description: "Añada los gastos y adjunte los tickets.",
+      description: "Añade los gastos y adjunta los justificantes.",
     },
     widget: {
       submit: "Crear informe",
       selfHint:
-        "Deje el empleado vacío para presentarlo a su nombre. Su cuenta debe estar vinculada a un empleado.",
+        "Deja vacío el campo del empleado si presentas el informe a tu nombre. Tu cuenta debe estar vinculada a un empleado.",
     },
   },
   list: {
     title: "Informes de gastos",
     titleShort: "Informes de gastos",
     description:
-      "Informes de gastos por estado: los suyos, los pendientes de su aprobación y los pendientes de contabilizar o reembolsar.",
+      "Consulta tus informes, los que esperan tu aprobación y los que quedan por contabilizar o reembolsar.",
     success: {
       title: "Informes cargados",
       description: "Se muestran los informes de gastos.",
@@ -232,7 +232,7 @@ export const translations: typeof enTranslations = {
     title: "Editar informe de gastos",
     titleShort: "Editar",
     description:
-      "Cambie el título o la moneda mientras el informe esté en borrador.",
+      "Cambia el título o la moneda mientras el informe esté en borrador.",
     success: {
       title: "Informe guardado",
       description: "Los cambios se han guardado.",
@@ -245,7 +245,7 @@ export const translations: typeof enTranslations = {
     title: "Añadir gasto",
     titleShort: "Añadir gasto",
     description:
-      "Añada un ticket al informe: fecha, concepto, importe con IVA, tipo de IVA y quién pagó.",
+      "Añade un justificante e indica la fecha, el concepto, el importe con IVA, el tipo de IVA y quién pagó.",
     success: {
       title: "Gasto añadido",
       description: "Los totales del informe se han actualizado.",
@@ -257,7 +257,7 @@ export const translations: typeof enTranslations = {
   lineRemove: {
     title: "Eliminar gasto",
     titleShort: "Eliminar",
-    description: "Elimine una línea de un informe en borrador o rechazado.",
+    description: "Elimina un gasto de un informe en borrador o rechazado.",
     success: {
       title: "Gasto eliminado",
       description: "Los totales del informe se han actualizado.",
@@ -272,14 +272,14 @@ export const translations: typeof enTranslations = {
     title: "Enviar para aprobación",
     titleShort: "Enviar",
     description:
-      "Envíe el informe a su responsable. Las líneas quedan bloqueadas hasta que se apruebe o se rechace.",
+      "Envía el informe a tu responsable. Los gastos quedan bloqueados hasta que lo apruebe o lo rechace.",
     success: {
       title: "Informe enviado",
-      description: "Su responsable lo verá en Pendientes de aprobar.",
+      description: "Tu responsable lo verá en «Pendientes de aprobar».",
     },
     widget: {
       consequence:
-        "El informe pasa a su responsable. No podrá cambiar las líneas salvo que se rechace.",
+        "El informe pasa a tu responsable. Solo podrás cambiar los gastos si se rechaza.",
       submit: "Enviar",
     },
   },
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
     title: "Aprobar informe",
     titleShort: "Aprobar",
     description:
-      "Apruebe un informe enviado. Solo pueden hacerlo el responsable del empleado, un propietario o un administrador, nunca el propio empleado.",
+      "Aprueba un informe enviado si eres el responsable del empleado, propietario o administrador. Nadie puede aprobar su propio informe.",
     success: {
       title: "Informe aprobado",
       description: "Contabilidad ya puede contabilizarlo.",
@@ -302,7 +302,7 @@ export const translations: typeof enTranslations = {
     title: "Rechazar informe",
     titleShort: "Rechazar",
     description:
-      "Devuelva un informe enviado al empleado indicando el motivo. Podrá corregirlo y volver a enviarlo.",
+      "Devuelve el informe al empleado e indica por qué. Podrá corregirlo y volver a enviarlo.",
     success: {
       title: "Informe rechazado",
       description: "El empleado ve el motivo y puede corregir el informe.",
@@ -316,7 +316,7 @@ export const translations: typeof enTranslations = {
     title: "Contabilizar",
     titleShort: "Contabilizar",
     description:
-      "Contabilice un informe aprobado: gastos e IVA soportado al debe, empleado y tarjeta de empresa al haber.",
+      "Contabiliza un informe aprobado. Los gastos y el IVA soportado van al debe. La deuda con el empleado y la tarjeta de empresa van al haber.",
     success: {
       title: "Informe contabilizado",
       description: "El asiento contable se ha registrado.",
@@ -325,7 +325,7 @@ export const translations: typeof enTranslations = {
       consequence:
         "Se registra un asiento cuadrado. Las líneas pagadas por el empleado pasan a ser una deuda con él.",
       companyPaidHint:
-        "Algunas líneas las pagó la empresa. Elija la cuenta de tarjeta, banco o caja.",
+        "La empresa pagó algunos gastos. Elige la cuenta de tarjeta, banco o caja.",
       submit: "Contabilizar",
     },
   },
@@ -333,7 +333,7 @@ export const translations: typeof enTranslations = {
     title: "Reembolsar al empleado",
     titleShort: "Reembolsar",
     description:
-      "Devuelva el dinero al empleado: la deuda con él se salda contra el banco.",
+      "Reembolsa al empleado y salda la deuda con cargo a la cuenta bancaria.",
     success: {
       title: "Empleado reembolsado",
       description: "El informe queda cerrado.",
@@ -348,7 +348,7 @@ export const translations: typeof enTranslations = {
     title: "Cancelar informe",
     titleShort: "Cancelar",
     description:
-      "Cancele un informe aún no contabilizado. Un informe contabilizado se corrige con un asiento de anulación.",
+      "Cancela un informe que aún no se haya contabilizado. Si ya está contabilizado, corrígelo con un asiento de anulación.",
     success: {
       title: "Informe cancelado",
       description: "El informe sigue en la lista como cancelado.",
@@ -362,7 +362,7 @@ export const translations: typeof enTranslations = {
     back: "Volver",
     loading: "Cargando informes de gastos…",
     retry: "Reintentar",
-    noCompany: "Primero cree una empresa o únase a una.",
+    noCompany: "Primero crea una empresa o únete a una.",
     newReport: "Nuevo informe",
     allReports: "Todos los informes",
     openReport: "Abrir informe",
@@ -375,8 +375,8 @@ export const translations: typeof enTranslations = {
       "Pide al administrador de tu empresa que vincule tu cuenta a un empleado activo para solicitar un reembolso.",
     recordBill: "Registrar una factura de proveedor",
     openEmployees: "Abrir Empleados",
-    emptyHint: "Abra un informe, añada los tickets y envíelo.",
-    nothingToApprove: "No hay nada pendiente de su aprobación.",
+    emptyHint: "Abre un informe, adjunta los justificantes y envíalo.",
+    nothingToApprove: "No hay informes pendientes de tu aprobación.",
     nothingToPost: "No hay informes aprobados pendientes de contabilizar.",
     nothingToReimburse: "No hay reembolsos pendientes.",
     select: "Abrir informe",
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
     details: "Informe",
     amounts: "Importes",
     accounting: "Contabilidad",
-    noLines: "Todavía no hay gastos. Añada el primer ticket.",
+    noLines: "Todavía no hay gastos. Añade el primer justificante.",
     noValue: "Sin definir",
     colDate: "Fecha",
     colDescription: "Concepto",
@@ -404,49 +404,50 @@ export const translations: typeof enTranslations = {
     colTax: "IVA",
     colAmount: "Importe",
     refusedTitle: "Rechazado",
-    receiptsMissing: "Adjunte al menos un ticket antes de enviar.",
+    receiptsMissing:
+      "Adjunta al menos un justificante antes de enviar el informe.",
     blocked: "Este paso no es posible ahora para este informe.",
   },
   errors: {
     validation: {
-      title: "Revise los datos",
+      title: "Revisa los datos",
       description: "Faltan campos o alguno no es válido.",
     },
     network: {
       title: "Problema de conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
-      title: "Inicie sesión",
-      description: "Inicie sesión para trabajar con informes de gastos.",
+      title: "Inicia sesión",
+      description: "Inicia sesión para gestionar los informes de gastos.",
     },
     forbidden: {
       title: "No permitido",
-      description: "Su rol en la empresa no lo permite.",
+      description: "Tu rol en la empresa no permite esta acción.",
     },
     notFound: {
       title: "No encontrado",
-      description: "Este informe de gastos no existe o no tiene acceso a él.",
+      description: "El informe no existe o no tienes acceso.",
     },
     server: {
       title: "Error del servidor",
-      description: "Algo ha fallado por nuestra parte. Inténtelo de nuevo.",
+      description: "Algo ha fallado por nuestra parte. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error inesperado",
-      description: "Ha ocurrido algo inesperado. Inténtelo de nuevo.",
+      description: "Ha ocurrido algo inesperado. Inténtalo de nuevo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte primero los cambios.",
+      description: "Guarda o descarta primero tus cambios.",
     },
     conflict: {
       title: "Ahora no es posible",
       description:
-        "El informe ha cambiado mientras tanto. Recargue e inténtelo de nuevo.",
+        "El informe ha cambiado mientras tanto. Recarga la página e inténtalo de nuevo.",
     },
-    notSelfService: "Solo puede gestionar sus propios informes de gastos.",
-    selfApproval: "No puede aprobar ni rechazar su propio informe de gastos.",
+    notSelfService: "Solo puedes gestionar tus propios informes de gastos.",
+    selfApproval: "No puedes aprobar ni rechazar tu propio informe de gastos.",
     notApprover:
       "Solo el responsable del empleado, un propietario o un administrador pueden decidir sobre este informe.",
     notFinance:
@@ -455,33 +456,34 @@ export const translations: typeof enTranslations = {
       "El informe está en estado {{status}}. Este paso no es posible ahora.",
     notEditable:
       "Las líneas solo se pueden cambiar si el informe está en borrador o rechazado.",
-    noLines: "Añada primero al menos un gasto.",
-    receiptMissing: "Adjunte al menos un ticket antes de enviar.",
-    refuseReason: "Indique por qué rechaza el informe.",
+    noLines: "Añade primero al menos un gasto.",
+    receiptMissing:
+      "Adjunta al menos un justificante antes de enviar el informe.",
+    refuseReason: "Indica por qué rechazas el informe.",
     noEmployee:
-      "Elija al empleado que hizo el gasto. Para presentar los suyos, un administrador debe vincular su cuenta en Empleados.",
+      "Elige al empleado que hizo el gasto. Para presentar tus propios gastos, un administrador debe vincular tu cuenta en «Empleados».",
     employeeInvalid: "Este empleado no trabaja para la empresa.",
-    accountInvalid: "Elija una cuenta de gasto activa de esta empresa.",
-    dimensionInvalid: "Elija una dimensión activa de esta empresa.",
-    projectInvalid: "Elija un proyecto de esta empresa.",
+    accountInvalid: "Elige una cuenta de gastos activa de esta empresa.",
+    dimensionInvalid: "Elige una dimensión activa de esta empresa.",
+    projectInvalid: "Elige un proyecto de esta empresa.",
     lineNotFound: "Esta línea no pertenece al informe.",
     companyPaidAccountRequired:
-      "Algunas líneas las pagó la empresa. Elija la cuenta de tarjeta, banco o caja con la que se pagaron.",
+      "La empresa pagó algunos gastos. Elige la cuenta de tarjeta, banco o caja que se usó para pagarlos.",
     companyPaidAccountInvalid:
-      "Elija una cuenta bancaria, de caja o de deuda a corto plazo de esta empresa.",
+      "Elige una cuenta bancaria, de caja o de deuda a corto plazo de esta empresa.",
     employeePayableMissing:
-      'No hay cuenta para deudas con empleados. Cree una cuenta de pasivo con el subtipo "Gastos a reembolsar a empleados" (EMPLOYEE_PAYABLE) o asígnelo a una cuenta existente.',
+      'No hay cuenta para deudas con empleados. Cree una cuenta de pasivo con el subtipo "Falta una cuenta para las deudas con empleados. Crea una cuenta de pasivo con el subtipo «Gastos a reembolsar a empleados» (EMPLOYEE_PAYABLE) o asígnalo a una cuenta existente." (EMPLOYEE_PAYABLE) o asígnelo a una cuenta existente.',
     postingReversed:
       "El asiento de este informe se anuló. Vuelve a contabilizarlo antes de pagarlo.",
     paidBeforePosting:
       "La fecha de pago es anterior a la fecha de contabilización {{date}}. Elige el {{date}} o una fecha posterior.",
     periodClosed:
-      "No hay ningún periodo contable abierto para el {{date}}. Abra el periodo o elija otra fecha.",
+      "No hay un periodo contable abierto para el {{date}}. Abre el periodo o elige otra fecha.",
     posting:
-      "No se pudo registrar el asiento contable. Revise las cuentas y, si es en moneda extranjera, el tipo de cambio.",
+      "No se pudo registrar el asiento. Revisa las cuentas y, si usas otra moneda, el tipo de cambio.",
     nothingToReimburse:
       "Nada que reembolsar: la empresa pagó todas las líneas.",
     bankAccountInvalid:
-      "Elija una cuenta bancaria o de caja activa de esta empresa.",
+      "Elige una cuenta bancaria o de caja activa de esta empresa.",
   },
 };
