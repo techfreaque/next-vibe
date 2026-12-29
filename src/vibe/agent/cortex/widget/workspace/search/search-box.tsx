@@ -115,7 +115,7 @@ export function SearchBox({
         aria-controls={listId}
         aria-activedescendant={shown ? `${listId}${active}` : undefined}
         aria-label={t("search.box")}
-        placeholder={t("search.box")}
+        placeholder={t("search.hint")}
         autoComplete="off"
         value={query}
         onChangeText={(text) => {

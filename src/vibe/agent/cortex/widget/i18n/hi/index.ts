@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "अपनी फ़ाइलों में खोजें",
+    hint: "नाम, शब्द या मतलब से खोजें",
     clear: "खोज हटाएँ",
     everywhere: "“{{query}}” हर जगह खोजें",
     title: "“{{query}}” के नतीजे",
@@ -122,6 +123,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "वापस लें",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "वापस लिया गया: {{name}}",
     renamed: "नाम बदल गया",
     moved: "{{count}} दूसरी जगह ले जाए गए",
@@ -140,7 +142,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "आप",
     ai: "आपका AI",
-    background: "आपका AI, खुद से",
+    background: "आपका AI, अपने-आप",
     sync: "दूसरा डिवाइस",
     byWhen: "{{who}}, {{when}}",
   },
@@ -249,7 +251,7 @@ export const translations: typeof enTranslations = {
       "अभी कोई नहीं। चैट में बताएँ कि आपके AI को क्या हमेशा करना है, या कभी नहीं।",
     chars: "{{chars}} अक्षर",
     cut: "बहुत लंबा, छोटा किया गया",
-    control: "आपके AI के लिए नियम",
+    guarded: "आपके AI से सुरक्षित",
     guardedEmpty:
       "कुछ भी सुरक्षित नहीं है। आप किसी भी फ़ाइल या फ़ोल्डर को सुरक्षित कर सकते हैं।",
     changes: "हाल में क्या बदला",

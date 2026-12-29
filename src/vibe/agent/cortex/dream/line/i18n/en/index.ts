@@ -11,6 +11,12 @@ export const translations = {
       choice: { label: "What to do" },
     },
     choices: { fact: "That's right", deleted: "Remove", open: "Undo" },
+    buttons: {
+      keep: "Still true",
+      outdated: "No longer true, remove",
+      adopt: "Add to my notes",
+      discard: "Discard",
+    },
     response: { state: { content: "Decision" } },
     states: { fact: "In your notes", deleted: "Removed" },
     gone: "This line is no longer there.",

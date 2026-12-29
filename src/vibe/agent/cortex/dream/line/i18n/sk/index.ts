@@ -13,8 +13,14 @@ export const translations: typeof enTranslations = {
       choice: { label: "Čo s tým" },
     },
     choices: { fact: "Je to tak", deleted: "Odstrániť", open: "Vrátiť späť" },
+    buttons: {
+      keep: "Stále platí",
+      outdated: "Už neplatí, odstrániť",
+      adopt: "Pridať do mojich poznámok",
+      discard: "Zahodiť",
+    },
     response: { state: { content: "Rozhodnutie" } },
-    states: { fact: "Je v tvojich poznámkach", deleted: "Odstránené" },
+    states: { fact: "Je vo vašich poznámkach", deleted: "Odstránené" },
     gone: "Tento riadok už neexistuje.",
     errors: {
       validation: {

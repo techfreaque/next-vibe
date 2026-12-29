@@ -402,7 +402,7 @@ export function FileView({
                           !isUnsaved || save.status === "saving" || conflict
                         }
                         onClick={() => onSave(path)}
-                        title="Ctrl+S"
+                        title={t("done.saveKeys")}
                       >
                         {t("file.save")}
                       </Button>

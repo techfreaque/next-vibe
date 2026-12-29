@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Szukaj w swoich plikach",
+    hint: "Szukaj po nazwie, słowie lub sensie",
     clear: "Wyczyść wyszukiwanie",
     everywhere: "Szukaj wszędzie: „{{query}}”",
     title: "Wyniki dla „{{query}}”",
@@ -123,6 +124,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "Cofnij",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "Cofnięto: {{name}}",
     renamed: "Zmieniono nazwę",
     moved: "Przeniesiono: {{count}}",
@@ -142,7 +144,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "Ty",
     ai: "Twoja AI",
-    background: "Twoja AI, sama z siebie",
+    background: "Twoja AI, automatycznie",
     sync: "Inne urządzenie",
     byWhen: "{{who}}, {{when}}",
   },
@@ -255,7 +257,7 @@ export const translations: typeof enTranslations = {
       "Jeszcze żadnych. Powiedz w czacie, co Twoja AI ma robić zawsze albo nigdy.",
     chars: "Znaki: {{chars}}",
     cut: "Za długa, skrócona",
-    control: "Zasady dla Twojej AI",
+    guarded: "Chronione przed Twoją AI",
     guardedEmpty: "Nic nie jest chronione. Możesz chronić każdy plik i folder.",
     changes: "Co się ostatnio zmieniło",
     allChanges: "Pokaż wszystko",

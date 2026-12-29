@@ -145,15 +145,18 @@ export function MemoryRunReceipt({
         </Span>
       )}
       {canUndo && run.changeId && (
-        <UndoChangeButton
-          changeId={run.changeId}
-          label={
-            undoLabel ??
-            (run.changed.length > 1
-              ? tr("widget.undoFiles", { count: run.changed.length })
-              : tr("widget.undoChange"))
-          }
-        />
+        // Takes back the whole night, not one of the answers above.
+        <Div className="border-t pt-3">
+          <UndoChangeButton
+            changeId={run.changeId}
+            label={
+              undoLabel ??
+              (run.changed.length > 1
+                ? tr("widget.undoFiles", { count: run.changed.length })
+                : tr("widget.undoChange"))
+            }
+          />
+        </Div>
       )}
       <Span className="text-xs text-muted-foreground">
         {facts.join(FACTS_BETWEEN)}

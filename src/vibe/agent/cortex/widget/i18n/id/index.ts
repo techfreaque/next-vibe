@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Cari di file Anda",
+    hint: "Cari nama, kata, atau makna",
     clear: "Hapus pencarian",
     everywhere: "Cari “{{query}}” di semuanya",
     title: "Hasil untuk “{{query}}”",
@@ -125,6 +126,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "Urungkan",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "Sudah diurungkan: {{name}}",
     renamed: "Nama diganti",
     moved: "{{count}} dipindahkan",
@@ -144,7 +146,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "Anda",
     ai: "AI Anda",
-    background: "AI Anda, atas inisiatif sendiri",
+    background: "AI Anda, otomatis",
     sync: "Perangkat lain",
     byWhen: "{{who}}, {{when}}",
   },
@@ -257,7 +259,7 @@ export const translations: typeof enTranslations = {
       "Belum ada. Katakan di chat apa yang harus selalu, atau tidak pernah, dilakukan AI Anda.",
     chars: "{{chars}} karakter",
     cut: "Terlalu panjang, dipersingkat",
-    control: "Aturan untuk AI Anda",
+    guarded: "Dilindungi dari AI Anda",
     guardedEmpty:
       "Tidak ada yang dilindungi. Anda bisa melindungi file atau folder apa pun.",
     changes: "Yang berubah belakangan ini",

@@ -130,6 +130,13 @@ export function CorrectInPlace({
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
             onSave();
+          } else if (event.key === "Escape") {
+            // Never closes the dialog around it, and never drops what was typed.
+            event.preventDefault();
+            event.stopPropagation();
+            if (!isUnsaved) {
+              onCancel();
+            }
           }
         }}
         className="overflow-y-auto text-base leading-6 sm:text-sm"
@@ -147,7 +154,7 @@ export function CorrectInPlace({
           size="sm"
           disabled={!isUnsaved || saving || conflict}
           onClick={onSave}
-          title="Ctrl+S"
+          title={t("done.saveKeys")}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {t("file.save")}

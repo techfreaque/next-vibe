@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Hľadať vo vašich súboroch",
+    hint: "Hľadať podľa názvu, slova či významu",
     clear: "Vymazať hľadanie",
     everywhere: "Hľadať „{{query}}“ všade",
     title: "Výsledky pre „{{query}}“",
@@ -122,6 +123,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "Vrátiť späť",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "Vrátené späť: {{name}}",
     renamed: "Premenované",
     moved: "Presunuté: {{count}}",
@@ -141,7 +143,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "Vy",
     ai: "Vaša AI",
-    background: "Vaša AI sama od seba",
+    background: "Vaša AI, automaticky",
     sync: "Iné zariadenie",
     byWhen: "{{who}}, {{when}}",
   },
@@ -254,7 +256,7 @@ export const translations: typeof enTranslations = {
       "Zatiaľ žiadne. Povedzte v chate, čo má vaša AI robiť vždy alebo nikdy.",
     chars: "Znaky: {{chars}}",
     cut: "Príliš dlhé, skrátené",
-    control: "Pravidlá pre vašu AI",
+    guarded: "Chránené pred vašou AI",
     guardedEmpty:
       "Nič nie je chránené. Chrániť môžete každý súbor aj priečinok.",
     changes: "Čo sa naposledy zmenilo",

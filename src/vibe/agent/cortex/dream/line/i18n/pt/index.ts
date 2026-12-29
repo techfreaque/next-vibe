@@ -13,6 +13,12 @@ export const translations: typeof enTranslations = {
       choice: { label: "O que fazer" },
     },
     choices: { fact: "Está certo", deleted: "Remover", open: "Desfazer" },
+    buttons: {
+      keep: "Ainda é verdade",
+      outdated: "Não é mais verdade, remover",
+      adopt: "Adicionar às minhas notas",
+      discard: "Descartar",
+    },
     response: { state: { content: "Decisão" } },
     states: { fact: "Está nas suas notas", deleted: "Removido" },
     gone: "Esta linha não existe mais.",

@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Strg K",
     box: "Dateien durchsuchen",
+    hint: "Nach Name, Wort oder Sinn suchen",
     clear: "Suche leeren",
     everywhere: "Überall nach „{{query}}“ suchen",
     title: "Treffer für „{{query}}“",
@@ -40,7 +41,7 @@ export const translations: typeof enTranslations = {
     none: "Nichts gefunden",
     noneHint:
       "Versuch es mit weniger oder anderen Wörtern. Auch der Sinn zählt.",
-    byMeaning: "Ähnlich gemeint",
+    byMeaning: "Passt vom Sinn her",
     noneFits: "Dazu passt nichts richtig",
     closest: "Am ehesten verwandt",
     offline:
@@ -128,6 +129,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "Rückgängig",
     undoKeys: "Strg Z",
+    saveKeys: "Strg S",
     undone: "Rückgängig gemacht: {{name}}",
     renamed: "Umbenannt",
     moved: "{{count}} verschoben",
@@ -147,7 +149,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "Du",
     ai: "Deine KI",
-    background: "Deine KI von selbst",
+    background: "Deine KI, automatisch",
     sync: "Anderes Gerät",
     byWhen: "{{who}}, {{when}}",
   },
@@ -260,7 +262,7 @@ export const translations: typeof enTranslations = {
       "Noch keine. Sag in einem Chat, was deine KI immer oder nie tun soll.",
     chars: "{{chars}} Zeichen",
     cut: "Zu lang, gekürzt",
-    control: "Regeln für deine KI",
+    guarded: "Vor deiner KI geschützt",
     guardedEmpty:
       "Nichts ist geschützt. Du kannst jede Datei und jeden Ordner schützen.",
     changes: "Was sich zuletzt geändert hat",

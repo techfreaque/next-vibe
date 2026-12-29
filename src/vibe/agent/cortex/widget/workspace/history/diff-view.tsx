@@ -20,6 +20,8 @@ type ShownRow = CortexDiffRow & {
 };
 type ShownKind = Exclude<CortexDiffRow["kind"], "hunk">;
 
+const SIGN: Record<ShownKind, string> = { add: "+", remove: "−", context: "" };
+
 const ROW_STYLE: Record<ShownKind, string> = {
   add: "bg-primary/10",
   remove: "bg-muted/60 text-muted-foreground",
@@ -125,7 +127,7 @@ export function DiffView({
             key={kind}
             className={cn("rounded px-2 py-0.5", ROW_STYLE[kind])}
           >
-            {label}
+            {`${SIGN[kind]} ${label}`}
           </Span>
         ))}
       </Div>
@@ -137,16 +139,22 @@ export function DiffView({
           ) : (
             <Div
               key={`${row.kind}-${row.oldLine ?? ""}-${row.newLine ?? ""}-${index}`}
-              className={cn("px-3", ROW_STYLE[row.kind])}
+              className={cn("flex gap-2 px-3", ROW_STYLE[row.kind])}
             >
               {row.kind !== "context" && rows[index - 1]?.kind !== row.kind ? (
-                // To see it is the colour, named once above.
+                // To see it is the sign, named once above.
                 <Span className="sr-only">
                   {`${row.kind === "add" ? addedLabel : removedLabel}: `}
                 </Span>
               ) : null}
+              <Span
+                aria-hidden="true"
+                className="w-3 shrink-0 select-none text-center font-medium"
+              >
+                {SIGN[row.kind]}
+              </Span>
               {row.cells ? (
-                <Div className="flex gap-3">
+                <Div className="flex min-w-0 flex-1 gap-3">
                   {row.cells.map((cell, column) => (
                     <Span
                       // oxlint-disable-next-line react/no-array-index-key -- cells have no id
@@ -160,7 +168,7 @@ export function DiffView({
               ) : (
                 <Span
                   className={cn(
-                    "whitespace-pre-wrap [overflow-wrap:anywhere]",
+                    "min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere]",
                     row.isHeading && "font-semibold",
                   )}
                 >

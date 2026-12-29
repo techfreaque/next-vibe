@@ -13,8 +13,14 @@ export const translations: typeof enTranslations = {
       choice: { label: "Mau diapakan" },
     },
     choices: { fact: "Benar", deleted: "Hapus", open: "Urungkan" },
+    buttons: {
+      keep: "Masih benar",
+      outdated: "Sudah tidak benar, hapus",
+      adopt: "Tambahkan ke catatan saya",
+      discard: "Buang",
+    },
     response: { state: { content: "Keputusan" } },
-    states: { fact: "Sudah di catatanmu", deleted: "Dihapus" },
+    states: { fact: "Sudah di catatan Anda", deleted: "Dihapus" },
     gone: "Baris ini sudah tidak ada.",
     errors: {
       validation: {

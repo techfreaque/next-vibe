@@ -72,7 +72,13 @@ export function FileRow({
   );
   const excerpt =
     file.excerpt && !quiet ? (
-      <Span className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+      <Span
+        className={cn(
+          "line-clamp-2 text-sm [overflow-wrap:anywhere]",
+          // Where it can be corrected, what it says is the main thing.
+          onEdit ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
         {file.excerpt}
       </Span>
     ) : null;
@@ -150,10 +156,10 @@ export function FileRow({
             aria-label={t("start.correct", { name: shown })}
             title={t("start.correct", { name: shown })}
             onClick={() => onEdit(file.path)}
-            className="relative z-10 -my-2 -mr-2 h-9 shrink-0 gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+            className="relative z-10 -my-2 -mr-2 h-9 shrink-0 gap-1.5 px-2 text-xs font-medium text-foreground/80 hover:text-foreground"
           >
             <Pencil className="h-3.5 w-3.5" />
-            <Span className="hidden @2xl:inline">{t("start.correctIt")}</Span>
+            {t("start.correctIt")}
           </Button>
         )}
       </Div>

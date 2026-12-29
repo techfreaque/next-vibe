@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   search: {
     keys: "Ctrl K",
     box: "Buscar nos seus arquivos",
+    hint: "Busque por nome, palavra ou sentido",
     clear: "Limpar busca",
     everywhere: "Buscar “{{query}}” em tudo",
     title: "Resultados para “{{query}}”",
@@ -126,6 +127,7 @@ export const translations: typeof enTranslations = {
   done: {
     undo: "Desfazer",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "Desfeito: {{name}}",
     renamed: "Renomeado",
     moved: "{{count}} movidos",
@@ -145,7 +147,7 @@ export const translations: typeof enTranslations = {
   origin: {
     you: "Você",
     ai: "Sua IA",
-    background: "Sua IA, por conta própria",
+    background: "Sua IA, automaticamente",
     sync: "Outro dispositivo",
     byWhen: "{{who}}, {{when}}",
   },
@@ -257,7 +259,7 @@ export const translations: typeof enTranslations = {
       "Nenhuma ainda. Diga em um chat o que sua IA deve fazer sempre, ou nunca.",
     chars: "{{chars}} caracteres",
     cut: "Longa demais, encurtada",
-    control: "Regras para sua IA",
+    guarded: "Protegido da sua IA",
     guardedEmpty:
       "Nada está protegido. Você pode proteger qualquer arquivo ou pasta.",
     changes: "O que mudou há pouco",

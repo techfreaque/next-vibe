@@ -12,6 +12,12 @@ export const translations: typeof enTranslations = {
       choice: { label: "क्या करें" },
     },
     choices: { fact: "सही है", deleted: "हटाएँ", open: "वापस लाएँ" },
+    buttons: {
+      keep: "अब भी सही है",
+      outdated: "अब सही नहीं, हटाएँ",
+      adopt: "मेरे नोट्स में जोड़ें",
+      discard: "छोड़ दें",
+    },
     response: { state: { content: "फ़ैसला" } },
     states: { fact: "आपके नोट्स में है", deleted: "हटा दी गई" },
     gone: "यह लाइन अब नहीं है।",

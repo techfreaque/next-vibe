@@ -63,6 +63,10 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
     }
   };
 
+  // One is a note of the person, the other a claim from somebody else.
+  const yes = t(line.doubt ? "post.buttons.keep" : "post.buttons.adopt");
+  const no = t(line.doubt ? "post.buttons.outdated" : "post.buttons.discard");
+
   return (
     <Div className="flex min-w-0 flex-col gap-1.5 border-l-2 pl-3">
       <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
@@ -80,24 +84,24 @@ export function DreamLine({ line }: { line: MemoryRunLine }): JSX.Element {
             variant="outline"
             size="xs"
             disabled={pending}
-            aria-label={`${t("post.choices.fact")}: ${line.text}`}
+            aria-label={`${yes}: ${line.text}`}
             onClick={() => void choose("fact")}
             className="min-h-9 gap-1.5"
           >
             <Check className="h-3.5 w-3.5" />
-            {t("post.choices.fact")}
+            {yes}
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="xs"
             disabled={pending}
-            aria-label={`${t("post.choices.deleted")}: ${line.text}`}
+            aria-label={`${no}: ${line.text}`}
             onClick={() => void choose("deleted")}
             className="min-h-9 gap-1.5"
           >
             <X className="h-3.5 w-3.5" />
-            {t("post.choices.deleted")}
+            {no}
           </Button>
         </Div>
       )}

@@ -73,7 +73,12 @@ export function NightBrief({
       ) : null}
       <Div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {questions > 0 ? (
-          <Button type="button" size="sm" onClick={onOpenReport}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenReport}
+          >
             {t(questions === 1 ? "start.question" : "start.questions", {
               count: questions,
             })}

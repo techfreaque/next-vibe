@@ -20,6 +20,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useCallback, useState } from "react";
 
@@ -70,6 +71,7 @@ export function CortexProtectionControl({
   const [overrideMode, setOverrideMode] =
     useState<CortexProtectionModeValue | null>(null);
   const [saving, setSaving] = useState(false);
+  const online = useIsOnline();
   const mode = overrideMode ?? initialMode;
 
   const updateMode = useCallback(
@@ -128,7 +130,7 @@ export function CortexProtectionControl({
         type="button"
         variant="ghost"
         size="sm"
-        disabled={saving}
+        disabled={saving || !online}
         data-testid={`cortex-protect-toggle-${path}`}
         data-protection-mode={mode}
         title={`${t("protection.title")}: ${labelForMode(mode)}`}
@@ -165,7 +167,7 @@ export function CortexProtectionControl({
           type="button"
           variant="outline"
           size="sm"
-          disabled={saving}
+          disabled={saving || !online}
           title={t("protection.title")}
           data-testid="cortex-protection-selector"
           data-protection-mode={mode}

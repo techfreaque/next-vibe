@@ -31,6 +31,7 @@ export const translations = {
   search: {
     keys: "Ctrl K",
     box: "Search your files",
+    hint: "Search by name, word or meaning",
     clear: "Clear search",
     everywhere: 'Search everything for "{{query}}"',
     title: 'Results for "{{query}}"',
@@ -122,6 +123,7 @@ export const translations = {
   done: {
     undo: "Undo",
     undoKeys: "Ctrl Z",
+    saveKeys: "Ctrl S",
     undone: "Undone: {{name}}",
     renamed: "Renamed",
     moved: "{{count}} moved",
@@ -140,7 +142,7 @@ export const translations = {
   origin: {
     you: "You",
     ai: "Your AI",
-    background: "Your AI, on its own",
+    background: "Your AI, automatically",
     sync: "Another device",
     byWhen: "{{who}}, {{when}}",
   },
@@ -252,7 +254,7 @@ export const translations = {
       "None yet. Say in a chat what your AI should always do, or never.",
     chars: "{{chars}} characters",
     cut: "Too long, shortened",
-    control: "Rules for your AI",
+    guarded: "Protected from your AI",
     guardedEmpty: "Nothing is protected. You can protect any file or folder.",
     changes: "What changed lately",
     allChanges: "Show all",

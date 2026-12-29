@@ -1,5 +1,8 @@
 import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
-import { cortexFolderName } from "next-vibe/agent/cortex/_shared/roots";
+import {
+  cortexFolderName,
+  readableName,
+} from "next-vibe/agent/cortex/_shared/roots";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import {
@@ -63,7 +66,9 @@ export function typedFileName(typed: string): string {
   return /\.[a-z0-9]{1,8}$/i.test(name) ? name : `${name}.md`;
 }
 
-/** The part of a file name a person edits when renaming. */
+/** The part of a name a person edits when renaming, as they read it. */
 export function editableName(entry: CortexEntry): string {
-  return isDirEntry(entry) ? entry.name : entry.name.replace(/\.md$/, "");
+  return isDirEntry(entry) || entry.name.endsWith(".md")
+    ? readableName(entry.name.replace(/\.md$/, ""))
+    : entry.name;
 }

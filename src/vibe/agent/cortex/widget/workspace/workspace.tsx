@@ -1043,6 +1043,8 @@ function Workspace({
           type="button"
           variant="outline"
           size="sm"
+          // Nothing can be made without a connection.
+          disabled={!online}
           className={cn("shrink-0", narrow && "h-10")}
         >
           <Plus className="h-4 w-4" />
@@ -1323,6 +1325,10 @@ function Workspace({
           onClose={() => setQuestion(null)}
           onSubmit={(typed) => {
             const { entry } = question;
+            if (typed.trim() === editableName(entry)) {
+              setQuestion(null);
+              return;
+            }
             const name = isDirEntry(entry)
               ? typedFolderName(typed)
               : typedFileName(typed);

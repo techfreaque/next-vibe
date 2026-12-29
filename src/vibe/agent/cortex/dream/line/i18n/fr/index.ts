@@ -13,8 +13,14 @@ export const translations: typeof enTranslations = {
       choice: { label: "Que faire" },
     },
     choices: { fact: "C'est exact", deleted: "Retirer", open: "Annuler" },
+    buttons: {
+      keep: "Toujours vrai",
+      outdated: "Ce n'est plus vrai, retirer",
+      adopt: "Ajouter à mes notes",
+      discard: "Écarter",
+    },
     response: { state: { content: "Décision" } },
-    states: { fact: "C'est dans tes notes", deleted: "Retiré" },
+    states: { fact: "C'est dans vos notes", deleted: "Retiré" },
     gone: "Cette ligne n'existe plus.",
     errors: {
       validation: {
