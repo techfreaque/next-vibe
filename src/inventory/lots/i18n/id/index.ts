@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
     fifo: "fifo",
   },
   trackingType: {
-    BATCH_LOT: "Batch",
+    BATCH_LOT: "Lot",
     SERIAL: "Nomor seri",
   },
   status: {
@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
   },
   list: {
     title: "Batch dan nomor seri",
-    titleShort: "Batch",
+    titleShort: "Lot",
     description:
       "Setiap kiriman dengan nomor batch-nya: berapa sisanya, berapa biayanya, dan kapan kedaluwarsa.",
     success: "Batch dimuat",
@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
     movementId: "ID pergerakan",
     quantityOnHand: "Stok tersedia",
     idempotentReplay: "Pengulangan idempoten",
-    lots: "Batch",
+    lots: "Lot",
     slices: "Batch yang dipakai",
     total: "Total",
     createdAt: "Dibuat pada",

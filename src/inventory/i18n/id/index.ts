@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     inventory: "Inventaris",
     warehouse: "Gudang",
     stock: "Stok",
-    transfer: "Transfer",
+    transfer: "Pemindahan",
     create: "Buat",
     list: "Daftar",
     get: "Detail",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     inventory: "Inventaris",
     warehouses: "Gudang",
     stock: "Level stok",
-    transfers: "Transfer",
+    transfers: "Pemindahan",
   },
   enums: {
     stockStatus: {
@@ -466,7 +466,7 @@ export const translations: typeof enTranslations = {
         selectWarehouse: "Masukkan ID gudang untuk melihat level stok.",
         total: "item",
         adjust: "Sesuaikan",
-        transfer: "Transfer",
+        transfer: "Pemindahan",
         outOfStock: "stok habis",
         belowReorderPoint: "di bawah batas pesan ulang",
         bulletSeparator: "·",
@@ -923,8 +923,8 @@ export const translations: typeof enTranslations = {
   // Transfer list
   transferList: {
     get: {
-      title: "Transfer",
-      titleShort: "Transfer",
+      title: "Pemindahan",
+      titleShort: "Pemindahan",
       description: "Tampilkan daftar transfer gudang untuk perusahaan.",
       widget: {
         back: "Kembali",
@@ -1012,7 +1012,7 @@ export const translations: typeof enTranslations = {
   transferGet: {
     get: {
       title: "Detail transfer",
-      titleShort: "Transfer",
+      titleShort: "Pemindahan",
       description: "Ambil detail transfer beserta seluruh daftar itemnya.",
       widget: {
         cancel: "Batalkan transfer",
@@ -1029,7 +1029,7 @@ export const translations: typeof enTranslations = {
         select: "Pilih transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dilihat",
       },
       errors: {
@@ -1104,7 +1104,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dibatalkan",
       },
       errors: {
@@ -1152,7 +1152,7 @@ export const translations: typeof enTranslations = {
           "Tidak ada lagi barang dari transfer ini yang masih dalam pengiriman.",
       },
       response: {
-        id: "Transfer",
+        id: "Pemindahan",
         status: "Status",
       },
     },
@@ -1167,7 +1167,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin dikirim",
       },
       errors: {
@@ -1232,7 +1232,7 @@ export const translations: typeof enTranslations = {
         backToTransfer: "Kembali ke transfer",
       },
       transferId: {
-        label: "Transfer",
+        label: "Pemindahan",
         description: "Transfer yang ingin diterima",
       },
       errors: {

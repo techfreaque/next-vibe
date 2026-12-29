@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     links: {
       stock: "Level stok",
-      transfers: "Transfer",
+      transfers: "Pemindahan",
       warehouses: "Gudang",
     },
     errors: {

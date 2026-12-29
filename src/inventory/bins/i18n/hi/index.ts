@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    inventory: "inventory",
-    warehouse: "warehouse",
-    bins: "bins",
+    inventory: "स्टॉक",
+    warehouse: "गोदाम",
+    bins: "भंडारण स्थान",
   },
   list: {
     title: "स्टोरेज की जगहें",

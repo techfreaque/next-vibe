@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     reserved: "Dicadangkan",
     onOrder: "Dalam pemesanan",
     projected: "Proyeksi",
-    reorderPoint: "Minimum",
+    reorderPoint: "Stok minimum",
     reorderQuantity: "Jumlah pesanan",
     suggestedQuantity: "Perlu dipesan",
     vendorName: "Pemasok",
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       add: "Tambah aturan",
-      edit: "Edit",
+      edit: "Ubah",
       remove: "Hapus",
       empty:
         "Belum ada aturan pemesanan ulang. Tambahkan satu agar sistem tahu kapan harus memesan.",

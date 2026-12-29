@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: {
     inventory: "Inventario",
-    dashboard: "dashboard",
+    dashboard: "panel",
   },
   get: {
     title: "Resumen de inventario",
@@ -19,7 +19,8 @@ export const translations: typeof enTranslations = {
       "Todavía no pertenece a ninguna empresa. Cree una o pida una invitación.",
     noWarehouses: {
       title: "Aún no hay almacenes",
-      message: "Cree un almacén para recibir y mover existencias.",
+      message:
+        "Crea un almacén para registrar entradas y traslados de mercancía.",
     },
     actions: {
       newTransfer: "Nuevo traslado",

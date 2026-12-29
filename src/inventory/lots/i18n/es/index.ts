@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     SERIAL: "Número de serie",
   },
   status: {
-    OPEN: "En existencias",
+    OPEN: "Disponible",
     DEPLETED: "Agotado",
     EXPIRED: "Caducado",
     QUARANTINED: "Bloqueado",
@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     receiveAction: "Recibir lote",
     consumeAction: "Sacar mercancía",
     back: "Atrás",
-    openLabel: "En existencias",
+    openLabel: "Disponible",
     expiringLabel: "Caducados o a punto de caducar",
     emptyHint:
       "Recibe mercancía con número de lote o de serie. Así ves qué caduca y qué queda.",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       "Cuenta que se carga o abona frente a existencias. Déjala vacía para usar la cuenta de coste de ventas.",
     valuation: "Asiento contable",
     valuationPosted: "Contabilizado",
-    valuationJournalEntryId: "Asiento",
+    valuationJournalEntryId: "Asiento contable",
     valuationReason: "No contabilizado porque",
     id: "ID de lote",
     companyId: "Empresa",

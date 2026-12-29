@@ -2,8 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    inventory: "inventory",
-    lots: "lots",
+    inventory: "स्टॉक",
+    lots: "लॉट",
     fifo: "fifo",
   },
   trackingType: {

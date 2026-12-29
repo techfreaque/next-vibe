@@ -19,7 +19,8 @@ export const translations: typeof enTranslations = {
       "Non fa ancora parte di nessuna azienda. Ne crei una o chieda un invito.",
     noWarehouses: {
       title: "Nessun magazzino",
-      message: "Crei un magazzino per ricevere e spostare merce.",
+      message:
+        "Crea un magazzino per registrare arrivi e trasferimenti di merce.",
     },
     actions: {
       newTransfer: "Nuovo trasferimento",

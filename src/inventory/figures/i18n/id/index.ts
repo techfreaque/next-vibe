@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     links: {
       valuation: "Penilaian stok",
       stock: "Level stok",
-      transfers: "Transfer",
+      transfers: "Pemindahan",
       warehouses: "Gudang",
       reorder: "Yang perlu dipesan ulang",
     },

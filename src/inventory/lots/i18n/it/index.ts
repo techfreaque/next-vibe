@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Conto registrato in contropartita alle rimanenze. Lascia vuoto per usare il conto costo del venduto.",
     valuation: "Registrazione contabile",
     valuationPosted: "Registrato",
-    valuationJournalEntryId: "Scrittura contabile",
+    valuationJournalEntryId: "Registrazione contabile",
     valuationReason: "Non registrato perché",
     id: "ID lotto",
     companyId: "Azienda",
