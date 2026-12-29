@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -13,6 +13,7 @@ import { success } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
+import * as drain from "../../platforms/web/drain";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
 import {
   CronTaskPriority,
@@ -488,6 +489,78 @@ test("seeding the replacement disables the legacy cleanup and keeps its history"
     .from(cronTaskExecutions)
     .where(eq(cronTaskExecutions.taskId, retiredTaskId));
   expect(history).toEqual([{ taskId: retiredTaskId }]);
+});
+
+test.each(["node", "runner"])("a %s drain during a pulse leaves the task unclaimed unless forced", async (source) => {
+  const { PulseHealthRepository } = await import("./repository");
+  const taskId = "pulse-drain-during-claim";
+  const routeId = "tool-help";
+  const lastExecutedAt = new Date(Date.now() - 10 * 60_000);
+  await db.insert(cronTasks).values({
+    id: taskId,
+    shortId: taskId,
+    routeId,
+    displayName: "Drain during claim fixture",
+    category: TaskCategory.MONITORING,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    userId: admin.id,
+    lastExecutedAt,
+  });
+  const controller = new AbortController();
+  const checkDrain = spyOn(drain, "isDrainRequested").mockReturnValueOnce(false);
+  if (source === "runner") {
+    checkDrain.mockImplementationOnce(() => {
+      // The runner drains after the pre-lock check yields to the database.
+      queueMicrotask(() => controller.abort());
+      return false;
+    }).mockReturnValue(false);
+  } else {
+    checkDrain.mockReturnValueOnce(false).mockReturnValue(true);
+  }
+  const execute = (force = false) =>
+    PulseHealthRepository.executePulse(
+      {
+        force,
+        taskNames: [routeId],
+        systemLocale: defaultLocale,
+        drainSignal: source === "runner" ? controller.signal : undefined,
+      },
+      logger,
+      defaultLocale,
+    );
+  try {
+    const report = await execute();
+    expect(report.success && report.data.summary.tasksSkipped).toEqual([
+      taskId,
+    ]);
+    expect(report.success && report.data.summary.tasksExecuted).toEqual([]);
+    const [task] = await db
+      .select()
+      .from(cronTasks)
+      .where(eq(cronTasks.id, taskId));
+    expect(task).toMatchObject({
+      lastExecutedAt,
+      runStartedAt: null,
+      runOwner: null,
+    });
+    expect(
+      await db
+        .select()
+        .from(cronTaskExecutions)
+        .where(eq(cronTaskExecutions.taskId, taskId)),
+    ).toEqual([]);
+    const forced = await execute(true);
+    expect(forced.success && forced.data.summary.tasksSucceeded).toEqual([
+      taskId,
+    ]);
+  } finally {
+    checkDrain.mockRestore();
+    await db
+      .delete(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, taskId));
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+  }
 });
 
 test("scheduled ai-run records an empty provider error and notifies the owner once per failed run", async () => {

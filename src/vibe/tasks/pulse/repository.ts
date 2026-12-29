@@ -194,6 +194,8 @@ export class PulseHealthRepository {
       dryRun?: boolean;
       taskNames?: string[];
       force?: boolean;
+      /** Signals that the runner is draining and should stop taking new work. */
+      drainSignal?: AbortSignal;
       /**
        * Set on the standby node: run only tasks the main node has left this
        * long overdue. Background agents stay with the main node.
@@ -226,7 +228,10 @@ export class PulseHealthRepository {
   > {
     // Attribute discovery and health bookkeeping to the pulse in the lag probe.
     const standby = options.overdueMs !== undefined;
-    const drainRequested = !options.force && isDrainRequested();
+    const isDraining = (): boolean =>
+      options.drainSignal?.aborted === true || isDrainRequested();
+    const shouldSkipClaims = (): boolean => !options.force && isDraining();
+    const drainRequested = shouldSkipClaims();
     const role = standby ? "standby" : "main";
     const endPulsePhase = RunningTaskRegistry.beginPhase(
       `pulse:${role}:${drainRequested ? "draining" : "dispatch"}`,
@@ -409,7 +414,7 @@ export class PulseHealthRepository {
               await import("../background-agent/schedules");
             if (
               taskTarget !== backgroundInstanceId ||
-              drainRequested ||
+              shouldSkipClaims() ||
               !isBackgroundScheduleDue(dbTask, now, logger)
             ) {
               tasksSkipped.push(dbTask.id);
@@ -450,7 +455,7 @@ export class PulseHealthRepository {
 
           // Deploy drain / shutdown: claim nothing new. The task stays due
           // (lastExecutedAt unchanged), so the next node up runs it.
-          if (drainRequested) {
+          if (shouldSkipClaims()) {
             tasksSkipped.push(dbTask.id);
             continue;
           }
@@ -485,9 +490,13 @@ export class PulseHealthRepository {
               .for("no key update", { skipLocked: true })
               .limit(1);
 
-            // The snapshot used for discovery may predate another pulse's
-            // claim AND completion. Recheck the schedule while holding the row.
-            if (!row || !canClaimTask(row, now) || !isDue(row)) {
+            // Discovery may predate another pulse's completion or a drain.
+            if (
+              !row ||
+              !canClaimTask(row, now) ||
+              !isDue(row) ||
+              shouldSkipClaims()
+            ) {
               return null;
             }
 
@@ -554,7 +563,7 @@ export class PulseHealthRepository {
           pass === 0 &&
           !options.dryRun &&
           !standby &&
-          !isDrainRequested() &&
+          !isDraining() &&
           !options.taskNames?.length
         ) {
           backgroundInstanceId ??=
