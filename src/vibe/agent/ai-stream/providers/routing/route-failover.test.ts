@@ -597,6 +597,12 @@ describe("NanoGPT mid-stream route failover (malformed tool call)", () => {
     const ouBodies: string[] = [];
     const handler = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = String(input);
+      if (url === `${OPENUNCENSORED_BASE_URL}/models/${OU_ROUTE.providerModel}`) {
+        return Promise.resolve(Response.json({
+          id: OU_ROUTE.providerModel,
+          providers: [],
+        }));
+      }
       if (url === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
         ouBodies.push(typeof init?.body === "string" ? init.body : "");
         return Promise.resolve(

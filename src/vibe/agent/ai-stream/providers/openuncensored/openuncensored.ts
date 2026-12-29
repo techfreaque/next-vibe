@@ -96,6 +96,10 @@ import {
   registerPendingProviderReceipt,
 } from "../wire/provider-failure-receipt";
 import {
+  MAX_INLINE_PROVIDER_JSON_CHARS,
+  processProviderJsonOffThread,
+} from "../wire/provider-request-json";
+import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "../wire/refusal-field";
@@ -120,6 +124,10 @@ import {
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
+function pinHost(name: string): { only: string[]; allow_fallbacks: false } {
+  return { only: [name], allow_fallbacks: false };
+}
+
 const costExtractor: MetadataExtractor = {
   extractMetadata: ({ parsedBody }) => {
     const receipt = readOpenUncensoredReceipt(parsedBody);
@@ -1273,10 +1281,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           ...options.providerOptions,
           [ApiProvider.OPENUNCENSORED]: {
             ...options.providerOptions?.[ApiProvider.OPENUNCENSORED],
-            routing: {
-              only: [quote.rates.name],
-              allow_fallbacks: false,
-            },
+            routing: pinHost(quote.rates.name),
           },
         },
       },
@@ -2524,8 +2529,61 @@ export function createOpenUncensored(
   return {
     // The failover request is billed from the wire by its RouteFailoverAttempts
     // (route-failover.ts), not as an OpenUncensored chat model attempt.
-    chatCompletionRequest: (modelId, body, signal) =>
-      createFetch(
+    chatCompletionRequest: async (modelId, body, signal) => {
+      const parsed =
+        listedRoute?.providerModel !== modelId
+          ? undefined
+          : body.length > MAX_INLINE_PROVIDER_JSON_CHARS
+            ? await processProviderJsonOffThread(
+                { kind: "parse", json: body },
+                signal,
+              )
+            : parseJsonValue(body);
+      if (
+        isJsonRecord(parsed) &&
+        isJsonArray(parsed.messages) &&
+        parsed.routing === undefined
+      ) {
+        const needsVision = parsed.messages.some(
+          (message) =>
+            isJsonRecord(message) &&
+            isJsonArray(message.content) &&
+            message.content.some(
+              (part) =>
+                isJsonRecord(part) &&
+                (part.type === "image_url" || part.type === "input_image"),
+            ),
+        );
+        const limit = parsed.max_completion_tokens ?? parsed.max_tokens;
+        const quote = await fetchOpenUncensoredPricedHost(
+          modelId,
+          catalogFetch,
+          signal ?? undefined,
+          {
+            inputTokens: Math.ceil(body.length / 3.5),
+            outputTokens:
+              typeof limit === "number"
+                ? Math.min(limit, PRICE_REFERENCE_OUTPUT_TOKENS)
+                : PRICE_REFERENCE_OUTPUT_TOKENS,
+            needsVision,
+          },
+        );
+        if (quote.status === "found") {
+          const routed = { ...parsed, routing: pinHost(quote.rates.name) };
+          if (body.length > MAX_INLINE_PROVIDER_JSON_CHARS) {
+            const encoded = await processProviderJsonOffThread(
+              { kind: "encode", body: routed },
+              signal,
+            );
+            if (typeof encoded === "string") {
+              body = encoded;
+            }
+          } else {
+            body = JSON.stringify(routed);
+          }
+        }
+      }
+      return createFetch(
         fetchImpl,
         modelId,
         undefined,
@@ -2535,7 +2593,8 @@ export function createOpenUncensored(
         headers: openUncensoredHeaders(),
         body,
         signal,
-      }),
+      });
+    },
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const attempts = new OpenUncensoredAttempts();
       const fetchChatAttempt = attempts.wrap(fetchImpl);

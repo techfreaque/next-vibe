@@ -68,6 +68,47 @@ const BILLING_ROUTE = chatModelOptionsPool.find(
     option.apiProvider === ApiProvider.OPENUNCENSORED,
 );
 
+it("pins the cheapest eligible host when taking over a prepared request", async () => {
+  if (!BILLING_ROUTE) {
+    expect.unreachable("OpenUncensored must have a listed route");
+  }
+  const model = BILLING_ROUTE.providerModel;
+  const seen: SeenRequest[] = [];
+  const provider = createOpenUncensored(logger, fakeFetch(seen, ({ url }) =>
+    url.includes("/models/")
+      ? Response.json({
+          id: model,
+          providers: [
+            {
+              name: "cheaper-input",
+              status: "online",
+              supports_tools: true,
+              pricing: { input_per_mtok: 0.1, output_per_mtok: 5, cache_read_per_mtok: 0.01 },
+            },
+            {
+              name: "cheaper-output",
+              status: "online",
+              supports_tools: true,
+              pricing: { input_per_mtok: 0.4, output_per_mtok: 0.5, cache_read_per_mtok: 0.01 },
+            },
+          ],
+        })
+      : Response.json({ choices: [] }),
+  ), undefined, BILLING_ROUTE);
+
+  await provider.chatCompletionRequest(model, JSON.stringify({
+    model,
+    messages: [{ role: "user", content: "small request" }],
+    max_tokens: 1_000,
+  }), undefined);
+
+  const request = seen.find(({ url }) => url.endsWith("/chat/completions"));
+  expect(typeof request?.body === "string" && JSON.parse(request.body)).toMatchObject({
+    model,
+    routing: { only: ["cheaper-output"], allow_fallbacks: false },
+  });
+});
+
 it.each([
   ["req_cutoff_fixture", "req_cutoff_fixture"],
   ["invalid request id", null],
