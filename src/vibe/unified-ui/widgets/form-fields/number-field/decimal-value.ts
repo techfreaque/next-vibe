@@ -2,8 +2,39 @@ import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../../core/i18n/core/language-utils";
 import { exactNumberFormat } from "../../../_shared/format-number";
 
-/** `cents` stores whole minor units; the person reads and types the amount. */
-export type DecimalPresentation = "quantity" | "money" | "percent" | "cents";
+/** `percent` stores a fraction and `percent-points` stores the percent shown. */
+export type DecimalPresentation =
+  | "quantity"
+  | "money"
+  | "percent"
+  | "percent-points"
+  | "cents";
+
+export function isPercentPresentation(
+  presentation: DecimalPresentation | undefined,
+): presentation is "percent" | "percent-points" {
+  return presentation === "percent" || presentation === "percent-points";
+}
+
+export function percentInputChoices(
+  text: string,
+  locale: CountryLanguage,
+  presentation: DecimalPresentation,
+): { points: number; fraction: number } | undefined {
+  if (!isPercentPresentation(presentation) || text.trimEnd().endsWith("%")) {
+    return undefined;
+  }
+  const number = parseDecimalInput(text, locale, "quantity");
+  if (!(Math.abs(number) > 0 && Math.abs(number) <= 1)) {
+    return undefined;
+  }
+  return presentation === "percent"
+    ? {
+        points: parseDecimalInput(text, locale, presentation),
+        fraction: number,
+      }
+    : { points: number, fraction: parseLocalizedDecimal(text, locale, "e2") };
+}
 
 export function decimalInputText(
   value: number | string | null | undefined,
@@ -53,6 +84,19 @@ export function parseDecimalInput(
   locale: CountryLanguage,
   presentation: DecimalPresentation,
 ): number {
+  const input = isPercentPresentation(presentation)
+    ? text.trim().replace(/\s*%$/u, "")
+    : text;
+  const shift =
+    presentation === "percent" ? "e-2" : presentation === "cents" ? "e2" : "";
+  return parseLocalizedDecimal(input, locale, shift);
+}
+
+function parseLocalizedDecimal(
+  text: string,
+  locale: CountryLanguage,
+  shift: "" | "e-2" | "e2",
+): number {
   const formatter = new Intl.NumberFormat(toIntlLocale(locale));
   const parts = formatter.formatToParts(-1_234_567.5);
   const separator = parts.find(({ type }) => type === "decimal")?.value ?? ".";
@@ -91,8 +135,6 @@ export function parseDecimalInput(
     return Number.NaN;
   }
   const decimal = `${negative ? "-" : ""}${integer || "0"}.${decimals}`;
-  const shift =
-    presentation === "percent" ? "e-2" : presentation === "cents" ? "e2" : "";
   const value = Number(`${decimal}${shift}`);
   return Number.isFinite(value) ? value : Number.NaN;
 }

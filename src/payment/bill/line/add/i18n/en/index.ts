@@ -100,7 +100,7 @@ export const translations = {
     placeholder: "0.19",
   },
   expenseAccountId: {
-    label: "Expense account",
+    label: "What was it for?",
     description: "Which expense account this posts to",
     placeholder: "Select expense account",
   },

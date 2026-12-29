@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0.19",
   },
   expenseAccountId: {
-    label: "खर्च अकाउंट",
+    label: "यह खर्च किस लिए था?",
     description: "यह किस खर्च अकाउंट में पोस्ट होगा",
     placeholder: "खर्च अकाउंट चुनें",
   },

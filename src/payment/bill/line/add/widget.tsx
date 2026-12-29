@@ -267,7 +267,7 @@ export function BillLineAddWidget({
     );
   }
 
-  const hasPreview = qty > 0 && unitPrice > 0;
+  const hasPreview = qty > 0 && unitPrice > 0 && Number.isFinite(lineTotal);
 
   return (
     <AdminForm

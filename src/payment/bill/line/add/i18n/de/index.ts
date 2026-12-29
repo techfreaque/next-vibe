@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0,19",
   },
   expenseAccountId: {
-    label: "Aufwandskonto",
+    label: "Wofür war das?",
     description: "Auf welches Aufwandskonto diese Position gebucht wird",
     placeholder: "Aufwandskonto auswählen",
   },

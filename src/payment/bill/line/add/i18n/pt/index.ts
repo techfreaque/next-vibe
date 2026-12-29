@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0.19",
   },
   expenseAccountId: {
-    label: "Conta de despesa",
+    label: "Para que foi essa despesa?",
     description: "Conta de despesa em que o valor será contabilizado",
     placeholder: "Selecione a conta de despesa",
   },

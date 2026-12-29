@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0.19",
   },
   expenseAccountId: {
-    label: "Nákladový účet",
+    label: "Na čo bol tento výdavok?",
     description: "Nákladový účet, na ktorý sa položka zaúčtuje",
     placeholder: "Vybrať nákladový účet",
   },

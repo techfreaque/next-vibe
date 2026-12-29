@@ -1,16 +1,20 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Input, type InputRefObject } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
-import { type JSX, type Ref, useEffect, useRef, useState } from "react";
+import { type JSX, type Ref, useEffect, useId, useRef, useState } from "react";
 
 import { cn } from "../../../_shared/cn";
+import { scopedTranslation } from "../i18n";
 import {
   decimalInputText,
   type DecimalPresentation,
+  isPercentPresentation,
   parseDecimalInput,
+  percentInputChoices,
 } from "./decimal-value";
 
 interface DecimalInputProps {
@@ -49,6 +53,14 @@ export function DecimalInput({
   const [draft, setDraft] = useState<string>();
   const [focused, setFocused] = useState(false);
   const invalid = Number.isNaN(value);
+  const percent = isPercentPresentation(presentation);
+  const unit = percent ? "%" : suffix;
+  const choices =
+    invalid && draft !== undefined
+      ? percentInputChoices(draft, locale, presentation)
+      : undefined;
+  const choiceId = useId();
+  const { t } = scopedTranslation.scopedT(locale);
   const input = useRef<InputRefObject | null>(null);
   // Focus swaps the display text ("22.50" -> "22.5"), which drops the
   // selection a Tab or a select-all made: select the edit text again so
@@ -63,50 +75,90 @@ export function DecimalInput({
       input.current?.select?.();
     }
   }, [selectOnFocus]);
+  const choosePercent = (amount: number): void => {
+    setDraft(undefined);
+    onChange(amount);
+  };
   return (
-    <Div className="relative min-w-0">
-      <Input
-        {...inputProps}
-        ref={(node: InputRefObject | null) => {
-          input.current = node;
-          if (typeof ref === "function") {
-            ref(node);
-          } else if (ref) {
-            ref.current = node;
+    <Div className="min-w-0">
+      <Div className="relative min-w-0">
+        <Input
+          {...inputProps}
+          aria-invalid={invalid || inputProps["aria-invalid"]}
+          aria-describedby={
+            choices
+              ? [inputProps["aria-describedby"], choiceId]
+                  .filter(Boolean)
+                  .join(" ")
+              : inputProps["aria-describedby"]
           }
-        }}
-        type="text"
-        keyboardType="decimal-pad"
-        className={cn(
-          "h-10 w-full text-right tabular-nums",
-          suffix && "pr-12",
-          className,
+          ref={(node: InputRefObject | null) => {
+            input.current = node;
+            if (typeof ref === "function") {
+              ref(node);
+            } else if (ref) {
+              ref.current = node;
+            }
+          }}
+          type="text"
+          keyboardType="decimal-pad"
+          className={cn(
+            "h-10 w-full text-right tabular-nums",
+            unit && "pr-12",
+            className,
+          )}
+          value={
+            (focused || invalid ? draft : undefined) ??
+            decimalInputText(value, locale, presentation, focused, currency)
+          }
+          placeholder={inputProps.placeholder ?? (percent ? "19" : undefined)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            if (!invalid) {
+              setDraft(undefined);
+            }
+            onBlur?.();
+          }}
+          onChangeText={(text) => {
+            setDraft(text);
+            if (onClear && text.trim() === "") {
+              onClear();
+              return;
+            }
+            onChange(
+              percentInputChoices(text, locale, presentation)
+                ? Number.NaN
+                : parseDecimalInput(text, locale, presentation),
+            );
+          }}
+        />
+        {unit && (
+          <Span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+            {unit}
+          </Span>
         )}
-        value={
-          (focused || invalid ? draft : undefined) ??
-          decimalInputText(value, locale, presentation, focused, currency)
-        }
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          if (!invalid) {
-            setDraft(undefined);
-          }
-          onBlur?.();
-        }}
-        onChangeText={(text) => {
-          setDraft(text);
-          if (onClear && text.trim() === "") {
-            onClear();
-            return;
-          }
-          onChange(parseDecimalInput(text, locale, presentation));
-        }}
-      />
-      {suffix && (
-        <Span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
-          {suffix}
-        </Span>
+      </Div>
+      {choices && (
+        <Div className="mt-1 flex flex-col gap-1">
+          <Span id={choiceId} className="text-sm">
+            {t("choosePercent")}
+          </Span>
+          <Div className="flex flex-wrap gap-1">
+            {[choices.points, choices.fraction].map((amount) => (
+              <Button
+                key={amount}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={inputProps.disabled}
+                onClick={() => choosePercent(amount)}
+              >
+                {decimalInputText(amount, locale, presentation, false)} %
+              </Button>
+            ))}
+          </Div>
+        </Div>
       )}
     </Div>
   );

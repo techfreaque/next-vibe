@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0.19",
   },
   expenseAccountId: {
-    label: "Akun beban",
+    label: "Untuk apa pengeluaran ini?",
     description: "Akun beban tujuan posting",
     placeholder: "Pilih akun beban",
   },

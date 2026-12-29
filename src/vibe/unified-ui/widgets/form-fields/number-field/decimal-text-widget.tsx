@@ -47,8 +47,8 @@ export function DecimalTextFieldWidget<
   TUsage,
   TextFieldWidgetConfig<TKey, TSchema, TUsage>
 > & {
-  presentation?: "money" | "quantity";
-  /** Currency code or "%". */
+  presentation?: "money" | "quantity" | "percent-points";
+  /** Currency code for a money field. */
   suffix?: string;
 }): JSX.Element {
   const { t: tField } = useWidgetContext();
@@ -92,7 +92,7 @@ export function DecimalTextFieldWidget<
             className={field.className}
             persistentHelp
             validationMessage={
-              Number.isNaN(value)
+              Number.isNaN(value) && presentation !== "percent-points"
                 ? fieldT("numberFormat", {
                     example: new Intl.NumberFormat(
                       stableIntlLocale(locale),

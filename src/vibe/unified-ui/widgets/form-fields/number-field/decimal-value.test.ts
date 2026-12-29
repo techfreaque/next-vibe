@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 
-import { decimalInputText, parseDecimalInput } from "./decimal-value";
+import {
+  decimalInputText,
+  parseDecimalInput,
+  percentInputChoices,
+} from "./decimal-value";
 
 test("edits localized percentages as percentage points and keeps the API fraction", () => {
   expect(decimalInputText(0.055, "sk-SK", "percent", false)).toBe("5,5");
@@ -8,6 +12,27 @@ test("edits localized percentages as percentage points and keeps the API fractio
   expect(parseDecimalInput("8.25", "en-US", "percent")).toBe(0.0825);
   expect(parseDecimalInput("0", "de-DE", "percent")).toBe(0);
   expect(parseDecimalInput("100", "sk-SK", "percent")).toBe(1);
+});
+
+test("asks which percentage an unqualified small value means in either storage unit", () => {
+  expect(percentInputChoices("0,19", "de-DE", "percent")).toEqual({
+    points: 0.0019,
+    fraction: 0.19,
+  });
+  expect(percentInputChoices("0,19", "de-DE", "percent-points")).toEqual({
+    points: 0.19,
+    fraction: 19,
+  });
+  expect(percentInputChoices("1", "de-DE", "percent")).toEqual({
+    points: 0.01,
+    fraction: 1,
+  });
+  expect(percentInputChoices("19", "de-DE", "percent")).toBeUndefined();
+  expect(percentInputChoices("0", "de-DE", "percent")).toBeUndefined();
+  expect(percentInputChoices("0,19 %", "de-DE", "percent")).toBeUndefined();
+  expect(parseDecimalInput("0,19 %", "de-DE", "percent")).toBe(0.0019);
+  expect(parseDecimalInput("19", "de-DE", "percent-points")).toBe(19);
+  expect(decimalInputText(0.19, "de-DE", "percent-points", false)).toBe("0,19");
 });
 
 test("shows cents at rest and retains precision on focus", () => {

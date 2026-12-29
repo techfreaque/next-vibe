@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0.20",
   },
   expenseAccountId: {
-    label: "Compte de charges",
+    label: "À quoi correspond cette dépense ?",
     description: "Compte de charges sur lequel imputer cette ligne",
     placeholder: "Sélectionner un compte de charges",
   },

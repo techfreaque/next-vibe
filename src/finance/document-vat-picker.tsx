@@ -81,7 +81,6 @@ export function DocumentVatPicker({
           disabled={disabled}
           presentation="percent"
           locale={locale}
-          suffix="%"
           value={value}
           className="h-10"
           onChange={(rate) => {

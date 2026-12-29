@@ -37,7 +37,10 @@ import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
 import { scopedTranslation as fieldTranslation } from "../i18n";
 import { DecimalInput } from "./decimal-input";
-import type { DecimalPresentation } from "./decimal-value";
+import {
+  type DecimalPresentation,
+  isPercentPresentation,
+} from "./decimal-value";
 import type { NumberFieldWidgetConfig } from "./types";
 
 const zodTypeSchema = z.custom<z.ZodType>((val) => val instanceof z.ZodType);
@@ -101,6 +104,7 @@ export function NumberFieldWidget<
     chosenPresentation ??
     field.presentation ??
     (inAdminForm ? "quantity" : undefined);
+  const percent = isPercentPresentation(presentation);
   const theme = getTheme(field.theme);
 
   const label = field.label ? tField(field.label) : undefined;
@@ -147,6 +151,7 @@ export function NumberFieldWidget<
         const styleClassName = getFieldStyleClassName(validationState, theme);
         const validationMessage =
           presentation &&
+          !percent &&
           (fieldState.isTouched || fieldState.invalid) &&
           Number.isNaN(formField.value)
             ? fieldT("numberFormat", {
@@ -160,7 +165,11 @@ export function NumberFieldWidget<
           <FieldFrame
             label={label}
             description={
-              field.description ? tField(field.description) : undefined
+              presentation === "percent" || (percent && !field.description)
+                ? fieldT("percentEntry")
+                : field.description
+                  ? tField(field.description)
+                  : undefined
             }
             required={isRequired}
             theme={theme}
@@ -190,9 +199,7 @@ export function NumberFieldWidget<
                   locale={locale}
                   presentation={presentation}
                   currency={currency}
-                  suffix={
-                    presentation === "percent" ? "%" : (currency ?? undefined)
-                  }
+                  suffix={currency ?? undefined}
                   value={formField.value}
                   onChange={formField.onChange}
                   onClear={() => formField.onChange(cleared)}

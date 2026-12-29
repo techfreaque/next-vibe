@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     placeholder: "0,23",
   },
   expenseAccountId: {
-    label: "Konto kosztowe",
+    label: "Na co był ten wydatek?",
     description: "Na jakie konto kosztowe ta pozycja zostanie zaksięgowana",
     placeholder: "Wybierz konto kosztowe",
   },
