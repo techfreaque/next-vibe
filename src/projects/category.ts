@@ -117,7 +117,7 @@ export const category: CategoryDefinition = {
         "fr-FR":
           "Les heures saisies cette semaine, les vôtres, ou celles à facturer.",
         "it-IT":
-          "Ore registrate questa settimana, le sue o quelle ancora da fatturare.",
+          "Consulta le ore registrate questa settimana, le tue o quelle ancora da fatturare.",
         "es-ES":
           "Consulta las horas de esta semana, tus horas o las que quedan por facturar.",
         "sk-SK":
