@@ -12,6 +12,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import { noteFollowUpTurn } from "next-vibe/execute-tool/repository/background-calls";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -471,7 +472,7 @@ export async function fireWakeUpRevival(
   // Lazy import: revival → index is a known module cycle (index → loop →
   // revival → index); a static import here TDZ-crashes SSR after partial HMR.
   const { AiStreamRepository } = await import("../index");
-  return await AiStreamRepository.createAiStream({
+  const turn = await AiStreamRepository.createAiStream({
     data: syntheticData,
     locale: params.locale,
     logger: params.logger,
@@ -499,6 +500,10 @@ export async function fireWakeUpRevival(
     staysThroughDrain: params.staysThroughDrain,
     turnClaim: params.turnClaim,
   });
+  if (turn.success) {
+    noteFollowUpTurn(params.threadId, turn.data);
+  }
+  return turn;
 }
 
 /**

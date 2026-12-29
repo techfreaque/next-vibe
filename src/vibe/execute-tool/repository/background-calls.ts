@@ -11,6 +11,7 @@
 
 import "server-only";
 
+import type { HeadlessAiStreamResult } from "../../agent/ai-stream/repository/setup/setup";
 import { CallbackMode } from "../constants";
 
 declare global {
@@ -52,6 +53,18 @@ export function trackBackgroundCall(
   }
 }
 
+/** A follow-up turn has settled: who watches the thread reports it too. */
+export function noteFollowUpTurn(
+  threadId: string,
+  turn: HeadlessAiStreamResult,
+): void {
+  for (const watch of openWatches()) {
+    if (watch.threadId === threadId) {
+      watch.followUps.push(turn);
+    }
+  }
+}
+
 /**
  * The wakeUp calls one run starts on its thread, also those its follow-up
  * turns start. Calls from before the watch belong to someone else: a run that
@@ -59,6 +72,8 @@ export function trackBackgroundCall(
  */
 export class WakeUpWatch {
   private readonly calls: Promise<void>[] = [];
+  /** The turns that answered them, each with what its own meter settled. */
+  readonly followUps: HeadlessAiStreamResult[] = [];
 
   constructor(readonly threadId: string) {
     openWatches().add(this);

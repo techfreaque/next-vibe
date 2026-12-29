@@ -2,6 +2,7 @@ import { expect, it } from "bun:test";
 
 import { CallbackMode } from "../constants";
 import {
+  noteFollowUpTurn,
   openBackgroundCallCount,
   trackBackgroundCall,
   WakeUpWatch,
@@ -57,6 +58,21 @@ it("does not wait for detach, other threads or calls from before the run", async
   await Bun.sleep(1);
   expect(openBackgroundCallCount()).toBe(0);
   watch.close();
+});
+
+it("collects the follow-up turns of its own thread until it closes", () => {
+  const thread = crypto.randomUUID();
+  const watch = new WakeUpWatch(thread);
+  const turn = {
+    lastAiMessageId: "answer",
+    lastAiMessageContent: "Done.",
+    pinnedToolCount: 0,
+  };
+  noteFollowUpTurn(thread, turn);
+  noteFollowUpTurn(crypto.randomUUID(), turn);
+  watch.close();
+  noteFollowUpTurn(thread, turn);
+  expect(watch.followUps).toEqual([turn]);
 });
 
 it("stops waiting when the caller is gone", async () => {

@@ -115,13 +115,30 @@ export function headlessCreditCost(
 }
 
 /**
- * The run's result after its wakeUp calls were answered: the thread's newest
- * answer, which a follow-up turn wrote. Unchanged when none was written.
+ * The run's result with the follow-up turns that answered its wakeUp calls:
+ * the thread's newest answer and what all turns cost, each as its own meter
+ * settled it.
  */
-export async function withFollowUpAnswer(
+export async function withFollowUpTurns(
   first: HeadlessAiStreamResult,
+  followUps: readonly HeadlessAiStreamResult[],
   threadId: string,
 ): Promise<HeadlessAiStreamResult> {
+  if (followUps.length === 0) {
+    return first;
+  }
+  const turns = [first, ...followUps];
+  const total = (
+    credits: (turn: HeadlessAiStreamResult) => number | undefined,
+  ): number => turns.reduce((sum, turn) => sum + (credits(turn) ?? 0), 0);
+  const run: HeadlessAiStreamResult = {
+    ...first,
+    totalCreditsDeducted: total((turn) => turn.totalCreditsDeducted),
+    totalCreditsCharged: total(
+      (turn) => turn.totalCreditsCharged ?? turn.totalCreditsDeducted,
+    ),
+    budgetCreditsUsed: total((turn) => turn.budgetCreditsUsed),
+  };
   const later = await db
     .select({ id: chatMessages.id, content: chatMessages.content })
     .from(chatMessages)
@@ -137,9 +154,22 @@ export async function withFollowUpAnswer(
     )
     .orderBy(desc(chatMessages.createdAt));
   const [latest] = later;
+  // "I started it" is no result when the turn that had to report it failed.
+  const failed = followUps.findLast(
+    (turn) => turn.providerErrorText || turn.providerFailureFinishReason,
+  );
+  if (!latest && failed) {
+    return {
+      ...run,
+      lastAiMessageContent: null,
+      providerErrorText: failed.providerErrorText,
+      errorText: failed.errorText,
+      providerFailureFinishReason: failed.providerFailureFinishReason,
+    };
+  }
   return latest
     ? {
-        ...first,
+        ...run,
         lastAiMessageId: latest.id,
         lastAiMessageContent:
           later.find(({ content }) => stripThinkTags(content ?? ""))?.content ??
@@ -149,7 +179,7 @@ export async function withFollowUpAnswer(
         errorText: null,
         providerFailureFinishReason: null,
       }
-    : first;
+    : run;
 }
 
 /**

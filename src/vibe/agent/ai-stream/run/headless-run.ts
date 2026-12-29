@@ -49,7 +49,7 @@ import type { NativeRunOptions } from "../providers/native-agent/options/schema"
 import { AiStreamRepository } from "../repository";
 import { resolveModelSkill } from "../repository/model-choice/modality-resolver";
 import { isGuestDirectBackgroundRun } from "../repository/request-access";
-import { shapeRunResult, withFollowUpAnswer } from "../repository/run-result";
+import { shapeRunResult, withFollowUpTurns } from "../repository/run-result";
 import { AbortReason, isStreamAbort } from "../repository/run-state/constants";
 import type { HeadlessPreCall } from "../repository/setup/headless-intake-phase";
 import type { HeadlessAiStreamResult } from "../repository/setup/setup";
@@ -642,9 +642,12 @@ export class HeadlessRun {
         if (!streamResult.success) {
           return streamResult;
         }
-        headlessResult = (await wakeUps.answered(parentAbortSignal))
-          ? await withFollowUpAnswer(streamResult.data, syntheticData.threadId)
-          : streamResult.data;
+        await wakeUps.answered(parentAbortSignal);
+        headlessResult = await withFollowUpTurns(
+          streamResult.data,
+          wakeUps.followUps,
+          syntheticData.threadId,
+        );
       } finally {
         wakeUps.close();
       }

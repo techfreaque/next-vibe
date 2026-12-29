@@ -16,12 +16,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/native-agent/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
 import { AbortReason } from "./run-state/constants";
-import type { shapeRunResult, withFollowUpAnswer } from "./run-result";
+import type { shapeRunResult, withFollowUpTurns } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 const pg = new PGlite();
 let shapeResult: typeof shapeRunResult;
-let followUp: typeof withFollowUpAnswer;
+let followUp: typeof withFollowUpTurns;
 
 const { t } = scopedTranslation.scopedT("en-US");
 const logger = createEndpointLogger(false, "en-US");
@@ -39,7 +39,7 @@ beforeAll(async () => {
     ...originalDatabase,
     db: drizzle(pg),
   }));
-  ({ shapeRunResult: shapeResult, withFollowUpAnswer: followUp } =
+  ({ shapeRunResult: shapeResult, withFollowUpTurns: followUp } =
     await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, thread_id text, role text, content text, metadata jsonb, created_at timestamp);
@@ -424,6 +424,7 @@ it("retains a zero-cost tool-only completion without returning the user's prompt
 });
 
 it("returns the answer of the follow-up turn, not the empty step that closed it", async () => {
+  const answered = { ...turn, totalCreditsDeducted: 4, totalCreditsCharged: 3 };
   const woken = await followUp(
     {
       ...turn,
@@ -431,11 +432,13 @@ it("returns the answer of the follow-up turn, not the empty step that closed it"
       lastAiMessageId: "started",
       lastAiMessageContent: "I started it.",
     },
+    [answered, answered],
     "woken",
   );
   expect(await result(woken, "append")).toMatchObject({
     success: true,
-    data: { text: "It is saved.", lastAiMessageId: "close" },
+    // 27 for the first turn and 3 for each follow-up.
+    data: { text: "It is saved.", lastAiMessageId: "close", creditCost: 33 },
   });
 
   // The first turn had answered, the follow-up had nothing to add.
@@ -446,6 +449,7 @@ it("returns the answer of the follow-up turn, not the empty step that closed it"
       lastAiMessageId: "quiet",
       lastAiMessageContent: "Done.",
     },
+    [answered],
     "silent",
   );
   expect(await result(silent, "append")).toMatchObject({
@@ -453,12 +457,25 @@ it("returns the answer of the follow-up turn, not the empty step that closed it"
     data: { text: "Done.", lastAiMessageId: "quiet-close" },
   });
 
+  // The follow-up failed before it wrote anything.
+  const broken = await followUp(
+    {
+      ...turn,
+      threadId: "silent",
+      lastAiMessageId: "quiet-close",
+      lastAiMessageContent: "I started it.",
+    },
+    [{ ...answered, providerErrorText: "busy" }],
+    "silent",
+  );
+  expect(await result(broken, "append")).toMatchObject({ success: false });
+
   const unanswered = {
     ...turn,
     threadId: "silent",
     lastAiMessageId: "quiet-close",
   };
-  expect(await followUp(unanswered, "silent")).toBe(unanswered);
+  expect(await followUp(unanswered, [], "silent")).toBe(unanswered);
 });
 
 it("keeps the continuation ID without returning an older assistant answer", async () => {
