@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   category: "Adresár",
   tags: {
     contacts: "kontakty",
-    partner: "partner",
+    partner: "obchodný kontakt",
     customer: "odberateľ",
     vendor: "dodávateľ",
   },

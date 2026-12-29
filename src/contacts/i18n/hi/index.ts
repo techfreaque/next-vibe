@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com",
     },
     vatNumber: {
-      label: "VAT ID",
+      label: "वैट पंजीकरण संख्या",
       description: "देश कोड के साथ EU VAT ID। रिवर्स चार्ज इनवॉइस के लिए ज़रूरी।",
       placeholder: "DE123456789",
     },
@@ -462,6 +462,6 @@ export const translations: typeof enTranslations = {
     pageOf: "पेज {{page}} / {{pages}}",
     previous: "पिछला",
     next: "अगला",
-    vatLabel: "VAT",
+    vatLabel: "वैट",
   },
 };

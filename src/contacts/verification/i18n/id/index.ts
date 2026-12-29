@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     checkKinds: "Cek",
     checkKind: "Cek",
     status: "Hasil",
-    provider: "Register",
+    provider: "Sumber data",
     subject: "Nomor yang dicek",
     checkedAt: "Dicek pada",
     sourceDate: "Data register per",

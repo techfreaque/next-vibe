@@ -53,18 +53,18 @@ export const translations: typeof enTranslations = {
     provider: "Registro",
     subject: "Identificativo verificato",
     checkedAt: "Verificato il",
-    sourceDate: "Dati del registro al",
+    sourceDate: "Data dei dati del registro",
     partnerName: "Contatto",
     country: "Paese",
     results: "Esiti",
     checked: "Verifiche eseguite",
     stored: "Esiti salvati",
     vendorsOnly: "Solo fornitori",
-    olderThanDays: "Riverifica esiti più vecchi di (giorni)",
+    olderThanDays: "Ricontrolla se sono passati più di (giorni)",
     limit: "Contatti per esecuzione",
     partnersChecked: "Contatti verificati",
     partnersRemaining: "Contatti ancora da verificare",
-    onlyLatest: "Solo ultimo esito",
+    onlyLatest: "Solo l'ultimo esito",
     stale: "Da riverificare",
     total: "Totale",
     items: "Esiti delle verifiche",
@@ -94,14 +94,14 @@ export const translations: typeof enTranslations = {
     consultationNumber: "Numero di consultazione VIES",
     errorCode: "Risposta del registro",
     attribution: "Fonte e licenza",
-    notConfiguredReason: "Perché la verifica non è partita",
+    notConfiguredReason: "Motivo della mancata verifica",
     yes: "Sì",
     no: "No",
     none: "Nessuno",
   },
   warnings: {
     unpublishedIban:
-      "Il conto bancario di questo contatto non è nell'elenco pubblicato. Se lo paghi, potresti rispondere dell'IVA del fornitore.",
+      "Il conto bancario di questo contatto non risulta nell'elenco ufficiale. Se paghi su quel conto, potresti essere responsabile dell'IVA del fornitore.",
     unreliablePayer:
       "L'amministrazione fiscale considera questo fornitore un soggetto IVA inaffidabile.",
     terminated: "Secondo il registro questa impresa è cessata.",
@@ -127,12 +127,12 @@ export const translations: typeof enTranslations = {
     title: "Verifica dei contatti nei registri",
     titleShort: "Esiti delle verifiche",
     description:
-      "Ultimi esiti dei registri pubblici per clienti e fornitori, avvisi in cima.",
+      "Ultimi esiti delle verifiche su clienti e fornitori nei registri pubblici, con gli avvisi per primi.",
     success: "Esiti caricati",
     empty: "Nessun contatto verificato finora",
     emptyHint:
       "Verifica un cliente o un fornitore nei registri pubblici del suo paese.",
-    recheckAction: "Riverifica i fornitori",
+    recheckAction: "Ricontrolla i fornitori",
     verifyAction: "Verifica un contatto",
   },
   record: {
@@ -142,12 +142,12 @@ export const translations: typeof enTranslations = {
     checkAgain: "Verifica di nuovo",
   },
   recheck: {
-    title: "Riverifica i fornitori nei registri pubblici",
-    titleShort: "Riverifica fornitori",
+    title: "Verifica di nuovo i fornitori nei registri pubblici",
+    titleShort: "Ricontrolla i fornitori",
     description:
-      "Ripete le verifiche per i contatti il cui ultimo esito manca o supera il limite. Da fare prima di ogni distinta di pagamento.",
-    success: "Riverifica completata",
-    action: "Riverifica ora",
+      "Ripeti le verifiche per i contatti che non hanno ancora un esito o la cui ultima verifica è troppo vecchia. Puoi farlo prima di ogni distinta di pagamento.",
+    success: "Nuova verifica completata",
+    action: "Verifica di nuovo",
   },
   errors: {
     validation: {
