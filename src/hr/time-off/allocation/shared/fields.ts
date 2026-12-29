@@ -9,8 +9,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { TimeOffUnitDB, TimeOffUnitOptions } from "../../enum";
-import { scopedTranslation } from "../../i18n";
+import { TimeOffUnitDB, TimeOffUnitOptions } from "../../../enum";
+import { scopedTranslation } from "../../../i18n";
 
 export const allocationRowChildren = {
   id: responseField(scopedTranslation, {

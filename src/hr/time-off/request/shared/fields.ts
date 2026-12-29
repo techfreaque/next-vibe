@@ -16,9 +16,9 @@ import {
   TimeOffUnit,
   TimeOffUnitDB,
   TimeOffUnitOptions,
-} from "../../enum";
-import { scopedTranslation } from "../../i18n";
-import { HR_EXAMPLE_IDS } from "../../shared/definition-shared";
+} from "../../../enum";
+import { scopedTranslation } from "../../../i18n";
+import { HR_EXAMPLE_IDS } from "../../../shared/definition-shared";
 
 export const timeOffRequestResponse = objectField(scopedTranslation, {
   type: WidgetType.CONTAINER,

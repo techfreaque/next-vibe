@@ -23,16 +23,16 @@ import {
   hrTimeOffRequests,
   type HrTimeOffType,
   hrTimeOffTypes,
-} from "../../db";
-import { TimeOffRequestStatus, TimeOffUnit } from "../../enum";
-import { scopedTranslation } from "../../i18n";
-import type { HrReader } from "../../shared/access";
+} from "../../../db";
+import { TimeOffRequestStatus, TimeOffUnit } from "../../../enum";
+import { scopedTranslation } from "../../../i18n";
+import type { HrReader } from "../../../shared/access";
 import {
   computeBalances,
   roundAmount,
   timeOffTypeName,
   yearOf,
-} from "../../shared/time-off";
+} from "../../../shared/time-off";
 
 /** Requests that still hold the days: everything but refused and cancelled. */
 const HOLDING = [

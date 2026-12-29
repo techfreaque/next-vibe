@@ -23,7 +23,7 @@ import {
   loadEmployee,
   lockEmployee,
 } from "../../../shared/access";
-import { prepareEmployeeValues } from "../../write";
+import { prepareEmployeeValues } from "../../shared/write";
 import type {
   EmployeeUpdateRequestOutput,
   EmployeeUpdateResponseOutput,

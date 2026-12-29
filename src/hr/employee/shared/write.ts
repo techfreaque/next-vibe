@@ -19,11 +19,16 @@ import {
   normalizeIban,
 } from "@/payment/bill/payment-batch/sepa-pain001";
 
-import { hrDepartments, hrEmployees } from "../db";
-import type { EmploymentTypeDB, WorkWeekdayCode } from "../enum";
-import { scopedTranslation } from "../i18n";
-import { clean, hrConflict, hrInvalid, type HrReader } from "../shared/access";
-import { isoDay } from "../shared/definition-shared";
+import { hrDepartments, hrEmployees } from "../../db";
+import type { EmploymentTypeDB, WorkWeekdayCode } from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import {
+  clean,
+  hrConflict,
+  hrInvalid,
+  type HrReader,
+} from "../../shared/access";
+import { isoDay } from "../../shared/definition-shared";
 
 export interface EmployeeInput {
   name?: string;

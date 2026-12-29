@@ -13,9 +13,9 @@ import { type JSX, useId, useState } from "react";
 
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
 
-import { type WorkWeekdayCode, WorkWeekdayDB } from "../enum";
-import { scopedTranslation } from "../i18n";
-import { DEFAULT_WORK_WEEK } from "../shared/work-calendar";
+import { type WorkWeekdayCode, WorkWeekdayDB } from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { DEFAULT_WORK_WEEK } from "../../shared/work-calendar";
 
 type ScheduleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 

@@ -16,7 +16,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation } from "../../i18n";
 
 export const departmentEditableFields = {
   code: requestField(scopedTranslation, {
@@ -36,7 +36,7 @@ export const departmentEditableFields = {
     columns: 6,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
-      (await import("./list/definition")).default.GET,
+      (await import("../list/definition")).default.GET,
     labelField: "name",
   }),
   managerEmployeeId: requestField(scopedTranslation, {
@@ -47,7 +47,7 @@ export const departmentEditableFields = {
     columns: 6,
     schema: z.uuid().nullable().optional(),
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
-      (await import("../employee/list/definition")).default.GET,
+      (await import("../../employee/list/definition")).default.GET,
     labelField: "name",
   }),
   createDimension: requestField(scopedTranslation, {

@@ -18,7 +18,7 @@ import { type JSX, useEffect } from "react";
 
 import { EmploymentType } from "../../enum";
 import { HrBackButton } from "../../shared/widget-parts";
-import { EmployeeFormFields } from "../employee-form-fields";
+import { EmployeeFormFields } from "../shared/employee-form-fields";
 import type definition from "./definition";
 
 export function EmployeeCreateWidget({

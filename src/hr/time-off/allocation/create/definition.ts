@@ -23,7 +23,7 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { allocationResponse } from "../fields";
+import { allocationResponse } from "../shared/fields";
 
 const AllocationCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AllocationCreateWidget })),

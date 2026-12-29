@@ -21,7 +21,7 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { departmentSummaryResponse } from "../../fields";
+import { departmentSummaryResponse } from "../../shared/fields";
 
 const DepartmentArchiveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DepartmentArchiveWidget })),

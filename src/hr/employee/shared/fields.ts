@@ -23,14 +23,14 @@ import {
   EmploymentTypeOptions,
   WorkWeekdayDB,
   WorkWeekdayOptions,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
-import { hrDateSchema } from "../shared/definition-shared";
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
+import { hrDateSchema } from "../../shared/definition-shared";
 
 const departmentListEndpoint = async (): Promise<CreateApiEndpointAny> =>
-  (await import("../department/list/definition")).default.GET;
+  (await import("../../department/list/definition")).default.GET;
 const employeeListEndpoint = async (): Promise<CreateApiEndpointAny> =>
-  (await import("./list/definition")).default.GET;
+  (await import("../list/definition")).default.GET;
 
 /** Fields every member may read (the directory). */
 export const employeeDirectoryFields = {

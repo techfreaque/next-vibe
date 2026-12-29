@@ -17,9 +17,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
-import { scopedTranslation } from "../i18n";
-import type { EmployeeGetResponseOutput } from "./[employeeId]/get/definition";
-import type createDefinition from "./create/definition";
+import { scopedTranslation } from "../../i18n";
+import type { EmployeeGetResponseOutput } from "../[employeeId]/get/definition";
+import type createDefinition from "../create/definition";
 import type { employeeDirectoryFields, employeePrivateFields } from "./fields";
 import { EmployeeWorkCalendarFields } from "./work-calendar-fields";
 

@@ -33,7 +33,11 @@ import {
 import { isoDay } from "../../../shared/definition-shared";
 import { roundAmount } from "../../../shared/time-off";
 import { countWorkingDays } from "../../../shared/work-calendar";
-import { checkRequestFits, loadRequestSummary, loadType } from "../rules";
+import {
+  checkRequestFits,
+  loadRequestSummary,
+  loadType,
+} from "../shared/rules";
 import type {
   TimeOffRequestCreateRequestOutput,
   TimeOffRequestCreateResponseOutput,

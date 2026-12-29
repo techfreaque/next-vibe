@@ -18,7 +18,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { HrBackButton, pickerDay } from "../../../shared/widget-parts";
-import { EmployeeFormFields } from "../../employee-form-fields";
+import { EmployeeFormFields } from "../../shared/employee-form-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 

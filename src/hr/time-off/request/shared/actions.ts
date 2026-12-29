@@ -22,9 +22,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { type HrTimeOffRequest, hrTimeOffRequests } from "../../db";
-import { TimeOffRequestStatus } from "../../enum";
-import { scopedTranslation } from "../../i18n";
+import { type HrTimeOffRequest, hrTimeOffRequests } from "../../../db";
+import { TimeOffRequestStatus } from "../../../enum";
+import { scopedTranslation } from "../../../i18n";
 import {
   canDecide,
   clean,
@@ -33,7 +33,7 @@ import {
   loadTimeOffRequest,
   lockEmployee,
   requireHrMember,
-} from "../../shared/access";
+} from "../../../shared/access";
 import {
   checkRequestFits,
   loadRequestSummary,

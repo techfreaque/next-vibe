@@ -17,9 +17,9 @@ import type { db } from "next-vibe/database";
 
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 
-import { hrDepartments, hrEmployees } from "../db";
-import { scopedTranslation } from "../i18n";
-import type { HrReader } from "../shared/access";
+import { hrDepartments, hrEmployees } from "../../db";
+import { scopedTranslation } from "../../i18n";
+import type { HrReader } from "../../shared/access";
 
 type HrWriter = Pick<typeof db, "select" | "insert">;
 

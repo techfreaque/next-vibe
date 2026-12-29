@@ -22,7 +22,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { hrDepartments, hrEmployees } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { hrServerError, loadDepartment } from "../../../shared/access";
-import { departmentSummaryColumns } from "../../write";
+import { departmentSummaryColumns } from "../../shared/write";
 import type { DepartmentArchiveResponseOutput } from "./definition";
 
 export class DepartmentArchiveRepository {

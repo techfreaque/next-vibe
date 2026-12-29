@@ -24,7 +24,10 @@ import {
   hrDateSchema,
   hrErrorTypes,
 } from "../../../shared/definition-shared";
-import { timeOffRequestExample, timeOffRequestResponse } from "../fields";
+import {
+  timeOffRequestExample,
+  timeOffRequestResponse,
+} from "../shared/fields";
 
 const RequestCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimeOffRequestCreateWidget })),
