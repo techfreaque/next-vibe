@@ -30,12 +30,7 @@ import { listedSpendable } from "@/credits/spendable";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../ai-stream/providers/nano-gpt/nano-gpt";
-import {
-  type OpenUncensoredCharge,
-  takeOpenUncensoredCharge,
-} from "../../ai-stream/providers/openuncensored/openuncensored";
 import { describeWithVisionFallback } from "../../ai-stream/repository/attachments/vision-describe";
-import { TokenAccumulator } from "../../ai-stream/repository/billing/token-accumulator";
 import {
   isPdfMedia,
   sniffImageMediaType,
@@ -57,6 +52,7 @@ import {
   toVisionImageFormat,
 } from "../shared/compact-vision-image";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
+import { DescribeBilling } from "../shared/describe-billing";
 import {
   downloadVisionMedia,
   isBlockedByForeignHost,
@@ -78,10 +74,7 @@ import {
   mediaResponseReceipt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
-import {
-  extractLanguageModelRequestId,
-  mergeProviderJobIds,
-} from "../shared/provider-job-id";
+import { extractLanguageModelRequestId } from "../shared/provider-job-id";
 import {
   describeOwnMediaPath,
   directShareMediaUrl,
@@ -596,12 +589,14 @@ export class DescribeImageRepository {
           logger,
         );
       }
-      const wireBilling: {
-        charge?: OpenUncensoredCharge;
-        deduction?: Awaited<
-          ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
-        >;
-      } = {};
+      const billing = new DescribeBilling({
+        operation: "describe-image",
+        user,
+        availability,
+        logger,
+        creditsT: tCredits,
+        locale,
+      });
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -654,8 +649,7 @@ export class DescribeImageRepository {
             undefined,
             "bridge",
           ).chat(model.providerModel);
-          wireBilling.charge = undefined;
-          wireBilling.deduction = undefined;
+          billing.startAttempt();
           const inferenceStartedAt = performance.now();
           const requestStartedAt = new Date().toISOString();
           let requestId: string | undefined;
@@ -735,28 +729,7 @@ export class DescribeImageRepository {
               outputTokens: usage?.outputTokens,
               reasoningTokens: usage?.outputTokenDetails.reasoningTokens,
             });
-            const charge = await takeOpenUncensoredCharge(
-              languageModel,
-              "describe-image",
-            );
-            if (charge) {
-              wireBilling.charge = charge;
-              if (charge.credits > 0) {
-                wireBilling.deduction =
-                  await CreditRepository.deductCreditsForModelUsage(
-                    user,
-                    charge.credits,
-                    model.id,
-                    logger,
-                    tCredits,
-                    locale,
-                    charge.upstreamCost,
-                    model.apiProvider,
-                    charge.tokenUsage,
-                    charge.providerJob,
-                  );
-              }
-            }
+            await billing.settleWire(languageModel, model);
           }
         },
       });
@@ -807,22 +780,7 @@ export class DescribeImageRepository {
         );
       }
       const { result, model: usedModel, text: description } = outcome;
-      // Same rule as chat turns: providers that report the call's real cost
-      // (OpenRouter, NanoGPT, Venice) bill it x markup; others (or a missing
-      // cost, logged) bill the listed token price.
-      const { credits: creditCost, upstreamCost } =
-        wireBilling.charge ??
-        TokenAccumulator.chargeSingleCall(
-          usedModel,
-          {
-            inputTokens: result.usage.inputTokens ?? 0,
-            outputTokens: result.usage.outputTokens ?? 0,
-            cachedInputTokens: 0,
-            cacheWriteTokens: 0,
-          },
-          result.providerMetadata,
-          logger,
-        );
+      const { creditCost, deduction } = await billing.settle(usedModel, result);
 
       logger.debug("[DescribeImage] Description generated", {
         modelId: usedModel.id,
@@ -830,28 +788,11 @@ export class DescribeImageRepository {
         creditCost,
       });
 
-      // Deduct credits
       let charged = 0;
-      if (creditCost > 0) {
-        const deductResult =
-          wireBilling.deduction ??
-          (await CreditRepository.deductCreditsForModelUsage(
-            user,
-            creditCost,
-            usedModel.id,
-            logger,
-            tCredits,
-            locale,
-            upstreamCost,
-            usedModel.apiProvider,
-            undefined,
-            mergeProviderJobIds([
-              extractLanguageModelRequestId(result.response),
-            ]),
-          ));
-        if (!deductResult.success) {
-          if (creditPolicyReason(deductResult.errorType.errorKey)) {
-            return deductResult;
+      if (deduction) {
+        if (!deduction.success) {
+          if (creditPolicyReason(deduction.errorType.errorKey)) {
+            return deduction;
           }
           logger.error("[DescribeImage] Failed to deduct credits", {
             creditCost,
@@ -861,7 +802,7 @@ export class DescribeImageRepository {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
-        charged = deductResult.data.charged;
+        charged = deduction.data.charged;
       }
 
       return success({

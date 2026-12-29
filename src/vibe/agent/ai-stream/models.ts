@@ -551,6 +551,20 @@ export function getChatModelForUser(
 }
 
 /**
+ * The route whose price the person sees for a model: its first one, whichever
+ * route serves the call. A request costs no more than this price.
+ */
+export function shownRoute(
+  modelId: string,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): ChatModelOption | undefined {
+  return isChatModelId(modelId)
+    ? getChatModelForUser(modelId, user, availability)
+    : undefined;
+}
+
+/**
  * The route a listed price describes: the first one this instance can serve
  * to everybody. The catalog's cheapest route may belong to a provider that is
  * not set up here, and its price is never charged.

@@ -71,7 +71,11 @@ import {
   type ModelOptionTokenBased,
 } from "../../../models/models";
 import { isOwnerMetered } from "../../../usage-meter/policy";
-import type { ChatModelId } from "../../models";
+import {
+  type ChatModelId,
+  type ChatModelOption,
+  shownRoute,
+} from "../../models";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -777,6 +781,8 @@ export async function attemptBridgeModel(params: {
   attempts: BridgeAttemptRecord[];
   overloadFallback?: BridgeModelOption;
   wallet?: BridgeWallet;
+  /** Route whose price the person sees: the most this call may cost. */
+  shownPrice?: ChatModelOption;
   settleWireCharge: (
     model: BridgeModelOption,
     charge: OpenUncensoredCharge,
@@ -884,6 +890,9 @@ export async function attemptBridgeModel(params: {
         const charge = await takeOpenUncensoredCharge(
           languageModel,
           "gap-fill-bridge",
+          undefined,
+          undefined,
+          params.shownPrice,
         );
         if (charge && charge.credits > 0) {
           await params.settleWireCharge(model, charge, creditHold?.id);
@@ -1135,6 +1144,8 @@ interface BridgeRoutes {
   next: BridgeFallbackResolver;
   /** Names of the other models that can describe this modality. */
   alternatives: (failedId: string) => string;
+  /** Route whose price the person sees: the most a call may cost. */
+  shown: (modelId: string) => ChatModelOption | undefined;
 }
 
 function bridgeRoutes(
@@ -1167,6 +1178,7 @@ function bridgeRoutes(
         user,
         availability,
       ),
+    shown: (modelId) => shownRoute(modelId, user, availability),
   };
 }
 
@@ -1594,6 +1606,7 @@ async function runBridgeCall(params: {
           model: candidate,
           attempts,
           overloadFallback,
+          shownPrice: params.routes.shown(candidate.id),
           wallet:
             !ownerMetered &&
             (billedWithoutWire ||
@@ -1667,6 +1680,8 @@ async function runBridgeCall(params: {
         },
         result.providerMetadata,
         logger,
+        undefined,
+        params.routes.shown(usedModel.id),
       );
 
     if (chatMessageId) {
@@ -1822,7 +1837,7 @@ async function bridgeVideoFromFrames(
     user,
     model: imageModel,
     routes: {
-      next: bridgeRoutes("image", user, availability).next,
+      ...bridgeRoutes("image", user, availability),
       alternatives: bridgeRoutes("video", user, availability).alternatives,
     },
     contentPart: firstFrame,

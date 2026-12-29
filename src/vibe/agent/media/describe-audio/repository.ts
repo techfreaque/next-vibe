@@ -32,12 +32,7 @@ import { CreditRepository } from "@/credits/repository";
 import { listedSpendable } from "@/credits/spendable";
 import { formatCreditAmount } from "@/products/credit-money";
 
-import {
-  type OpenUncensoredCharge,
-  takeOpenUncensoredCharge,
-} from "../../ai-stream/providers/openuncensored/openuncensored";
 import { describeWithVisionFallback } from "../../ai-stream/repository/attachments/vision-describe";
-import { TokenAccumulator } from "../../ai-stream/repository/billing/token-accumulator";
 import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
 import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import { describeMediaOptions } from "../../ai-stream/repository/setup/description-options";
@@ -48,6 +43,7 @@ import {
   resolveFavoriteConfig,
 } from "../../skills/favorites/repository";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
+import { DescribeBilling } from "../shared/describe-billing";
 import {
   downloadVisionMedia,
   visionDownloadFailureEvidence,
@@ -64,10 +60,7 @@ import {
   mediaResponseReceipt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
-import {
-  extractLanguageModelRequestId,
-  mergeProviderJobIds,
-} from "../shared/provider-job-id";
+import { extractLanguageModelRequestId } from "../shared/provider-job-id";
 import { describeOwnMediaPath } from "../shared/remote-media-reference";
 import { DESCRIBE_AUDIO_ALIAS, DESCRIBE_AUDIO_PROMPT } from "./constants";
 import type {
@@ -316,12 +309,14 @@ export class DescribeAudioRepository {
       const declaredMimeType = receivedMimeType?.startsWith("audio/")
         ? receivedMimeType
         : "audio/mpeg";
-      const wireBilling: {
-        charge?: OpenUncensoredCharge;
-        deduction?: Awaited<
-          ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
-        >;
-      } = {};
+      const billing = new DescribeBilling({
+        operation: "describe-audio",
+        user,
+        availability,
+        logger,
+        creditsT: tCredits,
+        locale,
+      });
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -376,8 +371,7 @@ export class DescribeAudioRepository {
             undefined,
             "bridge",
           ).chat(model.providerModel);
-          wireBilling.charge = undefined;
-          wireBilling.deduction = undefined;
+          billing.startAttempt();
           const inferenceStartedAt = performance.now();
           const requestStartedAt = new Date().toISOString();
           let requestId: string | undefined;
@@ -421,28 +415,7 @@ export class DescribeAudioRepository {
               requestStartedAt,
               ...mediaResponseReceipt(responseHeaders),
             });
-            const charge = await takeOpenUncensoredCharge(
-              languageModel,
-              "describe-audio",
-            );
-            if (charge) {
-              wireBilling.charge = charge;
-              if (charge.credits > 0) {
-                wireBilling.deduction =
-                  await CreditRepository.deductCreditsForModelUsage(
-                    user,
-                    charge.credits,
-                    model.id,
-                    logger,
-                    tCredits,
-                    locale,
-                    charge.upstreamCost,
-                    model.apiProvider,
-                    charge.tokenUsage,
-                    charge.providerJob,
-                  );
-              }
-            }
+            await billing.settleWire(languageModel, model);
           }
         },
       });
@@ -506,22 +479,7 @@ export class DescribeAudioRepository {
         );
       }
       const { result, model: usedModel, text: description } = outcome;
-      // Same rule as chat turns: providers that report the call's real cost
-      // (OpenRouter, NanoGPT, Venice) bill it x markup; others (or a missing
-      // cost, logged) bill the listed token price.
-      const { credits: creditCost, upstreamCost } =
-        wireBilling.charge ??
-        TokenAccumulator.chargeSingleCall(
-          usedModel,
-          {
-            inputTokens: result.usage.inputTokens ?? 0,
-            outputTokens: result.usage.outputTokens ?? 0,
-            cachedInputTokens: 0,
-            cacheWriteTokens: 0,
-          },
-          result.providerMetadata,
-          logger,
-        );
+      const { creditCost, deduction } = await billing.settle(usedModel, result);
 
       logger.debug("[DescribeAudio] Description generated", {
         modelId: usedModel.id,
@@ -530,26 +488,10 @@ export class DescribeAudioRepository {
       });
 
       let charged = 0;
-      if (creditCost > 0) {
-        const deductResult =
-          wireBilling.deduction ??
-          (await CreditRepository.deductCreditsForModelUsage(
-            user,
-            creditCost,
-            usedModel.id,
-            logger,
-            tCredits,
-            locale,
-            upstreamCost,
-            usedModel.apiProvider,
-            undefined,
-            mergeProviderJobIds([
-              extractLanguageModelRequestId(result.response),
-            ]),
-          ));
-        if (!deductResult.success) {
-          if (creditPolicyReason(deductResult.errorType.errorKey)) {
-            return deductResult;
+      if (deduction) {
+        if (!deduction.success) {
+          if (creditPolicyReason(deduction.errorType.errorKey)) {
+            return deduction;
           }
           logger.error("[DescribeAudio] Failed to deduct credits", {
             creditCost,
@@ -559,7 +501,7 @@ export class DescribeAudioRepository {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
-        charged = deductResult.data.charged;
+        charged = deduction.data.charged;
       }
 
       return success({
