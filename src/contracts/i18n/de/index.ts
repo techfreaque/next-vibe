@@ -134,7 +134,8 @@ export const translations: typeof enTranslations = {
     note: "Notiz",
     noteHint: "Begründung. Bei einer Kündigung Pflicht.",
     taxRate: "USt.-Satz (%)",
-    taxRateHint: "Leer = Regelsteuersatz Ihres Landes.",
+    taxRateHint:
+      "Lass das Feld leer, wenn der Regelsteuersatz deines Landes gilt.",
     invoice: "Rechnung",
     bill: "Eingangsrechnung",
     from: "Von",
@@ -150,7 +151,7 @@ export const translations: typeof enTranslations = {
     open: "Öffnen",
     empty: "Noch keine Verträge",
     emptyMessage:
-      "Legen Sie Ihren ersten Vertrag an, dann erinnern wir Sie rechtzeitig vor Ablauf der Kündigungsfrist.",
+      "Lege deinen ersten Vertrag an. Wir erinnern dich rechtzeitig, bevor die Kündigungsfrist abläuft.",
     active: "Aktive Verträge",
     actNow: "Entscheidung fällig",
     openEnded: "Unbefristet",
@@ -161,10 +162,10 @@ export const translations: typeof enTranslations = {
     title: "Neuer Vertrag",
     titleShort: "Neuer Vertrag",
     description:
-      "Erfassen Sie Vertragspartner, Laufzeit und Vereinbarungen. Der Vertrag bleibt ein Entwurf, bis ein Inhaber oder Admin ihn unterschreibt.",
+      "Erfasse Vertragspartner, Laufzeit und Vereinbarungen. Der Vertrag bleibt ein Entwurf, bis ihn ein Inhaber oder Admin unterschreibt.",
     success: "Vertragsentwurf angelegt",
     submit: "Entwurf speichern",
-    next: "Öffnen Sie ihn, um ihn zu unterschreiben und zu aktivieren.",
+    next: "Öffne den Vertrag, um ihn zu unterschreiben und zu aktivieren.",
     who: "Partner und Gegenstand",
     term: "Laufzeit und Kündigung",
     money: "Wert und Konditionen",
@@ -183,13 +184,13 @@ export const translations: typeof enTranslations = {
     noRenewal: "Nein",
     autoRenewWarning:
       "Ohne Kündigung bis dahin verlängert er sich um eine weitere Laufzeit.",
-    endWarning: "Entscheiden Sie vor Vertragsende, ob Sie verlängern.",
+    endWarning: "Entscheide vor Vertragsende, ob du verlängerst.",
     noPricesHint:
-      "Hinterlegen Sie Preise unter Konditionen ändern, dann werden Rechnungen dagegen geprüft.",
+      "Trag die vereinbarten Preise unter „Konditionen ändern“ ein. Die Rechnungsprüfung gleicht sie mit den Rechnungen ab.",
     noMilestonesHint:
-      "Erfassen Sie Leistungen oder Zahlungsschritte, um sie im Blick zu behalten.",
+      "Erfasse Leistungen oder Zahlungsschritte, um sie im Blick zu behalten.",
     noDocumentsHint:
-      "Verknüpfen Sie die Rechnungen und Eingangsrechnungen des Vertrags, um seinen Gewinn zu sehen.",
+      "Verknüpfe Ausgangs- und Eingangsrechnungen mit dem Vertrag, um den Gewinn zu sehen.",
     overdue: "überfällig",
     linkBill: "Eingangsrechnung verknüpfen",
     total: "Summe",
@@ -213,7 +214,7 @@ export const translations: typeof enTranslations = {
     success: "Konditionen gespeichert",
     submit: "Konditionen speichern",
     pricesHint:
-      "Die Liste ersetzt alle vereinbarten Preise. Entfernen Sie eine Zeile, um den Preis zu streichen.",
+      "Diese Liste ersetzt alle vereinbarten Preise. Wenn ein Preis entfällt, entferne die Zeile.",
     noteHint: "Was sich geändert hat und warum, z. B. Indexanpassung.",
   },
   milestoneAdd: {
@@ -229,11 +230,11 @@ export const translations: typeof enTranslations = {
     description:
       "Als erledigt markieren, abrechnen, stornieren oder wieder öffnen. Beim Abrechnen entsteht ein Rechnungsentwurf an den Kunden.",
     actionHint:
-      "Rechnung erstellen geht bei Kundenverträgen mit Betrag. Bei Lieferantenverträgen verknüpfen Sie stattdessen die Eingangsrechnung des Lieferanten.",
+      "Für einen Kundenvertrag mit Betrag kannst du eine Rechnung erstellen. Bei einem Lieferantenvertrag verknüpfst du die Eingangsrechnung des Lieferanten.",
     success: "Meilenstein aktualisiert",
     submit: "Ausführen",
     invoiceNumber: "Rechnungsentwurf",
-    invoiceNext: "Prüfen Sie ihn unter Rechnungen und versenden Sie ihn.",
+    invoiceNext: "Prüfe den Entwurf unter „Rechnungen“ und verschick ihn.",
   },
   documents: {
     title: "Beleg verknüpfen",
@@ -253,7 +254,7 @@ export const translations: typeof enTranslations = {
     title: "Vertragsrentabilität",
     titleShort: "Rentabilität",
     description:
-      "Umsatz, Kosten und Marge je Vertrag in Ihrer Unternehmenswährung. Umsatz sind offene und bezahlte Rechnungen abzüglich Gutschriften; Kosten sind verknüpfte Eingangsrechnungen plus die erfassten Stunden des verknüpften Projekts.",
+      "Umsatz, Kosten und Marge je Vertrag in der Währung deines Unternehmens. Zum Umsatz zählen offene und bezahlte Rechnungen abzüglich Gutschriften. Zu den Kosten zählen verknüpfte Eingangsrechnungen und die erfassten Stunden des verknüpften Projekts.",
     success: "Rentabilität berechnet",
     revenue: "Umsatz",
     cost: "Kosten",
@@ -325,15 +326,15 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um mit Verträgen zu arbeiten.",
+      description: "Melde dich an, um mit Verträgen zu arbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -342,20 +343,20 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description: "Bei uns ist etwas schiefgelaufen. Bitte erneut versuchen.",
+      description: "Bei uns ist etwas schiefgelaufen. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",
       description:
-        "Der Vertrag wurde inzwischen geändert. Laden Sie neu und versuchen Sie es noch einmal.",
+        "Der Vertrag wurde inzwischen geändert. Lade die Seite neu und versuch es noch einmal.",
     },
     endBeforeStart: "Das Vertragsende liegt vor dem Vertragsbeginn.",
     renewalNeedsEnd:
@@ -365,31 +366,30 @@ export const translations: typeof enTranslations = {
     signRole:
       "Nur Inhaber und Admins dürfen unterschreiben, verlängern, kündigen oder unterschriebene Konditionen ändern.",
     onlyDraftActivates: "Nur ein Entwurf kann unterschrieben werden.",
-    endPassed:
-      "Das Vertragsende ist überschritten. Ändern Sie zuerst die Konditionen.",
+    endPassed: "Der Vertrag ist abgelaufen. Ändere zuerst die Konditionen.",
     onlyRunningRenews:
       "Nur aktive oder ausgelaufene Verträge lassen sich verlängern.",
     openEndedRenew: "Ein unbefristeter Vertrag muss nicht verlängert werden.",
     newEndTooEarly:
       "Das neue Vertragsende muss nach dem bisherigen liegen und darf nicht in der Vergangenheit sein.",
     alreadyEnded: "Dieser Vertrag ist bereits beendet.",
-    reasonRequired: "Geben Sie an, warum der Vertrag endet.",
+    reasonRequired: "Gib an, warum der Vertrag endet.",
     vendorMilestoneBill:
-      "Lieferantenmeilensteine rechnet der Lieferant ab. Verknüpfen Sie stattdessen seine Eingangsrechnung.",
+      "Der Lieferant rechnet seine Meilensteine selbst ab. Verknüpfe seine Eingangsrechnung.",
     invoiceNeedsActive:
-      "Unterschreiben Sie den Vertrag, bevor Sie Meilensteine abrechnen.",
+      "Unterschreib den Vertrag, bevor du Meilensteine abrechnest.",
     milestoneNeedsAmount:
-      "Tragen Sie für den Meilenstein einen Betrag ein, bevor Sie ihn abrechnen.",
+      "Trag einen Betrag für den Meilenstein ein, bevor du ihn abrechnest.",
     currencyNotInvoiceable:
       "In dieser Währung können keine Rechnungen erstellt werden.",
     milestoneNotOpen:
       "Dieser Meilenstein ist bereits abgerechnet oder storniert.",
     milestoneInvoiced:
-      "Dieser Meilenstein ist abgerechnet. Entfernen Sie zuerst die Verknüpfung zur Rechnung.",
+      "Dieser Meilenstein ist abgerechnet. Löse zuerst die Verknüpfung zur Rechnung.",
     pickOneDocument:
-      "Wählen Sie entweder eine Rechnung oder eine Eingangsrechnung.",
+      "Wähle entweder eine Ausgangsrechnung oder eine Eingangsrechnung.",
     invoiceOnVendorContract:
-      "Ausgangsrechnungen gehören zu Kundenverträgen. Verknüpfen Sie hier eine Eingangsrechnung.",
+      "Ausgangsrechnungen gehören zu Kundenverträgen. Verknüpfe hier eine Eingangsrechnung.",
     documentNotFound: "Dieser Beleg gehört nicht zum Unternehmen.",
     otherPartner:
       "Dieser Beleg gehört zu einem anderen Kunden oder Lieferanten.",
