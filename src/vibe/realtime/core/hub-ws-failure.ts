@@ -4,7 +4,7 @@ export function classifyHubWsFailure(detail: string): string {
     return "connect-failed";
   }
   const status =
-    /(?:unexpected server response:|HTTP(?:\/\d(?:\.\d)?)?\s+)\s*([1-5]\d\d)\b/i.exec(
+    /(?:unexpected server response:|expected 101 status code:|HTTP(?:\/\d(?:\.\d)?)?\s+)\s*([1-5]\d\d)\b/i.exec(
       detail,
     )?.[1];
   if (status) {

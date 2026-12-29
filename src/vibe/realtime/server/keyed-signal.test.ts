@@ -198,6 +198,57 @@ describe("KeyedRemoteSignal cross-process ready/lost", () => {
     }
   });
 
+  it("retains the first and final hub receipts when reconnects run out", async () => {
+    const requestIds: (string | null)[] = [];
+    const warn = vi.fn<typeof logger.warn>();
+    const hub = Bun.serve({
+      port: 0,
+      fetch(req, server) {
+        requestIds.push(new URL(req.url).searchParams.get("requestId"));
+        return requestIds.length === 1 && server.upgrade(req)
+          ? undefined
+          : new Response(null, { status: 503 });
+      },
+      websocket: {
+        message(socket) {
+          socket.close(1012, "restart");
+        },
+      },
+    });
+    coreClientEnv.NEXT_PUBLIC_APP_URL = `http://127.0.0.1:${String(appPortFor(hub.port ?? 0))}`;
+    const sub = KeyedRemoteSignal.subscribe({
+      ref,
+      user: publicUser,
+      parse: () => null,
+      logger: { ...logger, warn },
+    });
+    try {
+      expect(await within(sub.lost, 11_000)).toMatchObject({
+        reason: "resubscribe-exhausted",
+      });
+      expect(new Set(requestIds).size).toBe(6);
+      expect(warn).toHaveBeenCalledWith(
+        "[KeyedRemoteSignal] hub subscription lost - signal can no longer arrive",
+        expect.objectContaining({
+          occurrenceEvidence: {
+            signalEvent: ref.eventName,
+            firstHubRequestId: requestIds[0],
+            hubRequestId: requestIds[5],
+            hubFailurePhase: "handshake",
+            hubFailureKind: "http-503",
+            hubCloseCode: 1006,
+            hubOpenedBeforeLoss: true,
+            drainRequested: expect.any(Boolean),
+            attempts: 5,
+          },
+        }),
+      );
+    } finally {
+      sub.cancel();
+      void hub.stop(true);
+    }
+  }, 13_000);
+
   it("takes the bare id of an older build on this host until bare ids end", async () => {
     // A replaced server or a CLI of another version shares the loopback hub.
     const upgrade = new Request(

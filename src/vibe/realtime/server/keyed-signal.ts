@@ -341,7 +341,17 @@ export const KeyedRemoteSignal = {
       // every socket with 1012 while this process keeps running the stream)
       // would drop the subscription for good: a stop pressed afterwards never
       // reached the stream. Re-open and re-subscribe, bounded.
-      const resubscribeLater = (attempt: number, why: string): void => {
+      let firstHubRequestId: string | null = null;
+      const resubscribeLater = (
+        attempt: number,
+        why: string,
+        receipt: {
+          hubRequestId: string;
+          hubFailurePhase: "before-socket" | "handshake" | "open-socket";
+          hubFailureKind: string | null;
+          hubCloseCode: number | null;
+        },
+      ): void => {
         if (settled || tornDown) {
           return;
         }
@@ -353,6 +363,15 @@ export const KeyedRemoteSignal = {
               wsBase,
               why,
               attempts: attempt - 1,
+              // Keep the join keys in the occurrence ring, outside the fingerprint.
+              occurrenceEvidence: {
+                ...receipt,
+                firstHubRequestId,
+                signalEvent: ref.eventName,
+                hubOpenedBeforeLoss: everOpened,
+                drainRequested: isDrainRequested(),
+                attempts: attempt - 1,
+              },
             },
           );
           reportLost({
@@ -399,6 +418,7 @@ export const KeyedRemoteSignal = {
         let opened: WebSocket | null = null;
         // Correlates this socket with the hub's own upgrade/close logs.
         const hubRequestId = mintRequestId();
+        firstHubRequestId ??= hubRequestId;
         const connectStartedAt = Date.now();
         try {
           opened = await openHubWs(user, logger, hubRequestId);
@@ -416,7 +436,16 @@ export const KeyedRemoteSignal = {
             });
             return;
           }
-          resubscribeLater(attempt + 1, `open failed: ${error}`);
+          resubscribeLater(
+            attempt + 1,
+            `open failed: ${redactHubSocketError(error)}`,
+            {
+              hubRequestId,
+              hubFailurePhase: "before-socket",
+              hubFailureKind: classifyHubWsFailure(error),
+              hubCloseCode: null,
+            },
+          );
           return;
         }
         if (!settled && !opened && attempt > 0) {
@@ -463,6 +492,7 @@ export const KeyedRemoteSignal = {
         ws = opened;
         const socket = opened;
         let socketOpened = false;
+        let hubFailureKind: string | null = null;
         socket.addEventListener("open", () => {
           if (settled || tornDown || ws !== socket) {
             return;
@@ -491,6 +521,7 @@ export const KeyedRemoteSignal = {
           // A socket we tore down ourselves (the signal resolved, or the caller
           // settled first) erroring is expected noise — log it at debug. Only an
           // error on a socket we still expect to be live is a real problem.
+          hubFailureKind = classifyHubWsFailure(error);
           const errorInfo = {
             channel,
             signalEvent: ref.eventName,
@@ -499,7 +530,7 @@ export const KeyedRemoteSignal = {
             // Bun can already report CLOSED when the error callback runs.
             readyState: socket.readyState,
             hubFailurePhase: socketOpened ? "open-socket" : "handshake",
-            hubFailureKind: classifyHubWsFailure(error),
+            hubFailureKind,
             processUptimeMs: Math.round(process.uptime() * 1000),
             // The exact loopback URL this socket targeted, so a port/host
             // mismatch is visible in the log without re-deriving it by hand.
@@ -556,7 +587,12 @@ export const KeyedRemoteSignal = {
               detail: why,
             });
           }
-          resubscribeLater(attempt + 1, why);
+          resubscribeLater(attempt + 1, why, {
+            hubRequestId,
+            hubFailurePhase: socketOpened ? "open-socket" : "handshake",
+            hubFailureKind,
+            hubCloseCode: event.code,
+          });
         });
         socket.addEventListener("message", (event: MessageEvent) => {
           const raw =

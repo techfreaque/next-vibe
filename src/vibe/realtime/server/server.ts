@@ -2171,7 +2171,23 @@ export function startWebSocketServer(
           ) {
             logger.info(refusalMessage, refusalMeta);
           } else {
-            logger.warn(refusalMessage, refusalMeta);
+            logger.warn(refusalMessage, {
+              ...refusalMeta,
+              // Keep each refusal joinable to its ticket, retry and transport receipt.
+              occurrenceEvidence: {
+                requestId,
+                firstDropRequestId,
+                ingressRequestId,
+                documentBuildId,
+                status: 401,
+                ...credentials,
+                identityMode: refusalMeta.identityMode,
+                originRelation: refusalMeta.originRelation,
+                hasQueryToken: refusalMeta.hasQueryToken,
+                hasQueryTicket: url.searchParams.has("ticket"),
+                clientRetry,
+              },
+            });
           }
           recordUpgradeRefusal(401);
           return new Response("Missing lead id", { status: 401 });

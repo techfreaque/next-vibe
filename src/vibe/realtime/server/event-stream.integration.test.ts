@@ -18,7 +18,11 @@ import { connect, createServer } from "node:net";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { LEAD_ID_COOKIE_NAME, VISITOR_PASS_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
+} from "@/env/constants";
 
 import messagesDefinitions from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
@@ -212,9 +216,14 @@ function subscribeFrame(channel: string): string {
 
 describe("HTTP event stream fallback (real client + real server)", () => {
   const baseLogger = createEndpointLogger(false, defaultLocale);
+  const warn = vi.fn<typeof baseLogger.warn>();
   const outcomes: { message: string; reason: string | null }[] = [];
   const logger: EndpointLogger = {
     ...baseLogger,
+    warn: (message, ...metadata) => {
+      warn(message, ...metadata);
+      baseLogger.warn(message, ...metadata);
+    },
     info: (message, context) => {
       const reason =
         context && typeof context === "object" && "reason" in context
@@ -268,6 +277,41 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     globalThis.WebSocket = originalWebSocket;
     globalThis.fetch = originalFetch;
     await db.delete(leads).where(eq(leads.id, LEAD_ID));
+  });
+
+  it("retains credential states and reconnect linkage for a missing-lead refusal", async () => {
+    const requestId = crypto.randomUUID();
+    const firstDropRequestId = crypto.randomUUID();
+    const query = new URLSearchParams({
+      requestId,
+      firstDropRequestId,
+      retry: "1",
+    });
+    const url = `http://${location.host}`;
+    const response = await originalFetch(`${url}/ws?${query}`, {
+      headers: {
+        upgrade: "websocket",
+        origin: url,
+        "sec-fetch-site": "same-origin",
+        "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+        cookie: `${AUTH_TOKEN_COOKIE_NAME}=fixture-only`,
+      },
+    });
+    expect(response.status).toBe(401);
+    expect(warn).toHaveBeenCalledWith(
+      "[WS] Rejected upgrade - no lead id (cookie or query)",
+      expect.objectContaining({
+        occurrenceEvidence: expect.objectContaining({
+          requestId,
+          firstDropRequestId,
+          leadCookieState: "absent",
+          leadQueryState: "absent",
+          sessionCookieState: "present",
+          hasQueryTicket: false,
+          clientRetry: true,
+        }),
+      }),
+    );
   });
 
   it("sees a message whose upload is still on its way, and tells only its sender", async () => {
