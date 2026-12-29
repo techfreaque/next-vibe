@@ -82,14 +82,37 @@ export function detectAttachmentTextEncoding(
   return sniffUtf16WithoutBom(bytes) ?? "utf-8";
 }
 
-function decodeUtf16be(bytes: Uint8Array): string {
+function decodeUtf16be(bytes: Uint8Array, fatal: boolean): string {
   const evenLength = bytes.length & ~1;
-  const swapped = new Uint8Array(evenLength);
+  const swapped = new Uint8Array(fatal ? bytes.length : evenLength);
   for (let index = 0; index < evenLength; index += 2) {
     swapped[index] = bytes[index + 1] ?? 0;
     swapped[index + 1] = bytes[index] ?? 0;
   }
-  return new TextDecoder("utf-16le").decode(swapped);
+  return new TextDecoder("utf-16le", { fatal }).decode(swapped);
+}
+
+function decodeAttachmentBytes(
+  bytes: Uint8Array,
+  encoding: AttachmentTextEncoding,
+  fatal: boolean,
+): string {
+  return encoding === "utf-16be"
+    ? decodeUtf16be(bytes, fatal)
+    : new TextDecoder(encoding, { fatal }).decode(bytes);
+}
+
+/** Decode the detected encoding without replacing malformed characters. */
+export function decodeStrictAttachmentText(bytes: Uint8Array): {
+  text: string | null;
+  encoding: AttachmentTextEncoding;
+} {
+  const encoding = detectAttachmentTextEncoding(bytes);
+  try {
+    return { text: decodeAttachmentBytes(bytes, encoding, true), encoding };
+  } catch {
+    return { text: null, encoding };
+  }
 }
 
 /**
@@ -103,10 +126,7 @@ export function decodeAttachmentText(bytes: Uint8Array): {
   removedControlChars: number;
 } {
   const encoding = detectAttachmentTextEncoding(bytes);
-  const decoded =
-    encoding === "utf-16be"
-      ? decodeUtf16be(bytes)
-      : new TextDecoder(encoding).decode(bytes);
+  const decoded = decodeAttachmentBytes(bytes, encoding, false);
   const withoutBom = decoded.startsWith("﻿") ? decoded.slice(1) : decoded;
   const text = stripPromptUnsafeControls(withoutBom);
   return {

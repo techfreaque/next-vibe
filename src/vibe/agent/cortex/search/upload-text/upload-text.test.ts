@@ -67,9 +67,9 @@ it("counts and bounds a backfill, finds upload contents, and respects file delet
     );
     const specimens = [
       {
-        name: "notes.txt",
+        name: "utf16-notes.txt",
         mimeType: "text/plain",
-        bytes: Buffer.from("treetopsentinel"),
+        bytes: Buffer.from("\uFEFFtreetopsentinel", "utf16le"),
       },
       {
         name: "handout.pdf",

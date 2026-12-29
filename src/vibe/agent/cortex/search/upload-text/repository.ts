@@ -10,15 +10,13 @@ import {
   hasZipEndOfCentralDirectory,
   isDocumentMimeType,
 } from "../../../ai-stream/repository/attachments/attachments";
+import { decodeStrictAttachmentText } from "../../../ai-stream/repository/context/attachment-text";
 import { chatMessages, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { bufferStoredFile, getStorageAdapter } from "../../../chat/storage";
 import { storedFileOwners } from "../../../chat/storage/owner-index/db";
 import { parseStorageFileRef } from "../../../chat/storage/storage-url";
-import {
-  decodeUtf8,
-  mimeTypeForPath,
-} from "../../../tools/run-code/file-types";
+import { mimeTypeForPath } from "../../../tools/run-code/file-types";
 import { listThreadUploads, uploadPath } from "../../mounts/uploads";
 import { atOrUnderPath } from "../../workspace-index";
 import { cortexUploadText } from "./db";
@@ -96,10 +94,21 @@ async function extract(
   logger: EndpointLogger,
 ): Promise<string | null> {
   if (isTextMime(mime)) {
-    return decodeUtf8(bytes);
+    const { text, encoding } = decodeStrictAttachmentText(bytes);
+    if (text === null) {
+      logger.error("Upload text extraction rejected the file", {
+        mime,
+        encoding,
+      });
+    }
+    return text;
   }
   if (mime === POWERPOINT_MIME) {
-    return readPowerPointText(bytes);
+    const text = readPowerPointText(bytes);
+    if (text === null) {
+      logger.error("Upload text extraction rejected the file", { mime });
+    }
+    return text;
   }
   if (mime.startsWith("application/vnd.openxmlformats-officedocument.")) {
     // A renamed legacy file, a password-protected (OLE) file or a truncated
@@ -282,9 +291,6 @@ export async function indexThreadUploadText(
       const decoded = bytes ? await extract(bytes, mime, logger) : null;
       if (decoded === null) {
         run.failed++;
-        if (bytes && (isTextMime(mime) || mime === POWERPOINT_MIME)) {
-          logger.error("Upload text extraction rejected the file", { mime });
-        }
         continue;
       }
       const content = decoded
