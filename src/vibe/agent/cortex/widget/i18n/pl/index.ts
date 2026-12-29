@@ -251,14 +251,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Jeszcze bez notatek",
     rules: "Obowiązuje w każdym czacie",
     rulesSize: "Znaki: {{chars}} z {{limit}}",
-    rulesText:
-      "To Twoja AI czyta przed każdą odpowiedzią. Całą resztę tylko wtedy, gdy pasuje.",
     rulesEmpty:
       "Jeszcze żadnych. Powiedz w czacie, co Twoja AI ma robić zawsze albo nigdy.",
     chars: "Znaki: {{chars}}",
     cut: "Za długa, skrócona",
-    guarded: "Chronione przed Twoją AI",
-    guardedText: "Twoja AI może to czytać, ale bez Ciebie nic tu nie zmieni.",
+    control: "Zasady dla Twojej AI",
     guardedEmpty: "Nic nie jest chronione. Możesz chronić każdy plik i folder.",
     changes: "Co się ostatnio zmieniło",
     allChanges: "Pokaż wszystko",

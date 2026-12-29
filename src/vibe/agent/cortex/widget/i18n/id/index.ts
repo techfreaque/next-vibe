@@ -253,15 +253,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Belum ada catatan",
     rules: "Berlaku di setiap obrolan",
     rulesSize: "{{chars}} dari {{limit}} karakter",
-    rulesText:
-      "AI Anda membaca ini sebelum setiap jawaban. Yang lain hanya saat cocok.",
     rulesEmpty:
       "Belum ada. Katakan di chat apa yang harus selalu, atau tidak pernah, dilakukan AI Anda.",
     chars: "{{chars}} karakter",
     cut: "Terlalu panjang, dipersingkat",
-    guarded: "Dilindungi dari AI Anda",
-    guardedText:
-      "AI Anda boleh membacanya, tetapi tidak bisa mengubahnya tanpa Anda.",
+    control: "Aturan untuk AI Anda",
     guardedEmpty:
       "Tidak ada yang dilindungi. Anda bisa melindungi file atau folder apa pun.",
     changes: "Yang berubah belakangan ini",

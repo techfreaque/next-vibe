@@ -250,14 +250,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Zatiaľ bez poznámok",
     rules: "Platí v každom čete",
     rulesSize: "Znaky: {{chars}} z {{limit}}",
-    rulesText:
-      "Toto číta vaša AI pred každou odpoveďou. Všetko ostatné len vtedy, keď sa to hodí.",
     rulesEmpty:
       "Zatiaľ žiadne. Povedzte v chate, čo má vaša AI robiť vždy alebo nikdy.",
     chars: "Znaky: {{chars}}",
     cut: "Príliš dlhé, skrátené",
-    guarded: "Chránené pred vašou AI",
-    guardedText: "Vaša AI to môže čítať, ale bez vás to nezmení.",
+    control: "Pravidlá pre vašu AI",
     guardedEmpty:
       "Nič nie je chránené. Chrániť môžete každý súbor aj priečinok.",
     changes: "Čo sa naposledy zmenilo",

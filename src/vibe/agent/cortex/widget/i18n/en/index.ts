@@ -248,14 +248,11 @@ export const translations = {
     topicEmpty: "Nothing noted yet",
     rules: "Applies in every chat",
     rulesSize: "{{chars}} of {{limit}} characters",
-    rulesText:
-      "Your AI reads these before every answer. Everything else only when it fits.",
     rulesEmpty:
       "None yet. Say in a chat what your AI should always do, or never.",
     chars: "{{chars}} characters",
     cut: "Too long, shortened",
-    guarded: "Protected from your AI",
-    guardedText: "Your AI can read these, but not change them without you.",
+    control: "Rules for your AI",
     guardedEmpty: "Nothing is protected. You can protect any file or folder.",
     changes: "What changed lately",
     allChanges: "Show all",

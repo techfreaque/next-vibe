@@ -122,7 +122,6 @@ import {
 const SIDEBAR_FROM = 720;
 /** From here on details and history stand beside the text. */
 const SIDE_PANEL_FROM = 1080;
-const WIDE_TREE_FROM = 1400;
 /** More names make nobody read them. */
 const NAMED_IN_QUESTION = 8;
 const IDLE: SaveState = { status: "idle" };
@@ -170,8 +169,12 @@ function FolderSnapshot({
     logger,
     user,
   ).read;
+  const connected = useIsOnline();
   useEffect(() => {
-    if (response) {
+    if (!response && !connected) {
+      // Without a connection the question waits, and no answer says so.
+      onSnapshot(path, { status: "error", message: "", offline: true });
+    } else if (response) {
       onSnapshot(
         path,
         response.success
@@ -183,7 +186,7 @@ function FolderSnapshot({
             },
       );
     }
-  }, [onSnapshot, path, response]);
+  }, [connected, onSnapshot, path, response]);
   return null;
 }
 
@@ -257,8 +260,12 @@ function Workspace({
   const [expanded, setExpanded] = useState<Partial<Record<string, boolean>>>(
     () => ({
       ...Object.fromEntries(before.expanded.map((path) => [path, true])),
-      ...openedBy(place),
     }),
+  );
+  // The way to what is in view shows by itself, and closes again after it.
+  const shownOpen = useMemo(
+    () => ({ ...openedBy(place), ...expanded }),
+    [expanded, place],
   );
   /** What a file is stands beside its text, until it is closed once. */
   const [aside, setAside] = useState(true);
@@ -361,11 +368,11 @@ function Workspace({
         // Closed or not: their names are searched and offered.
         MEMORIES_PREFIX,
         DOCUMENTS_PREFIX,
-        ...Object.keys(expanded).filter((path) => expanded[path]),
+        ...Object.keys(shownOpen).filter((path) => shownOpen[path]),
         ...(place.view === "folder" ? [place.path] : []),
       ]),
     ],
-    [expanded, place],
+    [shownOpen, place],
   );
   /** Every file and folder whose name is known, once. */
   const known = useMemo(
@@ -492,7 +499,13 @@ function Workspace({
       next.view === "file" &&
         (place.view === "start" || (place.view === "file" && fromStart)),
     );
-    setExpanded((open) => ({ ...open, ...openedBy(next) }));
+    // A folder closed by hand does not hide what is opened inside it.
+    const way = openedBy(next);
+    setExpanded((now) =>
+      Object.fromEntries(
+        Object.entries(now).filter(([path, open]) => open || !way[path]),
+      ),
+    );
     onPlace(
       next.view === "folder" && next.path === ROOT_PATH
         ? { view: narrow ? "browse" : "start" }
@@ -824,7 +837,7 @@ function Workspace({
     <Sidebar
       locale={locale}
       folders={folders}
-      expanded={expanded}
+      expanded={shownOpen}
       place={place}
       unsaved={unsaved}
       roomy={narrow}
@@ -904,7 +917,7 @@ function Workspace({
             titleId={titleId}
             state={folders[place.path]}
             names={names}
-            narrow={width - (narrow ? 0 : 260) < 640}
+            narrow={width - (narrow ? 0 : 288) < 640}
             phone={narrow}
             sorting={sorting}
             locale={locale}
@@ -1181,7 +1194,9 @@ function Workspace({
         </Div>
       ) : (
         <Div className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
-          <Div className="flex w-56 shrink-0 items-center gap-2">{leading}</Div>
+          <Div className="flex w-[16.25rem] shrink-0 items-center gap-2">
+            {leading}
+          </Div>
           {/* What was done is said at the right end: nothing to press there. */}
           <Div className="flex min-w-0 max-w-xl flex-1">{search}</Div>
           {create}
@@ -1195,21 +1210,26 @@ function Workspace({
         <Div
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce it
           role="status"
-          className="shrink-0 border-b bg-muted px-4 py-2 text-sm"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 border-b bg-muted px-4 py-2 text-sm"
         >
           {t(hasUnsaved ? "offlineDraft" : "offline")}
+          {connected ? (
+            // The device is back, an answer that was lost is not.
+            <Button
+              type="button"
+              variant="link"
+              size="unset"
+              onClick={() => void actions.refresh()}
+            >
+              {t("folder.retry")}
+            </Button>
+          ) : null}
         </Div>
       )}
 
       <Div className="flex min-h-0 flex-1">
         {narrow ? null : (
-          <Div
-            className={cn(
-              "flex shrink-0 flex-col border-r bg-muted/20",
-              // Room for whole names.
-              width >= WIDE_TREE_FROM ? "w-80" : "w-64",
-            )}
-          >
+          <Div className="flex w-72 shrink-0 flex-col border-r bg-muted/20">
             {sidebar}
           </Div>
         )}

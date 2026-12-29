@@ -256,14 +256,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Noch nichts notiert",
     rules: "Gilt in jedem Chat",
     rulesSize: "{{chars}} von {{limit}} Zeichen",
-    rulesText:
-      "Das liest deine KI vor jeder Antwort. Alles andere nur, wenn es passt.",
     rulesEmpty:
       "Noch keine. Sag in einem Chat, was deine KI immer oder nie tun soll.",
     chars: "{{chars}} Zeichen",
     cut: "Zu lang, gekürzt",
-    guarded: "Vor deiner KI geschützt",
-    guardedText: "Lesen darf deine KI das. Ohne dich ändern nicht.",
+    control: "Regeln für deine KI",
     guardedEmpty:
       "Nichts ist geschützt. Du kannst jede Datei und jeden Ordner schützen.",
     changes: "Was sich zuletzt geändert hat",

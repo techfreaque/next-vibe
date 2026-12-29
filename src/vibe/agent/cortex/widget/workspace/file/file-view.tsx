@@ -37,6 +37,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { useResizeObserver } from "next-vibe/ui/hooks/use-resize-observer";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
@@ -177,6 +178,7 @@ export function FileView({
   ).read;
   const data = read?.data;
   const response = read?.response;
+  const connected = useIsOnline();
   const realPath = data?.responsePath;
   const wrongPath = realPath !== undefined && realPath !== path;
   useEffect(() => {
@@ -541,13 +543,15 @@ export function FileView({
 
           <Div className="pt-5">
             {!data ? (
-              response?.success === false ? (
+              response?.success === false || !connected ? (
                 <MissingFile
                   message={
-                    response.errorType.errorCode ===
-                    ErrorResponseTypes.NOT_FOUND.errorCode
-                      ? null
-                      : response.message
+                    response?.success !== false
+                      ? t("search.noConnection")
+                      : response.errorType.errorCode ===
+                          ErrorResponseTypes.NOT_FOUND.errorCode
+                        ? null
+                        : response.message
                   }
                   similar={similarPaths(path, paths, locale)}
                   locale={locale}

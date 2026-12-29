@@ -253,14 +253,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Nada anotado ainda",
     rules: "Vale em todos os chats",
     rulesSize: "{{chars}} de {{limit}} caracteres",
-    rulesText:
-      "Sua IA lê isto antes de cada resposta. O resto, só quando combina.",
     rulesEmpty:
       "Nenhuma ainda. Diga em um chat o que sua IA deve fazer sempre, ou nunca.",
     chars: "{{chars}} caracteres",
     cut: "Longa demais, encurtada",
-    guarded: "Protegido da sua IA",
-    guardedText: "Sua IA pode ler isto, mas não alterar sem você.",
+    control: "Regras para sua IA",
     guardedEmpty:
       "Nada está protegido. Você pode proteger qualquer arquivo ou pasta.",
     changes: "O que mudou há pouco",

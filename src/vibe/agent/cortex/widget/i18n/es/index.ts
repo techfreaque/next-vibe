@@ -253,14 +253,11 @@ export const translations: typeof enTranslations = {
     topicEmpty: "Todavía sin notas",
     rules: "Se aplica en todos los chats",
     rulesSize: "{{chars}} de {{limit}} caracteres",
-    rulesText:
-      "Tu IA lee esto antes de cada respuesta. Lo demás, solo cuando encaja.",
     rulesEmpty:
       "Todavía ninguna. Di en un chat qué debe hacer tu IA siempre, o nunca.",
     chars: "{{chars}} caracteres",
     cut: "Demasiado larga, acortada",
-    guarded: "Protegido de tu IA",
-    guardedText: "Tu IA puede leerlo, pero no cambiarlo sin ti.",
+    control: "Reglas para tu IA",
     guardedEmpty:
       "No hay nada protegido. Puedes proteger cualquier archivo o carpeta.",
     changes: "Últimos cambios",

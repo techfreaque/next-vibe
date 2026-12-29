@@ -12,6 +12,7 @@ import {
 import dreamDefinitions from "next-vibe/agent/cortex/dream/definition";
 import { isRunFile } from "next-vibe/agent/cortex/dream/paths";
 import { MemoryRunReceipt } from "next-vibe/agent/cortex/dream/receipt";
+import { CortexProtectionMode } from "next-vibe/agent/cortex/enum";
 import { scopedTranslation as cortexTranslation } from "next-vibe/agent/cortex/i18n";
 import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";
 import { ChangeList } from "next-vibe/agent/cortex/revisions/changes/change-block";
@@ -34,10 +35,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { type JSX, type ReactNode, useId } from "react";
 
-import { EntryBadges } from "../entry/entry-badges";
 import { EntryIcon } from "../entry/entry-icon";
 import { Origin } from "../entry/entry-origin";
 import { FileRow } from "../entry/file-row";
@@ -46,6 +47,17 @@ import { CorrectInPlace, type Correction } from "./correct-in-place";
 import { DREAM, NightBrief, reportOf } from "./night-details";
 
 const SHOWN_CHANGES = 3;
+/** Who may change a file, each with the files it holds for. */
+const GUARDS = [
+  {
+    mode: CortexProtectionMode.BLOCK,
+    label: "enums.protectionMode.block",
+  },
+  {
+    mode: CortexProtectionMode.CONFIRM,
+    label: "enums.protectionMode.confirm",
+  },
+] as const;
 /** Where the assistant notes how the person wants to be answered. */
 const PREFERENCES = `${MEMORIES_PREFIX}/context/preferences.md`;
 
@@ -106,15 +118,16 @@ export function OverviewView({
   const lastRun = dream?.data?.last;
   const data = overview?.data;
   const response = overview?.response;
+  const connected = useIsOnline();
   const known = data?.topics.reduce((sum, { total }) => sum + total, 0) ?? 0;
   const number = new Intl.NumberFormat(stableIntlLocale(locale));
 
   // Without waiting for the receipt the sections below it would jump.
   if (!data || !dream?.response) {
-    return response?.success === false ? (
+    return response?.success === false || !connected ? (
       <EmptyBlock
         title={t("start.failed")}
-        message={t("search.failedText")}
+        message={t(connected ? "search.failedText" : "search.noConnection")}
         action={{ label: t("folder.retry"), onClick: onRetry }}
       />
     ) : (
@@ -158,9 +171,11 @@ export function OverviewView({
             <H2 className="m-0 border-0 p-0 text-2xl font-semibold tracking-tight">
               {t("start.title")}
             </H2>
-            <P className="m-0 max-w-2xl text-sm text-muted-foreground">
-              {t("start.lead")}
-            </P>
+            {isNew ? null : (
+              <P className="m-0 max-w-2xl text-sm text-muted-foreground">
+                {t("start.lead")}
+              </P>
+            )}
           </Div>
           {isNew ? null : (
             <Button
@@ -180,6 +195,16 @@ export function OverviewView({
         {isNew ? null : (
           // In one column the way to what stands further down.
           <Div className="-mt-3 flex flex-wrap gap-2 @4xl:hidden">
+            {lastRun ? (
+              <Jump
+                section={`${sections}night`}
+                label={
+                  report
+                    ? readableFileName(report, locale)
+                    : dreamT("dream.receipt.lastRun")
+                }
+              />
+            ) : null}
             <Jump
               section={`${sections}rules`}
               label={t("start.rules")}
@@ -311,6 +336,7 @@ export function OverviewView({
           <Div className="flex min-w-0 flex-col gap-8">
             {lastRun ? (
               <Section
+                id={`${sections}night`}
                 title={
                   report
                     ? readableFileName(report, locale)
@@ -346,88 +372,93 @@ export function OverviewView({
                 </Div>
               </Section>
             ) : null}
-            {isNew && carried.length === 0 ? null : (
-              <Section
-                id={`${sections}rules`}
-                title={t("start.rules")}
-                hint={
-                  carried.length > 0
-                    ? t("start.rulesSize", {
-                        chars: number.format(carriedChars),
-                        limit: number.format(PINNED_RULES_TOTAL_CHARS),
-                      })
-                    : undefined
-                }
-              >
-                {carried.length > 0 ? (
-                  <Quiet>{t("start.rulesText")}</Quiet>
-                ) : null}
-                {carried.length === 0 ? (
-                  <>
-                    <Quiet>{t("start.rulesEmpty")}</Quiet>
-                    {data.paths.some(({ path }) => path === PREFERENCES) ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-1 self-start"
-                        onClick={() => onFirstRule(PREFERENCES)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        {t("start.firstRule")}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : (
-                  carried.map((rule) => (
-                    <LineButton
-                      key={rule.path}
-                      path={rule.path}
-                      label={nameOf(rule.path)}
-                      end={
-                        rule.fits
-                          ? t("start.chars", {
-                              chars: number.format(rule.chars),
-                            })
-                          : t("start.cut")
-                      }
-                      warn={!rule.fits}
-                      onClick={() => openFile(rule.path)}
-                    />
-                  ))
-                )}
-              </Section>
-            )}
-
-            {isNew && data.guarded.length === 0 ? null : (
-              <Section id={`${sections}guarded`} title={t("start.guarded")}>
-                {data.guarded.length > 0 ? (
-                  <Quiet>{t("start.guardedText")}</Quiet>
-                ) : null}
-                {data.guarded.length === 0 ? (
-                  <Quiet>{t("start.guardedEmpty")}</Quiet>
-                ) : (
-                  data.guarded.map(({ path, isFolder, protectionMode }) => (
-                    <LineButton
-                      key={path}
-                      path={path}
-                      isFolder={isFolder}
-                      label={
-                        isFolder ? cortexFolderName(path, locale) : nameOf(path)
-                      }
-                      end={
-                        <EntryBadges
-                          pinned={false}
-                          protectionMode={protectionMode}
-                          locale={locale}
-                        />
-                      }
-                      onClick={() =>
-                        onOpen({ view: isFolder ? "folder" : "file", path })
-                      }
-                    />
-                  ))
-                )}
+            {isNew &&
+            carried.length === 0 &&
+            data.guarded.length === 0 ? null : (
+              <Section title={t("start.control")}>
+                <Group
+                  id={`${sections}rules`}
+                  title={t("start.rules")}
+                  hint={
+                    carried.length > 0
+                      ? t("start.rulesSize", {
+                          chars: number.format(carriedChars),
+                          limit: number.format(PINNED_RULES_TOTAL_CHARS),
+                        })
+                      : undefined
+                  }
+                >
+                  {carried.length === 0 ? (
+                    <>
+                      <Quiet>{t("start.rulesEmpty")}</Quiet>
+                      {data.paths.some(({ path }) => path === PREFERENCES) ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-1 self-start"
+                          onClick={() => onFirstRule(PREFERENCES)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          {t("start.firstRule")}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : (
+                    carried.map((rule) => (
+                      <LineButton
+                        key={rule.path}
+                        path={rule.path}
+                        label={nameOf(rule.path)}
+                        end={
+                          rule.fits
+                            ? t("start.chars", {
+                                chars: number.format(rule.chars),
+                              })
+                            : t("start.cut")
+                        }
+                        warn={!rule.fits}
+                        onClick={() => openFile(rule.path)}
+                      />
+                    ))
+                  )}
+                </Group>
+                <Div
+                  id={`${sections}guarded`}
+                  className="flex scroll-mt-4 flex-col"
+                >
+                  {data.guarded.length === 0 ? (
+                    <Quiet>{t("start.guardedEmpty")}</Quiet>
+                  ) : (
+                    GUARDS.map(({ mode, label }) => {
+                      const entries = data.guarded.filter(
+                        ({ protectionMode }) => protectionMode === mode,
+                      );
+                      return entries.length === 0 ? null : (
+                        <Group key={mode} title={dreamT(label)}>
+                          {entries.map(({ path, isFolder }) => (
+                            <LineButton
+                              key={path}
+                              path={path}
+                              isFolder={isFolder}
+                              label={
+                                isFolder
+                                  ? cortexFolderName(path, locale)
+                                  : nameOf(path)
+                              }
+                              onClick={() =>
+                                onOpen({
+                                  view: isFolder ? "folder" : "file",
+                                  path,
+                                })
+                              }
+                            />
+                          ))}
+                        </Group>
+                      );
+                    })
+                  )}
+                </Div>
               </Section>
             )}
 
@@ -465,7 +496,7 @@ function Jump({
 }: {
   section: string;
   label: string;
-  count: string;
+  count?: string;
 }): JSX.Element {
   return (
     <Button
@@ -481,7 +512,9 @@ function Jump({
       className="h-9 gap-1.5 rounded-full px-3 text-xs font-normal"
     >
       {label}
-      <Span className="font-semibold tabular-nums">{count}</Span>
+      {count === undefined ? null : (
+        <Span className="font-semibold tabular-nums">{count}</Span>
+      )}
     </Button>
   );
 }
@@ -522,6 +555,29 @@ function Section({
   );
 }
 
+/** Part of a section: what holds, and for which files. */
+function Group({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id?: string;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <Div id={id} className="flex scroll-mt-4 flex-col pt-2">
+      <Div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
+        <Span className="font-medium">{title}</Span>
+        {hint ? <Span>{hint}</Span> : null}
+      </Div>
+      {children}
+    </Div>
+  );
+}
+
 function Quiet({ children }: { children: ReactNode }): JSX.Element {
   return <P className="m-0 py-1.5 text-sm text-muted-foreground">{children}</P>;
 }
@@ -537,7 +593,7 @@ function LineButton({
   path: string;
   isFolder?: boolean;
   label: string;
-  end: ReactNode;
+  end?: ReactNode;
   warn?: boolean;
   onClick: () => void;
 }): JSX.Element {

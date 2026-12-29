@@ -84,7 +84,7 @@ export function FileRow({
         size="unset"
         title={file.path}
         onClick={() => onOpen(file.path)}
-        className="-mx-2 min-w-0 flex-1 flex-col items-stretch gap-0.5 whitespace-normal rounded-md px-2 py-2 text-left font-normal"
+        className="-mx-2 min-w-0 flex-col items-stretch gap-0.5 whitespace-normal rounded-md px-2 py-2 text-left font-normal"
       >
         <Span className="flex flex-wrap items-baseline gap-x-3">
           {label}
