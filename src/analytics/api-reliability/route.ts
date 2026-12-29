@@ -13,7 +13,8 @@ import { ApiReliabilityRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, locale, logger }) =>
-      ApiReliabilityRepository.report(data, locale, logger),
+    dbPool: "long-running",
+    handler: ({ data, user, locale, logger }) =>
+      ApiReliabilityRepository.openDashboard(data, user, locale, logger),
   },
 });

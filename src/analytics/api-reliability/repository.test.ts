@@ -153,6 +153,19 @@ it("dashboard figures equal the report and start with the first request", async 
         range: { from: "2026-12-02T12:00:00.000Z" },
       },
       successRate: { current: { value: 0.5 } },
+      medianLatency: { current: { value: 1000 } },
+      byModel: {
+        rows: [{ cells: { requests: 3, p50Ms: 1000, p95Ms: 1000 } }],
+      },
+      byKey: {
+        rows: [{ cells: { requests: 3, p50Ms: 1000, p95Ms: 1000 } }],
+      },
+      byFailure: {
+        rows: expect.arrayContaining([
+          expect.objectContaining({ cells: expect.objectContaining({ status: "cut", count: 1 }) }),
+          expect.objectContaining({ cells: expect.objectContaining({ status: "client_error", count: 1 }) }),
+        ]),
+      },
     },
   });
   expect(long.success && long.data.overTime).toMatchObject({
@@ -178,6 +191,15 @@ it("returns an empty report for an empty window", async () => {
   expect(result).toMatchObject({
     success: true,
     data: { requests: 0, successRate: null, p50Ms: null, models: [], errors: [] },
+  });
+  const empty = await ApiFiguresRepository.read({
+    data: { range: { from: new Date("2026-12-01"), to: new Date("2026-12-02") } },
+    logger,
+    locale: defaultLocale,
+  });
+  expect(empty).toMatchObject({
+    success: true,
+    data: { requests: { current: { value: 0 }, range: undefined }, byModel: { rows: [] } },
   });
 });
 

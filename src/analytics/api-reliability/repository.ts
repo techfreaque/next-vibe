@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,6 +16,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import { sharedRead } from "next-vibe/dataflow/dashboard/shared-read";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { userApiKeys } from "@/api-keys/db";
@@ -26,6 +30,9 @@ import type {
   V1RequestOutcomesGetResponse,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { apiReliabilityDashboard } from "./layout";
+
+type ReliabilityReport = Omit<V1RequestOutcomesGetResponse, "view">;
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Rows per per-model / per-key table. */
@@ -149,11 +156,38 @@ export class ApiReliabilityRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     now: Date = new Date(),
-  ): Promise<ResponseType<V1RequestOutcomesGetResponse>> {
+  ): Promise<ResponseType<ReliabilityReport>> {
+    return this.readRange({
+      from: new Date(now.getTime() - data.hours * HOUR_MS),
+      to: now,
+      locale,
+      logger,
+    });
+  }
+
+  static readonly readRange = sharedRead(
+    ({
+      from,
+      to,
+    }: {
+      from: Date;
+      to: Date;
+      locale: CountryLanguage;
+      logger: EndpointLogger;
+    }) => `${from.toISOString()}|${to.toISOString()}`,
+    ({ from, to, locale, logger }) =>
+      ApiReliabilityRepository.load(from, to, locale, logger),
+  );
+
+  private static async load(
+    since: Date,
+    to: Date,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<ReliabilityReport>> {
     const { t: translate } = scopedTranslation.scopedT(locale);
     try {
-      const since = new Date(now.getTime() - data.hours * HOUR_MS);
-      const inWindow = gte(t.createdAt, since);
+      const inWindow = and(gte(t.createdAt, since), lt(t.createdAt, to));
 
       const totals = await ApiReliabilityRepository.totals(inWindow);
       const models = await ApiReliabilityRepository.byModel(inWindow);
@@ -219,5 +253,37 @@ export class ApiReliabilityRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  static async openDashboard(
+    data: V1RequestOutcomesGetRequest,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<V1RequestOutcomesGetResponse>> {
+    const now = new Date();
+    const range = data.period
+      ? sensePeriodRange(data.period, now)
+      : { from: new Date(now.getTime() - data.hours * HOUR_MS), to: now };
+    const opened = await SenseDashboardRepository.open({
+      shipped: apiReliabilityDashboard,
+      title: scopedTranslation.scopedT(locale).t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      defaultRange: range,
+      editing: data.editing,
+      logger,
+    });
+    if (!opened.success) {
+      return opened;
+    }
+    const report = data.period
+      ? await this.readRange({ ...range, locale, logger })
+      : await this.report(data, locale, logger, now);
+    return report.success
+      ? success({ ...report.data, ...opened.data })
+      : report;
   }
 }

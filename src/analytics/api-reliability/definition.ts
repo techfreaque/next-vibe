@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -91,6 +92,7 @@ const { GET } = createEndpoint({
   icon: "activity" as const,
   tags: ["tags.api" as const, "tags.reliability" as const],
   allowedRoles: [UserRole.ADMIN] as const,
+  ui: { kind: "dashboard", scope: "platform" },
   options: { formOptions: { autoSubmit: true, debounceMs: 300 } },
   fields: customWidgetObject({
     render: V1RequestOutcomesWidget,
@@ -107,6 +109,7 @@ const { GET } = createEndpoint({
           .max(V1_OUTCOME_REPORT_MAX_HOURS)
           .default(V1_OUTCOME_REPORT_DEFAULT_HOURS),
       }),
+      ...dashboardFields(scopedTranslation, { period: "get.hours" }),
       since: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.since" as const,
@@ -313,6 +316,18 @@ const { GET } = createEndpoint({
     requests: { default: { hours: 24 } },
     responses: {
       default: {
+        view: {
+          dashboard: V1_REQUEST_OUTCOMES_ALIAS,
+          title: "API reliability",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         since: "2026-12-03T09:00:00.000Z",
         requests: 120,
         ok: 114,

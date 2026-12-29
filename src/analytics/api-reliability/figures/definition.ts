@@ -45,6 +45,21 @@ const { GET } = createEndpoint({
       successRate: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.successRate",
       }),
+      medianLatency: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.totals.p50Ms",
+      }),
+      medianFirstToken: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.totals.ttftP50Ms",
+      }),
+      credits: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.totals.credits",
+      }),
+      byKey: senseFigureField(scopedTranslation, "records", {
+        label: "get.sections.keys",
+      }),
+      byFailure: senseFigureField(scopedTranslation, "records", {
+        label: "get.sections.errors",
+      }),
       slowRequests: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.slowRequests",
       }),

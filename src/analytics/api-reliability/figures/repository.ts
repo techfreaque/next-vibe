@@ -20,6 +20,7 @@ import {
 import {
   coveredDays,
   numberColumn,
+  statusColumn,
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
@@ -52,6 +53,15 @@ const COUNT: SenseUnit = { kind: "count" };
 const SHARE: SenseUnit = { kind: "ratio" };
 const TIME: SenseUnit = { kind: "duration", scale: "ms" };
 
+function rateTone(
+  rate: number | null,
+): "critical" | "warning" | "good" | undefined {
+  if (rate === null) {
+    return undefined;
+  }
+  return rate < 0.9 ? "critical" : rate < 0.98 ? "warning" : "good";
+}
+
 const { createdAt, status } = v1RequestOutcomes;
 const outcomes = {
   succeeded: sql<number>`count(*) filter (where ${status} = 'ok')::int`,
@@ -66,7 +76,18 @@ async function readWindow(
   const [first] = await db
     .select({ at: sql`min(${createdAt})`.mapWith(createdAt) })
     .from(v1RequestOutcomes);
-  return recordedWindow(analyticsSourceWindow(data), first?.at ?? null);
+  const win = analyticsSourceWindow(data);
+  if (!data.range || data.compare === false) {
+    return recordedWindow({ ...win, ...data.range }, first?.at ?? null);
+  }
+  const { from, to } = data.range;
+  const previousFrom = new Date(
+    from.getTime() - (to.getTime() - from.getTime()),
+  );
+  return recordedWindow(
+    { ...win, from, to, previousFrom, previousTo: from },
+    first?.at ?? null,
+  );
 }
 
 export class ApiFiguresRepository {
@@ -94,11 +115,30 @@ export class ApiFiguresRepository {
     try {
       const win = await readWindow(data);
       const inWindow = inWindowSql(createdAt, win);
-      const numbers = (
-        ["requests", "successRate", "slowRequests", "firstToken"] as const
-      ).some(wants);
+      const names = [
+        "requests",
+        "successRate",
+        "slowRequests",
+        "firstToken",
+        "medianLatency",
+        "medianFirstToken",
+        "credits",
+      ] as const;
+      const numbers = names.some(wants);
+      const full =
+        wants("byKey") || wants("byFailure")
+          ? await ApiReliabilityRepository.readRange({
+              ...(data.range ?? win),
+              locale,
+              logger,
+            })
+          : undefined;
+      if (full && !full.success) {
+        return full;
+      }
+      const report = full?.data;
       const [now, before, days, models] = await Promise.all([
-        numbers ? ApiReliabilityRepository.totals(inWindow) : null,
+        report ?? (numbers ? ApiReliabilityRepository.totals(inWindow) : null),
         numbers && win.previousFrom
           ? ApiReliabilityRepository.totals(inPreviousWindowSql(createdAt, win))
           : null,
@@ -109,11 +149,19 @@ export class ApiFiguresRepository {
               .where(inWindow)
               .groupBy(sql`1`)
           : [],
-        wants("byModel") ? ApiReliabilityRepository.byModel(inWindow) : [],
+        report?.models ??
+          (wants("byModel") ? ApiReliabilityRepository.byModel(inWindow) : []),
       ]);
       const number = (
-        name: "requests" | "successRate" | "slowRequests" | "firstToken",
-        field: "requests" | "successRate" | "p95Ms" | "ttftP95Ms",
+        name: (typeof names)[number],
+        field:
+          | "requests"
+          | "successRate"
+          | "p50Ms"
+          | "p95Ms"
+          | "ttftP50Ms"
+          | "ttftP95Ms"
+          | "credits",
         unit: SenseUnit,
         extras: { better?: "higher" | "lower"; note?: string } = {},
       ): Figures[typeof name] =>
@@ -124,12 +172,82 @@ export class ApiFiguresRepository {
               { range: win, ...extras },
             )
           : undefined;
+      const modelColumns = [
+        numberColumn("requests", t("get.columns.requests")),
+        statusColumn("successRate", t("get.columns.successRate"), SHARE),
+        numberColumn("p50Ms", t("get.columns.p50Ms"), TIME),
+        numberColumn("p95Ms", t("get.columns.p95Ms"), TIME),
+      ];
+      const footerColumns = [
+        textColumn("topErrorClass", t("get.columns.topErrorClass")),
+        numberColumn("credits", t("get.columns.credits")),
+      ];
+      const keys = report?.keys ?? [];
+      const failures = report?.errors ?? [];
       return success({
         requests: number("requests", "requests", COUNT),
         successRate: number("successRate", "successRate", SHARE, {
           better: "higher",
           note: t("get.successRateHint"),
         }),
+        medianLatency: number("medianLatency", "p50Ms", TIME, {
+          better: "lower",
+        }),
+        medianFirstToken: number("medianFirstToken", "ttftP50Ms", TIME, {
+          better: "lower",
+        }),
+        credits: number("credits", "credits", COUNT),
+        byKey: wants("byKey")
+          ? {
+              kind: "records",
+              range: coveredDays(win),
+              columns: [
+                textColumn("key", t("get.columns.key")),
+                textColumn("user", t("get.columns.user")),
+                ...modelColumns,
+                ...footerColumns,
+              ],
+              rows: keys.map((row) => ({
+                key: JSON.stringify([row.apiKeyId, row.userId]),
+                tone: rateTone(row.successRate),
+                cells: {
+                  ...row,
+                  key: row.keyLabel ?? row.apiKeyId,
+                  user: row.userId,
+                },
+              })),
+              filteredTotal: keys.length,
+              nextCursor: null,
+            }
+          : undefined,
+        byFailure: wants("byFailure")
+          ? {
+              kind: "records",
+              range: coveredDays(win),
+              columns: [
+                statusColumn("status", t("get.columns.status")),
+                textColumn("errorClass", t("get.columns.errorClass")),
+                textColumn("errorCode", t("get.columns.errorCode")),
+                numberColumn("count", t("get.columns.count")),
+              ],
+              rows: failures.map((row) => ({
+                key: JSON.stringify([
+                  row.status,
+                  row.errorClass,
+                  row.errorCode,
+                ]),
+                tone:
+                  row.status === "client_error" || row.status === "rate_limited"
+                    ? "warning"
+                    : row.status === "aborted"
+                      ? "quiet"
+                      : "critical",
+                cells: { ...row },
+              })),
+              filteredTotal: failures.length,
+              nextCursor: null,
+            }
+          : undefined,
         slowRequests: number("slowRequests", "p95Ms", TIME, {
           better: "lower",
         }),
@@ -158,25 +276,16 @@ export class ApiFiguresRepository {
               columns: [
                 textColumn("model", t("get.columns.model")),
                 textColumn("provider", t("get.columns.provider")),
-                numberColumn("requests", t("get.columns.requests")),
-                numberColumn(
-                  "successRate",
-                  t("get.columns.successRate"),
-                  SHARE,
-                ),
-                numberColumn("p95", t("get.columns.p95Ms"), TIME),
-                numberColumn("credits", t("get.columns.credits")),
+                ...modelColumns,
+                numberColumn("ttftP50Ms", t("get.columns.ttftP50Ms"), TIME),
+                numberColumn("ttftP95Ms", t("get.columns.ttftP95Ms"), TIME),
+                numberColumn("retries", t("get.columns.retries")),
+                ...footerColumns,
               ],
               rows: models.map((row) => ({
                 key: `${row.provider}:${row.model}`,
-                cells: {
-                  model: row.model,
-                  provider: row.provider,
-                  requests: row.requests,
-                  successRate: row.successRate,
-                  p95: row.p95Ms,
-                  credits: row.credits,
-                },
+                tone: rateTone(row.successRate),
+                cells: { ...row, p95: row.p95Ms },
               })),
               filteredTotal: models.length,
               nextCursor: null,

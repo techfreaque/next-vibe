@@ -12,11 +12,16 @@ export type Extras = Pick<Scalar, "link" | "better" | "note" | "trend"> & {
 };
 
 /** The days a figure covers, as a result carries them. */
-export function coveredDays({ from, to }: { from: Date; to: Date }): {
-  from: string;
-  to: string;
-} {
-  return { from: from.toISOString(), to: to.toISOString() };
+export function coveredDays({
+  from,
+  to,
+}: {
+  from: Date;
+  to: Date;
+}): Scalar["range"] {
+  return from < to
+    ? { from: from.toISOString(), to: to.toISOString() }
+    : undefined;
 }
 
 /** The parts every result shares. */
