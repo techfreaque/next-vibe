@@ -809,6 +809,11 @@ export function DefinitionWorkspace({
       id: key,
       label: label ? ownerT(label) : key,
       align: numeric || sum || money ? "end" : "start",
+      labelled:
+        (numeric && !sum && !money) ||
+        records.some(
+          ({ row }) => typeof readResourceField(row, key) === "boolean",
+        ),
       tag: field.type === WidgetType.BADGE,
       total: sum ? { server } : undefined,
     };

@@ -127,7 +127,7 @@ export function ControlPanelBreadcrumbs({
             className={cn(
               "m-0 min-w-0 font-semibold text-foreground",
               page
-                ? "text-2xl leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-2xl @3xl/cp:text-3xl"
+                ? "text-2xl leading-tight tracking-tight break-words lg:text-2xl @3xl/cp:text-3xl"
                 : "truncate text-base leading-6 tracking-normal lg:text-base @max-lg/cp:text-sm",
             )}
           >
@@ -515,7 +515,8 @@ export function ControlPanelView({
             current={title}
             titleBelow={titleBelow}
             page
-            className="min-w-[min(100%,10rem)] flex-1 @3xl/cp:me-2"
+            // At least as wide as its longest word: the buttons wrap first.
+            className="min-w-[min(100%,10rem)] shrink grow basis-[min-content] @3xl/cp:me-2"
           />
           {hostActions && (
             // On a phone the menu stays beside the title when buttons wrap.

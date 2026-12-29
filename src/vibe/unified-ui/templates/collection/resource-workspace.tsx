@@ -79,6 +79,8 @@ export interface ResourceColumnView {
   id: string;
   label: string;
   align: "start" | "end";
+  /** "20" or "Yes" alone says nothing: a phone row has no header, so it adds the label. */
+  labelled?: boolean;
   /** Enum badges: cards show them as an unlabeled tag row, like Odoo. */
   tag?: boolean;
   custom?: boolean;
@@ -1205,6 +1207,12 @@ export function ResourceWorkspace({
           !tag && align === "start" && !row.empty?.includes(id),
       )
       .slice(0, 2);
+  const phoneReference = (row: ResourceRowView): JSX.Element | null =>
+    row.reference ? (
+      <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
+        {row.reference}
+      </Span>
+    ) : null;
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
     <Div
       key={row.key}
@@ -1217,43 +1225,40 @@ export function ResourceWorkspace({
         onChange={() => toggle(row.key)}
         className="relative z-10"
       />
-      <Div
-        className={cn(
-          "min-w-0 flex-1",
-          row.open && "flex min-h-11 flex-col justify-center gap-0.5",
-        )}
-      >
+      <Div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5">
         {row.open ? (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="unset"
-              aria-label={t("open", { name: row.title })}
-              className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
-              onClick={row.open}
-            >
-              <Span className="max-w-full font-semibold wrap-anywhere">
-                {row.title}
-              </Span>
-              {row.reference && (
-                <Span className="max-w-full wrap-anywhere text-xs text-muted-foreground">
-                  {row.reference}
-                </Span>
-              )}
-            </Button>
-            {phoneFacts(row).length > 0 && (
-              <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
-                {phoneFacts(row).map(({ id }) => (
-                  <Div key={id} className="min-w-0 wrap-anywhere">
-                    {row.cells[id]}
-                  </Div>
-                ))}
-              </Div>
-            )}
-          </>
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            aria-label={t("open", { name: row.title })}
+            className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
+            onClick={row.open}
+          >
+            <Span className="max-w-full font-semibold wrap-anywhere">
+              {row.title}
+            </Span>
+            {phoneReference(row)}
+          </Button>
         ) : (
-          <RowTitle row={row} locale={locale} />
+          <>
+            <RowTitle
+              row={row}
+              locale={locale}
+              className="text-sm font-semibold"
+            />
+            {phoneReference(row)}
+          </>
+        )}
+        {phoneFacts(row).length > 0 && (
+          <Div className="flex max-w-full flex-wrap items-center gap-x-3 text-xs text-muted-foreground [&_*]:text-xs [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10">
+            {phoneFacts(row).map(({ id, label, labelled }) => (
+              <Div key={id} className="min-w-0 wrap-anywhere">
+                {labelled && <Span>{`${label}: `}</Span>}
+                {row.cells[id]}
+              </Div>
+            ))}
+          </Div>
         )}
       </Div>
       <Div className="flex min-w-0 max-w-[45%] shrink-0 flex-col items-end gap-0.5">
@@ -1263,11 +1268,14 @@ export function ResourceWorkspace({
               (tag || align === "end") && !row.empty?.includes(id),
           )
           .slice(0, 2)
-          .map(({ id }) => (
+          .map(({ id, label, labelled }) => (
             <Div
               key={id}
               className="min-w-0 max-w-full text-end text-xs tabular-nums wrap-anywhere [&_*]:max-w-full [&_*]:whitespace-normal"
             >
+              {labelled && (
+                <Span className="text-muted-foreground">{`${label} `}</Span>
+              )}
               {row.cells[id]}
             </Div>
           ))}
