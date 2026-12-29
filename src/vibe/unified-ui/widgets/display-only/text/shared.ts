@@ -106,9 +106,9 @@ export function formatIfDate(
   if (!date) {
     return null;
   }
-  return fieldType === FieldDataType.DATE
-    ? formatDocDate(date, locale)
-    : documentDateFormatter(locale, { includeTime: true }).format(date);
+  return documentDateFormatter(locale, {
+    includeTime: fieldType !== FieldDataType.DATE,
+  }).format(date);
 }
 
 /**

@@ -21,6 +21,9 @@ test("keeps ISO calendar days stable and leaves ambiguous legacy values untouche
   expect(formatIfDate("2026-12-03", FieldDataType.DATE, "en-US")).toBe(
     "Dec 3, 2026",
   );
+  expect(formatIfDate(new Date(2026, 11, 3), FieldDataType.DATE, "en-US")).toBe(
+    "Dec 3, 2026",
+  );
   expect(formatIfDate("2026-02-31", FieldDataType.DATE, "en-US")).toBeNull();
   expect(formatIfDate(20261203, FieldDataType.DATE, "en-US")).toBeNull();
   expect(formatIfDate("03/12/2026", FieldDataType.DATE, "en-US")).toBeNull();
