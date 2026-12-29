@@ -18632,7 +18632,7 @@ const chunk1: EndpointMeta[] = [
     title: "Spazio occupato e costi",
     titleShort: "Spazio",
     description:
-      "Quanto spazio occupano ricevute, documenti originali e allegati, quanto in fretta cresce e quanto costa al mese.",
+      "Controlla i file conservati dall’azienda e stimane il costo di archiviazione.",
     icon: "server",
     category: "finance",
     subCategory: "Monitoring",
@@ -18648,12 +18648,14 @@ const chunk1: EndpointMeta[] = [
       responses: {
         default: {
           reportCompanyName: "Example s.r.o.",
+          snapshotAt: "2026-11-30T12:00:00.000Z",
           priceCurrencyResponse: "EUR",
           totalBytes: 1610612736,
           totalFiles: 4200,
           stores: [
             { store: "enums.store.originals", files: 3100, bytes: 1073741824 },
             { store: "enums.store.attachments", files: 1100, bytes: 536870912 },
+            { store: "enums.store.deletedAttachments", files: 0, bytes: 0 },
           ],
           duplicateBytes: 10485760,
           duplicateFiles: 12,

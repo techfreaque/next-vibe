@@ -18617,7 +18617,7 @@ const chunk1: EndpointMeta[] = [
     title: "Speicherbelegung und Kosten",
     titleShort: "Speicher",
     description:
-      "Wie viel Speicherplatz deine Belege, Originaldokumente und Anhänge belegen, wie schnell der Bedarf steigt und was dich der Speicher pro Monat kostet.",
+      "Prüfe den Speicherbedarf deines Unternehmens und schätze die Speicherkosten.",
     icon: "server",
     category: "finance",
     subCategory: "Monitoring",
@@ -18633,12 +18633,14 @@ const chunk1: EndpointMeta[] = [
       responses: {
         default: {
           reportCompanyName: "Example s.r.o.",
+          snapshotAt: "2026-11-30T12:00:00.000Z",
           priceCurrencyResponse: "EUR",
           totalBytes: 1610612736,
           totalFiles: 4200,
           stores: [
             { store: "enums.store.originals", files: 3100, bytes: 1073741824 },
             { store: "enums.store.attachments", files: 1100, bytes: 536870912 },
+            { store: "enums.store.deletedAttachments", files: 0, bytes: 0 },
           ],
           duplicateBytes: 10485760,
           duplicateFiles: 12,

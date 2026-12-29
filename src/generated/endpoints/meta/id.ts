@@ -18601,7 +18601,7 @@ const chunk1: EndpointMeta[] = [
     title: "Pemakaian penyimpanan dan biaya",
     titleShort: "Penyimpanan",
     description:
-      "Berapa ruang yang dipakai kuitansi, dokumen asli dan lampiran Anda, seberapa cepat bertambah dan berapa biayanya per bulan.",
+      "Lihat file yang disimpan perusahaan Anda dan perkirakan biaya penyimpanannya.",
     icon: "server",
     category: "finance",
     subCategory: "Monitoring",
@@ -18617,12 +18617,14 @@ const chunk1: EndpointMeta[] = [
       responses: {
         default: {
           reportCompanyName: "Example s.r.o.",
+          snapshotAt: "2026-11-30T12:00:00.000Z",
           priceCurrencyResponse: "EUR",
           totalBytes: 1610612736,
           totalFiles: 4200,
           stores: [
             { store: "enums.store.originals", files: 3100, bytes: 1073741824 },
             { store: "enums.store.attachments", files: 1100, bytes: 536870912 },
+            { store: "enums.store.deletedAttachments", files: 0, bytes: 0 },
           ],
           duplicateBytes: 10485760,
           duplicateFiles: 12,

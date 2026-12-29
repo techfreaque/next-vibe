@@ -18581,7 +18581,7 @@ const chunk1: EndpointMeta[] = [
     title: "स्टोरेज का इस्तेमाल और खर्च",
     titleShort: "स्टोरेज",
     description:
-      "आपकी रसीदें, मूल दस्तावेज़ और अटैचमेंट कितनी जगह लेते हैं, यह कितनी तेज़ी से बढ़ रही है और हर महीने इसका कितना खर्च आता है।",
+      "अपनी कंपनी की संग्रहित फ़ाइलें देखें और स्टोरेज की लागत का अनुमान लगाएँ।",
     icon: "server",
     category: "finance",
     subCategory: "Monitoring",
@@ -18597,12 +18597,14 @@ const chunk1: EndpointMeta[] = [
       responses: {
         default: {
           reportCompanyName: "Example s.r.o.",
+          snapshotAt: "2026-11-30T12:00:00.000Z",
           priceCurrencyResponse: "EUR",
           totalBytes: 1610612736,
           totalFiles: 4200,
           stores: [
             { store: "enums.store.originals", files: 3100, bytes: 1073741824 },
             { store: "enums.store.attachments", files: 1100, bytes: 536870912 },
+            { store: "enums.store.deletedAttachments", files: 0, bytes: 0 },
           ],
           duplicateBytes: 10485760,
           duplicateFiles: 12,

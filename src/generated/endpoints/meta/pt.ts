@@ -18609,7 +18609,7 @@ const chunk1: EndpointMeta[] = [
     title: "Espaço usado e custo",
     titleShort: "Armazenamento",
     description:
-      "Quanto espaço seus recibos, documentos originais e anexos ocupam, quão rápido isso cresce e quanto custa por mês.",
+      "Consulte os arquivos armazenados pela sua empresa e estime o custo de armazenamento.",
     icon: "server",
     category: "finance",
     subCategory: "Monitoring",
@@ -18625,12 +18625,14 @@ const chunk1: EndpointMeta[] = [
       responses: {
         default: {
           reportCompanyName: "Example s.r.o.",
+          snapshotAt: "2026-11-30T12:00:00.000Z",
           priceCurrencyResponse: "EUR",
           totalBytes: 1610612736,
           totalFiles: 4200,
           stores: [
             { store: "enums.store.originals", files: 3100, bytes: 1073741824 },
             { store: "enums.store.attachments", files: 1100, bytes: 536870912 },
+            { store: "enums.store.deletedAttachments", files: 0, bytes: 0 },
           ],
           duplicateBytes: 10485760,
           duplicateFiles: 12,
