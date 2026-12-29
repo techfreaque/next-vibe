@@ -1,6 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
@@ -19,58 +18,14 @@ import {
   ISO_DATE_REGEX,
   PROVISION_EVENT_TYPES,
   PROVISION_STATUSES,
+  ProvisionEventTypeOptions,
 } from "../../enum";
+import { provisionErrorTypes } from "../../error-types";
 import { scopedTranslation } from "../../i18n";
 
 const ProvisionActionWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ProvisionActionWidget })),
 );
-
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
-
-const eventTypeOptions = [
-  { value: "POST", label: "eventType.POST" as const },
-  { value: "INCREASE", label: "eventType.INCREASE" as const },
-  { value: "UTILIZE", label: "eventType.UTILIZE" as const },
-  { value: "RELEASE", label: "eventType.RELEASE" as const },
-] as const;
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_PROVISION_ID = "00000000-0000-4000-8000-000000000060";
@@ -105,11 +60,15 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
+        const [{ apiClient }, listDef, recordDef] = await Promise.all([
           import("next-vibe/unified-ui/hooks/store"),
           import("../../list/definition"),
+          import("../definition"),
         ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(listDef.default.GET, logger),
+          apiClient.refetchEndpointVariants(recordDef.default.GET, logger),
+        ]);
       },
     },
   },
@@ -137,7 +96,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.eventType" as const,
-        options: [...eventTypeOptions],
+        options: [...ProvisionEventTypeOptions],
         schema: z.enum(PROVISION_EVENT_TYPES),
       }),
       eventDate: requestField(scopedTranslation, {
@@ -276,7 +235,7 @@ const { POST } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: provisionErrorTypes,
   successTypes: {
     title: "action.success" as const,
     description: "action.description" as const,

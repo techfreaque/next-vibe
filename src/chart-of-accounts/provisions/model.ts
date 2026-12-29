@@ -6,9 +6,6 @@
 
 import type { ProvisionEventType, ProvisionStatus } from "./enum";
 
-export const BAD_DEBT_STATUTORY_DISCLAIMER =
-  "Draft aging-based suggestion only: statutory tax deductibility of bad-debt allowances and provisions varies by jurisdiction and requires accountant review.";
-
 export interface BadDebtAgingTier {
   label: string;
   minDaysOverdue: number;
@@ -80,7 +77,6 @@ export interface BadDebtAgingSuggestion {
   asOfDate: string;
   currency: string;
   excludedOtherCurrencyCount: number;
-  disclaimer: string;
   totalOverdueInvoiceCount: number;
   totalOverdueAmountCents: number;
   totalSuggestedAllowanceCents: number;
@@ -182,6 +178,22 @@ export function computeRemainingProvisionCents(
     Math.trunc(releasedAmountCents) -
     Math.trunc(utilizedAmountCents);
   return remaining > 0 ? remaining : 0;
+}
+
+/** What the books still hold for a provision. A draft is not in the books yet. */
+export function setAsideCents(provision: {
+  status: ProvisionStatus;
+  originalAmountCents: number;
+  releasedAmountCents: number;
+  utilizedAmountCents: number;
+}): number {
+  return provision.status === "DRAFT"
+    ? 0
+    : computeRemainingProvisionCents(
+        provision.originalAmountCents,
+        provision.releasedAmountCents,
+        provision.utilizedAmountCents,
+      );
 }
 
 /**
@@ -397,7 +409,6 @@ export function computeBadDebtAgingSuggestion(
     asOfDate: normalizedAsOf,
     currency: scopedCurrency,
     excludedOtherCurrencyCount,
-    disclaimer: BAD_DEBT_STATUTORY_DISCLAIMER,
     totalOverdueInvoiceCount,
     totalOverdueAmountCents,
     totalSuggestedAllowanceCents,

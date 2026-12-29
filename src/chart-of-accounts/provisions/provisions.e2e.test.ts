@@ -42,6 +42,8 @@ import provisionsCreateDef from "./create/definition";
 import { accountingProvisionEvents, accountingProvisions } from "./db";
 import { scopedTranslation as provisionsTranslation } from "./i18n";
 import provisionsListDef from "./list/definition";
+import provisionDef from "./[provisionId]/definition";
+import badDebtDef from "./bad-debt/definition";
 
 async function createCustomer(
   fixtures: E2EFixtures,
@@ -199,16 +201,24 @@ describe("E2E: accountant manages provisions & impairment allowances register wi
 
       const provisionId = createdPayload.data.id;
 
-      // 2. Open provisions list UI and verify draft renders with Post action button
+      // 2. Open provisions list UI and the draft with its Post button
       await fixtures.open(provisionsListDef.GET, {
         query: { companyId },
         ready: () => page.getByText("PRV-2026-0001").first().waitFor(),
       });
       await page.getByText("E2E Overdue AR Allowance").first().waitFor();
       await page
-        .getByRole("button", { name: t("list.actionPost"), exact: true })
+        .getByRole("button", { name: t("list.createAction"), exact: true })
         .first()
         .waitFor();
+      await fixtures.open(provisionDef.GET, {
+        query: { "arg.provisionId": provisionId },
+        ready: () =>
+          page
+            .getByRole("button", { name: t("list.actionPost"), exact: true })
+            .first()
+            .waitFor(),
+      });
 
       // 3. POST the provision to the general ledger & verify balanced GL rows
       const postRes = await postAtlas(
@@ -299,12 +309,16 @@ describe("E2E: accountant manages provisions & impairment allowances register wi
       expect(releasePayload.data.status).toBe("RELEASED");
       expect(releasePayload.data.remainingAmountCents).toBe(0);
 
-      // 5. Open list UI with aging preview enabled, create UI, and action UI in real browser
-      await fixtures.open(provisionsListDef.GET, {
-        query: { companyId, includeAgingPreview: "true" },
-        ready: () => page.getByText("PRV-2026-0001").first().waitFor(),
+      // 5. Open the record with its history, the suggestion, create and action in a real browser
+      await fixtures.open(provisionDef.GET, {
+        query: { "arg.provisionId": provisionId },
+        ready: () =>
+          page.getByText(t("eventType.UTILIZE")).first().waitFor(),
       });
-      await page.getByText(t("list.agingDisclaimer")).first().waitFor();
+      await fixtures.open(badDebtDef.GET, {
+        query: { companyId },
+        ready: () => page.getByText(t("badDebt.empty")).first().waitFor(),
+      });
 
       await fixtures.open(provisionsCreateDef.POST, {
         query: { companyId },
