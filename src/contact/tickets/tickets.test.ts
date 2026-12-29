@@ -74,6 +74,7 @@ import { ContactRepository } from "../repository";
 import adminTicketDefinitions from "./admin/[ticketId]/definition";
 import adminReplyDefinitions from "./admin/[ticketId]/reply/definition";
 import adminListDefinitions from "./admin/list/definition";
+import { readFirstReplyTime } from "./admin/list/first-reply-time";
 import {
   formatTicketRef,
   parseTicketRef,
@@ -881,6 +882,38 @@ describe("support tickets", () => {
     expect(unrelated.success && unrelated.data.tickets).toEqual([]);
     expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
     expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
+  });
+
+  it("measures the first public staff reply for requests opened in the window", async () => {
+    const now = new Date("2003-02-01T00:00:00.000Z");
+    const opened = new Date("2003-01-15T12:00:00.000Z");
+    const [answered, unanswered, outside] = [
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+    ];
+    createdContactIds.push(answered, unanswered, outside);
+    await db.insert(contacts).values(
+      [answered, unanswered, outside].map((id) => ({
+        id,
+        name: "First reply fixture",
+        subject: ContactSubject.GENERAL_INQUIRY,
+        message: "Can you help?",
+        createdAt: id === outside ? new Date("2002-12-01T00:00:00.000Z") : opened,
+      })),
+    );
+    await db.insert(contactTicketMessages).values([
+      { contactId: answered, authorType: TicketAuthorType.NOTE, body: "Checking", createdAt: new Date("2003-01-15T12:01:00.000Z") },
+      { contactId: answered, authorType: TicketAuthorType.SUPPORT, body: "First reply", createdAt: new Date("2003-01-15T12:10:00.000Z") },
+      { contactId: answered, authorType: TicketAuthorType.SUPPORT, body: "Follow-up", createdAt: new Date("2003-01-15T12:20:00.000Z") },
+      { contactId: outside, authorType: TicketAuthorType.SUPPORT, body: "Older request", createdAt: new Date("2003-01-15T12:20:00.000Z") },
+    ]);
+
+    expect(await readFirstReplyTime(t, now)).toMatchObject({
+      kind: "scalar",
+      current: { value: 600_000, state: "ready" },
+      note: t("admin.workflow.replyTimeScope", { days: 30, count: 1 }),
+    });
   });
 
   it("prioritizes and counts open tickets whose last public message is from the customer", async () => {

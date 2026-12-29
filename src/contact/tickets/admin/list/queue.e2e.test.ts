@@ -5,6 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as collectionCopy } from "next-vibe/unified-ui/templates/collection/i18n";
 import { scopedTranslation as panelCopy } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { describe, expect } from "vitest";
 
@@ -18,6 +19,7 @@ import { scopedTranslation } from "../../i18n";
 describe("E2E: support queue", () => {
   const e2e = useE2E("support-queue");
   const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { t: collectionT } = collectionCopy.scopedT(defaultLocale);
   const { t: panelT } = panelCopy.scopedT(defaultLocale);
 
   e2e.it(
@@ -54,6 +56,7 @@ describe("E2E: support queue", () => {
       await gotoReady(`/tools/${SUPPORT_TICKETS_ADMIN_ALIAS}`, () =>
         search.waitFor(),
       );
+      await page.getByRole("tab", { name: collectionT("allViews"), exact: true }).click();
       await search.fill(prefix);
       await search.press("Enter");
       const unansweredRow = page
@@ -65,11 +68,8 @@ describe("E2E: support queue", () => {
       await unansweredRow.waitFor();
       await answeredRow.waitFor();
 
-      await page
-        .getByRole("button", { name: panelT("toggleSearchPanel") })
-        .click();
       const label = `${t("admin.list.presets.needsReply")} (1)`;
-      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.getByRole("tab", { name: label, exact: true }).click();
       await answeredRow.waitFor({ state: "hidden" });
       expect(await unansweredRow.isVisible()).toBe(true);
     },

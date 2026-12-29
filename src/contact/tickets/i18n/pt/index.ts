@@ -312,6 +312,21 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "Tempo até à primeira resposta",
+      averageReplyTime: "Tempo médio até à primeira resposta",
+      replyTimeScope:
+        "Pedidos abertos nos últimos {{days}} dias. Respostas contadas: {{count}}. Os pedidos ainda sem primeira resposta ficam de fora.",
+      previousMessages: "Mensagens anteriores",
+      requestDetails: "Dados do pedido",
+      sendAndWait: "Enviar resposta e aguardar",
+      nowWaiting: "Agora aguardas a resposta do cliente.",
+      currentStatus: "Estado atual: {{status}}",
+      shortMessage: "Escreve pelo menos dois caracteres.",
+      reasonRequired: "Explica por que precisas de responder novamente.",
+      openRequest: "Abrir pedido",
+      updateSaved: "Alteração guardada.",
+    },
     list: {
       waitingSince: "Aguardando desde",
       title: "Fila de suporte",

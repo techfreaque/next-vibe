@@ -7,6 +7,7 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
 import {
@@ -15,6 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "next-vibe/ui/components/accordion";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
 import { Span } from "next-vibe/ui/components/span";
@@ -22,6 +24,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
@@ -32,16 +35,102 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
-import type { JSX } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
+import { SUPPORT_TICKETS_ADMIN_ALIAS } from "../../constants";
 import { scopedTranslation } from "../../i18n";
 import type { SupportTicketAdminRow } from "./definition";
 import definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
+}
+
+function FirstReplyTime({
+  result,
+}: {
+  result: NonNullable<
+    ReturnType<typeof useWidgetValue<typeof definition.GET>>
+  >["firstReplyTime"];
+}): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  return result ? (
+    <BlockResult
+      locale={locale}
+      period={null}
+      block={{
+        id: "firstReplyTime",
+        source: { tool: SUPPORT_TICKETS_ADMIN_ALIAS, figure: "firstReplyTime" },
+        heading: t("admin.workflow.averageReplyTime"),
+        display: "tile",
+        width: 12,
+        result,
+      }}
+    />
+  ) : null;
+}
+
+export function SupportQueueControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const value = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.GET>();
+  const [showTimes, setShowTimes] = useState(false);
+  const embedded = Boolean(
+    form?.watch("customerId") || form?.watch("partnerId"),
+  );
+  return (
+    <CollectionSlots
+      toolbarLeading={
+        !embedded &&
+        value?.firstReplyTime && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={showTimes}
+            onClick={() => setShowTimes((current) => !current)}
+          >
+            {t("admin.workflow.replyTimes")}
+          </Button>
+        )
+      }
+      header={showTimes && <FirstReplyTime result={value?.firstReplyTime} />}
+      rowActions={(row) => {
+        if (
+          row.waitingOnSupport !== true ||
+          typeof row.ticketRef !== "string"
+        ) {
+          return [];
+        }
+        const ticketId = row.ticketRef;
+        return [
+          {
+            id: "reply",
+            label: t("admin.reply.titleShort"),
+            placement: "button",
+            showOnPhone: true,
+            run: () => {
+              void import("../[ticketId]/definition").then(
+                ({ default: detail }) =>
+                  navigation.push(detail.GET, { urlPathParams: { ticketId } }),
+              );
+            },
+          },
+        ];
+      }}
+    >
+      {children}
+    </CollectionSlots>
+  );
 }
 
 export function SupportTicketsAdminListWidget({
@@ -96,6 +185,7 @@ export function SupportTicketsAdminListWidget({
         <Span className="text-sm text-muted-foreground">{summary}</Span>
       )}
       {needsReply && <Span className="text-sm">{needsReply}</Span>}
+      <FirstReplyTime result={value?.firstReplyTime} />
       {tickets.length > 0 ? (
         <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card">
           {tickets.map((ticket) => (

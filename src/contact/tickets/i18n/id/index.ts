@@ -312,6 +312,21 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "Waktu hingga balasan pertama",
+      averageReplyTime: "Rata-rata waktu hingga balasan pertama",
+      replyTimeScope:
+        "Permintaan yang dibuka dalam {{days}} hari terakhir. Balasan yang dihitung: {{count}}. Permintaan yang belum mendapat balasan pertama tidak dihitung.",
+      previousMessages: "Pesan sebelumnya",
+      requestDetails: "Detail permintaan",
+      sendAndWait: "Kirim balasan dan tunggu",
+      nowWaiting: "Sekarang kamu menunggu balasan pelanggan.",
+      currentStatus: "Status saat ini: {{status}}",
+      shortMessage: "Tulis minimal dua karakter.",
+      reasonRequired: "Tulis alasan kamu perlu membalas lagi.",
+      openRequest: "Buka permintaan",
+      updateSaved: "Perubahan tersimpan.",
+    },
     list: {
       waitingSince: "Menunggu sejak",
       title: "Antrean dukungan",

@@ -12,6 +12,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -48,12 +49,15 @@ import {
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
 import adminTicketDefinition from "../[ticketId]/definition";
-import ticketReply from "../[ticketId]/reply/definition";
 
 const SupportTicketsAdminListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({
     default: m.SupportTicketsAdminListWidget,
   })),
+);
+
+const SupportQueueControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.SupportQueueControls })),
 );
 
 const fields = customWidgetObject({
@@ -197,6 +201,9 @@ const fields = customWidgetObject({
         closed: z.number(),
       }),
     }),
+    firstReplyTime: senseFigureField(scopedTranslation, "scalar", {
+      label: "admin.workflow.averageReplyTime",
+    }),
     paginationInfo: paginationField({ order: 2 }),
   },
 });
@@ -224,12 +231,13 @@ const { GET } = createEndpoint({
     recordOf: "support-ticket",
     scope: "platform",
     view: {
+      controls: SupportQueueControls,
       rows: "tickets",
       identity: "id",
       title: "title",
       presentation: {
         reference: "requesterName",
-        priority: ["ticketRef", "waitingSince", "status", "lastActivityAt"],
+        priority: ["waitingSince", "status"],
       },
       columns: [
         "title",
@@ -266,7 +274,7 @@ const { GET } = createEndpoint({
           title: "admin.list.presets.needsReply",
           request: { needsReply: true },
           count: "needsReplyCount",
-          preserveFilters: true,
+          default: true,
         },
         {
           id: "mine",
@@ -300,19 +308,7 @@ const { GET } = createEndpoint({
           request: { category: [TicketCategory.FEATURE_REQUEST] },
         },
       ],
-      actions: [
-        resourceViewRef(
-          fields,
-          "tickets",
-          ticketReply.POST,
-          { urlPathParams: { ticketId: "ticketRef" } },
-          {
-            ask: ["body"],
-            placement: "button",
-            when: { field: "waitingOnSupport", in: [true] },
-          },
-        ),
-      ],
+      empty: { title: "admin.list.empty" },
       open: resourceViewRef(fields, "tickets", adminTicketDefinition.GET, {
         urlPathParams: { ticketId: "ticketRef" },
       }),

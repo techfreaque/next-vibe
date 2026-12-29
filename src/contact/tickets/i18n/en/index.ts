@@ -303,6 +303,21 @@ export const translations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "First reply times",
+      averageReplyTime: "Average time to first reply",
+      replyTimeScope:
+        "Requests opened in the past {{days}} days. Replies counted: {{count}}. Requests still awaiting a first reply are excluded.",
+      previousMessages: "Previous messages",
+      requestDetails: "Request details",
+      sendAndWait: "Send reply and wait",
+      nowWaiting: "Waiting for the customer to reply.",
+      currentStatus: "Current status: {{status}}",
+      shortMessage: "Write at least two characters.",
+      reasonRequired: "Write why you need to reply again.",
+      openRequest: "Open request",
+      updateSaved: "Update saved.",
+    },
     list: {
       waitingSince: "Waiting since",
       title: "Support queue",

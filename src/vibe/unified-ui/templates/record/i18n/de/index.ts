@@ -3,9 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   nextStep: "Nächster Schritt",
   status: "Status",
-  moreStages: "Weitere Phasen",
-  setStatus: "Status auf {{status}} setzen",
-  statusFailed: "Der Status wurde nicht gespeichert. Bitte erneut versuchen.",
+  moreStages: "Stand ändern",
+  setStatus: "Bearbeitungsstand ändern: {{status}}",
+  statusFailed:
+    "Der Bearbeitungsstand wurde nicht gespeichert. Versuch es noch einmal.",
   actions: "Aktionen",
   related: "Verknüpfte Einträge",
   activity: "Verlauf",

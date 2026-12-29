@@ -313,6 +313,21 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "Tempi di prima risposta",
+      averageReplyTime: "Tempo medio fino alla prima risposta",
+      replyTimeScope:
+        "Richieste aperte negli ultimi {{days}} giorni. Risposte conteggiate: {{count}}. Le richieste ancora senza una prima risposta sono escluse.",
+      previousMessages: "Messaggi precedenti",
+      requestDetails: "Dettagli della richiesta",
+      sendAndWait: "Invia la risposta e attendi",
+      nowWaiting: "Ora attendi la risposta del cliente.",
+      currentStatus: "Stato attuale: {{status}}",
+      shortMessage: "Scrivi almeno due caratteri.",
+      reasonRequired: "Spiega perché devi rispondere di nuovo.",
+      openRequest: "Apri la richiesta",
+      updateSaved: "Modifica salvata.",
+    },
     list: {
       waitingSince: "In attesa dal",
       title: "Coda di assistenza",

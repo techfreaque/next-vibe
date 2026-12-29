@@ -307,6 +307,21 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "Čas do prvej odpovede",
+      averageReplyTime: "Priemerný čas do prvej odpovede",
+      replyTimeScope:
+        "Žiadosti z posledných {{days}} dní. Započítané odpovede: {{count}}. Žiadosti bez prvej odpovede sa do výsledku nezapočítavajú.",
+      previousMessages: "Staršie správy",
+      requestDetails: "Podrobnosti žiadosti",
+      sendAndWait: "Odošli odpoveď a počkaj",
+      nowWaiting: "Teraz čakáš na odpoveď zákazníka.",
+      currentStatus: "Aktuálny stav: {{status}}",
+      shortMessage: "Napíš aspoň dva znaky.",
+      reasonRequired: "Napíš, prečo potrebuješ odpovedať znova.",
+      openRequest: "Otvoriť žiadosť",
+      updateSaved: "Zmena uložená.",
+    },
     list: {
       waitingSince: "Čaká od",
       title: "Fronta podpory",

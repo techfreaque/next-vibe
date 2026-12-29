@@ -16,7 +16,7 @@ export const category: CategoryDefinition = {
   space: "support",
   label: menuLabel({
     en: "Support",
-    de: "Support",
+    de: "Kundenhilfe",
     pl: "Pomoc",
     fr: "Assistance",
     it: "Assistenza",
@@ -42,7 +42,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Tickets",
-        de: "Tickets",
+        de: "Anfragen",
         pl: "Zgłoszenia",
         fr: "Tickets",
         it: "Ticket",
@@ -58,7 +58,7 @@ export const category: CategoryDefinition = {
           alias: "support-tickets",
           label: menuLabel({
             en: "My support tickets",
-            de: "Meine Supportanfragen",
+            de: "Meine Anfragen",
             pl: "Moje zgłoszenia",
             fr: "Mes demandes d'assistance",
             it: "Le mie richieste di assistenza",

@@ -89,6 +89,7 @@ import type {
   SupportTicketsAdminListRequestOutput,
   SupportTicketsAdminListResponseOutput,
 } from "./admin/list/definition";
+import { readFirstReplyTime } from "./admin/list/first-reply-time";
 import type {
   SupportTicketsAutoResolveRequestOutput,
   SupportTicketsAutoResolveResponseOutput,
@@ -924,7 +925,7 @@ export class SupportTicketRepository {
       const where = and(scope, statusFilter, replyFilter);
       const { limit, offset } = pageWindow(data.paginationInfo);
 
-      const [rows, [total], statusCounts] = await Promise.all([
+      const [rows, [total], statusCounts, firstReplyTime] = await Promise.all([
         db
           .select({
             contact: contacts,
@@ -964,6 +965,9 @@ export class SupportTicketRepository {
           .from(contacts)
           .where(scope)
           .groupBy(contacts.status),
+        data.customerId || data.partnerId || data.beforeCreatedAt
+          ? undefined
+          : readFirstReplyTime(t),
       ]);
       const tickets = rows.map(({ contact }) => contact);
       const [stats, names, details] = await Promise.all([
@@ -987,11 +991,11 @@ export class SupportTicketRepository {
             assigneeName: toAssignee(row.assignedToUserId, names)?.name ?? null,
           };
         }),
-        needsReplyCount: statusCounts
-          .filter(
-            (row) => !data.status?.length || data.status.includes(row.status),
-          )
-          .reduce((sum, row) => sum + row.needsReply, 0),
+        needsReplyCount: statusCounts.reduce(
+          (sum, row) => sum + row.needsReply,
+          0,
+        ),
+        firstReplyTime,
         countsByStatus: {
           new: countFor(ContactStatus.NEW),
           inProgress: countFor(ContactStatus.IN_PROGRESS),

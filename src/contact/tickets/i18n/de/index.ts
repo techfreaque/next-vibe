@@ -6,10 +6,10 @@ export const translations: typeof enTranslations = {
     secondReplyReason: "Grund für die zweite Antwort",
   },
   tags: {
-    supportTickets: "Support-Tickets",
+    supportTickets: "Kundenanfragen",
     bugReports: "Fehlermeldungen",
     featureRequests: "Funktionswünsche",
-    supportQueue: "Support-Warteschlange",
+    supportQueue: "Offene Kundenanfragen",
   },
 
   enums: {
@@ -21,12 +21,12 @@ export const translations: typeof enTranslations = {
       bug: "Fehler",
       featureRequest: "Funktionswunsch",
       question: "Frage",
-      billing: "Abrechnung",
+      billing: "Zahlung und Rechnung",
       other: "Sonstiges",
     },
     author: {
       user: "Kunde",
-      support: "Support",
+      support: "Kundenhilfe",
       note: "Interne Notiz",
     },
     replyKind: {
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
   status: {
     new: "Offen",
     inProgress: "In Bearbeitung",
-    waitingForUser: "Wartet auf Kunden",
+    waitingForUser: "Wartet auf Rückmeldung",
     resolved: "Gelöst",
     closed: "Geschlossen",
   },
@@ -53,18 +53,18 @@ export const translations: typeof enTranslations = {
   },
   /** Contact form subjects, labelled in this scope too. */
   subject: {
-    helpSupport: "Hilfe & Support",
+    helpSupport: "Hilfe zur Nutzung",
     generalInquiry: "Allgemeine Anfrage",
-    technicalSupport: "Technischer Support",
+    technicalSupport: "Technische Hilfe",
     accountQuestion: "Kontofrage",
     billingQuestion: "Abrechnungsfrage",
     salesInquiry: "Vertriebsanfrage",
-    featureRequest: "Feature-Anfrage",
+    featureRequest: "Funktionswunsch",
     bugReport: "Fehlerbericht",
-    feedback: "Feedback",
+    feedback: "Rückmeldung",
     complaint: "Beschwerde",
     partnership: "Partnerschaft",
-    investment: "Investment",
+    investment: "Beteiligung",
     other: "Sonstiges",
   },
 
@@ -78,13 +78,13 @@ export const translations: typeof enTranslations = {
     },
     id: "ID",
     ticketId: {
-      label: "Ticket",
-      description: "Ticketnummer wie T-42 oder die Ticket-ID.",
+      label: "Anfrage",
+      description: "Gib eine Anfragenummer wie T-42 ein.",
       placeholder: "T-42",
     },
-    ticketRef: "Ticket",
+    ticketRef: "Anfragenummer",
     ticketUrl: "Ticket-Link",
-    title: "Titel",
+    title: "Anfrage",
     category: "Kategorie",
     status: "Status",
     priority: "Priorität",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     requesterName: "Kunde",
     requesterEmail: "E-Mail",
     isGuest: "Gast",
-    waitingOnSupport: "Antwort fällig",
+    waitingOnSupport: "Wartet auf uns",
     userId: "Benutzer-ID",
     leadId: "Lead-ID",
     locale: "Sprache",
@@ -194,19 +194,19 @@ export const translations: typeof enTranslations = {
   },
 
   feedback: {
-    impactLabel: "Auswirkung des Feedbacks",
+    impactLabel: "Auswirkung der Meldung",
     tasksLabel: "Verknüpfte Projektaufgaben",
-    stateLabel: "Feedback-Prämie",
-    grantedLabel: "Gutgeschriebene Credits",
+    stateLabel: "Prämie für Rückmeldungen",
+    grantedLabel: "Gutgeschriebenes Nutzungsguthaben",
     summaryLabel: "Veröffentlichte Änderung",
     summaryHelp:
-      "Beschreibe in der Sprache der meldenden Person, was jetzt verfügbar ist. Sie sieht diesen Text.",
+      "Beschreibe in der Sprache der meldenden Person, was jetzt verfügbar ist. Die Person liest diesen Text.",
     tasksHelp:
       "Ersetzt die Verknüpfungen durch diese Projektaufgaben-IDs. Eine leere Liste entfernt alle Verknüpfungen.",
     topUpLabel: "Zugesagte Nachzahlung",
     topUpHelp:
       "Löst eine frühere Zusage ein und schreibt die Differenz zur alten Prämie gut.",
-    legacyGrantLabel: "Frühere Prämie für Feedback",
+    legacyGrantLabel: "Frühere Prämie für die Meldung",
     legacyGrantHelp:
       "Verknüpfe eine nachgewiesene frühere Feedback-Gutschrift ohne Ticketbezug.",
     invalidTasks: "Mindestens eine Projektaufgabe wurde nicht gefunden.",
@@ -226,11 +226,11 @@ export const translations: typeof enTranslations = {
       needsTasks: "Keine Aufgaben verknüpft",
       waiting: "Veröffentlichung steht aus",
       legacyPaid: "Nach der alten Regel gutgeschrieben",
-      granted: "Credits gutgeschrieben",
+      granted: "Nutzungsguthaben gutgeschrieben",
     },
     shipped: "Die Änderung zu deiner Meldung „{{title}}“ ist jetzt verfügbar.",
     credited: "+{{amount}} Credits für dein Feedback. Danke!",
-    save: "Feedback-Daten speichern",
+    save: "Angaben zur Meldung speichern",
     linkTask: "Aufgabe verknüpfen",
     unlinkTask: "Verknüpfung zu „{{title}}“ entfernen",
     unavailableTask: "Aufgabe nicht verfügbar",
@@ -312,20 +312,36 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "Zeit bis zur ersten Antwort",
+      averageReplyTime: "Durchschnittliche Zeit bis zur ersten Antwort",
+      replyTimeScope:
+        "Gezählt wurden die ersten Antworten auf Anfragen aus den letzten {{days}} Tagen. Ausgewertete Antworten: {{count}}.",
+      previousMessages: "Frühere Nachrichten",
+      requestDetails: "Angaben zur Anfrage",
+      sendAndWait: "Antwort senden und auf Rückmeldung warten",
+      nowWaiting: "Jetzt wartest du auf die Rückmeldung des Kunden.",
+      currentStatus: "Aktueller Stand: {{status}}",
+      shortMessage: "Schreib mindestens zwei Zeichen.",
+      reasonRequired: "Schreib, warum du noch einmal antwortest.",
+      openRequest: "Anfrage öffnen",
+      updateSaved: "Änderung gespeichert.",
+    },
     list: {
       waitingSince: "Wartet seit",
-      title: "Support-Warteschlange",
-      titleShort: "Support-Warteschlange",
+      title: "Kundenanfragen",
+      titleShort: "Kundenanfragen",
       description:
-        "Alle Support-Tickets aus dem Kontaktformular und dem Kontakt-Tool der KI. Nach Status, Kategorie und Priorität filtern; Ticket öffnen, um zu antworten.",
-      countsByStatus: "Tickets je Status",
+        "Hier findest du Kundenanfragen. Öffne eine Anfrage, um zu antworten.",
+      countsByStatus: "Anfragen nach Bearbeitungsstand",
       summary:
         "{{open}} offen · {{waiting}} warten auf Kunden · {{done}} erledigt",
-      empty: "Keine Tickets passen zu diesen Filtern.",
+      empty: "Keine Anfragen passen zu deiner Suche.",
       search: {
         label: "Suche",
-        description: "Name, E-Mail, Nachrichtentext oder Ticketnummer.",
-        placeholder: "T-42, Name oder Text…",
+        description:
+          "Suche nach Namen, E-Mail-Adresse, Nachrichtentext oder Anfragenummer.",
+        placeholder: "Name oder Nachricht…",
       },
       category: {
         label: "Kategorie",
@@ -339,60 +355,63 @@ export const translations: typeof enTranslations = {
       },
       assignee: {
         label: "Zuständigkeit",
-        description: "Nur Tickets, die dir oder noch niemandem gehören.",
+        description:
+          "Zeig Anfragen, für die du zuständig bist oder die noch niemand übernommen hat.",
         placeholder: "Alle",
       },
       presets: {
-        mine: "Meine Tickets",
-        unassigned: "Ohne Zuständigen",
-        needsReply: "Antwort fällig",
-        waiting: "Wartet auf Kunden",
+        mine: "Meine Anfragen",
+        unassigned: "Noch nicht übernommen",
+        needsReply: "Warten auf uns",
+        waiting: "Wartet auf Rückmeldung",
         bugs: "Fehler",
         features: "Funktionswünsche",
       },
       success: {
-        title: "Warteschlange geladen",
-        description: "Die Support-Warteschlange ist auf dem neuesten Stand.",
+        title: "Anfragen geladen",
+        description: "Du siehst die aktuellen Kundenanfragen.",
       },
     },
     detail: {
-      title: "Support-Ticket (Support-Ansicht)",
-      titleShort: "Ticket",
+      title: "Kundenanfrage",
+      titleShort: "Anfrage",
       description:
-        "Ein Ticket aus Sicht des Supports: Kundendaten, gesamter Verlauf und interne Notizen.",
+        "Lies die Anfrage, antworte dem Kunden oder halte eine interne Notiz fest.",
       success: {
-        title: "Ticket geladen",
+        title: "Anfrage geladen",
         description: "Verlauf und Notizen werden angezeigt.",
       },
     },
     update: {
       assignee: {
         description:
-          "Admin im Support, dem das Ticket gehört. Leer entfernt die Zuständigkeit. Die erste Antwort auf ein Ticket ohne Zuständigen weist es der antwortenden Person zu.",
+          "Wähle, wer die Anfrage übernimmt. Gibt es noch keine zuständige Person, übernimmt sie, wer zuerst antwortet.",
       },
-      title: "Support-Ticket bearbeiten",
-      titleShort: "Ticket bearbeiten",
-      description: "Status, Priorität oder Kategorie eines Tickets ändern.",
+      title: "Kundenanfrage bearbeiten",
+      titleShort: "Anfrage bearbeiten",
+      description:
+        "Ändere den Bearbeitungsstand, die Dringlichkeit oder das Thema.",
       status: {
-        description: "Neuer Status. Der Kunde sieht ihn in seinem Ticket.",
+        description:
+          "Der Kunde sieht den neuen Bearbeitungsstand in seiner Anfrage.",
       },
       priority: {
-        description: "Wie dringend das für den Support ist.",
+        description: "Wähle, wie dringend die Anfrage ist.",
       },
       category: {
         description:
           "Fehler, Funktionswunsch, Frage, Abrechnung oder Sonstiges.",
       },
       success: {
-        title: "Ticket aktualisiert",
+        title: "Anfrage aktualisiert",
         description: "Die Änderung ist gespeichert.",
       },
     },
     reply: {
-      title: "Auf ein Support-Ticket antworten (Support)",
+      title: "Kundenanfrage beantworten",
       titleShort: "Antworten",
       description:
-        "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen. Die Mail geht aus dem Support-Postfach raus, die Antwort des Kunden landet also wieder beim Support. Mit diesem Tool beantwortet der Support Tickets.",
+        "Schreib dem Kunden, speichere eine interne Notiz oder lege eine E-Mail des Kunden zur Anfrage ab.",
       body: {
         label: "Nachricht",
         description: "Antwort, Notiz oder der Text der Kundenmail.",
@@ -401,38 +420,38 @@ export const translations: typeof enTranslations = {
       kind: {
         label: "Art",
         description:
-          "Eine Antwort geht per Mail an den Kunden. Eine interne Notiz bleibt beim Support. 'E-Mail des Kunden' legt eine Mail ab, die er geschickt hat.",
+          "Deine Antwort geht an den Kunden. Eine interne Notiz sieht nur dein Team. Mit „E-Mail des Kunden“ legst du eine erhaltene Nachricht ab.",
       },
       status: {
-        label: "Status danach",
+        label: "Bearbeitungsstand danach",
         description:
-          "Leer lassen: Eine Antwort setzt 'Wartet auf Kunden', eine abgelegte Kundenmail öffnet das Ticket wieder, eine Notiz lässt den Status unverändert.",
+          "Üblicherweise wartest du nach deiner Antwort auf Rückmeldung. Eine abgelegte Kundenmail öffnet die Anfrage wieder. Eine interne Notiz ändert den Bearbeitungsstand nicht.",
       },
       response: {
         mailed:
-          "Antwort in {{ticketRef}} gespeichert und an den Kunden gemailt.",
+          "Deine Antwort zu {{ticketRef}} wurde gespeichert und per E-Mail verschickt.",
         noAddress:
-          "Antwort in {{ticketRef}} gespeichert. Der Kunde hat keine E-Mail-Adresse hinterlassen und sieht sie nur im Ticket.",
+          "Deine Antwort zu {{ticketRef}} wurde gespeichert. Der Kunde kann sie in seiner Anfrage lesen.",
         mailFailed:
-          "Deine Antwort steht in {{ticketRef}}, aber die E-Mail an den Kunden konnte nicht gesendet werden. Prüfe das Fehlerprotokoll und sende die Antwort erneut.",
+          "Deine Antwort steht in {{ticketRef}}. Die E-Mail ist fehlgeschlagen. Prüfe die Zustellung.",
         note: "Interne Notiz in {{ticketRef}} gespeichert.",
         userEmail: "Mail des Kunden in {{ticketRef}} abgelegt.",
       },
       success: {
-        title: "Im Ticket gespeichert",
-        description: "Die Nachricht steht im Ticket.",
+        title: "In der Anfrage gespeichert",
+        description: "Du findest die Nachricht im Verlauf.",
       },
     },
   },
 
   staffNotifications: {
-    title: "Benachrichtigungen an den Support",
+    title: "Benachrichtigungen an dein Team",
     queued: "In der Warteschlange",
     claimed: "Wird übermittelt",
     accepted: "Vom Mailserver angenommen",
     deferred: "Erneuter Versuch geplant",
-    unknown: "SMTP-Annahme unklar · Prüfung ausstehend",
-    failed: "Von SMTP abgelehnt",
+    unknown: "Annahme durch den E-Mail-Dienst unklar · Prüfung ausstehend",
+    failed: "Vom E-Mail-Dienst abgelehnt",
     skipped: "Benachrichtigung übersprungen",
     legacy: "Kein früherer Benachrichtigungseintrag",
     downstreamFailure: "Nachgelagerte Zustellung fehlgeschlagen",
@@ -441,24 +460,24 @@ export const translations: typeof enTranslations = {
   widget: {
     customerAccount: "Kundenkonto",
     noPlan: "Kein aktiver Tarif",
-    noEarlierTickets: "Keine früheren Tickets",
+    noEarlierTickets: "Keine früheren Anfragen",
     exportConversation: "Kundenverlauf herunterladen",
-    attachedChat: "Angehängter Chat (vom Nutzer freigegeben)",
+    attachedChat: "Angehängtes Gespräch (vom Nutzer freigegeben)",
     attachedChatFiles: "Anhänge",
-    customerSupportActivity: "Supportanfragen",
+    customerSupportActivity: "Kundenanfragen",
     unassigned: "Niemand",
     assigneeMe: "{{name}} (ich)",
-    loading: "Ticket wird geladen…",
+    loading: "Anfrage wird geladen…",
     you: "Du",
-    supportBy: "Support · {{name}}",
+    supportBy: "Kundenhilfe · {{name}}",
     noteBy: "Interne Notiz · {{name}}",
     waitingForYou: "Wartet auf deine Antwort",
     waitingHint:
-      "Der Support hat geantwortet. Besteht das Problem noch, antworte unten, um das Ticket wieder zu öffnen.",
+      "Die Kundenhilfe hat geantwortet. Wenn das Problem noch besteht, antworte unten, um die Anfrage wieder zu öffnen.",
     markSolved: "Problem gelöst",
     autoResolveHint:
       "Sind alle verknüpften Aufgaben erledigt, kann das Ticket nach {{days}} Tagen ohne Antwort geschlossen werden.",
-    backToList: "Alle Tickets",
+    backToList: "Zu den Kundenanfragen",
     openedOn: "Eröffnet am {{date}}",
     send: "Senden",
     sending: "Wird gesendet…",
@@ -492,11 +511,12 @@ export const translations: typeof enTranslations = {
       reply: {
         placeholder: "Dem Kunden antworten…",
         send: "Antwort senden",
-        hint: "Geht an {{email}} und ins Ticket.",
-        noEmail: "Keine E-Mail hinterlegt: Der Kunde sieht das nur im Ticket.",
+        hint: "Deine Antwort geht an {{email}} und bleibt im Verlauf.",
+        noEmail:
+          "Der Kunde liest deine Antwort in der Anfrage. Eine E-Mail-Adresse fehlt.",
       },
       note: {
-        placeholder: "Notiz für das Support-Team…",
+        placeholder: "Notiz für dein Team…",
         send: "Notiz speichern",
       },
       userEmail: {

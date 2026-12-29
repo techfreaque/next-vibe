@@ -303,6 +303,21 @@ export const translations: typeof enTranslations = {
     },
   },
   admin: {
+    workflow: {
+      replyTimes: "पहले जवाब का समय",
+      averageReplyTime: "पहला जवाब देने में लगा औसत समय",
+      replyTimeScope:
+        "पिछले {{days}} दिनों में खोले गए अनुरोध। गिने गए जवाब: {{count}}। जिन अनुरोधों को पहला जवाब अभी नहीं मिला, वे इसमें शामिल नहीं हैं।",
+      previousMessages: "पिछले संदेश",
+      requestDetails: "अनुरोध की जानकारी",
+      sendAndWait: "जवाब भेजकर प्रतीक्षा करें",
+      nowWaiting: "अब आपको ग्राहक के जवाब का इंतज़ार है।",
+      currentStatus: "मौजूदा स्थिति: {{status}}",
+      shortMessage: "कम से कम दो अक्षर लिखें।",
+      reasonRequired: "बताएँ कि दोबारा जवाब देना क्यों ज़रूरी है।",
+      openRequest: "अनुरोध खोलें",
+      updateSaved: "बदलाव सहेज दिया गया।",
+    },
     list: {
       waitingSince: "इस समय से प्रतीक्षा में",
       title: "सपोर्ट क्यू",

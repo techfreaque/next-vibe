@@ -24,14 +24,50 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
-import { TicketStatusPill } from "../../../[ticketId]/widget";
+import { ContactStatus } from "../../../../enum";
 import { TicketReplyKind } from "../../../enum";
+import type { SupportTicketsT } from "../../../i18n";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
+}
+
+export function ReplyConfirmation({
+  reply,
+  t,
+  children,
+}: {
+  reply: typeof definition.POST.types.ResponseOutput;
+  t: SupportTicketsT;
+  children?: ReactNode;
+}): JSX.Element {
+  return (
+    <Div className="flex flex-col items-start gap-2 rounded-lg border bg-card p-3">
+      <Div aria-live="polite" className="flex flex-col gap-1">
+        <Div className="flex items-start gap-2">
+          {reply.emailDelivered !== false && (
+            <CheckCircle
+              className="mt-0.5 size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+          )}
+          <Span className="font-semibold">{reply.success}</Span>
+        </Div>
+        <Span className="text-sm">
+          {reply.ticketStatus === ContactStatus.WAITING_FOR_USER &&
+          reply.emailDelivered !== false
+            ? t("admin.workflow.nowWaiting")
+            : t("admin.workflow.currentStatus", {
+                status: t(reply.ticketStatus),
+              })}
+        </Span>
+      </Div>
+      {children}
+    </Div>
+  );
 }
 
 export function SupportTicketAdminReplyWidget({
@@ -41,6 +77,7 @@ export function SupportTicketAdminReplyWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const kind = form.watch("kind") ?? TicketReplyKind.REPLY;
+  const status = form.watch("status");
   const secondReply = form.watch("allowSecondReply");
 
   const interactive = useWidgetIsInteractive();
@@ -55,41 +92,29 @@ export function SupportTicketAdminReplyWidget({
   if (value?.success) {
     return (
       <WidgetShell className="gap-2">
-        <Div className="flex flex-row items-center gap-2">
-          <CheckCircle className="h-5 w-5 text-success" />
-          <Span className="font-semibold">{value.success}</Span>
-        </Div>
-        <Div className="flex flex-row items-center gap-2">
-          <Span className="text-sm text-muted-foreground">
-            {value.ticketRef}
-          </Span>
-          <TicketStatusPill
-            status={value.ticketStatus}
-            t={t}
-            audience="support"
-          />
-        </Div>
-        {canNavigate && (
-          <Div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                openRelated(
-                  () => import("../definition").then((m) => m.default.GET),
-                  {
-                    urlPathParams: { ticketId: value.ticketRef },
-                  },
-                )
-              }
-            >
-              {value.ticketRef}
-            </Button>
-            <Button type="button" variant="ghost" onClick={openQueue}>
-              {t("widget.backToList")}
-            </Button>
-          </Div>
-        )}
+        <ReplyConfirmation reply={value} t={t}>
+          {canNavigate && (
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  openRelated(
+                    () => import("../definition").then((m) => m.default.GET),
+                    {
+                      urlPathParams: { ticketId: value.ticketRef },
+                    },
+                  )
+                }
+              >
+                {t("admin.workflow.openRequest")}
+              </Button>
+              <Button type="button" onClick={openQueue}>
+                {t("widget.backToList")}
+              </Button>
+            </Div>
+          )}
+        </ReplyConfirmation>
       </WidgetShell>
     );
   }
@@ -127,7 +152,11 @@ export function SupportTicketAdminReplyWidget({
       )}
       <SubmitButtonWidget<typeof definition.POST>
         field={{
-          text: "widget.send",
+          text:
+            kind === TicketReplyKind.REPLY &&
+            (!status || status === ContactStatus.WAITING_FOR_USER)
+              ? "admin.workflow.sendAndWait"
+              : `widget.composer.${kind === TicketReplyKind.NOTE ? "note" : kind === TicketReplyKind.USER_EMAIL ? "userEmail" : "reply"}.send`,
           loadingText: "widget.sending",
           icon: "send",
           variant: "primary",
