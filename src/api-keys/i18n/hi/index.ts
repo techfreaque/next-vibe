@@ -8,7 +8,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "आपकी API कीज़ लोड नहीं हो सकीं",
     retry: "दोबारा कोशिश करें",
     revokeNamed: "{{name}} रिवोक करें",
-    revokeConfirm: "इस की का इस्तेमाल करने वाले ऐप्स का एक्सेस तुरंत बंद हो जाएगा।",
+    revokeConfirm:
+      "इस कुंजी का इस्तेमाल करने वाले ऐप तुरंत पहुँच खो देंगे। यह कार्रवाई वापस नहीं ली जा सकती।",
+    close: "बंद करें",
     cancel: "रद्द करें",
     upgradeTitle: "API एक्सेस हर प्लान के साथ मिलता है, महीने के {{subPrice}} से शुरू",
     upgradeBody:
@@ -37,6 +39,7 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई API की नहीं",
     emptyHint: "API कॉल शुरू करने के लिए एक बनाएँ।",
     nameLabel: "की का नाम",
+    nameHint: "उस ऐप या डिवाइस का नाम लिखें जो इस कुंजी का इस्तेमाल करेगा।",
     namePlaceholder: "जैसे Claude Code लैपटॉप",
     create: "की बनाएँ",
     creating: "बन रहा है…",

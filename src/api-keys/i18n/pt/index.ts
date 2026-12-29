@@ -9,7 +9,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "Não foi possível carregar suas chaves de API",
     retry: "Tentar novamente",
     revokeNamed: "Revogar {{name}}",
-    revokeConfirm: "Os apps que usam esta chave perdem o acesso na hora.",
+    revokeConfirm:
+      "Os aplicativos que usam esta chave perderão o acesso na hora. Essa ação é irreversível.",
+    close: "Fechar",
     cancel: "Cancelar",
     upgradeTitle:
       "Todos os planos incluem acesso à API, a partir de {{subPrice}} por mês",
@@ -39,6 +41,8 @@ export const translations: typeof enTranslations = {
     empty: "Você ainda não tem chaves de API",
     emptyHint: "Crie uma chave para começar a fazer chamadas à API.",
     nameLabel: "Nome da chave",
+    nameHint:
+      "Use o nome do aplicativo ou dispositivo que vai usar esta chave.",
     namePlaceholder: "Ex.: Claude Code no notebook",
     create: "Criar chave",
     creating: "Criando…",

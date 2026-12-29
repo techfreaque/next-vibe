@@ -9,7 +9,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "Vaše kľúče API sa nepodarilo načítať",
     retry: "Skúste znova",
     revokeNamed: "Zrušiť kľúč {{name}}",
-    revokeConfirm: "Aplikácie používajúce tento kľúč okamžite stratia prístup.",
+    revokeConfirm:
+      "Aplikácie používajúce tento kľúč okamžite stratia prístup. Tento krok sa nedá vrátiť.",
+    close: "Zavrieť",
     cancel: "Zrušiť",
     upgradeTitle: "Prístup k API máš pri každom pláne od {{subPrice}} mesačne",
     upgradeBody:
@@ -38,6 +40,8 @@ export const translations: typeof enTranslations = {
     empty: "Zatiaľ nemáš žiadne kľúče API",
     emptyHint: "Vytvor kľúč a začni volať API.",
     nameLabel: "Názov kľúča",
+    nameHint:
+      "Použi názov aplikácie alebo zariadenia, ktoré bude tento kľúč používať.",
     namePlaceholder: "napríklad Claude Code na notebooku",
     create: "Vytvoriť kľúč",
     creating: "Vytvára sa kľúč…",

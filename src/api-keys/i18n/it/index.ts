@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     retry: "Riprova",
     revokeNamed: "Revoca {{name}}",
     revokeConfirm:
-      "Le app che usano questa chiave perderanno subito l'accesso.",
+      "Le app che usano questa chiave perderanno subito l’accesso. L’operazione è irreversibile.",
+    close: "Chiudi",
     cancel: "Annulla",
     upgradeTitle:
       "L'accesso API è incluso in ogni piano, da {{subPrice}} al mese",
@@ -40,6 +41,7 @@ export const translations: typeof enTranslations = {
     empty: "Nessuna chiave API ancora",
     emptyHint: "Creane una per iniziare a chiamare l'API.",
     nameLabel: "Nome della chiave",
+    nameHint: "Usa il nome dell’app o del dispositivo che userà questa chiave.",
     namePlaceholder: "es. Claude Code portatile",
     create: "Crea chiave",
     creating: "Creazione…",

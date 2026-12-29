@@ -9,7 +9,9 @@ export const translations: typeof enTranslations = {
     loadFailed: "Gagal memuat kunci API",
     retry: "Coba lagi",
     revokeNamed: "Cabut {{name}}",
-    revokeConfirm: "Aplikasi yang memakai kunci ini langsung kehilangan akses.",
+    revokeConfirm:
+      "Aplikasi yang memakai kunci ini akan langsung kehilangan akses. Tindakan ini tidak dapat dibatalkan.",
+    close: "Tutup",
     cancel: "Batal",
     upgradeTitle:
       "Akses API tersedia di semua paket, mulai dari {{subPrice}} per bulan",
@@ -39,6 +41,8 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada kunci API",
     emptyHint: "Buat kunci untuk mulai memanggil API.",
     nameLabel: "Nama kunci",
+    nameHint:
+      "Gunakan nama aplikasi atau perangkat yang akan memakai kunci ini.",
     namePlaceholder: "Contoh: Claude Code laptop",
     create: "Buat kunci",
     creating: "Membuat…",

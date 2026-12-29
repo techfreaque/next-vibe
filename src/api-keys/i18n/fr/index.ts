@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     retry: "Réessayer",
     revokeNamed: "Révoquer {{name}}",
     revokeConfirm:
-      "Les applications qui utilisent cette clé perdent immédiatement l’accès.",
+      "Les applications qui utilisent cette clé perdront immédiatement l’accès. Cette action est irréversible.",
+    close: "Fermer",
     cancel: "Annuler",
     upgradeTitle:
       "L'accès à l'API est inclus dans toutes les formules, dès {{subPrice}} par mois",
@@ -40,6 +41,8 @@ export const translations: typeof enTranslations = {
     empty: "Aucune clé API pour l'instant",
     emptyHint: "Créez-en une pour commencer à appeler l'API.",
     nameLabel: "Nom de la clé",
+    nameHint:
+      "Utilisez le nom de l’application ou de l’appareil qui utilisera cette clé.",
     namePlaceholder: "ex. Claude Code portable",
     create: "Créer la clé",
     creating: "Création…",

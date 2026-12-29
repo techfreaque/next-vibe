@@ -7,7 +7,9 @@ export const translations = {
     loadFailed: "Could not load your API keys",
     retry: "Try again",
     revokeNamed: "Revoke {{name}}",
-    revokeConfirm: "Apps using this key will lose access immediately.",
+    revokeConfirm:
+      "Apps using this key lose access immediately. You can’t undo this.",
+    close: "Close",
     cancel: "Cancel",
     upgradeTitle: "API access comes with every plan, from {{subPrice}} a month",
     upgradeBody: "Any plan unlocks API keys. Free and bonus credits don't.",
@@ -35,6 +37,7 @@ export const translations = {
     empty: "No API keys yet",
     emptyHint: "Create one to start calling the API.",
     nameLabel: "Key name",
+    nameHint: "Use the name of the app or device that will use this key.",
     namePlaceholder: "e.g. Claude Code laptop",
     create: "Create key",
     creating: "Creating…",
