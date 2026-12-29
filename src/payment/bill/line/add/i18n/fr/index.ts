@@ -115,19 +115,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "À quoi correspond cette dépense ?",
-    description: "Compte de charges sur lequel imputer cette ligne",
-    placeholder: "Sélectionner un compte de charges",
+    description: "Indique à quoi servait cet achat.",
+    placeholder: "Choisis une catégorie",
   },
   dimensionId: {
     label: "Axe analytique",
-    description:
-      "Centre de coûts, projet ou service qui porte cette charge dans le compte de résultat analytique.",
+    description: "Associe cette dépense à un projet, une équipe ou un budget.",
     placeholder: "Aucun axe",
   },
   widget: {
-    accounting: "Imputation",
+    accounting: "Catégorie et projet",
     accountingHint:
-      "Facultatif. À renseigner seulement si la ligne va sur un autre compte ou relève d'un centre de coûts ou d'un projet.",
+      "Facultatif. Indique à quoi servait la dépense et à quel projet ou à quelle équipe elle appartient.",
     submit: "Ajouter la ligne",
     searchProduct: "Rechercher un produit",
     searchPlaceholder: "Nom du produit ou SKU…",

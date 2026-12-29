@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
       item: "विवरण",
       quantity: "मात्रा",
       unitPrice: "यूनिट कीमत",
+      category: "यह खर्च किस लिए था?",
+      categoryPlaceholder: "श्रेणी चुनें (वैकल्पिक)",
       manualTaxRate: "दूसरी दर",
       taxRate: "VAT %",
       lineTotal: "लाइन का योग",

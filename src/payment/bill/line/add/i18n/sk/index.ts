@@ -109,19 +109,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "Na čo bol tento výdavok?",
-    description: "Nákladový účet, na ktorý sa položka zaúčtuje",
-    placeholder: "Vybrať nákladový účet",
+    description: "Uveď, na čo bol tento nákup.",
+    placeholder: "Vyber kategóriu",
   },
   dimensionId: {
     label: "Stredisko / projekt",
-    description:
-      "Nákladové stredisko, projekt alebo oddelenie, ktoré nesie tento náklad vo výsledovke podľa dimenzií.",
+    description: "Priraď výdavok k projektu, tímu alebo rozpočtu.",
     placeholder: "Bez priradenia",
   },
   widget: {
-    accounting: "Predkontácia",
+    accounting: "Kategória a projekt",
     accountingHint:
-      "Nepovinné. Vyplňte, len ak položka ide na iný účet alebo patrí stredisku či projektu.",
+      "Nepovinné. Uveď, na čo bol výdavok a ku ktorému projektu alebo tímu patrí.",
     submit: "Pridať položku",
     searchProduct: "Vyhľadať produkt",
     searchPlaceholder: "Názov alebo SKU produktu…",

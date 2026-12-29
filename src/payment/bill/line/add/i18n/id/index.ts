@@ -109,19 +109,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "Untuk apa pengeluaran ini?",
-    description: "Akun beban tujuan posting",
-    placeholder: "Pilih akun beban",
+    description: "Pilih tujuan pembelian ini.",
+    placeholder: "Pilih kategori",
   },
   dimensionId: {
     label: "Pusat biaya / proyek",
-    description:
-      "Pusat biaya, proyek, atau departemen yang menanggung biaya ini di laba rugi per dimensi.",
+    description: "Kaitkan pengeluaran ini dengan proyek, tim, atau anggaran.",
     placeholder: "Tanpa dimensi",
   },
   widget: {
-    accounting: "Pembukuan",
+    accounting: "Kategori dan proyek",
     accountingHint:
-      "Opsional. Isi hanya jika baris ini dibukukan ke akun lain atau milik pusat biaya atau proyek.",
+      "Opsional. Sebutkan tujuan pengeluaran dan proyek atau tim yang terkait.",
     submit: "Tambah baris",
     searchProduct: "Cari produk",
     searchPlaceholder: "Nama produk atau SKU…",

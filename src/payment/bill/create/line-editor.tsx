@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldDataType, WidgetType } from "next-vibe/core/definition/enums";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -7,9 +8,12 @@ import {
   useWidgetLocale,
   useWidgetTranslation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { type JSX, useEffect, useRef } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
+import { z } from "zod";
 
+import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
 import {
@@ -20,6 +24,18 @@ import type { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { calculateBillLine } from "./amounts";
 import type definition from "./definition";
+import { scopedTranslation } from "./i18n";
+
+const categoryField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.ENTITY_PICKER,
+  listEndpoint: async () =>
+    (await import("@/chart-of-accounts/account/list/definition")).default.GET,
+  labelField: "name",
+  label: "post.widget.category",
+  placeholder: "post.widget.categoryPlaceholder",
+  schema: z.uuid().optional(),
+});
 
 export function BillLineEditor({
   money,
@@ -40,6 +56,20 @@ export function BillLineEditor({
   const companyId = useWatch({ control: form.control, name: "companyId" });
   const vatRates = useDocumentVatRates(companyId, interactive && !disabled);
   const lines = useWatch({ control: form.control, name: "lineItems" }) ?? [];
+  const previousCompany = useRef(companyId);
+
+  useEffect(() => {
+    if (previousCompany.current && previousCompany.current !== companyId) {
+      (form.getValues("lineItems") ?? []).forEach((line, index) => {
+        if (line.expenseAccountId) {
+          form.setValue(`lineItems.${index}.expenseAccountId`, undefined, {
+            shouldDirty: true,
+          });
+        }
+      });
+    }
+    previousCompany.current = companyId;
+  }, [companyId, form]);
 
   // The bill opens with one empty line, ready to type.
   const usualRate = newLineVatRate(vatRates, lines);
@@ -106,6 +136,16 @@ export function BillLineEditor({
         return {
           ...line,
           taxControl,
+          descriptionExtra:
+            interactive && companyId ? (
+              <AccountFieldWidget
+                field={{ ...categoryField, disabled }}
+                fieldName={`lineItems.${index}.expenseAccountId`}
+                companyId={companyId}
+                types={["EXPENSE"]}
+                nameFirst
+              />
+            ) : undefined,
           id: field.id,
           formattedTotal: Number.isFinite(total) ? money(total) : "",
           errors: {

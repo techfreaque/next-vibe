@@ -103,19 +103,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "Na co był ten wydatek?",
-    description: "Na jakie konto kosztowe ta pozycja zostanie zaksięgowana",
-    placeholder: "Wybierz konto kosztowe",
+    description: "Wskaż, czemu służył ten zakup.",
+    placeholder: "Wybierz kategorię",
   },
   dimensionId: {
     label: "MPK / projekt",
-    description:
-      "Miejsce powstawania kosztów, projekt lub dział, który ponosi ten koszt w rachunku wyników według wymiarów.",
+    description: "Przypisz wydatek do projektu, zespołu lub budżetu.",
     placeholder: "Bez przypisania",
   },
   widget: {
-    accounting: "Dekretacja",
+    accounting: "Kategoria i projekt",
     accountingHint:
-      "Opcjonalnie. Wypełnij tylko, gdy pozycja ma trafić na inne konto albo należy do MPK lub projektu.",
+      "Opcjonalnie. Wskaż, czego dotyczył wydatek i do którego projektu lub zespołu należy.",
     submit: "Dodaj pozycję",
     searchProduct: "Wyszukaj produkt",
     searchPlaceholder: "Nazwa produktu lub SKU…",

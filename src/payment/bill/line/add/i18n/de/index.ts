@@ -104,19 +104,19 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "Wofür war das?",
-    description: "Auf welches Aufwandskonto diese Position gebucht wird",
-    placeholder: "Aufwandskonto auswählen",
+    description: "Wähle die Kategorie für diesen Einkauf.",
+    placeholder: "Kategorie wählen",
   },
   dimensionId: {
     label: "Kostenstelle / Projekt",
     description:
-      "Kostenstelle, Projekt oder Abteilung, die diese Kosten in der GuV nach Dimensionen tragen.",
+      "Ordne die Ausgabe einem Projekt, einem Team oder einem Budget zu.",
     placeholder: "Keine Zuordnung",
   },
   widget: {
-    accounting: "Kontierung",
+    accounting: "Kategorie und Projekt",
     accountingHint:
-      "Optional. Nur ausfüllen, wenn die Position auf ein anderes Konto gebucht wird oder zu einer Kostenstelle oder einem Projekt gehört.",
+      "Optional. Du kannst sagen, wofür die Ausgabe war und zu welchem Projekt oder Team sie gehört.",
     submit: "Position hinzufügen",
     searchProduct: "Produkt suchen",
     searchPlaceholder: "Produktname oder SKU…",

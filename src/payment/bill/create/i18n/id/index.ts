@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       item: "Deskripsi",
       quantity: "Jumlah",
       unitPrice: "Harga satuan",
+      category: "Pengeluaran ini untuk apa?",
+      categoryPlaceholder: "Pilih kategori (opsional)",
       manualTaxRate: "Tarif lain",
       taxRate: "PPN %",
       lineTotal: "Total per baris",

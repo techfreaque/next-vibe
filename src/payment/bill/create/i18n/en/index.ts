@@ -76,6 +76,8 @@ export const translations = {
       item: "Description",
       quantity: "Quantity",
       unitPrice: "Unit price",
+      category: "What was it for?",
+      categoryPlaceholder: "Choose a category (optional)",
       manualTaxRate: "Other rate",
       taxRate: "VAT %",
       lineTotal: "Line total",

@@ -78,6 +78,8 @@ export const translations: typeof enTranslations = {
       item: "Descrizione",
       quantity: "Quantità",
       unitPrice: "Prezzo unitario",
+      category: "A cosa serviva questa spesa?",
+      categoryPlaceholder: "Scegli una categoria (facoltativo)",
       manualTaxRate: "Altra aliquota",
       taxRate: "IVA %",
       lineTotal: "Totale riga",

@@ -80,6 +80,8 @@ export const translations: typeof enTranslations = {
       item: "Opis",
       quantity: "Množstvo",
       unitPrice: "Jednotková cena",
+      category: "Na čo bol tento výdavok?",
+      categoryPlaceholder: "Vyber kategóriu (nepovinné)",
       manualTaxRate: "Iná sadzba",
       taxRate: "DPH (%)",
       lineTotal: "Suma položky",

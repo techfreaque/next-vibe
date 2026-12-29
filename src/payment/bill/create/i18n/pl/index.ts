@@ -86,6 +86,8 @@ export const translations: typeof enTranslations = {
       item: "Opis",
       quantity: "Ilość",
       unitPrice: "Cena jednostkowa",
+      category: "Czego dotyczył wydatek?",
+      categoryPlaceholder: "Wybierz kategorię (opcjonalnie)",
       manualTaxRate: "Inna stawka",
       taxRate: "VAT %",
       lineTotal: "Suma pozycji",

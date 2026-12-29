@@ -101,19 +101,18 @@ export const translations = {
   },
   expenseAccountId: {
     label: "What was it for?",
-    description: "Which expense account this posts to",
-    placeholder: "Select expense account",
+    description: "Choose what you bought this for.",
+    placeholder: "Choose a category",
   },
   dimensionId: {
     label: "Dimension",
-    description:
-      "Cost centre, project or department this cost counts toward in the P&L by dimension.",
+    description: "Connect this expense to a project, team, or budget.",
     placeholder: "No dimension",
   },
   widget: {
-    accounting: "Accounting",
+    accounting: "Category and project",
     accountingHint:
-      "Optional. Only set these when this line books to another account or belongs to a cost centre or project.",
+      "Optional. Say what the expense was for and which project or team it belongs to.",
     submit: "Add line",
     searchProduct: "Search product",
     searchPlaceholder: "Product name or SKU…",

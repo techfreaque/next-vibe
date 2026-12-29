@@ -115,19 +115,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "A cosa serviva?",
-    description: "Conto di costo su cui registrare questa riga",
-    placeholder: "Scegli un conto di costo",
+    description: "Indica a cosa serviva questo acquisto.",
+    placeholder: "Scegli una categoria",
   },
   dimensionId: {
     label: "Centro di costo / commessa",
-    description:
-      "Centro di costo, commessa o reparto che sostiene questo costo nel conto economico per dimensione.",
+    description: "Associa la spesa a un progetto, un gruppo o un budget.",
     placeholder: "Nessuna attribuzione",
   },
   widget: {
-    accounting: "Contabilizzazione",
+    accounting: "Categoria e progetto",
     accountingHint:
-      "Facoltativo. Compila solo se la riga va su un altro conto o appartiene a un centro di costo o a una commessa.",
+      "Facoltativo. Indica a cosa serviva la spesa e a quale progetto o gruppo appartiene.",
     submit: "Aggiungi riga",
     searchProduct: "Cerca prodotto",
     searchPlaceholder: "Nome del prodotto o SKU...",

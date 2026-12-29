@@ -110,19 +110,18 @@ export const translations: typeof enTranslations = {
   },
   expenseAccountId: {
     label: "Para que foi essa despesa?",
-    description: "Conta de despesa em que o valor será contabilizado",
-    placeholder: "Selecione a conta de despesa",
+    description: "Indica para que serviu esta compra.",
+    placeholder: "Escolhe uma categoria",
   },
   dimensionId: {
     label: "Centro de custo / projeto",
-    description:
-      "Centro de custo, projeto ou departamento que arca com este custo na DRE por dimensão.",
+    description: "Associa esta despesa a um projeto, equipa ou orçamento.",
     placeholder: "Sem atribuição",
   },
   widget: {
-    accounting: "Contabilização",
+    accounting: "Categoria e projeto",
     accountingHint:
-      "Opcional. Preencha só se a linha for para outra conta ou pertencer a um centro de custo ou projeto.",
+      "Opcional. Diz para que serviu a despesa e a que projeto ou equipa pertence.",
     submit: "Adicionar linha",
     searchProduct: "Buscar produto",
     searchPlaceholder: "Nome do produto ou SKU…",
