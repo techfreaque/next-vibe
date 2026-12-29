@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Ścieżka",
-        description: "Co usunąć",
+        description:
+          "Dokładna ścieżka Cortex. Użyj cortex-preview z change=delete, żeby najpierw sprawdzić ścieżkę, link Cortex lub adres pliku.",
       },
       recursive: {
         label: "Z zawartością",
@@ -25,6 +26,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Sprawdź przed usunięciem",
       label: "Usuń",
       loadingText: "Usuwanie...",
     },

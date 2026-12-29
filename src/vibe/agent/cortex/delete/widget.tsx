@@ -7,6 +7,7 @@
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { Badge } from "next-vibe/ui/components/badge";
+import { Button } from "next-vibe/ui/components/button";
 import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
@@ -15,6 +16,7 @@ import {
   useWidgetDisabled,
   useWidgetForm,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -29,6 +31,7 @@ import { useEffect, useMemo } from "react";
 import { CortexNav, parentDir } from "../_shared/cortex-nav";
 import cortexListDefinitions from "../list/definition";
 import { ApprovalFields } from "../preview/change-preview";
+import previewDefinitions from "../preview/definition";
 import cortexTreeDefinitions from "../tree/definition";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -47,6 +50,9 @@ export function CortexDeleteWidget({
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
   const isFile = useIsFileTarget();
+  const navigation = useWidgetNavigation();
+  const path = form?.watch("path") ?? "";
+  const recursive = form?.watch("recursive");
   const logger = useWidgetLogger();
 
   // After a delete, every cached folder listing / tree refetches, so the
@@ -80,8 +86,8 @@ export function CortexDeleteWidget({
         <ApprovalFields
           request={{
             change: "delete",
-            path: form?.watch("path") ?? "",
-            recursive: form?.watch("recursive"),
+            path,
+            recursive,
           }}
         >
           <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
@@ -94,7 +100,19 @@ export function CortexDeleteWidget({
               />
             )}
             <FormAlertWidget field={{}} />
-            <Div className="flex gap-2">
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!path.trim()}
+                onClick={() =>
+                  navigation.push(previewDefinitions.POST, {
+                    data: { change: "delete", path, recursive },
+                  })
+                }
+              >
+                {t("delete.submitButton.preview")}
+              </Button>
               <SubmitButtonWidget<typeof definition.DELETE>
                 field={{
                   text: "delete.submitButton.label",

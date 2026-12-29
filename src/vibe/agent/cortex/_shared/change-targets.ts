@@ -27,6 +27,7 @@ import {
   CORTEX_UNDO_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../constants";
+import { isDeletePathInput } from "../delete/target";
 import { normalizePath, normalizeToCanonicalPath } from "../repository";
 import { currentRevisionPath, getCortexRevision } from "../revert/revisions";
 import type { CortexTarget } from "../store";
@@ -104,7 +105,13 @@ const TARGETS = new Map<
       ...withContents(to),
     ],
   ],
-  [CORTEX_DELETE_ALIAS, ({ path }): CortexTarget[] => withContents(path)],
+  [
+    CORTEX_DELETE_ALIAS,
+    ({ path }): CortexTarget[] =>
+      typeof path === "string" && isDeletePathInput(path)
+        ? withContents(path)
+        : [],
+  ],
   [CORTEX_RESTORE_ALIAS, versionTarget],
   [CORTEX_REVERT_ALIAS, versionTarget],
   [CORTEX_UNDO_ALIAS, undoTargets],

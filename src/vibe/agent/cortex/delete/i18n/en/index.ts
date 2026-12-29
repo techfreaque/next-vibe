@@ -16,7 +16,8 @@ export const translations = {
     fields: {
       path: {
         label: "Path",
-        description: "What to delete",
+        description:
+          "Exact Cortex path. Use cortex-preview with change=delete to check a path, Cortex link, or media URL first.",
       },
       recursive: {
         label: "Include Contents",
@@ -24,6 +25,7 @@ export const translations = {
       },
     },
     submitButton: {
+      preview: "Preview deletion",
       label: "Delete",
       loadingText: "Deleting...",
     },

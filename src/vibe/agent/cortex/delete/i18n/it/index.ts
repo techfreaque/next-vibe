@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Sentiero",
-        description: "Cosa eliminare",
+        description:
+          "Percorso esatto di Cortex. Usa cortex-preview con change=delete per verificare prima un percorso, un link Cortex o un URL multimediale.",
       },
       recursive: {
         label: "Includi i contenuti",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Verifica eliminazione",
       label: "Elimina",
       loadingText: "Deleting...",
     },

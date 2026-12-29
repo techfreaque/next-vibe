@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Cesta",
-        description: "Položka na odstránenie",
+        description:
+          "Presná cesta v Cortexe. Cestu, odkaz Cortexu alebo adresu média najprv skontroluj cez cortex-preview s change=delete.",
       },
       recursive: {
         label: "Odstrániť aj obsah",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Skontrolovať odstránenie",
       label: "Odstrániť",
       loadingText: "Odstraňuje sa…",
     },

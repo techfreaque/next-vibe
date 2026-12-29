@@ -8,7 +8,15 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexPreviewRepository.preview({
         data,
         user,
@@ -16,6 +24,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         toolExecutionContext,
+        platform,
       }),
   },
 });

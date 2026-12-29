@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "पाथ",
-        description: "क्या हटाना है",
+        description:
+          "सटीक Cortex पाथ। पाथ, Cortex लिंक या मीडिया URL जाँचने के लिए पहले cortex-preview में change=delete चुनें।",
       },
       recursive: {
         label: "अंदर का सब कुछ भी",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "मिटाने से पहले जाँचें",
       label: "हटाएँ",
       loadingText: "हटा रहे हैं...",
     },

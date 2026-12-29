@@ -122,7 +122,7 @@ export function CortexSaveMediaWidget({
                 />
               )}
               <Span className="text-xs text-muted-foreground">
-                {t("post.widget.keptHint")}
+                {t("post.widget.keptHint")} {t("post.widget.deleteHint")}
               </Span>
             </CardContent>
           </Card>

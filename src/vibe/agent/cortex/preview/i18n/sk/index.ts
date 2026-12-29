@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Načítavam náhľad...", done: "Náhľad je pripravený" },
     fields: {
       change: { label: "Zmena" },
-      path: { label: "Cesta" },
+      path: {
+        label: "Cesta",
+        description:
+          "Ak chceš skontrolovať odstránenie, zadaj cestu či odkaz Cortexu alebo adresu média uloženej kópie.",
+      },
       to: { label: "Nová cesta" },
       find: { label: "Text na nahradenie" },
       replace: { label: "Nový text" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Chat" },
     },
     response: {
+      eligibility: { content: "Možnosť odstránenia" },
       path: { content: "Cesta" },
       files: { content: "Súbory" },
       fileCount: { content: "Počet súborov" },
@@ -49,7 +54,28 @@ export const translations: typeof enTranslations = {
       hide: "Skryť polia",
       failed: "Náhľad sa nepodarilo načítať. Polia nižšie ukazujú, o čo išlo.",
     },
+    eligibility: {
+      eligible: "Položku môžeš presunúť do koša.",
+      confirmationRequired: "Odstránenie musíš potvrdiť.",
+      confirmationUnavailable:
+        "Odstránenie treba potvrdiť. Toto volanie si potvrdenie nevie vyžiadať.",
+      blocked: "Ochrana pri tomto volaní bráni odstráneniu.",
+      needsProposal: "Asistent musí najprv navrhnúť odstránenie.",
+    },
+    protection: {
+      confirm: "Asistenti potrebujú tvoje potvrdenie na odstránenie {{path}}.",
+      block: "Asistenti nemôžu odstrániť {{path}}.",
+    },
     problems: {
+      invalidPath: "Zadaj platnú cestu Cortexu alebo odkaz na uloženú kópiu.",
+      root: "Tento hlavný priečinok zostane. Môžeš odstrániť jeho obsah.",
+      readOnly: "Toto umiestnenie je len na čítanie.",
+      alreadyDeleted:
+        "Táto položka je už v koši alebo bola odstránená natrvalo.",
+      ambiguousMedia:
+        "Na toto médium odkazuje viacero súborov Cortexu. Zadaj presnú cestu kópie, ktorú chceš odstrániť.",
+      mount:
+        "Skontroluj položku tam, kde je uložená. Tento náhľad pokrýva dokumenty a spomienky Cortexu.",
       unreachable:
         "Súbor je na {{instance}} a táto inštancia neposlala jeho obsah. Zmenu tu nevidno. Ak ju schválite, tam sa aj tak vykoná.",
       missing: "Tento súbor neexistuje. Schválenie nič nezmení.",

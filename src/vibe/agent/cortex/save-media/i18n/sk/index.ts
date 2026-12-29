@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Uložiť médiá do Cortexu",
     titleShort: "Uložiť do Cortexu",
     description:
-      "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path, link (vlož ho do poznámky, ktorá na súbor ukazuje; platí aj po presunutí či premenovaní) a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje). Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti.",
+      "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path, link (vlož ho do poznámky, ktorá na súbor ukazuje; platí aj po presunutí či premenovaní) a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje). Cesty k súborom kopíruj znak po znaku z imageUrl, videoUrl, audioUrl alebo fileUrl, ktorú si dostal; ID súboru nikdy nepíš ani neskladaj z pamäti. Kópiu odstrániš pomocou jej cesty v Cortexe. Najprv ju môžeš skontrolovať cez cortex-preview s change=delete.",
     dynamicTitle: "Uložené do {{path}}",
     status: {
       loading: "Ukladám...",
@@ -38,9 +38,9 @@ export const translations: typeof enTranslations = {
       loadingText: "Ukladám...",
     },
     response: {
-      path: { content: "Uložené ako" },
+      path: { content: "Cesta v Cortexe" },
       link: { content: "Odkaz do poznámok" },
-      mediaUrl: { content: "Uložený súbor" },
+      mediaUrl: { content: "Adresa média" },
       mimeType: { content: "Typ" },
       size: { text: "Veľkosť" },
     },
@@ -89,6 +89,8 @@ export const translations: typeof enTranslations = {
       description: "Súbor zostane, aj keď jeho chat zmažeš",
     },
     widget: {
+      deleteHint:
+        "Kópiu odstrániš pomocou jej cesty v Cortexe. Najprv ju môžeš skontrolovať cez cortex-preview s change=delete.",
       keptHint:
         "Táto kópia je tvoja: zmazanie chatu, z ktorého pochádza, ju neodstráni.",
       open: "Otvoriť v Cortexe",

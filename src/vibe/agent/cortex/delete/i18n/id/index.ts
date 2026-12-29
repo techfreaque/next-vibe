@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Path",
-        description: "Path file atau folder yang akan dihapus",
+        description:
+          "Jalur Cortex yang tepat. Gunakan cortex-preview dengan change=delete untuk memeriksa jalur, tautan Cortex, atau URL media terlebih dahulu.",
       },
       recursive: {
         label: "Sertakan isi folder",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Periksa penghapusan",
       label: "Hapus",
       loadingText: "Menghapus…",
     },

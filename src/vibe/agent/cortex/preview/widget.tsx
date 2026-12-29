@@ -34,9 +34,14 @@ export function CortexPreviewWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const disabled = useWidgetDisabled();
   const change = form?.watch("change") ?? "edit";
+  const canOpenDelete =
+    change === "delete" && value?.deleteEligibility?.status === "eligible";
   return (
     <Div className="flex flex-col gap-4">
-      <CortexNav path={value?.responsePath} actions={["list", "read"]} />
+      <CortexNav
+        path={value?.responsePath}
+        actions={canOpenDelete ? ["list", "read", "delete"] : ["list", "read"]}
+      />
       {disabled ? null : (
         <Div className="mx-4 flex flex-col gap-3 rounded-lg border bg-card p-4">
           <SelectFieldWidget fieldName="change" field={children.change} />

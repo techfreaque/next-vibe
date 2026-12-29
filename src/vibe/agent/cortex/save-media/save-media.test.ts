@@ -36,12 +36,20 @@ import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filenam
 import { saveWorkspaceFile } from "../_shared/workspace-files";
 import { cortexNodes } from "../db";
 import deleteEndpoint from "../delete/definition";
+import { scopedTranslation as deleteTranslation } from "../delete/i18n";
+import { CortexDeleteRepository } from "../delete/repository";
 import * as cortexEmbeddings from "../embeddings/auto-embed";
+import { CortexProtectionMode } from "../enum";
+import moveEndpoint from "../move/definition";
+import previewEndpoint from "../preview/definition";
+import protectEndpoint from "../protect/definition";
 import readEndpoint from "../read/definition";
 import { scopedTranslation as readTranslation } from "../read/i18n";
 import { CortexReadRepository } from "../read/repository";
-import { parseFrontmatter } from "../repository";
+import { parentPath, parseFrontmatter } from "../repository";
 import trashEndpoint from "../revisions/trash/definition";
+import undoEndpoint from "../revisions/undo/definition";
+import writeEndpoint from "../write/definition";
 import saveMediaEndpoint from "./definition";
 import { scopedTranslation } from "./i18n";
 import { CortexSaveMediaRepository } from "./repository";
@@ -101,9 +109,10 @@ describe("cortex-save-media", () => {
   });
 
   it("keeps a copy that outlives the original and is swept only once it is out of the trash too", async () => {
-    if (!owner) {
-      expect.unreachable("owner not created");
+    if (!owner || !stranger) {
+      expect.unreachable("test accounts not created");
     }
+    const user = owner.user;
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: saveMediaEndpoint.POST,
@@ -210,21 +219,186 @@ describe("cortex-save-media", () => {
       expect(foreign.buffer.length).toBe(0);
     }
 
-    // The orphan sweep keeps the copy's namespace while the Cortex file lives.
-    expect(
-      (await findReferencedNamespaces([copy.threadId])).has(copy.threadId),
-    ).toBe(true);
-    // In the trash it keeps its picture, so it comes back whole.
-    const deleted = await sendTestRequest({
+    if (!res.data.link) {
+      expect.unreachable("missing stable Cortex link");
+    }
+    const path = res.data.responsePath.replace(/\.md$/, "-moved.md");
+    const folder = parentPath(path);
+    expect(await sendTestRequest({
+      endpoint: moveEndpoint.POST,
+      data: { from: res.data.responsePath, to: path },
+      user,
       toolExecutionContext: undefined,
-      endpoint: deleteEndpoint.DELETE,
-      data: { path: res.data.responsePath, recursive: false },
-      user: owner.user,
+    })).toMatchObject({ success: true });
+
+    const interactive = {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      headless: false,
+    };
+    const preview = (
+      input: string,
+      caller = user,
+      platform = Platform.CLI,
+      recursive = false,
+    ) => sendTestRequest({
+      endpoint: previewEndpoint.POST,
+      data: { change: "delete", path: input, recursive },
+      user: caller,
+      platform,
+      toolExecutionContext: interactive,
     });
-    expect(deleted.success, deleted.success ? "" : deleted.message).toBe(true);
-    expect(
-      (await findReferencedNamespaces([copy.threadId])).has(copy.threadId),
-    ).toBe(true);
+    const protect = (
+      targetPath: string,
+      protectionMode: typeof CortexProtectionMode[keyof typeof CortexProtectionMode],
+    ) => sendTestRequest({
+      endpoint: protectEndpoint.POST,
+      data: { path: targetPath, protectionMode },
+      user,
+      toolExecutionContext: undefined,
+    });
+    const remove = (target: string, confirmed = false, changeId?: string) =>
+      CortexDeleteRepository.deleteNode({
+        userId: user.id,
+        user,
+        locale: defaultLocale,
+        logger,
+        t: deleteTranslation.scopedT(defaultLocale).t,
+        platform: Platform.AI,
+        toolExecutionContext: {
+          ...interactive,
+          isConfirmedReExecution: confirmed,
+          ...(changeId && { cortexUndoId: changeId }),
+        },
+        path: target,
+      });
+
+    for (const reference of [
+      path,
+      res.data.link,
+      res.data.mediaUrl,
+      `https://example.test/api/de-DE/agent/chat/threads/files/${copy.threadId}/${copy.filename}?view=1`,
+    ]) {
+      expect(await preview(reference)).toMatchObject({
+        success: true,
+        data: {
+          responsePath: path, files: [path], fileCount: 1, problem: null,
+          deleteEligibility: { status: "eligible" },
+        },
+      });
+    }
+    expect(await preview(res.data.link, user, Platform.MCP)).toMatchObject({
+      success: true,
+      data: { responsePath: path },
+    });
+    for (const missing of [sourceUrl, res.data.responsePath, "/documents/nonexistent.md"]) {
+      expect(await preview(missing)).toMatchObject({
+        success: true, data: { problem: "missing", files: [] },
+      });
+    }
+    for (const foreign of [path, res.data.link, res.data.mediaUrl]) {
+      expect(await preview(foreign, stranger.user)).toMatchObject({
+        success: true, data: { problem: "missing", files: [] },
+      });
+    }
+    expect(await remove(res.data.mediaUrl)).toMatchObject({
+      success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+
+    const duplicate = "/documents/synthetic-duplicate-media.md";
+    expect(await sendTestRequest({
+      endpoint: writeEndpoint.POST,
+      data: { path: duplicate, content: node?.content ?? "", createParents: false },
+      user,
+      toolExecutionContext: undefined,
+    })).toMatchObject({ success: true });
+    expect(await preview(res.data.mediaUrl)).toMatchObject({
+      success: true, data: { problem: "ambiguousMedia", files: [] },
+    });
+    expect(await remove(duplicate)).toMatchObject({ success: true });
+
+    expect(await preview(folder)).toMatchObject({
+      success: true, data: { problem: "needsRecursive" },
+    });
+    expect(await protect(folder, CortexProtectionMode.CONFIRM)).toMatchObject({
+      success: true,
+    });
+    expect(await preview(res.data.mediaUrl, user, Platform.AI)).toMatchObject({
+      success: true,
+      data: {
+        responsePath: path, problem: null,
+        deleteEligibility: {
+          status: "confirmationRequired",
+          protection: { mode: "confirm", path: folder },
+        },
+      },
+    });
+    expect(await preview(path, user, Platform.CLI)).toMatchObject({
+      success: true,
+      data: {
+        deleteEligibility: {
+          status: "eligible", protection: { mode: "confirm", path: folder },
+        },
+      },
+    });
+    expect(await preview(path, user, Platform.MCP)).toMatchObject({
+      success: true,
+      data: { deleteEligibility: { status: "confirmationUnavailable" } },
+    });
+    expect(await remove(path)).toMatchObject({
+      success: false, errorType: ErrorResponseTypes.APPROVAL_REQUIRED,
+    });
+
+    expect(await protect(path, CortexProtectionMode.BLOCK)).toMatchObject({
+      success: true,
+    });
+    expect(await preview(folder, user, Platform.AI, true)).toMatchObject({
+      success: true,
+      data: {
+        deleteEligibility: {
+          status: "blocked", protection: { mode: "block", path },
+        },
+      },
+    });
+    expect(await remove(path, true)).toMatchObject({
+      success: false, errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(await protect(path, CortexProtectionMode.NONE)).toMatchObject({
+      success: true,
+    });
+
+    const trash = () => sendTestRequest({
+      endpoint: trashEndpoint.GET,
+      data: { limit: 20 },
+      user,
+      toolExecutionContext: undefined,
+    });
+    const before = await trash();
+    expect(before.success && before.data.files.some((entry) => entry.path === path)).toBe(false);
+    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(true);
+
+    const changeId = crypto.randomUUID();
+    expect(await remove(path, true, changeId)).toMatchObject({
+      success: true, data: { responsePath: path, nodesDeleted: 1 },
+    });
+    expect(await preview(path)).toMatchObject({
+      success: true, data: { problem: "alreadyDeleted", files: [] },
+    });
+    expect(await trash()).toMatchObject({
+      success: true, data: { files: expect.arrayContaining([expect.objectContaining({ path })]) },
+    });
+    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(true);
+
+    expect(await sendTestRequest({
+      endpoint: undoEndpoint.POST,
+      data: { changeId },
+      user,
+      toolExecutionContext: undefined,
+    })).toMatchObject({ success: true });
+    expect(await preview(res.data.mediaUrl)).toMatchObject({
+      success: true, data: { responsePath: path, files: [path], problem: null },
+    });
+    expect((await ChatFileRepository.getFile(copy, user, logger, defaultLocale)).buffer.equals(PNG)).toBe(true);
+    expect(await remove(path, true)).toMatchObject({ success: true });
     // Deleted for good, nothing holds the picture any more.
     const emptied = await sendTestRequest({
       toolExecutionContext: undefined,

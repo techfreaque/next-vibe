@@ -32,6 +32,12 @@ const CortexPreviewWidget = lazyWidget(() =>
 /** Why approving a change would leave the files as they are. */
 export const CORTEX_CHANGE_PROBLEMS = [
   "missing",
+  "invalidPath",
+  "root",
+  "readOnly",
+  "alreadyDeleted",
+  "ambiguousMedia",
+  "mount",
   "noMatch",
   "notUnique",
   "needsRecursive",
@@ -45,14 +51,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "cortex", "preview"],
   aliases: [CORTEX_PREVIEW_ALIAS] as const,
-  // For people: the assistant just makes the change, and every change can be
-  // undone.
-  allowedRoles: [
-    UserRole.CUSTOMER,
-    UserRole.ADMIN,
-    UserRole.AI_TOOL_OFF,
-    UserRole.MCP_OFF,
-  ] as const,
+  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
@@ -93,6 +92,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "post.fields.path.label" as const,
+        description: "post.fields.path.description" as const,
         columns: 12,
         includeInCacheKey: true,
         schema: z.string().min(1),
@@ -193,6 +193,27 @@ const { POST } = createEndpoint({
         label: "post.response.problem.content" as const,
         schema: z.enum(CORTEX_CHANGE_PROBLEMS).nullable(),
       }),
+      deleteEligibility: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.eligibility.content" as const,
+        schema: z
+          .object({
+            status: z.enum([
+              "eligible",
+              "confirmationRequired",
+              "confirmationUnavailable",
+              "blocked",
+              "needsProposal",
+            ]),
+            protection: z
+              .object({
+                path: z.string(),
+                mode: z.enum(["confirm", "block"]),
+              })
+              .optional(),
+          })
+          .optional(),
+      }),
       responseInstance: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.instance.content" as const,
@@ -253,6 +274,10 @@ const { POST } = createEndpoint({
         find: "Sam",
         replace: "Alex",
       },
+      savedMedia: {
+        change: "delete",
+        path: "cortex:4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c",
+      },
       deleteFolder: {
         change: "delete",
         path: "/documents/drafts",
@@ -288,6 +313,7 @@ const { POST } = createEndpoint({
         isNew: false,
         diff: null,
         problem: null,
+        deleteEligibility: { status: "eligible" },
       },
     },
   },

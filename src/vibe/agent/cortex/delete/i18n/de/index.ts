@@ -17,7 +17,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Pfad",
-        description: "Was löschen",
+        description:
+          "Genauer Cortex-Pfad. Mit cortex-preview und change=delete kannst du vorher auch einen Cortex-Link oder eine Medienadresse prüfen.",
       },
       recursive: {
         label: "Mit Inhalt",
@@ -25,6 +26,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Löschen vorab prüfen",
       label: "Löschen",
       loadingText: "Wird gelöscht...",
     },

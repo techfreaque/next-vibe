@@ -10,7 +10,11 @@ export const translations: typeof enTranslations = {
     status: { loading: "Cargando vista previa...", done: "Vista previa lista" },
     fields: {
       change: { label: "Cambio" },
-      path: { label: "Ruta" },
+      path: {
+        label: "Ruta",
+        description:
+          "Para comprobar un borrado, introduce una ruta o un enlace de Cortex, o la URL de una copia guardada.",
+      },
       to: { label: "Ruta nueva" },
       find: { label: "Texto que se sustituye" },
       replace: { label: "Texto nuevo" },
@@ -21,6 +25,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Chat" },
     },
     response: {
+      eligibility: { content: "Permiso de borrado" },
       path: { content: "Ruta" },
       files: { content: "Archivos" },
       fileCount: { content: "Número de archivos" },
@@ -50,7 +55,29 @@ export const translations: typeof enTranslations = {
       failed:
         "No se pudo cargar la vista previa. Los campos de abajo muestran lo que se pidió.",
     },
+    eligibility: {
+      eligible: "Se puede mover a la papelera.",
+      confirmationRequired: "Debes confirmar el borrado.",
+      confirmationUnavailable:
+        "Hay que confirmar el borrado, pero esta solicitud no puede pedir confirmación.",
+      blocked: "La protección impide el borrado desde esta solicitud.",
+      needsProposal: "El asistente debe proponer el borrado primero.",
+    },
+    protection: {
+      confirm: "Los asistentes necesitan confirmación para borrar {{path}}.",
+      block: "Los asistentes no pueden borrar {{path}}.",
+    },
     problems: {
+      invalidPath:
+        "Introduce una ruta de Cortex válida o una referencia a una copia guardada.",
+      root: "Esta carpeta raíz se conserva. Puedes borrar lo que contiene.",
+      readOnly: "Esta ubicación es de solo lectura.",
+      alreadyDeleted:
+        "Este elemento ya está en la papelera o se ha borrado definitivamente.",
+      ambiguousMedia:
+        "Varios archivos de Cortex apuntan a este medio. Usa la ruta exacta de la copia que quieres borrar.",
+      mount:
+        "Comprueba el elemento en su ubicación. Esta vista previa cubre los documentos y recuerdos de Cortex.",
       unreachable:
         "El archivo está en {{instance}} y esa instancia no ha mostrado su contenido. Aquí no se puede ver el cambio. Si lo apruebas, se hará allí igualmente.",
       missing: "Este archivo no existe. Si lo apruebas, no cambia nada.",

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Conserva media in Cortex",
     titleShort: "Conserva in Cortex",
     description:
-      "Conserva per sempre un file generato o caricato. /gens/ e /uploads/ sono raccolte automatiche legate alle chat: se elimini una chat, spariscono anche i suoi media. Questo strumento salva una copia indipendente del file e scrive un file Cortex che la mostra (cartella predefinita /documents/media/). Eliminare la chat in seguito non tocca la copia. Passa source: un percorso /gens/ o /uploads/ preso da cortex-list, oppure l'URL esatto del file salvato (imageUrl, audioUrl, videoUrl) di un file creato o caricato qui. path facoltativo: dove va il file Cortex, sotto /documents/ o /memories/, con estensione .md. title facoltativo. Non disponibile nelle chat in incognito. Restituisce path, link (da mettere in una nota per indicare il file; vale anche se lo sposti o lo rinomini) e mediaUrl (usa mediaUrl come input per gli altri strumenti media). Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file.",
+      "Conserva per sempre un file generato o caricato. /gens/ e /uploads/ sono raccolte automatiche legate alle chat: se elimini una chat, spariscono anche i suoi media. Questo strumento salva una copia indipendente del file e scrive un file Cortex che la mostra (cartella predefinita /documents/media/). Eliminare la chat in seguito non tocca la copia. Passa source: un percorso /gens/ o /uploads/ preso da cortex-list, oppure l'URL esatto del file salvato (imageUrl, audioUrl, videoUrl) di un file creato o caricato qui. path facoltativo: dove va il file Cortex, sotto /documents/ o /memories/, con estensione .md. title facoltativo. Non disponibile nelle chat in incognito. Restituisce path, link (da mettere in una nota per indicare il file; vale anche se lo sposti o lo rinomini) e mediaUrl (usa mediaUrl come input per gli altri strumenti media). Copia i percorsi dei file carattere per carattere da un imageUrl, videoUrl, audioUrl o fileUrl che ti è stato mostrato; non digitare né ricostruire mai un ID di file. Usa il percorso Cortex per eliminare la copia. Per verificarla prima, usa cortex-preview con change=delete.",
     dynamicTitle: "Salvato in {{path}}",
     status: {
       loading: "Salvataggio...",
@@ -38,9 +38,9 @@ export const translations: typeof enTranslations = {
       loadingText: "Salvataggio...",
     },
     response: {
-      path: { content: "Salvato come" },
+      path: { content: "Percorso Cortex" },
       link: { content: "Link per le note" },
-      mediaUrl: { content: "File conservato" },
+      mediaUrl: { content: "URL multimediale" },
       mimeType: { content: "Tipo" },
       size: { text: "Dimensione" },
     },
@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       description: "Il file resta anche se elimini la sua chat",
     },
     widget: {
+      deleteHint:
+        "Usa il percorso Cortex per eliminare la copia. Per verificarla prima, usa cortex-preview con change=delete.",
       keptHint:
         "Questa copia è tua: eliminare la chat da cui proviene non la cancella.",
       open: "Apri in Cortex",

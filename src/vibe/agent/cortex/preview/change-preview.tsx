@@ -106,6 +106,7 @@ export function ChangePreviewResult({
     isNew,
     diff,
     problem,
+    deleteEligibility,
     responseInstance: instance,
   } = result;
   const takesFiles = change === "delete" || change === "move";
@@ -137,6 +138,18 @@ export function ChangePreviewResult({
       {problem ? (
         <Notice>
           {t(`post.problems.${problem}`, { instance: instance ?? "" })}
+        </Notice>
+      ) : null}
+      {deleteEligibility ? (
+        <Span className="text-sm">
+          {t(`post.eligibility.${deleteEligibility.status}`)}
+        </Span>
+      ) : null}
+      {deleteEligibility?.protection ? (
+        <Notice>
+          {t(`post.protection.${deleteEligibility.protection.mode}`, {
+            path: deleteEligibility.protection.path,
+          })}
         </Notice>
       ) : null}
       {takesFiles && fileCount > 0 ? (

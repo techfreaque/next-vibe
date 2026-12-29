@@ -18,7 +18,8 @@ export const translations: typeof enTranslations = {
     fields: {
       path: {
         label: "Caminho",
-        description: "O que você quer excluir",
+        description:
+          "Caminho exato do Cortex. Com cortex-preview e change=delete, confira antes um caminho, um link do Cortex ou uma URL da mídia.",
       },
       recursive: {
         label: "Incluir conteúdo",
@@ -26,6 +27,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
+      preview: "Verificar exclusão",
       label: "Excluir",
       loadingText: "Excluindo...",
     },

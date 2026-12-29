@@ -354,19 +354,40 @@ export async function refuseProtectedPath(
   return refusalFor(caller, await loadProtection(db, caller), targets);
 }
 
+/** The rule a delete reaches, including protection the owner can override. */
+export async function inspectProtection(
+  caller: CortexCaller,
+  targets: readonly CortexTarget[],
+): Promise<{
+  rule: ProtectionRule | null;
+  decision: ReturnType<typeof protectionDecision>;
+}> {
+  const rules = await loadProtection(db, { ...caller, isOwner: false });
+  const rule = strictestProtection(rules, targets);
+  return { rule, decision: protectionDecision(caller, rule) };
+}
+
+function protectionDecision(
+  caller: CortexCaller,
+  rule: ProtectionRule | null,
+): "locked" | "needsApproval" | null {
+  if (caller.isOwner || rule === null) {
+    return null;
+  }
+  if (rule.mode === CortexProtectionMode.BLOCK) {
+    return "locked";
+  }
+  return caller.confirmed ? null : "needsApproval";
+}
+
 function refusalFor(
   caller: CortexCaller,
   rules: readonly ProtectionRule[],
   targets: readonly CortexTarget[],
 ): ErrorResponseType | null {
   const rule = strictestProtection(rules, targets);
-  if (rule === null) {
-    return null;
-  }
-  if (rule.mode === CortexProtectionMode.BLOCK) {
-    return refuse(caller, "locked", rule);
-  }
-  return caller.confirmed ? null : refuse(caller, "needsApproval", rule);
+  const decision = protectionDecision(caller, rule);
+  return rule && decision ? refuse(caller, decision, rule) : null;
 }
 
 /** The live files at or below a path. */
