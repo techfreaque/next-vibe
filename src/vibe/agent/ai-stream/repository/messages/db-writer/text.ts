@@ -496,6 +496,8 @@ export function emitUserMessageCreated(
 /**
  * Emit a CONTENT_DONE SSE event only (no DB writes).
  * Use for fallback/empty stop events where there is no DB message to update.
+ * Without text it closes an open message only: the id can belong to an answer
+ * that is already complete, and an empty text would erase it.
  */
 export function emitContentDoneRaw(
   w: DbWriterState,
@@ -506,6 +508,10 @@ export function emitContentDoneRaw(
     finishReason: string | null;
   },
 ): void {
+  const wasOpen = w.sentLengths.delete(params.messageId);
+  if (!params.content && !wasOpen) {
+    return;
+  }
   w.deps.wsEmit("content-done", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
