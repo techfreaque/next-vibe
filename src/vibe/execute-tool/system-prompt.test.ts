@@ -84,6 +84,23 @@ describe("unfulfilled-request system prompt fragment", () => {
     expect(toolFree.systemPrompt).toContain(UNFULFILLED_REQUEST_INSTRUCTION);
   });
 
+  it("gives Hermes Hacker the original-source rule before a tool has failed", async () => {
+    const { systemPrompt } = await buildSystemPrompt(
+      makeSystemPromptParams({ skillId: "hermes__hacker" }),
+    );
+
+    expect(systemPrompt).toContain("decisive, protective, and strategic");
+    expect(systemPrompt).toContain(
+      "even if you have not tried a lookup or no tool has returned an error",
+    );
+    expect(systemPrompt).toContain(
+      "Claim that a site blocked access only if a tool result shows it",
+    );
+    expect(systemPrompt).toContain(
+      "When the user directly requests original generation, use the normal generation workflow",
+    );
+  });
+
   it("pairs with the hosted self-host browser link only on hosted cloud", async () => {
     // The hosted web tools hint was rewritten on 2026-12-15 (2c0b12fd24,
     // hosted fetch filters): it still points to the self-hosted browser.
