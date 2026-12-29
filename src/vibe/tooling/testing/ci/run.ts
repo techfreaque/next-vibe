@@ -38,37 +38,12 @@ const ISOLATED_DATABASE_TESTS = new Set([
   "src/vibe/agent/ai-stream/stream/tests/route.nothing-delivered-billing.test.ts",
 ]);
 
-const shardArgs = process.argv
-  .slice(2)
-  .filter((arg) => arg.startsWith("--shard="));
-
-const all = [...new Glob("src/**/*.test.{ts,tsx}").scanSync(".")]
-  .map((path) => path.replaceAll("\\", "/"))
-  .toSorted();
-const existing = new Set(all);
-const excluded = EXCLUDED_TESTS.flatMap((group) => group.files);
-const stale = excluded.filter((file) => !existing.has(file));
-const skipped = new Set(excluded);
-const files = all.filter(
-  (file) =>
-    !skipped.has(file) &&
-    !EXCLUDED_NAMES.some((entry) => entry.pattern.test(file)),
-);
-
-process.stdout.write(
-  `[ci tests] ${files.length} of ${all.length} test files selected\n`,
-);
-if (stale.length > 0) {
-  // A renamed file would otherwise start to run under its new name unnoticed.
-  process.stdout.write(
-    `[ci tests] These files in excluded-tests.ts no longer exist, remove or rename them:\n${stale.map((file) => `  ${file}\n`).join("")}`,
-  );
-}
+const REPORT_SILENCE_AFTER_MS = 120_000;
 
 interface TestRun {
   exitCode: number;
-  /** Bun printed its summary: every file ran, so the failures are all there are. */
-  finished: boolean;
+  incomplete: boolean;
+  unexplainedFailure: boolean;
   /** The failure lines of each red file. */
   failures: Map<string, string[]>;
   /** Red files in which a test hit its time limit. */
@@ -106,36 +81,82 @@ async function runOnce(
   const decoder = new TextDecoder();
   let recap = false;
   let finished = false;
-  for await (const chunk of run.stderr) {
-    process.stderr.write(chunk);
-    const lines = (pending + decoder.decode(chunk, { stream: true })).split(
-      "\n",
+  let workerCrashed = false;
+  let failedTests = 0;
+  let reportedFailures = 0;
+  let lastOutputAt = Date.now();
+  let reportedSilence = false;
+  const progress = setInterval(() => {
+    const silentFor = Date.now() - lastOutputAt;
+    if (reportedSilence || silentFor < REPORT_SILENCE_AFTER_MS) {
+      return;
+    }
+    reportedSilence = true;
+    process.stderr.write(
+      `[ci tests] Bun PID ${run.pid} has emitted no stderr for ${Math.floor(silentFor / 1000)}s. Last reported file: ${currentFile || "(none)"}. Summary received: ${finished ? "yes" : "no"}.\n`,
     );
-    pending = lines.pop() ?? "";
-    for (const line of lines) {
-      currentFile =
-        /^(?:::group::)?(src\/\S+\.test\.tsx?):\s*$/.exec(line)?.[1] ??
-        currentFile;
-      // Bun repeats every failure below "N tests failed:", without its file.
-      recap ||= /^\d+ tests? failed:/.test(line);
-      finished ||= /^Ran \d+ tests? across /.test(line);
-      if (recap) {
-        continue;
-      }
-      if (line.startsWith("(fail)") || line.startsWith("# Unhandled error")) {
-        failures.set(currentFile, [
-          ...(failures.get(currentFile) ?? []),
-          line.trim(),
-        ]);
-      } else if (/^\s*\^ this test timed out after \d+ms/.test(line)) {
-        timedOut.add(currentFile);
+  }, 30_000);
+  let exitCode: number;
+  try {
+    for await (const chunk of run.stderr) {
+      lastOutputAt = Date.now();
+      reportedSilence = false;
+      process.stderr.write(chunk);
+      const lines = (pending + decoder.decode(chunk, { stream: true })).split(
+        "\n",
+      );
+      pending = lines.pop() ?? "";
+      for (const line of lines) {
+        currentFile =
+          /^(?:::group::)?(src\/\S+\.test\.tsx?):\s*$/.exec(line)?.[1] ??
+          currentFile;
+        const crash =
+          /^✗ (src\/\S+\.test\.tsx?) \((worker crashed: .+)\)$/.exec(line);
+        if (crash?.[1] && crash[2]) {
+          workerCrashed = true;
+          failures.set(crash[1], [...(failures.get(crash[1]) ?? []), crash[2]]);
+        }
+        // Bun repeats every failure below "N tests failed:", without its file.
+        recap ||= /^\d+ tests? failed:/.test(line);
+        finished ||= /^Ran \d+ tests? across /.test(line);
+        const total = /^\s+(\d+) fail\s*$/.exec(line);
+        if (total) {
+          reportedFailures = Number(total[1]);
+        }
+        if (recap) {
+          continue;
+        }
+        if (line.startsWith("(fail)") || line.startsWith("# Unhandled error")) {
+          failedTests += Number(line.startsWith("(fail)"));
+          failures.set(currentFile, [
+            ...(failures.get(currentFile) ?? []),
+            line.trim(),
+          ]);
+        } else if (/^\s*\^ this test timed out after \d+ms/.test(line)) {
+          timedOut.add(currentFile);
+        }
       }
     }
+    exitCode = await run.exited;
+  } finally {
+    clearInterval(progress);
   }
-  return { exitCode: await run.exited, finished, failures, timedOut };
+  const incomplete = !finished || workerCrashed || run.signalCode !== null;
+  if (incomplete) {
+    process.stderr.write(
+      `[ci tests] Bun run incomplete (PID ${run.pid}, ${run.signalCode ?? `exit ${exitCode}`}). Last reported file: ${currentFile || "(none)"}. Summary received: ${finished ? "yes" : "no"}.\n`,
+    );
+  }
+  const unexplainedFailure = !incomplete && reportedFailures > failedTests;
+  if (unexplainedFailure) {
+    process.stderr.write(
+      `[ci tests] Bun reported ${reportedFailures} failures and printed ${failedTests} individual test failures.\n`,
+    );
+  }
+  return { exitCode, incomplete, unexplainedFailure, failures, timedOut };
 }
 
-async function runTests(
+export async function runTests(
   testFiles: readonly string[],
   args: readonly string[],
   env = process.env,
@@ -146,11 +167,18 @@ async function runTests(
   const first = await runOnce(testFiles, ["--parallel=3", ...args], env);
   const { failures } = first;
   // A run that broke off or names no failure is red, whatever a repeat says.
-  let failed = first.exitCode !== 0 && (!first.finished || failures.size === 0);
+  let failed =
+    first.incomplete ||
+    first.unexplainedFailure ||
+    (first.exitCode !== 0 && failures.size === 0);
   // A time limit says as much about the load as about the code: ask once more, alone.
-  for (const file of first.timedOut) {
+  for (const file of failed ? [] : first.timedOut) {
     const again = await runOnce([file], [], env);
-    const green = again.exitCode === 0;
+    const green =
+      again.exitCode === 0 &&
+      !again.incomplete &&
+      !again.unexplainedFailure &&
+      again.failures.size === 0;
     process.stdout.write(
       `[ci tests] REPEATED ${green ? "green" : "red"} after a time limit: ${file}\n`,
     );
@@ -159,7 +187,9 @@ async function runTests(
     } else {
       failures.set(
         file,
-        again.failures.get(file) ?? ["the repeat ended early"],
+        again.failures.get(file) ?? [
+          "the repeat did not produce a passing result",
+        ],
       );
     }
   }
@@ -237,6 +267,30 @@ async function runIsolatedTests(testFiles: readonly string[]): Promise<number> {
 }
 
 async function runShard(): Promise<number> {
+  const all = [...new Glob("src/**/*.test.{ts,tsx}").scanSync(".")]
+    .map((path) => path.replaceAll("\\", "/"))
+    .toSorted();
+  const existing = new Set(all);
+  const excluded = EXCLUDED_TESTS.flatMap((group) => group.files);
+  const stale = excluded.filter((file) => !existing.has(file));
+  const skipped = new Set(excluded);
+  const files = all.filter(
+    (file) =>
+      !skipped.has(file) &&
+      !EXCLUDED_NAMES.some((entry) => entry.pattern.test(file)),
+  );
+  process.stdout.write(
+    `[ci tests] ${files.length} of ${all.length} test files selected\n`,
+  );
+  if (stale.length > 0) {
+    // A renamed file would otherwise start to run under its new name unnoticed.
+    process.stdout.write(
+      `[ci tests] These files in excluded-tests.ts no longer exist, remove or rename them:\n${stale.map((file) => `  ${file}\n`).join("")}`,
+    );
+  }
+  const shardArgs = process.argv
+    .slice(2)
+    .filter((arg) => arg.startsWith("--shard="));
   const shard = /^--shard=(\d+)\/(\d+)$/.exec(shardArgs[0] ?? "");
   const shardIndex = Number(shard?.[1] ?? 1) - 1;
   const shardCount = Number(shard?.[2] ?? 1);
@@ -261,4 +315,6 @@ async function runWithDatabaseSnapshot(): Promise<number> {
   return await runShard();
 }
 
-void runWithDatabaseSnapshot().then((code) => process.exit(code));
+if (import.meta.main) {
+  void runWithDatabaseSnapshot().then((code) => process.exit(code));
+}

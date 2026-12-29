@@ -7,8 +7,16 @@
 set -uo pipefail
 
 logs=${1:?log folder} commit=${3:-}
-root=$PWD
-if [[ ! -d "$root/.git" || -s "$root/.env" || "$root" != */.tmp/image-build/* ]]; then
+root=$(pwd -P)
+gate_env="$root/.env"
+gate_env_identity() {
+  [[ -f "$gate_env" && ! -L "$gate_env" ]] || return 1
+  stat -c '%d:%i:%h' -- "$gate_env"
+}
+if [[ "${root%/*}" != */.tmp/image-build || ! -d "$root/.git" || -L "$root/.git" ||
+      $(git rev-parse --show-toplevel) != "$root" || -s "$gate_env" ]] ||
+   ! tracked_env=$(git ls-files -- .env) || [[ -n "$tracked_env" ]] ||
+   ! gate_env_initial=$(gate_env_identity) || [[ "$gate_env_initial" != *:1 ]]; then
   echo "This runs in the release export with an empty .env. The deploy gate starts it." >&2
   exit 2
 fi
@@ -149,6 +157,12 @@ start_replay() { # <index>
         ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
       ;;
     app | browsers)
+      # Earlier jobs can persist generated fixture keys into the gate's empty
+      # sentinel. Reset it only after those jobs have been joined.
+      if [[ $(gate_env_identity) != "$gate_env_initial" ]] || ! : > "$gate_env"; then
+        echo "FAILED ${names[$1]}: the gate-owned .env could not be reset safely"
+        return 1
+      fi
       run_job "$1" VIBE_RELEASE_TESTS=1 "VIBE_RELEASE_LOGS=$(realpath "$logs")" \
         "VIBE_RELEASE_COMMIT=$commit" \
         bash src/vibe/tooling/testing/ci/run-app-replays.sh "${names[$1]}"
@@ -159,7 +173,10 @@ start_replay() { # <index>
 failed=0
 for index in 0 1 2 3 6 4 5; do
   [[ -n "${names[$index]:-}" ]] || continue # the install job is not always there
-  start_replay "$index"
+  if ! start_replay "$index"; then
+    failed=1
+    continue
+  fi
   name=${names[$index]} passed=1
   wait "${jobs_running[$index]}" || passed=0
   grep -aE '^(TRIAL |\[ci tests\] REPEATED )' "$logs/$name.log" || true
