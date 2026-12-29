@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   corrected: "Opravený",
   corrects: "Nahrádza",
   correctedBy: "Nahradený zápisom",
+  previousAmount: "Predtým {{amount}}",
   errors: {
     notFound: "Tento zápis neexistuje.",
     alreadyCorrected: "Tento zápis už opravil {{number}}. Opravte ten.",

@@ -6,6 +6,7 @@ export const translations = {
   corrected: "Corrected",
   corrects: "Corrects",
   correctedBy: "Corrected by",
+  previousAmount: "Was {{amount}}",
   errors: {
     notFound: "This entry was not found.",
     alreadyCorrected:

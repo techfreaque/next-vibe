@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   corrected: "सुधारी गई",
   corrects: "इसकी जगह",
   correctedBy: "इससे बदली गई",
+  previousAmount: "पहले {{amount}}",
   errors: {
     notFound: "यह एंट्री नहीं मिली।",
     alreadyCorrected: "यह एंट्री {{number}} से पहले ही सुधारी जा चुकी है। उसे सुधारें।",

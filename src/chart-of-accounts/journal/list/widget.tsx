@@ -193,7 +193,8 @@ export function JournalCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
-  const { t: correctionT } = correctionText.scopedT(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const { t: correctionT } = correctionText.scopedT(locale);
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
@@ -214,13 +215,37 @@ export function JournalCollectionControls({
   };
   return (
     <CollectionSlots
-      renderCell={(column, status, row) =>
-        column === "status" &&
-        row.corrected === true &&
-        status === JournalEntryStatus.POSTED ? (
-          <StatusPill status={correctionT("corrected")} variant="success" />
-        ) : undefined
-      }
+      renderCell={(column, value, row) => {
+        if (
+          row.corrected !== true ||
+          row.status !== JournalEntryStatus.POSTED
+        ) {
+          return undefined;
+        }
+        if (column === "status") {
+          return (
+            <StatusPill status={correctionT("corrected")} variant="success" />
+          );
+        }
+        if (
+          column === "amount" &&
+          typeof value === "number" &&
+          typeof row.currency === "string" &&
+          typeof row.previousAmount === "number"
+        ) {
+          return (
+            <Div className="flex flex-col items-end gap-0.5 tabular-nums">
+              <Span>{formatMoney(value, row.currency, locale)}</Span>
+              <Span className="text-xs text-muted-foreground">
+                {correctionT("previousAmount", {
+                  amount: formatMoney(row.previousAmount, row.currency, locale),
+                })}
+              </Span>
+            </Div>
+          );
+        }
+        return undefined;
+      }}
       buttons={
         interactive ? (
           <>

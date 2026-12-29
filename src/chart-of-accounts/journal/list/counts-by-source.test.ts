@@ -150,6 +150,7 @@ test("a corrected expense keeps its new amount even when searching for the origi
 
   const all = await select("Parking");
   expect(all.success && all.data.entries[0]?.corrected).toBe(true);
+  expect(all.success && all.data.entries[0]?.previousAmount).toBe(12);
   expect(all.success && all.data.totalsByCurrency).toEqual([
     { currency: "EUR", amount: "10.0000" },
   ]);

@@ -125,8 +125,13 @@ export class CoaJournalListRepository {
             .limit(pageSize)
             .offset(offset);
 
+          const amountEntryIds = rows.flatMap(({ entry, corrected }) =>
+            corrected && entry.sourceId
+              ? [entry.id, entry.sourceId]
+              : [entry.id],
+          );
           const amounts =
-            rows.length > 0
+            amountEntryIds.length > 0
               ? await tx
                   .select({
                     entryId: journalEntryLines.journalEntryId,
@@ -136,10 +141,7 @@ export class CoaJournalListRepository {
                   .from(journalEntryLines)
                   .where(
                     and(
-                      inArray(
-                        journalEntryLines.journalEntryId,
-                        rows.map(({ entry }) => entry.id),
-                      ),
+                      inArray(journalEntryLines.journalEntryId, amountEntryIds),
                       eq(journalEntryLines.type, LineType.DEBIT),
                     ),
                   )
@@ -194,6 +196,13 @@ export class CoaJournalListRepository {
                     !best || total.amount > best.amount ? total : best,
                   null,
                 );
+                const previousAmount =
+                  corrected && r.sourceId && main
+                    ? totalsByEntry
+                        .get(r.sourceId)
+                        ?.find(({ currency }) => currency === main.currency)
+                        ?.amount
+                    : undefined;
                 return {
                   id: r.id,
                   entryNumber: r.entryNumber,
@@ -208,6 +217,7 @@ export class CoaJournalListRepository {
                   currency: main?.currency ?? companyCurrency ?? "EUR",
                   debitTotals,
                   corrected,
+                  previousAmount,
                 };
               },
             ),

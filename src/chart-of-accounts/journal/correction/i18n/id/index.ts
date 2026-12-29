@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   corrected: "Dikoreksi",
   corrects: "Menggantikan",
   correctedBy: "Digantikan oleh",
+  previousAmount: "Sebelumnya {{amount}}",
   errors: {
     notFound: "Entri ini tidak ditemukan.",
     alreadyCorrected:

@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   corrected: "Corregido",
   corrects: "Sustituye a",
   correctedBy: "Sustituido por",
+  previousAmount: "Antes {{amount}}",
   errors: {
     notFound: "Este asiento no existe.",
     alreadyCorrected:

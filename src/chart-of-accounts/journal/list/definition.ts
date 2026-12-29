@@ -199,6 +199,13 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.boolean().optional(),
           }),
+          previousAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            fieldType: FieldDataType.NUMBER,
+            label: "journalList.response.amount",
+            hidden: true,
+            schema: z.number().optional(),
+          }),
           debitTotals: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "journalList.response.debitTotal",
@@ -298,7 +305,9 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "entryNumber",
       presentation: {
-        priority: ["amount", "status", "date", "description"],
+        heading: "description",
+        reference: "entryNumber",
+        priority: ["amount", "status", "date"],
       },
       columns: [
         "entryNumber",
