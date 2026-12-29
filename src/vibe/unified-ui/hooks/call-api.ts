@@ -121,6 +121,7 @@ import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
+import { isFramePath } from "../../platforms/vibe-frame/frame-identity";
 import { isPublicDocumentPath } from "../../platforms/web/middleware/public-document";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
@@ -3704,6 +3705,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // would act as someone else.
     let lostIdentity: "signed-out" | "cookies-blocked" | "refused" | null =
       null;
+    const cookieFailureKey =
+      platform.isBrowser && isFramePath(getCurrentPathname())
+        ? "apiUtils.errors.frameCookiesBlocked"
+        : "apiUtils.errors.cookiesBlocked";
     const renewalDocument: { leadState?: string } = {};
     if (
       platform.isBrowser &&
@@ -3747,9 +3752,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         firstCookiesBlockedNotice()
       ) {
         toast({
-          description: hooksTranslation
-            .scopedT(locale)
-            .t("apiUtils.errors.cookiesBlocked"),
+          description: hooksTranslation.scopedT(locale).t(cookieFailureKey),
           duration: COOKIES_BLOCKED_NOTICE_MS,
         });
       }
@@ -4134,7 +4137,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
               .t(
                 lostIdentity === "signed-out"
                   ? "apiUtils.errors.signedOut"
-                  : "apiUtils.errors.cookiesBlocked",
+                  : cookieFailureKey,
               ),
           };
         }

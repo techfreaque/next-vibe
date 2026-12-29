@@ -221,6 +221,8 @@ export const translations: typeof enTranslations = {
         "Ta karta straciła Twoje logowanie. Odśwież stronę i zaloguj się ponownie.",
       cookiesBlocked:
         "Twoja przeglądarka lub jej dodatek blokuje pliki cookie tej strony. Bez nich nic nie da się wysłać. Zezwól na nie i odśwież stronę.",
+      frameCookiesBlocked:
+        "Nie udało się zachować sesji czatu. Otwórz czat bezpośrednio w nowej karcie albo zezwól na pliki cookie witryny czatu i odśwież tę stronę.",
       connectionLost:
         "Połączenie zostało przerwane. Sprawdź je i spróbuj ponownie.",
       requestFailed: "Żądanie do {{path}} nie powiodło się: {{error}}",

@@ -23,7 +23,10 @@ import {
   GUEST_RENEWAL_DOCUMENT_HEADER,
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
-import { applyFrameIdentity } from "./vibe/platforms/vibe-frame/frame-identity";
+import {
+  applyFrameIdentity,
+  FRAME_LEAD_ID_COOKIE_NAME,
+} from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
 import { privateWhenSettingCookies } from "./vibe/platforms/web/middleware/cookie-cache-control";
@@ -164,7 +167,8 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       // later request can tell us whether the browser returned the cookie.
       const state = degraded
         ? "degraded"
-        : withPathname.cookies.get(LEAD_ID_COOKIE_NAME)
+        : withPathname.cookies.get(LEAD_ID_COOKIE_NAME) ||
+            withPathname.cookies.get(FRAME_LEAD_ID_COOKIE_NAME)
           ? "cookie-set"
           : request.cookies.has(LEAD_ID_COOKIE_NAME)
             ? "cookie-present"

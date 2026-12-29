@@ -222,6 +222,8 @@ export const translations: typeof enTranslations = {
         "Vous n'êtes plus connecté ici. Rechargez la page et reconnectez-vous.",
       cookiesBlocked:
         "Votre navigateur ou une de ses extensions bloque les cookies de ce site. Sans eux, rien ne peut partir. Autorisez-les, puis rechargez la page.",
+      frameCookiesBlocked:
+        "Le chat n’a pas pu conserver sa session. Ouvrez-le directement dans un nouvel onglet ou autorisez les cookies du site du chat et rechargez cette page.",
       connectionLost: "La connexion a été coupée. Vérifiez-la et réessayez.",
       requestFailed: "La requête vers {{path}} a échoué : {{error}}",
       endpointFailed: "{{reason}} ({{path}}) : {{error}}",

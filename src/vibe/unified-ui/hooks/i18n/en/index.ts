@@ -217,6 +217,8 @@ export const translations = {
         "You are no longer signed in here. Reload the page and sign in again.",
       cookiesBlocked:
         "Your browser or one of its add-ons is blocking this site's cookies, so nothing can be sent. Allow them for this site, then reload the page.",
+      frameCookiesBlocked:
+        "This chat could not keep its session. Open the chat directly in a new tab, or allow cookies for the chat site and reload this page.",
       connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**

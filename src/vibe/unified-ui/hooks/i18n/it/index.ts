@@ -222,6 +222,8 @@ export const translations: typeof enTranslations = {
         "Qui non hai più effettuato l'accesso. Ricarica la pagina e accedi di nuovo.",
       cookiesBlocked:
         "Il tuo browser o una sua estensione blocca i cookie di questo sito. Senza, non si può inviare nulla. Consentili e ricarica la pagina.",
+      frameCookiesBlocked:
+        "La chat non ha potuto mantenere la sessione. Aprila direttamente in una nuova scheda oppure consenti i cookie del sito della chat e ricarica questa pagina.",
       connectionLost: "La connessione si è interrotta. Controllala e riprova.",
       requestFailed: "Richiesta a {{path}} fallita: {{error}}",
       /**

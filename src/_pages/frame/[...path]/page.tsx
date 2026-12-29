@@ -5,13 +5,17 @@
  * This is a standard Next.js page - SSR + hydration handled by Next.js.
  *
  * URL: /[locale]/frame/[endpoint_identifier]
- * Query params: data, urlPathParams, theme, frameId, authToken
+ * Query params: data, urlPathParams, theme, frameId, et
  *
  * Example: /en-US/frame/contact_POST?theme=dark&frameId=vf-abc123
  */
 
 export const dynamic = "force-dynamic";
 
+import { AI_STREAM_ALIAS } from "next-vibe/agent/ai-stream/stream/constants";
+import { RootFolderPermissionsRepository } from "next-vibe/agent/chat/folders/[rootFolderId]/root-permissions/repository";
+import type { RootFolderPermissions } from "next-vibe/agent/chat/hooks/context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { NOINDEX_FOLLOW_ROBOTS } from "next-vibe/core/i18n/core/metadata";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -44,11 +48,14 @@ export interface VibeFramePageData {
   endpointId: string;
   frameId: string;
   theme: "light" | "dark" | "system";
-  authToken: string | undefined;
   urlPathParams: Record<string, string>;
   data: Record<string, string>;
   user: JwtPayloadType;
   platform: Platform;
+  chat: {
+    rootFolderId: DefaultFolderId;
+    permissions: RootFolderPermissions;
+  } | null;
 }
 
 export async function tanstackLoader({
@@ -62,7 +69,8 @@ export async function tanstackLoader({
   // e.g. /frame/contact_POST -> "contact_POST"
   // e.g. /frame/agent/chat/threads_GET -> "agent_chat_threads_GET"
   const endpointId = path.join("_");
-  if ((await getEndpoint(endpointId)) === null) {
+  const endpoint = await getEndpoint(endpointId);
+  if (endpoint === null) {
     notFound();
   }
 
@@ -70,8 +78,6 @@ export async function tanstackLoader({
     (typeof search.frameId === "string" ? search.frameId : "") || "";
   const parsedTheme = themeSchema.safeParse(search.theme);
   const theme = parsedTheme.success ? parsedTheme.data : "system";
-  const authToken =
-    typeof search.authToken === "string" ? search.authToken : undefined;
 
   const logger = createEndpointLogger(false, locale);
 
@@ -119,17 +125,36 @@ export async function tanstackLoader({
     { platform: Platform.NEXT_PAGE, locale },
     logger,
   );
+  let chat: VibeFramePageData["chat"] = null;
+  if (endpoint.aliases?.includes(AI_STREAM_ALIAS)) {
+    const rootFolderId = user.isPublic
+      ? DefaultFolderId.INCOGNITO
+      : DefaultFolderId.PRIVATE;
+    const permissions =
+      await RootFolderPermissionsRepository.getRootFolderPermissions(
+        { rootFolderId },
+        user,
+        locale,
+        logger,
+      );
+    chat = {
+      rootFolderId,
+      permissions: permissions.success
+        ? permissions.data
+        : { canCreateThread: false, canCreateFolder: false },
+    };
+  }
 
   return {
     locale,
     endpointId,
     frameId,
     theme,
-    authToken,
     urlPathParams,
     data,
     user,
     platform: Platform.NEXT_PAGE,
+    chat,
   };
 }
 
@@ -138,11 +163,11 @@ export function TanstackPage({
   locale,
   frameId,
   theme,
-  authToken,
   urlPathParams,
   data,
   user,
   platform,
+  chat,
 }: VibeFramePageData): JSX.Element {
   return (
     <VibeFramePageClient
@@ -150,11 +175,11 @@ export function TanstackPage({
       locale={locale}
       frameId={frameId}
       theme={theme}
-      authToken={authToken}
       urlPathParams={urlPathParams}
       data={data}
       user={user}
       platform={platform}
+      chat={chat}
     />
   );
 }

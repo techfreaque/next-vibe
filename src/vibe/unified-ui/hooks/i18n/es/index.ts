@@ -223,6 +223,8 @@ export const translations: typeof enTranslations = {
         "Tu sesión ya no está abierta en esta página. Recárgala y vuelve a entrar.",
       cookiesBlocked:
         "Tu navegador o una de sus extensiones bloquea las cookies de este sitio. Sin ellas no se puede enviar nada. Permítelas y recarga la página.",
+      frameCookiesBlocked:
+        "El chat no ha podido conservar la sesión. Abre el chat directamente en otra pestaña o permite las cookies del sitio del chat y recarga esta página.",
       connectionLost: "Se cortó la conexión. Revísala y vuelve a intentarlo.",
       requestFailed: "Falló la solicitud a {{path}}: {{error}}",
       /**

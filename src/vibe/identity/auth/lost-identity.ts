@@ -25,6 +25,7 @@ import {
   readDocumentLeadTiming,
 } from "../../logger/document-lead-timing";
 import type { EndpointLogger } from "../../logger/types";
+import { isFramePath } from "../../platforms/vibe-frame/frame-identity";
 
 const INVALID_IDENTITY = "invalid_identity";
 const refusalSchema = z.object({ error: z.literal(INVALID_IDENTITY) });
@@ -56,10 +57,13 @@ let renewal: Promise<RenewalResult> | null = null;
 /** This browser keeps or sends no cookie: another document changes nothing. */
 let cookiesBlocked = false;
 
-async function requestDocument(logger: EndpointLogger): Promise<RenewalResult> {
+async function requestDocument(
+  pathname: string,
+  logger: EndpointLogger,
+): Promise<RenewalResult> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- a page document, not an API endpoint
-    const response = await fetch(getCurrentPathname(), {
+    const response = await fetch(pathname, {
       headers: {
         Accept: "text/html",
         [GUEST_RENEWAL_DOCUMENT_HEADER]: GUEST_RENEWAL_WITH_PROBE,
@@ -103,16 +107,22 @@ export async function renewGuestIdentity(
     // when the document successfully sends Set-Cookie. The probe has to be
     // there before the document, arrive with it and still be there after it:
     // reading it back at once only proves what this page wrote.
-    await setCookie(GUEST_COOKIE_PROBE, "1", logger);
+    const pathname = getCurrentPathname();
+    const cookieOptions: { partitioned: true } | undefined = isFramePath(
+      pathname,
+    )
+      ? { partitioned: true }
+      : undefined;
+    await setCookie(GUEST_COOKIE_PROBE, "1", logger, cookieOptions);
     if (!(await probeIsKept(logger))) {
       cookiesBlocked = true;
       return { ready: false, documentLeadState: null };
     }
-    const result = await requestDocument(logger);
+    const result = await requestDocument(pathname, logger);
     cookiesBlocked =
       result.documentLeadState === "cookies-not-sent" ||
       !(await probeIsKept(logger));
-    await deleteCookie(GUEST_COOKIE_PROBE, logger);
+    await deleteCookie(GUEST_COOKIE_PROBE, logger, cookieOptions);
     return cookiesBlocked ? { ...result, ready: false } : result;
   })().finally(() => {
     renewal = null;

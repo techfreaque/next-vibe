@@ -96,6 +96,8 @@ import {
   getVisitorTelemetryEndpoint,
   GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
+  GUEST_RENEWAL_DOCUMENT_HEADER,
+  GUEST_RENEWAL_WITH_PROBE,
   IDENTITY_RENEWED_HEADER,
   readDocumentLeadState,
   readTelemetryProxyCookieState,
@@ -2272,6 +2274,9 @@ export async function middleware(
       newLeadId &&
       isFramePath(path) &&
       (request.headers.get("sec-fetch-site") === "cross-site" ||
+        (request.headers.get("sec-fetch-site") === "same-origin" &&
+          request.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER) ===
+            GUEST_RENEWAL_WITH_PROBE) ||
         request.cookies.has(FRAME_LEAD_ID_COOKIE_NAME))
     ) {
       // Browsers drop a SameSite=Lax cookie inside another site's page.

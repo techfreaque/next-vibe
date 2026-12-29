@@ -223,6 +223,8 @@ export const translations: typeof enTranslations = {
         "Du bist hier nicht mehr angemeldet. Lade die Seite neu und melde dich wieder an.",
       cookiesBlocked:
         "Dein Browser oder eine Erweiterung blockiert die Cookies dieser Seite. Ohne sie kommt nichts bei uns an. Erlaube sie für diese Seite und lade neu.",
+      frameCookiesBlocked:
+        "Der Chat konnte seine Sitzung nicht speichern. Öffne den Chat direkt in einem neuen Tab oder erlaube Cookies für die Chat-Website und lade diese Seite neu.",
       connectionLost:
         "Die Verbindung ist abgebrochen. Prüf sie und versuch es noch mal.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",

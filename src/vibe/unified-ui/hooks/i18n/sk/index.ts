@@ -219,6 +219,8 @@ export const translations: typeof enTranslations = {
         "Táto karta stratila tvoje prihlásenie. Obnov stránku a prihlás sa znova.",
       cookiesBlocked:
         "Tvoj prehliadač alebo niektorý jeho doplnok blokuje cookies tejto stránky. Bez nich sa nedá nič odoslať. Povoľ ich a obnov stránku.",
+      frameCookiesBlocked:
+        "Chat nedokázal zachovať reláciu. Otvor chat priamo na novej karte alebo povoľ súbory cookie pre web chatu a obnov túto stránku.",
       connectionLost: "Spojenie sa prerušilo. Skontroluj ho a skús to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",
       /**
