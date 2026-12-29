@@ -39,6 +39,7 @@ import { ChatModelId } from "../../models";
 const KEY_PREFIX = "ai-stream:incognito-delivery:";
 /** Safety TTL so abandoned tabs never leak Redis memory (24 hours). */
 export const INCOGNITO_DELIVERY_TTL_MS = 24 * 60 * 60 * 1000;
+const STREAMING_CHECKPOINT_INTERVAL_MS = 1_000;
 const MAX_LOCAL_ENTRIES = 512;
 
 export interface IncognitoDeliveryStore {
@@ -377,6 +378,8 @@ export class IncognitoTurnDeliveryCollector {
   private readonly history: ReadonlyMap<string, ChatMessage>;
   private readonly deliveryId = crypto.randomUUID();
   private finished = false;
+  private checkpointStarted = false;
+  private checkpointTimer: ReturnType<typeof setTimeout> | null = null;
   private writeInFlight: Promise<void> | null = null;
   private pendingWrite:
     | { streamingState: ThreadStreamingState; finishedAt: null }
@@ -429,6 +432,10 @@ export class IncognitoTurnDeliveryCollector {
   async finish(streamingState: ThreadStreamingState): Promise<void> {
     this.finished = true;
     if (this.store !== NO_DELIVERY_STORE) {
+      if (this.checkpointTimer !== null) {
+        clearTimeout(this.checkpointTimer);
+        this.checkpointTimer = null;
+      }
       this.enqueueWrite(streamingState, new Date().toISOString());
       await this.writeInFlight;
     }
@@ -484,11 +491,26 @@ export class IncognitoTurnDeliveryCollector {
       finishedAt === null
         ? { streamingState, finishedAt }
         : { streamingState, finishedAt, messages: this.rows() };
+    // Each checkpoint rewrites the full mailbox, so fast Redis I/O alone
+    // cannot coalesce events that arrive on separate turns of the event loop.
+    if (finishedAt === null && this.checkpointStarted) {
+      this.checkpointTimer ??= setTimeout(() => {
+        this.checkpointTimer = null;
+        this.startWrite();
+      }, STREAMING_CHECKPOINT_INTERVAL_MS);
+      unrefTimer(this.checkpointTimer);
+      return;
+    }
+    this.startWrite();
+  }
+
+  private startWrite(): void {
     this.writeInFlight ??= Promise.resolve().then(() => this.writePending());
   }
 
   private async writePending(): Promise<void> {
-    while (this.pendingWrite !== null) {
+    while (this.pendingWrite !== null && this.checkpointTimer === null) {
+      this.checkpointStarted = true;
       const update = this.pendingWrite;
       this.pendingWrite = null;
       const snapshot =

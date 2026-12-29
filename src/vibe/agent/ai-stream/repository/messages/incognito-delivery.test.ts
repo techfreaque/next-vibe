@@ -76,6 +76,62 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
     resetIncognitoDeliveryStoreForTest(makeMemoryDeliveryStore());
   });
 
+  it("coalesces checkpoints even when the mailbox keeps up with the stream", async () => {
+    const threadId = crypto.randomUUID();
+    const id = crypto.randomUUID();
+    const channel = "user/lead-owner-170/ws-messages";
+    const memoryStore = makeMemoryDeliveryStore();
+    const checkpoint = Promise.withResolvers<void>();
+    let writes = 0;
+    const collector = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, {
+      ...memoryStore,
+      setWithTtl: async (key, value, ttlMs) => {
+        await memoryStore.setWithTtl(key, value, ttlMs);
+        if (++writes === 2) {
+          checkpoint.resolve();
+        }
+      },
+    });
+    collector.observePublish(
+      "message-created",
+      makeEnvelope(channel, "message-created", {
+        messages: [{ id, threadId, role: ChatMessageRole.ASSISTANT }],
+      }),
+    );
+    await Bun.sleep(0);
+    expect(writes).toBe(1);
+    for (let count = 1; count <= 12; count++) {
+      collector.observePublish(
+        "tokens-updated",
+        makeEnvelope(channel, "tokens-updated", {
+          messages: [{ id, metadata: { completionTokens: count } }],
+        }),
+      );
+      await Bun.sleep(0);
+    }
+
+    await checkpoint.promise;
+    const streaming = await readIncognitoDelivery(ownerGuest, threadId, memoryStore);
+    expect(writes).toBe(2);
+    expect(streaming).toMatchObject({
+      streamingState: ThreadStreamingState.STREAMING,
+      messages: [{ id, metadata: { completionTokens: 12 } }],
+    });
+    collector.observePublish(
+      "content-done",
+      makeEnvelope(channel, "content-done", {
+        messages: [{ id, content: "Complete" }],
+      }),
+    );
+    await collector.finish(ThreadStreamingState.IDLE);
+    const finished = await readIncognitoDelivery(ownerGuest, threadId, memoryStore);
+    expect(writes).toBe(3);
+    expect(finished).toMatchObject({
+      streamingState: ThreadStreamingState.IDLE,
+      messages: [{ id, content: "Complete" }],
+    });
+  });
+
   it("writes the latest complete reply when token updates outpace mailbox IO", async () => {
     const threadId = crypto.randomUUID();
     const messageId = crypto.randomUUID();
