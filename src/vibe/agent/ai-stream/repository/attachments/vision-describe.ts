@@ -217,6 +217,34 @@ export async function describeWithVisionFallback<
   let current: TOption | null = model;
   let isFallback = false;
   let pendingPrimary: PendingPrimaryFailure | undefined;
+  const logFailedAttempt = (
+    row: PendingPrimaryFailure,
+    continuesWith?: string,
+  ): void => {
+    const metadata = {
+      ...row.metadata,
+      ...(continuesWith && { continuesWith }),
+      occurrenceEvidence: {
+        ...visionFailureEvidence(row),
+        continuesWith,
+        recovered: false,
+      },
+    };
+    const { failureStage, finishReason, rawFinishReason } =
+      row.metadata.visionAttempt;
+    // Transport failures have their own provider log. An error in a completed
+    // response must be recorded here even if another attempt follows.
+    if (
+      row.outcome === "provider-error" &&
+      failureStage === "description-result" &&
+      (finishReason === "error" || rawFinishReason === "error")
+    ) {
+      logger.error(row.message, metadata);
+    } else {
+      logger.warn(row.message, metadata);
+    }
+  };
+
   /**
    * Log the held primary failure. Unrecovered it keeps its own row (the
    * fallback's row and the terminal error follow). Recovered it becomes the
@@ -236,15 +264,7 @@ export async function describeWithVisionFallback<
     const held = pendingPrimary;
     pendingPrimary = undefined;
     if (!replacement || !fallbackModel) {
-      logger.warn(held.message, {
-        ...held.metadata,
-        ...(continuesWith && { continuesWith }),
-        occurrenceEvidence: {
-          ...visionFailureEvidence(held),
-          continuesWith,
-          recovered: false,
-        },
-      });
+      logFailedAttempt(held, continuesWith);
       return;
     }
     const metadata = {
@@ -425,10 +445,7 @@ export async function describeWithVisionFallback<
       };
       flushPrimary(current);
       if (isFallback) {
-        logger.warn(refusedRow.message, {
-          ...refusedRow.metadata,
-          occurrenceEvidence: visionFailureEvidence(refusedRow),
-        });
+        logFailedAttempt(refusedRow);
       } else {
         pendingPrimary = refusedRow;
       }

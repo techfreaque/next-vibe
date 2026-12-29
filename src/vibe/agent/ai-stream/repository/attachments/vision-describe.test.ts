@@ -164,22 +164,28 @@ describe("describeWithVisionFallback", () => {
 
   test("keeps a single provider failure receipt when the caller tries still frames", async () => {
     const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
     const outcome = await describeWithVisionFallback({
       model: primary!,
       mediaSource: "storage-file",
       resolveFallback: () => null,
       run: async () => fakeResult("", "other", "error"),
-      logger: { ...logger, warn },
+      logger: { ...logger, warn, error },
       logTag: "[DescribeVideo]",
       continuesWith: "still frames",
     });
 
     expect(outcome).toMatchObject({ ok: false });
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
       "[DescribeVideo] Vision model failed",
       expect.objectContaining({
         continuesWith: "still frames",
+        occurrenceEvidence: expect.objectContaining({
+          outcome: "provider-error",
+          recovered: false,
+        }),
         visionAttempt: expect.objectContaining({
           rawFinishReason: "error",
           outputEmpty: true,
