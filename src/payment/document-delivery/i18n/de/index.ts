@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     subjectInvoice: "Rechnung {{number}} von {{company}}",
     subjectCreditNote: "Gutschrift {{number}} von {{company}}",
     subjectEstimate: "Angebot {{number}} von {{company}}",
-    bodyIntro: "Im Anhang erhalten Sie {{document}} als PDF.",
+    bodyIntro: "Im Anhang findest du {{document}} als PDF.",
     bodyPayOnline: "Online bezahlen:",
     bodyViewLink: "Beleg ansehen:",
     theaBlocked:

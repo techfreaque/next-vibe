@@ -33,6 +33,7 @@ import {
   ledgerEntryStatuses,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { automaticPostingAccountOrder } from "@/chart-of-accounts/shared/auto-post";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { contactPartners } from "@/contacts/db";
 import {
@@ -186,6 +187,30 @@ export class InvoiceGetRepository {
         .leftJoin(payments, paymentJoin)
         .leftJoin(credits, creditJoin)
         .where(eq(paymentInvoices.id, invoice.id));
+      const paymentAccounts =
+        access.canManage &&
+        invoice.companyId &&
+        invoice.status === InvoiceStatus.OPEN &&
+        Number(invoice.amount) > 0
+          ? await db
+              .select({
+                name: accountNodes.name,
+                subtype: accountNodes.subtype,
+              })
+              .from(accountNodes)
+              .where(
+                and(
+                  eq(accountNodes.companyId, invoice.companyId),
+                  eq(accountNodes.isActive, true),
+                  eq(accountNodes.isPostable, true),
+                  inArray(accountNodes.subtype, [
+                    AccountSubtype.BANK,
+                    AccountSubtype.CASH,
+                  ]),
+                ),
+              )
+              .orderBy(...automaticPostingAccountOrder())
+          : undefined;
       const receipts = invoice.companyId
         ? await InvoiceGetRepository.listJournalReceipts(
             invoice.id,
@@ -235,6 +260,32 @@ export class InvoiceGetRepository {
                 ),
               )
           : [];
+      const corrections =
+        invoice.companyId && !creditOrigin.success
+          ? await db
+              .select({
+                lineId: sql<string>`${paymentInvoices.metadata}->>'correctedLineId'`,
+                priceChange: paymentInvoiceLines.unitPrice,
+              })
+              .from(paymentInvoices)
+              .innerJoin(
+                paymentInvoiceLines,
+                eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
+              )
+              .where(
+                and(
+                  eq(paymentInvoices.companyId, invoice.companyId),
+                  eq(paymentInvoices.status, InvoiceStatus.OPEN),
+                  eq(paymentInvoices.currency, invoice.currency),
+                  sql`${paymentInvoices.amount} < 0`,
+                  sql`${paymentInvoices.metadata}->>'originalInvoiceId' = ${invoice.id}`,
+                  sql`${paymentInvoices.metadata}->>'correctedLineId' is not null`,
+                ),
+              )
+          : [];
+      const priceChanges = new Map(
+        corrections.map(({ lineId, priceChange }) => [lineId, priceChange]),
+      );
       // What a credit note gives back is settled on the invoice it corrects.
       const ledgerInvoice =
         access.canManage && invoice.companyId && !creditOrigin.success
@@ -360,6 +411,14 @@ export class InvoiceGetRepository {
         },
         invoiceSequenceNumber: invoice.invoiceSequenceNumber ?? null,
         currency: invoice.currency,
+        paymentAccounts: paymentAccounts && {
+          bank: paymentAccounts.find(
+            ({ subtype }) => subtype === AccountSubtype.BANK,
+          )?.name,
+          cash: paymentAccounts.find(
+            ({ subtype }) => subtype === AccountSubtype.CASH,
+          )?.name,
+        },
         lineSettlement: getLineSettlementPolicy(
           invoice.currency,
           invoice.metadata,
@@ -415,6 +474,11 @@ export class InvoiceGetRepository {
           productId: l.productId ?? null,
           quantity: l.quantity,
           unitPrice: l.unitPrice,
+          correctedUnitPrice: priceChanges.has(l.id)
+            ? Math.round(
+                (l.unitPrice + (priceChanges.get(l.id) ?? 0)) * 10_000,
+              ) / 10_000
+            : undefined,
           taxRate: l.taxRate ?? null,
           taxAmount: l.taxAmount,
           lineTotal: l.lineTotal,

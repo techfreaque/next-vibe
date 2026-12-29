@@ -139,9 +139,9 @@ export const translations: typeof enTranslations = {
     description:
       "Choisissez le compte bancaire ou la caisse qui a reçu le règlement.",
     placeholder: "Choisir un compte",
-    automatic: "Utiliser le compte par défaut",
   },
   widget: {
+    defaultAccount: "Compte utilisé par défaut : {{name}}.",
     fxSection: "Autre devise",
     fxHint:
       "Seulement si l'argent est arrivé dans une autre devise que la facture.",

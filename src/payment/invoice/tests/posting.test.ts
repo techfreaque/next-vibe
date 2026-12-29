@@ -89,7 +89,7 @@ beforeAll(async () => {
       status text, recipient_email text, sent_at timestamp
     );
     CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY, company_id uuid, subtype text, code text,
+      id uuid PRIMARY KEY, company_id uuid, subtype text, code text, name text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     ${looseTable(accountingPeriods)}
@@ -131,6 +131,7 @@ beforeAll(async () => {
       ('${revenueId}', '${companyId}', '${AccountSubtype.REVENUE_SALES}', '701'),
       ('${vatId}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}', '343'),
       ('${bankId}', '${companyId}', '${AccountSubtype.BANK}', '221');
+    UPDATE account_nodes SET name = 'Business bank' WHERE id = '${bankId}';
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '${today}', '${today}', '${PeriodStatus.OPEN}');
   `);
@@ -875,6 +876,18 @@ it("credits the booked difference for a new price and records the sent PDF in hi
   if (!credit.success) return;
   expect(credit.data.creditNote.amount).toBe("-9.52");
   expect((await invoiceBalance(invoiceId)).amountDue).toBe(109.48);
+  const corrected = await InvoiceGetRepository.getInvoice(ownerId, { invoiceId }, logger);
+  expect(corrected).toMatchObject({
+    success: true,
+    data: {
+      amountDue: 109.48,
+      paymentAccounts: { bank: "Business bank" },
+      lines: [
+        { description: "Notebooks", unitPrice: 40 },
+        { id: line.id, unitPrice: 20, correctedUnitPrice: 12 },
+      ],
+    },
+  });
   const noteId = credit.data.creditNote.id;
   const [booked] = await testDb.select().from(paymentInvoiceLines).where(eq(paymentInvoiceLines.invoiceId, noteId));
   expect(booked).toMatchObject({ description: "Cards", unitPrice: -8, taxAmount: -1.52, lineTotal: -9.52 });

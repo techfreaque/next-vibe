@@ -88,10 +88,17 @@ export const translations: typeof enTranslations = {
       description: "Nota de crédito criada e lançamento contábil efetivado.",
     },
     widget: {
+      correctionHint: "Introduza o preço correto.",
       correctPrice: "Corrigir o preço na fatura",
       chooseLine: "Qual item tem o preço errado?",
       newPrice: "Preço unitário correto sem imposto",
       openAfter: "A pagar após a correção {{amount}}",
+      sentNote: "Nota de crédito enviada",
+      resendNote: "Enviar novamente",
+      prepareSupplement: "Preparar fatura da diferença",
+      supplementHint:
+        "Fature os {{amount}} adicionais em separado. Os pagamentos já registados ficam na fatura original.",
+      supplementLine: "{{item}} (diferença de preço de {{reference}})",
       sendNote: "Enviar nota de crédito",
       readFailed: "Não foi possível carregar a fatura selecionada.",
       retryRead: "Tentar carregar a fatura de novo",

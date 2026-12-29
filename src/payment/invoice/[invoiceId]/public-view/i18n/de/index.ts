@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
         description: "Nicht gespeicherte Änderungen",
       },
     },
-    success: { title: "Rechnung", description: "Ihre Rechnungsdetails" },
+    success: { title: "Rechnung", description: "Deine Rechnungsdetails" },
   },
   invoiceId: {
     label: "Rechnungs-ID",
@@ -79,14 +79,14 @@ export const translations: typeof enTranslations = {
   },
   token: {
     label: "Zugriffstoken",
-    description: "Sicherer Zugriffstoken aus Ihrer Rechnungs-E-Mail",
+    description: "Zugangscode aus deiner Rechnungs-E-Mail",
   },
   widget: {
     submit: "Rechnung anzeigen",
     payOnline: "Online bezahlen",
     noLongerValid: "Diese Rechnung ist nicht mehr gültig",
     noLongerValidHint:
-      "Der Absender hat sie storniert. Bitte nicht bezahlen. Bei Fragen wenden Sie sich an das Unternehmen, das sie geschickt hat.",
+      "Der Absender hat die Rechnung storniert. Bitte bezahle sie nicht. Wende dich bei Fragen an das Unternehmen, das sie geschickt hat.",
     bankTransfer: "Überweisung",
     scanToPay: "Mit der Banking-App scannen",
     epcQr: "SEPA GiroCode (EPC)",

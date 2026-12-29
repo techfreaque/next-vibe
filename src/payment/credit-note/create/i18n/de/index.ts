@@ -36,11 +36,11 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       invalidCorrection:
-        "Gib einen niedrigeren Preis ein, der den Rechnungsbetrag senkt.",
+        "Gib einen anderen Preis ein. Die Differenz muss mindestens einen Cent betragen.",
       alreadyCorrected:
         "Dieser Preis wurde schon korrigiert. Öffne die Gutschrift, um die Korrektur zu sehen.",
       creditLines:
-        "Verwende positive Mengen und die USt.-Sätze der ursprünglichen Rechnung.",
+        "Verwende positive Mengen und die Umsatzsteuersätze der ursprünglichen Rechnung.",
       creditLimit:
         "Das ist mehr, als du auf dieser Rechnung noch gutschreiben kannst.",
       originalPosting:
@@ -87,13 +87,21 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Erfolg",
-      description: "Gutschrift erstellt und Buchungssatz gebucht",
+      description:
+        "Die Gutschrift ist erstellt und in der Buchhaltung erfasst.",
     },
     widget: {
+      correctionHint: "Gib den richtigen Preis ein.",
       correctPrice: "Rechnungspreis korrigieren",
       chooseLine: "Bei welchem Artikel stimmt der Preis nicht?",
       newPrice: "Richtiger Einzelpreis ohne Umsatzsteuer",
       openAfter: "Nach der Korrektur noch offen {{amount}}",
+      sentNote: "Gutschrift gesendet",
+      resendNote: "Erneut senden",
+      prepareSupplement: "Differenz in Rechnung stellen",
+      supplementHint:
+        "Stell die zusätzlichen {{amount}} separat in Rechnung. Was du schon als Zahlung erfasst hast, bleibt auf der ursprünglichen Rechnung.",
+      supplementLine: "{{item}} (Preisdifferenz zu {{reference}})",
       sendNote: "Gutschrift senden",
       readFailed: "Die gewählte Rechnung konnte nicht geladen werden.",
       retryRead: "Rechnung erneut laden",
@@ -127,7 +135,7 @@ export const translations: typeof enTranslations = {
         "Höchstens {{amount}} sind möglich. Gib einen kleineren Betrag ein.",
       amountLine: "Preiskorrektur zu {{reference}}",
       partial: "Einzelne Positionen",
-      creditTotal: "Gutschriftsbetrag",
+      creditTotal: "Du schreibst gut",
       unavailable: "Für diese Rechnung ist keine Gutschrift möglich.",
       issue: "Gutschrift ausstellen",
       issued: "Gutschrift ausgestellt",

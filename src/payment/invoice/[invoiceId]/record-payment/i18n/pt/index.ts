@@ -138,9 +138,9 @@ export const translations: typeof enTranslations = {
     description:
       "Escolha a conta bancária ou de caixa que recebeu o pagamento.",
     placeholder: "Escolha uma conta",
-    automatic: "Usar a conta padrão",
   },
   widget: {
+    defaultAccount: "O pagamento será registado em {{name}} por predefinição.",
     fxSection: "Outra moeda",
     fxHint: "Só se o dinheiro entrou em uma moeda diferente da fatura.",
     convertedAmount: "Liquida {{amount}} da fatura",

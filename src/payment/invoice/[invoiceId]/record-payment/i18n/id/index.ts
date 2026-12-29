@@ -138,9 +138,9 @@ export const translations: typeof enTranslations = {
     label: "Akun pembayaran",
     description: "Pilih rekening bank atau akun kas yang menerima pembayaran.",
     placeholder: "Pilih akun",
-    automatic: "Gunakan akun bawaan",
   },
   widget: {
+    defaultAccount: "Pembayaran dicatat di {{name}} jika akun tidak dipilih.",
     fxSection: "Mata uang lain",
     fxHint:
       "Isi hanya jika dana masuk dalam mata uang selain mata uang faktur.",

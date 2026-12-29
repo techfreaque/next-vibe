@@ -131,9 +131,9 @@ export const translations: typeof enTranslations = {
     label: "पेमेंट अकाउंट",
     description: "वह बैंक या कैश अकाउंट चुनें जिसमें पेमेंट आया।",
     placeholder: "अकाउंट चुनें",
-    automatic: "डिफ़ॉल्ट अकाउंट इस्तेमाल करें",
   },
   widget: {
+    defaultAccount: "भुगतान अपने आप {{name}} में दर्ज होगा।",
     fxSection: "दूसरी मुद्रा",
     fxHint: "सिर्फ तब भरें जब पैसा इनवॉइस से अलग मुद्रा में आया हो।",
     convertedAmount: "इनवॉइस के {{amount}} का निपटान",

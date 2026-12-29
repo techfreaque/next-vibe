@@ -90,10 +90,17 @@ export const translations: typeof enTranslations = {
       description: "Avoir créé et écriture comptable passée",
     },
     widget: {
+      correctionHint: "Saisissez le prix correct.",
       correctPrice: "Corriger un prix sur la facture",
       chooseLine: "Quel article a un prix incorrect ?",
       newPrice: "Prix unitaire correct hors TVA",
       openAfter: "Reste à payer après correction {{amount}}",
+      sentNote: "Avoir envoyé",
+      resendNote: "Renvoyer",
+      prepareSupplement: "Préparer une facture pour la différence",
+      supplementHint:
+        "Facturez séparément le supplément de {{amount}}. Les paiements déjà enregistrés restent sur la facture d’origine.",
+      supplementLine: "{{item}} (écart de prix pour {{reference}})",
       sendNote: "Envoyer l’avoir",
       readFailed: "Impossible de charger la facture choisie",
       retryRead: "Recharger la facture",

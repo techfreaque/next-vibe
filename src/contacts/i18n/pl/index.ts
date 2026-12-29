@@ -398,6 +398,8 @@ export const translations: typeof enTranslations = {
     pickSupplier: "Wybierz lub dodaj dostawcę",
     pickChange: "Zmień",
     pickNone: "Bez klienta",
+    pickNewCustomer: "Dodaj klienta",
+    pickNewSupplier: "Dodaj dostawcę",
     pickNewNamed: "Dodaj „{{name}}” jako nowy kontakt",
     pickSearch: "Nazwa, e-mail lub NIP",
     pickCustomer: "Wybierz lub dodaj klienta",

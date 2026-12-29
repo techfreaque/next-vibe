@@ -102,7 +102,7 @@ beforeAll(async () => {
       status text, recipient_email text, sent_at timestamp
     );
     CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY, company_id uuid, subtype text, code text,
+      id uuid PRIMARY KEY, company_id uuid, subtype text, code text, name text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     ${looseTable(accountingPeriods)}

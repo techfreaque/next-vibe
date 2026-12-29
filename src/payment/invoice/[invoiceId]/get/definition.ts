@@ -163,6 +163,13 @@ const { GET } = createEndpoint({
         label: "get.response.currency" as const,
         schema: z.string(),
       }),
+      paymentAccounts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .object({ bank: z.string().optional(), cash: z.string().optional() })
+          .optional(),
+      }),
       lineSettlement: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -429,6 +436,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.unitPrice" as const,
               schema: z.number(),
+            }),
+            correctedUnitPrice: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.number().nonnegative().optional(),
             }),
             taxRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

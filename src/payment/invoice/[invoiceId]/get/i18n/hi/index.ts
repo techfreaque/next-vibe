@@ -151,6 +151,7 @@ export const translations: typeof enTranslations = {
     partlyPaid: "आंशिक रूप से चुकाया",
     issueInvoice: "इनवॉइस जारी करें",
     details: "इनवॉइस का ब्योरा",
+    priceAfterCredit: "क्रेडिट के बाद प्रति इकाई दाम: {{amount}}",
     correctInvoice: "सुधारें",
     emailSent: "ईमेल भेज दिया गया",
     createCreditNote: "क्रेडिट नोट बनाएँ",

@@ -90,10 +90,17 @@ export const translations: typeof enTranslations = {
         "Nota di credito creata e registrazione contabile effettuata",
     },
     widget: {
+      correctionHint: "Inserisci il prezzo corretto.",
       correctPrice: "Correggi il prezzo in fattura",
       chooseLine: "Quale articolo ha il prezzo sbagliato?",
       newPrice: "Prezzo unitario corretto al netto dell’IVA",
       openAfter: "Da pagare dopo la correzione {{amount}}",
+      sentNote: "Nota di credito inviata",
+      resendNote: "Invia di nuovo",
+      prepareSupplement: "Prepara una fattura per la differenza",
+      supplementHint:
+        "Fattura separatamente i {{amount}} aggiuntivi. I pagamenti già registrati restano sulla fattura originale.",
+      supplementLine: "{{item}} (differenza di prezzo per {{reference}})",
       sendNote: "Invia nota di credito",
       readFailed: "Impossibile caricare la fattura selezionata",
       retryRead: "Ricarica la fattura",

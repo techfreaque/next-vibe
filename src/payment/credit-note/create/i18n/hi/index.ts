@@ -85,10 +85,17 @@ export const translations: typeof enTranslations = {
       description: "क्रेडिट नोट बना और जर्नल एंट्री पोस्ट हुई",
     },
     widget: {
+      correctionHint: "सही दाम दर्ज करें।",
       correctPrice: "बिल में कीमत सुधारें",
       chooseLine: "किस वस्तु की कीमत गलत है?",
       newPrice: "कर से पहले सही इकाई कीमत",
       openAfter: "सुधार के बाद बकाया {{amount}}",
+      sentNote: "क्रेडिट नोट भेज दिया गया",
+      resendNote: "फिर से भेजें",
+      prepareSupplement: "अंतर की रकम का बिल तैयार करें",
+      supplementHint:
+        "अतिरिक्त {{amount}} के लिए अलग बिल बनाएँ। पहले से दर्ज भुगतान मूल बिल में ही रहेगा।",
+      supplementLine: "{{item}} ({{reference}} के दाम का अंतर)",
       sendNote: "क्रेडिट नोट भेजें",
       readFailed: "चुना हुआ इनवॉइस लोड नहीं हो सका",
       retryRead: "इनवॉइस दोबारा लोड करें",

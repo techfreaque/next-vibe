@@ -135,6 +135,22 @@ export function CustomerPicker({
     );
   };
 
+  const typedName = text.trim();
+  const createOption = (
+    <CommandGroup>
+      <CommandItem value="new-contact" onSelect={addNew}>
+        <UserPlus className="mr-2 size-4 shrink-0" />
+        {typedName
+          ? t("widget.pickNewNamed", { name: typedName })
+          : t(
+              partnerRole === "supplier"
+                ? "widget.pickNewSupplier"
+                : "widget.pickNewCustomer",
+            )}
+      </CommandItem>
+    </CommandGroup>
+  );
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -186,6 +202,7 @@ export function CustomerPicker({
             placeholder={t("widget.pickSearch")}
           />
           <CommandList>
+            {!typedName && createOption}
             {!list.isLoading && contacts.length === 0 && (
               <CommandEmpty>{t("widget.noMatch")}</CommandEmpty>
             )}
@@ -211,14 +228,9 @@ export function CustomerPicker({
                 ))}
               </CommandGroup>
             )}
-            <CommandGroup>
-              <CommandItem value="new-contact" onSelect={addNew}>
-                <UserPlus className="mr-2 size-4" />
-                {text.trim()
-                  ? t("widget.pickNewNamed", { name: text.trim() })
-                  : t("widget.newContact")}
-              </CommandItem>
-              {onClear && selected && (
+            {typedName && createOption}
+            {onClear && selected && (
+              <CommandGroup>
                 <CommandItem
                   value="no-contact"
                   onSelect={() => {
@@ -229,8 +241,8 @@ export function CustomerPicker({
                   <X className="mr-2 size-4" />
                   {t("widget.pickNone")}
                 </CommandItem>
-              )}
-            </CommandGroup>
+              </CommandGroup>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>

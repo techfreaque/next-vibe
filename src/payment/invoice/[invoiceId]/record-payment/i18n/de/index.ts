@@ -140,9 +140,9 @@ export const translations: typeof enTranslations = {
     description:
       "Wähle das Bank- oder Kassenkonto, auf dem die Zahlung eingegangen ist.",
     placeholder: "Konto auswählen",
-    automatic: "Standardkonto verwenden",
   },
   widget: {
+    defaultAccount: "Ohne Auswahl buchst du auf „{{name}}“.",
     fxSection: "Fremdwährung",
     fxHint:
       "Nur ausfüllen, wenn das Geld in einer anderen Währung als die Rechnung eingegangen ist.",

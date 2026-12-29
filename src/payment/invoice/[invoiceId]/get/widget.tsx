@@ -341,6 +341,7 @@ export function InvoiceGetWidget({
       renderInModal: true,
     });
   };
+  const resendingCredit = Boolean(creditedInvoice && data.sentEmails?.length);
   const openEmailDeliver = (): void => {
     navigate(invoiceDeliverDefinitions.POST, {
       urlPathParams: { invoiceId: data.id },
@@ -348,7 +349,7 @@ export function InvoiceGetWidget({
       data: {
         recipientName: data.customerName ?? undefined,
         documentType: data.creditedInvoice ? "credit_note" : "invoice",
-        isResend: false,
+        isResend: resendingCredit,
       },
     });
   };
@@ -428,6 +429,14 @@ export function InvoiceGetWidget({
       );
     }
   };
+  const canCorrect =
+    isInteractive &&
+    data.canManage &&
+    data.companyId !== null &&
+    !creditedInvoice &&
+    totalAmount > 0 &&
+    (isOpen || data.status === InvoiceStatus.PAID) &&
+    data.lines.some((line) => line.unitPrice > 0 && line.lineTotal > 0);
   const canCredit =
     isInteractive &&
     data.canCreateCreditNote &&
@@ -454,7 +463,13 @@ export function InvoiceGetWidget({
       moreActions.push(
         {
           key: "email",
-          label: deliveryI18n.t("deliver.sendAction"),
+          label: deliveryI18n.t(
+            resendingCredit
+              ? "deliver.resendAction"
+              : creditedInvoice
+                ? "deliver.sendCreditTitle"
+                : "deliver.sendAction",
+          ),
           onClick: openEmailDeliver,
         },
         {
@@ -697,10 +712,7 @@ export function InvoiceGetWidget({
                       },
                     ]
                   : []),
-                ...(canCredit &&
-                data.lines.some(
-                  (line) => line.unitPrice > 0 && line.lineTotal > 0,
-                )
+                ...(canCorrect
                   ? [
                       {
                         key: "credit",
@@ -823,7 +835,15 @@ export function InvoiceGetWidget({
             {data.lines.length > 0 && (
               <DocumentLineItems
                 title={t("widget.lineItems")}
-                lines={data.lines}
+                lines={data.lines.map((line) => ({
+                  ...line,
+                  detail:
+                    line.correctedUnitPrice === undefined
+                      ? undefined
+                      : t("widget.priceAfterCredit", {
+                          amount: money(line.correctedUnitPrice),
+                        }),
+                }))}
                 labels={{
                   description: t("get.response.lineDescription"),
                   quantity: t("widget.qty"),

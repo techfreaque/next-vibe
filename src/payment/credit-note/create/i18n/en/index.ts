@@ -85,10 +85,17 @@ export const translations = {
       description: "Credit note created and journal entry posted",
     },
     widget: {
+      correctionHint: "Enter the correct price.",
       correctPrice: "Correct invoice price",
       chooseLine: "Which item has the wrong price?",
       newPrice: "Correct unit price before VAT",
       openAfter: "Still to pay after correction {{amount}}",
+      sentNote: "Credit note sent",
+      resendNote: "Send again",
+      prepareSupplement: "Prepare an invoice for the difference",
+      supplementHint:
+        "Invoice the customer separately for the extra {{amount}}. Any payment you already recorded stays on the original invoice.",
+      supplementLine: "{{item}} (price difference for {{reference}})",
       sendNote: "Send credit note",
       readFailed: "Could not load the selected invoice",
       retryRead: "Retry invoice",

@@ -60,6 +60,7 @@ export function InvoiceDeliveryLogWidget(): JSX.Element {
         recipientEmail: recipientEmail ?? data.defaultRecipientEmail ?? "",
         recipientName: data.defaultRecipientName ?? undefined,
         isResend,
+        documentType: data.deliveries[0]?.documentType,
       },
     });
   };
@@ -165,7 +166,7 @@ export function InvoiceDeliverEmailWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
-  const { pop, canGoBack } = useWidgetNavigation();
+  const { pop, canGoBack, current } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
@@ -174,6 +175,17 @@ export function InvoiceDeliverEmailWidget({
   const creditNote =
     (data?.delivery.documentType ?? form.watch("documentType")) ===
     "credit_note";
+  const resend = form.watch("isResend");
+  const title = resend
+    ? t("deliver.resendAction")
+    : t(creditNote ? "deliver.sendCreditTitle" : "deliver.sendTitle");
+  const onDelivered = current?.onSuccessCallback;
+  const deliveryStatus = data?.delivery.status;
+  useEffect(() => {
+    if (deliveryStatus === "sent") {
+      onDelivered?.();
+    }
+  }, [deliveryStatus, onDelivered]);
   const needsRecipient =
     interactive && !data && z.uuid().safeParse(invoiceId).success;
   const options = useMemo(
@@ -208,7 +220,7 @@ export function InvoiceDeliverEmailWidget({
 
   return (
     <AdminForm
-      title={t(creditNote ? "deliver.sendCreditTitle" : "deliver.sendTitle")}
+      title={title}
       description={t(
         creditNote
           ? "deliver.sendCreditDescription"
@@ -219,7 +231,7 @@ export function InvoiceDeliverEmailWidget({
         data ? null : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "deliver.sendAction" }}
-            label={creditNote ? t("deliver.sendCreditTitle") : undefined}
+            label={creditNote || resend ? title : undefined}
           />
         )
       }

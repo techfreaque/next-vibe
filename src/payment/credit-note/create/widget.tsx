@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
@@ -7,6 +8,7 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -33,11 +35,16 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
+import { InvoiceStatus } from "@/payment/enum";
 import deliverDefinition from "@/payment/invoice/[invoiceId]/deliver/definition";
 import invoiceDefinition from "@/payment/invoice/[invoiceId]/get/definition";
 import refundDefinition from "@/payment/invoice/[invoiceId]/refund/definition";
 import { calculateInvoiceLine } from "@/payment/invoice/line/shared/amounts";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
+import {
+  LINE_SETTLEMENT_V1,
+  supportsLineCentSettlement,
+} from "@/tax/line-settlement";
 
 import { creditForCorrectedPrice, creditLinesForAmount } from "./amount-lines";
 import type definition from "./definition";
@@ -58,6 +65,7 @@ export function CreditNoteCreateWidget({
   const navigation = useWidgetNavigation();
   const inModal = navigation.current?.renderInModal === true;
   const [reviewing, setReviewing] = useState(false);
+  const [sentNoteId, setSentNoteId] = useState<string>();
   const [mode, setMode] = useState<CreditMode>(() =>
     form.getValues("lineItems")?.length ? "items" : "amount",
   );
@@ -127,7 +135,11 @@ export function CreditNoteCreateWidget({
   const fetchFailed = verify && !readPending && (readFailure || read?.error);
   const retryRead =
     !readFailure || canRetryRecordRead(readFailure.errorType.errorCode);
-  const originalReference = invoice?.invoiceNumber ?? undefined;
+  const originalReference =
+    invoice?.invoiceNumber ??
+    (invoice?.invoiceSequenceNumber
+      ? `INV-${invoice.invoiceSequenceNumber}`
+      : undefined);
   const dismiss = !inModal && interactive && navigation.canGoBack && (
     <Button
       type="button"
@@ -146,9 +158,30 @@ export function CreditNoteCreateWidget({
   };
   if (note?.id) {
     const noteReference = note.invoiceNumber;
+    const sent = sentNoteId === note.id;
+    const sendNote = (): void => {
+      navigation.push(deliverDefinition.POST, {
+        urlPathParams: { invoiceId: note.id },
+        renderInModal: true,
+        data: { documentType: "credit_note", isResend: sent },
+        onSuccessCallback: () => setSentNoteId(note.id),
+      });
+    };
     return (
       <WidgetShell layout="page">
-        <ResultBanner variant="success" title={t("post.widget.issued")}>
+        {inModal && (
+          <WidgetHeader
+            title={invoiceDefinition.GET.scopedTranslation
+              .scopedT(locale)
+              .t("widget.creditNote")}
+            size="page"
+            overrideTitle
+          />
+        )}
+        <ResultBanner
+          variant="success"
+          title={t(sent ? "post.widget.sentNote" : "post.widget.issued")}
+        >
           <Div className="flex min-w-0 flex-col items-start gap-3 text-foreground">
             <P className="text-2xl font-semibold tabular-nums">
               {formatMoney(note.amount, note.currency, locale)}
@@ -159,19 +192,15 @@ export function CreditNoteCreateWidget({
             <P>{note.reason}</P>
             {interactive && (
               <Div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  className="h-auto min-h-10 whitespace-normal text-start"
-                  onClick={() =>
-                    navigation.push(deliverDefinition.POST, {
-                      urlPathParams: { invoiceId: note.id },
-                      renderInModal: true,
-                      data: { documentType: "credit_note" },
-                    })
-                  }
-                >
-                  {t("post.widget.sendNote")}
-                </Button>
+                {!sent && (
+                  <Button
+                    type="button"
+                    className="h-auto min-h-10 whitespace-normal text-start"
+                    onClick={sendNote}
+                  >
+                    {t("post.widget.sendNote")}
+                  </Button>
+                )}
                 {Boolean(data?.customerCredit) && (
                   <Button
                     type="button"
@@ -200,8 +229,8 @@ export function CreditNoteCreateWidget({
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
                   className="h-auto min-h-10 whitespace-normal text-start"
+                  variant={sent ? "default" : "outline"}
                   onClick={() => openDocument(note.invoiceId)}
                 >
                   {originalReference
@@ -210,6 +239,11 @@ export function CreditNoteCreateWidget({
                       })
                     : t("post.widget.openSource")}
                 </Button>
+                {sent && (
+                  <Button type="button" variant="ghost" onClick={sendNote}>
+                    {t("post.widget.resendNote")}
+                  </Button>
+                )}
               </Div>
             )}
           </Div>
@@ -251,7 +285,12 @@ export function CreditNoteCreateWidget({
   const eligible =
     invoice &&
     invoice.companyId === companyId &&
-    invoice.canCreateCreditNote &&
+    (invoice.canCreateCreditNote ||
+      (correction &&
+        invoice.canManage &&
+        Number(invoice.amount) > 0 &&
+        (invoice.status === InvoiceStatus.OPEN ||
+          invoice.status === InvoiceStatus.PAID))) &&
     remaining !== undefined;
   const correctableLines =
     invoice?.lines.filter((line) => line.lineTotal > 0 && line.unitPrice > 0) ??
@@ -259,13 +298,72 @@ export function CreditNoteCreateWidget({
   const selectedLine = correctableLines.find(
     (line) => line.id === correction?.lineId,
   );
-  const difference =
+  const currentPrice =
+    selectedLine?.correctedUnitPrice ?? selectedLine?.unitPrice;
+  const requestedPrice = correction?.unitPrice;
+  const increase =
     selectedLine &&
-    creditForCorrectedPrice(
-      selectedLine,
-      correction?.unitPrice,
-      invoice?.lineSettlement,
+    currentPrice !== undefined &&
+    requestedPrice !== undefined &&
+    requestedPrice > currentPrice
+      ? {
+          description: selectedLine.description,
+          quantity: selectedLine.quantity,
+          unitPrice:
+            Math.round((requestedPrice - currentPrice) * 10_000) / 10_000,
+          taxRate: selectedLine.taxRate ?? 0,
+        }
+      : undefined;
+  const supplementalAmount =
+    increase && invoice
+      ? calculateInvoiceLine(
+          increase,
+          supportsLineCentSettlement(invoice.currency)
+            ? LINE_SETTLEMENT_V1
+            : undefined,
+        ).lineTotal
+      : 0;
+  const openSupplement = (): void => {
+    if (!invoice?.companyId || !increase || supplementalAmount <= 0) {
+      return;
+    }
+    const currency = CurrenciesArr.find((code) => code === invoice.currency);
+    void import("@/payment/invoice/create/definition").then(
+      ({ default: create }) => {
+        navigation.push(create.POST, {
+          renderInModal: true,
+          data: {
+            companyId: invoice.companyId ?? undefined,
+            partnerId: invoice.partnerId ?? undefined,
+            customerId: invoice.partnerId
+              ? undefined
+              : (invoice.customerId ?? undefined),
+            currency,
+            vatTreatment: invoice.vatTreatment,
+            supplyDate: invoice.supplyDate,
+            lineItems: [
+              {
+                ...increase,
+                description: t("post.widget.supplementLine", {
+                  item: increase.description,
+                  reference: originalReference ?? "",
+                }).slice(0, 500),
+              },
+            ],
+          },
+        });
+        return undefined;
+      },
     );
+  };
+  const difference =
+    selectedLine && selectedLine.correctedUnitPrice === undefined
+      ? creditForCorrectedPrice(
+          selectedLine,
+          correction?.unitPrice,
+          invoice?.lineSettlement,
+        )
+      : undefined;
   const full = items === undefined;
   // Single lines are entered first and checked as a whole before they post.
   const editingItems =
@@ -297,7 +395,8 @@ export function CreditNoteCreateWidget({
     Number.isFinite(credit) &&
     credit > 0 &&
     remaining !== undefined &&
-    credit <= remaining;
+    credit <= remaining &&
+    Boolean(invoice?.canCreateCreditNote);
   const creditAmount = (value: number | undefined): void => {
     setAsked(value);
     form.setValue(
@@ -352,10 +451,25 @@ export function CreditNoteCreateWidget({
               .join(" · ")
           : undefined
       }
-      description={invoice ? undefined : t("post.description")}
+      description={
+        correction
+          ? t("post.widget.correctionHint")
+          : invoice
+            ? undefined
+            : t("post.description")
+      }
       backButton={dismiss || undefined}
       primaryAction={
-        !eligible ? null : editingItems ? (
+        !eligible ? null : increase ? (
+          <Button
+            type="button"
+            className="h-auto min-h-11 whitespace-normal text-center"
+            onClick={openSupplement}
+            disabled={readPending || !(supplementalAmount > 0)}
+          >
+            {t("post.widget.prepareSupplement")}
+          </Button>
+        ) : editingItems ? (
           <Button
             type="button"
             disabled={!validAmount || readPending}
@@ -463,7 +577,9 @@ export function CreditNoteCreateWidget({
                     >
                       {t("post.widget.amountLabel", {
                         label: line.description,
-                        amount: money(line.unitPrice),
+                        amount: money(
+                          line.correctedUnitPrice ?? line.unitPrice,
+                        ),
                       })}
                     </Button>
                   ))}
@@ -484,7 +600,9 @@ export function CreditNoteCreateWidget({
                     suffix={invoice.currency}
                     disabled={submitting}
                     aria-invalid={
-                      correction.unitPrice !== undefined && !difference
+                      correction.unitPrice !== undefined &&
+                      !difference &&
+                      !increase
                     }
                     onChange={(unitPrice) =>
                       form.setValue("correction.unitPrice", unitPrice, {
@@ -497,11 +615,21 @@ export function CreditNoteCreateWidget({
                       })
                     }
                   />
-                  {correction.unitPrice !== undefined && !difference && (
-                    <P className="text-sm text-destructive" role="alert">
-                      {t("post.errors.invalidCorrection")}
+                  {increase ? (
+                    <P className="text-sm text-muted-foreground">
+                      {t("post.widget.supplementHint", {
+                        amount: money(supplementalAmount),
+                      })}
                     </P>
-                  )}
+                  ) : correction.unitPrice !== undefined && !difference ? (
+                    <P className="text-sm text-destructive" role="alert">
+                      {t(
+                        selectedLine.correctedUnitPrice === undefined
+                          ? "post.errors.invalidCorrection"
+                          : "post.errors.alreadyCorrected",
+                      )}
+                    </P>
+                  ) : null}
                 </Div>
               )}
             </>
@@ -654,30 +782,32 @@ export function CreditNoteCreateWidget({
               field={withValue(field.children.reason, undefined, null)}
             />
           )}
-          <Div className="flex flex-col gap-1 border-t pt-3">
-            <Div className="flex flex-wrap items-baseline justify-between gap-2">
-              <Span className="text-sm text-muted-foreground">
-                {t("post.widget.creditTotal")}
-              </Span>
-              <Span className="text-2xl font-semibold tabular-nums">
-                {Number.isFinite(credit) ? money(credit) : ""}
-              </Span>
+          {!increase && (
+            <Div className="flex flex-col gap-1 border-t pt-3">
+              <Div className="flex flex-wrap items-baseline justify-between gap-2">
+                <Span className="text-sm text-muted-foreground">
+                  {t("post.widget.creditTotal")}
+                </Span>
+                <Span className="text-2xl font-semibold tabular-nums">
+                  {Number.isFinite(credit) ? money(credit) : ""}
+                </Span>
+              </Div>
+              {validAmount && (
+                <P className="text-sm text-muted-foreground">
+                  {t("post.widget.remainsAfter", {
+                    amount: money(remaining - credit),
+                  })}
+                </P>
+              )}
+              {correction && validAmount && (
+                <P className="text-sm text-muted-foreground">
+                  {t("post.widget.openAfter", {
+                    amount: money(Math.max(0, invoice.amountDue - credit)),
+                  })}
+                </P>
+              )}
             </Div>
-            {validAmount && (
-              <P className="text-sm text-muted-foreground">
-                {t("post.widget.remainsAfter", {
-                  amount: money(remaining - credit),
-                })}
-              </P>
-            )}
-            {correction && validAmount && (
-              <P className="text-sm text-muted-foreground">
-                {t("post.widget.openAfter", {
-                  amount: money(Math.max(0, invoice.amountDue - credit)),
-                })}
-              </P>
-            )}
-          </Div>
+          )}
           {credit > remaining && (
             <P className="text-sm text-destructive">
               {t("post.errors.creditLimit")}

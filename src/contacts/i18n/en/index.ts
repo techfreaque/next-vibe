@@ -390,6 +390,8 @@ export const translations = {
     pickSupplier: "Choose or add a supplier",
     pickChange: "Change",
     pickNone: "No customer",
+    pickNewCustomer: "Add new customer",
+    pickNewSupplier: "Add new supplier",
     pickNewNamed: "Add “{{name}}” as a new contact",
     pickSearch: "Name, email or VAT ID",
     pickCustomer: "Choose or add a customer",

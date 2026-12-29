@@ -401,6 +401,8 @@ export const translations: typeof enTranslations = {
     pickSupplier: "Pilih atau tambah pemasok",
     pickChange: "Ubah",
     pickNone: "Tanpa pelanggan",
+    pickNewCustomer: "Tambah pelanggan baru",
+    pickNewSupplier: "Tambah pemasok baru",
     pickNewNamed: "Tambahkan “{{name}}” sebagai kontak baru",
     pickSearch: "Nama, email, atau NPWP",
     pickCustomer: "Pilih atau tambah pelanggan",

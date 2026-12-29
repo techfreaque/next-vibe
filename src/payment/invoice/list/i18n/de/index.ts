@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  unpaid: "Unbezahlt",
+  unpaid: "Noch offen",
   category: "Abrechnung",
   enums: {
     invoiceStatus: {
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       customerId: "Kunden-ID",
       currency: "Währung",
       status: "Status",
-      amount: "Betrag",
+      amount: "Rechnungsbetrag",
       invoiceDate: "Rechnungsdatum",
       dueDate: "Fälligkeitsdatum",
       notes: "Hinweise",

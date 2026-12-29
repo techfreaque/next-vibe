@@ -1058,7 +1058,7 @@ export function ResourceWorkspace({
         ({ tag, align, id }) =>
           (tag || align === "end") && !row.empty?.includes(id),
       )
-      .slice(0, 2)
+      .slice(0, preferred?.length ? 3 : 2)
       .map((column) => ({ ...column, labelled: !column.tag }));
 
   const previewBody = (row: ResourceRowView): ReactNode => {
@@ -1311,7 +1311,7 @@ export function ResourceWorkspace({
             className="flex h-auto w-full min-w-0 flex-col items-start justify-center gap-0.5 p-0 text-start whitespace-normal after:absolute after:inset-0"
             onClick={row.open}
           >
-            <Span className="max-w-full font-semibold wrap-anywhere hyphens-auto">
+            <Span className="max-w-full font-semibold wrap-anywhere">
               {row.title}
             </Span>
             {phoneReference(row)}
@@ -1321,7 +1321,7 @@ export function ResourceWorkspace({
             <RowTitle
               row={row}
               locale={locale}
-              className="text-sm font-semibold whitespace-normal wrap-anywhere hyphens-auto"
+              className="text-sm font-semibold whitespace-normal wrap-anywhere"
             />
             {phoneReference(row)}
           </>

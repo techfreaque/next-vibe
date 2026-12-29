@@ -1,5 +1,5 @@
 export const translations = {
-  unpaid: "Unpaid",
+  unpaid: "Payment due",
   category: "Billing",
   tags: {
     payment: "payment",

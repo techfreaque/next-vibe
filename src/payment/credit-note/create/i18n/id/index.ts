@@ -90,10 +90,17 @@ export const translations: typeof enTranslations = {
       description: "Nota kredit dibuat dan jurnal dibukukan",
     },
     widget: {
+      correctionHint: "Masukkan harga yang benar.",
       correctPrice: "Koreksi harga pada faktur",
       chooseLine: "Harga barang mana yang salah?",
       newPrice: "Harga satuan yang benar sebelum PPN",
       openAfter: "Sisa tagihan setelah koreksi {{amount}}",
+      sentNote: "Nota kredit sudah dikirim",
+      resendNote: "Kirim ulang",
+      prepareSupplement: "Siapkan faktur untuk selisihnya",
+      supplementHint:
+        "Tagih tambahan {{amount}} secara terpisah. Pembayaran yang sudah dicatat tetap terkait dengan faktur awal.",
+      supplementLine: "{{item}} (selisih harga untuk {{reference}})",
       sendNote: "Kirim nota kredit",
       readFailed: "Gagal memuat faktur yang dipilih",
       retryRead: "Coba muat faktur lagi",

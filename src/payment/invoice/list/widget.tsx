@@ -524,6 +524,11 @@ export function InvoiceListWidget(): JSX.Element {
                 )}
               </Span>
             </Span>
+            {row.status === InvoiceStatus.OPEN && (
+              <Span className="tabular-nums">
+                {t("get.response.total")} {money(row.amount, row.currency)}
+              </Span>
+            )}
             {row.dueDate && (
               <Span>
                 {t("widget.due")} {formatDocDate(row.dueDate, locale)}

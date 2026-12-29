@@ -136,9 +136,9 @@ export const translations = {
     label: "Payment account",
     description: "Choose the bank or cash account that received the payment.",
     placeholder: "Choose an account",
-    automatic: "Use the default account",
   },
   widget: {
+    defaultAccount: "Posts to {{name}} by default.",
     fxSection: "Other currency",
     fxHint: "Only when the money arrived in another currency than the invoice.",
     convertedAmount: "Settles {{amount}} of the invoice",

@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  unpaid: "Niezapłacone",
+  unpaid: "Do zapłaty",
   category: "Rozliczenia",
   enums: {
     invoiceStatus: {

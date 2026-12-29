@@ -134,9 +134,9 @@ export const translations: typeof enTranslations = {
     label: "Konto płatności",
     description: "Wybierz konto bankowe lub kasę, do której wpłynęła płatność.",
     placeholder: "Wybierz konto",
-    automatic: "Użyj konta domyślnego",
   },
   widget: {
+    defaultAccount: "Domyślne konto wpłaty: {{name}}.",
     fxSection: "Inna waluta",
     fxHint:
       "Wypełnij tylko, gdy pieniądze wpłynęły w innej walucie niż faktura.",

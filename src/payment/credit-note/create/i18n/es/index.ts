@@ -89,10 +89,17 @@ export const translations: typeof enTranslations = {
       description: "Factura rectificativa creada y asiento contable registrado",
     },
     widget: {
+      correctionHint: "Introduce el precio correcto.",
       correctPrice: "Corregir el precio de la factura",
       chooseLine: "¿Qué artículo tiene el precio incorrecto?",
       newPrice: "Precio unitario correcto sin IVA",
       openAfter: "Pendiente tras la corrección {{amount}}",
+      sentNote: "Nota de abono enviada",
+      resendNote: "Volver a enviar",
+      prepareSupplement: "Preparar una factura por la diferencia",
+      supplementHint:
+        "Factura por separado los {{amount}} adicionales. Los pagos que ya registraste se quedan en la factura original.",
+      supplementLine: "{{item}} (diferencia de precio de {{reference}})",
       sendNote: "Enviar nota de crédito",
       readFailed: "No se ha podido cargar la factura seleccionada",
       retryRead: "Volver a cargar la factura",

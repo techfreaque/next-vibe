@@ -136,9 +136,9 @@ export const translations: typeof enTranslations = {
     description:
       "Vyberte bankový účet alebo pokladnicu, na ktorú ste prijali úhradu.",
     placeholder: "Vyberte účet",
-    automatic: "Použiť predvolený účet",
   },
   widget: {
+    defaultAccount: "Predvolený účet platby: {{name}}.",
     fxSection: "Iná mena",
     fxHint: "Len ak peniaze prišli v inej mene ako faktúra.",
     convertedAmount: "Uhrádza {{amount}} faktúry",

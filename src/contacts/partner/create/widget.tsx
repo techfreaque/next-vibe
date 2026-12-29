@@ -152,20 +152,20 @@ export function PartnerCreateWidget({
           />
         }
       >
-        <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-          <Div className="@lg:col-span-2">
+        <Div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-3 @lg:grid-cols-2">
+          <Div className="col-span-2">
             <TextFieldWidget
               fieldName="name"
               field={withValue(field.children.name, undefined, null)}
             />
           </Div>
-          <Div className="@lg:col-span-2">
+          <Div className="col-span-2">
             <EmailFieldWidget
               fieldName="email"
               field={withValue(field.children.email, undefined, null)}
             />
           </Div>
-          <Div className="@lg:col-span-2">
+          <Div className="col-span-2">
             <TextFieldWidget
               fieldName="addressLine1"
               field={withValue(field.children.addressLine1, undefined, null)}
@@ -179,14 +179,18 @@ export function PartnerCreateWidget({
             fieldName="city"
             field={withValue(field.children.city, undefined, null)}
           />
-          <CountrySelectFieldWidget
-            fieldName="country"
-            field={withValue(field.children.country, undefined, null)}
-          />
-          <TextFieldWidget
-            fieldName="vatNumber"
-            field={withValue(field.children.vatNumber, undefined, null)}
-          />
+          <Div className="col-span-2 @lg:col-span-1">
+            <CountrySelectFieldWidget
+              fieldName="country"
+              field={withValue(field.children.country, undefined, null)}
+            />
+          </Div>
+          <Div className="col-span-2 @lg:col-span-1">
+            <TextFieldWidget
+              fieldName="vatNumber"
+              field={withValue(field.children.vatNumber, undefined, null)}
+            />
+          </Div>
         </Div>
       </AdminForm>
     );

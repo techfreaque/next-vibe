@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     quantity: "Menge",
     unitPrice: "Einzelpreis",
     discount: "Rabatt %",
-    taxRate: "USt.",
+    taxRate: "Umsatzsteuer",
     otherRate: "Anderer Satz",
     total: "Gesamt",
     net: "Netto",

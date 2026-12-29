@@ -398,6 +398,8 @@ export const translations: typeof enTranslations = {
     pickSupplier: "Vyberte alebo pridajte dodávateľa",
     pickChange: "Zmeniť",
     pickNone: "Bez zákazníka",
+    pickNewCustomer: "Pridať zákazníka",
+    pickNewSupplier: "Pridať dodávateľa",
     pickNewNamed: "Pridať „{{name}}“ ako nový kontakt",
     pickSearch: "Meno, e-mail alebo IČ DPH",
     pickCustomer: "Vyberte alebo pridajte zákazníka",

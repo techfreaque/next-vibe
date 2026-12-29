@@ -28,10 +28,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
@@ -102,6 +99,11 @@ export function InvoiceRecordPaymentWidget({
     invoice.status === InvoiceStatus.OPEN;
   const companyId = invoice?.companyId ?? undefined;
   const currency = invoice?.currency;
+  const accountNodeId = form.watch("accountNodeId");
+  const defaultAccount =
+    form.watch("method") === ManualPaymentMethod.CASH
+      ? invoice?.paymentAccounts?.cash
+      : invoice?.paymentAccounts?.bank;
   const amountDue =
     invoice && currency && invoice.amountDue > 0
       ? invoice.amountDue
@@ -316,12 +318,13 @@ export function InvoiceRecordPaymentWidget({
           disabled={
             enteredAmount === null ||
             !Number.isFinite(enteredAmount) ||
-            enteredAmount <= 0
+            enteredAmount <= 0 ||
+            (Boolean(companyId) && !accountNodeId && !defaultAccount)
           }
         />
       }
     >
-      <AdminFormSection title={t("widget.details")} columns={2}>
+      <Div className="grid min-w-0 grid-cols-1 gap-3 @lg:grid-cols-2">
         {!fx.foreign && (
           <Div className="flex min-w-0 flex-col items-start gap-2">
             {amountDue !== undefined && currency && (
@@ -358,25 +361,32 @@ export function InvoiceRecordPaymentWidget({
           fieldName="method"
           field={withValue(field.children.method, undefined, null)}
         />
+        {companyId && (
+          <Div className="flex min-w-0 flex-col gap-1">
+            <AccountFieldWidget
+              fieldName="accountNodeId"
+              field={withValue(field.children.accountNodeId, undefined, null)}
+              companyId={companyId}
+              subtypes={paymentAccountSubtypes}
+              nameFirst
+            />
+            {!accountNodeId && defaultAccount && (
+              <Span
+                className="text-sm text-muted-foreground"
+                aria-live="polite"
+              >
+                {t("widget.defaultAccount", { name: defaultAccount })}
+              </Span>
+            )}
+          </Div>
+        )}
         <DateFieldWidget
           fieldName="paidAt"
           utcCalendarDay
           localizedDate
           field={withValue(field.children.paidAt, undefined, null)}
         />
-        {companyId && (
-          <AccountFieldWidget
-            fieldName="accountNodeId"
-            field={{
-              ...withValue(field.children.accountNodeId, undefined, null),
-              placeholder: "accountNodeId.automatic",
-            }}
-            companyId={companyId}
-            subtypes={paymentAccountSubtypes}
-            nameFirst
-          />
-        )}
-      </AdminFormSection>
+      </Div>
       {companyId && (
         <Collapsible defaultOpen={fx.foreign} className="rounded-lg border">
           <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     title: "Rechnung stornieren",
     titleShort: "Rechnung stornieren",
     description:
-      "Entwurf oder offene Rechnung stornieren. Bezahlte Rechnungen können nicht storniert werden. Existiert ein Buchungssatz, wird er rückgebucht.",
+      "Du kannst einen Entwurf oder eine offene Rechnung stornieren. Eine bezahlte Rechnung kannst du nicht stornieren. Gibt es schon einen Eintrag in der Buchhaltung, wird er rückgängig gemacht.",
     form: {
       title: "Rechnung stornieren",
       description: "Diese Aktion kann nicht rückgängig gemacht werden.",

@@ -88,10 +88,17 @@ export const translations: typeof enTranslations = {
       description: "Dobropis bol vystavený a účtovný zápis zaúčtovaný.",
     },
     widget: {
+      correctionHint: "Zadaj správnu cenu.",
       correctPrice: "Opraviť cenu na faktúre",
       chooseLine: "Ktorá položka má nesprávnu cenu?",
       newPrice: "Správna jednotková cena bez DPH",
       openAfter: "Po oprave zostáva zaplatiť {{amount}}",
+      sentNote: "Dobropis bol odoslaný",
+      resendNote: "Odoslať znova",
+      prepareSupplement: "Pripraviť faktúru na rozdiel",
+      supplementHint:
+        "Dodatočných {{amount}} vyfakturuj samostatne. Už zaznamenané platby zostanú na pôvodnej faktúre.",
+      supplementLine: "{{item}} (cenový rozdiel k {{reference}})",
       sendNote: "Odoslať dobropis",
       readFailed: "Vybranú faktúru sa nepodarilo načítať",
       retryRead: "Znova načítať faktúru",

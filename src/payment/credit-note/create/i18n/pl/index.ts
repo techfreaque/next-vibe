@@ -88,10 +88,17 @@ export const translations: typeof enTranslations = {
       description: "Nota kredytowa utworzona i zapis księgowy zaksięgowany",
     },
     widget: {
+      correctionHint: "Wpisz prawidłową cenę.",
       correctPrice: "Popraw cenę na fakturze",
       chooseLine: "Która pozycja ma błędną cenę?",
       newPrice: "Prawidłowa cena jednostkowa bez VAT",
       openAfter: "Do zapłaty po korekcie {{amount}}",
+      sentNote: "Korekta wysłana",
+      resendNote: "Wyślij ponownie",
+      prepareSupplement: "Przygotuj fakturę na różnicę",
+      supplementHint:
+        "Zafakturuj dodatkowe {{amount}} osobno. Zarejestrowane wcześniej wpłaty pozostaną na pierwotnej fakturze.",
+      supplementLine: "{{item}} (różnica w cenie do {{reference}})",
       sendNote: "Wyślij korektę",
       readFailed: "Nie udało się pobrać wybranej faktury",
       retryRead: "Wczytaj fakturę ponownie",

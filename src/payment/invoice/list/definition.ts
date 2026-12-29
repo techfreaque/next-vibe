@@ -396,7 +396,7 @@ const { GET } = createEndpoint({
       title: "customerName",
       presentation: {
         reference: "invoiceNumber",
-        priority: ["dueDate", "displayStatus", "amountDue"],
+        priority: ["dueDate", "displayStatus", "amountDue", "amount"],
       },
       columns: [
         "customerName",

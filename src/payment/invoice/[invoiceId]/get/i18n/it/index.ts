@@ -154,6 +154,7 @@ export const translations: typeof enTranslations = {
     partlyPaid: "Pagata in parte",
     issueInvoice: "Emetti fattura",
     details: "Dati della fattura",
+    priceAfterCredit: "Prezzo unitario dopo l’accredito: {{amount}}",
     correctInvoice: "Correggi",
     emailSent: "Email inviata",
     createCreditNote: "Crea nota di credito",

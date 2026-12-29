@@ -26,6 +26,11 @@ import {
   nextJournalEntryNumber,
 } from "./ledger-write";
 
+/** Lowest account code wins when a posting specifies only an account type. */
+export function automaticPostingAccountOrder(): ReturnType<typeof asc>[] {
+  return [asc(accountNodes.code), asc(accountNodes.id)];
+}
+
 export interface AutoPostLine {
   subtype: (typeof AccountSubtypeDB)[number];
   fallbackSubtype?: (typeof AccountSubtypeDB)[number];
@@ -223,7 +228,7 @@ export async function postJournalEntry(
         or(...accountConditions),
       ),
     )
-    .orderBy(asc(accountNodes.code), asc(accountNodes.id))
+    .orderBy(...automaticPostingAccountOrder())
     .for("share");
 
   const resolvedLines: Omit<NewJournalEntryLine, "journalEntryId">[] = [];

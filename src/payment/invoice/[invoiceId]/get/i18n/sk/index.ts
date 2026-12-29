@@ -154,6 +154,7 @@ export const translations: typeof enTranslations = {
     partlyPaid: "Čiastočne uhradená",
     issueInvoice: "Vystaviť faktúru",
     details: "Údaje faktúry",
+    priceAfterCredit: "Jednotková cena po dobropise: {{amount}}",
     correctInvoice: "Opraviť",
     emailSent: "E-mail bol odoslaný",
     createCreditNote: "Vystaviť dobropis",

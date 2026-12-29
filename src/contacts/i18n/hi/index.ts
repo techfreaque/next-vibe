@@ -388,6 +388,8 @@ export const translations: typeof enTranslations = {
     pickSupplier: "सप्लायर चुनें या जोड़ें",
     pickChange: "बदलें",
     pickNone: "कोई ग्राहक नहीं",
+    pickNewCustomer: "नया ग्राहक जोड़ें",
+    pickNewSupplier: "नया आपूर्तिकर्ता जोड़ें",
     pickNewNamed: "“{{name}}” को नया संपर्क बनाएं",
     pickSearch: "नाम, ईमेल या VAT ID",
     pickCustomer: "ग्राहक चुनें या जोड़ें",
