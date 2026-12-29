@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   loading: "Caricamento dello stato del sistema",
   retry: "Riprova",
   figures: {
+    recentUnresolved: "Gruppi irrisolti rilevati nell’ultima ora",
     occurrences: "Errori e avvisi registrati",
     onlyOpen: "Solo quelli che nessuno ha ancora risolto",
     withoutWarnings: "Avvisi esclusi",

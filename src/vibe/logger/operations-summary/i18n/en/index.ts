@@ -22,6 +22,7 @@ export const translations = {
   loading: "Loading system health",
   retry: "Retry",
   figures: {
+    recentUnresolved: "Unresolved groups seen in the last hour",
     occurrences: "Errors and warnings logged",
     onlyOpen: "Only those nobody resolved yet",
     withoutWarnings: "Warnings excluded",

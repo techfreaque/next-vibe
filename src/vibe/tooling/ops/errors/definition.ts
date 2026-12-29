@@ -1,5 +1,6 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import { Methods, WidgetType } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -27,8 +28,9 @@ const { GET } = createEndpoint({
   allowedRoles: opsRoles,
   fields: customWidgetObject({
     render: ErrorCountsWidget,
-    usage: { response: true },
+    usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "recent" }),
       open: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "open",
@@ -44,8 +46,29 @@ const { GET } = createEndpoint({
   errorTypes: opsErrorTypes,
   successTypes: { title: "errors", description: "errorDescription" },
   examples: {
-    responses: { default: { open: 8, recent: 2 } },
+    requests: { default: {} },
+    responses: {
+      default: {
+        open: 8,
+        recent: 2,
+        view: {
+          dashboard: OPS_ERROR_COUNTS_ALIAS,
+          title: "Error counts",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
+      },
+    },
   },
 });
+
+export type OpsErrorDashboardRequest = typeof GET.types.RequestOutput;
+export type OpsErrorDashboardResponse = typeof GET.types.ResponseOutput;
 
 export default { GET };

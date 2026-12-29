@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   loading: "Wczytywanie stanu systemu",
   retry: "Spróbuj ponownie",
   figures: {
+    recentUnresolved: "Otwarte grupy błędów z ostatniej godziny",
     occurrences: "Zapisane błędy i ostrzeżenia",
     onlyOpen: "Tylko te, których nikt jeszcze nie rozwiązał",
     withoutWarnings: "Bez ostrzeżeń",

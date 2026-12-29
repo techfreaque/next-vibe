@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
   loading: "Memuat kesehatan sistem",
   retry: "Coba lagi",
   figures: {
+    recentUnresolved:
+      "Kelompok belum terselesaikan yang terlihat dalam satu jam terakhir",
     occurrences: "Kesalahan dan peringatan tercatat",
     onlyOpen: "Hanya yang belum diselesaikan siapa pun",
     withoutWarnings: "Tanpa peringatan",

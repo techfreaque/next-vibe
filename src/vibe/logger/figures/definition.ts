@@ -78,6 +78,9 @@ const { GET } = createEndpoint({
       unresolved: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.unresolved",
       }),
+      recentUnresolved: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.recentUnresolved",
+      }),
       failingTasks: senseFigureField(scopedTranslation, "scalar", {
         label: "tasks",
       }),

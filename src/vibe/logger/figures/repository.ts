@@ -18,6 +18,7 @@ import {
 import { countFigure, wantsFigure } from "../../dataflow/dashboard/figures";
 import { getUnhealthyConnectionCount } from "../../remote-connection/health-summary";
 import { getFailingTaskCount } from "../../tasks/cron/health-summary";
+import { AnalyticsRange } from "../../unified-ui/analytics/enum";
 import { dailyHistoryWindow } from "../error-monitor/daily";
 import { ERROR_LOGS_ALIAS } from "../error-monitor/logs/constants";
 import {
@@ -26,6 +27,7 @@ import {
   ErrorLogStatusFilter,
 } from "../error-monitor/logs/enum";
 import { getErrorOccurrencesKpi } from "../error-monitor/overview";
+import { readErrorActivityCounts } from "../error-monitor/statistics";
 import { scopedTranslation } from "../operations-summary/i18n";
 import { countOpenErrors } from "../operations-summary/repository";
 import { openErrors } from "../operations-summary/summary";
@@ -72,10 +74,9 @@ export class OperationsFiguresRepository {
         wants("affectedUsers") ||
         wants("affectedLeads") ||
         wants("trend") ||
-        wants("byEndpoint") ||
-        wants("unresolved");
-      const [errors, occurrences, tasks, connections, logs] = await Promise.all(
-        [
+        wants("byEndpoint");
+      const [errors, occurrences, tasks, connections, logs, activity] =
+        await Promise.all([
           wants("openErrors") ? countOpenErrors() : undefined,
           wants("occurrences") && !hasLogFigures
             ? getErrorOccurrencesKpi(win)
@@ -85,8 +86,10 @@ export class OperationsFiguresRepository {
             ? getUnhealthyConnectionCount()
             : undefined,
           hasLogFigures ? readErrorFigures(data, locale, logger) : undefined,
-        ],
-      );
+          (wants("unresolved") && !hasLogFigures) || wants("recentUnresolved")
+            ? readErrorActivityCounts()
+            : undefined,
+        ]);
       if (logs && !logs.success) {
         return logs;
       }
@@ -109,6 +112,19 @@ export class OperationsFiguresRepository {
                 link: analyticsLink(win)(ERROR_LOGS_ALIAS),
               },
             )),
+        unresolved:
+          logs?.data.unresolved ??
+          (wants("unresolved")
+            ? now(activity?.open, ERROR_LOGS_ALIAS, {
+                link: {
+                  tool: ERROR_LOGS_ALIAS,
+                  data: { range: AnalyticsRange.ALL_TIME, endpoint: "" },
+                },
+              })
+            : undefined),
+        recentUnresolved: wants("recentUnresolved")
+          ? now(activity?.recent, ERROR_LOGS_ALIAS)
+          : undefined,
         failingTasks: now(tasks, "task-health"),
         unhealthyConnections: now(connections, "remote-connections"),
       });

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, type SQL, sql } from "drizzle-orm";
+import { count, eq, type SQL, sql } from "drizzle-orm";
 
 import { db } from "../../database";
 import type { AnalyticsWindow } from "../../unified-ui/analytics/window";
@@ -42,4 +42,22 @@ export async function readErrorOccurrenceTotals(
     activeCurrent: Number(row?.activeCurrent ?? 0),
     activePrevious: Number(row?.activePrevious ?? 0),
   };
+}
+
+/** The unresolved queue as it is now, including groups seen in the last hour. */
+export async function readErrorActivityCounts(): Promise<{
+  open: number;
+  recent: number;
+}> {
+  const [row] = await db
+    .select({
+      open: count(),
+      recent:
+        sql<number>`count(*) filter (where ${errorLogs.lastSeen} > (now() at time zone 'UTC') - interval '1 hour')`.mapWith(
+          Number,
+        ),
+    })
+    .from(errorLogs)
+    .where(eq(errorLogs.resolved, false));
+  return row ?? { open: 0, recent: 0 };
 }

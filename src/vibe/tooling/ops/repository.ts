@@ -284,6 +284,7 @@ export async function readOperationsSnapshot(
               runEndpointRemote({
                 ...context,
                 definition: errorCounts.GET,
+                input: {},
                 instanceId: instance,
               }),
               opsErrorCountsSchema,
