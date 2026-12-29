@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  truncateSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -163,6 +164,22 @@ describe("git-hooks pre-commit guard", () => {
     writeRepoFile(repo, path, "// gone\n");
     expect(git(repo, ["commit", "-m", "Gone", "--", "src"]).status).toBe(0);
   });
+
+  it("names a file GitHub does not take before the commit", async () => {
+    const repo = createTempRepo();
+    await installPreCommitHook(repo);
+    const limit = 100 * 1024 * 1024;
+    writeRepoFile(repo, "src/a b.json", "");
+    truncateSync(join(repo, "src/a b.json"), limit + 1);
+    git(repo, ["add", "src"]);
+    const refused = git(repo, ["commit", "-m", "Large"]);
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain(`${String(limit + 1)} src/a b.json`);
+
+    truncateSync(join(repo, "src/a b.json"), limit);
+    git(repo, ["add", "src"]);
+    expect(git(repo, ["commit", "-m", "At the limit"]).status).toBe(0);
+  }, 60_000);
 
   it("preserves custom hook content on install and uninstall", async () => {
     const repo = createTempRepo();

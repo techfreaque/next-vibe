@@ -1,7 +1,7 @@
 /**
  * Git hooks setup: installs a pre-commit guard. It refuses local paths (also
- * via `git commit --only -- <ignored-path>`, which bypasses `.gitignore`) and
- * keys. Lines of your own go outside its block in the hook file.
+ * via `git commit --only -- <ignored-path>`, which bypasses `.gitignore`),
+ * files too large for GitHub and keys. Lines of your own go outside its block in the hook file.
  *
  * Discovered by the `setup-index` generator and run by `vibe setup` (and
  * `bun install` postinstall). See docs/patterns/setup.md.
@@ -28,7 +28,7 @@ const BLOCK_START = "# BEGIN next-vibe pre-commit guard";
 const BLOCK_END = "# END next-vibe pre-commit guard";
 
 const MANAGED_BLOCK = `${BLOCK_START}
-# Refuses local files, also with \`git commit --only -- <path>\`, and keys.
+# Refuses local files, also with \`git commit --only -- <path>\`, files over 100 MB and keys.
 (
 set -euo pipefail
 refuse() { # <reason>: the findings come on stdin
@@ -42,10 +42,20 @@ git diff --cached --name-only --diff-filter=ACMR -z | while IFS= read -r -d '' p
     .env|*/.env|.env.*|*/.env.*|*.local|*.local.*) printf '%s\\n' "$path";;
   esac
 done | refuse 'local files (scratchpad/, .tmp/, .env*, *.local, *.local.*)'
+git diff --cached --raw --no-abbrev --diff-filter=ACMR | awk -F'\\t' '{ split($1, entry, " "); if (entry[2] != "160000") print entry[4], $NF }' |
+  git cat-file --batch-check='%(objectsize) %(rest)' | awk '$1 > 104857600' |
+  refuse 'files over 100 MB, which GitHub does not take (size in bytes)'
 keys='-----BEGIN [A-Z ]*PRIVATE KEY-----|(^|[^A-Za-z0-9])(sk-(ant-|proj-|or-v1-)?[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]{20,}|[sr]k_live_[0-9A-Za-z]{20,}|whsec_[0-9A-Za-z+/]{30,})'
-git diff --cached --name-only --diff-filter=ACMR -z -G"$keys" | while IFS= read -r -d '' path; do
-  if git --literal-pathspecs diff --cached --unified=0 --no-ext-diff -- "$path" | grep -aE "^\\+.*($keys)" > /dev/null; then printf '%s\\n' "$path"; fi
-done | refuse 'keys'
+added_keys() { # [-- <path>]: how many added lines hold a key; a failing git stops the commit
+  git --literal-pathspecs diff --cached --unified=0 --no-ext-diff --diff-filter=ACMR "$@" | { grep -a '^+' || true; } | { grep -acE -e "$keys" || true; }
+}
+# One pass over the whole diff: git's own search (-G) takes minutes on large generated files.
+total=$(added_keys)
+if [ "$total" != 0 ]; then
+  git diff --cached --name-only --diff-filter=ACMR -z | while IFS= read -r -d '' path; do
+    if [ "$(added_keys -- "$path")" != 0 ]; then printf '%s\\n' "$path"; fi
+  done | refuse 'keys'
+fi
 )
 [ $? = 0 ] || exit 1
 ${BLOCK_END}
