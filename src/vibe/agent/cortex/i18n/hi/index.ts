@@ -239,8 +239,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "AI बदल सकता है",
-      confirm: "AI पहले पूछता है",
-      block: "AI नहीं बदल सकता",
+      confirm: "AI पहले आपसे पूछता है",
+      block: "सिर्फ़ आप बदल सकते हैं",
     },
     creditFeature: {
       write: "लिखना",

@@ -405,12 +405,11 @@ export function FileView({
                         {t("file.save")}
                       </Button>
                     </>
-                  ) : editable ? (
+                  ) : editable && !isNight ? (
                     <Button
                       type="button"
                       size="sm"
-                      // A night asks to be read and answered.
-                      variant={original || isNight ? "outline" : "default"}
+                      variant={original ? "outline" : "default"}
                       onClick={() => setEditing(true)}
                     >
                       <Pencil className="h-4 w-4" />
@@ -448,6 +447,12 @@ export function FileView({
                     name={name}
                     locale={locale}
                     onAction={onAction}
+                    // A night asks to be read and answered.
+                    onEdit={
+                      isNight && editable && !editing
+                        ? () => setEditing(true)
+                        : undefined
+                    }
                   />
                 </Div>
               </Div>

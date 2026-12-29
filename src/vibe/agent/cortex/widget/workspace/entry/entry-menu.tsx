@@ -84,6 +84,7 @@ export function EntryMenu({
   locale,
   onAction,
   canPick = false,
+  onEdit,
   className,
 }: {
   entry: CortexEntry;
@@ -91,6 +92,8 @@ export function EntryMenu({
   locale: CountryLanguage;
   onAction: (action: EntryAction, entry: CortexEntry) => void;
   canPick?: boolean;
+  /** Where writing in it is not the first thing to do. */
+  onEdit?: () => void;
   className?: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -109,6 +112,12 @@ export function EntryMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        {onEdit ? (
+          <DropdownMenuItem onSelect={onEdit} className="gap-2">
+            <Icon icon="pencil" className="h-4 w-4" />
+            {t("file.edit")}
+          </DropdownMenuItem>
+        ) : null}
         {actionsFor(entry, canPick).map((action) => (
           <EntryMenuItem
             key={action}

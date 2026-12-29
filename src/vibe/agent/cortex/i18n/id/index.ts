@@ -243,8 +243,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "AI boleh mengubah",
-      confirm: "AI bertanya dulu",
-      block: "AI tidak boleh mengubah",
+      confirm: "AI bertanya dulu kepada Anda",
+      block: "Hanya Anda yang boleh mengubah",
     },
     creditFeature: {
       write: "Tulis",

@@ -243,8 +243,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "KI darf ändern",
-      confirm: "KI fragt vorher",
-      block: "KI darf nicht ändern",
+      confirm: "KI fragt dich vorher",
+      block: "Nur du darfst ändern",
     },
     creditFeature: {
       write: "Schreiben",

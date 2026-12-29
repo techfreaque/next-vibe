@@ -239,9 +239,9 @@ export const translations = {
       local: "Local Only",
     },
     protectionMode: {
-      none: "AI may change it",
-      confirm: "AI asks first",
-      block: "AI can't change it",
+      none: "AI can change it",
+      confirm: "AI asks you first",
+      block: "Only you can change it",
     },
     creditFeature: {
       write: "Write",

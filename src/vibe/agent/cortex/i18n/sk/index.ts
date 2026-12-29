@@ -265,8 +265,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "AI môže meniť",
-      confirm: "AI sa najprv opýta",
-      block: "AI nemôže meniť",
+      confirm: "AI sa vás najprv opýta",
+      block: "Meniť môžete len vy",
     },
     creditFeature: {
       write: "Zapísať",

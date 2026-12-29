@@ -243,8 +243,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "AI może zmieniać",
-      confirm: "AI najpierw pyta",
-      block: "AI nie może zmieniać",
+      confirm: "AI najpierw pyta Ciebie",
+      block: "Tylko Ty możesz zmieniać",
     },
     creditFeature: {
       write: "Zapis",

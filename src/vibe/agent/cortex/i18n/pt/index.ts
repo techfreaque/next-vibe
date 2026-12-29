@@ -265,8 +265,8 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "A IA pode alterar",
-      confirm: "A IA pergunta antes",
-      block: "A IA não pode alterar",
+      confirm: "A IA pergunta a você antes",
+      block: "Só você pode alterar",
     },
     creditFeature: {
       write: "Escrever",
