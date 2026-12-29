@@ -399,7 +399,7 @@ export const translations: typeof enTranslations = {
     success: "Kontoauszug verarbeitet",
   },
   list: {
-    title: "Bankumsätze",
+    title: "Kontoumsätze",
     description:
       "Prüfe die importierten Bankumsätze und gleiche sie mit den Buchungen ab.",
     success: "Bankzeilen geladen",

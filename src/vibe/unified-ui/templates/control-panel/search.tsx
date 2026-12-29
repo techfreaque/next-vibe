@@ -143,6 +143,12 @@ export function ControlPanelSearch({
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
+  // Typed but not searched yet: the button says how to go on.
+  const [typed, setTyped] = useState(false);
+  const submit = (): void => {
+    setTyped(false);
+    onSubmit();
+  };
   const inputId = useId();
   const panelId = useId();
   const hasFilters = filters.length > 0 || Boolean(filterFields);
@@ -211,15 +217,30 @@ export function ControlPanelSearch({
                   spellCheck={false}
                   maxLength={200}
                   className="h-8 min-w-24 flex-1 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  onChangeText={onValueChange}
+                  onChangeText={(text) => {
+                    setTyped(true);
+                    onValueChange(text);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      onSubmit();
+                      submit();
                     }
                   }}
                 />
               ) : null}
+              {typed && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="unset"
+                  className="h-8 shrink-0 px-2 text-sm"
+                  disabled={disabled}
+                  onClick={submit}
+                >
+                  {t("runSearch")}
+                </Button>
+              )}
             </Div>
           )}
           {hasPanel && (

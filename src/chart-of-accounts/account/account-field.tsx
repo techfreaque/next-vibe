@@ -1,7 +1,10 @@
 "use client";
 
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
+import {
+  AutocompleteField,
+  type AutocompleteOption,
+} from "next-vibe/ui/components/autocomplete-field";
 import { FormField } from "next-vibe/ui/components/form/form";
 import type { ReactFormFieldProps } from "next-vibe/unified-ui/_shared/react-types";
 import type { StringWidgetSchema } from "next-vibe/unified-ui/_shared/schema-constraints";
@@ -36,6 +39,28 @@ import { scopedTranslation } from "../i18n";
 import accountListDefinition from "./list/definition";
 
 type AccountKind = keyof typeof AccountType;
+
+/** Accounts as searchable choices under their kind, the usual kinds first. */
+export function accountOptions(
+  accounts: readonly { id: string; code: string; name: string; type: string }[],
+  first: readonly string[],
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
+): AutocompleteOption[] {
+  return [
+    ...accounts.filter((account) => first.includes(account.type)),
+    ...accounts.filter((account) => !first.includes(account.type)),
+  ].map((account) => {
+    const type = z.enum(AccountType).safeParse(account.type);
+    return {
+      value: account.id,
+      label: t("accountField.option", {
+        code: account.code,
+        name: account.name,
+      }),
+      category: type.success ? t(type.data) : undefined,
+    };
+  });
+}
 
 /**
  * An account of the company's books, found by number or name. Only accounts
@@ -104,20 +129,7 @@ export function AccountFieldWidget<
   const usable = (accounts ?? []).filter(
     (account) => !allowed || allowed.includes(account.type),
   );
-  const options = [
-    ...usable.filter((account) => first.includes(account.type)),
-    ...usable.filter((account) => !first.includes(account.type)),
-  ].map((account) => {
-    const type = z.enum(AccountType).safeParse(account.type);
-    return {
-      value: account.id,
-      label: accountT("accountField.option", {
-        code: account.code,
-        name: account.name,
-      }),
-      category: type.success ? accountT(type.data) : undefined,
-    };
-  });
+  const options = accountOptions(usable, first, accountT);
   const theme = getTheme(field.theme);
   const isRequired = !(field.schema.isOptional() || field.schema.isNullable());
   const cleared = field.schema.isNullable() ? null : undefined;

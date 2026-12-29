@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   breadcrumbs: "Navigačná cesta",
   new: "Nový",
   search: "Hľadať...",
+  runSearch: "Hľadať",
   searchLabel: "Hľadať záznamy",
   toggleSearchPanel: "Zobraziť alebo skryť možnosti vyhľadávania",
   removeFacet: "Odstrániť {{label}}",

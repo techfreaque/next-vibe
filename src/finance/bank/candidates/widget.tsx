@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
+import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -16,13 +17,6 @@ import { Kbd } from "next-vibe/ui/components/kbd";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -51,8 +45,10 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 
+import { accountOptions } from "@/chart-of-accounts/account/account-field";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import { scopedTranslation as accountCopy } from "@/chart-of-accounts/i18n";
 import { pickOwnerDrawingAccount } from "@/chart-of-accounts/shared/owner-equity";
 import { refreshBankLines } from "@/finance/document-cache";
 import { billDateToday } from "@/payment/bill/create/dates";
@@ -156,6 +152,7 @@ function ReconcileLine({
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const { t: accountT } = accountCopy.scopedT(locale);
   const { t: frameworkT } = frameworkCopy.scopedT(locale);
   const { statementLine } = data;
   const companyId = data.selectedCompanyId;
@@ -194,7 +191,7 @@ function ReconcileLine({
     [companyId, accountId, interactive],
   );
   const queue = useEndpoint(listDefinition, queueOptions, logger, user).read;
-  const accountOptions = useMemo(
+  const ledgerOptions = useMemo(
     () => ({
       read: {
         initialState: { companyId, postableOnly: true, page: 1, pageSize: 200 },
@@ -206,26 +203,21 @@ function ReconcileLine({
   );
   const ledger = useEndpoint(
     accountsDefinition,
-    accountOptions,
+    ledgerOptions,
     logger,
     user,
   ).read;
   const outgoing = Number(statementLine.amount) < 0;
+  // Money out is mostly a cost, money in mostly income: those come first.
   const usualType = outgoing ? AccountType.EXPENSE : AccountType.REVENUE;
-  const bookable = (ledger?.data?.accounts ?? [])
-    .filter(
-      (row) =>
-        row.companyId === companyId &&
-        row.isActive &&
-        row.isPostable &&
-        row.id !== accountId &&
-        row.subtype !== AccountSubtype.BANK,
-    )
-    // Money out is mostly a cost, money in mostly income: those come first.
-    .toSorted(
-      (left, right) =>
-        Number(right.type === usualType) - Number(left.type === usualType),
-    );
+  const bookable = (ledger?.data?.accounts ?? []).filter(
+    (row) =>
+      row.companyId === companyId &&
+      row.isActive &&
+      row.isPostable &&
+      row.id !== accountId &&
+      row.subtype !== AccountSubtype.BANK,
+  );
   const drawing = pickOwnerDrawingAccount(bookable);
   const statementCounts = queue?.data?.statementCounts;
   const accountStatus = queue?.data?.reconciliationStatus;
@@ -824,26 +816,18 @@ function ReconcileLine({
                       : t("reconcile.noSuggestionHint")}
                   </P>
                   <Div className="flex flex-wrap items-center gap-2">
-                    <Select
+                    <AutocompleteField
+                      aria-label={t("reconcile.bookTo")}
+                      className="w-full @md:w-96"
                       value={bookTo ?? ""}
-                      onValueChange={(id) =>
+                      options={accountOptions(bookable, [usualType], accountT)}
+                      allowCustom={false}
+                      placeholder={t("reconcile.bookTo")}
+                      searchPlaceholder={accountT("accountField.search")}
+                      onChange={(id) =>
                         setAccount({ line: statementLine.id, id })
                       }
-                    >
-                      <SelectTrigger
-                        aria-label={t("reconcile.bookTo")}
-                        className="min-h-11 w-full @md:w-72"
-                      >
-                        <SelectValue placeholder={t("reconcile.bookTo")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bookable.map((row) => (
-                          <SelectItem key={row.id} value={row.id}>
-                            {`${row.code} · ${row.name}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    />
                     <Button
                       type="button"
                       variant="outline"
