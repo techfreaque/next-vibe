@@ -92,6 +92,18 @@ export const translations: typeof enTranslations = {
     validity: "Gültigkeit",
     always: "Unbefristet",
   },
+  prices: {
+    title: "Was ein Kunde zahlt",
+    titleShort: "Preis prüfen",
+    description:
+      "Der Preis, den eine Position in Angebot, Auftrag oder Rechnung bekommt, mit Preisliste und Mengenrabatt des Kunden.",
+    customer: "Kunde",
+    customerHint: "Leer = der Preis ohne Kunde.",
+    items: "Produkte",
+    itemsHint: "Produkt und Menge jeder Position.",
+    quantity: "Menge",
+    none: "Kein Preis hinterlegt",
+  },
   list: {
     title: "Preislisten",
     titleShort: "Preislisten",

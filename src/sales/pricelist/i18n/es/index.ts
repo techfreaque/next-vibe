@@ -90,6 +90,18 @@ export const translations: typeof enTranslations = {
     validity: "Vigencia",
     always: "Siempre",
   },
+  prices: {
+    title: "Lo que paga un cliente",
+    titleShort: "Consultar precio",
+    description:
+      "El precio que recibe una línea de presupuesto, pedido o factura, con la tarifa del cliente y los descuentos por cantidad.",
+    customer: "Cliente",
+    customerHint: "Vacío = el precio sin cliente.",
+    items: "Productos",
+    itemsHint: "Producto y cantidad de cada línea.",
+    quantity: "Cantidad",
+    none: "Sin precio",
+  },
   list: {
     title: "Tarifas",
     titleShort: "Tarifas",

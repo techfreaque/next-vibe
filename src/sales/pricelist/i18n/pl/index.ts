@@ -90,6 +90,18 @@ export const translations: typeof enTranslations = {
     validity: "Ważność",
     always: "Bezterminowo",
   },
+  prices: {
+    title: "Ile płaci klient",
+    titleShort: "Sprawdź cenę",
+    description:
+      "Cena, którą dostaje pozycja oferty, zamówienia lub faktury, z cennikiem klienta i rabatami ilościowymi.",
+    customer: "Klient",
+    customerHint: "Puste = cena bez klienta.",
+    items: "Produkty",
+    itemsHint: "Produkt i ilość każdej pozycji.",
+    quantity: "Ilość",
+    none: "Brak ceny",
+  },
   list: {
     title: "Cenniki",
     titleShort: "Cenniki",

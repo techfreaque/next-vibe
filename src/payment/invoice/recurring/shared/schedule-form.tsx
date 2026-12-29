@@ -42,6 +42,7 @@ import {
 } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { useListPrices } from "@/finance/list-prices";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 import {
   salesLinePreview,
@@ -139,6 +140,12 @@ export function RecurringScheduleForm({
     .enum(CurrenciesArr)
     .safeParse(contact?.defaultCurrency ?? companyCurrency);
   const shownCurrency = currency ?? usualCurrency.data;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: shownCurrency,
+    lines,
+  });
   const money = (amount: number): string =>
     shownCurrency
       ? formatMoney(amount, shownCurrency, locale)
@@ -241,6 +248,7 @@ export function RecurringScheduleForm({
           vatFree={vatFree}
           startWithLine={!editing}
           maxLines={100}
+          listPrice={listPrice}
           money={money}
           lineTotal={(line) => salesLinePreview(line, shownCurrency).lineTotal}
           onChange={(next, typed) =>
@@ -299,7 +307,11 @@ export function RecurringScheduleForm({
           )}
         </Div>
 
-        <SalesLinesTotalBar lines={lines} currency={shownCurrency}>
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={shownCurrency}
+          listPrice={listPrice}
+        >
           {children}
         </SalesLinesTotalBar>
       </Div>

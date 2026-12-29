@@ -27,6 +27,8 @@ interface DraftLine {
   formattedTotal: string;
   errors?: Partial<Record<LineKey, boolean>>;
   taxControl?: ReactNode;
+  /** The price that applies while the price field is empty. */
+  automaticPrice?: string;
   /** Shown under the description, for example the linked product. */
   descriptionExtra?: ReactNode;
 }
@@ -160,7 +162,7 @@ export function DocumentDraftLines({
                         value={row[key]}
                         placeholder={
                           key === "unitPrice" && row.unitPrice === undefined
-                            ? labels.automaticPrice
+                            ? (row.automaticPrice ?? labels.automaticPrice)
                             : undefined
                         }
                         onClear={

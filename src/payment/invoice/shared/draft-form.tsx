@@ -58,6 +58,7 @@ import {
 import { DocumentField } from "@/finance/document-form";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { useListPrices } from "@/finance/list-prices";
 import {
   type ProductDocumentLine,
   ProductDocumentLines,
@@ -309,6 +310,12 @@ export function InvoiceDraftForm({
     form.formState.errors.currency,
   );
 
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: effectiveCurrency,
+    lines,
+  });
   const money = (amount: number): string =>
     effectiveCurrency
       ? formatMoney(amount, effectiveCurrency, locale)
@@ -561,6 +568,7 @@ export function InvoiceDraftForm({
           vatFree={vatFree}
           startWithLine={!editing}
           maxLines={100}
+          listPrice={listPrice}
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, effectiveCurrency).lineTotal
@@ -583,7 +591,11 @@ export function InvoiceDraftForm({
           notesField
         )}
 
-        <SalesLinesTotalBar lines={lines} currency={effectiveCurrency}>
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={effectiveCurrency}
+          listPrice={listPrice}
+        >
           {children}
         </SalesLinesTotalBar>
       </Div>

@@ -35,6 +35,7 @@ import type { JSX } from "react";
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
+import { useListPrices } from "@/finance/list-prices";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
 
 import {
@@ -66,6 +67,12 @@ export function SalesOrderCreateWidget({
   const denomination =
     currency ??
     workspace?.companies.find((company) => company.id === companyId)?.currency;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: denomination,
+    lines,
+  });
   const money = (amount: number): string =>
     denomination
       ? formatMoney(amount, denomination, locale)
@@ -169,6 +176,7 @@ export function SalesOrderCreateWidget({
           companyId={companyId}
           disabled={disabled}
           selling
+          listPrice={listPrice}
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, denomination ?? undefined).lineTotal
@@ -211,7 +219,11 @@ export function SalesOrderCreateWidget({
             />
           </Div>
         </AdminFormMore>
-        <SalesLinesTotalBar lines={lines} currency={denomination ?? undefined}>
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={denomination ?? undefined}
+          listPrice={listPrice}
+        >
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "orderCreate.widget.submit" }}
           />

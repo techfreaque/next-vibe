@@ -22,6 +22,7 @@ export const translations = {
     linked: "From the product list",
     unlink: "Unlink",
     listPrice: "List price",
+    noListPrice: "No list price yet: type a price",
     pricesOnSave: "List prices are filled in when you save",
   },
 

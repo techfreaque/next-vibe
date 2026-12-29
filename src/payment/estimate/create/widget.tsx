@@ -41,6 +41,7 @@ import {
   type PickedCustomer,
 } from "@/contacts/partner/shared/customer-picker";
 import { DocumentField } from "@/finance/document-form";
+import { useListPrices } from "@/finance/list-prices";
 import {
   type ProductDocumentLine,
   ProductDocumentLines,
@@ -93,6 +94,12 @@ export function EstimateCreateWidget({
   const denomination =
     currency ??
     workspace?.companies.find((company) => company.id === companyId)?.currency;
+  const listPrice = useListPrices({
+    companyId,
+    partnerId: partnerId,
+    currency: denomination,
+    lines,
+  });
   const money = (n: number): string =>
     denomination
       ? formatMoney(n, denomination, locale)
@@ -257,6 +264,7 @@ export function EstimateCreateWidget({
           selling
           discounts={false}
           maxLines={500}
+          listPrice={listPrice}
           money={money}
           lineTotal={(line) =>
             salesLinePreview(line, denomination ?? undefined).lineTotal
@@ -284,7 +292,11 @@ export function EstimateCreateWidget({
             />
           </Div>
         </SectionGroup>
-        <SalesLinesTotalBar lines={lines} currency={denomination ?? undefined}>
+        <SalesLinesTotalBar
+          lines={lines}
+          currency={denomination ?? undefined}
+          listPrice={listPrice}
+        >
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "post.widget.submit" }}
           />

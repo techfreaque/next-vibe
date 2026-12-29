@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
     linked: "Da lista de produtos",
     unlink: "Desvincular",
     listPrice: "Preço de tabela",
+    noListPrice: "Ainda sem preço de tabela: digite um preço",
     pricesOnSave: "Os preços de tabela entram ao salvar",
   },
 

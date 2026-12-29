@@ -86,6 +86,18 @@ export const translations = {
     validity: "Valid",
     always: "Always",
   },
+  prices: {
+    title: "What a customer pays",
+    titleShort: "Check a price",
+    description:
+      "The price a quote, order or invoice line gets, with the customer's price list and quantity discounts.",
+    customer: "Customer",
+    customerHint: "Empty = the price without a customer.",
+    items: "Products",
+    itemsHint: "Product and quantity of each line.",
+    quantity: "Quantity",
+    none: "No price set",
+  },
   list: {
     title: "Price lists",
     titleShort: "Price lists",

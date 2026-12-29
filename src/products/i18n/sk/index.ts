@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
     linked: "Zo zoznamu produktov",
     unlink: "Odpojiť",
     listPrice: "Cenníková cena",
+    noListPrice: "Zatiaľ bez cenníkovej ceny: napíšte cenu",
     pricesOnSave: "Cenníkové ceny sa doplnia pri uložení",
   },
 

@@ -92,6 +92,18 @@ export const translations: typeof enTranslations = {
     validity: "Validité",
     always: "Permanente",
   },
+  prices: {
+    title: "Ce que paie un client",
+    titleShort: "Vérifier un prix",
+    description:
+      "Le prix d'une ligne de devis, commande ou facture, avec la liste de prix du client et les remises sur quantité.",
+    customer: "Client",
+    customerHint: "Vide = le prix sans client.",
+    items: "Produits",
+    itemsHint: "Produit et quantité de chaque ligne.",
+    quantity: "Quantité",
+    none: "Aucun prix",
+  },
   list: {
     title: "Listes de prix",
     titleShort: "Listes de prix",

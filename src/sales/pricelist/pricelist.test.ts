@@ -8,9 +8,11 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { eq } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -37,6 +39,7 @@ import itemRemove from "./[pricelistId]/item/[itemId]/remove/definition";
 import pricelistUpdate from "./[pricelistId]/update/definition";
 import pricelistCreate from "./create/definition";
 import pricelistList from "./list/definition";
+import { PricesRepository } from "./prices/repository";
 import { PriceSource, resolveUnitPrice } from "./shared/pricing";
 import {
   createSalesFixture,
@@ -232,6 +235,41 @@ describe("sales pricelists", () => {
       expect(record.success && record.data.items.length).toBe(4);
       // Product rules come first, the highest min quantity on top.
       expect(record.success && record.data.items[0]?.fixedPrice).toBe(70);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "tells a form the same prices as the ones saved, and nothing to outsiders",
+    async () => {
+      const ask = (userId: string) =>
+        PricesRepository.prices(
+          userId,
+          {
+            companyId: fixture.companyId,
+            pricelistId: vipId,
+            currency: "EUR",
+            items: [
+              { productId: productA, quantity: 1 },
+              { productId: productB, quantity: 1 },
+              { productId: foreign.goodsProductId, quantity: 1 },
+            ],
+          },
+          createEndpointLogger(false, defaultLocale),
+          defaultLocale,
+        );
+      const mine = await ask(admin.id);
+      expect(mine.success).toBe(true);
+      if (mine.success) {
+        const [ruled, discounted, unknown] = mine.data.prices;
+        expect(Number(ruled?.unitPrice)).toBe(80);
+        expect(Number(discounted?.unitPrice)).toBe(90);
+        expect(ruled?.pricelistName).toBe("VIP");
+        // Products of another company stay unnamed and without a price.
+        expect(unknown?.productName).toBeNull();
+        expect(unknown?.unitPrice).toBeNull();
+      }
+      expect((await ask(outsider.id)).success).toBe(false);
     },
     TIMEOUT,
   );

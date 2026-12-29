@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
     linked: "प्रोडक्ट सूची से",
     unlink: "लिंक हटाएं",
     listPrice: "सूची की कीमत",
+    noListPrice: "अभी सूची कीमत नहीं है: कीमत टाइप करें",
     pricesOnSave: "सूची की कीमतें सेव करने पर जुड़ेंगी",
   },
 

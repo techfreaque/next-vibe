@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
     linked: "Dari daftar produk",
     unlink: "Lepas tautan",
     listPrice: "Harga daftar",
+    noListPrice: "Belum ada harga daftar: ketik harganya",
     pricesOnSave: "Harga daftar terisi saat disimpan",
   },
 

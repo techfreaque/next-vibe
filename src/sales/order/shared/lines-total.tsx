@@ -8,6 +8,7 @@ import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context
 import type { JSX, ReactNode } from "react";
 
 import { DocumentTotalBar } from "@/finance/document-form";
+import type { ListPrice } from "@/finance/list-prices";
 import {
   documentLineTotals,
   type ProductDocumentLine,
@@ -53,10 +54,13 @@ export function salesLine(
 export function SalesLinesTotalBar({
   lines,
   currency,
+  listPrice,
   children,
 }: {
   lines: readonly ProductDocumentLine[];
   currency: string | undefined;
+  /** What product lines cost while their price field is empty. */
+  listPrice?: ListPrice;
   children: ReactNode;
 }): JSX.Element {
   const locale = useWidgetLocale();
@@ -65,8 +69,10 @@ export function SalesLinesTotalBar({
     currency
       ? formatMoney(amount, currency, locale)
       : formatMoneyAmount(amount, locale);
-  const totals = documentLineTotals(lines, (line) =>
-    salesLinePreview(line, currency),
+  const totals = documentLineTotals(
+    lines,
+    (line) => salesLinePreview(line, currency),
+    listPrice,
   );
   return (
     <DocumentTotalBar
@@ -75,7 +81,11 @@ export function SalesLinesTotalBar({
       breakdown={[
         `${t("documentLine.net")} ${money(totals.gross - totals.tax)}`,
         `${t("documentLine.taxRate")} ${money(totals.tax)}`,
-        ...(totals.waitsForPrice ? [t("documentLine.pricesOnSave")] : []),
+        ...(totals.missesPrice
+          ? [t("documentLine.noListPrice")]
+          : totals.waitsForPrice
+            ? [t("documentLine.pricesOnSave")]
+            : []),
       ].join(" · ")}
     >
       {children}
