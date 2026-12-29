@@ -12,6 +12,9 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { scopedTranslation } from "../core/i18n/shared";
+import { wrapErrorResponse } from "../core/route/next-response";
+import { ErrorResponseTypes, fail } from "../core/route/response.schema";
 import type {
   normalizeForFingerprint as normalizeForFingerprintFn,
   persistErrorLog as persistErrorLogFn,
@@ -31,6 +34,7 @@ import { describeHttpCaller, httpRefusalMetadata } from "./http-refusal";
 import {
   logSecurityRejection,
   SECURITY_REJECTION_MESSAGE,
+  withRouteFailureSource,
 } from "./security-event";
 import {
   createEndpointLogger,
@@ -417,6 +421,55 @@ describe("persistErrorLog", () => {
       ),
     );
     expect(typeof coalesced[0]?.["at"]).toBe("string");
+  });
+
+  it("keeps distinct upstream causes and request IDs on one HTTP warning group", async () => {
+    const previousTarget = process.env["VIBE_LOG_TARGET"];
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const request = new NextRequest("https://example.test/api/en-US/upstream");
+    const failures = [
+      { requestId: "req-fixture-01", denialCode: null },
+      { requestId: "req-fixture-02", denialCode: "upstream-unavailable" },
+    ];
+    process.env["VIBE_LOG_TARGET"] = "db";
+    try {
+      for (const { requestId, denialCode } of failures) {
+        const error = withRouteFailureSource(
+          fail({
+            message: t("errorTypes.external_service_error"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          denialCode ?? undefined,
+          { internalDetail: "fixture-private-detail" },
+        );
+        const logger = createEndpointLogger(false, locale, { requestId });
+        expect(wrapErrorResponse(error, logger, locale, null, request).status).toBe(
+          500,
+        );
+      }
+      await waitForOccurrences(failures.length);
+    } finally {
+      if (previousTarget === undefined) {
+        delete process.env["VIBE_LOG_TARGET"];
+      } else {
+        process.env["VIBE_LOG_TARGET"] = previousTarget;
+      }
+    }
+
+    const message = "API Error: external service error [errorTypes.external_service_error / 500]";
+    const rows = upserts.filter((row) => row.message === message);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(failures.length);
+    const evidence = rows.flatMap((row) => row.recentEvidence ?? []);
+    expect(evidence).toEqual(
+      failures.map((failure) => ({
+        ...failure,
+        at: expect.any(String),
+        stage: "handler-result",
+      })),
+    );
   });
 
   it("counts every upstream wait and keeps a sample from each serving model", async () => {

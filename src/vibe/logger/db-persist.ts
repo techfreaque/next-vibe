@@ -587,8 +587,10 @@ export function takeOccurrenceEvidence(meta: readonly LoggerMetadata[]): {
   return { meta: rest, evidence };
 }
 
-/** Optional overrides for rows whose error didn't originate in this process. */
+/** Optional context for a persisted error log. */
 export interface PersistErrorLogOptions {
+  /** Request correlation from the server logger, also kept in occurrence evidence. */
+  requestId?: string;
   /** Add this many occurrences at once (client-side dedup flushes a count). */
   occurrences?: number;
   /** Stack trace captured elsewhere (e.g. the browser), used when `error` has none. */
@@ -727,6 +729,10 @@ function buildRow(
     options.occurrences > 0
       ? options.occurrences
       : 1;
+
+  if (evidence && options?.requestId) {
+    evidence["requestId"] = truncate(sanitizeLogText(options.requestId), 120);
+  }
 
   if (
     evidence &&

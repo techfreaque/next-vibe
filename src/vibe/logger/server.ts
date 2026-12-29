@@ -324,7 +324,10 @@ export function createEndpointLogger(
               ? [...metadata, { requestId, node: SERVER_NODE }]
               : [...metadata, { node: SERVER_NODE }],
             loc,
-            { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
+            {
+              fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+              requestId,
+            },
           );
         }
       : undefined,
