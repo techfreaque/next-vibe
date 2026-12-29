@@ -596,12 +596,12 @@ export const translations: typeof enTranslations = {
           "Fino a che punto tornano a ri-pull entrate. Predefinito 3.",
       },
       backfillFrom: {
-        label: "Backfill da (YYYY - MM - DD)",
+        label: "Ricalcola dal (YYYY-MM-DD)",
         description:
           "Ricalcola i ricavi e i riepiloghi giornalieri da questa data UTC alla data finale. La simulazione mostra un’anteprima. Lascia vuoto per un’importazione normale.",
       },
       backfillTo: {
-        label: "Backfill a (YYYY - MM - DD)",
+        label: "Ricalcola fino al (YYYY-MM-DD)",
         description: "Ultimo giorno UTC per ricomputare. Predefinito: oggi.",
       },
     },
@@ -809,9 +809,8 @@ export const translations: typeof enTranslations = {
     ingestFailed: "Ingestione finanziaria fallita: {{error}}",
     backfill: {
       invalidRange:
-        "Il backup ha bisogno di un valido dalla data o prima della data (YYYY - MM - DD)",
-      tooWide:
-        "La gamma di riempimento è troppo ampia: alla maggior parte dei giorni {{max}} per corsa",
+        "Inserisci una data di inizio valida, uguale o precedente alla data di fine (YYYY-MM-DD).",
+      tooWide: "Puoi ricalcolare al massimo {{max}} giorni per volta.",
     },
   },
   success: {

@@ -596,12 +596,12 @@ export const translations: typeof enTranslations = {
         description: "Wie weit zurück der Umsatz neu geholt wird. Standard 3.",
       },
       backfillFrom: {
-        label: "Nachfüllen ab (JJJJ-MM-TT)",
+        label: "Neu berechnen ab (JJJJ-MM-TT)",
         description:
           "Umsatz und Tagesauswertungen ab diesem UTC-Tag bis zum Enddatum neu berechnen. Der Probelauf zeigt eine Vorschau. Für den normalen Abruf leer lassen.",
       },
       backfillTo: {
-        label: "Nachfüllen bis (JJJJ-MM-TT)",
+        label: "Neu berechnen bis (JJJJ-MM-TT)",
         description:
           "Letzter UTC-Tag, der neu berechnet wird. Standard: heute.",
       },
@@ -806,9 +806,8 @@ export const translations: typeof enTranslations = {
     ingestFailed: "Finanz-Abruf fehlgeschlagen: {{error}}",
     backfill: {
       invalidRange:
-        "Das Nachfüllen braucht ein gültiges Von-Datum am oder vor dem Bis-Datum (JJJJ-MM-TT)",
-      tooWide:
-        "Nachfüll-Zeitraum zu groß: höchstens {{max}} Tage pro Durchlauf",
+        "Gib ein gültiges Startdatum ein. Es muss am oder vor dem Enddatum liegen (JJJJ-MM-TT).",
+      tooWide: "Pro Durchlauf kannst du höchstens {{max}} Tage neu berechnen.",
     },
   },
   success: {
