@@ -16,7 +16,7 @@ const events: ModelChangelogEvent[] = [];
 events.push(
   {
     date: "2026-12-29",
-    commit: "d91c6c1f26",
+    commit: "5d6dff309c",
     type: "repriced",
     modelId: "glm-5.4-uncensored",
     modelType: "text",
@@ -29,7 +29,7 @@ events.push(
   },
   {
     date: "2026-12-29",
-    commit: "7c44df3b26",
+    commit: "5343d3bf89",
     type: "repriced",
     modelId: "glm-5.4",
     modelType: "text",
@@ -42,7 +42,7 @@ events.push(
   },
   {
     date: "2026-12-29",
-    commit: "35b68fe8cc",
+    commit: "3e81eacd19",
     type: "repriced",
     modelId: "qwen-3.8-27b-uncensored",
     modelType: "text",

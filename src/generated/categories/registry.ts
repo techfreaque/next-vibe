@@ -4961,7 +4961,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       actions: [
         "companies_companyId_onboard_POST",
         "coa-period-create",
-        "coa-journal-create",
+        "coa-expense-record",
       ],
       contextualActions: true,
       overview: { alias: "accounting-dashboard", scope: "company" },
@@ -5217,7 +5217,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Tinjau jurnal, saldo tertunggak, dan periode terbuka.",
       "en-GLOBAL": "Review journals, outstanding balances and open periods.",
     },
-    createActions: ["coa-journal-create", "coa-period-create"],
+    createActions: [
+      "coa-expense-record",
+      "coa-journal-create",
+      "coa-period-create",
+    ],
     searchTerms: {
       "coa-balance-sheet": {
         en: [
@@ -5394,19 +5398,19 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       Journal: {
         icon: "edit",
         order: 1,
-        label: "Journal",
+        label: "Journal entries",
         labels: {
-          "en-US": "Journal",
-          "en-GLOBAL": "Journal",
-          "de-DE": "Journal",
-          "pl-PL": "Dziennik",
-          "fr-FR": "Journal",
-          "it-IT": "Libro giornale",
-          "es-ES": "Libro diario",
-          "sk-SK": "Účtovný denník",
-          "hi-IN": "जर्नल",
-          "pt-BR": "Diário",
-          "id-ID": "Jurnal",
+          "en-US": "Journal entries",
+          "en-GLOBAL": "Journal entries",
+          "de-DE": "Buchungssätze",
+          "pl-PL": "Zapisy księgowe",
+          "fr-FR": "Écritures comptables",
+          "it-IT": "Scritture contabili",
+          "es-ES": "Asientos contables",
+          "sk-SK": "Účtovné zápisy",
+          "hi-IN": "जर्नल एंट्री",
+          "pt-BR": "Lançamentos contábeis",
+          "id-ID": "Entri jurnal",
         },
       },
       appMenuBookkeeping: {
@@ -5442,6 +5446,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Pembukuan harian",
             },
           },
+          "coa-expense-record",
           {
             alias: "coa-journal-list",
             labels: {
