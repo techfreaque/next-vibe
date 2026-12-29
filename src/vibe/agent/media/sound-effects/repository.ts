@@ -167,7 +167,7 @@ export class SoundEffectRepository {
         loop: model.supportsLoop && data.loop === true,
         onProviderJobId: (id) => {
           providerJobId = id;
-          onProviderJobId?.(id, model.apiProvider);
+          void onProviderJobId?.(id, model.apiProvider);
         },
         logger,
         t,

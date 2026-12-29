@@ -1163,7 +1163,7 @@ export class SpeechToTextRepository {
         results.map((r) => (r.success ? r.data.providerJobId : undefined)),
       );
       if (providerJobs.providerJobId) {
-        onProviderJobId?.(providerJobs.providerJobId);
+        await onProviderJobId?.(providerJobs.providerJobId);
       }
 
       let creditCost = 0;
@@ -1839,7 +1839,7 @@ export class SpeechToTextRepository {
       });
     }
     const publicId = created.data.public_id;
-    onProviderJobId?.(publicId);
+    await onProviderJobId?.(publicId);
 
     // Short audio usually finishes inline: the create response already holds
     // the result. Poll only while the job is still processing.

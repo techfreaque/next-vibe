@@ -74,7 +74,7 @@ export async function upscaleWithNano({
       /^[a-z0-9_-]{1,120}$/i,
     )?.[0];
     if (jobId) {
-      recordProviderJobId?.(jobId, VIDEO_UPSCALE_ROUTE.apiProvider);
+      await recordProviderJobId?.(jobId, VIDEO_UPSCALE_ROUTE.apiProvider);
     }
     const poll = new MediaJobPoll(5_000);
     while (job && poll.open) {

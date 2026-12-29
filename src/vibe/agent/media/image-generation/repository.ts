@@ -937,7 +937,7 @@ export class ImageGenerationRepository {
         target: ModelOptionImageBased & { id: ImageGenModelId },
         targetAspectRatio: string | undefined,
         nextRouteAvailable: boolean,
-        recordProviderJobId: ProviderJobIdRecorder,
+        recordProviderJobId: (jobId: string) => void,
       ): Promise<ImageRouteResult> => {
         switch (target.apiProvider) {
           case ApiProvider.MODELSLAB:
@@ -1108,7 +1108,7 @@ export class ImageGenerationRepository {
           nextRouteAvailable,
           (jobId) => {
             submittedJobId = jobId;
-            onProviderJobId?.(jobId);
+            void onProviderJobId?.(jobId);
           },
         );
         const response = result.success ? result.data : undefined;

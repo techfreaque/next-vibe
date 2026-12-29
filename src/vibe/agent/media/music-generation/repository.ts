@@ -332,7 +332,7 @@ export class MusicGenerationRepository {
       await onProgress?.("running");
       const providerStartedAt = performance.now();
       const recordProviderJobId = (jobId: string): void => {
-        onProviderJobId?.(jobId, audioModel.apiProvider);
+        void onProviderJobId?.(jobId, audioModel.apiProvider);
       };
       switch (audioModel.apiProvider) {
         case ApiProvider.REPLICATE:

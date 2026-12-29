@@ -415,7 +415,7 @@ export class TextToSpeechRepository {
       let { audioUrl } = generated.data;
       const characterCount = ttsBilledCharacters(modelOption, data.text);
       if (providerJobId) {
-        callbacks.recordProviderJobId?.(providerJobId);
+        await callbacks.recordProviderJobId?.(providerJobId);
       }
 
       const settledReservation = reservation;
@@ -748,7 +748,7 @@ export class TextToSpeechRepository {
       }
       const { route, providerJobId, readCost } = generated.data;
       if (providerJobId) {
-        callbacks.recordProviderJobId?.(providerJobId);
+        await callbacks.recordProviderJobId?.(providerJobId);
       }
       const bill = (
         { providerCostUsd }: TtsReportedCost,
