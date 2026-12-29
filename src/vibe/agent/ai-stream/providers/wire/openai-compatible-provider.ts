@@ -619,6 +619,7 @@ export function createPromptEngineeredProvider(
             ? requestBody.max_completion_tokens
             : null,
       },
+      init?.signal,
     );
   };
 

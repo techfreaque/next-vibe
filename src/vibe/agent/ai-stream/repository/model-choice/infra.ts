@@ -82,6 +82,7 @@ import {
 } from "../../providers/wire/stream-transport";
 import {
   preserveMalformedOpenRouterToolInput,
+  requestOwesNoAnswer,
   withBufferedToolCalls,
 } from "../../providers/wire/tool-call-delta-buffer";
 import {
@@ -525,6 +526,10 @@ export class ProviderFactory {
                       ? parsed["model"]
                       : undefined,
                   logger,
+                  requiresTerminalEvent:
+                    replaceAfterRelease && !requestOwesNoAnswer(options.body)
+                      ? "finish-or-done"
+                      : false,
                   retry: {
                     replaceVisible: replaceAfterRelease,
                     signal: options?.signal,

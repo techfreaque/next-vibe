@@ -9,7 +9,7 @@
  * Synthetic provider streams, no network.
  */
 
-import { afterEach, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -19,7 +19,7 @@ import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -30,6 +30,7 @@ import { OPENUNCENSORED_BASE_URL } from "../../../models/model-prices/providers/
 import { ApiProvider, calculateCreditCost, upstreamCostToCredits } from "../../../models/models";
 import { ChatModelId, type ChatModelOption, chatModelOptionsPool } from "../../models";
 import * as recorder from "../../provider-costs/recorder";
+import { createGabAI } from "../../providers/gab-ai/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored/openuncensored";
 import { clearRouteStalls } from "../../providers/routing/route-stall-breaker";
@@ -99,17 +100,22 @@ async function runTurn(
   createProvider: (
     logger: EndpointLogger,
   ) => ConstructorParameters<typeof StreamLoop>[0]["provider"],
+  streamAbortController = stream.AbortControllerSetup.setupAbortController(),
 ): Promise<{
   rows: Parameters<
     stream.ToolExecutionContextImpl["dbWriter"]["deductAndEmitCredits"]
   >[0][];
   answer: string | null;
+  /** What the person reads at the end. */
+  shown: string;
   errorMessages: number;
+  /** One entry per attempt that ended without a finish event. */
+  quietEnds: (LoggerMetadata | undefined)[];
 }> {
   const logger = createEndpointLogger(false, locale);
   spyOn(accountAccess, "isAgentAccessSuspended").mockResolvedValue(false);
   spyOn(logger, "warn").mockImplementation(() => undefined);
-  spyOn(logger, "error").mockImplementation(() => undefined);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
   const threadId = crypto.randomUUID();
   const user: JWTPublicPayloadType = {
     isPublic: true,
@@ -161,6 +167,27 @@ async function runTurn(
     "deductAndEmitCredits",
   ).mockResolvedValue(undefined);
 
+  let shown = "";
+  const emitDelta = ctx.dbWriter.emitDeltaAndSchedule.bind(ctx.dbWriter);
+  spyOn(ctx.dbWriter, "emitDeltaAndSchedule").mockImplementation(
+    (messageId, delta, content) => {
+      shown = content;
+      emitDelta(messageId, delta, content);
+    },
+  );
+  const emitCreated = ctx.dbWriter.emitMessageCreated.bind(ctx.dbWriter);
+  spyOn(ctx.dbWriter, "emitMessageCreated").mockImplementation((params) => {
+    shown = params.content;
+    return emitCreated(params);
+  });
+  const emitReplaced = ctx.dbWriter.emitContentReplaced.bind(ctx.dbWriter);
+  spyOn(ctx.dbWriter, "emitContentReplaced").mockImplementation(
+    (messageId, content) => {
+      shown = content;
+      emitReplaced(messageId, content);
+    },
+  );
+
   const model = route.id;
   const provider = createProvider(logger);
   const loop = new StreamLoop({
@@ -168,7 +195,7 @@ async function runTurn(
     modelConfig: route,
     shownPrice: route,
     messages: [{ role: "user", content: "Answer me." }],
-    streamAbortController: stream.AbortControllerSetup.setupAbortController(),
+    streamAbortController,
     systemPrompt: "",
     tools: undefined,
     toolsConfig: new Map(),
@@ -205,7 +232,11 @@ async function runTurn(
   return {
     rows: deduction.mock.calls.map(([params]) => params),
     answer: ctx.answerContent,
+    shown,
     errorMessages: errorMessages.mock.calls.length,
+    quietEnds: errors.mock.calls.flatMap(([message, evidence]) =>
+      message.includes("ended before the completion event") ? [evidence] : [],
+    ),
   };
 }
 
@@ -337,3 +368,172 @@ it.each([true, false])(
   },
   20_000,
 );
+
+const HALF = sse(
+  { id: "half", provider: "HostA", choices: [{ index: 0, delta: { content: "Half an ans" } }] },
+);
+const THINKING = sse(
+  { id: "thinking", provider: "HostB", choices: [{ index: 0, delta: { reasoning: "Hm", reasoning_content: "Hm" } }] },
+);
+const TOO_LONG = sse(
+  { id: "long", choices: [{ index: 0, delta: { content: "Half an ans" } }] },
+  { id: "long", choices: [{ index: 0, delta: {}, finish_reason: "length" }], usage: { prompt_tokens: 40, completion_tokens: 12, total_tokens: 52 } },
+);
+
+const QUIET_END_HOSTS: readonly [string, ApiProvider, (typeof ChatModelId)[keyof typeof ChatModelId]][] = [
+  ["OpenRouter", ApiProvider.OPENROUTER, ChatModelId.INTELLECT_4],
+  ["Gab AI", ApiProvider.GAB_AI, ChatModelId.GEMINI_4_ARGON],
+  ["Gab Arya", ApiProvider.GAB_AI, ChatModelId.GAB_AI_ARYA],
+];
+
+// Both sent the half answer as the whole one, or left it with a note, and
+// asked nobody again: each layer relied on the other for the repeat.
+describe.each(QUIET_END_HOSTS)("a stream of %s that ends quietly", (_, apiProvider, modelId) => {
+  const run = async (
+    bodies: string[],
+    stop?: AbortController,
+  ): Promise<Awaited<ReturnType<typeof runTurn>> & { calls: number }> => {
+    const route = chatModelOptionsPool.find(
+      (option) => option.id === modelId && option.apiProvider === apiProvider,
+    );
+    if (!route) {
+      expect.unreachable("The model needs a route on this host");
+    }
+    const available = await envAvailability.getEnvAvailability();
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...available,
+      ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+    });
+    spyOn(recorder, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
+    const answers = answering(bodies);
+    // The stop reaches the request and its body ends without a finish event.
+    const stopped = (): Promise<Response> =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            async pull(controller): Promise<void> {
+              if (stop?.signal.aborted) {
+                controller.close();
+                return;
+              }
+              controller.enqueue(new TextEncoder().encode(HALF));
+              await Bun.sleep(30);
+              stop?.abort(new DOMException("User stopped", "AbortError"));
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } },
+        ),
+      );
+    let stoppedCalls = 0;
+    const host = stop
+      ? Object.assign(
+          (): Promise<Response> => {
+            stoppedCalls += 1;
+            return stopped();
+          },
+          { preconnect: fetch.preconnect, calls: () => stoppedCalls },
+        )
+      : answers;
+    if (apiProvider === ApiProvider.OPENROUTER) {
+      spyOn(globalThis, "fetch").mockImplementation(host);
+    }
+    const result = await runTurn(route, (logger) =>
+      apiProvider === ApiProvider.OPENROUTER
+        ? ProviderFactory.getProviderForModel(route, logger, rootlessToolExecutionContext(), undefined, "chat-stream")
+        : createGabAI(logger, host),
+      stop,
+    );
+    return { ...result, calls: host.calls() };
+  };
+  const paid = (rows: Awaited<ReturnType<typeof runTurn>>["rows"]): number =>
+    rows.filter((row) => row.type === "model" && row.amount > 0).length;
+
+  it("keeps the half answer when the repeat does not start or breaks before its first text", async () => {
+    for (const second of ["", THINKING]) {
+      const { calls, shown, errorMessages, rows, quietEnds } = await run([HALF, second]);
+      expect(calls).toBe(2);
+      expect(shown).toBe("Half an ans");
+      expect(errorMessages).toBe(1);
+      expect(paid(rows)).toBe(0);
+      expect(quietEnds).toHaveLength(2);
+      mock.restore();
+      clearRouteStalls();
+    }
+  }, 20_000);
+
+  it("replaces shown text with one whole answer, paid once, and records the break", async () => {
+    const { calls, shown, answer, errorMessages, rows, quietEnds } = await run([HALF, WHOLE]);
+    expect(calls).toBe(2);
+    expect(shown).toBe("Whole answer");
+    expect(answer).toBe("Whole answer");
+    expect(errorMessages).toBe(0);
+    expect(paid(rows)).toBe(1);
+    expect(quietEnds).toEqual([
+      expect.objectContaining({
+        recovered: true,
+        occurrenceEvidence: expect.objectContaining({
+          upstreamFailureKind: "eof-before-finish",
+          host: "HostA",
+          recovered: true,
+        }),
+      }),
+    ]);
+  }, 20_000);
+
+  it("asks again when nothing was shown yet", async () => {
+    const { calls, shown, errorMessages } = await run(["", WHOLE]);
+    expect(calls).toBe(2);
+    expect(shown).toBe("Whole answer");
+    expect(errorMessages).toBe(0);
+  }, 20_000);
+
+  it("takes a reached length limit for an end, not for a break", async () => {
+    const { calls, shown, quietEnds } = await run([TOO_LONG, WHOLE]);
+    expect(calls).toBe(1);
+    expect(shown).toBe("Half an ans");
+    expect(quietEnds).toHaveLength(0);
+  }, 20_000);
+
+  it("does not ask again after the person stopped the answer", async () => {
+    const { calls, shown, quietEnds } = await run([], new AbortController());
+    expect(calls).toBe(1);
+    expect(shown).toBe("Half an ans");
+    expect(quietEnds).toHaveLength(0);
+  }, 20_000);
+});
+
+it("asks OpenRouter once more, then the model's other host", async () => {
+  const route = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.MISTRAL_5_NANO &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!route) {
+    expect.unreachable("Mistral 5 Nano needs an OpenRouter route");
+  }
+  const available = await envAvailability.getEnvAvailability();
+  spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+    ...available,
+    ...Object.fromEntries(Object.keys(available).map((key) => [key, false])),
+    veniceAI: true,
+  });
+  spyOn(recorder, "recordAbsorbedProviderCharge").mockResolvedValue(undefined);
+  const openRouter = answering([HALF]);
+  spyOn(globalThis, "fetch").mockImplementation(openRouter);
+  const venice = answering([WHOLE]);
+  const createReal = ProviderFactory.getProviderForModel.bind(ProviderFactory);
+  spyOn(ProviderFactory, "getProviderForModel").mockImplementation((option, logger, ...rest) =>
+    option.apiProvider === ApiProvider.VENICE_AI
+      ? createVeniceAI(logger, venice)
+      : createReal(option, logger, ...rest),
+  );
+  const { shown, errorMessages, rows, quietEnds } = await runTurn(route, (logger) =>
+    createReal(route, logger, rootlessToolExecutionContext(), undefined, "chat-stream"),
+  );
+  expect(openRouter.calls()).toBe(2);
+  expect(venice.calls()).toBe(1);
+  expect(shown).toBe("Whole answer");
+  expect(errorMessages).toBe(0);
+  expect(rows.filter((row) => row.type === "model" && row.amount > 0)).toHaveLength(1);
+  expect(quietEnds).toHaveLength(2);
+}, 20_000);

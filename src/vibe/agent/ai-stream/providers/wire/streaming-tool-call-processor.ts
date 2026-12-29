@@ -19,6 +19,7 @@ import { providerErrorTranslationKey } from "../../repository/errors/provider-er
 import { isStreamAbort } from "../../repository/run-state/constants";
 import {
   ATTEMPT_REPLACED_MARKER_KEY,
+  attemptReplacedMarkerSchema,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../openrouter/replacement-attempts";
 import {
@@ -35,6 +36,7 @@ import {
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
 import {
+  hasStreamFailureReceipt,
   markProviderRequestFailureLogged,
   markStreamFailureReceipt,
   PROVIDER_STREAM_RECEIPT_HEADER,
@@ -926,6 +928,8 @@ export async function processStreamingResponseWithToolCalls(
   onResponseShape?: (shape: PromptResponseShape) => void,
   /** The limits serialized on the provider wire, without prompt content. */
   requestTokenLimits?: PromptRequestTokenLimits,
+  /** The request's signal: a stopped answer is no broken one. */
+  signal: AbortSignal | null | undefined = retryEmptyStream?.signal,
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const streamReceipt = crypto.randomUUID();
@@ -1617,6 +1621,48 @@ export async function processStreamingResponseWithToolCalls(
           concurrentFailures: recordUpstreamStreamFailure(providerName),
         },
       });
+      /** What follows is a new attempt: nothing of the last one counts. */
+      const forgetAttempt = (): void => {
+        openedAt = performance.now();
+        firstChunkAt = null;
+        lastChunkAt = null;
+        receivedChunks = 0;
+        sawDoneMarker = false;
+        nativeToolCallsForwarded = false;
+        dataAfterDone = false;
+        malformedEvents = 0;
+        missingChoiceIndexEvents = 0;
+        upstreamToolCallChunks = 0;
+        unreadDeltaFields.clear();
+        nativeCalls.clear();
+        baseId = "";
+        created = 0;
+        model = "";
+        usage = undefined;
+        accumulatedContent = "";
+        accumulatedReasoning = "";
+        forwardedUpTo = 0;
+        forwardedReasoningChars = 0;
+        echoedToolResults = 0;
+        finishReason = null;
+        hasFinished = false;
+        hasSentFinalChunks = false;
+        hasDetectedToolCalls = false;
+        toolMarkupStart = 0;
+        lastScanLength = 0;
+        markupKind = undefined;
+      };
+      const readFrom = (
+        nextResponse: Response,
+        body: NonNullable<Response["body"]>,
+      ): void => {
+        activeResponse = nextResponse;
+        reader.releaseLock();
+        reader = body.getReader();
+        activeReader = reader;
+        events = new SseEventDecoder();
+        forgetAttempt();
+      };
       const resendEchoOnlyReply = async (): Promise<boolean> => {
         if (retryEmptyStream === undefined || retriedEmptyStream) {
           return false;
@@ -1657,39 +1703,7 @@ export async function processStreamingResponseWithToolCalls(
             readStreamTraceId(activeResponse.headers.get("x-request-id")),
         };
         retryEmptyStream.onAccepted?.(retryResponse, true);
-        activeResponse = retryResponse;
-        reader.releaseLock();
-        reader = retryResponse.body.getReader();
-        activeReader = reader;
-        events = new SseEventDecoder();
-        openedAt = performance.now();
-        firstChunkAt = null;
-        lastChunkAt = null;
-        receivedChunks = 0;
-        sawDoneMarker = false;
-        nativeToolCallsForwarded = false;
-        dataAfterDone = false;
-        malformedEvents = 0;
-        missingChoiceIndexEvents = 0;
-        upstreamToolCallChunks = 0;
-        unreadDeltaFields.clear();
-        nativeCalls.clear();
-        baseId = "";
-        created = 0;
-        model = "";
-        usage = undefined;
-        accumulatedContent = "";
-        accumulatedReasoning = "";
-        forwardedUpTo = 0;
-        forwardedReasoningChars = 0;
-        echoedToolResults = 0;
-        finishReason = null;
-        hasFinished = false;
-        hasSentFinalChunks = false;
-        hasDetectedToolCalls = false;
-        toolMarkupStart = 0;
-        lastScanLength = 0;
-        markupKind = undefined;
+        readFrom(retryResponse, retryResponse.body);
         return true;
       };
 
@@ -1783,6 +1797,12 @@ export async function processStreamingResponseWithToolCalls(
 
             try {
               const rawData = parseJsonData(jsonStr);
+              if (attemptReplacedMarkerSchema.safeParse(rawData).success) {
+                // The layer below (Gab's fetch) has asked again.
+                forgetAttempt();
+                controller.enqueue(encoder.encode(`data: ${jsonStr}\n\n`));
+                continue;
+              }
               const parsedData = parseOpenAIStreamChunk(rawData);
               parsingJson = false;
               if (!parsedData) {
@@ -1828,22 +1848,26 @@ export async function processStreamingResponseWithToolCalls(
                 upstreamReason = providerErrorTranslationKey(
                   [error?.code, error?.message].filter(Boolean).join(" "),
                 );
-                logger.error(
-                  providerName === "GabAI" &&
-                    upstreamErrorCode === "insufficient_credit_authorization"
-                    ? "[GabAI] Upstream refused the stream credit authorization"
-                    : `[${providerName}] Upstream stream ended before the completion event`,
-                  buildIncompleteEvidence({
-                    retryBlockedBy: "error-event-received",
-                    bufferedTailChars,
-                  }),
-                );
+                const alreadyLogged = hasStreamFailureReceipt(rawData);
+                if (!alreadyLogged) {
+                  logger.error(
+                    providerName === "GabAI" &&
+                      upstreamErrorCode === "insufficient_credit_authorization"
+                      ? "[GabAI] Upstream refused the stream credit authorization"
+                      : `[${providerName}] Upstream stream ended before the completion event`,
+                    buildIncompleteEvidence({
+                      retryBlockedBy: "error-event-received",
+                      bufferedTailChars,
+                    }),
+                  );
+                }
                 // The SDK can handle the error before the supplier sends DONE
                 // or closes its body. Mark the receipt before exposing the frame.
                 markProviderRequestFailureLogged(readStreamTraceId(baseId));
                 const errorFrame = JSON.stringify({
                   ...(isChunkObject(rawData) ? rawData : data),
-                  ...markStreamFailureReceipt(streamReceipt),
+                  ...(!alreadyLogged &&
+                    markStreamFailureReceipt(streamReceipt)),
                 });
                 controller.enqueue(encoder.encode(`data: ${errorFrame}\n\n`));
                 continue;
@@ -2171,7 +2195,7 @@ export async function processStreamingResponseWithToolCalls(
             ) {
               sendFinalChunks(controller);
             }
-            if (!hasFinished && !upstreamErrorReceived) {
+            if (!hasFinished && !upstreamErrorReceived && !signal?.aborted) {
               // FreedomGPT can end its short refusal text with [DONE] alone.
               // Accept its clean text-only reply when every character already
               // reached the SDK. A bare EOF or held tool markup is incomplete.
@@ -2266,35 +2290,7 @@ export async function processStreamingResponseWithToolCalls(
                     });
                     controller.enqueue(encoder.encode(`data: ${marker}\n\n`));
                   }
-                  accumulatedContent = "";
-                  accumulatedReasoning = "";
-                  forwardedUpTo = 0;
-                  forwardedReasoningChars = 0;
-                  hasDetectedToolCalls = false;
-                  toolMarkupStart = 0;
-                  lastScanLength = 0;
-                  markupKind = undefined;
-                  echoedToolResults = 0;
-                  activeResponse = retryResponse;
-                  reader.releaseLock();
-                  reader = retryResponse.body.getReader();
-                  activeReader = reader;
-                  events = new SseEventDecoder();
-                  openedAt = performance.now();
-                  firstChunkAt = null;
-                  lastChunkAt = null;
-                  receivedChunks = 0;
-                  sawDoneMarker = false;
-                  dataAfterDone = false;
-                  malformedEvents = 0;
-                  missingChoiceIndexEvents = 0;
-                  upstreamToolCallChunks = 0;
-                  unreadDeltaFields.clear();
-                  nativeCalls.clear();
-                  baseId = "";
-                  created = 0;
-                  model = "";
-                  usage = undefined;
+                  readFrom(retryResponse, retryResponse.body);
                   continue;
                 }
                 if (retryResponse) {

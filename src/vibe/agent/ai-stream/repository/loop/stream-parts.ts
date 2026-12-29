@@ -40,6 +40,15 @@ import type { SentPrompt } from "./state";
 import { onFinishStep } from "./steps";
 import type { AnswerText } from "./text-parts";
 
+/** The first part of an answer that a reader can use: text or a tool call. */
+function startsAnswer(part: TextStreamPart<ToolSet>): boolean {
+  return part.type === "text-delta"
+    ? part.text.trim() !== ""
+    : part.type === "tool-input-start" ||
+        part.type === "tool-call" ||
+        part.type === "file";
+}
+
 export class StreamParts {
   private readonly p: StreamLoopParams;
 
@@ -57,6 +66,12 @@ export class StreamParts {
 
   private stepFailoverRoute: string | undefined;
   private receivedStreamFailureReceipt = false;
+  /**
+   * A repeat of a broken attempt runs and the broken text is still shown.
+   * Holds what the repeat sent before its first text or tool call.
+   */
+  private repeat: { rule: string; held: TextStreamPart<ToolSet>[] } | null =
+    null;
   /** The provider's last HTTP failure: the SDK may hide it behind its own error. */
   lastProviderHttpError: APICallError | RetryError | null = null;
 
@@ -189,7 +204,7 @@ export class StreamParts {
     part: TextStreamPart<ToolSet>,
     setPhase: (phase: ActiveLoopPhase) => void,
   ): Promise<{ shouldAbort: boolean }> {
-    const { ctx, streamAbortController, ttsHandler } = this.p;
+    const { ctx } = this.p;
 
     if (
       this.p.modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
@@ -237,6 +252,30 @@ export class StreamParts {
       this.onRawPart(part);
       return { shouldAbort: false };
     }
+    if (this.repeat) {
+      const { rule, held } = this.repeat;
+      if (part.type === "error" || part.type === "start-step") {
+        // The repeat brought no answer: the half one stays, with its note.
+        this.repeat = null;
+      } else if (startsAnswer(part) || part.type === "finish-step") {
+        this.repeat = null;
+        this.takeBackShownText(rule);
+        for (const heldPart of held) {
+          await this.handlePart(heldPart, setPhase);
+        }
+      } else {
+        held.push(part);
+        return { shouldAbort: false };
+      }
+    }
+    return await this.handlePart(part, setPhase);
+  }
+
+  private async handlePart(
+    part: TextStreamPart<ToolSet>,
+    setPhase: (phase: ActiveLoopPhase) => void,
+  ): Promise<{ shouldAbort: boolean }> {
+    const { ctx, streamAbortController, ttsHandler } = this.p;
     if (part.type === "start-step") {
       this.receivedStreamFailureReceipt = false;
       this.text.startStep();
@@ -441,23 +480,32 @@ export class StreamParts {
   }
 
   /**
-   * A provider attempt failed and the retry on another host follows: forget
-   * the attempt and take back the text it had shown.
+   * A provider attempt failed and a repeat follows: forget the attempt. Answer
+   * text it had shown stays until the repeat brings its own (`repeat`).
    */
   private onProviderRetry(rule: string): void {
     this.toolInputPreviews.discard();
-    const { ctx, logger } = this.p;
+    const { ctx } = this.p;
     // The dropped attempt's receipt id no longer identifies the stream in
     // flight; clear it so the replacement attempt's id is captured next.
     ctx.activeProviderRequestId = null;
     ctx.lastProviderErrorRecorded = false;
     // A logged failure belongs to the dropped attempt, not to the next one.
     this.receivedStreamFailureReceipt = false;
-    // Discard a half-parsed inline <think> of the dropped attempt.
-    ctx.inlineThink.flush();
     // The dropped attempt is absorbed provider cost, not the cut-off step.
     ctx.stepStreamedOutputChars = 0;
     ctx.dbWriter.stepAttempt++;
+    if (ctx.stepHasAnswerText) {
+      this.repeat = { rule, held: [] };
+    } else {
+      this.takeBackShownText(rule);
+    }
+  }
+
+  private takeBackShownText(rule: string): void {
+    const { ctx, logger } = this.p;
+    // Discard a half-parsed inline <think> of the dropped attempt.
+    ctx.inlineThink.flush();
     const messageId = ctx.currentAssistantMessageId;
     const keptChars = this.text.restoreStepStart();
     if (keptChars === null) {

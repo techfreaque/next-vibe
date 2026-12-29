@@ -50,7 +50,10 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "../wire/refusal-field";
-import { withBufferedToolCalls } from "../wire/tool-call-delta-buffer";
+import {
+  requestOwesNoAnswer,
+  withBufferedToolCalls,
+} from "../wire/tool-call-delta-buffer";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
@@ -290,6 +293,10 @@ export function createGabAI(
             provider: "GabAI",
             providerModel: requestModel,
             logger,
+            requiresTerminalEvent:
+              replaceVisible && !requestOwesNoAnswer(resendInit?.body)
+                ? "finish-or-done"
+                : false,
             retry: {
               signal: resendInit?.signal,
               replaceVisible,

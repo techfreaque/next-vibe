@@ -80,6 +80,7 @@ import { readProviderFailureDetail } from "./provider-failure-detail";
 import {
   markProviderFailureLogged,
   markProviderRequestFailureLogged,
+  markStreamFailureReceipt,
   PROVIDER_FAILURE_LOGGED_HEADER,
 } from "./provider-failure-receipt";
 import { pauseBeforeSameHost } from "./same-host-pause";
@@ -1249,6 +1250,7 @@ async function* transformEvents(
         // another model. Preserve each attempt's recovery decision and receipt.
         occurrenceEvidence: {
           model: evidence["model"],
+          host: evidence["responseHost"] ?? evidence["host"],
           providerRequestId: evidence["providerRequestId"],
           providerEdgeId: failedEdgeId,
           providerAttempt: failedProgress.attempt,
@@ -2953,6 +2955,7 @@ async function* transformEvents(
     if (requiresTerminalEvent && !readProgress.finishBoundary) {
       if (!reportedError && !opts.retry?.signal?.aborted) {
         yield sseData({
+          ...markStreamFailureReceipt(crypto.randomUUID()),
           error: {
             message: UPSTREAM_COMPLETION_MISSING,
           },
