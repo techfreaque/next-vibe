@@ -74,6 +74,7 @@ import {
   API_KEY_MAX_ACTIVE,
   API_KEYS_PAGE_PATH,
 } from "@/api-keys/constants";
+import { ContactEndpointForm } from "@/contact/contact-endpoint-form";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { formatCreditUnitPrice } from "@/products/credit-money";
@@ -86,7 +87,6 @@ import {
 } from "@/v1/reference/_components/doc-blocks";
 import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "@/v1/reference/snippets";
 
-import { ContactFormSection } from "../_components/contact-form-section";
 import {
   CardLink,
   CONTAINER,
@@ -851,7 +851,7 @@ export function TanstackPage({
                       </Span>
                     </Div>
                     <Div className="p-4 md:p-5">
-                      <ContactFormSection
+                      <ContactEndpointForm
                         locale={locale}
                         user={publicUser}
                         platform={platform}

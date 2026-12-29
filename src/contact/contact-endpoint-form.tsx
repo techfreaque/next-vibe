@@ -7,12 +7,10 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
-import contactDefinitions, {
-  type ContactRequestInput,
-} from "@/contact/definition";
-import { ContactFormWidget } from "@/contact/widget";
+import contactDefinitions, { type ContactRequestInput } from "./definition";
+import { ContactFormWidget } from "./widget";
 
-export interface ContactFormSectionProps {
+export interface ContactEndpointFormProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
@@ -22,13 +20,13 @@ export interface ContactFormSectionProps {
   subject?: ContactRequestInput["subject"];
 }
 
-export function ContactFormSectionInner({
+export function ContactEndpointForm({
   locale,
   user,
   platform,
   embedded = false,
   subject,
-}: ContactFormSectionProps): JSX.Element {
+}: ContactEndpointFormProps): JSX.Element {
   const logger = useLogger();
   return (
     <EndpointsPage

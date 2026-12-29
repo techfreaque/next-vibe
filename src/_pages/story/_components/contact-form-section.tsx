@@ -4,18 +4,16 @@ import type { DivRefObject } from "next-vibe/ui/components/div";
 import { Div } from "next-vibe/ui/components/div";
 import { type JSX, lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import type { ContactFormSectionProps } from "./contact-form-section-inner";
+import type { ContactEndpointFormProps } from "@/contact/contact-endpoint-form";
 
-const LazyContactFormInner = lazy(() =>
-  import("./contact-form-section-inner").then((mod) => ({
-    default: mod.ContactFormSectionInner,
+const LazyContactEndpointForm = lazy(() =>
+  import("@/contact/contact-endpoint-form").then((mod) => ({
+    default: mod.ContactEndpointForm,
   })),
 );
 
 /**
- * Contact form wrapper. Embedded instances sit at the bottom of long marketing
- * pages (/story/framework, /story/business, /story/self-host), so we defer the
- * heavy EndpointsPage + form runtime until the section approaches the viewport.
+ * Defer the form runtime on marketing pages until it approaches the viewport.
  */
 export function ContactFormSection({
   locale,
@@ -23,7 +21,7 @@ export function ContactFormSection({
   platform,
   embedded = false,
   subject,
-}: ContactFormSectionProps): JSX.Element {
+}: ContactEndpointFormProps): JSX.Element {
   const containerRef = useRef<DivRefObject>(null);
   const [shouldLoad, setShouldLoad] = useState(!embedded);
 
@@ -59,7 +57,7 @@ export function ContactFormSection({
             <Div className="min-h-[420px] rounded-xl border border-border/50 bg-muted/20" />
           }
         >
-          <LazyContactFormInner
+          <LazyContactEndpointForm
             locale={locale}
             user={user}
             platform={platform}

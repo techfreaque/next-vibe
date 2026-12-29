@@ -25,8 +25,8 @@ import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
-import { ContactFormSection } from "@/_pages/story/_components/contact-form-section";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
+import { ContactEndpointForm } from "@/contact/contact-endpoint-form";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
 import { buildFaqStructuredData } from "@/seo/faq-structured-data";
@@ -298,7 +298,7 @@ export default function HelpPageClient({
         <P className="mt-0 mb-6 text-gray-600 dark:text-gray-300">
           {t("pages.help.info.intro")}
         </P>
-        <ContactFormSection locale={locale} user={user} platform={platform} />
+        <ContactEndpointForm locale={locale} user={user} platform={platform} />
       </Section>
     </Div>
   );
