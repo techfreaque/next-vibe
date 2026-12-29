@@ -134,6 +134,12 @@ const { GET } = createEndpoint({
               })
               .optional(),
           }),
+          customerInvoice: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            schema: z
+              .object({ id: z.uuid(), number: z.string().nullable() })
+              .optional(),
+          }),
           postedAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "journalEntryGet.response.postedAt",

@@ -8,16 +8,22 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import journalEntry from "../get/definition";
 import type definition from "./definition";
 
 export function CoaJournalPostWidget({
@@ -32,6 +38,10 @@ export function CoaJournalPostWidget({
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const showActions = interactive && !responseOnly;
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const platform = useWidgetPlatform();
+  const user = useWidgetUser();
   const entryId = form.watch("entryId");
 
   const handleViewList = (): void => {
@@ -45,10 +55,7 @@ export function CoaJournalPostWidget({
     if (!entryId) {
       return;
     }
-    void (async (): Promise<void> => {
-      const mod = await import("../get/definition");
-      navigation.push(mod.default.GET, { urlPathParams: { entryId } });
-    })();
+    navigation.push(journalEntry.GET, { urlPathParams: { entryId } });
   };
 
   return (
@@ -109,6 +116,17 @@ export function CoaJournalPostWidget({
       )}
       {showActions && !entryId && (
         <EntityPickerFieldWidget fieldName="entryId" field={children.entryId} />
+      )}
+      {showActions && entryId && !data?.posted && (
+        <EndpointsPage
+          endpoint={journalEntry}
+          locale={locale}
+          user={user}
+          logger={logger}
+          platform={platform}
+          responseOnly
+          endpointOptions={{ read: { urlPathParams: { entryId } } }}
+        />
       )}
     </WidgetShell>
   );

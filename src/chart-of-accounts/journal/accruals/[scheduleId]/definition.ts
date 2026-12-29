@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -97,9 +98,12 @@ const { GET } = createEndpoint({
     children: {
       scheduleId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.scheduleId" as const,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "get.titleShort" as const,
         schema: z.uuid(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("../list/definition")).default.GET,
+        labelField: "name",
       }),
       id: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -20,7 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { paymentBills } from "@/payment/db";
+import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../../db";
@@ -103,6 +103,26 @@ export class CoaJournalEntryGetRepository {
                   supplierPosting === "approval"
                     ? eq(paymentBills.journalEntryId, entry.id)
                     : eq(paymentBills.status, BillStatus.PAID),
+                ),
+              )
+              .limit(1)
+          : [];
+
+      const customerPosting =
+        entry.sourceType === JournalSourceType.AR_INVOICE ||
+        entry.sourceType === JournalSourceType.AR_PAYMENT;
+      const [customerInvoice] =
+        customerPosting && entry.sourceId
+          ? await db
+              .select({
+                id: paymentInvoices.id,
+                number: paymentInvoices.invoiceNumber,
+              })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.id, entry.sourceId),
+                  eq(paymentInvoices.companyId, entry.companyId),
                 ),
               )
               .limit(1)
@@ -199,6 +219,7 @@ export class CoaJournalEntryGetRepository {
                     `${supplierPosting === "approval" ? "AP bill" : "AP payment"}: ${sourceBill.supplierName}`,
                 }
               : undefined,
+          customerInvoice,
           postedAt: entry.postedAt ?? null,
           reversalOfId:
             linkedEntries.find((link) => link.relation === "original")?.id ??

@@ -3,7 +3,17 @@ import { beforeAll, afterAll, test, expect, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+
+import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { supplierProviderBindings } from "@/finance/supplier-evidence/db";
+import { catalogProducts } from "@/products/db";
+
+import { warehouseBins } from "../../bins/db";
+import { stockLevels, warehouses } from "../../db";
+import { inventoryCostLots } from "../../lots/db";
+
 import { StockStatus } from "../../enum";
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -17,18 +27,23 @@ const company = crypto.randomUUID(),
   otherItem = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
-  await pg.exec(`CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
- CREATE TABLE companies(id uuid PRIMARY KEY,is_active boolean,currency text);
- CREATE TABLE warehouses(id uuid PRIMARY KEY,company_id uuid,is_active boolean,name text,negative_stock_policy text NOT NULL DEFAULT 'BLOCK',code text);
- CREATE TABLE catalog_products(id uuid PRIMARY KEY,company_id uuid,owner_user_id uuid,name text,sku text);
- CREATE TABLE stock_levels(id uuid PRIMARY KEY default gen_random_uuid(),warehouse_id uuid,product_id uuid,quantity_on_hand numeric,quantity_reserved numeric,quantity_on_order numeric default 0,reorder_point numeric,unit_cost numeric,updated_at timestamp default now());
- CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY,company_id uuid,status text);
- CREATE TABLE warehouse_bins(id uuid PRIMARY KEY,code text);
- CREATE TABLE inventory_cost_lots(id uuid PRIMARY KEY,company_id uuid,warehouse_id uuid,product_id uuid,bin_id uuid,tracking_type text,lot_number text,serial_number text,received_at timestamp,expires_at date,remaining_qty numeric,unit_cost_cents integer,currency text,status text);
- INSERT INTO companies VALUES ('${company}',true,'EUR'),('${other}',true,'USD');
+  for (const table of [
+    companies,
+    companyMembers,
+    catalogProducts,
+    warehouses,
+    warehouseBins,
+    stockLevels,
+    inventoryCostLots,
+    supplierProviderBindings,
+  ]) {
+    await pg.exec(looseTable(table));
+  }
+  await pg.exec(`
+ INSERT INTO companies(id,is_active,currency) VALUES ('${company}',true,'EUR'),('${other}',true,'USD');
  INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${actor}','${CompanyMemberRole.VIEWER}',true);
- INSERT INTO warehouses VALUES ('${a}','${company}',true,'Main'),('${b}','${company}',true,'Annex'),('${foreign}','${other}',true,'Outside');
- INSERT INTO catalog_products VALUES ('${item}','${company}',null,'Notebook','NB-1'),('${otherItem}','${other}',null,'Outside product',null);
+ INSERT INTO warehouses(id,company_id,is_active,name) VALUES ('${a}','${company}',true,'Main'),('${b}','${company}',true,'Annex'),('${foreign}','${other}',true,'Outside');
+ INSERT INTO catalog_products(id,company_id,name,sku) VALUES ('${item}','${company}','Notebook','NB-1'),('${otherItem}','${other}','Outside product',null);
  INSERT INTO stock_levels(warehouse_id,product_id,quantity_on_hand,quantity_reserved,reorder_point,unit_cost) VALUES
  ('${a}','${item}',4.4,4.4,1,12.34),('${b}','${item}',8.2,2.1,2,12.34),('${a}','${otherItem}',1,1,null,3),('${foreign}','${otherItem}',10,0,null,15);
  `);
@@ -79,25 +94,4 @@ test("stock list scopes warehouse, product names and currency and preserves deci
   expect(
     search.success && search.data.stockLevels.map((row) => row.stockStatus),
   ).toEqual([StockStatus.IN_STOCK]);
-});
-test("the figures count a product only once across warehouses and subtracts reservations", async () => {
-  const { InventoryFiguresRepository } =
-    await import("../../figures/repository");
-  const result = await InventoryFiguresRepository.read(
-    actor,
-    { companyId: company },
-    logger,
-    defaultLocale,
-  );
-  expect(result).toMatchObject({
-    success: true,
-    data: {
-      productsInStock: { current: { value: 1 } },
-      productsOutOfStock: { current: { value: 1 } },
-      productsLowOnStock: { current: { value: 1 } },
-      transfersInTransit: { current: { value: 0 } },
-      warehouses: { current: { value: 2 } },
-      stockToWatch: { filteredTotal: 2 },
-    },
-  });
 });

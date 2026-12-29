@@ -27,6 +27,7 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import journalApi from "@/chart-of-accounts/journal/[entryId]/get/definition";
+import { readableEntryText } from "@/chart-of-accounts/journal/shared/entry-text";
 import ledgerApi from "@/chart-of-accounts/ledger/[accountId]/definition";
 import agingApi from "@/chart-of-accounts/reports/receivables-aging/definition";
 import {
@@ -245,14 +246,18 @@ describe("Fresh-company first invoice browser journey", () => {
       await page
         .getByLabel(lineT("documentLine.unitPrice"), { exact: true })
         .fill("120");
-      const drafted = await capture(invoiceCreate.POST, () =>
-        page
-          .getByRole("button", {
-            name: createT("post.widget.submit"),
-            exact: true,
-          })
-          .click(),
-      );
+      // Saving opens the new invoice by itself.
+      const [viewed, drafted] = await Promise.all([
+        capture(invoiceApi.GET, () => Promise.resolve()),
+        capture(invoiceCreate.POST, () =>
+          page
+            .getByRole("button", {
+              name: createT("post.widget.submit"),
+              exact: true,
+            })
+            .click(),
+        ),
+      ]);
       expect(drafted.response).toMatchObject({
         success: true,
         data: {
@@ -263,14 +268,6 @@ describe("Fresh-company first invoice browser journey", () => {
         return;
       }
       const invoiceId = drafted.response.data.invoice.id;
-      const viewed = await capture(invoiceApi.GET, () =>
-        page
-          .getByRole("button", {
-            name: createT("post.widget.viewButton"),
-            exact: true,
-          })
-          .click(),
-      );
       expect(viewed.response).toMatchObject({
         success: true,
         data: { status: InvoiceStatus.DRAFT },
@@ -549,7 +546,10 @@ describe("Fresh-company first invoice browser journey", () => {
       );
       expect(journal.response.success).toBe(true);
       await page
-        .getByText(`AR invoice: ${invoiceNumber}`, { exact: true })
+        .getByText(
+          readableEntryText(`AR invoice: ${invoiceNumber}`, E2E_LOCALE),
+          { exact: true },
+        )
         .last()
         .waitFor();
       await shot("05-audit-journal");

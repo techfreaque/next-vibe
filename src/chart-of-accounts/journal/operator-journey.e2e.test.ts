@@ -16,6 +16,7 @@ import { prepareAtlasCompany } from "../tests/atlas-workflow-fixture";
 import postDefinition from "./[entryId]/post/definition";
 import reverseDefinition from "./[entryId]/reverse/definition";
 import createDefinition from "./create/definition";
+import { readableEntryText } from "./shared/entry-text";
 
 describe("Manual journal operator journey", () => {
   const e2e = useE2E("accounting/manual-journal-operator");
@@ -79,6 +80,15 @@ describe("Manual journal operator journey", () => {
         }
       };
       const currentPanel = (alias: string) => page.locator(`#admin-tool-${alias} [data-hydrated]`).last();
+      // Title, state and buttons of a tool stand in the page header, outside its
+      // panel, and pages below the open one stay in the DOM.
+      const heading = (name: string): Locator =>
+        page.getByRole("heading", { name, exact: true }).filter({ visible: true }).first();
+      const button = (name: string): Locator =>
+        page.getByRole("button", { name, exact: true }).filter({ visible: true }).last();
+      const shownText = (text: string): Locator =>
+        page.getByText(text, { exact: true }).filter({ visible: true }).first();
+      const submit = page.getByTestId("endpoint-submit").filter({ visible: true }).last();
       const readLines = (id: string) =>
         db.select().from(journalEntryLines).where(eq(journalEntryLines.journalEntryId, id))
           .orderBy(asc(journalEntryLines.sortOrder));
@@ -106,7 +116,7 @@ describe("Manual journal operator journey", () => {
       await debit.fill(decimal);
       await credit.fill(decimal);
       await credit.press("Tab");
-      const balanced = editor.getByText(t("journalCreate.widget.balanced"), { exact: true });
+      const balanced = shownText(t("journalCreate.widget.balanced"));
       await balanced.waitFor();
       await debit.focus();
       expect(await debit.inputValue()).toBe(decimal);
@@ -138,7 +148,7 @@ describe("Manual journal operator journey", () => {
       await shot("balanced-draft", balanced);
 
       const created = await capture(createDefinition.POST, () =>
-        editor.getByRole("button", { name: t("journalCreate.widget.saveDraft"), exact: true }).click(),
+        button(t("journalCreate.widget.saveDraft")).click(),
       );
       expect(created.response.success).toBe(true);
       if (!created.response.success) return;
@@ -151,29 +161,26 @@ describe("Manual journal operator journey", () => {
         { accountId: creditAccount, type: LineType.CREDIT, amount, currency: "EUR", description: "Exact credit" },
       ]);
 
-      await page.getByRole("button", { name: t("journalCreate.widget.postNowButton"), exact: true }).last().click();
+      await button(t("journalCreate.widget.postNowButton")).click();
       const posted = await capture(postDefinition.POST, () =>
-        currentPanel("coa-journal-post").getByTestId("endpoint-submit").click(),
+        submit.click(),
       );
       expect(posted.response).toMatchObject({ success: true, data: { posted: true } });
       const entryPath = `/tools/coa-journal-entry-get?arg.entryId=${id}`;
+      const postedHeading = heading(entryNumber);
       const assertPostedView = async (): Promise<void> => {
-        const view = currentPanel("coa-journal-entry-get");
-        await view.getByRole("heading", { name: entryNumber, exact: true }).waitFor();
-        await view.getByText(memo, { exact: true }).waitFor();
-        await view.getByRole("button", { name: "1010 Fixture bank", exact: true }).waitFor();
-        await view.getByRole("button", { name: "4100 Fixture revenue", exact: true }).waitFor();
+        await postedHeading.waitFor();
+        await shownText(memo).waitFor();
+        await button("1010 Fixture bank").waitFor();
+        await button("4100 Fixture revenue").waitFor();
         const displayed = new Intl.NumberFormat(locale, {
           style: "currency", currency: "EUR",
         }).format(amount);
-        await view.getByText(displayed, { exact: true }).first().waitFor();
-        await view.getByText(t(JournalEntryStatus.POSTED), { exact: true }).waitFor();
+        await shownText(displayed).waitFor();
+        await shownText(t(JournalEntryStatus.POSTED)).waitFor();
       };
-      const postedHeading = currentPanel("coa-journal-entry-get")
-        .getByRole("heading", { name: entryNumber, exact: true });
-      const openPostedEntry = currentPanel("coa-journal-post")
-        .getByRole("button", { name: t("journalCreate.widget.viewEntryButton"), exact: true });
-      await postedHeading.or(openPostedEntry).filter({ visible: true }).first().waitFor();
+      const openPostedEntry = button(t("journalCreate.widget.viewEntryButton"));
+      await postedHeading.or(openPostedEntry).first().waitFor();
       if (await openPostedEntry.isVisible()) {
         await openPostedEntry.click();
       }
@@ -182,23 +189,22 @@ describe("Manual journal operator journey", () => {
       expect(postedRow?.status).toBe(JournalEntryStatus.POSTED);
       expect(postedRow?.postedAt).toBeInstanceOf(Date);
       expect(await readLines(id)).toEqual(lines);
-      await shot("posted-entry", currentPanel("coa-journal-entry-get").getByRole("heading", { name: entryNumber, exact: true }));
+      await shot("posted-entry", postedHeading);
 
       const exportPath = `/tools/coa-journal-export?arg.companyId=${companyId}&arg.currency=EUR&arg.dateFrom=${today}&arg.dateTo=${today}`;
       const exported = await capture(exportDefinition.GET, () =>
         fixtures.goto(exportPath, locale),
       );
-      const report = currentPanel("coa-journal-export");
       expect(exported.response).toMatchObject({
         success: true,
         data: { companyIdOut: companyId, currencyOut: "EUR", fromOut: today, toOut: today, rowCount: 2, debitCount: 1, creditCount: 1 },
       });
       if (!exported.response.success) return;
-      const button = report.getByRole("button", { name: exportT("download"), exact: true });
-      await button.waitFor();
-      await shot("csv-ready", button);
+      const downloadButton = button(exportT("download"));
+      await downloadButton.waitFor();
+      await shot("csv-ready", downloadButton);
       const download = page.waitForEvent("download");
-      await button.click();
+      await downloadButton.click();
       const file = await download;
       expect(file.suggestedFilename()).toBe(`journal-${today}_${today}-EUR.csv`);
       const filename = await file.path();
@@ -213,22 +219,16 @@ describe("Manual journal operator journey", () => {
 
       await fixtures.goto(entryPath, locale);
       await assertPostedView();
-      const original = currentPanel("coa-journal-entry-get");
-      await original.getByRole("button", {
-        name: t("journalEntryGet.widget.reverseButton"), exact: true,
-      }).click();
-      const reversal = currentPanel("coa-journal-reverse");
+      await button(t("journalEntryGet.widget.reverseButton")).click();
       const reversed = await capture(reverseDefinition.POST, () =>
-        reversal.getByTestId("endpoint-submit").click(),
+        submit.click(),
       );
       expect(reversed.response.success).toBe(true);
       if (!reversed.response.success) return;
       const { reversalEntryId, reversalEntryNumber } = reversed.response.data;
-      await reversal.getByRole("button", {
-        name: t("journalReverse.widget.viewReversalButton"), exact: true,
-      }).click();
-      await original.getByRole("heading", { name: reversalEntryNumber, exact: true }).waitFor();
-      await original.getByText(t(JournalEntryStatus.POSTED), { exact: true }).waitFor();
+      await button(t("journalReverse.widget.viewReversalButton")).click();
+      await heading(reversalEntryNumber).waitFor();
+      await shownText(t(JournalEntryStatus.POSTED)).waitFor();
       expect(await readLines(id)).toEqual(lines);
       expect(await readLines(reversalEntryId)).toMatchObject([
         { accountId: debitAccount, type: LineType.CREDIT, amount, currency: "EUR" },
@@ -245,26 +245,19 @@ describe("Manual journal operator journey", () => {
         periodId,
         description: reversalDescription,
       });
-      await original.getByText(reversalDescription, { exact: true }).waitFor();
-      await original
-        .getByText(t("journalEntryGet.widget.reversalBadge"), { exact: true })
+      await shownText(readableEntryText(reversalDescription, locale)).waitFor();
+      await shownText(t("journalEntryGet.widget.reversalBadge"))
         .waitFor();
-      const originalEntry = original.getByRole("button", {
-        name: `${t("journalEntryGet.widget.originalEntry")} ${entryNumber}`,
-        exact: true,
-      });
+      const originalEntry = button(`${t("journalEntryGet.widget.originalEntry")} ${entryNumber}`);
       await originalEntry.waitFor();
-      await shot("reversal-entry", original.getByRole("heading", { name: reversalEntryNumber, exact: true }));
-      await original.getByText(t("journalEntryGet.widget.originalLineNotes"), {exact:true}).waitFor();
-      await original.getByRole("button",{name:t("journalEntryGet.widget.reverseReversal"),exact:true}).waitFor();
+      await shot("reversal-entry", heading(reversalEntryNumber));
+      await shownText(t("journalEntryGet.widget.originalLineNotes")).waitFor();
+      await button(t("journalEntryGet.widget.reverseReversal")).waitFor();
       await originalEntry.click();
-      await original.getByRole("heading", {name:entryNumber,exact:true}).waitFor();
-      await original.getByText(t(JournalEntryStatus.REVERSED),{exact:true}).waitFor();
-      await original.getByRole("button", {
-        name: `${t("journalEntryGet.widget.reversingEntry")} ${reversalEntryNumber}`,
-        exact: true,
-      }).click();
-      await original.getByRole("heading",{name:reversalEntryNumber,exact:true}).waitFor();
+      await heading(entryNumber).waitFor();
+      await shownText(t(JournalEntryStatus.REVERSED)).waitFor();
+      await button(`${t("journalEntryGet.widget.reversingEntry")} ${reversalEntryNumber}`).click();
+      await heading(reversalEntryNumber).waitFor();
       expect(await readLines(id)).toEqual(lines);
 
     });

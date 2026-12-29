@@ -176,7 +176,7 @@ export function AccrualScheduleWidget(): JSX.Element {
             },
             {
               id: "autoPost",
-              label: t("fields.status"),
+              label: t("fields.autoPost"),
               value: data.autoPost
                 ? t("list.autoPostOn")
                 : t("list.autoPostOff"),
