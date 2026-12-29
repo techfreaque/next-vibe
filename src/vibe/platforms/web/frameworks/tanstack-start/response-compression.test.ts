@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { once } from "node:events";
 import { createGunzip } from "node:zlib";
 
 import { compressResponse } from "./response-compression";
@@ -35,8 +36,9 @@ describe("compressResponse", () => {
     // The shell must arrive before the stream ends (Suspense streaming).
     push("<html><body>shell".padEnd(4000, "."));
     const first = await reader.read();
+    const shell = once(gunzip, "data");
     gunzip.write(first.value!);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await shell;
     expect(seen.join("")).toStartWith("<html><body>shell");
 
     push("<div>late boundary</div></body></html>");
@@ -44,7 +46,9 @@ describe("compressResponse", () => {
     for (let r = await reader.read(); !r.done; r = await reader.read()) {
       gunzip.write(r.value);
     }
-    await new Promise((resolve) => gunzip.end(resolve));
+    const decompressed = once(gunzip, "end");
+    gunzip.end();
+    await decompressed;
     expect(seen.join("")).toEndWith("<div>late boundary</div></body></html>");
   });
 
