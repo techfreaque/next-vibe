@@ -184,7 +184,7 @@ async function bill({
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
+    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, entry_number text, date timestamp,

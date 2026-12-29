@@ -53,7 +53,7 @@ beforeAll(async () => {
     CREATE TABLE companies (
       id uuid PRIMARY KEY, currency text, name text, is_active boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
+    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid, date timestamp, status text, source_type text, source_id uuid);
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, provider_invoice_id text, created_at timestamp,
