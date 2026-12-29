@@ -1804,6 +1804,14 @@ export function DefinitionWorkspace({
       empty={{
         filtered,
         clearFilters: filtered ? clearFilters : undefined,
+        searchInView:
+          hasSearch && presetsAsTabs && activePresets[0]
+            ? {
+                search: requestSearch.trim(),
+                view: ownerT(activePresets[0].title),
+                searchAll: clearPresetTabs,
+              }
+            : undefined,
         title: view.empty ? ownerT(view.empty.title) : undefined,
         hint:
           (canCreateRecord || slots.emptyAction) && view.empty?.hint

@@ -19,6 +19,8 @@ export interface ResourceEmptyView {
   /** The create action, shown under the text when nothing exists yet. */
   action?: ReactNode;
   clearFilters?: () => void;
+  /** The search ran inside one view only: name it and offer all views. */
+  searchInView?: { search: string; view: string; searchAll: () => void };
 }
 
 /** "Nothing yet" with the create action, or "nothing matches" when filtered. */
@@ -31,10 +33,15 @@ export function EmptyState({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const fresh = !empty?.filtered;
-  const title = fresh ? (empty?.title ?? t("nothingYet")) : t("noRecords");
+  const inView = fresh ? undefined : empty?.searchInView;
+  const title = fresh
+    ? (empty?.title ?? t("nothingYet"))
+    : inView
+      ? t("noRecordsInView", { search: inView.search, view: inView.view })
+      : t("noRecords");
   const hint = fresh
     ? (empty?.hint ?? (empty?.action ? undefined : t("nothingYetReadOnly")))
-    : t("noRecordsHint");
+    : t(inView ? "noRecordsInViewHint" : "noRecordsHint");
   const Icon = fresh ? FolderOpen : Search;
   return (
     <Div
@@ -46,14 +53,14 @@ export function EmptyState({
       </Div>
       <H2 className="text-base font-semibold">{title}</H2>
       {hint && <P className="max-w-sm text-sm text-muted-foreground">{hint}</P>}
-      {!fresh && empty?.clearFilters && (
+      {(inView || (!fresh && empty?.clearFilters)) && (
         <Button
           type="button"
           variant="outline"
           className="mt-2"
-          onClick={empty.clearFilters}
+          onClick={inView?.searchAll ?? empty?.clearFilters}
         >
-          {t("clearAll")}
+          {t(inView ? "searchAllViews" : "clearAll")}
         </Button>
       )}
       {fresh && empty?.action && (
