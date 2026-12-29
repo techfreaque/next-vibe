@@ -85,11 +85,14 @@ export async function readEmailStatsFigures(
     : data.range
       ? new Date(data.range.to.getTime() - 1)
       : undefined;
+  // Sense charts display day buckets, so aggregate hourly mail at the source.
+  const timePeriod =
+    data.timePeriod === TimePeriod.hour ? TimePeriod.day : data.timePeriod;
   const request = statsDefinition.GET.requestSchema.parse({
     status: data.status,
     type: data.type,
     search: data.search,
-    timePeriod: data.timePeriod,
+    timePeriod,
     ...(from && to
       ? { dateRangePreset: DateRangePreset.custom, dateFrom: from, dateTo: to }
       : {}),
@@ -135,13 +138,11 @@ export async function readEmailStatsFigures(
       : undefined;
   };
   const granularity =
-    data.timePeriod === TimePeriod.hour
-      ? "hour"
-      : data.timePeriod === TimePeriod.week
-        ? "week"
-        : data.timePeriod === TimePeriod.day
-          ? "day"
-          : "month";
+    timePeriod === TimePeriod.week
+      ? "week"
+      : timePeriod === TimePeriod.day
+        ? "day"
+        : "month";
   const overTime: MailFigures["overTime"] = wants("overTime")
     ? {
         kind: "series",
