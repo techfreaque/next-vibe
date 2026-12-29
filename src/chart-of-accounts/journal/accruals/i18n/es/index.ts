@@ -20,11 +20,6 @@ export const translations: typeof enTranslations = {
     empty: "Aún no hay nada repartido por meses.",
     createAction: "Repartir un importe",
     runDueAction: "Contabilizar lo pendiente",
-    allKinds: "Todos los tipos",
-    allStatuses: "Todos los estados",
-    back: "Atrás",
-    pickCompany:
-      "Seleccione una empresa para ver los calendarios de periodificación.",
     activeSchedules: "En curso",
     postedInstallments: "Meses contabilizados",
     pendingInstallments: "Meses pendientes",
@@ -32,7 +27,12 @@ export const translations: typeof enTranslations = {
     autoPostOff: "Lo contabiliza usted",
     progress: "{{posted}} de {{total}} contabilizados",
     installmentsTitle: "Mes a mes",
-    openJournal: "Abrir diario",
+  },
+  get: {
+    title: "Importe repartido por meses",
+    titleShort: "Importe repartido",
+    description:
+      "Un importe, sus cuentas y lo que está contabilizado mes a mes.",
   },
   create: {
     title: "Repartir un importe por meses",
@@ -109,6 +109,9 @@ export const translations: typeof enTranslations = {
     creditAccountId: "Cuenta haber",
     currency: "Moneda",
     totalAmount: "Importe total",
+    postedAmount: "Contabilizado hasta ahora",
+    remainingAmount: "Por contabilizar",
+    createdAt: "Creado",
     startMonth: "Primer mes",
     installmentCount: "Cuántos meses",
     autoPost: "Contabilizar cada mes automáticamente",

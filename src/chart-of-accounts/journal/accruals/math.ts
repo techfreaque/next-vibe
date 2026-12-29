@@ -4,7 +4,7 @@
  * the final installment so the sum of installments always equals totalAmount.
  */
 
-import { YEAR_MONTH_REGEX } from "./enum";
+import { type AccrualInstallmentStatus, YEAR_MONTH_REGEX } from "./enum";
 
 export interface PlannedInstallment {
   installmentIndex: number;
@@ -143,4 +143,29 @@ export function buildInstallmentPlan(params: {
     });
   }
   return plan;
+}
+
+/** How far a schedule is booked. A skipped month counts for neither side. */
+export function scheduleProgress(
+  installments: readonly { status: AccrualInstallmentStatus; amount: string }[],
+): {
+  postedCount: number;
+  pendingCount: number;
+  postedAmount: string;
+  remainingAmount: string;
+} {
+  const cents = (rows: typeof installments): string =>
+    formatCents(
+      rows.reduce((sum, row) => sum + Math.round(Number(row.amount) * 100), 0),
+    );
+  const posted = installments.filter((row) => row.status === "POSTED");
+  const pending = installments.filter(
+    (row) => row.status === "PENDING" || row.status === "FAILED",
+  );
+  return {
+    postedCount: posted.length,
+    pendingCount: pending.length,
+    postedAmount: cents(posted),
+    remainingAmount: cents(pending),
+  };
 }

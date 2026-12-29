@@ -136,7 +136,6 @@ describe("Accounting presentation on Atlas", () => {
       const balanced = page.getByText(String(journal("journalCreate.widget.balanced")), { exact: true });
       const prepareDraft = async (): Promise<void> => {
         await page.goto(`${baseUrl}/${locale}/tools/coa-journal-create?arg.companyId=${companyId}`, { waitUntil: "domcontentloaded" });
-        const add = page.getByRole("button", { name: String(journal("journalCreate.widget.addLine")), exact: true });
         const description = page.locator("input[name=description]:visible");
         await description.fill("Fixture transfer");
         const date = page.getByRole("textbox", { name: String(journal("journalCreate.date.label")), exact: true });
@@ -144,8 +143,6 @@ describe("Accounting presentation on Atlas", () => {
         await date.fill(localizedDate);
         await date.press("Tab");
         expect(await page.locator('input[type="hidden"][name="date"]').last().inputValue()).toBe("2026-11-20");
-        await add.click();
-        await add.click();
         const picks = page.getByRole("combobox", { name: String(journal("journalCreate.widget.account")), exact: true });
         await picks.nth(0).click();
         await page.getByRole("option", { name: "1010 Settlement bank", exact: true }).click();

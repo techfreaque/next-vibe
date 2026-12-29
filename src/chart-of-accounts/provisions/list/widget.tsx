@@ -160,6 +160,20 @@ export function ProvisionsListWidget(): JSX.Element {
   const reconciliation = scoped?.reconciliationByCurrency ?? [];
   const primaryRecon = reconciliation[0];
   const agingPreview = scoped?.agingPreview ?? null;
+  const tierDays = (tier: {
+    minDaysOverdue: number;
+    maxDaysOverdue: number | null;
+  }): string =>
+    tier.maxDaysOverdue === null
+      ? t("fields.daysOver", { days: tier.minDaysOverdue - 1 })
+      : t("fields.dayRange", {
+          from: tier.minDaysOverdue,
+          to: tier.maxDaysOverdue,
+        });
+  const tierNamed = (label: string): string => {
+    const tier = agingPreview?.tiers.find((item) => item.label === label);
+    return tier ? tierDays(tier) : label;
+  };
 
   return (
     <WidgetShell layout="page">
@@ -292,48 +306,38 @@ export function ProvisionsListWidget(): JSX.Element {
         </Div>
       ) : scoped ? (
         <>
-          <Div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-4">
-            <MetricCard
-              label={t("list.totalProvisions")}
-              value={scoped.total}
-            />
-            <MetricCard
-              label={t("list.activeBalance")}
-              value={
-                primaryRecon
-                  ? formatMoney(
-                      formatCents(primaryRecon.totalRemainingCents),
-                      primaryRecon.currency,
-                      locale,
-                    )
-                  : "0.00"
-              }
-            />
-            <MetricCard
-              label={t("list.totalUtilized")}
-              value={
-                primaryRecon
-                  ? formatMoney(
-                      formatCents(primaryRecon.totalUtilizedCents),
-                      primaryRecon.currency,
-                      locale,
-                    )
-                  : "0.00"
-              }
-            />
-            <MetricCard
-              label={t("list.totalReleased")}
-              value={
-                primaryRecon
-                  ? formatMoney(
-                      formatCents(primaryRecon.totalReleasedCents),
-                      primaryRecon.currency,
-                      locale,
-                    )
-                  : "0.00"
-              }
-            />
-          </Div>
+          {primaryRecon ? (
+            <Div className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
+              <MetricCard
+                label={t("list.totalProvisions")}
+                value={scoped.total}
+              />
+              <MetricCard
+                label={t("list.activeBalance")}
+                value={formatMoney(
+                  formatCents(primaryRecon.totalRemainingCents),
+                  primaryRecon.currency,
+                  locale,
+                )}
+              />
+              <MetricCard
+                label={t("list.totalUtilized")}
+                value={formatMoney(
+                  formatCents(primaryRecon.totalUtilizedCents),
+                  primaryRecon.currency,
+                  locale,
+                )}
+              />
+              <MetricCard
+                label={t("list.totalReleased")}
+                value={formatMoney(
+                  formatCents(primaryRecon.totalReleasedCents),
+                  primaryRecon.currency,
+                  locale,
+                )}
+              />
+            </Div>
+          ) : null}
 
           {reconciliation.length > 0 && (
             <SectionGroup title={t("list.reconciliationTitle")}>
@@ -390,14 +394,11 @@ export function ProvisionsListWidget(): JSX.Element {
           )}
 
           {agingPreview && (
-            <SectionGroup
-              title={`${t("list.agingPreviewTitle")} (${agingPreview.currency})`}
-            >
+            <SectionGroup title={t("list.agingPreviewTitle")}>
               <Div className="flex flex-col gap-3">
                 <ResultBanner
-                  variant="warning"
-                  title={`${t("list.agingPreviewTitle")} · ${agingPreview.currency}`}
-                  message={t("list.agingDisclaimer")}
+                  variant="info"
+                  title={t("list.agingDisclaimer")}
                 />
 
                 {agingPreview.byCurrency.length > 0 &&
@@ -414,8 +415,14 @@ export function ProvisionsListWidget(): JSX.Element {
                             onClick={() =>
                               openCreate({
                                 kind: "BAD_DEBT_ALLOWANCE",
-                                title: `Bad-debt allowance (${agingPreview.asOfDate})`,
-                                basisSummary: `AR aging preview (${curr.currency}) as of ${agingPreview.asOfDate} (${curr.overdueInvoiceCount} overdue invoices)`,
+                                title: `${t("kind.BAD_DEBT_ALLOWANCE")} ${formatDocDate(agingPreview.asOfDate, locale)}`,
+                                basisSummary: t("fields.agingBasis", {
+                                  date: formatDocDate(
+                                    agingPreview.asOfDate,
+                                    locale,
+                                  ),
+                                  count: curr.overdueInvoiceCount,
+                                }),
                                 originalAmountCents:
                                   curr.suggestedAllowanceCents,
                                 currency: curr.currency,
@@ -430,52 +437,68 @@ export function ProvisionsListWidget(): JSX.Element {
                     </Div>
                   )}
 
-                <RecordTable
-                  label={`${t("list.agingTiersTitle")} (${agingPreview.currency})`}
-                  columns={[
-                    { id: "tier", label: t("fields.agingTier") },
-                    { id: "currency", label: t("fields.currency") },
-                    { id: "rate", label: t("fields.ratePercent") },
-                    { id: "count", label: t("fields.invoiceCount") },
-                    { id: "overdue", label: t("fields.overdueAmount") },
-                    { id: "suggested", label: t("fields.suggestedAllowance") },
-                  ]}
-                  rows={agingPreview.tiers.map((tier) => ({
-                    id: tier.label,
-                    cells: {
-                      tier: tier.label,
-                      currency: agingPreview.currency,
-                      rate: `${tier.ratePercent}%`,
-                      count: String(tier.invoiceCount),
-                      overdue: formatMoney(
-                        formatCents(tier.overdueAmountCents),
-                        agingPreview.currency,
-                        locale,
-                      ),
-                      suggested: formatMoney(
-                        formatCents(tier.suggestedAllowanceCents),
-                        agingPreview.currency,
-                        locale,
-                      ),
-                    },
-                  }))}
-                  compact={
-                    <Div className="flex flex-col gap-2">
-                      {agingPreview.tiers.map((tier) => (
-                        <ListItem
-                          key={tier.label}
-                          title={`${tier.label} (${tier.ratePercent}% · ${agingPreview.currency})`}
-                          subtitle={`${tier.invoiceCount} · ${formatMoney(formatCents(tier.overdueAmountCents), agingPreview.currency, locale)}`}
-                          meta={formatMoney(
-                            formatCents(tier.suggestedAllowanceCents),
-                            agingPreview.currency,
-                            locale,
-                          )}
-                        />
-                      ))}
-                    </Div>
-                  }
-                />
+                {agingPreview.invoices.length > 0 ? (
+                  <RecordTable
+                    label={t("list.agingTiersTitle")}
+                    columns={[
+                      { id: "tier", label: t("fields.agingTier") },
+                      {
+                        id: "rate",
+                        label: t("fields.ratePercent"),
+                        numeric: true,
+                      },
+                      {
+                        id: "count",
+                        label: t("fields.invoiceCount"),
+                        numeric: true,
+                      },
+                      {
+                        id: "overdue",
+                        label: t("fields.overdueAmount"),
+                        numeric: true,
+                      },
+                      {
+                        id: "suggested",
+                        label: t("fields.suggestedAllowance"),
+                        numeric: true,
+                      },
+                    ]}
+                    rows={agingPreview.tiers.map((tier) => ({
+                      id: tier.label,
+                      cells: {
+                        tier: tierDays(tier),
+                        rate: `${tier.ratePercent}%`,
+                        count: String(tier.invoiceCount),
+                        overdue: formatMoney(
+                          formatCents(tier.overdueAmountCents),
+                          agingPreview.currency,
+                          locale,
+                        ),
+                        suggested: formatMoney(
+                          formatCents(tier.suggestedAllowanceCents),
+                          agingPreview.currency,
+                          locale,
+                        ),
+                      },
+                    }))}
+                    compact={
+                      <Div className="flex flex-col gap-2">
+                        {agingPreview.tiers.map((tier) => (
+                          <ListItem
+                            key={tier.label}
+                            title={`${tierDays(tier)} (${tier.ratePercent}%)`}
+                            subtitle={`${tier.invoiceCount} · ${formatMoney(formatCents(tier.overdueAmountCents), agingPreview.currency, locale)}`}
+                            meta={formatMoney(
+                              formatCents(tier.suggestedAllowanceCents),
+                              agingPreview.currency,
+                              locale,
+                            )}
+                          />
+                        ))}
+                      </Div>
+                    }
+                  />
+                ) : null}
 
                 {agingPreview.invoices.length === 0 ? (
                   <Span className="text-sm text-muted-foreground">
@@ -506,7 +529,7 @@ export function ProvisionsListWidget(): JSX.Element {
                         counterparty: inv.counterpartyName ?? "-",
                         dueDate: formatDocDate(inv.dueDate, locale),
                         days: String(inv.daysOverdue),
-                        tier: `${inv.tierLabel} (${inv.ratePercent}%)`,
+                        tier: `${tierNamed(inv.tierLabel)} (${inv.ratePercent}%)`,
                         open: formatMoney(
                           formatCents(inv.openAmountCents),
                           inv.currency,
@@ -525,7 +548,7 @@ export function ProvisionsListWidget(): JSX.Element {
                           <ListItem
                             key={inv.invoiceId}
                             title={inv.invoiceNumber ?? inv.invoiceId}
-                            subtitle={`${inv.daysOverdue}d · ${inv.tierLabel}`}
+                            subtitle={`${t("fields.daysOverdue")}: ${inv.daysOverdue}`}
                             meta={formatMoney(
                               formatCents(inv.suggestedAllowanceCents),
                               inv.currency,

@@ -20,11 +20,6 @@ export const translations: typeof enTranslations = {
     empty: "Noch ist nichts auf Monate verteilt.",
     createAction: "Betrag verteilen",
     runDueAction: "Fälliges buchen",
-    allKinds: "Alle Arten",
-    allStatuses: "Alle Status",
-    back: "Zurück",
-    pickCompany:
-      "Wählen Sie ein Unternehmen aus, um Abgrenzungspläne anzuzeigen.",
     activeSchedules: "Laufend",
     postedInstallments: "Gebuchte Monate",
     pendingInstallments: "Offene Monate",
@@ -32,7 +27,12 @@ export const translations: typeof enTranslations = {
     autoPostOff: "Sie buchen selbst",
     progress: "{{posted}} von {{total}} gebucht",
     installmentsTitle: "Monat für Monat",
-    openJournal: "Journaleintrag öffnen",
+  },
+  get: {
+    title: "Auf Monate verteilter Betrag",
+    titleShort: "Verteilter Betrag",
+    description:
+      "Ein Betrag, seine Konten und was Monat für Monat gebucht ist.",
   },
   create: {
     title: "Betrag auf Monate verteilen",
@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     creditAccountId: "Habenkonto",
     currency: "Währung",
     totalAmount: "Gesamtbetrag",
+    postedAmount: "Bisher gebucht",
+    remainingAmount: "Noch zu buchen",
+    createdAt: "Angelegt",
     startMonth: "Erster Monat",
     installmentCount: "Anzahl der Monate",
     autoPost: "Jeden Monat automatisch buchen",

@@ -167,6 +167,22 @@ export function CoaJournalCreateWidget({
     }
   }, [activePeriod, editing, form, periodId, periods]);
 
+  // An entry has at least two sides, so the form starts with both.
+  const canStartLines = editing && canWrite && Boolean(accounts?.length);
+  const { append } = lineEditor;
+  useEffect(() => {
+    if (canStartLines && !form.getValues("lines")?.length) {
+      append(
+        [LineType.DEBIT, LineType.CREDIT].map((type) => ({
+          accountId: "",
+          type,
+          amount: 0,
+        })),
+        { shouldFocus: false },
+      );
+    }
+  }, [append, canStartLines, form]);
+
   const pickCompany = (nextCompanyId: string): void => {
     if (companyId === nextCompanyId) {
       return;
@@ -671,8 +687,9 @@ export function CoaJournalCreateWidget({
           onClick={() =>
             lineEditor.append({
               accountId: "",
-              type: lines.length === 1 ? LineType.CREDIT : LineType.DEBIT,
-              amount: 0,
+              // The new line takes what is missing to balance the entry.
+              type: missingSide,
+              amount: invalidAmounts ? 0 : Number(difference) / 10_000,
             })
           }
         >

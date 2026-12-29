@@ -89,9 +89,6 @@ describe("Manual journal operator journey", () => {
       await editor.getByText(periodName, { exact: true }).filter({ visible: true }).waitFor();
       await editor.getByLabel(t("journalCreate.entryDescription.label"), { exact: true }).fill(title);
       await editor.getByLabel(t("journalCreate.memo.label"), { exact: true }).fill(memo);
-      const addLine = editor.getByRole("button", { name: t("journalCreate.widget.addLine"), exact: true });
-      await addLine.click();
-      await addLine.click();
       const accounts = editor.getByRole("combobox", {
         name: t("journalCreate.widget.account"), exact: true,
       });

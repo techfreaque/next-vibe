@@ -346,7 +346,7 @@ export const translations: typeof enTranslations = {
     widget: {
       entryTotals: "Buchungssummen",
       lineDescription: "Buchungstext",
-      incomplete: "Gib für jede Zeile einen Soll- oder Habenbetrag ein.",
+      incomplete: "Geben Sie für jede Zeile einen Soll- oder Habenbetrag ein.",
       offByLessThan: "Abweichung unter {{amount}}",
       offBy: "Differenz {{amount}}",
 
@@ -834,7 +834,7 @@ export const translations: typeof enTranslations = {
     asOf: {
       label: "Salden zum Stichtag",
       description:
-        "Leer lassen für die heute offenen Posten. Mit Datum siehst du, was an diesem Tag offen war, gealtert ab diesem Tag.",
+        "Leer lassen für die heute offenen Posten. Mit Datum sehen Sie, was an diesem Tag offen war, gealtert ab diesem Tag.",
     },
     asOfDate: {
       label: "Stichtag",

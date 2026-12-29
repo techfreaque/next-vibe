@@ -2,22 +2,28 @@ import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import accrualSchedule from "../[scheduleId]/definition";
 import {
-  ACCRUAL_INSTALLMENT_STATUSES,
   ACCRUAL_SCHEDULE_KINDS,
   ACCRUAL_SCHEDULE_STATUSES,
+  AccrualKindOptions,
+  AccrualStatusOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
 
@@ -64,68 +70,150 @@ const errorTypes = {
   },
 } as const;
 
-const installmentItemSchema = z.object({
-  id: z.uuid(),
-  installmentIndex: z.number().int().min(1),
-  periodMonth: z.string(),
-  postingDate: z.string(),
-  amount: z.string(),
-  status: z.enum(ACCRUAL_INSTALLMENT_STATUSES),
-  journalEntryId: z.uuid().nullable(),
-  journalEntryNumber: z.string().nullable(),
-  lastError: z.string().nullable(),
-  postedAt: z.string().nullable(),
-});
-
-const scheduleItemSchema = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  scheduleNumber: z.string(),
-  kind: z.enum(ACCRUAL_SCHEDULE_KINDS),
-  name: z.string(),
-  description: z.string(),
-  evidenceReference: z.string(),
-  debitAccountId: z.uuid(),
-  debitAccountCode: z.string(),
-  debitAccountName: z.string(),
-  creditAccountId: z.uuid(),
-  creditAccountCode: z.string(),
-  creditAccountName: z.string(),
-  currency: z.string(),
-  totalAmount: z.string(),
-  startMonth: z.string(),
-  installmentCount: z.number().int().min(1),
-  autoPost: z.boolean(),
-  status: z.enum(ACCRUAL_SCHEDULE_STATUSES),
-  postedCount: z.number().int().nonnegative(),
-  pendingCount: z.number().int().nonnegative(),
-  postedAmount: z.string(),
-  remainingAmount: z.string(),
-  installments: z.array(installmentItemSchema),
-  createdAt: z.string(),
-});
-
-const kindOptions = [
-  { value: "PREPAID_EXPENSE", label: "kind.PREPAID_EXPENSE" as const },
-  { value: "DEFERRED_REVENUE", label: "kind.DEFERRED_REVENUE" as const },
-  { value: "ACCRUED_EXPENSE", label: "kind.ACCRUED_EXPENSE" as const },
-  { value: "ACCRUED_REVENUE", label: "kind.ACCRUED_REVENUE" as const },
-  { value: "ESTIMATED_ITEM", label: "kind.ESTIMATED_ITEM" as const },
-  { value: "RECURRING", label: "kind.RECURRING" as const },
-] as const;
-
-const statusOptions = [
-  { value: "ACTIVE", label: "scheduleStatus.ACTIVE" as const },
-  { value: "COMPLETED", label: "scheduleStatus.COMPLETED" as const },
-  { value: "PAUSED", label: "scheduleStatus.PAUSED" as const },
-  { value: "CANCELLED", label: "scheduleStatus.CANCELLED" as const },
-] as const;
+const AccrualsControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AccrualsControls })),
+);
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_SCHEDULE_ID = "00000000-0000-4000-8000-000000000050";
-const EXAMPLE_INST_ID = "00000000-0000-4000-8000-000000000051";
-const EXAMPLE_DEBIT_ID = "00000000-0000-4000-8000-000000000020";
-const EXAMPLE_CREDIT_ID = "00000000-0000-4000-8000-000000000021";
+
+const fields = customWidgetObject({
+  render: AccrualsListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "fields.companyId" as const,
+      includeInCacheKey: true,
+      schema: z.uuid(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    kind: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.kind" as const,
+      includeInCacheKey: true,
+      options: [...AccrualKindOptions],
+      schema: z.enum(ACCRUAL_SCHEDULE_KINDS).optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.status" as const,
+      includeInCacheKey: true,
+      options: [...AccrualStatusOptions],
+      schema: z.enum(ACCRUAL_SCHEDULE_STATUSES).optional(),
+    }),
+    scopeCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.companyId" as const,
+      hidden: true,
+      schema: z.uuid(),
+    }),
+    canWrite: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.total" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    activeCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "scheduleStatus.ACTIVE" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    completedCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "scheduleStatus.COMPLETED" as const,
+      schema: z.number().int().nonnegative(),
+    }),
+    schedules: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.scheduleNumber" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.name" as const,
+            schema: z.string(),
+          }),
+          scheduleNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.scheduleNumber" as const,
+            schema: z.string(),
+          }),
+          kind: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.kind" as const,
+            options: [...AccrualKindOptions],
+            schema: z.enum(ACCRUAL_SCHEDULE_KINDS),
+          }),
+          startMonth: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.startMonth" as const,
+            schema: z.string(),
+          }),
+          installmentCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.installmentCount" as const,
+            schema: z.number().int(),
+          }),
+          postedCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.postedInstallments" as const,
+            schema: z.number().int(),
+          }),
+          pendingCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.pendingInstallments" as const,
+            schema: z.number().int(),
+          }),
+          autoPost: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.autoPost" as const,
+            schema: z.boolean(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency" as const,
+            hidden: true,
+            schema: z.string(),
+          }),
+          totalAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.totalAmount" as const,
+            schema: z.string(),
+          }),
+          remainingAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.remainingAmount" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.status" as const,
+            options: [...AccrualStatusOptions],
+            schema: z.enum(ACCRUAL_SCHEDULE_STATUSES),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -149,73 +237,65 @@ const { GET } = createEndpoint({
     "tags.accruals" as const,
     "tags.recurring" as const,
   ],
-  ui: { kind: "collection", recordOf: "accrual-schedule", scope: "company" },
+  ui: {
+    kind: "collection",
+    recordOf: "accrual-schedule",
+    scope: "company",
+    view: {
+      rows: "schedules",
+      identity: "id",
+      title: "name",
+      presentation: {
+        reference: "scheduleNumber",
+        priority: ["pendingCount", "remainingAmount", "status", "totalAmount"],
+      },
+      columns: [
+        "name",
+        "scheduleNumber",
+        "kind",
+        "startMonth",
+        "installmentCount",
+        "postedCount",
+        "pendingCount",
+        "totalAmount",
+        "remainingAmount",
+        "status",
+      ],
+      money: [
+        { field: "totalAmount", currency: "currency" },
+        { field: "remainingAmount", currency: "currency" },
+      ],
+      filters: ["status", "kind"],
+      paging: { kind: "complete", max: 5000 },
+      company: { request: "companyId", response: "scopeCompanyId" },
+      savable: ["status", "kind"],
+      presets: [
+        {
+          id: "active",
+          title: "list.activeSchedules",
+          request: { status: "ACTIVE" },
+          count: "activeCount",
+        },
+        {
+          id: "completed",
+          title: "scheduleStatus.COMPLETED",
+          request: { status: "COMPLETED" },
+          count: "completedCount",
+        },
+      ],
+      empty: { title: "list.empty", hint: "list.description" },
+      controls: AccrualsControls,
+      open: resourceViewRef(fields, "schedules", accrualSchedule.GET, {
+        urlPathParams: { scheduleId: "id" },
+      }),
+    },
+  },
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, persistForm: false },
     queryOptions: { staleTime: 0 },
   },
-  fields: customWidgetObject({
-    render: AccrualsListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.companyId" as const,
-        includeInCacheKey: true,
-        schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      scheduleId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "fields.scheduleId" as const,
-        includeInCacheKey: true,
-        hidden: true,
-        schema: z.uuid().optional(),
-      }),
-      kind: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.kind" as const,
-        includeInCacheKey: true,
-        options: [...kindOptions],
-        schema: z.enum(ACCRUAL_SCHEDULE_KINDS).optional(),
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status" as const,
-        includeInCacheKey: true,
-        options: [...statusOptions],
-        schema: z.enum(ACCRUAL_SCHEDULE_STATUSES).optional(),
-      }),
-      scopeCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.companyId" as const,
-        hidden: true,
-        schema: z.uuid(),
-      }),
-      canWrite: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.total" as const,
-        schema: z.number().int().nonnegative(),
-      }),
-      schedules: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "fields.schedules" as const,
-        schema: z.array(scheduleItemSchema),
-      }),
-    },
-  }),
+  fields,
   errorTypes,
   successTypes: {
     title: "list.success" as const,
@@ -230,46 +310,23 @@ const { GET } = createEndpoint({
         scopeCompanyId: EXAMPLE_COMPANY_ID,
         canWrite: true,
         total: 1,
+        activeCount: 1,
+        completedCount: 0,
         schedules: [
           {
             id: EXAMPLE_SCHEDULE_ID,
-            companyId: EXAMPLE_COMPANY_ID,
             scheduleNumber: "ACC-2026-0001",
             kind: "PREPAID_EXPENSE",
-            name: "Annual insurance amortization",
-            description: "Monthly insurance release",
-            evidenceReference: "POL-2026-01",
-            debitAccountId: EXAMPLE_DEBIT_ID,
-            debitAccountCode: "548",
-            debitAccountName: "Insurance expense",
-            creditAccountId: EXAMPLE_CREDIT_ID,
-            creditAccountCode: "381",
-            creditAccountName: "Prepaid expenses",
-            currency: "EUR",
-            totalAmount: "100.00",
+            name: "Annual insurance",
             startMonth: "2026-01",
-            installmentCount: 3,
             autoPost: false,
             status: "ACTIVE",
+            installmentCount: 3,
             postedCount: 0,
             pendingCount: 3,
-            postedAmount: "0.00",
+            currency: "EUR",
+            totalAmount: "100.00",
             remainingAmount: "100.00",
-            installments: [
-              {
-                id: EXAMPLE_INST_ID,
-                installmentIndex: 1,
-                periodMonth: "2026-01",
-                postingDate: "2026-01-31",
-                amount: "33.33",
-                status: "PENDING",
-                journalEntryId: null,
-                journalEntryNumber: null,
-                lastError: null,
-                postedAt: null,
-              },
-            ],
-            createdAt: "2026-01-05T09:00:00.000Z",
           },
         ],
       },
