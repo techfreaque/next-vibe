@@ -21982,7 +21982,14 @@ const chunk1: EndpointMeta[] = [
         title: "productName",
         presentation: {
           reference: "warehouseName",
-          priority: ["suggestedQuantity", "projected", "vendorName"],
+          priority: [
+            "suggestedQuantity",
+            "projected",
+            "reorderPoint",
+            "vendorName",
+            "onOrder",
+            "onHand",
+          ],
         },
         columns: [
           "productName",
@@ -21991,6 +21998,7 @@ const chunk1: EndpointMeta[] = [
           "onOrder",
           "projected",
           "reorderPoint",
+          "reorderQuantity",
           "suggestedQuantity",
           "vendorName",
           "unitPrice",
@@ -53117,6 +53125,7 @@ const chunk5: EndpointMeta[] = [
     path: ["users", "stats"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Registros",
     titleShort: "Registros",
     description:
@@ -53137,6 +53146,18 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "users-stats",
+            title: "Signups",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-10-23",
             to: "2026-11-21",
@@ -53218,6 +53239,18 @@ const chunk5: EndpointMeta[] = [
           ],
         },
         youtubeQuarter: {
+          view: {
+            dashboard: "users-stats",
+            title: "Signups",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-08-24",
             to: "2026-11-21",

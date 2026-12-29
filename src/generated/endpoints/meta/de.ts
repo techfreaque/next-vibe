@@ -21863,8 +21863,8 @@ const chunk1: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true },
-    title: "Meldebestände",
-    titleShort: "Meldebestände",
+    title: "Mindestbestände",
+    titleShort: "Mindestbestände",
     description:
       "Mindestbestand und Bestellmenge je Produkt und Lager. Daraus schlägt die Disposition Bestellungen vor.",
     icon: "settings",
@@ -21965,7 +21965,14 @@ const chunk1: EndpointMeta[] = [
         title: "productName",
         presentation: {
           reference: "warehouseName",
-          priority: ["suggestedQuantity", "projected", "vendorName"],
+          priority: [
+            "suggestedQuantity",
+            "projected",
+            "reorderPoint",
+            "vendorName",
+            "onOrder",
+            "onHand",
+          ],
         },
         columns: [
           "productName",
@@ -21974,6 +21981,7 @@ const chunk1: EndpointMeta[] = [
           "onOrder",
           "projected",
           "reorderPoint",
+          "reorderQuantity",
           "suggestedQuantity",
           "vendorName",
           "unitPrice",
@@ -53073,6 +53081,7 @@ const chunk5: EndpointMeta[] = [
     path: ["users", "stats"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Registrierungen",
     titleShort: "Registrierungen",
     description:
@@ -53093,6 +53102,18 @@ const chunk5: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "users-stats",
+            title: "Signups",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-10-23",
             to: "2026-11-21",
@@ -53174,6 +53195,18 @@ const chunk5: EndpointMeta[] = [
           ],
         },
         youtubeQuarter: {
+          view: {
+            dashboard: "users-stats",
+            title: "Signups",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           window: {
             from: "2026-08-24",
             to: "2026-11-21",
@@ -65883,7 +65916,7 @@ const chunk6: EndpointMeta[] = [
     title: "Übersicht anpassen",
     titleShort: "Ansicht speichern",
     description:
-      "Legen Sie fest, welche Zahlen eine Übersicht zeigt, in welcher Reihenfolge und Größe. Für sich oder für die ganze Firma.",
+      "Lege fest, welche Zahlen die Übersicht zeigt, in welcher Reihenfolge und Größe. Speichere die Ansicht für dich oder für die ganze Firma.",
     icon: "bar-chart-3",
     category: "analytics",
     subCategory: "Vibe Sense",
