@@ -562,10 +562,12 @@ export class ChatMediaNames {
     for (const url of urls) {
       const example = documentationMediaUrl(url);
       const file = example ? null : await this.link(url);
-      rewritten = rewritten.replaceAll(
-        url,
-        example ?? file?.name ?? "[Media unavailable]",
-      );
+      if (!typed) {
+        rewritten = rewritten.replaceAll(
+          url,
+          example ?? file?.name ?? "[Media unavailable]",
+        );
+      }
     }
     return rewritten;
   }

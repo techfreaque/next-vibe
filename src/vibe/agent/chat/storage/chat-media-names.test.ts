@@ -246,6 +246,24 @@ describe("chat media names", () => {
     }
   });
 
+  it("keeps media addresses pasted by the user and registers readable files", async () => {
+    const filename = "44444444-4444-4444-8444-444444444444.webp";
+    const path = buildStorageFilePath(origin, filename);
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: { threadId: origin, filename, contentType: "image/webp" },
+    });
+    try {
+      const registry = names();
+      const absolute = `https://example.test${path}?fileExpires=100&fileSig=example&download=photo.webp#preview`;
+      const text = `Use ${absolute} or [the same file](${path}).`;
+      expect(await registry.modelText(text, true)).toBe(text);
+      expect(registry.files().map((file) => file.path)).toEqual([path]);
+      expect(lookup).toHaveBeenCalledTimes(1);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("keeps mutable links and workspace paths as their original references", async () => {
     const registry = names();
     const url = "https://example.test/photo.jpg";
