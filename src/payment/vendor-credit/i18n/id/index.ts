@@ -249,6 +249,7 @@ export const translations: typeof enTranslations = {
     remaining: "Sisa",
     allocated: "Terpakai",
     reason: "Alasan",
+    originalBillOpen: "Sisa pada tagihan ini",
     originalBillNumber: "Tagihan yang dikreditkan",
     journalEntryNumber: "Jurnal",
     canWrite: "Bisa diubah",

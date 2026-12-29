@@ -251,6 +251,7 @@ export const translations: typeof enTranslations = {
     remaining: "Saldo",
     allocated: "Usado",
     reason: "Motivo",
+    originalBillOpen: "Em aberto nesta fatura",
     originalBillNumber: "Fatura creditada",
     journalEntryNumber: "Lançamento",
     canWrite: "Editável",

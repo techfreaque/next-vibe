@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
     remaining: "Credito residuo",
     allocated: "Utilizzato",
     reason: "Causale",
+    originalBillOpen: "Ancora da pagare su questa fattura",
     originalBillNumber: "Fattura fornitore di riferimento",
     journalEntryNumber: "Registrazione contabile",
     canWrite: "Modificabile",

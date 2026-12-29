@@ -140,6 +140,12 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.uuid().nullable(),
       }),
+      originalBillOpen: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        fieldType: FieldDataType.NUMBER,
+        label: "response.originalBillOpen" as const,
+        schema: z.number().nullable(),
+      }),
       originalBillNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.originalBillNumber" as const,
@@ -258,6 +264,7 @@ const { GET } = createEndpoint({
         vendorId: VENDOR_CREDIT_EXAMPLE_IDS.vendor,
         originalBillId: VENDOR_CREDIT_EXAMPLE_IDS.bill,
         originalBillNumber: "INV-7781",
+        originalBillOpen: 59.5,
         issueDate: new Date("2026-12-07T00:00:00.000Z"),
         currency: "EUR",
         subtotal: 50,

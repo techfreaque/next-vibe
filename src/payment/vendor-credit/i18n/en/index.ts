@@ -246,6 +246,7 @@ export const translations = {
     remaining: "Remaining",
     allocated: "Used",
     reason: "Reason",
+    originalBillOpen: "Still owed on this bill",
     originalBillNumber: "Credited bill",
     journalEntryNumber: "Journal entry",
     canWrite: "Can edit",

@@ -258,6 +258,7 @@ export const translations: typeof enTranslations = {
     remaining: "Saldo disponible",
     allocated: "Aplicado",
     reason: "Motivo",
+    originalBillOpen: "Pendiente en esta factura",
     originalBillNumber: "Factura de proveedor original",
     journalEntryNumber: "Asiento contable",
     canWrite: "Editable",

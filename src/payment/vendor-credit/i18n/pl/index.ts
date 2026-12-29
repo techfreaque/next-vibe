@@ -248,6 +248,7 @@ export const translations: typeof enTranslations = {
     remaining: "Pozostało",
     allocated: "Rozliczono",
     reason: "Przyczyna",
+    originalBillOpen: "Do zapłaty na tej fakturze",
     originalBillNumber: "Korygowana faktura",
     journalEntryNumber: "Zapis księgowy",
     canWrite: "Można edytować",

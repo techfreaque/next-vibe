@@ -249,6 +249,7 @@ export const translations: typeof enTranslations = {
     remaining: "Zostatok",
     allocated: "Započítané",
     reason: "Dôvod",
+    originalBillOpen: "Zostáva uhradiť na tejto faktúre",
     originalBillNumber: "Dobropisovaná faktúra",
     journalEntryNumber: "Účtovný zápis",
     canWrite: "Dá sa upraviť",

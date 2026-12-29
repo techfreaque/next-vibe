@@ -27,6 +27,7 @@ import {
 } from "../../db";
 import { VendorCreditStatus } from "../../enum";
 import {
+  billOpenUnits,
   failWith,
   noteRemainingUnits,
   requireVendorCreditMember,
@@ -125,11 +126,22 @@ export class VendorCreditGetRepository {
             .orderBy(asc(vendorCreditAllocations.allocatedAt)),
           note.originalBillId
             ? db
-                .select({ billNumber: paymentBills.billNumber })
+                .select()
                 .from(paymentBills)
-                .where(eq(paymentBills.id, note.originalBillId))
+                .where(
+                  and(
+                    eq(paymentBills.id, note.originalBillId),
+                    eq(paymentBills.companyId, note.companyId),
+                  ),
+                )
                 .limit(1)
-                .then((rows) => rows[0])
+                .then(
+                  async ([row]) =>
+                    row && {
+                      billNumber: row.billNumber,
+                      open: Math.max(0, await billOpenUnits(db, row)) / 10_000,
+                    },
+                )
             : undefined,
           note.journalEntryId
             ? db
@@ -159,6 +171,7 @@ export class VendorCreditGetRepository {
         vendorId: note.vendorId,
         originalBillId: note.originalBillId,
         originalBillNumber: bill?.billNumber ?? null,
+        originalBillOpen: bill?.open ?? null,
         issueDate: note.issueDate,
         currency: note.currency,
         subtotal: note.subtotal,
