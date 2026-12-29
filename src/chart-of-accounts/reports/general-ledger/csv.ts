@@ -16,6 +16,7 @@ export function buildGeneralLedgerCsv(params: {
   fromDate: string;
   toDate: string;
   currency: string;
+  page?: number;
   headers: {
     company: string;
     currency: string;
@@ -138,7 +139,7 @@ export function buildGeneralLedgerCsv(params: {
       .toLowerCase()
       .replaceAll(/[^a-z0-9]+/gu, "") || "cur";
   return {
-    filename: `general-ledger-${slugifyReportCompany(params.companyName)}-${currency}-${params.fromDate}-to-${params.toDate}.csv`,
+    filename: `general-ledger-${slugifyReportCompany(params.companyName)}-${currency}-${params.fromDate}-to-${params.toDate}${params.page ? `-page-${params.page}` : ""}.csv`,
     content,
   };
 }

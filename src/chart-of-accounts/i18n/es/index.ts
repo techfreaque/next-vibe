@@ -628,6 +628,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "La fecha de fin debe ser igual o posterior a la de inicio.",
+    partialLedgerTotals: "Totales de las cuentas o la moneda seleccionadas",
     switchReport: "Informes",
     currency: "Moneda",
     mixedCurrency:
@@ -942,6 +945,8 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint:
+        "Revisa las cifras para presentar la declaración en el borrador del IVA.",
       filters: "Período y moneda",
       window: "Del {{from}} al {{to}}",
       dateRange: "Período",

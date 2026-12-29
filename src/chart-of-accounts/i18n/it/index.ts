@@ -622,6 +622,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "La data di fine deve coincidere con quella di inizio o essere successiva.",
+    partialLedgerTotals: "Totali per i conti o la valuta selezionati",
     switchReport: "Report",
     currency: "Valuta",
     mixedCurrency:
@@ -926,6 +929,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Controlla nella bozza IVA gli importi da dichiarare.",
       filters: "Periodo e valuta",
       window: "Dal {{from}} al {{to}}",
       dateRange: "Periodo",

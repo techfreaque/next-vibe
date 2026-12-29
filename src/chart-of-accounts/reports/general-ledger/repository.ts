@@ -36,9 +36,11 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { AccountType, ledgerEntryStatuses, LineType } from "../../enum";
+import { scopedTranslation as chartTranslation } from "../../i18n";
 import { readableEntryText } from "../../journal/shared/entry-text";
 import {
   accountingDay,
+  isAccountingRangeReversed,
   nextAccountingDay,
 } from "../../shared/journal-validation";
 import {
@@ -103,9 +105,10 @@ export class GeneralLedgerRepository {
 
       const from = accountingDay(data.dateFrom);
       const to = accountingDay(data.dateTo);
-      if (from.getTime() > to.getTime()) {
+      if (isAccountingRangeReversed(from, to)) {
+        const { t: chartT } = chartTranslation.scopedT(locale);
         return fail({
-          message: t("errors.validation.description"),
+          message: chartT("reports.invalidDateRange"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
@@ -331,6 +334,12 @@ export class GeneralLedgerRepository {
         totalDebits: units(totalDebitUnits),
         totalCredits: units(totalCreditUnits),
         isBalanced: totalDebitUnits === totalCreditUnits,
+        isPartialLedger: Boolean(
+          data.accountCodeFrom ||
+          data.accountCodeTo ||
+          data.accountType ||
+          data.currency,
+        ),
       });
     } catch (error) {
       logger.error("Error computing general ledger", parseError(error));

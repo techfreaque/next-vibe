@@ -587,6 +587,8 @@ export const translations = {
     },
   },
   reports: {
+    invalidDateRange: "The end date must be on or after the start date.",
+    partialLedgerTotals: "Totals for the selected accounts or currency",
     switchReport: "Reports",
     currency: "Currency",
     mixedCurrency:
@@ -878,6 +880,7 @@ export const translations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Use the VAT return draft to review figures for filing.",
       filters: "Period and currency",
       window: "{{from}} to {{to}}",
       dateRange: "Period",

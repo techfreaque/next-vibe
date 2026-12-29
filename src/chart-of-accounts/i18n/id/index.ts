@@ -613,6 +613,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Tanggal akhir harus sama dengan atau setelah tanggal mulai.",
+    partialLedgerTotals: "Total untuk akun atau mata uang yang dipilih",
     switchReport: "Laporan",
     currency: "Mata uang",
     mixedCurrency:
@@ -926,6 +929,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Periksa angka untuk pelaporan di draf SPT PPN.",
       filters: "Periode dan mata uang",
       window: "{{from}} sampai {{to}}",
       dateRange: "Periode",

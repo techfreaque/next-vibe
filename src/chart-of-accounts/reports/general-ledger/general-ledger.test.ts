@@ -22,6 +22,8 @@ import {
   JournalSourceType,
 } from "../../enum";
 import { createLedgerFixture, type LedgerFixture } from "../ledger-test-fixture";
+import profitLoss from "../profit-loss/definition";
+import taxReport from "../tax-report/definition";
 import trialBalance from "../trial-balance/definition";
 import generalLedger from "./definition";
 
@@ -191,6 +193,7 @@ describe("general ledger", () => {
       expect(gl.totalDebits).toBe(288.25);
       expect(gl.totalCredits).toBe(288.25);
       expect(gl.isBalanced).toBe(true);
+      expect(gl.isPartialLedger).toBe(false);
 
       const bank = gl.accounts.find((a) => a.code === "1200");
       expect(bank).toMatchObject({
@@ -285,6 +288,9 @@ describe("general ledger", () => {
         "1400",
       ]);
 
+      expect(range.success && range.data.isPartialLedger).toBe(true);
+      expect(range.success && range.data.isBalanced).toBe(false);
+
       const expenses = await run({ accountType: AccountType.EXPENSE });
       expect(expenses.success && expenses.data.accounts).toMatchObject([
         { code: "6000", openingBalance: 0, closingBalance: 50.25 },
@@ -292,6 +298,31 @@ describe("general ledger", () => {
     },
     TIMEOUT,
   );
+
+  it("rejects a backwards report range and accepts a single day", async () => {
+    const from = day("2026-03-15");
+    const earlier = day("2026-03-01");
+    for (const to of [earlier, from]) {
+      const results = await Promise.all([
+        run({ dateFrom: from, dateTo: to }),
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: profitLoss.GET,
+          user: owner,
+          data: { companyId: books.companyId, from, to },
+        }),
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: taxReport.GET,
+          user: owner,
+          data: { companyId: books.companyId, from, to },
+        }),
+      ]);
+      for (const result of results) {
+        expect(result.success).toBe(to === from);
+      }
+    }
+  }, TIMEOUT);
 
   it(
     "links each single-account ledger line to its source document",

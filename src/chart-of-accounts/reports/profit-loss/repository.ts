@@ -25,6 +25,7 @@ import { AccountSubtype, AccountType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   accountingDay,
+  isAccountingRangeReversed,
   nextAccountingDay,
 } from "../../shared/journal-validation";
 import {
@@ -101,6 +102,13 @@ export class ProfitLossRepository {
         ? new Date(data.from)
         : new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
       const toDate = data.to ? new Date(data.to) : today;
+
+      if (isAccountingRangeReversed(fromDate, toDate)) {
+        return fail({
+          message: t("reports.invalidDateRange"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
 
       const entryConditions = ledgerProfitLossConditions(
         company.id,

@@ -616,6 +616,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange: "Das Enddatum muss am oder nach dem Startdatum liegen.",
+    partialLedgerTotals:
+      "Summen für die gewählten Konten oder die gewählte Währung",
     switchReport: "Berichte",
     currency: "Währung",
     mixedCurrency:
@@ -925,6 +928,8 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint:
+        "Im Entwurf der Umsatzsteuervoranmeldung kannst du die Werte für die Abgabe prüfen.",
       filters: "Zeitraum und Währung",
       window: "{{from}} bis {{to}}",
       dateRange: "Zeitraum",

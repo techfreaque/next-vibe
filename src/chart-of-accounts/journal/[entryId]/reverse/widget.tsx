@@ -6,7 +6,9 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -19,6 +21,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { JournalEntryPreview } from "../../shared/entry-preview";
 import type definition from "./definition";
 
 export function CoaJournalReverseWidget({
@@ -32,6 +35,8 @@ export function CoaJournalReverseWidget({
   const entryId = form.watch("entryId");
   const t = useWidgetTranslation<typeof definition.POST>();
   const reversed = Boolean(data?.reversalEntryId);
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
 
   const handleViewEntry = (reversalEntryId: string): void => {
     void (async (): Promise<void> => {
@@ -97,6 +102,9 @@ export function CoaJournalReverseWidget({
             fieldName="reversalDate"
             field={withValue(field.children.reversalDate, undefined, null)}
           />
+          {interactive && !responseOnly && entryId && (
+            <JournalEntryPreview entryId={entryId} />
+          )}
         </AdminFormSection>
       )}
     </AdminForm>

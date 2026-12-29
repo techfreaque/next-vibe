@@ -104,3 +104,8 @@ export function nextAccountingDay(date: Date): Date {
   day.setUTCDate(day.getUTCDate() + 1);
   return day;
 }
+
+/** A single accounting day is a valid inclusive reporting range. */
+export function isAccountingRangeReversed(from: Date, to: Date): boolean {
+  return accountingDay(from).getTime() > accountingDay(to).getTime();
+}

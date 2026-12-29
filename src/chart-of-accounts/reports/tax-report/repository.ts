@@ -18,6 +18,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
@@ -25,6 +26,7 @@ import { AccountSubtype, ledgerEntryStatuses, LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   accountingDay,
+  isAccountingRangeReversed,
   nextAccountingDay,
 } from "../../shared/journal-validation";
 import {
@@ -72,6 +74,13 @@ export class TaxReportRepository {
         ? new Date(data.from)
         : new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
       const toDate = data.to ? new Date(data.to) : today;
+
+      if (isAccountingRangeReversed(fromDate, toDate)) {
+        return fail({
+          message: t("reports.invalidDateRange"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
 
       const entryConditions = [
         eq(journalEntries.companyId, company.id),
@@ -147,7 +156,12 @@ export class TaxReportRepository {
             accountId: row.id,
             direction: output ? "output" : "input",
             taxRateCode: row.code,
-            taxRateName: row.name,
+            taxRateName: templateAccountLabel(
+              company.country,
+              row.code,
+              row.name,
+              locale,
+            ),
             taxAmount: Number(units) / 10_000,
             netAmount: null,
             rate: null,

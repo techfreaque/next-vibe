@@ -637,6 +637,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Dátum konca musí byť rovnaký ako dátum začiatku alebo neskorší.",
+    partialLedgerTotals: "Súčty pre vybrané účty alebo menu",
     switchReport: "Výkazy",
     currency: "Mena",
     mixedCurrency:
@@ -964,6 +967,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Sumy na podanie si skontroluj v návrhu priznania k DPH.",
       filters: "Obdobie a mena",
       window: "Od {{from}} do {{to}}",
       dateRange: "Obdobie",

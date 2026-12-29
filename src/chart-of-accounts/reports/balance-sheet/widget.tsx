@@ -32,13 +32,13 @@ import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fie
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useMemo } from "react";
 
-import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
 import { AccountSubtype } from "../../enum";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import { reportAmountClass } from "../report-amount-class";
 import { buildBalanceSheetCsv } from "../report-csv";
+import { AccountingReportCsvButton } from "../report-csv-button";
 import type definition from "./definition";
 import type { BalanceSheetResponseOutput } from "./definition";
 import {
@@ -293,18 +293,7 @@ export function BalanceSheetWidget(
 
   const reportActions = interactive ? (
     <>
-      {csvExport && (
-        <DocumentTextExportButton
-          variant="outline"
-          filename={csvExport.filename}
-          content={csvExport.content}
-          mimeType="text/csv;charset=utf-8"
-          downloadLabel={t("reports.widget.downloadCsv")}
-          copyLabel={t("reports.widget.copyCsv")}
-          copiedLabel={t("reports.widget.copiedCsv")}
-          copyErrorLabel={t("reports.widget.copyFailed")}
-        />
-      )}
+      <AccountingReportCsvButton report={csvExport} />
       <ReportMenu
         current="balanceSheet"
         companyId={companyId || data?.reportCompanyId}

@@ -306,6 +306,11 @@ const { GET } = createEndpoint({
         ...amountField,
         label: "totals.credits",
       }),
+      isPartialLedger: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       isBalanced: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "totals.balanced",

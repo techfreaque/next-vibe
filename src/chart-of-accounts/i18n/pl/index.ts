@@ -604,6 +604,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "Data końcowa nie może być wcześniejsza od daty początkowej.",
+    partialLedgerTotals: "Sumy dla wybranych kont lub waluty",
     switchReport: "Raporty",
     currency: "Waluta",
     mixedCurrency:
@@ -901,6 +904,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "Sprawdź kwoty do złożenia w roboczej deklaracji VAT.",
       filters: "Okres i waluta",
       window: "Od {{from}} do {{to}}",
       dateRange: "Okres",

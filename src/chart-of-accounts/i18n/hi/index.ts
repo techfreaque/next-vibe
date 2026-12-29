@@ -585,6 +585,9 @@ export const translations: typeof enTranslations = {
     },
   },
   reports: {
+    invalidDateRange:
+      "अंतिम तारीख शुरू होने की तारीख के बराबर या उसके बाद होनी चाहिए।",
+    partialLedgerTotals: "चुने गए खातों या मुद्रा का कुल",
     switchReport: "रिपोर्ट",
     currency: "करेंसी",
     mixedCurrency: "इस पीरियड में कई करेंसी हैं। रिपोर्ट चलाने के लिए एक करेंसी चुनें।",
@@ -874,6 +877,7 @@ export const translations: typeof enTranslations = {
   },
   taxReport: {
     widget: {
+      vatReturnHint: "जमा करने से पहले वैट रिटर्न के मसौदे में आँकड़े जाँचें।",
       filters: "पीरियड और करेंसी",
       window: "{{from}} से {{to}}",
       dateRange: "अवधि",
