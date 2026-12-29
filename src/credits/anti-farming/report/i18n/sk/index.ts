@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       subnetSignupLimit: "Dosiahnutý limit registrácií",
     },
     col: {
+      value: "Hodnota",
       subnet: "Podsieť",
       blocked: "Blokované",
       accountGranted: "Účty s prídelom",

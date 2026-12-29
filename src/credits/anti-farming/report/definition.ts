@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -53,6 +54,7 @@ const { GET } = createEndpoint({
   tags: ["tags.antiFarming" as const, "tags.admin" as const],
   allowedRoles: [UserRole.ADMIN] as const,
 
+  ui: { kind: "dashboard", scope: "platform" },
   fields: customWidgetObject({
     render: AntiFarmingReportWidget,
     usage: { request: "data", response: true } as const,
@@ -63,7 +65,7 @@ const { GET } = createEndpoint({
 
       days: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.INT,
+        fieldType: FieldDataType.NUMBER,
         label: "get.fields.days.label" as const,
         description: "get.fields.days.description" as const,
         columns: 4,
@@ -75,6 +77,9 @@ const { GET } = createEndpoint({
         usage: { request: "data" },
       }),
 
+      ...dashboardFields(scopedTranslation, {
+        period: "get.fields.days.label",
+      }),
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window" as const,
@@ -205,6 +210,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: ANTI_FARMING_REPORT_ALIAS,
+          title: "Free credit farming",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         window: {
           days: 30,
           from: "2026-10-14T00:00:00.000Z",
@@ -263,6 +280,7 @@ const { GET } = createEndpoint({
   },
 });
 
+export type AntiFarmingReportRequestOutput = typeof GET.types.RequestOutput;
 export type AntiFarmingReportResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET };

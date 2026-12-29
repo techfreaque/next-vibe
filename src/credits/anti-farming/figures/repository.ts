@@ -4,6 +4,7 @@ import "server-only";
 
 import { and, count, notInArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,7 +18,13 @@ import {
   comparedFigure,
   linesFigure,
 } from "next-vibe/dataflow/dashboard/analytics";
-import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import {
+  countFigure,
+  coveredDays,
+  numberColumn,
+  textColumn,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
 import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
 import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -27,13 +34,16 @@ import {
 } from "next-vibe/unified-ui/analytics/window";
 import {
   bucketSql,
-  inPreviousWindowSql,
   inWindowSql,
 } from "next-vibe/unified-ui/analytics/window-sql";
 
 import { antiFarmingEvents, nonBlockingEventKinds } from "../db";
 import { ANTI_FARMING_REPORT_ALIAS } from "../report/constants";
 import { scopedTranslation } from "../report/i18n";
+import {
+  AntiFarmingReportRepository,
+  FARMING_DAY_MS,
+} from "../report/repository";
 import type {
   FarmingFiguresRequestOutput,
   FarmingFiguresResponseOutput,
@@ -81,22 +91,51 @@ export class FarmingFiguresRepository {
       const [first] = await db
         .select({ at: sql`min(${createdAt})`.mapWith(createdAt) })
         .from(antiFarmingEvents);
+      const requested = analyticsSourceWindow(data);
+      const range = data.range ?? requested;
+      const duration = range.to.getTime() - range.from.getTime();
+      const previousFrom = requested.previousFrom
+        ? new Date(range.from.getTime() - duration)
+        : null;
       const win = recordedWindow(
-        analyticsSourceWindow(data),
+        {
+          ...requested,
+          ...range,
+          previousFrom,
+          previousTo: previousFrom ? range.from : null,
+        },
         first?.at ?? null,
       );
-      const total = (
-        period: ReturnType<typeof inWindowSql>,
-      ): Promise<{ total: number }[]> =>
-        db
-          .select({ total: count() })
-          .from(antiFarmingEvents)
-          .where(and(period, isBlocked));
-      const [now, before, days] = await Promise.all([
-        wants("blocked") ? total(inWindowSql(createdAt, win)) : [],
-        wants("blocked") && win.previousFrom
-          ? total(inPreviousWindowSql(createdAt, win))
-          : [],
+      const detail =
+        wants("subnetsByBlocked") ||
+        wants("subnetsByClaims") ||
+        wants("emailDomains") ||
+        wants("thresholds");
+      const showCounts = wants("blocked") || Object.values(reasons).some(wants);
+      const prevRange =
+        win.previousFrom && win.previousTo
+          ? { from: win.previousFrom, to: win.previousTo }
+          : null;
+      const [report, current, previous, days] = await Promise.all([
+        detail
+          ? AntiFarmingReportRepository.read({
+              ...range,
+              days: Math.max(
+                1,
+                Math.ceil(
+                  (range.to.getTime() - range.from.getTime()) / FARMING_DAY_MS,
+                ),
+              ),
+              logger,
+              locale,
+            })
+          : undefined,
+        !detail && showCounts
+          ? AntiFarmingReportRepository.counts(range)
+          : undefined,
+        wants("blocked") && prevRange
+          ? AntiFarmingReportRepository.counts(prevRange)
+          : undefined,
         wants("overTime")
           ? db
               .select({
@@ -109,17 +148,147 @@ export class FarmingFiguresRepository {
               .groupBy(sql`1`, kind)
           : [],
       ]);
+      if (report && !report.success) {
+        return report;
+      }
+      const totals = report?.data.totals ?? current;
       const about = {
-        range: win,
-        link: { tool: ANTI_FARMING_REPORT_ALIAS, label: t("get.titleShort") },
+        range: report ? range : win,
+        ...(detail
+          ? {}
+          : {
+              link: {
+                tool: ANTI_FARMING_REPORT_ALIAS,
+                label: t("get.titleShort"),
+              },
+            }),
       };
+      const countReason = (
+        name: (typeof reasons)[keyof typeof reasons],
+      ): Figures[typeof name] =>
+        totals && wants(name) ? countFigure(totals[name], about) : undefined;
+      const lastSeen = textColumn("lastSeen", t("widget.col.lastSeen"));
+      const subnetTable = (
+        name: "subnetsByBlocked" | "subnetsByClaims",
+      ): Figures[typeof name] => {
+        if (!report || !wants(name)) {
+          return undefined;
+        }
+        const rows = report.data[name];
+        return {
+          kind: "records",
+          range: coveredDays(range),
+          note: t("widget.colHint"),
+          columns: [
+            textColumn("subnet", t("widget.col.subnet")),
+            numberColumn("blocked", t("widget.col.blocked")),
+            numberColumn("accountGranted", t("widget.col.accountGranted")),
+            numberColumn("accountBlocked", t("widget.col.accountBlocked")),
+            numberColumn("guestGranted", t("widget.col.guestGranted")),
+            numberColumn("guestBlocked", t("widget.col.guestBlocked")),
+            lastSeen,
+          ],
+          rows: rows.map((row) => ({
+            key: row.subnet,
+            cells: { ...row, lastSeen: formatTimestamp(row.lastSeen, locale) },
+          })),
+          filteredTotal: rows.length,
+          nextCursor: null,
+        };
+      };
+      const thresholds = report?.data.thresholds;
+      const limits = thresholds
+        ? [
+            {
+              key: "account",
+              label: t("widget.limits.accountPerSubnet"),
+              value: String(thresholds.accountPoolsPerSubnetPerMonth),
+            },
+            {
+              key: "guest",
+              label: t("widget.limits.guestPerSubnet"),
+              value: String(thresholds.guestPoolsPerSubnetPerDay),
+            },
+            {
+              key: "signups",
+              label: t("widget.limits.signupsPerSubnet"),
+              value: String(thresholds.signupsPerSubnetPerDay),
+            },
+            {
+              key: "guestIp",
+              label: t("widget.limits.guestIpWindow"),
+              value: String(thresholds.guestIpPoolWindowHours),
+            },
+            {
+              key: "lookback",
+              label: t("widget.limits.signupLookback"),
+              value: String(thresholds.signupGuestSpendLookbackHours),
+            },
+            {
+              key: "prefix",
+              label: t("widget.limits.subnetPrefix"),
+              value: `IPv4 /${thresholds.subnetPrefixV4}, IPv6 /${thresholds.subnetPrefixV6}`,
+            },
+          ]
+        : [];
+      const domains = report?.data.emailDomains ?? [];
       return success({
-        blocked: wants("blocked")
-          ? comparedFigure(
-              { value: now[0]?.total ?? 0, previous: before[0]?.total },
-              COUNT,
-              about,
-            )
+        blocked:
+          wants("blocked") && totals
+            ? comparedFigure(
+                { value: totals.total, previous: previous?.total },
+                COUNT,
+                {
+                  ...about,
+                  note: totals.shadowHits
+                    ? t("widget.shadowHits", totals.shadowHits)
+                    : undefined,
+                },
+              )
+            : undefined,
+        subnetAccountLimit: countReason("subnetAccountLimit"),
+        subnetGuestLimit: countReason("subnetGuestLimit"),
+        subnetSignupLimit: countReason("subnetSignupLimit"),
+        duplicateEmail: countReason("duplicateEmail"),
+        disposableEmail: countReason("disposableEmail"),
+        subnetsByBlocked: subnetTable("subnetsByBlocked"),
+        subnetsByClaims: subnetTable("subnetsByClaims"),
+        emailDomains: wants("emailDomains")
+          ? {
+              kind: "records",
+              range: coveredDays(range),
+              columns: [
+                textColumn("domain", t("widget.col.domain")),
+                numberColumn("duplicate", t("widget.col.duplicate")),
+                numberColumn("disposable", t("widget.col.disposable")),
+                numberColumn("total", t("widget.col.total")),
+                lastSeen,
+              ],
+              rows: domains.map((row) => ({
+                key: row.domain,
+                cells: {
+                  ...row,
+                  lastSeen: formatTimestamp(row.lastSeen, locale),
+                },
+              })),
+              filteredTotal: domains.length,
+              nextCursor: null,
+            }
+          : undefined,
+        thresholds: wants("thresholds")
+          ? {
+              kind: "records",
+              columns: [
+                textColumn("label", t("get.response.thresholds")),
+                textColumn("value", t("widget.col.value")),
+              ],
+              rows: limits.map(({ key, label, value }) => ({
+                key,
+                cells: { label, value },
+              })),
+              filteredTotal: limits.length,
+              nextCursor: null,
+            }
           : undefined,
         overTime: wants("overTime")
           ? linesFigure(

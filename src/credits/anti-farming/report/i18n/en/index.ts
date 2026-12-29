@@ -70,6 +70,7 @@ export const translations = {
       subnetSignupLimit: "Signup limit hit",
     },
     col: {
+      value: "Value",
       subnet: "Subnet",
       blocked: "Blocked",
       accountGranted: "Acct ok",

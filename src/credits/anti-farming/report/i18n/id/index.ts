@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       subnetSignupLimit: "Batas daftar tercapai",
     },
     col: {
+      value: "Nilai",
       subnet: "Subnet",
       blocked: "Diblokir",
       accountGranted: "Akun ok",

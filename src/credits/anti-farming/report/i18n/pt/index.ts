@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
       subnetSignupLimit: "Limite de cadastros atingido",
     },
     col: {
+      value: "Valor",
       subnet: "Sub-rede",
       blocked: "Bloqueios",
       accountGranted: "Conta ok",

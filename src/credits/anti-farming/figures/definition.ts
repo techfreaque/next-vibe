@@ -42,6 +42,33 @@ const { GET } = createEndpoint({
       blocked: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.blocked",
       }),
+      subnetAccountLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.subnetAccountLimit",
+      }),
+      subnetGuestLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.subnetGuestLimit",
+      }),
+      subnetSignupLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.subnetSignupLimit",
+      }),
+      duplicateEmail: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.duplicateEmail",
+      }),
+      disposableEmail: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.kpi.disposableEmail",
+      }),
+      subnetsByBlocked: senseFigureField(scopedTranslation, "records", {
+        label: "get.response.subnetsByBlocked",
+      }),
+      subnetsByClaims: senseFigureField(scopedTranslation, "records", {
+        label: "get.response.subnetsByClaims",
+      }),
+      emailDomains: senseFigureField(scopedTranslation, "records", {
+        label: "get.response.emailDomains",
+      }),
+      thresholds: senseFigureField(scopedTranslation, "records", {
+        label: "get.response.thresholds",
+      }),
       overTime: senseFigureField(scopedTranslation, "series", {
         label: "figures.overTime",
       }),

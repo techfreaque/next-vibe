@@ -21,6 +21,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import { sharedRead } from "next-vibe/dataflow/dashboard/shared-read";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
@@ -34,11 +38,22 @@ import {
 } from "../config";
 import { nonBlockingEventKinds } from "../db";
 import { protectionEnv } from "../env";
-import type { AntiFarmingReportResponseOutput } from "./definition";
+import type {
+  AntiFarmingReportRequestOutput,
+  AntiFarmingReportResponseOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
+import { farmingDashboard } from "./layout";
 
 const TOP_LIMIT = 20;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const FARMING_DAY_MS = 24 * 60 * 60 * 1000;
+
+type RawReport = Omit<AntiFarmingReportResponseOutput, "view">;
+
+const notBlocking = sql.join(
+  nonBlockingEventKinds.map((kind) => sql`${kind}`),
+  sql`, `,
+);
 
 type NumLike = string | number | null;
 type SubnetRow = AntiFarmingReportResponseOutput["subnetsByBlocked"][number];
@@ -75,31 +90,162 @@ function toSubnetRow(r: SubnetDbRow): SubnetRow {
 }
 
 export class AntiFarmingReportRepository {
-  static async getReport(
-    data: { days: number },
+  static async counts({
+    from,
+    to,
+  }: {
+    from: Date;
+    to: Date;
+  }): Promise<RawReport["totals"]> {
+    const since = ts(from);
+    const until = ts(to);
+    const totals = await db.execute<
+      QueryResultRow & {
+        total: NumLike;
+        shadow_crawler: NumLike;
+        shadow_cluster: NumLike;
+        shadow_model: NumLike;
+        subnet_account_limit: NumLike;
+        subnet_guest_limit: NumLike;
+        duplicate_email: NumLike;
+        disposable_email: NumLike;
+        subnet_signup_limit: NumLike;
+      }
+    >(sql`
+          SELECT
+            count(*) FILTER (WHERE kind NOT IN (${notBlocking})) AS total,
+            count(*) FILTER (WHERE kind = 'shadow_crawler') AS shadow_crawler,
+            count(*) FILTER (WHERE kind = 'shadow_cluster') AS shadow_cluster,
+            count(*) FILTER (WHERE kind = 'shadow_model') AS shadow_model,
+            count(*) FILTER (WHERE kind = 'subnet_account_limit') AS subnet_account_limit,
+            count(*) FILTER (WHERE kind = 'subnet_guest_limit') AS subnet_guest_limit,
+            count(*) FILTER (WHERE kind = 'duplicate_email') AS duplicate_email,
+            count(*) FILTER (WHERE kind = 'disposable_email') AS disposable_email,
+            count(*) FILTER (WHERE kind = 'subnet_signup_limit') AS subnet_signup_limit
+          FROM anti_farming_events
+          WHERE created_at >= ${since} AND created_at < ${until}
+        `);
+    const t0 = totals.rows[0];
+
+    const showShadow =
+      protectionEnv.FREE_CRAWLER_MODE === "shadow" ||
+      protectionEnv.FREE_CLUSTER_MODE === "shadow" ||
+      protectionEnv.FREE_MODEL_MODE === "shadow" ||
+      num(t0?.shadow_crawler) +
+        num(t0?.shadow_cluster) +
+        num(t0?.shadow_model) >
+        0;
+
+    return {
+      total: num(t0?.total),
+      ...(showShadow && {
+        shadowHits: {
+          crawler: num(t0?.shadow_crawler),
+          cluster: num(t0?.shadow_cluster),
+          model: num(t0?.shadow_model),
+        },
+      }),
+      subnetAccountLimit: num(t0?.subnet_account_limit),
+      subnetGuestLimit: num(t0?.subnet_guest_limit),
+      duplicateEmail: num(t0?.duplicate_email),
+      disposableEmail: num(t0?.disposable_email),
+      subnetSignupLimit: num(t0?.subnet_signup_limit),
+    };
+  }
+
+  static readonly read = sharedRead(
+    ({
+      from,
+      to,
+      days,
+    }: {
+      from: Date;
+      to: Date;
+      days: number;
+      logger: EndpointLogger;
+      locale: CountryLanguage;
+    }) => `${from.toISOString()}|${to.toISOString()}|${days}`,
+    (input) => AntiFarmingReportRepository.load(input),
+  );
+
+  static getReport(
+    { days }: { days: number },
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    now = new Date(),
+  ): Promise<ResponseType<RawReport>> {
+    return this.read({
+      from: new Date(now.getTime() - days * FARMING_DAY_MS),
+      to: now,
+      days,
+      logger,
+      locale,
+    });
+  }
+
+  static async openDashboard(
+    data: AntiFarmingReportRequestOutput,
+    user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<AntiFarmingReportResponseOutput>> {
     const now = new Date();
-    const from = new Date(now.getTime() - data.days * DAY_MS);
-    const month = now.toISOString().slice(0, 7);
+    const range = data.period
+      ? sensePeriodRange(data.period, now)
+      : { from: new Date(now.getTime() - data.days * FARMING_DAY_MS), to: now };
+    const days = Math.max(
+      1,
+      Math.ceil((range.to.getTime() - range.from.getTime()) / FARMING_DAY_MS),
+    );
+    const opened = await SenseDashboardRepository.open({
+      shipped: farmingDashboard,
+      title: scopedTranslation.scopedT(locale).t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      defaultRange: range,
+      editing: data.editing,
+      logger,
+    });
+    if (!opened.success) {
+      return opened;
+    }
+    const report = data.period
+      ? await this.read({ ...range, days, logger, locale })
+      : await this.getReport(data, logger, locale, now);
+    return report.success
+      ? success({ ...report.data, ...opened.data })
+      : report;
+  }
+
+  private static async load({
+    from,
+    to,
+    days,
+    logger,
+    locale,
+  }: {
+    from: Date;
+    to: Date;
+    days: number;
+    logger: EndpointLogger;
+    locale: CountryLanguage;
+  }): Promise<ResponseType<RawReport>> {
+    const month = new Date().toISOString().slice(0, 7);
     const since = ts(from);
+    const until = ts(to);
 
     /**
      * One row per subnet seen in the window: blocked events joined with
      * account claims (current month) and guest claims (window).
      * `where` + `order` pick the rows and ranking for the two subnet tables.
      */
-    // Signals and markers are not blocked attempts
-    const notBlocking = sql.join(
-      nonBlockingEventKinds.map((kind) => sql`${kind}`),
-      sql`, `,
-    );
     const subnetQuery = (where: SQL, order: SQL): SQL => sql`
       WITH ev AS (
         SELECT subnet, count(*) AS blocked, max(created_at) AS last_ev
         FROM anti_farming_events
-        WHERE subnet IS NOT NULL AND created_at >= ${since}
+        WHERE subnet IS NOT NULL AND created_at >= ${since} AND created_at < ${until}
           AND kind NOT IN (${notBlocking})
         GROUP BY subnet
       ),
@@ -113,7 +259,7 @@ export class AntiFarmingReportRepository {
         FROM free_pool_claims fpc
         WHERE (
             (fpc.kind = 'account' AND fpc.period = ${month})
-            OR (fpc.kind = 'guest' AND fpc.created_at >= ${since})
+            OR (fpc.kind = 'guest' AND fpc.created_at >= ${since} AND fpc.created_at < ${until})
           )
           AND NOT (
             fpc.kind = 'guest'
@@ -142,32 +288,7 @@ export class AntiFarmingReportRepository {
 
     try {
       const [totals, byBlocked, byClaims, domains] = await Promise.all([
-        db.execute<
-          QueryResultRow & {
-            total: NumLike;
-            shadow_crawler: NumLike;
-            shadow_cluster: NumLike;
-            shadow_model: NumLike;
-            subnet_account_limit: NumLike;
-            subnet_guest_limit: NumLike;
-            duplicate_email: NumLike;
-            disposable_email: NumLike;
-            subnet_signup_limit: NumLike;
-          }
-        >(sql`
-          SELECT
-            count(*) FILTER (WHERE kind NOT IN (${notBlocking})) AS total,
-            count(*) FILTER (WHERE kind = 'shadow_crawler') AS shadow_crawler,
-            count(*) FILTER (WHERE kind = 'shadow_cluster') AS shadow_cluster,
-            count(*) FILTER (WHERE kind = 'shadow_model') AS shadow_model,
-            count(*) FILTER (WHERE kind = 'subnet_account_limit') AS subnet_account_limit,
-            count(*) FILTER (WHERE kind = 'subnet_guest_limit') AS subnet_guest_limit,
-            count(*) FILTER (WHERE kind = 'duplicate_email') AS duplicate_email,
-            count(*) FILTER (WHERE kind = 'disposable_email') AS disposable_email,
-            count(*) FILTER (WHERE kind = 'subnet_signup_limit') AS subnet_signup_limit
-          FROM anti_farming_events
-          WHERE created_at >= ${since}
-        `),
+        AntiFarmingReportRepository.counts({ from, to }),
         db.execute<SubnetDbRow>(
           subnetQuery(
             sql`coalesce(ev.blocked, 0) > 0`,
@@ -198,26 +319,15 @@ export class AntiFarmingReportRepository {
           FROM anti_farming_events
           WHERE email_domain IS NOT NULL
             AND kind IN ('duplicate_email', 'disposable_email')
-            AND created_at >= ${since}
+            AND created_at >= ${since} AND created_at < ${until}
           GROUP BY email_domain
           ORDER BY total DESC, last_seen DESC
           LIMIT ${TOP_LIMIT}
         `),
       ]);
 
-      const t0 = totals.rows[0];
-
-      const showShadow =
-        protectionEnv.FREE_CRAWLER_MODE === "shadow" ||
-        protectionEnv.FREE_CLUSTER_MODE === "shadow" ||
-        protectionEnv.FREE_MODEL_MODE === "shadow" ||
-        num(t0?.shadow_crawler) +
-          num(t0?.shadow_cluster) +
-          num(t0?.shadow_model) >
-          0;
-
       return success({
-        window: { days: data.days, from, month },
+        window: { days, from, month },
         thresholds: {
           accountPoolsPerSubnetPerMonth: ACCOUNT_POOLS_PER_SUBNET_PER_MONTH,
           guestPoolsPerSubnetPerDay: GUEST_POOLS_PER_SUBNET_PER_DAY,
@@ -227,21 +337,7 @@ export class AntiFarmingReportRepository {
           subnetPrefixV6: IP_SUBNET_PREFIX.v6,
           signupsPerSubnetPerDay: SIGNUPS_PER_SUBNET_PER_DAY,
         },
-        totals: {
-          total: num(t0?.total),
-          ...(showShadow && {
-            shadowHits: {
-              crawler: num(t0?.shadow_crawler),
-              cluster: num(t0?.shadow_cluster),
-              model: num(t0?.shadow_model),
-            },
-          }),
-          subnetAccountLimit: num(t0?.subnet_account_limit),
-          subnetGuestLimit: num(t0?.subnet_guest_limit),
-          duplicateEmail: num(t0?.duplicate_email),
-          disposableEmail: num(t0?.disposable_email),
-          subnetSignupLimit: num(t0?.subnet_signup_limit),
-        },
+        totals,
         subnetsByBlocked: byBlocked.rows.map(toSubnetRow),
         subnetsByClaims: byClaims.rows.map(toSubnetRow),
         emailDomains: domains.rows.map((r) => ({
@@ -254,7 +350,7 @@ export class AntiFarmingReportRepository {
       });
     } catch (error) {
       logger.error("Failed to build anti-farming report", parseError(error), {
-        days: data.days,
+        days,
       });
       const { t } = scopedTranslation.scopedT(locale);
       return fail({

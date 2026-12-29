@@ -15,7 +15,8 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, locale }) =>
-      AntiFarmingReportRepository.getReport(data, logger, locale),
+    dbPool: "long-running",
+    handler: ({ data, user, logger, locale }) =>
+      AntiFarmingReportRepository.openDashboard(data, user, logger, locale),
   },
 });
