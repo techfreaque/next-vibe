@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -123,6 +124,61 @@ const exampleRow: ReferralCodeRow = {
 
 const exampleKpi = { value: 10, previous: 8 };
 
+export const referralOverviewFilters = {
+  search: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.search.label",
+    description: "get.fields.search.description",
+    placeholder: "get.fields.search.placeholder",
+    columns: 6,
+    schema: z.string().trim().max(200).optional(),
+  }),
+  ownerUserId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.UUID,
+    label: "get.fields.ownerUserId.label",
+    description: "get.fields.ownerUserId.description",
+    hidden: true,
+    schema: z.uuid().optional(),
+  }),
+  activeOnly: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.BOOLEAN,
+    label: "get.fields.activeOnly.label",
+    description: "get.fields.activeOnly.description",
+    columns: 3,
+    schema: z.boolean().optional(),
+  }),
+  sortBy: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.sortBy.label",
+    description: "get.fields.sortBy.description",
+    options: ReferralCodeSortOptions,
+    columns: 3,
+    schema: z.enum(ReferralCodeSortDB).default(ReferralCodeSort.REVENUE),
+  }),
+  limit: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.NUMBER,
+    label: "get.fields.limit.label",
+    description: "get.fields.limit.description",
+    hidden: true,
+    schema: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(REFERRAL_OVERVIEW_CODE_LIMIT_MAX)
+      .default(REFERRAL_OVERVIEW_CODE_LIMIT),
+  }),
+};
+
+const { view: overviewView, ...dashboardRequests } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -151,54 +207,9 @@ const { GET } = createEndpoint({
         usage: { request: "data", response: true },
       }),
       ...analyticsWindowFields,
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.search.label",
-        description: "get.fields.search.description",
-        placeholder: "get.fields.search.placeholder",
-        columns: 6,
-        schema: z.string().trim().max(200).optional(),
-      }),
-      ownerUserId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.UUID,
-        label: "get.fields.ownerUserId.label",
-        description: "get.fields.ownerUserId.description",
-        hidden: true,
-        schema: z.uuid().optional(),
-      }),
-      activeOnly: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "get.fields.activeOnly.label",
-        description: "get.fields.activeOnly.description",
-        columns: 3,
-        schema: z.boolean().optional(),
-      }),
-      sortBy: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.sortBy.label",
-        description: "get.fields.sortBy.description",
-        options: ReferralCodeSortOptions,
-        columns: 3,
-        schema: z.enum(ReferralCodeSortDB).default(ReferralCodeSort.REVENUE),
-      }),
-      limit: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.fields.limit.label",
-        description: "get.fields.limit.description",
-        hidden: true,
-        schema: z.coerce
-          .number()
-          .int()
-          .min(1)
-          .max(REFERRAL_OVERVIEW_CODE_LIMIT_MAX)
-          .default(REFERRAL_OVERVIEW_CODE_LIMIT),
-      }),
-
+      ...referralOverviewFilters,
+      ...dashboardRequests,
+      view: { ...overviewView, schema: overviewView.schema.optional() },
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window",

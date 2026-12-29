@@ -6,6 +6,7 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -13,8 +14,13 @@ import {
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
 
+import { referralOverviewFilters } from "../overview/definition";
 import { scopedTranslation } from "../overview/i18n";
 import { REFERRAL_PROGRAM_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +45,23 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...referralOverviewFilters,
+      onOverview: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      trafficOverTime: senseFigureField(scopedTranslation, "series", {
+        label: "get.widget.chart.traffic",
+      }),
+      codes: senseFigureField(scopedTranslation, "groups", {
+        label: "get.widget.table.title",
+      }),
+      payoutStates: senseFigureField(scopedTranslation, "groups", {
+        label: "get.widget.payouts.title",
+      }),
       clicks: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.clicks",
       }),

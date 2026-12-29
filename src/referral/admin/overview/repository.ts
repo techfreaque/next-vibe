@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -12,7 +13,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import {
   resolveAnalyticsWindow,
   serializeWindow,
@@ -98,7 +102,66 @@ export function sortCodes(
   );
 }
 
+import { referralOverviewDashboard } from "./layout";
+
 export const ReferralOverviewRepository = {
+  async openDashboard(
+    data: ReferralOverviewGetRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: ReferralOverviewT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ReferralOverviewGetResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const report = await ReferralOverviewRepository.getOverview(
+      preset
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: preset.from.toISOString().slice(0, 10),
+            to: new Date(preset.to.getTime() - 1).toISOString().slice(0, 10),
+          }
+        : data,
+      logger,
+      t,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const reportPeriod = report.data.window;
+    const { SenseDashboardRepository } =
+      await import("next-vibe/dataflow/dashboard/repository");
+    const opened = await SenseDashboardRepository.open({
+      shipped: referralOverviewDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportPeriod.from),
+        to: new Date(Date.parse(reportPeriod.to) + 86_400_000),
+      },
+      defaultSourceParams: reportPeriod.previousFrom
+        ? undefined
+        : { compare: false },
+      sourceParams: {
+        onOverview: true,
+        granularity: data.granularity,
+        sortBy: data.sortBy,
+        limit: data.limit,
+        ...(data.search ? { search: data.search } : {}),
+        ...(data.ownerUserId ? { ownerUserId: data.ownerUserId } : {}),
+        ...(data.activeOnly ? { activeOnly: true } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  },
+
   async getOverview(
     data: ReferralOverviewGetRequestOutput,
     logger: EndpointLogger,
