@@ -263,6 +263,7 @@ class Evidence(unittest.TestCase):
                             "requestClass": "rsc-navigation",
                             "targetClass": "app-origin",
                             "durationBucket": "over-500ms",
+                            "edgeUpstreamHeaderWaitMs": 6782,
                             "notInHistory": "full diagnostic",
                         },
                     }],
@@ -279,6 +280,7 @@ class Evidence(unittest.TestCase):
                 "requestClass": "rsc-navigation",
                 "targetClass": "app-origin",
                 "durationBucket": "over-500ms",
+                "edgeUpstreamHeaderWaitMs": 6782,
             }
             for window in windows
         ])
@@ -385,7 +387,8 @@ class Evidence(unittest.TestCase):
         }
         events = [
             {**response, "edge_method": "GET", "edge_request_outcome": "private-value"},
-            {**response, "ts": response["ts"] + 1, "edge_method": "POST", "edge_request_outcome": "pre-dispatch"},
+            {**response, "ts": response["ts"] + 1, "edge_method": "POST", "edge_request_outcome": "pre-dispatch",
+             "duration": 0.19841924, "upstream_header_wait_ms": 52.75, "upstream_duration_ms": 55.0},
         ]
         proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
         with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
@@ -398,10 +401,25 @@ class Evidence(unittest.TestCase):
         self.assertEqual(metadata["occurrences"], 2)
         self.assertEqual(metadata["hostRuntimeReceipt"], {
             "edgeMethod": "POST", "edgeRequestOutcome": "pre-dispatch",
+            "edgeElapsedMs": 198, "edgeUpstreamHeaderWaitMs": 52, "edgeUpstreamDurationMs": 55,
         })
         self.assertEqual(edge.request_dispatch_fields({
             "edge_method": "private-method", "edge_request_outcome": "private-value",
+            "duration": False, "upstream_header_wait_ms": "6782", "upstream_duration_ms": float("inf"),
         }), {})
+
+    def test_api_write_archive_keeps_edge_and_upstream_timings(self):
+        receipt = host.client_transport_record({
+            "logger": edge.API_WRITE_LOGGER,
+            "api_request_id": "11111111-1111-4111-8111-111111111111",
+            "status": 200,
+            "duration": 6.858032307,
+            "upstream_header_wait_ms": 6782.988891999999,
+            "upstream_duration_ms": 6783.12633,
+        }, "2026-12-29T04:00:14Z")
+        self.assertEqual(receipt["elapsed_ms"], 6858)
+        self.assertEqual(receipt["upstream_header_wait_ms"], 6782)
+        self.assertEqual(receipt["upstream_duration_ms"], 6783)
 
     def test_user_503_receipt_keeps_latest_request_id_past_sample_limit(self):
         response = {

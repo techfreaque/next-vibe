@@ -867,9 +867,7 @@ def client_transport_record(event, timestamp):
         if type(status) is not int or (status != 0 and not 100 <= status <= 599):
             return None
         receipt["status"] = status
-        duration = event.get("duration")
-        if type(duration) in (int, float) and 0 <= duration <= 2**43:
-            receipt["elapsed_ms"] = int(duration * 1000)
+        receipt.update(reporter.edge_timing_fields(event))
         for key in ("edge_ingress_request_id", "edge_request_id"):
             edge_id = request_uuid(event.get(key))
             if edge_id:
