@@ -106,7 +106,7 @@ export const vendorCreditNoteLines = pgTable(
     ),
     description: text("description").notNull(),
     productId: uuid("product_id"),
-    /** Account credited (expense, stock or GRNI); null = taken from the original line. */
+    /** Explicit account override; null follows the original bill line or its posted costs. */
     accountId: uuid("account_id").references(() => accountNodes.id, {
       onDelete: "restrict",
     }),

@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -28,7 +28,6 @@ import {
   AccountSubtype,
   AccountType,
   JournalEntryStatus,
-  LineType,
 } from "@/chart-of-accounts/enum";
 import { accountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { writeJournalReversal } from "@/chart-of-accounts/shared/ledger-reversal";
@@ -64,6 +63,7 @@ import {
 import type { VendorCreditLineInput } from "./definition-shared";
 import { VendorCreditStatus } from "./enum";
 import { scopedTranslation, type VendorCreditTranslationKey } from "./i18n";
+import { readBillAmountCosts } from "./posting";
 
 export type Bill = typeof paymentBills.$inferSelect;
 
@@ -444,21 +444,28 @@ export async function prepareLine(
   if (!input.description || input.unitPrice === undefined) {
     return { error: "errors.invalidLine" };
   }
-  const chosenAccountId =
-    input.accountId ??
-    (note.originalBillId
-      ? await billCostAccount(tx, note.companyId, note.originalBillId)
-      : null);
-  if (!chosenAccountId) {
-    return { error: "errors.accountRequired" };
-  }
-  const accountId = await findCreditableAccount(
-    tx,
-    note.companyId,
-    chosenAccountId,
-  );
-  if (!accountId) {
+  const accountId = input.accountId
+    ? await findCreditableAccount(tx, note.companyId, input.accountId)
+    : null;
+  if (input.accountId && !accountId) {
     return { error: "errors.invalidAccount" };
+  }
+  if (!input.accountId) {
+    const [bill] = note.originalBillId
+      ? await tx
+          .select()
+          .from(paymentBills)
+          .where(
+            and(
+              eq(paymentBills.id, note.originalBillId),
+              eq(paymentBills.companyId, note.companyId),
+            ),
+          )
+          .limit(1)
+      : [];
+    if (!bill || (await readBillAmountCosts(tx, bill)).length === 0) {
+      return { error: "errors.accountRequired" };
+    }
   }
   const amounts = calculateSettledTaxLine({
     quantity: input.quantity,
@@ -500,37 +507,6 @@ async function isCompanyProduct(
     )
     .limit(1);
   return Boolean(product);
-}
-
-/**
- * The expense account a bill booked its largest cost to: a price reduction on
- * the bill lowers the same cost, so nobody has to know the account. Goods that
- * went through stock have none here; their account stays a choice.
- */
-async function billCostAccount(
-  tx: Pick<typeof db, "select">,
-  companyId: string,
-  billId: string,
-): Promise<string | null> {
-  const [cost] = await tx
-    .select({ accountId: journalEntryLines.accountId })
-    .from(paymentBills)
-    .innerJoin(
-      journalEntryLines,
-      eq(journalEntryLines.journalEntryId, paymentBills.journalEntryId),
-    )
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-    .where(
-      and(
-        eq(paymentBills.id, billId),
-        eq(paymentBills.companyId, companyId),
-        eq(journalEntryLines.type, LineType.DEBIT),
-        eq(accountNodes.type, AccountType.EXPENSE),
-      ),
-    )
-    .orderBy(desc(journalEntryLines.amount))
-    .limit(1);
-  return cost?.accountId ?? null;
 }
 
 /** An active, postable expense or stock-side account of the company. */

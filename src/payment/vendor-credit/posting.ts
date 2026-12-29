@@ -24,6 +24,7 @@ import {
 } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
+  AccountType,
   JournalEntryStatus,
   JournalSourceType,
   LineType,
@@ -39,8 +40,12 @@ import {
   splitAmount,
   splitCostAdjustment,
 } from "@/inventory/stock/cost-adjustment";
-import type { DimensionShare } from "@/payment/invoice/line/shared/accounting";
-import { decimalToUnits } from "@/payment/settlement";
+import {
+  type DimensionShare,
+  dimensionSharesByLine,
+  splitProportionally,
+} from "@/payment/invoice/line/shared/accounting";
+import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 import {
   purchaseOrderLines,
   purchaseReceiptLines,
@@ -106,33 +111,45 @@ export interface StockRevaluation {
   amount: number;
 }
 
-type PostingLine = Awaited<ReturnType<typeof readBillPosting>>[number];
+type PostingLine = Pick<
+  typeof journalEntryLines.$inferSelect,
+  | "id"
+  | "accountId"
+  | "type"
+  | "amount"
+  | "currency"
+  | "exchangeRate"
+  | "functionalAmount"
+  | "description"
+> & {
+  accountType: (typeof accountNodes.$inferSelect)["type"];
+  active: boolean;
+  postable: boolean;
+  subtype: (typeof accountNodes.$inferSelect)["subtype"];
+};
+type BillPosting = Pick<
+  Bill,
+  "id" | "companyId" | "currency" | "journalEntryId" | "metadata"
+>;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 const round4 = (value: number): number => Math.round(value * 10_000) / 10_000;
 
 /** Posted, unreversed AP_BILL lines of a bill with their account subtype. */
 async function readBillPosting(
-  tx: LedgerTransaction,
-  bill: Bill,
-): Promise<
-  {
-    accountId: string;
-    subtype: string;
-    type: string;
-    amount: number;
-    currency: string;
-    exchangeRate: number | null;
-    functionalAmount: number | null;
-    description: string | null;
-  }[]
-> {
+  tx: Pick<LedgerTransaction, "select">,
+  bill: BillPosting,
+): Promise<PostingLine[]> {
   if (!bill.journalEntryId) {
     return [];
   }
   return await tx
     .select({
+      id: journalEntryLines.id,
       accountId: journalEntryLines.accountId,
+      accountType: accountNodes.type,
+      active: accountNodes.isActive,
+      postable: accountNodes.isPostable,
       subtype: accountNodes.subtype,
       type: journalEntryLines.type,
       amount: journalEntryLines.amount,
@@ -158,7 +175,55 @@ async function readBillPosting(
         eq(accountNodes.companyId, bill.companyId),
       ),
     )
-    .orderBy(journalEntryLines.sortOrder);
+    .orderBy(journalEntryLines.sortOrder, journalEntryLines.id);
+}
+
+function reverseChargeLegs(posting: readonly PostingLine[]): {
+  tax: PostingLine | undefined;
+  cost: PostingLine | undefined;
+} {
+  const index = posting.findIndex(
+    (line) =>
+      line.type === LineType.CREDIT &&
+      line.subtype === AccountSubtype.VAT_PAYABLE,
+  );
+  const tax = posting[index];
+  const cost = posting[index - 1];
+  return {
+    tax,
+    cost:
+      cost &&
+      tax &&
+      cost.type === LineType.DEBIT &&
+      cost.accountType === AccountType.EXPENSE &&
+      cost.amount === tax.amount &&
+      cost.currency === tax.currency
+        ? cost
+        : undefined,
+  };
+}
+
+/** Expense debits of the bill, excluding the separately reversed tax charge. */
+export async function readBillAmountCosts(
+  tx: Pick<LedgerTransaction, "select">,
+  bill: BillPosting,
+  originalPosting?: readonly PostingLine[],
+): Promise<PostingLine[]> {
+  const posting = originalPosting ?? (await readBillPosting(tx, bill));
+  const snapshot = billSnapshot.safeParse(bill.metadata).data;
+  const reverseCost = snapshot?.reverseCharge
+    ? reverseChargeLegs(posting).cost
+    : undefined;
+  const costs = posting.filter(
+    (line) =>
+      line.type === LineType.DEBIT &&
+      line.accountType === AccountType.EXPENSE &&
+      line.amount > 0 &&
+      line.currency.toUpperCase() === bill.currency.toUpperCase() &&
+      line !== reverseCost &&
+      !(snapshot?.grniCleared?.length && line.subtype === AccountSubtype.COGS),
+  );
+  return costs.every((line) => line.active && line.postable) ? costs : [];
 }
 
 /** Valued (booked) receipts per PO line: product, quantity, warehouses. */
@@ -435,16 +500,59 @@ export async function buildCreditNotePosting(
     },
   ];
   const dimensionTags = new Map<number, DimensionShare[]>();
+  const amountCosts =
+    bill &&
+    noteLines.some((line) => !line.accountId && !line.originalBillLineId)
+      ? await readBillAmountCosts(tx, bill, posting)
+      : [];
+  const amountDimensions =
+    amountCosts.length > 0
+      ? await dimensionSharesByLine(
+          tx,
+          note.companyId,
+          amountCosts.map(({ id }) => id),
+        )
+      : new Map<string, DimensionShare[]>();
   let taxUnits = 0;
   for (const line of noteLines) {
     const net = inputVatDeductible
       ? round4(line.lineTotal - line.taxAmount)
       : line.lineTotal;
+    taxUnits += inputVatDeductible ? decimalToUnits(line.taxAmount) : 0;
+    if (!line.accountId && !line.originalBillLineId) {
+      if (amountCosts.length === 0) {
+        return { error: "errors.accountRequired" };
+      }
+      const units = decimalToUnits(net);
+      // Settled amounts split in cents so the visible journal still balances.
+      const precision = units % 100 === 0 ? 100 : 1;
+      const parts = splitProportionally(
+        amountCosts.map(({ amount }) => decimalToUnits(amount)),
+        units / precision,
+      );
+      amountCosts.forEach(({ id, accountId }, index) => {
+        const part = parts[index] ?? 0;
+        if (part > 0) {
+          const tags = amountDimensions.get(id);
+          if (tags?.length) {
+            dimensionTags.set(lines.length, tags);
+          }
+          lines.push({
+            subtype: AccountSubtype.OPEX,
+            accountNodeId: accountId,
+            type: LineType.CREDIT,
+            amount: unitsToAmount(part * precision),
+            currency,
+            description: line.description,
+          });
+        }
+      });
+      continue;
+    }
     const credits = await creditsFor(line, net);
     if (!credits) {
       return { error: "errors.originalPosting" };
     }
-    taxUnits += inputVatDeductible ? decimalToUnits(line.taxAmount) : 0;
     if (net > 0) {
       // The credit relieves the cost the bill line booked on its dimension
       // (project, cost centre), so P&L by dimension nets out. Inventory is
@@ -514,21 +622,8 @@ export async function buildCreditNotePosting(
     if (eurAmount > 0) {
       // Mirror the bill's own reverse-charge legs: same accounts, same
       // currency (whatever the bill posted them in).
-      const vatPayable = posting.find(
-        (p) =>
-          p.type === LineType.CREDIT &&
-          p.subtype === AccountSubtype.VAT_PAYABLE,
-      );
+      const { tax: vatPayable, cost } = reverseChargeLegs(posting);
       const chargeCurrency = vatPayable?.currency.toUpperCase() ?? "EUR";
-      const cost = posting.find(
-        (p) =>
-          p.type === LineType.DEBIT &&
-          p.currency.toUpperCase() === chargeCurrency &&
-          vatPayable !== undefined &&
-          p.amount === vatPayable.amount &&
-          p.subtype !== AccountSubtype.VAT_PAYABLE &&
-          p.subtype !== AccountSubtype.ACCOUNTS_PAYABLE,
-      );
       lines.push(
         {
           subtype: AccountSubtype.VAT_PAYABLE,

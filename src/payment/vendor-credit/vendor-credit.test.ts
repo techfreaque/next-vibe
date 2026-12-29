@@ -132,6 +132,7 @@ interface BillOptions {
   supplier?: string;
   currency?: string;
   reverseCharge?: boolean;
+  secondExpense?: number;
 }
 
 /**
@@ -147,8 +148,11 @@ async function insertApprovedBill(
   const taxRate = options.taxRate ?? 0.19;
   const currency = options.currency ?? "EUR";
   const net = quantity * unitPrice;
-  const tax = Math.round(net * taxRate * 100) / 100;
-  const gross = net + tax;
+  const secondExpense = options.secondExpense ?? 0;
+  const firstTax = Math.round(net * taxRate * 100) / 100;
+  const secondTax = Math.round(secondExpense * taxRate * 100) / 100;
+  const tax = firstTax + secondTax;
+  const gross = net + secondExpense + tax;
   const billId = crypto.randomUUID();
   const lineId = crypto.randomUUID();
   const entryId = crypto.randomUUID();
@@ -178,6 +182,9 @@ async function insertApprovedBill(
   const lines: [string, string, number, string | null][] = [
     [expenseId, LineType.DEBIT, net, "Office chair"],
   ];
+  if (secondExpense > 0) {
+    lines.push([rebateId, LineType.DEBIT, secondExpense, "Delivery"]);
+  }
   if (tax > 0) {
     lines.push([vatInId, LineType.DEBIT, tax, "VAT receivable"]);
   }
@@ -205,7 +212,7 @@ async function insertApprovedBill(
       `INV-${billId.slice(0, 6)}`,
       currency,
       BillStatus.APPROVED,
-      net,
+      net + secondExpense,
       tax,
       gross,
       entryId,
@@ -215,8 +222,15 @@ async function insertApprovedBill(
   await pg.query(
     `INSERT INTO payment_bill_lines (id, bill_id, description, quantity, unit_price, tax_rate, tax_amount, line_total)
      VALUES ($1, $2, 'Office chair', $3, $4, $5, $6, $7)`,
-    [lineId, billId, quantity, unitPrice, taxRate, tax, gross],
+    [lineId, billId, quantity, unitPrice, taxRate, firstTax, net + firstTax],
   );
+  if (secondExpense > 0) {
+    await pg.query(
+      `INSERT INTO payment_bill_lines (bill_id, description, expense_account_id, quantity, unit_price, tax_rate, tax_amount, line_total, sort_order)
+       VALUES ($1, 'Delivery', $2, 1, $3, $4, $5, $6, 1)`,
+      [billId, rebateId, secondExpense, taxRate, secondTax, secondExpense + secondTax],
+    );
+  }
   return { billId, lineId };
 }
 
@@ -974,6 +988,28 @@ describe("supplier credit notes", () => {
     expect(await tagged()).toEqual([
       { type: LineType.CREDIT, account: expenseId, amount: 50 },
       { type: LineType.DEBIT, account: expenseId, amount: 50 },
+    ]);
+  });
+
+  it("spreads an amount credit across the original cost accounts and preserves VAT", async () => {
+    const { billId } = await insertApprovedBill({ secondExpense: 60 });
+    const id = await noteId(
+      await create({
+        originalBillId: billId,
+        lines: [
+          { description: "Price reduction", quantity: 1, unitPrice: 10.01, taxRate: 0.19 },
+        ],
+      }),
+    );
+    expect(await post(id)).toMatchObject({
+      success: true,
+      data: { allocatedToBill: 11.91 },
+    });
+    expect(await entryLines(id, JournalSourceType.AP_CREDIT_NOTE)).toEqual([
+      { account: payableId, type: LineType.DEBIT, amount: "11.91" },
+      { account: expenseId, type: LineType.CREDIT, amount: "6.26" },
+      { account: rebateId, type: LineType.CREDIT, amount: "3.75" },
+      { account: vatInId, type: LineType.CREDIT, amount: "1.90" },
     ]);
   });
 
