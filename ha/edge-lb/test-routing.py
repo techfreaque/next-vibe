@@ -1145,6 +1145,8 @@ https://:{h2_ingress} {{
                 peer.ready = False
                 running = pool.submit(request, "/api/en-US/open-stream", "POST", "original")
                 assert own.stream_started.wait(timeout=3)
+                peer.ready = True
+                time.sleep(2.2)
                 (work / "s2").touch()
                 response, _ = request("/cached-dns")
                 assert response.getheader("X-HA-Upstream") == "peer"
@@ -1704,7 +1706,7 @@ https://:{h2_ingress} {{
             print("PASS: traced API writes and reads are kept in redacted write and read logs next to the 5xx failure log.")
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
-            print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")
+            print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress prefers a serving peer.")
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
             print("PASS: a failed GET whose replay hits a drained peer is retried once on the serving origin; a relayed request is admitted under CPU steal.")
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404; stable (no ?dpl=) URLs serve the union of both builds.")

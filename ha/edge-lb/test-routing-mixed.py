@@ -12,6 +12,7 @@ pause.
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -43,6 +44,20 @@ class App(BaseHTTPRequestHandler):
             status, body = 200 if app.ready else 503, b""
         else:
             app.calls.append((self.command, self.path, len(payload)))
+            if self.path.startswith("/ws") and app.ws_draining and self.headers.get("X-Vibe-Edge-Last-Lane") != "1":
+                self.send_response(503)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path == "/ws" and self.headers.get("Upgrade") == "websocket":
+                self.protocol_version = "HTTP/1.1"
+                self.send_response(101)
+                self.send_header("Connection", "Upgrade")
+                self.send_header("Upgrade", "websocket")
+                self.send_header("Sec-WebSocket-Accept", "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+                self.end_headers()
+                self.close_connection = True
+                return
             if self.path == "/api/en-US/stream":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -65,6 +80,7 @@ class App(BaseHTTPRequestHandler):
 def application(name):
     app = ThreadingHTTPServer(("127.0.0.1", 0), App)
     app.name, app.ready, app.reason, app.calls = name, True, "v1-db-unavailable", []
+    app.ws_draining = False
     app.release = threading.Event()
     threading.Thread(target=app.serve_forever, daemon=True).start()
     return app
@@ -120,10 +136,10 @@ http://:{public} {{
 """
 
 
-def request(port, path, body=None):
+def request(port, path, body=None, headers=None, method=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
     try:
-        conn.request("GET" if body is None else "POST", path, body)
+        conn.request(method or ("GET" if body is None else "POST"), path, body, headers or {})
         response = conn.getresponse()
         return response, response.read()
     finally:
@@ -360,6 +376,121 @@ def run(caddy, work, files):
             app.server_close()
 
 
+def reboots(caddy, work):
+    """Restart the whole peer edge at each observable boundary of a roll."""
+    nodes = ("s1", "s2")
+    apps = {node: application(node) for node in nodes}
+    ports = {node: free_port() for node in nodes}
+    processes = {}
+    configs = {}
+    legal = tuple(
+        f"/{locale}/story/{document}"
+        for locale in ("en-US", "en-GLOBAL")
+        for document in ("terms-of-service", "privacy-policy")
+    )
+    signals = {
+        "Connection": "Upgrade", "Upgrade": "websocket",
+        "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13",
+    }
+
+    def boot(node):
+        with (work / f"{node}.log").open("a") as log:
+            processes[node] = subprocess.Popen(
+                [caddy, "run", "--config", str(configs[node]), "--adapter", "caddyfile"],
+                stdout=log, stderr=log,
+                env={**os.environ, "XDG_DATA_HOME": str(work), "XDG_CONFIG_HOME": str(work)},
+            )
+        for _ in range(100):
+            try:
+                # Strict readiness is local even if the deploy marker exists.
+                if request(ports[node], "/_ha/ready")[0].status == 200:
+                    return
+            except OSError:
+                pass
+            time.sleep(0.05)
+        raise AssertionError((work / f"{node}.log").read_text()[-4000:])
+
+    def stop(node):
+        process = processes.pop(node)
+        process.terminate()
+        process.wait(timeout=10)
+
+    try:
+        for node, peer in (nodes, nodes[::-1]):
+            configs[node] = work / f"{node}.caddyfile"
+            configs[node].write_text("{\n admin off\n auto_https off\n}\n" + edge_config(
+                node, work / node, NEW, apps[node], ports[node], ports[peer],
+            ))
+            for path in legal:
+                exported = work / node / "public" / (path.lstrip("/") + ".html")
+                exported.parent.mkdir(parents=True, exist_ok=True)
+                exported.write_text(f"<h1>Released copy of {path}</h1>")
+        for node in nodes:
+            boot(node)
+        for node, peer in (nodes, nodes[::-1]):
+            markers = work / node / "drain"
+            for phase, marker, ready, reason in (
+                ("preflight / stage incoming assets", None, True, None),
+                ("soft drain / wait for AI", f"ai-drain.{node}", True, None),
+                ("full drain / wait for HTTP, AI and sockets", node, True, None),
+                ("app stopped / recreate", node, False, "v1-renderer-not-listening"),
+                ("app started / waiting on writer", node, False, "v1-db-unavailable"),
+                ("wait-ready passed", node, True, None),
+                ("stage running assets / canary", node, True, None),
+                ("edge-off / restore traffic", None, True, None),
+            ):
+                if marker:
+                    (markers / marker).touch()
+                stop(peer)
+                apps[node].ready = ready
+                apps[node].ws_draining = marker == node
+                if reason:
+                    apps[node].reason = reason
+                for path, body, headers, expected in (
+                    ("/en-US/story", None, {}, 200),
+                    ("/api/en-US/item", None, {}, 200),
+                    ("/api/en-US/item", b"signed-once", {}, 200),
+                    ("/api/en-US/vibe/agent/ai-stream/stream", b"start-once", {}, 200),
+                    ("/api/en-US/vibe/agent/ai-stream/run", b"run-once", {}, 200),
+                    ("/ws", None, signals, 101),
+                    ("/ws/events", None, {}, 200),
+                    ("/ws/events", b"frame-once", {}, 200),
+                ):
+                    for app in apps.values():
+                        app.calls.clear()
+                    response, answer = request(ports[node], path, body, headers)
+                    status = expected if ready else 503
+                    assert response.status == status, (node, phase, path, response.status, answer)
+                    sent = ("GET" if body is None else "POST", path, len(body or b""))
+                    assert apps[node].calls == ([sent] if ready else []) and not apps[peer].calls, (
+                        node, phase, path, apps[node].calls, apps[peer].calls)
+                    if ready and body:
+                        assert json.loads(answer) == [node, len(body)], (node, phase, path, answer)
+                for path in legal:
+                    for method in ("GET", "HEAD"):
+                        response, body = request(ports[node], path, headers={"Accept": "text/html"}, method=method)
+                        assert response.status == 200, (node, phase, path, response.status)
+                        assert response.getheader("X-HA-Read-Only") == (None if ready else "public-document")
+                        if method == "GET" and not ready:
+                            assert body == f"<h1>Released copy of {path}</h1>".encode()
+                    if not ready:
+                        response, _ = request(ports[node], path, headers={"Accept": "text/html", "RSC": "1"})
+                        assert response.status == 503 and not response.getheader("X-HA-Read-Only")
+                print(f"PASS: {peer} reboots during {node} {phase}", flush=True)
+                apps[node].ready = True
+                apps[node].ws_draining = False
+                apps[node].reason = "v1-db-unavailable"
+                if marker:
+                    (markers / marker).unlink()
+                boot(peer)
+    finally:
+        for node in tuple(processes):
+            stop(node)
+        for app in apps.values():
+            app.shutdown()
+            app.server_close()
+
+
 if __name__ == "__main__":
     installed = Path(sys.argv[2]).resolve()
     for s1, s2 in ((installed, installed), (NEW, installed), (installed, NEW), (NEW, NEW)):
@@ -367,3 +498,5 @@ if __name__ == "__main__":
             served = run(sys.argv[1], Path(tmp), {"s1": s1, "s2": s2})
         print("PASS: s1", "new" if s1 == NEW else "installed", "- s2", "new" if s2 == NEW else "installed",
               "- writes with a preference on s1:", served, flush=True)
+    with tempfile.TemporaryDirectory(dir=Path.home() / ".cache") as tmp:
+        reboots(sys.argv[1], Path(tmp))

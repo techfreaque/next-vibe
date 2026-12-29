@@ -13,7 +13,10 @@
  * event in order, a lost answer is resent, and the drain's 1012 arrives.
  */
 
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -33,6 +36,7 @@ import { LeadSource, LeadStatus } from "../../identity/lead/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import { isWebSocketDrainActive, startDrainWatcher } from "../../platforms/web/drain";
 import { buildUserWsChannel } from "../core/channel";
 import {
   EVENT_STREAM_PATH,
@@ -46,6 +50,7 @@ import {
   parseEventStreamOpen,
 } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
+import { EDGE_LAST_LANE_HEADER } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { parseWsFrame } from "../core/types";
 import type { WebSocketServerHandle } from "./server";
@@ -450,6 +455,44 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     expect(server?.clientCount().clients).toBe(0);
     expect(getLocalBroadcast()?.isChannelLive(channel)).toBe(true); // replay state kept
   }, 20_000);
+
+  it("admits a new event stream and socket when the edge has no other lane", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "vibe-hub-drain-"));
+    const stop = startDrainWatcher({
+      role: "server",
+      counts: () => ({}),
+      onWsClose: () => 0,
+      intervalMs: 10,
+      dir,
+    });
+    const origin = `http://${location.host}`;
+    const headers = { origin, Cookie: COOKIE, [EDGE_LAST_LANE_HEADER]: "1" };
+    const events = `${origin}${EVENT_STREAM_PATH}`;
+    let socket: WebSocket | undefined;
+    try {
+      await writeFile(join(dir, "request"), new Date().toISOString());
+      await writeFile(join(dir, "ws-close"), "");
+      await waitFor(isWebSocketDrainActive, 2_000);
+      expect(isWebSocketDrainActive()).toBe(true);
+
+      expect((await withLeadCookie(events)).status).toBe(503);
+      const eventStream = await originalFetch(events, { headers });
+      expect(eventStream.status).toBe(200);
+      await eventStream.body?.cancel();
+
+      const url = `ws://${location.host}/ws?hb=1&requestId=${crypto.randomUUID()}`;
+      const options: Bun.WebSocketOptions = { headers };
+      socket = Reflect.construct(originalWebSocket, [url, options]);
+      const firstFrame = Promise.withResolvers<string>();
+      socket?.addEventListener("message", (event) => firstFrame.resolve(String(event.data)), { once: true });
+      socket?.addEventListener("close", (event) => firstFrame.reject(new Error(`Closed with ${event.code}`)), { once: true });
+      expect(await Promise.race([firstFrame.promise, delay(2_000)])).toBe('{"type":"heartbeat"}');
+    } finally {
+      socket?.close();
+      stop();
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
 
   it("LC-1: the line check says when the hub last heard from the page's connection", async () => {
     const heardMsAgo = async (connection?: string): Promise<number | null> => {

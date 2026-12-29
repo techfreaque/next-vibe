@@ -103,7 +103,7 @@ import {
   clearLocalBroadcast,
   registerLocalBroadcast,
 } from "../core/local-broadcast";
-import { readEdgeRequestId } from "../core/proxy-timing";
+import { EDGE_LAST_LANE_HEADER, readEdgeRequestId } from "../core/proxy-timing";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import type {
   WsBatchEvent,
@@ -1323,9 +1323,11 @@ async function openEventStream(
     recordNotOpened(null);
     return new Response(null, { status: 204 });
   }
-  // A draining node takes no new connections: the edge or the client's
-  // retry lands the stream on the serving peer (same as a new upgrade).
-  if (isWebSocketDrainActive()) {
+  // The trusted edge marks its last lane after the peer stops admitting.
+  if (
+    isWebSocketDrainActive() &&
+    req.headers.get(EDGE_LAST_LANE_HEADER) !== "1"
+  ) {
     recordNotOpened(503);
     return new Response("Server draining", {
       status: 503,
@@ -2254,10 +2256,10 @@ export function startWebSocketServer(
         }
 
         // Auth and channel checks can finish after the drain swept the hub.
-        // Let the ingress retry this upgrade on the serving peer.
-        // A self-hub socket has no ingress to retry it on the peer, and its
-        // waiter stays here.
-        if (isWebSocketDrainActive() && !selfHub) {
+        // Keep the connection when either its edge or its self-hub caller
+        // has no second origin.
+        const edgeLastLane = req.headers.get(EDGE_LAST_LANE_HEADER) === "1";
+        if (isWebSocketDrainActive() && !selfHub && !edgeLastLane) {
           logger.info("[WS] Upgrade returned to ingress during deploy drain", {
             requestId,
             firstDropRequestId,
@@ -2289,6 +2291,7 @@ export function startWebSocketServer(
             connectorPeerUserId,
             requestId,
             selfHub: selfHub || undefined,
+            edgeLastLane,
             restartFrame: url.searchParams.get("rf") === "1" || undefined,
             browserHeartbeat:
               browserHandshake &&
@@ -2576,7 +2579,11 @@ export function startWebSocketServer(
         // Normal /ws connection - register initial channels from query param
         recordWsOpen();
         wsClients.add(ws);
-        if (isWebSocketDrainActive() && ws.data.selfHub !== true) {
+        if (
+          isWebSocketDrainActive() &&
+          !ws.data.selfHub &&
+          !ws.data.edgeLastLane
+        ) {
           ws.close(WS_SERVER_RESTART_CODE, WS_SERVER_DRAIN_REASON);
           return;
         }

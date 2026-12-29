@@ -12,8 +12,15 @@ from lxml import etree
 from lxml import html as parser
 
 SECTIONS = {
-    "terms-of-service": "agreement service subscriptions withdrawal accounts content ai-output intellectual-property liability indemnification termination changes governing-law contact".split(),
-    "privacy-policy": "information-we-collect use-of-information disclosure security your-rights cookies guest-media third-party-sites children changes contact".split(),
+    "terms-of-service": (
+        "agreement service minimum-age subscriptions withdrawal accounts content illegal-use "
+        "ai-output provider-policies intellectual-property liability indemnification termination changes governing-law contact"
+    ).split(),
+    "privacy-policy": (
+        "information-we-collect use-of-information hosting disclosure third-party-services ai-training retention "
+        "security your-rights right-to-object business-customers cookies visit-measurement guest-media third-party-sites "
+        "children changes contact gdpr"
+    ).split(),
 }
 TAGS = {"h1", "h2", "h3", "h4", "p", "section", "ul", "ol", "li", "strong", "em", "a", "br", "address", "blockquote", "pre"}
 SKIP = {"script", "style", "button", "template", "svg", "iframe", "form", "input", "textarea", "noscript"}
@@ -51,7 +58,7 @@ def export(source, slug):
     sections = root.xpath(".//section[@id]")
     ids = [section.get("id") for section in sections]
     expected = SECTIONS[slug]
-    if ids != expected and not (slug == "privacy-policy" and sorted(ids) == sorted(expected + ["gdpr"])):
+    if ids != expected:
         raise ValueError("legal section set changed; review the released document")
     if any(len(nodes) != 1 for nodes in (title, dates, intros)):
         raise ValueError("legal heading, date or introduction changed")

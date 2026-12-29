@@ -300,11 +300,12 @@ route {
 		header @steal_shed >X-HA-Shed host-cpu-steal
 		reverse_proxy 127.0.0.1:19381
 	}
-	# A full browser navigation may read an explicitly staged public document
-	# while the local writer is unavailable. RSC/API/session responses stay dynamic.
+	# A full browser navigation may read a staged public document when the
+	# local origin cannot serve it. Admission can fail open while readiness
+	# is starting, so use the strict probe for this read-only fallback.
 	@legal {
 		method GET HEAD
-		path /en-US/story/terms-of-service /en-US/story/privacy-policy
+		path /en-US/story/terms-of-service /en-US/story/privacy-policy /en-GLOBAL/story/terms-of-service /en-GLOBAL/story/privacy-policy
 		header Accept *text/html*
 		not header RSC *
 		not header Next-Router-State-Tree *
@@ -315,7 +316,7 @@ route {
 	}
 	reverse_proxy @legal 127.0.0.1:19381 {
 		method GET
-		rewrite /_ha/admit?
+		rewrite /_ha/ready?
 		header_up -*
 		header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 		@unavailable status 502 503 504
@@ -366,12 +367,11 @@ route {
 		try_files /{args[2]}
 	}
 	handle @prefer_peer {
-		vars edge_phase drain-peer
-		# The deploy can recreate the local origin at any time after the
-		# marker appears. Bypass health cooldowns and local fallback.
-		reverse_proxy 127.0.0.1:19382 {
-			stream_close_delay 10m
-		}
+		vars edge_phase peer-first-selection
+		log_append surface deploy-drain
+		# Select with a bodyless probe before attempting the original request.
+		# If the serving peer reboots, this edge can use its own ready app.
+		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
 	}
 	# Soft drain (scripts/ha-node-drain.sh soft-drain / soft-swap): this node
 	# keeps serving, but NEW AI runs start on the peer, so a deploy waits for

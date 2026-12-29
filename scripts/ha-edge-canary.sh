@@ -136,7 +136,9 @@ if not any(listens(s, "443") for s in servers.values()):
     sys.exit("Missing HTTPS listener")
 if sys.argv[1] == "--rollout-config":
     active = json.dumps(servers)
-    if not all(token in active for token in ("asset_root", "drain-peer", "pre-dispatch")):
+    if not all(token in active for token in ("asset_root", "pre-dispatch")) or not any(
+        phase in active for phase in ("deploy-drain", "drain-peer")
+    ):
         sys.exit("Deploy blocked: activate release-aware edge routing first")
     sys.exit(0)
 if any(json.dumps("/_ha/admit") in json.dumps(s) for s in origins):

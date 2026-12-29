@@ -20,6 +20,7 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   guestIdentityRefreshSent?: boolean;
   securityIp?: string | null;
   browserHandshake?: boolean;
+  edgeLastLane?: boolean;
   transportPeerPort?: number;
   upgradeEvidence?: {
     documentBuildId: string | null;

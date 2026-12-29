@@ -43,3 +43,16 @@ python3 ha/edge-lb/test-s2-labels.py <caddy-docker-proxy-image>
 The replica overlay and its site template belong to the optional fleet example
 in `scripts/ha-fleet.conf.example`. The two-node setup uses the site and carrier
 listed above.
+
+## Read-only public documents
+
+The edge can serve standalone copies of Terms of Service and Privacy Policy
+while its local origin fails strict readiness. Capture each released page
+anonymously for `en-US` and `en-GLOBAL` on the workstation. Run
+`python3 ha/edge-lb/export-public-legal.py <slug> <saved-html> <output>` for each
+capture and verify the date and section text against that locale's release.
+Place only the reviewed outputs in the edge's
+`/data/ha-public/<locale>/story/<slug>.html` on both nodes. Normal browser
+document requests can then receive the copy with `X-HA-Read-Only: public-document`
+and `Cache-Control: no-store`. Keep source HTML and personalized responses out of
+this directory. Move a stale or withdrawn copy out of the served directory.
