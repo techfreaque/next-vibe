@@ -674,6 +674,20 @@ export const translations: typeof enTranslations = {
     },
   },
   deliveryProgress: {
+    priceIncomplete: "Celková suma sa zobrazí, keď má každý tovar cenu.",
+    openItems: "Tovar, ktorý ešte príde",
+    moreItems: "ďalší tovar",
+    openShort: "Na ceste",
+    lateShort: "Po termíne",
+    billShort: "Chýba faktúra",
+    prepareEmail: "Pripraviť e-mail",
+    emailAddress: "E-mail dodávateľa",
+    emailSubject: "Objednávka {{order}}",
+    emailIntro: "Dobrý deň, chcem si objednať tento tovar ({{order}}):",
+    emailItem:
+      "{{quantity}} × {{description}} po {{unitPrice}} za kus bez dane",
+    emailTotal: "Spolu s daňou: {{total}}",
+    emailDelivery: "Požadované dodanie: {{date}}",
     draftSaved:
       "Koncept je uložený. Objednaj tovar u dodávateľa a potom tu objednávku označ ako odoslanú.",
     supplierAccepted:

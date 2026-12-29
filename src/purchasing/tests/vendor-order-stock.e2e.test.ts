@@ -203,7 +203,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
 
       await fixtures.open(createOrder.POST, {
         query: { companyId },
-        ready: () => submit(t("orderCreate.post.widget.submit")).waitFor(),
+        ready: () => submit(t("deliveryProgress.saveDraft")).waitFor(),
       });
       await submit(contacts("widget.pickSupplier")).click();
       await page
@@ -215,9 +215,10 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         .click();
       // The order is saved without lines first; the next step adds one.
       await submit(products("documentLine.remove")).click();
+      await submit(t("deliveryProgress.details")).click();
       await picker(t("orderCreate.deliveryWarehouseId.label"), warehouseName);
       await submitAction(
-        t("orderCreate.post.widget.submit"),
+        t("deliveryProgress.saveDraft"),
         "/purchasing/order/create",
       );
       const [draft] = await db
@@ -282,7 +283,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       });
       if (!line) return;
 
-      // Every action leads back to the order by itself.
+      // The order reopens after its dispatch and supplier confirmation are recorded.
       const send = submit(t("orderGet.get.widget.send"));
       await send.waitFor();
       await send.click();
@@ -296,11 +297,13 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       await receive.waitFor();
       await receive.click();
       await picker(t("orderReceive.post.warehouseId.label"), warehouseName);
-      await page.getByLabel(productName, { exact: true }).fill(String(units));
+      await page.getByLabel(`${t("deliveryProgress.receiptQuantity")}: ${productName}`, { exact: true }).fill(String(units));
       const receiptReply = await submitAction(
-        t("orderReceive.post.title"),
+        t("deliveryProgress.saveReceipt"),
         `${apiOrder}/receive`,
       );
+      await visibleText(t("deliveryProgress.arrived", { quantity: String(units) })).waitFor();
+      await submit(t("orderReceive.post.widget.backToPO")).click();
       await submit(t("orderGet.get.widget.convertToBill")).waitFor();
       const receipt = z
         .object({

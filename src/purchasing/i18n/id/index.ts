@@ -668,6 +668,20 @@ export const translations: typeof enTranslations = {
 
   // PO create
   deliveryProgress: {
+    priceIncomplete: "Total muncul setelah setiap barang memiliki harga.",
+    openItems: "Barang yang belum tiba",
+    moreItems: "barang lainnya",
+    openShort: "Belum tiba",
+    lateShort: "Terlambat",
+    billShort: "Belum ada tagihan",
+    prepareEmail: "Siapkan surel",
+    emailAddress: "Alamat surel pemasok",
+    emailSubject: "Pesanan {{order}}",
+    emailIntro: "Halo, saya ingin memesan barang berikut ({{order}}):",
+    emailItem:
+      "{{quantity}} × {{description}}, masing-masing {{unitPrice}} sebelum pajak",
+    emailTotal: "Total termasuk pajak: {{total}}",
+    emailDelivery: "Tanggal pengiriman yang diminta: {{date}}",
     draftSaved:
       "Draf tersimpan. Pesan barang ke pemasok, lalu tandai pesanan sebagai terkirim di sini.",
     supplierAccepted:

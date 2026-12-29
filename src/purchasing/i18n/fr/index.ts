@@ -669,6 +669,21 @@ export const translations: typeof enTranslations = {
 
   // PO create
   deliveryProgress: {
+    priceIncomplete: "Le total s’affiche dès que chaque article a un prix.",
+    openItems: "Articles à recevoir",
+    moreItems: "autres articles",
+    openShort: "En attente",
+    lateShort: "En retard",
+    billShort: "À facturer",
+    prepareEmail: "Préparer le courriel",
+    emailAddress: "Adresse du fournisseur",
+    emailSubject: "Commande {{order}}",
+    emailIntro:
+      "Bonjour, je souhaite commander les articles suivants ({{order}}) :",
+    emailItem:
+      "{{quantity}} × {{description}} à {{unitPrice}} l’unité hors taxes",
+    emailTotal: "Total taxes comprises : {{total}}",
+    emailDelivery: "Livraison souhaitée : {{date}}",
     draftSaved:
       "Brouillon enregistré. Passe commande auprès du fournisseur, puis indique ici que tu l’as envoyée.",
     supplierAccepted:

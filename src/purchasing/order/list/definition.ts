@@ -176,6 +176,11 @@ const fields = customWidgetObject({
             fieldType: FieldDataType.NUMBER,
             schema: z.number(),
           }),
+          outstandingItems: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "deliveryProgress.openItems",
+            schema: z.string().optional(),
+          }),
           outstandingValue: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "deliveryProgress.openAmount",
@@ -232,6 +237,7 @@ const { GET } = createEndpoint({
         heading: "vendorName",
         reference: "poNumber",
         priority: [
+          "outstandingItems",
           "outstandingValue",
           "expectedDeliveryDate",
           "status",
@@ -244,6 +250,7 @@ const { GET } = createEndpoint({
         "poNumber",
         "vendorName",
         "expectedDeliveryDate",
+        "outstandingItems",
         "outstandingValue",
         "total",
         "status",
@@ -261,17 +268,17 @@ const { GET } = createEndpoint({
       presets: [
         {
           id: "outstanding",
-          title: "deliveryProgress.openDeliveries",
+          title: "deliveryProgress.openShort",
           request: { outstanding: true },
         },
         {
           id: "late",
-          title: "orderList.get.lateDeliveries",
+          title: "deliveryProgress.lateShort",
           request: { overdue: true },
         },
         {
           id: "ready-to-bill",
-          title: "orderList.get.widget.readyToBill",
+          title: "deliveryProgress.billShort",
           request: { readyToBill: true },
         },
       ],

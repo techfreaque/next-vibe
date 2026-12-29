@@ -651,6 +651,20 @@ export const translations: typeof enTranslations = {
   },
 
   deliveryProgress: {
+    priceIncomplete: "Suma pojawi się, gdy każdy produkt będzie miał cenę.",
+    openItems: "Towar do dostarczenia",
+    moreItems: "więcej pozycji",
+    openShort: "W drodze",
+    lateShort: "Po terminie",
+    billShort: "Brak faktury",
+    prepareEmail: "Przygotuj wiadomość",
+    emailAddress: "Adres e-mail dostawcy",
+    emailSubject: "Zamówienie {{order}}",
+    emailIntro: "Dzień dobry, proszę o realizację zamówienia {{order}}:",
+    emailItem:
+      "{{quantity}} × {{description}} po {{unitPrice}} za sztukę bez podatku",
+    emailTotal: "Suma z podatkiem: {{total}}",
+    emailDelivery: "Proszę o dostawę: {{date}}",
     draftSaved:
       "Zapisano szkic. Złóż zamówienie u dostawcy i oznacz je tutaj jako wysłane.",
     supplierAccepted:

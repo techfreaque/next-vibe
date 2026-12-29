@@ -131,6 +131,12 @@ const { GET } = createEndpoint({
             label: "orderGet.get.widget.vendorLabel",
             schema: z.string().nullable().optional(),
           }),
+          vendorEmail: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "deliveryProgress.emailAddress",
+            hidden: true,
+            schema: z.string().nullable().optional(),
+          }),
           vendorId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "orderGet.get.response.vendorId" as const,

@@ -22,12 +22,14 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { type JSX, type ReactNode, useMemo } from "react";
+import { type ComponentType, type JSX, type ReactNode, useMemo } from "react";
 import { z } from "zod";
 
 import type { PurchaseOrderStatusValue } from "../enum";
 import { scopedTranslation } from "../i18n";
-import getDefinition from "./[poId]/get/definition";
+import getDefinition, {
+  type OrderGetResponseOutput,
+} from "./[poId]/get/definition";
 import { purchaseOrderStatus } from "./status";
 
 /**
@@ -48,6 +50,7 @@ export function PurchaseOrderActionConfirm({
   doneTitle,
   doneMessage,
   doneActions,
+  Preparation,
 }: {
   poId: string;
   title: string;
@@ -62,6 +65,9 @@ export function PurchaseOrderActionConfirm({
   doneTitle: string;
   doneMessage: string;
   doneActions?: ReactNode;
+  Preparation?: ComponentType<{
+    order: NonNullable<OrderGetResponseOutput["result"]>;
+  }>;
 }): JSX.Element {
   const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
@@ -176,6 +182,9 @@ export function PurchaseOrderActionConfirm({
           </Div>
         </Div>
       ) : null}
+      {order && allowed && !done && Preparation && (
+        <Preparation order={order} />
+      )}
       {done ? (
         <ResultBanner
           variant="success"

@@ -648,6 +648,20 @@ export const translations: typeof enTranslations = {
 
   // PO create
   deliveryProgress: {
+    priceIncomplete: "सभी वस्तुओं की कीमत मिलने पर कुल रकम दिखेगी।",
+    openItems: "आने वाली वस्तुएँ",
+    moreItems: "और वस्तुएँ",
+    openShort: "आना बाकी",
+    lateShort: "देर हुई",
+    billShort: "बिल बाकी",
+    prepareEmail: "ईमेल तैयार करें",
+    emailAddress: "आपूर्तिकर्ता का ईमेल पता",
+    emailSubject: "ऑर्डर {{order}}",
+    emailIntro: "नमस्ते, मैं ये वस्तुएँ मँगाना चाहता हूँ ({{order}}):",
+    emailItem:
+      "{{quantity}} × {{description}}, हर वस्तु {{unitPrice}} (कर से पहले)",
+    emailTotal: "कर समेत कुल रकम: {{total}}",
+    emailDelivery: "डिलीवरी की तारीख: {{date}}",
     draftSaved:
       "मसौदा सहेज दिया है। आपूर्तिकर्ता को ऑर्डर भेजें, फिर यहाँ दर्ज करें कि ऑर्डर भेज दिया है।",
     supplierAccepted:

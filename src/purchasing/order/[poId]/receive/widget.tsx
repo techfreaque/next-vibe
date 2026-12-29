@@ -124,6 +124,7 @@ export function OrderReceiveWidget({
     return (
       <AdminForm
         title={t("orderReceive.post.success.title")}
+        overrideTitle
         about={order?.poNumber}
         description={order?.vendorName ?? undefined}
         className="max-w-3xl"

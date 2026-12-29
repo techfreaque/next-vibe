@@ -142,7 +142,9 @@ export function ProductDocumentLines({
       }}
       rows={lines.map((line, index) => {
         const lineErrors = errors?.[index];
-        const unitPrice = line.unitPrice ?? listPrice?.(line) ?? undefined;
+        const automatic =
+          line.unitPrice === undefined ? listPrice?.(line) : undefined;
+        const unitPrice = line.unitPrice ?? automatic ?? undefined;
         const total =
           unitPrice === undefined
             ? undefined
@@ -221,7 +223,9 @@ export function ProductDocumentLines({
           errors: {
             description: Boolean(lineErrors?.description),
             quantity: Boolean(lineErrors?.quantity),
-            unitPrice: Boolean(lineErrors?.unitPrice),
+            unitPrice:
+              Boolean(lineErrors?.unitPrice) ||
+              Boolean(line.productId && automatic === null),
             discount: Boolean(lineErrors?.discountPercent),
             taxRate: Boolean(lineErrors?.taxRate),
           },

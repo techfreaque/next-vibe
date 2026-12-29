@@ -146,10 +146,10 @@ describe("Purchasing receipt and supplier bill", () => {
           ...(receiptId ? { receiptId } : {}),
           lines: [{ poLineId, quantityReceived }],
         });
-      const readyToBill = async (): Promise<string[]> => {
+      const listOrders = async (filters: Record<string, string>) => {
         const response = await getAtlasFixture(
           `${fixtures.baseUrl}/api/${E2E_LOCALE}/purchasing/order/list`,
-          { companyId, readyToBill: "true" },
+          { companyId, ...filters },
           headers,
         );
         expect(response.ok).toBe(true);
@@ -159,8 +159,10 @@ describe("Purchasing receipt and supplier bill", () => {
             data: orderList.GET.responseSchema,
           })
           .parse(await response.json());
-        return data.result?.map((row) => row.id) ?? [];
+        return data.result ?? [];
       };
+      const readyToBill = async (): Promise<string[]> =>
+        (await listOrders({ readyToBill: "true" })).map((row) => row.id);
       const openOrder = () =>
         fixtures.gotoReady(
           `/tools/${getPreferredToolName(orderDetails.GET)}?${new URLSearchParams({ "arg.poId": poId })}`,
@@ -178,7 +180,7 @@ describe("Purchasing receipt and supplier bill", () => {
         quantity: string,
       ): Promise<string | undefined> => {
         await receiveGoods.click();
-        const input = page.getByLabel("E2E Packing Box", { exact: true });
+        const input = page.getByLabel(`${t("deliveryProgress.receiptQuantity")}: E2E Packing Box`, { exact: true });
         await input.fill(quantity);
         if (
           process.env["PURCHASING_WORKFLOW_SHOTS"] === "1" &&
@@ -195,7 +197,7 @@ describe("Purchasing receipt and supplier bill", () => {
         );
         await page
           .getByRole("button", {
-            name: t("orderReceive.post.title"),
+            name: t("deliveryProgress.saveReceipt"),
             exact: true,
           })
           .last()
@@ -209,6 +211,20 @@ describe("Purchasing receipt and supplier bill", () => {
           })
           .safeParse(await reply.json());
         expect(result.success).toBe(true);
+        await page.getByText(t("deliveryProgress.arrived", { quantity }), { exact: true }).waitFor();
+        if (quantity === "2") {
+          const amount = new Intl.NumberFormat(E2E_LOCALE, {
+            style: "currency",
+            currency: "EUR",
+          }).format(36);
+          const remaining = t("deliveryProgress.stillComing", {
+            quantity: "3",
+            amount,
+          });
+          // The underlying order can show the same amount behind the receipt.
+          await page.getByText(remaining, { exact: true }).last().waitFor();
+        }
+        await page.getByRole("button", { name: t("orderReceive.post.widget.backToPO"), exact: true }).click();
         return result.success ? result.data.data.result.receiptId : undefined;
       };
       const visitInventory = async (low: number): Promise<void> => {
@@ -277,6 +293,10 @@ describe("Purchasing receipt and supplier bill", () => {
       ).toHaveLength(0);
 
       expect(await readyToBill()).toEqual([poId]);
+      expect((await listOrders({ outstanding: "true" })).find((row) => row.id === poId)).toMatchObject({
+        outstandingValue: 36,
+        outstandingItems: "3 × E2E Packing Box",
+      });
 
       // Received goods can be billed before the rest arrives (three-way match);
       // this flow waits for the full delivery and bills it once.
@@ -314,22 +334,20 @@ describe("Purchasing receipt and supplier bill", () => {
           "inventory-dashboard",
         );
       }
-      const stockReply = page.waitForResponse((reply) => {
-        const url = new URL(reply.url());
-        return (
-          reply.ok() &&
-          url.pathname.endsWith("/inventory/stock/list") &&
-          url.searchParams.get("companyId") === companyId
-        );
-      });
-      await page
-        .locator("#admin-tool-inventory-dashboard")
-        .getByRole("button", {
+      await Promise.all([
+        page.waitForResponse((reply) => {
+          const url = new URL(reply.url());
+          return (
+            reply.ok() &&
+            url.pathname.endsWith("/inventory/stock/list") &&
+            url.searchParams.get("companyId") === companyId
+          );
+        }),
+        page.getByRole("main").getByRole("button", {
           name: inventoryT("get.links.stock"),
           exact: true,
-        })
-        .click();
-      await stockReply;
+        }).first().click(),
+      ]);
       await page
         .getByText("E2E Packing Box", { exact: true })
         .filter({ visible: true })

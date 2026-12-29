@@ -644,6 +644,20 @@ export const translations = {
 
   // PO create
   deliveryProgress: {
+    priceIncomplete: "The total appears when every item has a price.",
+    openItems: "Still to arrive",
+    moreItems: "more items",
+    openShort: "Outstanding",
+    lateShort: "Late",
+    billShort: "Needs a bill",
+    prepareEmail: "Prepare email",
+    emailAddress: "Supplier email address",
+    emailSubject: "Order {{order}}",
+    emailIntro: "Hello, I’d like to order the following ({{order}}):",
+    emailItem:
+      "{{quantity}} × {{description}} at {{unitPrice}} each, before tax",
+    emailTotal: "Total including tax: {{total}}",
+    emailDelivery: "Requested delivery: {{date}}",
     draftSaved:
       "Draft saved. Place the order with your supplier, then mark it as sent.",
     supplierAccepted:

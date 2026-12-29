@@ -83,7 +83,7 @@ export class OrderGetRepository {
       const tierDifferences = await reviewVendorTierPrices(db, po, lines);
 
       const [vendor] = await db
-        .select({ name: contactPartners.name })
+        .select({ name: contactPartners.name, email: contactPartners.email })
         .from(contactPartners)
         .where(
           and(
@@ -152,6 +152,7 @@ export class OrderGetRepository {
           companyId: po.companyId,
           vendorId: po.vendorId,
           vendorName: vendor?.name ?? null,
+          vendorEmail: vendor?.email ?? null,
           poNumber: po.poNumber,
           status: po.status,
           currency: po.currency,

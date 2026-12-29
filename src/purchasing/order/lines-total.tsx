@@ -4,12 +4,15 @@ import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context
 import type { JSX, ReactNode } from "react";
 
 import { DocumentTotalBar } from "@/finance/document-form";
+import type { ListPrice } from "@/finance/list-prices";
 import {
   documentLineTotals,
   type ProductDocumentLine,
 } from "@/finance/product-document-lines";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 import { TaxCalculator } from "@/tax/calculator";
+
+import { scopedTranslation } from "../i18n";
 
 /** The amounts a purchase order line is saved with. */
 export function purchaseLinePreview(
@@ -43,25 +46,35 @@ export function purchaseLine(line: ProductDocumentLine): {
 export function PurchaseLinesTotalBar({
   lines,
   money,
+  listPrice,
   children,
 }: {
   lines: readonly ProductDocumentLine[];
   money: (amount: number) => string;
+  listPrice: ListPrice;
   children: ReactNode;
 }): JSX.Element {
-  const { t } = productsTranslation.scopedT(useWidgetLocale());
-  const totals = documentLineTotals(lines, purchaseLinePreview);
+  const locale = useWidgetLocale();
+  const { t } = productsTranslation.scopedT(locale);
+  const { t: purchase } = scopedTranslation.scopedT(locale);
+  const totals = documentLineTotals(lines, purchaseLinePreview, listPrice);
+  const incomplete = lines.some(
+    (line) =>
+      Boolean(line.description || line.productId) &&
+      !Number.isFinite(line.unitPrice ?? listPrice(line) ?? Number.NaN),
+  );
   return (
     <DocumentTotalBar
       label={t("documentLine.total")}
-      total={money(totals.gross)}
-      breakdown={[
-        `${t("documentLine.net")} ${money(totals.gross - totals.tax)}`,
-        `${t("documentLine.taxRate")} ${money(totals.tax)}`,
-        ...(totals.waitsForPrice
-          ? [t("documentLine.supplierPricesOnSave")]
-          : []),
-      ].join(" · ")}
+      total={incomplete ? "—" : money(totals.gross)}
+      breakdown={
+        incomplete
+          ? purchase("deliveryProgress.priceIncomplete")
+          : [
+              `${t("documentLine.net")} ${money(totals.gross - totals.tax)}`,
+              `${t("documentLine.taxRate")} ${money(totals.tax)}`,
+            ].join(" · ")
+      }
     >
       {children}
     </DocumentTotalBar>

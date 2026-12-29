@@ -40,6 +40,7 @@ import {
   purchaseLinePreview,
   PurchaseLinesTotalBar,
 } from "../../lines-total";
+import { useSupplierPrices } from "../../use-supplier-prices";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -126,6 +127,18 @@ export function OrderUpdateWidget({
     );
   }, [order, form]);
 
+  const errors = form?.formState.errors;
+  const lines = form?.watch("lines") ?? [];
+  const currency = form?.watch("currency") ?? order?.currency ?? "EUR";
+  const listPrice = useSupplierPrices({
+    companyId: orderCompanyId,
+    vendorId: form?.watch("vendorId"),
+    lines,
+    currency,
+  });
+  const money = (amount: number): string =>
+    formatMoney(amount, currency, locale);
+
   const backButton = navigation.canGoBack ? (
     <Button
       type="button"
@@ -187,12 +200,6 @@ export function OrderUpdateWidget({
       </AdminForm>
     );
   }
-
-  const errors = form?.formState.errors;
-  const lines = form?.watch("lines") ?? [];
-  const currency = form?.watch("currency") ?? order?.currency ?? "EUR";
-  const money = (amount: number): string =>
-    formatMoney(amount, currency, locale);
 
   return (
     <AdminRecordDetail
@@ -259,6 +266,7 @@ export function OrderUpdateWidget({
           companyId={orderCompanyId}
           disabled={disabled}
           money={money}
+          listPrice={listPrice}
           lineTotal={(line) => purchaseLinePreview(line).lineTotal}
           onChange={(next, typed) =>
             form?.setValue("lines", next.map(purchaseLine), {
@@ -271,7 +279,11 @@ export function OrderUpdateWidget({
           fieldName="notes"
           field={withValue(field.children.notes, undefined, null)}
         />
-        <PurchaseLinesTotalBar lines={lines} money={money}>
+        <PurchaseLinesTotalBar
+          lines={lines}
+          money={money}
+          listPrice={listPrice}
+        >
           <Div className="flex flex-wrap gap-2">
             {navigation.canGoBack && (
               <Button
@@ -283,6 +295,10 @@ export function OrderUpdateWidget({
               </Button>
             )}
             <SubmitButtonWidget<typeof definition.PATCH>
+              disabled={lines.some(
+                (line) =>
+                  listPrice(line) === null && line.unitPrice === undefined,
+              )}
               field={{ text: "orderUpdate.patch.widget.save" }}
             />
           </Div>

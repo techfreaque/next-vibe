@@ -35,6 +35,7 @@ import {
   purchaseLinePreview,
   PurchaseLinesTotalBar,
 } from "../lines-total";
+import { useSupplierPrices } from "../use-supplier-prices";
 import type definition from "./definition";
 
 export function OrderCreateWidget({
@@ -59,6 +60,7 @@ export function OrderCreateWidget({
   );
   const lines = form?.watch("lines") ?? [];
   const currency = form?.watch("currency") ?? "EUR";
+  const listPrice = useSupplierPrices({ companyId, vendorId, currency, lines });
   const money = (amount: number): string =>
     formatMoney(amount, currency, locale);
 
@@ -116,6 +118,9 @@ export function OrderCreateWidget({
       stickyPrimaryAction
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
+          disabled={lines.some(
+            (line) => listPrice(line) === null && line.unitPrice === undefined,
+          )}
           field={{ text: "deliveryProgress.saveDraft" }}
         />
       }
@@ -156,6 +161,7 @@ export function OrderCreateWidget({
           companyId={companyId}
           disabled={disabled}
           money={money}
+          listPrice={listPrice}
           lineTotal={(line) => purchaseLinePreview(line).lineTotal}
           onChange={(next, typed) =>
             form?.setValue("lines", next.map(purchaseLine), {
@@ -164,7 +170,11 @@ export function OrderCreateWidget({
             })
           }
         />
-        <PurchaseLinesTotalBar lines={lines} money={money}>
+        <PurchaseLinesTotalBar
+          lines={lines}
+          money={money}
+          listPrice={listPrice}
+        >
           {null}
         </PurchaseLinesTotalBar>
         <SectionGroup

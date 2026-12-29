@@ -29,6 +29,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -43,7 +44,10 @@ import {
   PurchaseOrderStatus,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { outstandingOrderValue } from "../delivery-value";
+import {
+  outstandingOrderItems,
+  outstandingOrderValue,
+} from "../delivery-value";
 import type {
   OrderListRequestOutput,
   OrderListResponseOutput,
@@ -194,6 +198,7 @@ export class OrderListRepository {
           currency: purchaseOrders.currency,
           total: purchaseOrders.total,
           outstandingValue: outstandingOrderValue,
+          outstandingItems: outstandingOrderItems,
           expectedDeliveryDate: purchaseOrders.expectedDeliveryDate,
           createdAt: purchaseOrders.createdAt,
         })
@@ -233,23 +238,35 @@ export class OrderListRepository {
             currency,
             amount: (amount / 10_000).toFixed(4),
           })),
-        result: rows.map((row) => ({
-          id: row.id,
-          poNumber: row.poNumber,
-          vendorId: row.vendorId,
-          vendorName: row.vendorName ?? "",
-          status: row.status,
-          readyToBill: row.readyToBill,
-          currency: row.currency,
-          total: row.total,
-          outstandingValue: PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES.some(
+        result: rows.map((row) => {
+          const pending = PURCHASE_ORDER_AWAITING_DELIVERY_STATUSES.some(
             (status) => status === row.status,
-          )
-            ? row.outstandingValue
-            : undefined,
-          expectedDeliveryDate: row.expectedDeliveryDate,
-          createdAt: row.createdAt,
-        })),
+          );
+          const items = row.outstandingItems
+            .slice(0, 2)
+            .map(
+              ({ description, quantity }) =>
+                `${formatQuantity(quantity, locale)} × ${description}`,
+            );
+          if (row.outstandingItems.length > 2) {
+            items.push(t("deliveryProgress.moreItems"));
+          }
+          return {
+            id: row.id,
+            poNumber: row.poNumber,
+            vendorId: row.vendorId,
+            vendorName: row.vendorName ?? "",
+            status: row.status,
+            readyToBill: row.readyToBill,
+            currency: row.currency,
+            total: row.total,
+            outstandingValue: pending ? row.outstandingValue : undefined,
+            outstandingItems:
+              pending && items.length > 0 ? items.join(" · ") : undefined,
+            expectedDeliveryDate: row.expectedDeliveryDate,
+            createdAt: row.createdAt,
+          };
+        }),
       });
     } catch (error) {
       logger.error("Failed to list purchase orders", parseError(error));

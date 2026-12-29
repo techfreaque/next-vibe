@@ -664,8 +664,23 @@ export const translations: typeof enTranslations = {
   },
 
   deliveryProgress: {
+    priceIncomplete:
+      "Die Summe erscheint, sobald jeder Artikel einen Preis hat.",
+    openItems: "Fehlende Artikel",
+    moreItems: "weitere Artikel",
+    openShort: "Offen",
+    lateShort: "Überfällig",
+    billShort: "Rechnung fehlt",
+    prepareEmail: "E-Mail vorbereiten",
+    emailAddress: "E-Mail-Adresse des Lieferanten",
+    emailSubject: "Bestellung {{order}}",
+    emailIntro:
+      "Guten Tag, ich möchte mit der Bestellung {{order}} folgende Artikel bestellen:",
+    emailItem: "{{quantity}} × {{description}} zu je {{unitPrice}} ohne Steuer",
+    emailTotal: "Gesamt mit Steuer: {{total}}",
+    emailDelivery: "Gewünschte Lieferung: {{date}}",
     draftSaved:
-      "Dein Entwurf ist gespeichert. Bestell beim Lieferanten und halte dann hier fest, dass du bestellt hast.",
+      "Dein Entwurf ist gespeichert. Gib die Bestellung an den Lieferanten weiter und vermerke dann den Versand.",
     supplierAccepted:
       "Die Zusage des Lieferanten ist gespeichert. Trag die Lieferung ein, sobald die Ware da ist.",
     arrived: "{{quantity}} angekommen",
@@ -852,7 +867,7 @@ export const translations: typeof enTranslations = {
       search: {
         label: "Suchen",
         description: "Bestellnummer oder Name des Lieferanten",
-        placeholder: "Bestellung oder Lieferant suchen",
+        placeholder: "Bestellung, Artikel oder Lieferant suchen",
       },
       status: {
         label: "Statusfilter",
@@ -923,7 +938,7 @@ export const translations: typeof enTranslations = {
         precision:
           "Positionssummen basieren auf dem ungerundeten Einzelpreis des Lieferanten.",
         back: "Zurück",
-        send: "Als gesendet markieren",
+        send: "Bestellung weitergeben",
         confirm: "Als bestätigt markieren",
         receive: "Lieferung eintragen",
         convertToBill: "Lieferantenrechnung vorbereiten",
@@ -1150,14 +1165,14 @@ export const translations: typeof enTranslations = {
 
   orderSend: {
     post: {
-      title: "Bestellung als gesendet markieren",
+      title: "Versand vermerken",
       titleShort: "Als gesendet markieren",
       description: "Halte fest, dass die Bestellung beim Lieferanten ist.",
       poId: { label: "Bestell-ID", description: "Zu sendende Bestellung" },
       widget: {
         back: "Zurück",
         consequence:
-          "Hast du beim Lieferanten bestellt? Halte es hier fest. Die App verschickt dabei keine Nachricht.",
+          "Bestell per E-Mail oder wie gewohnt beim Lieferanten. Sobald du bestellt hast, halte es hier fest.",
         blocked: "Nur Entwürfe können als versendet markiert werden.",
         noLines: "Füge vor dem Versand mindestens eine Position hinzu.",
         backToPO: "Zur Bestellung",
