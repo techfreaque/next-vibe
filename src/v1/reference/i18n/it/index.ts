@@ -2,42 +2,42 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}} API Docs: Compatibile OpenAI e Anthropic",
+    title: "API di {{appName}}: compatibile con OpenAI e Anthropic",
     description:
-      "Un solo base URL, {{modelCount}} modelli chat. API compatibile OpenAI e Anthropic, streaming e tool. Immagini, voce, video e musica. Paghi in crediti.",
+      "Un solo URL di base, {{modelCount}} modelli di chat. API compatibile con OpenAI e Anthropic, con streaming e strumenti. Immagini, voce, video e musica. Paghi in crediti.",
     category: "API",
-    imageAlt: "{{appName}} OpenAI: compatibili documenti API",
+    imageAlt: "Documentazione dell’API di {{appName}}, compatibile con OpenAI",
     keywords:
-      "api, compatibile openai, compatibile antropica, completamento chat, risposte api, messaggi api, codex cli, claude code, streaming, funzione call, generazione immagini api, testo api, bisbiglia api, video generazione api, musica generazione api, {{appName}}",
+      "api, compatibile con openai, compatibile con anthropic, chat completions, responses api, messages api, codex cli, claude code, streaming, function calling, api generazione immagini, api sintesi vocale, api whisper, api generazione video, api generazione musica, {{appName}}",
   },
   toc: {
-    title: "Su questa pagina",
+    title: "In questa pagina",
     mobileTitle: "Vai a",
     groups: {
-      start: "Iniziare",
+      start: "Per iniziare",
       chat: "Chat",
-      media: "Media",
+      media: "Contenuti multimediali",
       reference: "Riferimento",
       search: "Ricerca e RAG",
       integrations: "Integrazioni",
     },
   },
   nav: {
-    quickstart: "Quickstart",
+    quickstart: "Avvio rapido",
     auth: "Autenticazione",
     access: "Accesso e prezzi",
     models: "Modelli",
-    chat: "Completamenti di chat",
-    tools: "Chiamata di strumento",
+    chat: "Chat completions",
+    tools: "Uso degli strumenti",
     responses: "Responses API",
     messages: "Messages API",
     billing: "Crediti e fatturazione",
-    errors: "Errori e limiti di velocità",
-    codingTools: "Utensili per la codifica",
-    sdks: "Esempi di SDK",
+    errors: "Errori e limiti",
+    codingTools: "Strumenti di coding",
+    sdks: "Esempi con gli SDK",
     guides: "Guide",
     images: "Immagini",
-    speech: "Testo al discorso",
+    speech: "Sintesi vocale",
     transcriptions: "Trascrizione",
     videos: "Video",
     music: "Musica",
@@ -46,17 +46,17 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Riferimento API",
-    title: "Una base URL.",
-    titleHighlight: "Ogni modello.",
+    title: "Un solo URL di base.",
+    titleHighlight: "Tutti i modelli.",
     subtitle:
-      "Punta qualsiasi OpenAI o Anthropic SDK a {{appName}}. Codex CLI e Claude Code anche. Immagini, voce, video e musica sulla stessa chiave. Nessun nuovo cliente da imparare.",
+      "Collega qualsiasi SDK di OpenAI o Anthropic a {{appName}}. Anche Codex CLI e Claude Code. Immagini, voce, video e musica con la stessa chiave. Nessun nuovo client da imparare.",
     ctaKey: "Ottieni una chiave API",
     ctaPricing: "Vedi i piani",
-    quickstartLink: "Avvio rapido in 3 passi",
+    quickstartLink: "Inizia in 3 passaggi",
     facts: {
-      models: "Modelli di chat {{modelCount}}",
-      formats: "OpenAI + formato Anthropic",
-      streaming: "Streaming e chiamate degli strumenti",
+      models: "{{modelCount}} modelli di chat",
+      formats: "Formato OpenAI e Anthropic",
+      streaming: "Streaming e strumenti",
       rate: "Nessun limite fisso di richieste",
     },
   },
@@ -66,70 +66,70 @@ export const translations: typeof enTranslations = {
     copied: "Copiato",
     request: "Richiesta",
     response: "Risposta",
-    stream: "Streaming",
-    showResponse: "Esempio",
-    showStream: "Esempio di flusso",
-    showObject: "Oggetti di lavoro finiti",
+    stream: "Stream",
+    showResponse: "Risposta di esempio",
+    showStream: "Stream di esempio",
+    showObject: "Oggetto del job completato",
   },
   quickstart: {
-    title: "Quickstart",
+    title: "Avvio rapido",
     intro:
-      "Lo API parla il formato OpenAI e il filo Anthropic. Il codice che corre contro entrambi corre qui dopo due modifiche: la base URL e la chiave.",
-    baseUrlLabel: "OpenAI base URL",
-    anthropicBaseUrlLabel: "Anthropic base URL",
+      "L’API parla il formato di OpenAI e quello di Anthropic. Il codice che già funziona con uno dei due funziona qui con due modifiche: l’URL di base e la chiave.",
+    baseUrlLabel: "URL di base per OpenAI",
+    anthropicBaseUrlLabel: "URL di base per Anthropic",
     anthropicBaseUrlNote:
-      "Per gli SDK Claude Code e Anthropic. No `/v1` alla fine: aggiungono `/v1/messages`.",
+      "Per Claude Code e gli SDK di Anthropic. Senza `/v1` alla fine: aggiungono da soli `/v1/messages`.",
     baseUrlNote:
-      "Qualsiasi locale funziona nel percorso (en- US, de- DE, pl- PL). Cambia solo la lingua dei messaggi di errore.",
-    envLabel: "Oppure impostalo una volta per ogni OpenAI SDK",
+      "Nel percorso puoi usare qualsiasi lingua (en-US, de-DE, pl-PL). Cambia solo la lingua dei messaggi di errore.",
+    envLabel: "Oppure impostalo una volta per tutti gli SDK di OpenAI",
     step1: {
-      title: "Creare una chiave",
+      title: "Crea una chiave",
       description:
         "Attiva un piano a pagamento o ricevi crediti dal nostro team. Poi apri la sezione delle chiavi API nel tuo account, assegna un nome alla chiave e copiala. La vedrai una volta sola.",
-      cta: "Aprire le chiavi API",
+      cta: "Apri le chiavi API",
     },
     step2: {
-      title: "Impostare la base URL",
+      title: "Imposta l’URL di base",
       description:
-        "Ingrandisci la base URL nel tuo cliente. I clienti Anthropic prendono il secondo.",
+        "Sostituisci l’URL di base nel tuo client. I client Anthropic usano il secondo.",
     },
     step3: {
       title: "Invia una richiesta",
       description:
-        "Incollalo in un terminale, metti la chiave dentro e gestiscila. Stessa chiamata in Python e JavaScript.",
+        "Incolla il comando in un terminale, inserisci la tua chiave ed eseguilo. La stessa chiamata, in Python e in JavaScript.",
     },
   },
   access: {
     title: "Accesso e prezzi",
     intro:
-      "Lo API funziona sugli stessi crediti dell'app di chat. Nessun piano API separato, senza tasse di posto.",
-    unlockTitle: "Che cosa lo sblocca",
-    plan: "Qualsiasi piano, da {{subPrice}} al mese. Ogni piano porta crediti mensili.",
-    grant: "Crediti concessi dal nostro team, come i crediti del tester.",
+      "L’API usa gli stessi crediti dell’app di chat. Nessun piano API a parte, nessun costo per utente.",
+    unlockTitle: "Che cosa dà accesso",
+    plan: "Qualsiasi piano, da {{subPrice}} al mese. Ogni piano include crediti mensili.",
+    grant: "I crediti assegnati dal nostro team, per esempio ai tester.",
     never:
-      "I crediti gratuiti non lo sbloccano mai: l'indennità mensile, la registrazione e i bonus di newsletter, i guadagni di riferimento.",
+      "I crediti gratuiti non danno mai accesso: né la quota mensile, né i bonus di registrazione e newsletter, né i guadagni dagli inviti.",
     withoutTitle: "Senza accesso all’API",
     locked:
       "Un account gratuito da solo non consente di creare chiavi API. Prima deve soddisfare i requisiti per accedere all’API. Se la chiave è valida ma l’account non ha accesso, `/v1` restituisce HTTP 402 `paid_plan_required`.",
     topup:
       "Puoi acquistare pacchetti di crediti solo con un abbonamento attivo. I pacchetti partono da {{packPrice}} e i crediti non scadono mai.",
     ctaUnlock: "Vedi i piani",
-    ctaKeys: "Aprire le chiavi API",
+    ctaKeys: "Apri le chiavi API",
   },
   auth: {
     title: "Autenticazione",
     intro:
-      "Invia la tua chiave come token Bearer su ogni richiesta. Le chiavi iniziano con `sk-unb-`. I client Anthropic lo inviano come `x-api-key` e funziona anche.",
+      "Invia la chiave come token Bearer in ogni richiesta. Le chiavi iniziano con `sk-unb-`. I client Anthropic la inviano come `x-api-key`, e funziona anche così.",
     header: "Authorization: Bearer sk-unb-YOUR_KEY",
     headerAnthropic: "x-api-key: sk-unb-YOUR_KEY",
     headerTab: "Formato OpenAI",
     headerAnthropicTab: "Formato Anthropic",
     points: {
-      hash: "Memorizziamo un hash, non la chiave. Perderlo e crearne uno nuovo.",
+      hash: "Conserviamo un hash, non la chiave. Se la perdi, ne crei una nuova.",
       scope:
-        "Una chiave funziona solo su API: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) e media (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`. Non può toccare il tuo account, pagamenti o impostazioni.",
+        "Una chiave vale solo per l’API: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`), contenuti multimediali (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`) e `/v1/embeddings`. Non dà accesso al tuo account, ai pagamenti o alle impostazioni.",
       limit:
-        "Fino a {{maxKeys}} chiavi attive per conto. Rivolgere qualsiasi chiave in qualsiasi momento: smette di lavorare subito.",
+        "Fino a {{maxKeys}} chiavi attive per account. Puoi revocarne una in qualsiasi momento: smette subito di funzionare.",
       missing:
         "Se la chiave manca o è stata revocata, la risposta è 401. Se è valida ma l’account non ha accesso all’API, la risposta è 402.",
     },
@@ -137,9 +137,9 @@ export const translations: typeof enTranslations = {
   models: {
     title: "Modelli",
     intro:
-      "`GET /v1/models` elenca i modelli che la chiave può chiamare in questo momento, con dimensioni del contesto, supporto degli strumenti e prezzi di credito per milione di gettoni. Utilizzare l'id come campo di modello nelle richieste.",
-    note: "La lista dipende dal tuo account. Ids non noti o non disponibili restituiscono 404 `model_not_found`. L'unica mappatura: su `/v1/messages`, Claude ids che Claude Code invia per impostazione predefinita andare al nostro nuovo Claude della stessa famiglia.",
-    browse: "Sfoglia ogni modello con prezzi e filtri",
+      "`GET /v1/models` elenca i modelli che la tua chiave può usare in questo momento, con dimensione del contesto, supporto degli strumenti e prezzi in crediti per milione di token. Usa l’id nel campo `model` delle richieste.",
+    note: "L’elenco dipende dal tuo account. Gli id sconosciuti o non disponibili restituiscono 404 `model_not_found`. C’è una sola eccezione: su `/v1/messages`, gli id Claude che Claude Code invia per impostazione predefinita passano al nostro Claude più recente della stessa famiglia.",
+    browse: "Vedi tutti i modelli con prezzi e filtri",
     rates: {
       tiers:
         "Se è presente pricing.tiers, usa i prezzi in crediti della fascia applicabile. min_prompt_tokens include il valore di soglia. utc_start e utc_end indicano orari UTC nel formato HHMM, con inizio incluso e fine esclusa.",
@@ -152,84 +152,82 @@ export const translations: typeof enTranslations = {
       hour: "Token scritti nella cache per un’ora.",
     },
     media: {
-      title: "Modelli multimediali nella stessa lista",
-      body: "Immagine, video, musica, voce e trascrizione modelli siedono nella stessa lista. Ogni voce dice cosa fa e dove chiamarlo.",
-      filename: "voce dei media",
+      title: "I modelli multimediali nello stesso elenco",
+      body: "I modelli per immagini, video, musica, voce e trascrizione sono nello stesso elenco. Ogni voce dice che cosa fa il modello e con quale percorso si usa.",
+      filename: "voce multimediale",
       points: {
         modality:
-          "la modalità è chat, immagine, video, musica, discorso o trascrizione. endpoints elenca i percorsi che prendono il modello.",
+          "`modality` è chat, image, video, music, speech o transcription. `endpoints` elenca i percorsi che accettano il modello.",
         pricing:
-          "I prezzi dei media sono per unità: `credits_per_image`, `credits_per_second` (video), `credits_per_clip` (musica), `credits_per_1k_characters` (speech), `credits_per_minute` (transcription).",
+          "I prezzi multimediali sono per unità: `credits_per_image`, `credits_per_second` (video), `credits_per_clip` (musica), `credits_per_1k_characters` (voce), `credits_per_minute` (trascrizione).",
         anthropic:
-          "I client Anthropic (intestazione `anthropic-version`) ottengono solo i modelli di chat. I modelli il cui fornitore non è impostato sul nostro lato non sono elencati e rispondono 404 `model_not_found`.",
+          "I client Anthropic (header `anthropic-version`) ricevono solo i modelli di chat. Se non abbiamo configurato il fornitore di un modello, il modello non compare nell’elenco e risponde 404 `model_not_found`.",
       },
     },
   },
   chat: {
-    title: "Completamenti di chat",
+    title: "Chat completions",
     intro:
-      "Completamenti standard di chat OpenAI. Messaggi in, un messaggio di assistente. Ingressi di testo e immagine (`image_url` come https URL o dati base64 URL).",
+      "Il formato standard chat completions di OpenAI. Entrano messaggi, esce un messaggio dell’assistente. Accetta testo e immagini (`image_url` come URL https o data URL in base64).",
     nonStream: {
-      title: "Non a monte",
-      body: "Il valore predefinito. Si ottiene un corpo JSON quando il modello è fatto. `usage.credits_charged` è ciò che questa chiamata costa. Se chiudi la connessione prima, il modello potrebbe non fermarsi: se il fornitore completa la risposta, la paghi per intero. Per poter interrompere una chiamata, usa `stream: true`.",
+      title: "Senza streaming",
+      body: "È l’impostazione predefinita. Ricevi un unico JSON quando il modello ha finito. `usage.credits_charged` è quanto ti è costata la chiamata. Se chiudi la connessione prima, il modello potrebbe non fermarsi: se il fornitore completa la risposta, la paghi per intero. Per poter interrompere una chiamata, usa `stream: true`.",
     },
     stream: {
       title: "Streaming",
-      body: "Impostare `stream: true` per gli eventi server-sent nel formato a blocchi OpenAI, terminata da `data: [DONE]`. Aggiungi `stream_options.include_usage` per ottenere un pezzo finale con conteggi di token e `credits_charged`. La chiusura della connessione cessa la generazione. Paghi solo per quello che e' scappato.",
+      body: "Con `stream: true` ricevi server-sent events nel formato a chunk di OpenAI, chiusi da `data: [DONE]`. Aggiungi `stream_options.include_usage` per avere un ultimo chunk con il conteggio dei token e `credits_charged`. Se chiudi la connessione, la generazione si ferma. Paghi solo ciò che è stato generato.",
     },
-    paramsTitle: "Richiesta campi",
-    paramsColumns: {
-      field: "Campo di applicazione",
-      description: "Che cosa fa",
-    },
+    paramsTitle: "Campi della richiesta",
+    paramsColumns: { field: "Campo", description: "Che cosa fa" },
     params: {
-      model: "Obbligatorio. Un modello id da `GET /v1/models`.",
+      model: "Obbligatorio. L’id di un modello da `GET /v1/models`.",
       messages:
-        "Richiesto. sistema, sviluppatore, utente, assistente e messaggi di strumento. Il contenuto dell'utente può essere una stringa o un testo e parti `image_url`.",
-      stream: "vero per eventi server-sent. Falso di default.",
+        "Obbligatorio. Messaggi system, developer, user, assistant e tool. Il contenuto di user può essere una stringa oppure parti di testo e `image_url`.",
+      stream: "true per ricevere server-sent events. Predefinito: false.",
       streamOptions:
-        "`{ include_usage: true }` aggiunge un pezzo di utilizzo finale.",
+        "`{ include_usage: true }` aggiunge un ultimo chunk con i consumi.",
       maxTokens:
         "Limite massimo di token generati. `max_completion_tokens` ha la precedenza. Senza valore vale il limite di output completo del modello; un valore più alto viene ridotto a quel limite.",
-      temperature: "Da 0 a 2. Ignorato da modelli che non lo supportano.",
+      temperature: "Da 0 a 2. I modelli che non lo supportano lo ignorano.",
       topP: "Da 0 a 1.",
-      stop: "Una stringa di arresto o una lista di loro.",
-      n: "Solo 1 è supportato. Altri valori restituiscono 400.",
+      stop: "Una sequenza di arresto o un elenco di sequenze.",
+      n: "È supportato solo 1. Altri valori restituiscono 400.",
       tools:
-        "Strumenti funzione che il modello può chiamare. Vedi la chiamata degli strumenti.",
-      toolChoice: "nessuna, auto, richiesta, o una funzione chiamata.",
+        "Funzioni che il modello può chiamare. Vedi «Uso degli strumenti».",
+      toolChoice:
+        "none, auto, required oppure il nome di una funzione precisa.",
     },
   },
   tools: {
-    title: "Chiamata di strumento",
+    title: "Uso degli strumenti",
     intro:
-      "La funzione chiamata funziona come OpenAI. Descrivi le funzioni, il modello decide di chiamarne uno, lo esegui e rispedisci il risultato. Non eseguiamo mai i tuoi strumenti.",
+      "Funziona come il function calling di OpenAI. Tu descrivi le funzioni, il modello decide quando chiamarne una, tu la esegui e rimandi il risultato. Noi non eseguiamo mai i tuoi strumenti.",
     flow: {
-      title: "L'anello",
-      step1: "Invia strumenti con i tuoi messaggi.",
+      title: "Il ciclo",
+      step1: "Invia gli strumenti insieme ai messaggi.",
       step2:
-        "Il modello risponde con `tool_calls` e `finish_reason: tool_calls`. Ogni chiamata ha un id, un nome di funzione e argomenti JSON -string.",
+        "Il modello risponde con `tool_calls` e `finish_reason: tool_calls`. Ogni chiamata ha un id, il nome della funzione e gli argomenti come stringa JSON.",
       step3:
-        "Eseguire la funzione da soli. Appendere il messaggio dell'assistente, quindi un messaggio di strumento per chiamata con il suo `tool_call_id`.",
-      step4: "Richiamami. Il modello utilizza i risultati e le risposte.",
+        "Esegui la funzione. Aggiungi il messaggio dell’assistente, poi un messaggio tool per ogni chiamata con il suo `tool_call_id`.",
+      step4: "Chiama di nuovo. Il modello usa i risultati e risponde.",
     },
     requestTitle: "1. Richiesta con strumenti",
     responseTitle: "2. Il modello chiede una chiamata",
-    followUpTitle: "3. Ritorna il risultato",
-    sdkTitle: "Lo stesso anello con Python SDK",
-    streamingTitle: "Le chiamate degli strumenti di streaming",
+    followUpTitle: "3. Restituisci il risultato",
+    sdkTitle: "Lo stesso ciclo con l’SDK Python",
+    streamingTitle: "Chiamate agli strumenti in streaming",
     streamingBody:
-      "Con `stream: true`, le chiamate arrivano come blocchi `delta.tool_calls`, indirizzati dall'indice. Il primo pezzo per un indice porta id e `function.name`. I pezzi più tardi mettono d'accordo a `function.arguments`. Concatenarli, poi parse il JSON quando `finish_reason` è `tool_calls`. Ogni OpenAI SDK fa questo per te.",
+      "Con `stream: true`, le chiamate arrivano come chunk `delta.tool_calls`, identificati da un indice. Il primo chunk di un indice contiene l’id e `function.name`. I successivi completano `function.arguments`. Uniscili e leggi il JSON quando `finish_reason` è `tool_calls`. Tutti gli SDK di OpenAI lo fanno per te.",
     rules: {
       title: "Regole",
       support:
-        "Il modello deve supportare gli strumenti: controllare `supports_tools` in `GET /v1/models`. Altri restituiscono 400 `tools_not_supported`.",
+        "Il modello deve supportare gli strumenti: controlla `supports_tools` in `GET /v1/models`. Gli altri restituiscono 400 `tools_not_supported`.",
       choice:
-        "`tool_choice` nessuna, auto e lavoro richiesto come in OpenAI. Denominazione di una funzione che non è in strumenti restituisce 400.",
+        "In `tool_choice`, none, auto e required funzionano come in OpenAI. Se indichi una funzione che non è in `tools`, la risposta è 400.",
       names:
-        "Nomi di funzione: lettere, cifre, underscore, dash, fino a 64 caratteri.",
+        "Nomi delle funzioni: lettere, cifre, trattino basso e trattino, fino a 64 caratteri.",
       billing:
-        "Le definizioni degli strumenti e i risultati degli strumenti sono gettoni di ingresso. Le chiamate sono token di uscita. Si fanno pagare come tutti gli altri gettoni.",
+        "Le definizioni e i risultati degli strumenti sono token di ingresso. Le chiamate sono token di uscita. Si pagano come tutti gli altri token.",
     },
   },
   billing: {
@@ -240,195 +238,195 @@ export const translations: typeof enTranslations = {
       price:
         "Per sapere quanto può costare al massimo una chiamata, applica a ogni gruppo di token la sua tariffa per milione. Conta ogni token di ingresso una volta sola, come ingresso fuori cache, lettura o scrittura. Se il primo fornitore non funziona e ne risponde uno più caro, paghi comunque queste tariffe. Se il fornitore ci addebita meno, paghi meno.",
       usage:
-        "Ogni risposta riporta `usage.credits_charged`. Il tuo saldo è nell'app sotto Credits.",
+        "Ogni risposta riporta `usage.credits_charged`. Trovi il saldo nell’app, alla voce Crediti.",
       preflight:
         "Prima di eseguire una chiamata, verifichiamo se il tuo saldo copre il costo massimo stimato. Se non basta, restituiamo HTTP 402 con `insufficient_credits`. Non eseguiamo la chiamata e non addebitiamo nulla.",
       real: "Se il fornitore comunica il costo di una chiamata, paghi quel costo più il nostro ricarico, al massimo le tariffe per token indicate. Altrimenti valgono le tariffe indicate. L’addebito finale è in usage.credits_charged.",
       media:
-        "Le chiamate multimediali si pagano a lavoro: il costo reale del fornitore più il nostro ricarico quando il fornitore lo comunica, altrimenti il prezzo indicato per il modello. Immagini a immagine, voce a carattere, trascrizione a secondo di audio, video quando la clip è pronta, musica a clip.",
+        "Le chiamate multimediali si pagano per job: il costo reale del fornitore più il nostro ricarico quando il fornitore lo comunica, altrimenti il prezzo indicato per il modello. Immagini a immagine, voce a carattere, trascrizione a secondo di audio, video quando la clip è pronta, musica a clip.",
       keyCap:
-        "Assegna a ogni chiave un tetto di spesa mensile nella pagina delle chiavi API. Al tetto la chiave risponde HTTP 402 `key_spend_limit_reached` fino al 1° del mese successivo (UTC). Il tetto limita anche la lunghezza dell'output, così una risposta lunga non lo supera di molto. Le altre chiavi continuano a funzionare.",
+        "Assegna a ogni chiave un tetto di spesa mensile nella pagina delle chiavi API. Raggiunto il tetto, la chiave risponde HTTP 402 `key_spend_limit_reached` fino al 1° del mese successivo (UTC). Il tetto limita anche la lunghezza dell’output, così una risposta lunga non lo supera di molto. Le altre chiavi continuano a funzionare.",
       topup:
         "Hai finito i crediti? Ricarica con un pacchetto, rinnova l’abbonamento o passa a un piano superiore. Puoi fare subito un’altra chiamata.",
     },
   },
   limits: {
-    title: "Limiti di tasso",
-    body: "Nessun limite fisso di richieste per gli account a pagamento. L'utilizzo viene scalato per singola richiesta dal tuo saldo di crediti e si ferma con HTTP 402 quando il saldo finisce. Si applica un'ampia protezione anti-abuso (soglia di picco molto alta e limite di stream simultanei) per evitare che loop fuori controllo sovraccarichino il servizio. Gli HTTP 429 dei fornitori di modelli vengono inoltrati con il loro header `Retry-After`. Se ricevi HTTP 429, attendi i secondi indicati in `Retry-After` e riprova.",
+    title: "Limiti di richieste",
+    body: "Nessun limite fisso di richieste per gli account a pagamento. L’utilizzo viene scalato per singola richiesta dal tuo saldo di crediti e si ferma con HTTP 402 quando il saldo finisce. Si applica una protezione anti-abuso generosa (soglia di picco molto alta e limite di stream simultanei) per evitare che loop fuori controllo sovraccarichino il servizio. Gli HTTP 429 dei fornitori di modelli vengono inoltrati con il loro header `Retry-After`. Se ricevi HTTP 429, attendi i secondi indicati in `Retry-After` e riprova.",
   },
   errors: {
-    title: "Errori e limiti di velocità",
+    title: "Errori e limiti",
     intro:
-      "Gli errori usano la busta OpenAI, quindi gli SDK aumentano le loro eccezioni abituali. Branch su `error.code`, non sul messaggio.",
-    shapeTitle: "Corpo di errore",
+      "Gli errori usano la struttura di OpenAI, quindi gli SDK sollevano le loro solite eccezioni. Nel codice controlla `error.code`, non il messaggio.",
+    shapeTitle: "Corpo dell’errore",
     shapeOpenAi: "Formato OpenAI",
     shapeAnthropic: "Formato Anthropic",
     codesTitle: "Codici di errore",
     columns: { status: "HTTP", code: "code", meaning: "Significato" },
     rows: {
       missingKey:
-        "Nessuna chiave inviata. Inviare `Authorization: Bearer sk-unb-...`, o `x-api-key`.",
-      invalidKey: "La chiave è sbagliata o revocata.",
+        "Nessuna chiave inviata. Invia `Authorization: Bearer sk-unb-...` oppure `x-api-key`.",
+      invalidKey: "La chiave è errata o revocata.",
       paid: "Un acquisto o i crediti assegnati dal nostro team attivano l’accesso all’API.",
       credits: "Saldo insufficiente per questa chiamata. Ricarica i crediti.",
       cap: "Hai esaurito i crediti a pagamento e raggiunto il limite giornaliero di crediti gratuiti. Ricarica i crediti.",
       keyCap:
         "Questa chiave ha esaurito il tetto mensile. Alzalo nella pagina delle chiavi API o aspetta il 1° (UTC).",
-      notFound: "Il modello non esiste o non è disponibile per voi.",
+      notFound: "Il modello non esiste o non è disponibile per te.",
       invalid:
-        "Bad richiesta: parametro non supportato, cattivo `tool_choice`, cattiva immagine URL.",
+        "Richiesta errata: parametro non supportato, `tool_choice` non valido o URL dell’immagine errato.",
       contentPolicy:
-        "Il fornitore dei media ha rifiutato il prompt. Non c'e' niente che sia accusato. Riformulare o scegliere un altro modello.",
+        "Il fornitore multimediale ha rifiutato il prompt. Non paghi nulla. Riformulalo o scegli un altro modello.",
       consent:
-        "I modelli non censurati hanno bisogno di una sola volta 18+ conferma sul tuo conto. Confermare una volta sulla pagina delle chiavi API, quindi riprovare.",
+        "I modelli senza censura richiedono di confermare una sola volta nel tuo account che hai almeno 18 anni. Fallo nella pagina delle chiavi API, poi riprova.",
       rate: "Protezione anti-abuso attivata (picco o stream simultanei) oppure 429 dal fornitore del modello. Leggi `Retry-After` e riprova.",
       upstream:
-        "Il fornitore di modelli non è riuscito. Sicuro da riprovare. I flussi terminano con un evento di errore.",
+        "Il fornitore del modello non ha risposto correttamente. Puoi riprovare senza rischi. Gli stream si chiudono con un evento di errore.",
       balance:
         "Non siamo riusciti a leggere il tuo saldo. Non abbiamo eseguito la chiamata. Riprova.",
     },
     streamNote:
-      "Errori che avvengono a metà flusso arrivano come evento `data:` con lo stesso oggetto di errore, seguito da `data: [DONE]`.",
+      "Gli errori a metà stream arrivano come evento `data:` con lo stesso oggetto di errore, seguito da `data: [DONE]`.",
   },
   responses: {
     title: "Responses API",
     intro:
-      "OpenAI Responses API, il formato Codex CLI parla. Stessi modelli, chiave, crediti e limiti di tasso come completamento della chat.",
+      "La Responses API di OpenAI, il formato usato da Codex CLI. Stessi modelli, chiave, crediti e limiti di chat completions.",
     request: {
       title: "Richiesta",
-      body: "input è una stringa o un elenco di elementi di input. istruzioni è il prompt del sistema. La risposta arriva come elementi di output. Ogni OpenAI SDK ti dà anche `output_text`.",
+      body: "`input` è una stringa o un elenco di elementi di input. `instructions` è il prompt di sistema. La risposta arriva come elementi di output. Tutti gli SDK di OpenAI ti danno anche `output_text`.",
     },
     stream: {
       title: "Streaming",
-      body: "Impostare `stream: true` per il flusso di eventi Responses: `response.created`, delta di testo, quindi `response.completed` con l'uso.",
+      body: "Con `stream: true` ricevi gli eventi di Responses: `response.created`, i frammenti di testo e infine `response.completed` con i consumi.",
     },
     points: {
       tools:
-        "Strumenti: funzione, personalizzato e `local_shell`. Le chiamate del modello ritornano come elementi di uscita. Invia ogni risultato come elemento `function_call_output` con lo stesso `call_id`.",
+        "Strumenti: function, custom e `local_shell`. Le chiamate del modello arrivano come elementi di output. Rimanda ogni risultato in un elemento `function_call_output` con lo stesso `call_id`.",
       reasoning:
-        "Modelli motivanti restituiscono elementi di ragionamento accanto alla risposta.",
+        "I modelli di ragionamento restituiscono elementi di ragionamento accanto alla risposta.",
       billing:
-        "Billing, ids modello, errori e limiti di tasso funzionano esattamente come completamento della chat.",
+        "Fatturazione, id dei modelli, errori e limiti funzionano esattamente come in chat completions.",
     },
   },
   messages: {
     title: "Messages API",
     intro:
-      "I messaggi Anthropic API, il formato Claude Code e gli SDK Anthropic parlano. Utilizzare la base URL senza `/v1`: i client aggiungono `/v1/messages` stessi.",
+      "La Messages API di Anthropic, il formato usato da Claude Code e dagli SDK di Anthropic. Usa l’URL di base senza `/v1`: i client aggiungono da soli `/v1/messages`.",
     request: {
       title: "Richiesta",
-      body: "Richiesta messaggi standard: modello, `max_tokens`, sistema, messaggi. Blocchi di testo e immagine in, testo e `tool_use` si bloccano.",
+      body: "Una richiesta Messages standard: `model`, `max_tokens`, `system` e `messages`. Entrano blocchi di testo e immagine, escono blocchi di testo e `tool_use`.",
     },
     stream: {
       title: "Streaming",
-      body: "Impostare `stream: true` per eventi server-sent Anthropic, da `message_start` a `message_stop`.",
+      body: "Con `stream: true` ricevi i server-sent events di Anthropic, da `message_start` a `message_stop`.",
     },
     points: {
-      auth: "Auth: `x-api-key` o `Authorization: Bearer`. Prendete entrambi la chiave di sk-unb.",
+      auth: "Autenticazione: `x-api-key` o `Authorization: Bearer`. Entrambi accettano la tua chiave sk-unb.",
       models:
-        "Modello: qualsiasi id da `GET /v1/models`. Il codice Anthropic ids Claude invia per impostazione predefinita, come `claude-sonnet-4-5-20250929`, mappa al nostro modello Claude corrispondente.",
+        "Modello: qualsiasi id da `GET /v1/models`. Gli id Anthropic che Claude Code invia per impostazione predefinita, come `claude-sonnet-4-5-20250929`, passano al nostro modello Claude corrispondente.",
       tools:
-        "Utensili: `tool_use` si blocca, `tool_result` blocca indietro, come nel Anthropic API.",
-      billing:
-        "Stessi crediti, stessi prezzi, stesso limite di tasso come ogni altro endpoint.",
+        "Strumenti: ricevi blocchi `tool_use` e rimandi blocchi `tool_result`, come nell’API di Anthropic.",
+      billing: "Stessi crediti, prezzi e limiti di tutti gli altri endpoint.",
     },
     countTokens: {
-      title: "Conteggio di gettoni",
-      body: "`POST /v1/messages/count_tokens` conta i token di ingresso di una richiesta di messaggi senza eseguire il modello. Claude Code lo chiama a gestire il suo contesto.",
+      title: "Conta i token",
+      body: "`POST /v1/messages/count_tokens` conta i token di ingresso di una richiesta Messages senza eseguire il modello. Claude Code lo usa per gestire il proprio contesto.",
     },
   },
   images: {
     title: "Immagini",
     intro:
-      "formato immagini OpenAI. Qualsiasi modello con immagine di modalità da `GET /v1/models`. Funziona con il client di immagini di ogni OpenAI SDK.",
+      "Il formato immagini di OpenAI. Va bene qualsiasi modello di `GET /v1/models` con modalità image. Funziona con il client immagini di tutti gli SDK di OpenAI.",
     generate: {
-      title: "Generazione",
-      body: "Invia JSON con questi campi. La risposta elenca un url per immagine.",
+      title: "Genera",
+      body: "Invia un JSON con questi campi. La risposta contiene un url per ogni immagine.",
     },
     params: {
       model:
-        "Obbligatorio. Qualsiasi id con modalità `image` da `GET /v1/models`.",
-      prompt: "Obbligatorio. Che disegnare, fino a 2000 caratteri.",
-      n: "Immagini per chiamata, da 1 a {{maxImages}}. Ognuno è fatturato.",
-      size: "`WIDTHxHEIGHT` come `1024x1024`, o `auto`. Scegliamo la dimensione più vicina che il modello rende.",
+        "Obbligatorio. Qualsiasi id di `GET /v1/models` con modalità `image`.",
+      prompt: "Obbligatorio. Che cosa disegnare, fino a 2000 caratteri.",
+      n: "Immagini per chiamata, da 1 a {{maxImages}}. Si paga ognuna.",
+      size: "`WIDTHxHEIGHT`, come `1024x1024`, oppure `auto`. Scegliamo la dimensione più vicina che il modello sa generare.",
       aspectRatio:
-        "La nostra estensione: `1:1 | 16:9 | 9:16 | 4:3 | 3:4 | 3:2 | 2:3 | 21:9`. Vince di piu'.",
+        "Una nostra estensione: `1:1 | 16:9 | 9:16 | 4:3 | 3:4 | 3:2 | 2:3 | 21:9`. Ha la precedenza su `size`.",
       quality:
-        "`standard | hd | low | medium | high | auto`. `hd` e `high` chiedono il livello dettagliato dove il modello ha uno.",
+        "`standard | hd | low | medium | high | auto`. `hd` e `high` chiedono il livello dettagliato, se il modello ce l’ha.",
       responseFormat:
-        "`url` (default, un link firmato valido 7 giorni) o `b64_json`.",
+        "`url` (predefinito, un link firmato valido 7 giorni) o `b64_json`.",
     },
     edit: {
-      title: "Modificare un'immagine",
-      body: "Un'immagine di input più un prompt. Caricalo come immagine di campo multipart o invia `image_url` (https o base64 dati URL) in JSON. Il modello deve prendere l'ingresso dell'immagine: `input_modalities` contiene l'immagine. Le maschere non sono supportate; descrivere il cambiamento nel prompt.",
+      title: "Modifica un’immagine",
+      body: "Un’immagine di partenza e un prompt. Caricala nel campo multipart `image` oppure invia `image_url` (https o data URL in base64) in JSON. Il modello deve accettare immagini: `input_modalities` contiene image. Le maschere non sono supportate; descrivi la modifica nel prompt.",
     },
     points: {
-      size: "Scegliamo la dimensione più vicina e raddrizziamo i render del modello.",
+      size: "Scegliamo la dimensione e le proporzioni più vicine che il modello sa generare.",
       format:
-        "url è un link firmato al file memorizzato, valido 7 giorni senza chiave. `b64_json` restituisce i byte in linea.",
-      billing: "`credits_charged` nella risposta dice il costo della chiamata.",
+        "`url` è un link firmato al file salvato, valido 7 giorni senza chiave. `b64_json` restituisce i byte direttamente nella risposta.",
+      billing:
+        "Si paga per immagine. `credits_charged` nella risposta dice quanto è costata la chiamata.",
     },
   },
   speech: {
-    title: "Testo al discorso",
+    title: "Sintesi vocale",
     intro:
-      "Testo in, audio bytes out. model è un id vocale di `GET /v1/models` (linguaggio di modalità), come `openai-nova`. Lo stile OpenAI funziona anche: modello `tts-1` con voce nova.",
+      "Entra testo, escono byte audio. `model` è l’id di una voce da `GET /v1/models` (modalità speech), come `openai-nova`. Funziona anche lo stile OpenAI: modello `tts-1` con la voce nova.",
     points: {
       voices:
-        "ingresso fino a caratteri {{maxChars}}. velocità da 0.25 a 4 su voci OpenAI, NanoGPT e ElevenLabs.",
+        "`input` accetta fino a {{maxChars}} caratteri. `speed` va da 0.25 a 4 con le voci di OpenAI, NanoGPT ed ElevenLabs.",
       formats:
-        "`response_format` mp3 (default), opus, aac, flac, wav o pcm. Quali una voce offre dipende dal suo fornitore; altri rispondono 400 con la lista.",
+        "`response_format`: mp3 (predefinito), opus, aac, flac, wav o pcm. I formati di una voce dipendono dal suo fornitore; gli altri rispondono 400 con l’elenco.",
       billing:
-        "Billed per personaggio. L'intestazione `X-Credits-Charged` dice il costo della chiamata.",
+        "Si paga per carattere. L’header `X-Credits-Charged` dice quanto è costata la chiamata.",
     },
   },
   transcriptions: {
     title: "Trascrizione",
     intro:
-      "Discorso al testo, OpenAI Whisper format. Caricamento multipart, stessa chiamata SDK che si utilizza già.",
+      "Dalla voce al testo, nel formato Whisper di OpenAI. Upload multipart, con la stessa chiamata SDK che usi già.",
     transcribe: {
-      title: "Trascrizione",
-      body: "file fino a {{maxMb}} MB (mp3, mp4, m4a, wav, webm, ogg, flac), modello come `whisper-1`, lingua facoltativa. `response_format` json, sms, srt, `verbose_json` o vt.",
+      title: "Trascrivi",
+      body: "`file` fino a {{maxMb}} MB (mp3, mp4, m4a, wav, webm, ogg, flac), un `model` come `whisper-1`, `language` facoltativo. `response_format`: json, text, srt, `verbose_json` o vtt.",
     },
     translate: {
-      title: "Traduci in Italiano",
-      body: "`POST /v1/audio/translations`: qualsiasi lingua parlata, testo in inglese. Corre su `whisper-1`. Stessi formati delle trascrizioni.",
+      title: "Traduci in inglese",
+      body: "`POST /v1/audio/translations`: entra audio in qualsiasi lingua, esce testo in inglese. Usa `whisper-1`. Stessi formati della trascrizione.",
     },
     points: {
-      billing: "Fatturato al secondo dell'audio.",
+      billing: "Si paga per secondo di audio.",
     },
   },
   videos: {
     title: "Video",
     intro:
-      "Async, a forma di OpenAI video API. La chiamata risponde subito con un lavoro. Poll it, quindi scaricare il MP4.",
+      "Asincrono, come l’API video di OpenAI. La chiamata risponde subito con un job. Controllane lo stato, poi scarica l’MP4.",
     create: {
-      title: "Iniziare un lavoro",
-      body: "modello, prompt, secondi, dimensione o `aspect_ratio`, risoluzione, `negative_prompt`. La risposta è un oggetto video con lo stato in coda.",
+      title: "Avvia un job",
+      body: "`model`, `prompt`, `seconds`, `size` o `aspect_ratio`, `resolution`, `negative_prompt`. La risposta è un oggetto video con stato queued.",
     },
     poll: {
-      title: "Sondaggi e download",
-      body: "`GET /v1/videos/{id}` restituisce lo stato (queued, `in_progress`, completato, fallito), il progresso e, quando pronto, un url firmato. Il polling è gratuito e non rientra nei limiti anti-abuso. `GET /v1/videos/{id}/content` trasmette l'MP4.",
+      title: "Controlla e scarica",
+      body: "`GET /v1/videos/{id}` restituisce lo stato (queued, `in_progress`, completed, failed), l’avanzamento e, quando è pronto, un url firmato. Controllare lo stato è gratuito e non rientra nei limiti anti-abuso. `GET /v1/videos/{id}/content` trasmette l’MP4.",
     },
     points: {
       image:
-        "Immagine al video: inviare `image_url` in JSON o `input_reference` come upload multipart. Diventa la prima cornice.",
+        "Da immagine a video: invia `image_url` in JSON o `input_reference` come upload multipart. Diventa il primo fotogramma.",
       billing:
-        "Fatturato quando il video è pronto, al secondo del video. `credits_charged` mostra il costo.",
-      failed: "Un lavoro fallito non costa niente.",
+        "Si paga quando il video è pronto, per secondo di video. `credits_charged` mostra il costo.",
+      failed: "Un job fallito non costa nulla. `error` dice perché.",
     },
   },
   music: {
     title: "Musica",
     intro:
-      "Come un video. Avviare un lavoro, sondare `GET /v1/music/{id}`, scaricare `GET /v1/music/{id}/content`.",
-    startTitle: "Iniziare un lavoro",
-    pollTitle: "Sondaggi e download",
+      "Asincrono come il video. Avvia un job, controlla `GET /v1/music/{id}`, scarica `GET /v1/music/{id}/content`.",
+    startTitle: "Avvia un job",
+    pollTitle: "Controlla e scarica",
     points: {
       seconds:
-        "secondi: circa 8, 20 o 30. Il modello può arrotondarlo. Descrivi stile, umore, strumenti e tempo in pronta consegna.",
+        "`seconds`: circa 8, 20 o 30. Il modello può arrotondare. Descrivi in `prompt` stile, atmosfera, strumenti e tempo.",
       billing:
-        "Billed per clip una volta che è pronto. Un lavoro fallito non costa niente.",
+        "Si paga per clip, quando è pronta. Un job fallito non costa nulla.",
     },
   },
   embeddings: {
@@ -443,33 +441,33 @@ export const translations: typeof enTranslations = {
       options:
         "`dimensions` accorcia i vettori sui modelli che lo supportano. `encoding_format` base64 restituisce byte float32 little-endian.",
       billing:
-        "Addebitato per token di input al costo reale del provider più ricarico, mai per una chiamata fallita. `credits_charged` e l'header `X-Credits-Charged` dicono quanto è costata la chiamata.",
+        "Addebitato per token di input al costo reale del fornitore più ricarico, mai per una chiamata fallita. `credits_charged` e l’header `X-Credits-Charged` dicono quanto è costata la chiamata.",
     },
   },
   mediaFiles: {
     title: "File multimediali",
     intro:
-      "Ogni url in un punto di risposta dei media qui. Il link firmato funziona senza chiave per 7 giorni, in modo da poterlo consegnare a un browser o a un utente. Con la chiave API lo stesso percorso funziona in qualsiasi momento.",
+      "Tutti gli url delle risposte multimediali puntano qui. Il link firmato funziona 7 giorni senza chiave, quindi puoi aprirlo in un browser o darlo a un utente. Con la tua chiave API lo stesso percorso funziona sempre.",
   },
   codingTools: {
-    title: "Utensili per la codifica",
+    title: "Strumenti di coding",
     intro:
-      "Una base URL, una chiave. Codex CLI e Claude Code si connettono in modo nativo. OpenCode, Continue, Aider e Cline utilizzano i completamento della chat. Scegli il tuo strumento, copia il blocco, eseguilo.",
+      "Un solo URL di base, una sola chiave. Codex CLI e Claude Code si collegano in modo nativo. OpenCode, Continue, Aider e Cline usano chat completions. Scegli il tuo strumento, copia il blocco, eseguilo.",
     keyPage:
-      "La pagina dei tasti API mostra gli stessi blocchi con la chiave già riempita.",
-    keyPageCta: "Prendili con la chiave",
-    guide: "Leggi la guida degli strumenti di codifica",
+      "La pagina delle chiavi API mostra gli stessi blocchi con la tua chiave già inserita.",
+    keyPageCta: "Copiali con la tua chiave",
+    guide: "Leggi la guida agli strumenti di coding",
   },
   sdks: {
-    title: "Esempi di SDK",
+    title: "Esempi con gli SDK",
     intro:
-      "Gli SDK ufficiali OpenAI e Anthropic funzionano in modo immutato. Impostare la base URL e la chiave, mantenere il resto del codice.",
+      "Gli SDK ufficiali di OpenAI e Anthropic funzionano senza modifiche. Imposta l’URL di base e la chiave, lascia il resto del codice com’è.",
     chat: "Chat",
     stream: "Streaming",
     responses: "Responses API",
-    anthropic: "Anthropic SDK",
+    anthropic: "SDK di Anthropic",
     images: "Immagini",
-    speech: "Discorso",
+    speech: "Voce",
     transcription: "Trascrizione",
   },
   guides: {
@@ -481,7 +479,7 @@ export const translations: typeof enTranslations = {
     title: "Sviluppa con tutti i modelli.",
     subtitle:
       "Crea una chiave, configura l’URL nel tuo SDK e inizia a fare richieste.",
-    button: "Creare una chiave API",
-    secondary: "Confrontare i piani",
+    button: "Crea una chiave API",
+    secondary: "Confronta i piani",
   },
 };
