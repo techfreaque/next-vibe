@@ -32,21 +32,21 @@ export const translations: typeof enTranslations = {
     title: "Centri di costo e reparti",
     titleShort: "Centri di costo",
     description:
-      "Veda quanto rende e quanto costa ogni reparto, negozio o progetto. Le regole assegnano le nuove registrazioni.",
+      "Consulta i ricavi e i costi per reparto, negozio o progetto. Le regole assegnano le nuove registrazioni.",
     saveTitle: "Centro di costo",
     saveTitleShort: "Salva",
     saveDescription:
-      "Un centro di costo raccoglie ricavi e costi di una parte della sua attività.",
+      "Un centro di costo raccoglie ricavi e costi di una parte della tua attività.",
     success: "Dimensioni caricate",
     saveSuccess: "Salvato",
     ruleDescription:
-      "Le registrazioni corrispondenti vanno a questo centro di costo. Indichi un conto, una parola o entrambi.",
+      "Le registrazioni corrispondenti vanno a questo centro di costo. Indica un conto, una parola chiave o entrambi.",
   },
   allocate: {
     title: "Assegna registrazioni ai centri di costo",
     titleShort: "Assegna ai centri di costo",
     description:
-      "Scelga una registrazione e la ripartisca, o lasci che le regole assegnino un intero periodo.",
+      "Scegli una scrittura e ripartiscila, oppure applica le regole a un intero periodo.",
     success: "Assegnato",
   },
   report: {
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     from: "Data inizio",
     to: "Data fine",
     currency: "Valuta",
-    canWrite: "Può modificare",
+    canWrite: "Puoi modificare",
     dimensions: "Centri di costo",
     rules: "Regole",
     allocatedCount: "Righe ripartite",
@@ -103,9 +103,9 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Indietro",
-    selectCompany: "Scelga un'azienda per vedere i suoi centri di costo.",
+    selectCompany: "Scegli un’azienda per consultarne i centri di costo.",
     noDimensions: "Nessun centro di costo",
-    noRules: "Nessuna regola. Senza regole assegna lei ogni registrazione.",
+    noRules: "Non hai ancora regole. Per ora assegni a mano ogni scrittura.",
     noMovements: "Nessun movimento di conto economico registrato nel periodo.",
     active: "In uso",
     inactive: "Non più in uso",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
     runAutoAssignBtn: "Assegna con le mie regole",
     saveAllocationBtn: "Assegna",
     splitHint:
-      "Inserisca una percentuale o un importo in ogni riga. Insieme devono coprire l'intera riga.",
+      "Inserisci una percentuale o un importo in ogni riga. Il totale deve coprire l’intero importo da ripartire.",
     addSplitRow: "Dividi con un altro centro di costo",
     removeRow: "Rimuovi",
     dimensionsSection: "Centri di costo",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     ruleCount: "Regole",
     readOnlyHint: "Solo chi ha il ruolo di contabile può modificarlo.",
     noDimensionsHint:
-      "Ne aggiunga uno per ogni parte dell'attività da seguire a sé, per esempio Negozio, Officina o Online.",
+      "Aggiungi un centro di costo per ogni parte dell’attività che vuoi seguire a parte, per esempio Negozio, Officina o Vendite online.",
     editBtn: "Modifica",
     reactivateBtn: "Usa di nuovo",
   },

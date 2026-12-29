@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Disattivare Account",
     titleShort: "Disattivare",
     description:
-      "Disattivare un account. Non può disattivare gli account di sistema o gli account con le linee di inserimento della rivista postate.",
+      "Disattiva un conto. I conti di sistema e quelli con movimenti nel libro giornale non si possono disattivare.",
     accountId: {
       label: "Conto",
       description: "L'account per disattivare",
@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Ha Transazioni",
         description:
-          "Non può disattivare un account che ha le linee di entrata del diario",
+          "Non puoi disattivare un conto con movimenti nel libro giornale",
       },
       network: {
         title: "Errore di rete",
@@ -53,11 +53,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       confirmWarning:
-        "Questo account verrà disattivato. Questa azione non può essere annullata per i conti con le transazioni pubblicate.",
+        "Stai per disattivare questo conto. Se ci sono movimenti nel libro giornale, non puoi disattivarlo.",
       doneLabel: "Fatto",
       confirmTitle: "Disattivare Account?",
       confirmDescription:
-        "Questo account sarà disattivato e non può più essere utilizzato per le nuove voci di giornale. Le voci esistenti non sono interessate.",
+        "Se disattivi il conto, non potrai più usarlo per nuove scritture. Le scritture esistenti restano valide.",
       confirmButton: "Sì, disattivare",
       cancelButton: "Annulla",
     },

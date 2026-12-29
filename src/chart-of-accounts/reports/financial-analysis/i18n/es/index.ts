@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   companyId: {
     label: "Empresa",
     description: "Empresa para la que calcular los ratios financieros",
-    placeholder: "Seleccione una empresa",
+    placeholder: "Elige una empresa",
   },
   from: {
     label: "Desde",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     totalEquity: "Patrimonio neto",
   },
   widget: {
-    selectCompany: "Seleccione una empresa para ver su análisis financiero.",
+    selectCompany: "Elige una empresa para consultar el análisis financiero.",
     back: "Volver",
     switchReport: "Cambiar informe",
     navProfitLoss: "Pérdidas y Ganancias",
@@ -194,7 +194,7 @@ export const translations: typeof enTranslations = {
     verticalUnclosedEarnings: "Resultado del período no cerrado",
     verticalEmpty: "Sin saldos contabilizados en el período seleccionado.",
     drillHint:
-      "Haga clic en cualquier cuenta del análisis vertical para abrir su libro mayor del período.",
+      "Desde cualquier cuenta del análisis vertical puedes abrir el detalle del período en el libro mayor.",
     groupRevenue: "Ingresos",
     groupCogs: "Coste de ventas",
     groupOperatingExpenses: "Gastos operativos",
@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
     riskDisclaimerTitle:
       "Puntuación preliminar: requiere verificación de analista",
     riskDisclaimerBody:
-      "Puntuación de modelo preliminar: verifique los coeficientes y la aplicabilidad con un analista antes de basarse en los resultados.",
+      "Puntuación de modelo preliminar: comprueba con un analista los coeficientes y si el modelo es aplicable antes de usar los resultados.",
     riskDraftBadge: "Modelo preliminar",
     riskZoneSafe: "Zona segura",
     riskZoneHealthy: "Saludable",
@@ -261,7 +261,7 @@ export const translations: typeof enTranslations = {
     downloadCsv: "Descargar CSV",
     copyCsv: "Copiar CSV",
     copiedCsv: "CSV copiado",
-    copyFailed: "No se pudo copiar el CSV. Inténtelo de nuevo.",
+    copyFailed: "No se pudo copiar el CSV. Inténtalo de nuevo.",
     sectionCol: "Sección",
     csvUnitCol: "Unidad",
     csvUnitRatio: "Ratio",
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
     csvUnitScore: "Puntuación",
     managementNoticeTitle: "Análisis financiero de gestión",
     managementNoticeBody:
-      "Los ratios financieros y el análisis vertical se calculan de forma determinista a partir de asientos contabilizados. Verifique clasificaciones y modelos de riesgo con un analista cualificado.",
+      "Los ratios financieros y el análisis vertical se calculan de forma determinista a partir de asientos contabilizados. Revisa las clasificaciones y los modelos de riesgo con un analista cualificado.",
   },
   tags: {
     ledger: "Libro mayor",
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Parámetros inválidos",
       description:
-        "Compruebe la empresa, fechas del período, fechas comparativas y filtro de moneda.",
+        "Revisa la empresa, las fechas del período y del período comparativo, y el filtro de moneda.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -304,12 +304,12 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Monedas mixtas en el libro mayor",
       description:
-        "Los asientos abarcan varias monedas sin conversión completa a la moneda funcional. Seleccione una moneda específica.",
+        "Los asientos abarcan varias monedas sin conversión completa a la moneda funcional. Filtra por una moneda.",
     },
     network: {
       title: "Error de red",
       description:
-        "No se pudo conectar con el servidor. Compruebe su conexión.",
+        "No se pudo conectar con el servidor. Comprueba tu conexión.",
     },
     notFound: {
       title: "Empresa no encontrada",

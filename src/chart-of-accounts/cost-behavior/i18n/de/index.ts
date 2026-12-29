@@ -33,11 +33,11 @@ export const translations: typeof enTranslations = {
     title: "Gewinnschwelle und Deckungsbeitrag",
     titleShort: "Gewinnschwelle",
     description:
-      "Ab welchem Umsatz Ihre Fixkosten gedeckt sind, was jeder Verkauf beiträgt und wie weit Sie darüber oder darunter liegen.",
+      "Sieh, ab welchem Umsatz du deine Fixkosten deckst, was jeder Verkauf dazu beiträgt und wie weit dein Umsatz über oder unter dieser Schwelle liegt.",
     submit: "Berechnen",
     success: "Gewinnschwelle berechnet",
     suggestedNote:
-      "{{count}} Konten laufen auf automatischer Einstufung. Prüfen Sie diese, damit die Zahlen zu Ihren tatsächlichen Kosten passen.",
+      "{{count}} Konten sind automatisch eingestuft. Prüfe, ob die Einstufung zu deinen tatsächlichen Kosten passt.",
     noMovements: "Keine Erlös- oder Aufwandsbuchungen in diesem Zeitraum.",
     accountsTitle: "Konten in diesem Zeitraum",
     automatic: "automatisch",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     title: "Kostenkonto einstufen",
     titleShort: "Kosten einstufen",
     description:
-      "Legen Sie fest, ob ein Konto variable Kosten, Fixkosten oder nicht berücksichtigt ist, und ob es Einzel- oder Gemeinkosten sind.",
+      "Lege fest, ob das Konto variable Kosten oder Fixkosten enthält oder bei der Auswertung außen vor bleibt. Ordne die Kosten als Einzel- oder Gemeinkosten ein.",
     submit: "Einstufung speichern",
     success: "Einstufung gespeichert",
     revenueRule:
@@ -111,15 +111,15 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um die Buchhaltung zu nutzen.",
+      description: "Melde dich an, um die Buchhaltung zu nutzen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in dieser Firma erlaubt das nicht.",
+      description: "Deine Rolle in dieser Firma erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -128,22 +128,22 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Die Berechnung ist fehlgeschlagen. Bitte später erneut versuchen.",
+        "Die Berechnung ist fehlgeschlagen. Versuch es später erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Etwas ist schiefgelaufen. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gemischte Währungen",
       description:
-        "Buchungen in mehreren Währungen ohne Wert in Firmenwährung. Wählen Sie eine Währung.",
+        "Buchungen in mehreren Währungen ohne Wert in Firmenwährung. Wähle eine Währung.",
     },
     invalidRange: "Das Enddatum liegt vor dem Startdatum.",
-    selectCompany: "Wählen Sie eine Firma.",
+    selectCompany: "Wähle ein Unternehmen.",
   },
 };

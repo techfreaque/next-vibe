@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
         currentPeriod: "Periodo attuale",
         noPeriod: "Nessun periodo aperto",
         noPeriodHint:
-          "Apra un periodo contabile prima di registrare le scritture.",
+          "Apri un periodo contabile prima di contabilizzare le scritture.",
         reviewPeriods: "Verifica e chiudi",
         drafts: "Scritture in bozza",
       },

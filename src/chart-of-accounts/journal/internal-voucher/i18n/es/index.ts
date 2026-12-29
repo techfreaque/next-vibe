@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Comprobantes internos",
     titleShort: "Comprobantes internos",
     description:
-      "Consulte los comprobantes contables internos numerados y sus asientos contabilizados vinculados.",
+      "Consulta los comprobantes contables internos numerados y los asientos contabilizados asociados.",
     success: "Comprobantes internos cargados",
     empty:
       "Todavía no se han contabilizado comprobantes internos para esta empresa.",
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     title: "Contabilizar comprobante interno",
     titleShort: "Nuevo comprobante",
     description:
-      "Cree y contabilice de inmediato un comprobante interno numerado y cuadrado desde una plantilla o manualmente.",
+      "Crea y contabiliza en el acto un comprobante interno numerado y cuadrado, a mano o desde una plantilla.",
     success: "Comprobante interno contabilizado",
     replayNotice:
       "Repetición idempotente: se devolvió el comprobante existente {{voucherNumber}}.",
@@ -104,12 +104,12 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Inicio de sesión requerido",
-      description: "Inicie sesión para acceder a los comprobantes internos.",
+      description: "Inicia sesión para acceder a los comprobantes internos.",
     },
     validation: {
       title: "Datos de comprobante no válidos",
       description:
-        "Revise los campos, las cuentas y el cuadre de los importes.",
+        "Revisa los campos y las cuentas. Comprueba que los importes cuadren.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -141,17 +141,17 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
     periodClosed:
       "Ningún periodo contable abierto cubre la fecha contable seleccionada.",
-    invalidDate: "Introduzca una fecha de calendario válida (AAAA-MM-DD).",
+    invalidDate: "Introduce una fecha válida (AAAA-MM-DD).",
     invalidEvidence:
       "Proporcione una referencia documental de entre 1 y 200 caracteres.",
     missingDescription:
-      "Proporcione una descripción o elija una plantilla con descripción predeterminada.",
+      "Escribe una descripción o elige una plantilla que ya incluya una.",
     missingLines:
-      "Proporcione al menos dos líneas cuadradas o elija una plantilla guardada.",
+      "Introduce al menos dos líneas que cuadren o elige una plantilla guardada.",
     unbalancedLines:
       "Los totales de debe y haber deben ser estrictamente iguales y positivos.",
     invalidAccount:

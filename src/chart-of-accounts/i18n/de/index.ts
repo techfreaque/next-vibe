@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description: "Vorgang fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      description: "Der Vorgang ist fehlgeschlagen. Versuch es erneut.",
     },
     unknown: {
       title: "Unbekannter Fehler",
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen",
+      description: "Du hast ungespeicherte Änderungen",
     },
   },
   accountField: {
@@ -265,11 +265,11 @@ export const translations: typeof enTranslations = {
       retry: "Erneut versuchen",
       emptyTitle: "Noch keine Buchungen",
       emptyMessage:
-        "Jede gebuchte Rechnung, Eingangsrechnung, Zahlung und manuelle Buchung erscheint hier als ausgeglichener Buchungssatz. Alles andere buchen Sie manuell.",
+        "Jede gebuchte Rechnung, Eingangsrechnung, Zahlung und manuelle Buchung erscheint hier als ausgeglichener Buchungssatz. Alles andere buchst du von Hand.",
       emptyAction: "Buchung erfassen",
       filteredEmptyTitle: "Keine Buchungen für diese Filter",
       filteredEmptyMessage:
-        "Passen Sie Suche, Status, Quelle oder Zeitraum an oder setzen Sie die Filter zurück.",
+        "Ändere die Suche, den Status, die Quelle oder den Zeitraum. Du kannst auch alle Filter zurücksetzen.",
       clearFilters: "Filter zurücksetzen",
       back: "Zurück",
       count: "{{count}} Buchungen",
@@ -339,14 +339,14 @@ export const translations: typeof enTranslations = {
   journalCreate: {
     errorDate: "Das Buchungsdatum muss im gewählten Zeitraum liegen.",
     errorCurrency:
-      "Verwenden Sie für alle Positionen die Buchungswährung des Unternehmens.",
+      "Verwende für alle Positionen die Buchungswährung des Unternehmens.",
     errorInvalidLine:
-      "Geben Sie einen positiven Soll- oder Habenbetrag mit höchstens vier Nachkommastellen ein.",
-    errorAccount: "Wählen Sie ein gültiges Konto dieses Unternehmens.",
+      "Gib einen positiven Soll- oder Habenbetrag mit höchstens vier Nachkommastellen ein.",
+    errorAccount: "Wähle ein gültiges Konto dieses Unternehmens.",
     widget: {
       entryTotals: "Buchungssummen",
       lineDescription: "Buchungstext",
-      incomplete: "Geben Sie für jede Zeile einen Soll- oder Habenbetrag ein.",
+      incomplete: "Gib für jede Zeile einen Soll- oder Habenbetrag ein.",
       offByLessThan: "Abweichung unter {{amount}}",
       offBy: "Differenz {{amount}}",
 
@@ -358,7 +358,7 @@ export const translations: typeof enTranslations = {
       side: "Soll oder Haben",
       amount: "Betrag",
       currency: "Währung",
-      missingScope: "Wählen Sie zuerst ein Unternehmen.",
+      missingScope: "Wähle zuerst ein Unternehmen.",
       noPeriods: "Für dieses Unternehmen ist keine Buchungsperiode offen.",
       noAccounts: "Für dieses Unternehmen sind keine bebuchbaren Konten aktiv.",
 
@@ -419,7 +419,7 @@ export const translations: typeof enTranslations = {
     title: "Buchung buchen",
     titleShort: "Buchen",
     description:
-      "Buchen Sie den Entwurf. Eine gebuchte Buchung können Sie durch Stornieren korrigieren.",
+      "Buche den Entwurf. Nach dem Buchen kannst du den Eintrag per Storno korrigieren.",
     entryId: {
       label: "Buchungs-ID",
       description: "Die zu buchende Buchung",
@@ -434,10 +434,10 @@ export const translations: typeof enTranslations = {
     errorNotDraft: "Nur Entwürfe können gebucht werden",
   },
   journalReverse: {
-    errorManaged: "Stornieren Sie diese Buchung im zugehörigen Beleg.",
+    errorManaged: "Storniere diese Buchung im zugehörigen Beleg.",
     errorDate:
       "Das Stornodatum darf nicht vor dem ursprünglichen Buchungsdatum liegen.",
-    errorNoPeriod: "Öffnen Sie eine Buchungsperiode für das Stornodatum.",
+    errorNoPeriod: "Öffne eine Buchungsperiode für das Stornodatum.",
     widget: {
       backButton: "Zurück zum Journal",
       reversalCreated: "Gegenbuchung erstellt",
@@ -469,7 +469,7 @@ export const translations: typeof enTranslations = {
     errorNotPosted: "Nur gebuchte Buchungen können storniert werden",
     errorAlreadyReversed: "Buchung wurde bereits storniert",
     errorLaterStep:
-      "Eine spätere Buchung baut auf dieser auf. Stornieren Sie zuerst die spätere Buchung oder buchen Sie im Kredit oder in der Rückstellung neu.",
+      "Eine spätere Buchung baut auf dieser auf. Storniere zuerst die spätere Buchung oder buche im Darlehen oder in der Rückstellung neu.",
   },
   ledger: {
     widget: {
@@ -539,7 +539,7 @@ export const translations: typeof enTranslations = {
       unbalanced: "Nicht ausgeglichen",
       noActivity: "Keine Konten mit Aktivität in diesem Zeitraum.",
       total: "Gesamt",
-      selectCompany: "Wählen Sie ein Unternehmen für diesen Bericht.",
+      selectCompany: "Wähle ein Unternehmen für diesen Bericht.",
     },
     title: "Probebilanz",
     titleShort: "Probebilanz",
@@ -609,7 +609,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
   },
@@ -617,7 +617,7 @@ export const translations: typeof enTranslations = {
     switchReport: "Berichte",
     currency: "Währung",
     mixedCurrency:
-      "Dieser Zeitraum enthält Buchungen in mehreren Währungen. Wählen Sie eine Währung für den Bericht.",
+      "Dieser Zeitraum enthält Buchungen in mehreren Währungen. Wähle eine Währung für den Bericht.",
     nav: {
       ledgerTax: "Umsatzsteuer im Hauptbuch",
       payables: "Offene Verbindlichkeiten nach Fälligkeit",
@@ -628,7 +628,7 @@ export const translations: typeof enTranslations = {
       postingReview: "Buchungsprüfung",
       vatReturn: "UStVA-Entwurf",
       taxReport: "Steuersatz-Übersicht",
-      receivablesAging: "Forderungsalterung",
+      receivablesAging: "Offene Forderungen nach Fälligkeit",
       journalExport: "Journal-CSV-Export",
     },
     widget: {
@@ -647,7 +647,7 @@ export const translations: typeof enTranslations = {
       downloadCsv: "CSV herunterladen",
       copyCsv: "CSV kopieren",
       copiedCsv: "CSV kopiert",
-      copyFailed: "CSV konnte nicht kopiert werden. Bitte erneut versuchen.",
+      copyFailed: "CSV konnte nicht kopiert werden. Versuch es erneut.",
       section: "Bereich",
       summary: "Ergebnis",
       retry: "Erneut versuchen",
@@ -658,7 +658,7 @@ export const translations: typeof enTranslations = {
       dateRange: "Zeitraum",
       noData: "Keine Daten für diesen Zeitraum.",
       liabilitiesAndEquity: "Verbindlichkeiten + Eigenkapital",
-      selectCompany: "Wählen Sie ein Unternehmen für diesen Bericht.",
+      selectCompany: "Wähle ein Unternehmen für diesen Bericht.",
     },
     title: "Gewinn- und Verlustrechnung",
     titleShort: "Gewinn- und Verlustrechnung",
@@ -734,7 +734,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
   },
@@ -745,7 +745,7 @@ export const translations: typeof enTranslations = {
       unbalanced: "Nicht ausgeglichen",
       noEntries: "Keine Buchungen für diesen Zeitraum",
       liabilitiesAndEquity: "Passiva",
-      selectCompany: "Wählen Sie ein Unternehmen für diesen Bericht.",
+      selectCompany: "Wähle ein Unternehmen für diesen Bericht.",
     },
     title: "Bilanz",
     titleShort: "Bilanz",
@@ -809,7 +809,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
   },
@@ -821,20 +821,20 @@ export const translations: typeof enTranslations = {
       totalRow: "Gesamt",
       viewInvoice: "Ansehen",
       viewInvoices: "Rechnungen öffnen",
-      selectCompany: "Wählen Sie ein Unternehmen für die Auswertung.",
+      selectCompany: "Wähle ein Unternehmen für die Auswertung.",
     },
     title: "Offene Rechnungen",
     titleShort: "Offene Rechnungen",
     description: "Offene Beträge nach Fälligkeit und Währung.",
     companyId: {
       label: "Unternehmen",
-      description: "Wählen Sie das Unternehmen für die Auswertung.",
+      description: "Wähle das Unternehmen für die Auswertung.",
       placeholder: "Unternehmen wählen",
     },
     asOf: {
       label: "Salden zum Stichtag",
       description:
-        "Leer lassen für die heute offenen Posten. Mit Datum sehen Sie, was an diesem Tag offen war, gealtert ab diesem Tag.",
+        "Lass das Feld leer, um die heute offenen Posten zu sehen. Wenn du einen Stichtag wählst, siehst du die damals offenen Posten und ihren Zahlungsverzug zu diesem Datum.",
     },
     asOfDate: {
       label: "Stichtag",
@@ -860,7 +860,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Alterungsbericht bereit",
-      description: "Forderungsalterung berechnet",
+      description: "Übersicht der offenen Forderungen erstellt",
     },
     errors: {
       unauthorized: {
@@ -894,7 +894,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
   },
@@ -931,8 +931,8 @@ export const translations: typeof enTranslations = {
       summarySection: "Zusammenfassung",
       detailSection: "Buchungen auf Umsatz- und Vorsteuerkonten",
       scopeHint:
-        "Sehen Sie die Umsatzsteuer und die abziehbare Vorsteuer für den gewählten Zeitraum ein.",
-      selectCompany: "Wählen Sie ein Unternehmen für diesen Bericht.",
+        "Sieh dir die Umsatzsteuer und die abziehbare Vorsteuer für den gewählten Zeitraum an.",
+      selectCompany: "Wähle ein Unternehmen für diesen Bericht.",
     },
     title: "Umsatzsteuerübersicht",
     titleShort: "Umsatzsteuer",
@@ -1001,7 +1001,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
   },

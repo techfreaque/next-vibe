@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {

@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     type: {
       label: "Tipo de cuenta",
       description: "Clasificación de la cuenta de alto nivel",
-      placeholder: "Seleccione el tipo",
+      placeholder: "Elige el tipo",
     },
     subtype: {
       label: "Subtipo de cuenta",
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Compruebe todos los campos requeridos",
+        description: "Revisa todos los campos obligatorios",
       },
       forbidden: {
         title: "Acceso denegado",

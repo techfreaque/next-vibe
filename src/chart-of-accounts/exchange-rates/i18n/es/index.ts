@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Introducir un tipo de cambio",
     description:
-      "Su tipo vale para esta empresa ese día, antes que el del Banco Central Europeo.",
+      "El tipo de cambio que indiques tiene prioridad sobre el del Banco Central Europeo para esta empresa en esa fecha.",
     action: "Guardar tipo",
     success: "Tipo de cambio guardado",
     reads: "1 {{base}} = {{rate}} {{quote}}",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     postAction: "Contabilizar la diferencia",
     success: "Revalorización FX completada",
     noAdjustments: "No hay nada abierto en otra divisa.",
-    functionalCurrency: "Su divisa",
+    functionalCurrency: "Moneda funcional de la empresa",
     totalUnrealized: "Ganancia o pérdida por tipo de cambio",
     journalEntryId: "Asiento de revalorización",
     reversalEntryId: "Asiento de reversión",

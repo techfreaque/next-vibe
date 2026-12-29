@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
     saveTitle: "Kostenstelle",
     saveTitleShort: "Speichern",
     saveDescription:
-      "Eine Kostenstelle sammelt Einnahmen und Kosten eines Teils Ihres Betriebs.",
+      "Eine Kostenstelle sammelt Einnahmen und Kosten eines Teils deines Betriebs.",
     success: "Dimensionen geladen",
     saveSuccess: "Gespeichert",
     ruleDescription:

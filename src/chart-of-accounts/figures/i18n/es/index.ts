@@ -126,8 +126,7 @@ export const translations: typeof enTranslations = {
         description: "El período abierto hoy y los asientos sin contabilizar",
         currentPeriod: "Período actual",
         noPeriod: "No hay período abierto",
-        noPeriodHint:
-          "Abra un periodo contable antes de contabilizar asientos.",
+        noPeriodHint: "Abre un período contable antes de registrar asientos.",
         reviewPeriods: "Revisar y cerrar",
         drafts: "Asientos en borrador",
       },

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Konto deaktivieren",
     titleShort: "Deaktivieren",
     description:
-      "Konto soft-deaktivieren. Systemkonten oder Konten mit gebuchten Buchungszeilen können nicht deaktiviert werden.",
+      "Deaktiviere ein Konto. Systemkonten und Konten mit Buchungszeilen bleiben aktiv.",
     accountId: {
       label: "Konto",
       description: "Das zu deaktivierende Konto",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {
@@ -55,11 +55,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       confirmWarning:
-        "Dieses Konto wird deaktiviert. Bei Konten mit gebuchten Transaktionen ist dies nicht rückgängig zu machen.",
+        "Du kannst dieses Konto deaktivieren, wenn es weder ein Systemkonto ist noch Buchungszeilen hat.",
       doneLabel: "Erledigt",
       confirmTitle: "Konto deaktivieren?",
       confirmDescription:
-        "Dieses Konto wird deaktiviert und kann nicht mehr für neue Buchungen verwendet werden. Bestehende Buchungen sind nicht betroffen.",
+        "Wenn du das Konto deaktivierst, kannst du es für neue Buchungen nicht mehr verwenden. Bestehende Buchungen bleiben erhalten.",
       confirmButton: "Ja, deaktivieren",
       cancelButton: "Abbrechen",
     },

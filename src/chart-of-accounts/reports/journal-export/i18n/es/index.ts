@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "La operación falló, por favor intente de nuevo",
+      description: "La operación falló. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error desconocido",

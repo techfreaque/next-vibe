@@ -125,8 +125,7 @@ export const translations: typeof enTranslations = {
           "Die heute offene Periode und noch nicht gebuchte Entwürfe",
         currentPeriod: "Aktuelle Periode",
         noPeriod: "Keine offene Periode",
-        noPeriodHint:
-          "Öffnen Sie eine Buchungsperiode, bevor Sie Buchungen erfassen.",
+        noPeriodHint: "Öffne eine Buchungsperiode, bevor du Buchungen erfasst.",
         reviewPeriods: "Prüfen & abschließen",
         drafts: "Entwürfe",
       },
@@ -228,7 +227,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {

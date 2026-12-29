@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "La operación falló, por favor intente de nuevo",
+      description: "La operación falló. Inténtalo de nuevo.",
     },
     unknown: {
       title: "Error desconocido",
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
       deactivateButton: "Desactivar",
       viewLedgerButton: "Ver Ledger",
       transactionsButton: "Transacciones",
-      select: "Seleccione la cuenta",
+      select: "Elige la cuenta",
     },
   },
   periodGet: {
@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
   journalEntryGet: {
     title: "Obtener entrada de la revista",
     titleShort: "Journal Entry",
-    description: "Recuperar una sola entrada de diario con todas sus líneas.",
+    description: "Consulta un asiento del diario con todos sus apuntes.",
     entryId: {
       label: "Entrada ID",
       description: "ID de la entrada de la revista para recuperar",
@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Atrás",
       loading: "Carga de entrada...",
-      postButton: "Entrada posterior",
+      postButton: "Contabilizar",
       relatedEntries: "Asientos relacionados",
       reversalBadge: "Anulación",
       originalEntry: "Asiento original",
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
       notBalancedLabel: "No balanceado",
       totalDebits: "Total Debits",
       totalCredits: "Créditos totales",
-      select: "Seleccione la entrada de la revista",
+      select: "Elige el asiento",
     },
   },
   journalList: {
@@ -368,19 +368,19 @@ export const translations: typeof enTranslations = {
       back: "Atrás",
       viewEntryButton: "Ver Entrada",
       postNowButton: "Post Now",
-      savedAsDraft: "Guardado como proyecto",
+      savedAsDraft: "Guardado como borrador",
       totalDebits: "Total Debits",
       totalCredits: "Créditos totales",
       balanced: "Saldo",
       difference: "Diferencia",
     },
-    title: "Crear entrada de Diario",
+    title: "Crear asiento contable",
     titleShort: "Nueva entrada",
     description:
-      "Cree un diario manual de doble entrada. Los débitos totales deben igualar los créditos totales.",
+      "Crea un asiento manual de partida doble. Los totales del debe y del haber deben coincidir.",
     companyId: {
       label: "Empresa",
-      description: "La empresa para esta entrada de revistas",
+      description: "Empresa a la que corresponde este asiento",
       placeholder: "Company UUID",
     },
     periodId: {
@@ -405,7 +405,7 @@ export const translations: typeof enTranslations = {
     },
     lines: {
       label: "Líneas",
-      description: "Líneas de débito y crédito (debemos equilibrar)",
+      description: "Apuntes del debe y del haber. Los totales deben cuadrar.",
     },
     response: {
       id: "Entrada ID",
@@ -413,24 +413,24 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Entrada de Diario Creado",
-      description: "Entrada guardada como proyecto",
+      description: "Asiento guardado como borrador",
     },
     errorNotBalanced: "Los débitos y los créditos deben ser iguales",
     errorEmptyLines: "Por lo menos dos líneas son necesarias",
-    errorPeriodClosed: "No se puede publicar en un período cerrado",
+    errorPeriodClosed: "No puedes contabilizar en un período cerrado",
   },
   journalPost: {
     widget: {
       backButton: "Volver a Diario",
       back: "Atrás",
     },
-    title: "Post Journal Entry",
-    titleShort: "Entrada posterior",
+    title: "Contabilizar asiento",
+    titleShort: "Contabilizar",
     description:
-      "Cambiar una entrada DRAFT al estado POSTED. No se puede deshacer. utilizar el Reverso en su lugar.",
+      "Contabiliza el asiento en borrador. Si necesitas corregirlo después, revierte el asiento.",
     entryId: {
       label: "Entrada ID",
-      description: "La entrada de la revista a correo",
+      description: "Asiento que quieres contabilizar",
       placeholder: "Entrada UUID",
     },
     response: { posted: "Publicada" },
@@ -449,14 +449,14 @@ export const translations: typeof enTranslations = {
       "Abre un periodo contable que incluya la fecha de reversión.",
     widget: {
       backButton: "Volver a Diario",
-      reversalCreated: "Entrada de inversión creada",
+      reversalCreated: "Asiento de reversión creado",
       back: "Atrás",
-      viewReversalButton: "Ver Entrada Reversal",
+      viewReversalButton: "Ver asiento de reversión",
     },
-    title: "Ingreso en el Diario Inverso",
+    title: "Revertir asiento",
     titleShort: "Inversión",
     description:
-      "Cree una entrada de inversión que refleje todos los débitos y créditos. Vínculos de vuelta a través de reversalOfId.",
+      "Crea un asiento de reversión que intercambia el debe y el haber. El campo reversalOfId lo vincula al asiento original.",
     entryId: {
       label: "Entrada ID",
       description: "La entrada publicada para revertir",
@@ -473,18 +473,18 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Entrada inversa",
-      description: "Entrada de inversión creada",
+      description: "Asiento de reversión creado",
     },
     errorNotPosted: "Sólo las entradas de POSTED pueden ser revertidas",
     errorAlreadyReversed: "La entrada ya se ha revertido",
     errorLaterStep:
-      "Un asiento posterior depende de este. Anule primero el posterior o contabilice de nuevo desde el préstamo o la provisión.",
+      "Un asiento posterior depende de este. Revierte primero el asiento posterior o vuelve a contabilizar desde el préstamo o la provisión.",
   },
   ledger: {
     widget: {
       back: "Atrás",
       loading: "Carga de libro...",
-      noAccount: "Seleccione una cuenta para ver su libro mayor.",
+      noAccount: "Elige una cuenta para ver sus movimientos en el libro mayor.",
       empty: "No se registran transacciones para esta cuenta.",
       runningBalance: "Saldo",
       totalCount: "entradas",
@@ -602,7 +602,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "No se puede calcular el saldo del juicio",
+        description: "No se ha podido calcular el balance de comprobación",
       },
       unknown: {
         title: "Error desconocido",
@@ -657,7 +657,7 @@ export const translations: typeof enTranslations = {
       downloadCsv: "Descargar CSV",
       copyCsv: "Copiar CSV",
       copiedCsv: "CSV copiado",
-      copyFailed: "No se pudo copiar el CSV. Inténtelo de nuevo.",
+      copyFailed: "No se pudo copiar el CSV. Inténtalo de nuevo.",
       section: "Sección",
       summary: "Resumen",
       retry: "Reintentar",
@@ -890,7 +890,8 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "No se puede calcular el informe de envejecimiento",
+        description:
+          "No se ha podido calcular el informe de antigüedad de saldos",
       },
       unknown: {
         title: "Error desconocido",

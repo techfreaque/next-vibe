@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     label: "Empresa",
     description:
       "Empresa para la que se calcula el estado de flujos de efectivo",
-    placeholder: "Seleccione una empresa",
+    placeholder: "Elige una empresa",
   },
   from: {
     label: "Fecha inicial",
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Seleccione una empresa para ver su estado de flujos de efectivo.",
+      "Elige una empresa para consultar su estado de flujos de efectivo.",
     back: "Volver",
     switchReport: "Cambiar informe",
     navProfitLoss: "Pérdidas y Ganancias",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       "El efectivo inicial más los flujos operativos, de inversión y de financiación coincide exactamente con el efectivo final.",
     discrepancy: "Discrepancia: {{amount}}",
     discrepancyDetail:
-      "El efectivo final calculado difiere del libro mayor en {{amount}}. Revise los asientos en Revisión de Asientos.",
+      "El efectivo final calculado difiere del libro mayor en {{amount}}. Comprueba los asientos en «Revisión de asientos».",
     operatingSection: "Actividades de operación (método indirecto)",
     nonCashSubheading: "Ajustes sin efectivo (depreciación y amortización)",
     workingCapitalSubheading: "Cambios en el capital de trabajo",
@@ -94,14 +94,14 @@ export const translations: typeof enTranslations = {
     colCashEffect: "Efecto en efectivo",
     colPeriodChange: "Variación",
     drillHint:
-      "Haga clic en cualquier cuenta para abrir su libro mayor del período.",
+      "Abre el detalle del período en el libro mayor desde cualquier cuenta.",
     managementNoticeTitle: "Informe contable de gestión",
     managementNoticeBody:
       "Estado de flujos de efectivo por método indirecto calculado a partir de asientos contabilizados para revisión interna. No constituye una presentación legal certificada.",
     downloadCsv: "Descargar CSV",
     copyCsv: "Copiar CSV",
     copiedCsv: "CSV copiado",
-    copyFailed: "No se pudo copiar el CSV. Inténtelo de nuevo.",
+    copyFailed: "No se pudo copiar el CSV. Inténtalo de nuevo.",
     sectionCol: "Sección",
     summarySection: "Conciliación de efectivo",
   },
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Parámetros inválidos",
       description:
-        "Verifique la empresa seleccionada, el rango de fechas y el filtro de moneda.",
+        "Revisa la empresa elegida, las fechas y el filtro de moneda.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -137,12 +137,12 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Monedas mixtas en el libro mayor",
       description:
-        "Los asientos abarcan varias monedas sin conversión completa a moneda funcional. Seleccione un filtro de moneda específico.",
+        "Los asientos abarcan varias monedas sin conversión completa a moneda funcional. Filtra por una moneda.",
     },
     network: {
       title: "Error de red",
       description:
-        "No se pudo conectar con el servidor. Verifique su conexión.",
+        "No se pudo conectar con el servidor. Comprueba tu conexión.",
     },
     notFound: {
       title: "Empresa no encontrada",

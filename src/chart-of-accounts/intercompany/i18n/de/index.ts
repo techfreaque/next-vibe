@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     choose: "Buchung wählen",
     noneTitle: "Nichts zu stornieren",
     noneBody:
-      "Diese Firma hat keine offene Buchung mit einer anderen Ihrer Firmen.",
+      "Diese Firma hat keine offene Buchung mit einem anderen deiner Unternehmen.",
   },
   elimination: {
     title: "Konzernverrechnung eliminieren",

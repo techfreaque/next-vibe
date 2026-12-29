@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Finanzanalyse & Kennzahlen",
   titleShort: "Finanzanalyse",
   description:
-    "Deterministische Liquiditäts-, Rentabilitäts-, Verschuldungs-, Effizienz-, DuPont-ROE-, Vertikalanalysen und Entwurfs-Risikoscores aus gebuchten Hauptbuchsalden.",
+    "Prüfe Liquidität, Rentabilität, Verschuldung und Effizienz anhand der gebuchten Hauptbuchsalden. Der Bericht enthält auch die Eigenkapitalrendite nach DuPont, eine Vertikalanalyse und vorläufige Risikobewertungen.",
   companyId: {
     label: "Unternehmen",
     description: "Unternehmen, für das die Finanzkennzahlen berechnet werden",
@@ -105,19 +105,19 @@ export const translations: typeof enTranslations = {
     baseRevenue: "Basisumsatz",
     baseTotalAssets: "Basis-Bilanzsumme",
     unclosedEarnings: "Unabgeschlossenes Periodenergebnis",
-    riskScores: "Entwurfs-Bonitäts- & Risikoscores",
+    riskScores: "Vorläufige Bonitäts- und Risikobewertungen",
     isDraftModel: "Entwurfsmodell",
     disclaimer: "Hinweis zum Entwurfsmodell",
     altmanZPrime: "Altman Z′ (nicht börsennotiert)",
     in05: "IN05 (Neumaier)",
     taffler: "Taffler (modifiziert)",
-    score: "Score",
+    score: "Punktwert",
     zone: "Zone",
     missingInputs: "Fehlende Eingaben",
     components: "Modellkomponenten",
     baseTotals: "Zugrunde liegende Hauptbuchsummen",
     revenue: "Gesamterlöse",
-    cogs: "Wareneinsatz (COGS)",
+    cogs: "Wareneinsatz",
     grossProfit: "Rohertrag",
     operatingExpenses: "Betriebliche Aufwendungen",
     depreciationAmortization: "Abschreibungen",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     totalEquity: "Eigenkapital",
   },
   widget: {
-    selectCompany: "Wählen Sie ein Unternehmen für die Finanzanalyse.",
+    selectCompany: "Wähle ein Unternehmen für die Finanzanalyse.",
     back: "Zurück",
     switchReport: "Bericht wechseln",
     navProfitLoss: "Gewinn- und Verlustrechnung",
@@ -172,10 +172,10 @@ export const translations: typeof enTranslations = {
     sectionDebt: "Verschuldung & Zinsdeckung",
     sectionEfficiency: "Effizienz & Geldumschlagsdauer",
     sectionDupont: "DuPont-3-Faktor-ROE-Zerlegung",
-    sectionVerticalPnl: "Vertikale Analyse — GuV (% vom Umsatz)",
-    sectionVerticalBs: "Vertikale Analyse — Bilanz (% der Bilanzsumme)",
-    sectionRiskScores: "Entwurfs-Bonitäts- & Risikoscores",
-    quickRatioAlertTitle: "Liquiditätswarnung: Quick Ratio unter 1,0",
+    sectionVerticalPnl: "Vertikale Analyse der GuV (% vom Umsatz)",
+    sectionVerticalBs: "Vertikale Analyse der Bilanz (% der Bilanzsumme)",
+    sectionRiskScores: "Vorläufige Bonitäts- und Risikobewertungen",
+    quickRatioAlertTitle: "Liquidität zweiten Grades unter 1,0",
     quickRatioAlertBody:
       "Die Liquidität 2. Grades (L2) liegt bei {{value}}x; liquide Mittel und Forderungen ohne Vorräte decken kurzfristige Verbindlichkeiten nicht vollständig.",
     dupontIdentityHint:
@@ -194,7 +194,7 @@ export const translations: typeof enTranslations = {
     verticalUnclosedEarnings: "Unabgeschlossenes Periodenergebnis",
     verticalEmpty: "Keine gebuchten Salden im gewählten Zeitraum.",
     drillHint:
-      "Klicken Sie in der Vertikalanalyse auf eine Kontozeile, um das Kontoblatt für diesen Zeitraum zu öffnen.",
+      "Öffne das Kontoblatt für den Zeitraum direkt über die Kontozeile in der Vertikalanalyse.",
     groupRevenue: "Erlöse",
     groupCogs: "Wareneinsatz",
     groupOperatingExpenses: "Betriebsaufwand",
@@ -205,9 +205,9 @@ export const translations: typeof enTranslations = {
     groupShortTermLiabilities: "Kurzfr. Verbindlichkeiten",
     groupLongTermLiabilities: "Langfr. Verbindlichkeiten",
     groupEquity: "Eigenkapital",
-    riskDisclaimerTitle: "Entwurfs-Score — Prüfung durch Analyst erforderlich",
+    riskDisclaimerTitle: "Vorläufige Risikobewertung zur fachlichen Prüfung",
     riskDisclaimerBody:
-      "Entwurfs-Modellscore — prüfen Sie Koeffizienten und Anwendbarkeit mit einem Analysten, bevor Sie sich auf die Ergebnisse stützen.",
+      "Das Modell liefert eine vorläufige Risikobewertung. Lass die Koeffizienten und die Eignung des Modells fachlich prüfen, bevor du die Ergebnisse verwendest.",
     riskDraftBadge: "Entwurfsmodell",
     riskZoneSafe: "Sicherer Bereich",
     riskZoneHealthy: "Gesund",
@@ -252,25 +252,27 @@ export const translations: typeof enTranslations = {
     formulaAssetTurnover: "Umsatz / Bilanzsumme",
     formulaInventoryTurnover: "Wareneinsatz / Vorräte",
     formulaReceivablesTurnover: "Umsatz / Forderungen",
-    formulaPayablesTurnover: "(COGS + OPEX) / Verbindlichkeiten LuL",
+    formulaPayablesTurnover:
+      "(Wareneinsatz + betriebliche Aufwendungen) / Verbindlichkeiten aus LuL",
     formulaDso: "(Forderungen / Umsatz) × Zeitraumtage",
     formulaDio: "(Vorräte / Wareneinsatz) × Zeitraumtage",
-    formulaDpo: "(Verbindl. LuL / (COGS + OPEX)) × Zeitraumtage",
+    formulaDpo:
+      "(Verbindl. LuL / (Wareneinsatz + betriebliche Aufwendungen)) × Zeitraumtage",
     formulaCcc: "DSO + DIO − DPO",
     downloadCsv: "CSV herunterladen",
     copyCsv: "CSV kopieren",
     copiedCsv: "CSV kopiert",
-    copyFailed: "CSV konnte nicht kopiert werden. Bitte erneut versuchen.",
+    copyFailed: "CSV konnte nicht kopiert werden. Versuch es erneut.",
     sectionCol: "Abschnitt",
     csvUnitCol: "Einheit",
     csvUnitRatio: "Verhältnis",
     csvUnitPercent: "%",
     csvUnitCurrency: "Währung",
     csvUnitDays: "Tage",
-    csvUnitScore: "Score",
+    csvUnitScore: "Punktwert",
     managementNoticeTitle: "Betriebswirtschaftliche Finanzanalyse",
     managementNoticeBody:
-      "Finanzkennzahlen und Vertikalanalysen werden deterministisch aus gebuchten Hauptbuchsalden berechnet. Prüfen Sie Klassifikationen und Risikoscores mit einem Analysten vor externer Verwendung.",
+      "Die Berechnung der Finanzkennzahlen und Vertikalanalysen verwendet die gebuchten Hauptbuchsalden. Lass die Zuordnungen und Risikobewertungen prüfen, bevor du sie weitergibst.",
   },
   tags: {
     ledger: "Hauptbuch",
@@ -285,12 +287,12 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Ungültige Parameter",
       description:
-        "Prüfen Sie Unternehmen, Berichtszeitraum, Vergleichszeitraum und Währungsfilter.",
+        "Prüfe Unternehmen, Berichtszeitraum, Vergleichszeitraum und Währungsfilter.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, die Berichte dieses Unternehmens anzuzeigen.",
+        "Du hast keine Berechtigung, die Berichte dieses Unternehmens anzuzeigen.",
     },
     server: {
       title: "Finanzanalyse konnte nicht berechnet werden",
@@ -304,11 +306,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Gemischte Währungen im Hauptbuch",
       description:
-        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Hauswährung. Wählen Sie einen konkreten Währungsfilter.",
+        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Hauswährung. Filtere nach einer bestimmten Währung.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+      description: "Server nicht erreichbar. Prüfe deine Verbindung.",
     },
     notFound: {
       title: "Unternehmen nicht gefunden",

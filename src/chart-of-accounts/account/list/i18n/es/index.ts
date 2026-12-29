@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Usted no tiene acceso a las cuentas de esta empresa",
+        description: "No tienes acceso a las cuentas de esta empresa",
       },
       server: {
         title: "Error del servidor",

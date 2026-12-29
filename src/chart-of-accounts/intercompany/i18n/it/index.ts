@@ -101,10 +101,10 @@ export const translations: typeof enTranslations = {
       "Vuoto significa oggi. Deve cadere in un periodo aperto in entrambe le società.",
     entryDescription: "Storno: {{text}}",
     which: "Registrazione",
-    choose: "Scelga una registrazione",
+    choose: "Scegli una scrittura",
     noneTitle: "Niente da stornare",
     noneBody:
-      "Questa azienda non ha registrazioni aperte con un’altra delle sue aziende.",
+      "Questa azienda non ha registrazioni aperte con un’altra delle tue aziende.",
   },
   elimination: {
     title: "Elisione infragruppo",

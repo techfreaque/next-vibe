@@ -222,8 +222,8 @@ export const translations: typeof enTranslations = {
     invalidCurrency: "La moneda debe ser un código ISO de 3 letras mayúsculas.",
     currencyMismatch:
       "La moneda de la provisión debe coincidir con la moneda funcional de la empresa.",
-    invalidAmount: "Introduzca un importe mayor que 0.",
-    amountRequired: "Introduzca un importe mayor que 0.",
+    invalidAmount: "Introduce un importe mayor que 0.",
+    amountRequired: "Introduce un importe mayor que 0.",
     postAmountMismatch:
       "El importe inicial debe coincidir con el importe original de la provisión.",
     exceedsRemaining:

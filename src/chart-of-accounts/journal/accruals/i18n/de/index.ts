@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     postedInstallments: "Gebuchte Monate",
     pendingInstallments: "Offene Monate",
     autoPostOn: "Wird automatisch gebucht",
-    autoPostOff: "Sie buchen selbst",
+    autoPostOff: "Du buchst selbst",
     progress: "{{posted}} von {{total}} gebucht",
     installmentsTitle: "Monat für Monat",
   },
@@ -42,24 +42,25 @@ export const translations: typeof enTranslations = {
     success: "Gespeichert",
     createdNotice: "{{scheduleNumber}}, {{count}} Monate.",
     submitAction: "Speichern",
-    detailsSection: "Was möchten Sie verteilen?",
+    detailsSection: "Was möchtest du verteilen?",
     accountsSection: "Konten für jeden Monat",
     previewSection: "Monat für Monat",
     previewEmpty:
-      "Geben Sie Betrag, Anzahl der Monate und ersten Monat ein, um jeden Anteil zu sehen.",
+      "Gib den Betrag, die Anzahl der Monate und den ersten Monat ein. Dann siehst du den Betrag je Monat.",
     previewTotal: "{{count}} Monate, zusammen {{total}}",
-    autoPostHint: 'Aus: Sie buchen die Monate selbst über "Fälliges buchen".',
+    autoPostHint:
+      'Bei ausgeschalteter Automatik buchst du die Monatsbeträge über "Fälliges buchen".',
     selectAccount: "Konto auswählen",
     viewSchedules: "Zurück zur Liste",
     runDueAction: "Fälliges buchen",
     readOnlyNotice:
-      "Sie haben nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
+      "Du hast nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
     back: "Zurück",
   },
   run: {
     title: "Fällige Monate buchen",
     titleShort: "Fälliges buchen",
-    description: "Sehen Sie die Buchungen erst an und buchen Sie dann.",
+    description: "Prüfe die Buchungen, bevor du sie festschreibst.",
     success: "Fertig",
     previewRun: "Erst ansehen",
     applyRun: "Jetzt buchen",
@@ -67,7 +68,7 @@ export const translations: typeof enTranslations = {
     empty: "Bis zu diesem Monat ist nichts fällig.",
     back: "Zurück",
     previewTitle:
-      "Noch nicht gebucht. Prüfen Sie die Liste und klicken Sie dann auf Jetzt buchen.",
+      "Noch nicht gebucht. Prüfe die Liste und wähle dann „Jetzt buchen“.",
     summary: "Gebucht: {{booked}}. Fehlgeschlagen: {{failed}}.",
   },
   kind: {
@@ -145,16 +146,16 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um auf Abgrenzungspläne zuzugreifen.",
+      description: "Melde dich an, um auf Abgrenzungspläne zuzugreifen.",
     },
     validation: {
       title: "Ungültige Plandaten",
-      description: "Prüfen Sie Konten, Betrag, Startmonat und Ratenanzahl.",
+      description: "Prüfe Konten, Betrag, Startmonat und Ratenanzahl.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für diese Aktion in diesem Unternehmen.",
+        "Du hast keine Berechtigung für diese Aktion in diesem Unternehmen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -181,14 +182,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben ungespeicherte Änderungen in diesem Formular.",
+      description: "Du hast ungespeicherte Änderungen in diesem Formular.",
     },
     sameAccounts: "Soll- und Habenkonto müssen unterschiedlich sein.",
     invalidAccounts:
       "Soll- und Habenkonto müssen aktive, bebuchbare Konten dieses Unternehmens sein.",
     invalidAmount:
       "Der Gesamtbetrag muss positiv sein (max. 2 Nachkommastellen) und mindestens 0,01 pro Rate betragen.",
-    invalidMonth: "Wählen Sie Monat und Jahr.",
+    invalidMonth: "Wähle Monat und Jahr.",
     periodClosed:
       "Keine offene Buchungsperiode deckt das Buchungsdatum dieser Rate ab.",
     scheduleNotFound: "Plan für dieses Unternehmen nicht gefunden.",

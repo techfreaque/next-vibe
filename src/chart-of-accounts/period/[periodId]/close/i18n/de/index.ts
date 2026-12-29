@@ -12,13 +12,13 @@ export const translations: typeof enTranslations = {
       "Buchhaltung · Steuersätze auf gebuchten Ausgangsrechnungen mit dokumentiertem Leistungsdatum.",
     accountant: "Zuständig · Buchhaltung",
     openRecord: "{{reference}} öffnen",
-    more: "Noch {{count}} Belege. Bearbeiten Sie die angezeigten Belege und laden Sie die Prüfliste neu.",
+    more: "Noch {{count}} Belege. Bearbeite die angezeigten Belege und lade die Prüfliste neu.",
     backToChecklist: "Zurück zur Abschlusscheckliste",
     refresh: "Prüfliste aktualisieren",
     accruals: "Periodenabgrenzung prüfen",
     accrualEvidence: "Nachweis zur Periodenabgrenzung",
     accrualHelp:
-      "Geben Sie die Arbeitsunterlage oder Buchungsnummer an. Falls keine Abgrenzung erforderlich ist, halten Sie den Grund fest.",
+      "Gib die Arbeitsunterlage oder Buchungsnummer an. Falls keine Abgrenzung nötig ist, halte den Grund fest.",
     statutory: "Gesetzliche Freigaben",
     statutoryHelp:
       "Gesetzliche Meldungen prüft und genehmigt die Buchhaltung gesondert. Die Sperre dokumentiert die Abschlussprüfung.",
@@ -34,15 +34,15 @@ export const translations: typeof enTranslations = {
       "Die Buchhaltung, die Firmenadministration und der Inhaber können die Prüfliste einsehen.",
     conflict: "Periode kann nicht gesperrt werden",
     blocked:
-      "Erledigen Sie die offenen Punkte und aktualisieren Sie die Prüfliste vor dem Sperren.",
+      "Erledige die offenen Punkte und aktualisiere die Prüfliste, bevor du die Periode sperrst.",
     stale:
-      "Die Periode wurde geändert. Laden Sie die Prüfliste neu und prüfen Sie die Angaben erneut.",
+      "Die Periode wurde geändert. Lade die Prüfliste neu und prüfe die Angaben erneut.",
   },
   post: {
     title: "Periode abschließen",
     titleShort: "Periode abschließen",
     description:
-      "Prüfen Sie die Abschlusscheckliste und sperren Sie die Buchungsperiode.",
+      "Prüfe die Prüfliste zum Abschluss und sperre die Buchungsperiode.",
     periodId: {
       label: "Buchungsperiode",
       description: "Offene Buchungsperiode auswählen",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Eingabefehler",
-        description: "Bitte eine gültige Buchungsperiode auswählen",
+        description: "Wähle eine gültige Buchungsperiode",
       },
       forbidden: {
         title: "Kein Zugriff",
@@ -107,9 +107,9 @@ export const translations: typeof enTranslations = {
       notOpenMessage:
         "Nur offene Buchungsperioden lassen sich abschließen. Gesperrte Perioden können nicht erneut abgeschlossen werden.",
       draftsBlocking:
-        "In dieser Periode sind noch {{count}} Entwurfsbuchungen offen. Buchen oder entfernen Sie diese vor dem Abschluss.",
+        "In dieser Periode sind noch {{count}} Entwurfsbuchungen offen. Buche oder entferne sie vor dem Abschluss.",
       unbalancedWarning:
-        "Soll und Haben sind für diese Periode nicht ausgeglichen. Prüfen Sie Summen- und Saldenliste sowie Buchungsprüfung vor dem Abschluss.",
+        "Soll und Haben sind für diese Periode nicht ausgeglichen. Prüfe Summen- und Saldenliste sowie Buchungsprüfung vor dem Abschluss.",
       closedLabel: "Abgeschlossen",
       failedLabel: "Fehlgeschlagen",
       confirmTitle: "Buchungsperiode abschließen?",

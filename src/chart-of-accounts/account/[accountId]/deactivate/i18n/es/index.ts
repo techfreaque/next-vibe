@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Desactivar cuenta",
     titleShort: "Desactivar",
     description:
-      "Desactivar una cuenta. No puede desactivar cuentas del sistema o cuentas con las líneas de entrada de la revista publicadas.",
+      "Desactiva una cuenta. Las cuentas del sistema y las que tienen apuntes en el diario no se pueden desactivar.",
     accountId: {
       label: "Cuenta",
       description: "La cuenta para desactivar",
@@ -34,8 +34,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Ha habido transacciones",
-        description:
-          "No se puede desactivar una cuenta que tenga líneas de entrada de diario",
+        description: "No puedes desactivar una cuenta con apuntes en el diario",
       },
       network: {
         title: "Error de red",
@@ -53,11 +52,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       confirmWarning:
-        "Esta cuenta será desactivada. Esta acción no puede ser aprobada para cuentas con transacciones publicadas.",
+        "Vas a desactivar esta cuenta. Si tiene apuntes en el diario, no puedes desactivarla.",
       doneLabel: "Listo",
       confirmTitle: "¿Desactivar la cuenta?",
       confirmDescription:
-        "Esta cuenta será desactivada y ya no se puede utilizar para nuevas entradas de revistas. Las entradas existentes no se ven afectadas.",
+        "Si desactivas esta cuenta, ya no podrás usarla en nuevos asientos. Los asientos existentes se conservan.",
       confirmButton: "Sí, desactivar",
       cancelButton: "Cancelar",
     },

@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     title: "Tassi di cambio",
     titleShort: "Tassi di cambio",
     description:
-      "Cambi per convertire le altre valute nella sua. La Banca centrale europea li pubblica ogni giorno lavorativo.",
+      "Tassi per convertire gli importi in valuta estera nella valuta funzionale dell’azienda. La Banca centrale europea li pubblica ogni giorno lavorativo.",
     syncEcbAction: "Scarica i cambi di oggi",
     setManualAction: "Inserisci un cambio",
     revalueAction: "Valuta gli importi aperti a fine periodo",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Inserisci un tasso di cambio",
     description:
-      "Il suo cambio vale per questa azienda in quel giorno, prima di quello della Banca centrale europea.",
+      "Il tasso che inserisci ha la precedenza su quello della Banca centrale europea per questa azienda in quella data.",
     action: "Salva tasso",
     success: "Tasso di cambio salvato",
     reads: "1 {{base}} = {{rate}} {{quote}}",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     postAction: "Registra la differenza",
     success: "Rivalutazione FX completata",
     noAdjustments: "Non c'è nulla di aperto in altre valute.",
-    functionalCurrency: "La sua valuta",
+    functionalCurrency: "Valuta funzionale dell’azienda",
     totalUnrealized: "Utile o perdita su cambi",
     journalEntryId: "Registrazione rivalutazione",
     reversalEntryId: "Storno giorno successivo",

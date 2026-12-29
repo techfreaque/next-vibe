@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   checklist: {
     nothingHint:
-      "No hay nada que cerrar. Elija otro año o registre primero lo que falte.",
+      "No hay nada que cerrar. Elige otro ejercicio o registra primero los asientos pendientes.",
     nothingTitle: "No hay asientos en este año",
     title: "Lista de comprobación del cierre",
     next: "Siguiente paso",

@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Errore del server",
-      description: "Operazione fallita. si prega di riprovare",
+      description: "Operazione non riuscita. Riprova.",
     },
     unknown: {
       title: "Errore sconosciuto",
@@ -200,7 +200,7 @@ export const translations: typeof enTranslations = {
     title: "Ottenere l'ingresso di giornale",
     titleShort: "Registra scrittura contabile",
     description:
-      "Recuperare un singolo articolo di giornale con tutte le sue linee.",
+      "Consulta una scrittura del libro giornale con tutte le sue righe.",
     entryId: {
       label: "Entrata ID",
       description: "ID dell'entrata della rivista per recuperare",
@@ -233,7 +233,7 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Indietro",
       loading: "Caricamento...",
-      postButton: "Posta di ingresso",
+      postButton: "Contabilizza",
       relatedEntries: "Registrazioni collegate",
       reversalBadge: "Storno",
       originalEntry: "Registrazione originaria",
@@ -366,19 +366,19 @@ export const translations: typeof enTranslations = {
       back: "Indietro",
       viewEntryButton: "Visualizza l'ingresso",
       postNowButton: "Posta ora",
-      savedAsDraft: "Salvataggio come progetto",
+      savedAsDraft: "Salvata come bozza",
       totalDebits: "Debiti totali",
       totalCredits: "Crediti totali",
       balanced: "Equilibrio",
       difference: "Variazione",
     },
-    title: "Creare l'ingresso di giornale",
-    titleShort: "Nuova ammissione",
+    title: "Crea scrittura contabile",
+    titleShort: "Nuova scrittura",
     description:
-      "Creare una rivista manuale a doppia entrata. Gli addebiti totali devono essere pari a crediti totali.",
+      "Crea una scrittura manuale in partita doppia. I totali del dare e dell’avere devono coincidere.",
     companyId: {
       label: "Azienda",
-      description: "La società per questo articolo di giornale",
+      description: "Azienda a cui appartiene questa scrittura",
       placeholder: "Società UUID",
     },
     periodId: {
@@ -403,7 +403,7 @@ export const translations: typeof enTranslations = {
     },
     lines: {
       label: "Linee",
-      description: "Linee di debito e di credito (deve bilanciare)",
+      description: "Righe in dare e in avere. I totali devono coincidere.",
     },
     response: {
       id: "Entrata ID",
@@ -411,11 +411,11 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Entrata di giornale creata",
-      description: "Entrata salvata come progetto",
+      description: "Scrittura salvata come bozza",
     },
     errorNotBalanced: "Debiti e crediti devono essere uguali",
     errorEmptyLines: "Almeno due linee sono necessarie",
-    errorPeriodClosed: "Non può postare a un periodo chiuso",
+    errorPeriodClosed: "Non puoi contabilizzare in un periodo chiuso",
   },
   journalPost: {
     widget: {
@@ -423,18 +423,18 @@ export const translations: typeof enTranslations = {
       back: "Indietro",
     },
     title: "Registra scrittura contabile",
-    titleShort: "Posta di ingresso",
+    titleShort: "Contabilizza",
     description:
-      "Modificare un ingresso DRAFT allo stato POSTED. Non può essere annullato. utilizzare Reverse invece.",
+      "Contabilizza la scrittura in bozza. Se devi correggerla in seguito, fai uno storno.",
     entryId: {
       label: "Entrata ID",
-      description: "L'ingresso della rivista al post",
+      description: "Scrittura che vuoi contabilizzare",
       placeholder: "Entrata UUID",
     },
     response: { posted: "Pubblicato" },
     success: {
-      title: "Entry Pubblicato",
-      description: "La voce del diario è stata posta",
+      title: "Scrittura contabilizzata",
+      description: "Scrittura registrata nel libro giornale",
     },
     errorAlreadyPosted: "L'ingresso è già postato",
     errorNotDraft: "Possono essere pubblicate solo le voci DRAFT",
@@ -447,14 +447,14 @@ export const translations: typeof enTranslations = {
       "Apri un periodo contabile che comprenda la data dello storno.",
     widget: {
       backButton: "Torna a Giornale",
-      reversalCreated: "Entrata inversale creata",
+      reversalCreated: "Scrittura di storno creata",
       back: "Indietro",
-      viewReversalButton: "Visualizza l'ingresso inversal",
+      viewReversalButton: "Vedi la scrittura di storno",
     },
-    title: "Reverse Journal Entry",
-    titleShort: "Inversione",
+    title: "Storna scrittura contabile",
+    titleShort: "Storna",
     description:
-      "Creare una voce inversa che rispecchia tutti i debiti e i crediti. Collegamenti indietro tramite reversalOfId.",
+      "Crea uno storno che scambia dare e avere. Il campo reversalOfId lo collega alla scrittura originaria.",
     entryId: {
       label: "Entrata ID",
       description: "La voce postata per invertire",
@@ -471,19 +471,18 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Entrata invertita",
-      description: "Entrata inversale creata",
+      description: "Scrittura di storno creata",
     },
     errorNotPosted: "Solo le voci POSTED possono essere invertite",
     errorAlreadyReversed: "L'ingresso è già stato invertito",
     errorLaterStep:
-      "Una registrazione successiva dipende da questa. Storni prima quella successiva, oppure registri di nuovo dal prestito o dall'accantonamento.",
+      "Una scrittura successiva dipende da questa. Storna prima quella successiva oppure contabilizza di nuovo dal prestito o dall’accantonamento.",
   },
   ledger: {
     widget: {
       back: "Indietro",
       loading: "Caricamento in corso...",
-      noAccount:
-        "Selezionare un account per visualizzare il suo registro principale.",
+      noAccount: "Scegli un conto per vederne i movimenti nel libro mastro.",
       empty: "Nessuna transazione registrata per questo account.",
       runningBalance: "Bilancio",
       totalCount: "inserzioni",
@@ -653,7 +652,7 @@ export const translations: typeof enTranslations = {
       downloadCsv: "Scarica CSV",
       copyCsv: "Copia CSV",
       copiedCsv: "CSV copiato",
-      copyFailed: "Impossibile copiare il CSV. Riprovi.",
+      copyFailed: "Impossibile copiare il CSV. Riprova.",
       section: "Sezione",
       summary: "Riepilogo",
       retry: "Riprova",
@@ -984,7 +983,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non può calcolare la relazione fiscale",
+        description: "Impossibile calcolare il report fiscale",
       },
       unknown: {
         title: "Errore sconosciuto",

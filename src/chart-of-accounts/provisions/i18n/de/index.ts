@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Rückstellungen",
     titleShort: "Rückstellungen",
     description:
-      "Geld, das Sie in den Büchern für erwartete Kosten zurücklegen: unbezahlte Rechnungen, Garantie, Steuern, Urlaub, Rechtsstreit.",
+      "Beträge, die du für erwartete Belastungen in der Buchhaltung erfasst, etwa für unbezahlte Rechnungen, Garantiefälle, Steuern, Urlaub oder Rechtsstreitigkeiten.",
     success: "Rückstellungsregister geladen",
     empty: "Noch nichts zurückgestellt",
     createAction: "Neue Rückstellung",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     glNetCredit: "In den Büchern",
     variance: "Unterschied",
     agingDisclaimer:
-      "Je älter eine Rechnung ist, desto mehr wird zurückgestellt. Fragen Sie Ihre Steuerberatung, was das Finanzamt anerkennt.",
+      "Je älter eine Rechnung ist, desto mehr wird zurückgestellt. Frag deine Steuerberatung, was das Finanzamt anerkennt.",
     createFromAgingAction: "Diesen Betrag zurückstellen",
     eventsHistoryTitle: "Verlauf",
     noEvents: "Ein Entwurf. Er steht noch nicht in den Büchern.",
@@ -39,10 +39,10 @@ export const translations: typeof enTranslations = {
     title: "Vorschlag aus unbezahlten Rechnungen",
     titleShort: "Vorschlag aus unbezahlten Rechnungen",
     description:
-      "Wie viel Sie zurückstellen sollten, falls Kunden nicht zahlen. Je älter die Rechnung, desto mehr.",
+      "Hier siehst du, wie viel du für mögliche Zahlungsausfälle einplanen solltest. Je älter die Rechnung, desto höher der Betrag.",
     empty: "Keine lange überfälligen Rechnungen",
     emptyHint:
-      "Keine Rechnung ist mehr als 90 Tage überfällig. Sie müssen nichts zurückstellen.",
+      "Keine Rechnung ist mehr als 90 Tage überfällig. Du musst nichts zurückstellen.",
     otherCurrencies: "Rechnungen in anderen Währungen",
     tier: "{{rate}} % von {{overdue}} sind {{amount}}",
   },
@@ -50,10 +50,10 @@ export const translations: typeof enTranslations = {
     title: "Neue Rückstellung",
     titleShort: "Neue Rückstellung",
     description:
-      "Legen Sie Geld für erwartete Kosten zurück. Es bleibt ein Entwurf, bis Sie es buchen.",
+      "Erfasse eine Rückstellung für erwartete Kosten. Sie bleibt im Entwurf, bis du sie buchst.",
     success: "Rückstellungsentwurf erstellt",
     createdNotice:
-      "{{provisionNumber}} ist ein Entwurf. Prüfen Sie ihn und buchen Sie ihn dann.",
+      "{{provisionNumber}} ist ein Entwurf. Prüfe ihn und buche ihn dann.",
     submitAction: "Entwurf speichern",
     detailsSection: "Angaben zur Rückstellung",
     accountsSection: "Konten",
@@ -62,14 +62,14 @@ export const translations: typeof enTranslations = {
     viewProvisions: "Alle Rückstellungen",
     postNowAction: "Jetzt buchen",
     readOnlyNotice:
-      "Sie haben nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
+      "Du hast nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
     back: "Zurück",
   },
   action: {
     title: "Rückstellung buchen oder ändern",
     titleShort: "Rückstellungsaktion",
     description:
-      "Die Änderung wird sofort gebucht: Kosten sind eingetreten, Sie legen mehr zurück oder brauchen den Betrag nicht mehr.",
+      "Die Änderung wird sofort gebucht: Kosten sind eingetreten, du erhöhst die Rückstellung oder brauchst den Betrag nicht mehr.",
     success: "Gebucht",
     idempotentNotice:
       "{{eventType}} war schon als {{journalEntryNumber}} gebucht. Nichts wurde doppelt gebucht.",
@@ -80,11 +80,11 @@ export const translations: typeof enTranslations = {
     accountingSection: "Konto",
     selectCounterAccount: "Gegenkonto auswählen",
     counterAccountHint:
-      "Wohin der Betrag geht. Nötig, wenn Sie die Rückstellung verbrauchen. Beim Auflösen gilt ohne Angabe das ursprüngliche Aufwandskonto.",
+      "Wähle beim Verbrauch der Rückstellung das Gegenkonto. Wenn du sie auflöst und das Feld leer lässt, gilt das ursprüngliche Aufwandskonto.",
     viewProvisions: "Alle Rückstellungen",
     openJournal: "Journaleintrag öffnen",
     readOnlyNotice:
-      "Sie haben nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
+      "Du hast nur Lesezugriff auf das Hauptbuch dieses Unternehmens.",
     back: "Zurück",
     generateKeyAction: "Neuer Schlüssel",
   },
@@ -179,17 +179,16 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Anmeldung erforderlich",
       description:
-        "Melden Sie sich an, um Rückstellungen und Wertberichtigungen zu verwalten.",
+        "Melde dich an, um Rückstellungen und Wertberichtigungen zu verwalten.",
     },
     validation: {
       title: "Ungültige Angaben",
-      description:
-        "Prüfen Sie Konten, Beträge, Datumsangaben und Pflichtfelder.",
+      description: "Prüfe Konten, Beträge, Datumsangaben und Pflichtfelder.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für diese Aktion in diesem Unternehmen.",
+        "Du hast keine Berechtigung für diese Aktion in diesem Unternehmen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -222,14 +221,14 @@ export const translations: typeof enTranslations = {
       "Aufwands- und Rückstellungskonto müssen unterschiedlich sein.",
     invalidAccounts:
       "Alle ausgewählten Konten müssen aktive, bebuchbare Konten dieses Unternehmens sein.",
-    invalidDate: "Geben Sie ein gültiges Datum im Format JJJJ-MM-TT ein.",
+    invalidDate: "Gib ein gültiges Datum im Format JJJJ-MM-TT ein.",
     reviewBeforeEffective: "Das Prüfdatum darf nicht vor dem Stichtag liegen.",
     invalidCurrency:
       "Die Währung muss ein 3-stelliger ISO-Code in Großbuchstaben sein.",
     currencyMismatch:
       "Die Währung der Rückstellung muss der Funktionswährung des Unternehmens entsprechen.",
-    invalidAmount: "Geben Sie einen Betrag über 0 ein.",
-    amountRequired: "Geben Sie einen Betrag über 0 ein.",
+    invalidAmount: "Gib einen Betrag über 0 ein.",
+    amountRequired: "Gib einen Betrag über 0 ein.",
     postAmountMismatch:
       "Der Erstbuchungsbetrag muss dem Ursprungsbetrag entsprechen.",
     exceedsRemaining:

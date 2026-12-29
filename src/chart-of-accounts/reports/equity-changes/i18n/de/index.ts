@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     selectCompany:
-      "Wählen Sie ein Unternehmen aus, um den Eigenkapitalspiegel anzuzeigen.",
+      "Wähle ein Unternehmen aus, um den Eigenkapitalspiegel anzuzeigen.",
     back: "Zurück",
     switchReport: "Bericht wechseln",
     navBalanceSheet: "Bilanz",
@@ -80,12 +80,12 @@ export const translations: typeof enTranslations = {
     reconciled: "Mit Bilanz abgestimmt",
     discrepancy: "Differenz: {{amount}}",
     discrepancyDetail:
-      "Das berechnete End-Eigenkapital weicht um {{amount}} vom Hauptbuch-Eigenkapital ab. Prüfen Sie die Buchungen in der Buchungsprüfung.",
+      "Das berechnete End-Eigenkapital weicht um {{amount}} vom Hauptbuch-Eigenkapital ab. Prüfe die Buchungen in der Buchungsprüfung.",
     matrixSection: "Eigenkapitalentwicklung",
     accountsSection: "Aufgliederung der gebuchten Eigenkapitalkonten",
     noAccounts: "Keine gebuchten Eigenkapitalkonten im gewählten Zeitraum.",
     drillHint:
-      "Klicken Sie auf eine Kontenzeile, um das Hauptbuchkonto für diesen Zeitraum zu öffnen.",
+      "Öffne das Hauptbuchkonto für den Zeitraum direkt über die Kontozeile.",
     colMovement: "Bewegung",
     colShareCapital: "Stammkapital",
     colReserves: "Rücklagen",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     downloadCsv: "CSV herunterladen",
     copyCsv: "CSV kopieren",
     copiedCsv: "CSV kopiert",
-    copyFailed: "CSV konnte nicht kopiert werden. Bitte erneut versuchen.",
+    copyFailed: "CSV konnte nicht kopiert werden. Versuch es erneut.",
   },
   tags: {
     ledger: "Hauptbuch",
@@ -127,12 +127,12 @@ export const translations: typeof enTranslations = {
     },
     validation: {
       title: "Ungültige Parameter",
-      description: "Prüfen Sie Unternehmen, Zeitraum und Währungsfilter.",
+      description: "Prüfe Unternehmen, Zeitraum und Währungsfilter.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung, Berichte dieses Unternehmens anzuzeigen.",
+        "Du hast keine Berechtigung, Berichte dieses Unternehmens anzuzeigen.",
     },
     server: {
       title: "Eigenkapitalspiegel konnte nicht berechnet werden",
@@ -146,11 +146,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Gemischte Währungen im Hauptbuch",
       description:
-        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Funktionswährung. Wählen Sie eine Währung aus.",
+        "Buchungen umfassen mehrere Währungen ohne vollständige Umrechnung in die Funktionswährung. Wähle eine Währung aus.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+      description: "Server nicht erreichbar. Prüfe deine Verbindung.",
     },
     notFound: {
       title: "Unternehmen nicht gefunden",

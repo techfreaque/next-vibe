@@ -227,8 +227,8 @@ export const translations: typeof enTranslations = {
       "La valuta deve essere un codice ISO maiuscolo di 3 lettere.",
     currencyMismatch:
       "La valuta dell'accantonamento deve corrispondere alla valuta funzionale aziendale.",
-    invalidAmount: "Inserisca un importo maggiore di 0.",
-    amountRequired: "Inserisca un importo maggiore di 0.",
+    invalidAmount: "Inserisci un importo maggiore di 0.",
+    amountRequired: "Inserisci un importo maggiore di 0.",
     postAmountMismatch:
       "L'importo iniziale di registrazione deve coincidere con l'importo originale.",
     exceedsRemaining:

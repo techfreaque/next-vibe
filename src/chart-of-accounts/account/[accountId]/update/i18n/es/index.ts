@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "No puede modificar los campos de cuenta del sistema",
+        description: "No puedes modificar los campos de una cuenta del sistema",
       },
       server: {
         title: "Error del servidor",
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
       successDesc: "La cuenta ha sido actualizada.",
       systemNotice: "Cuenta del sistema: tipo y subtipo están bloqueados.",
       inactiveNotice: "Esta cuenta es inactiva.",
-      selectPrompt: "Elija una cuenta para editar",
+      selectPrompt: "Elige la cuenta que quieres editar",
     },
   },
   title: "Editar cuenta",

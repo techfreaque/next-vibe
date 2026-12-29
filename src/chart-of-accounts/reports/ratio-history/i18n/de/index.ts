@@ -47,14 +47,14 @@ export const translations: typeof enTranslations = {
     title: "Kennzahlenverlauf",
     titleShort: "Kennzahlenverlauf",
     description:
-      "Ihre wichtigsten Kennzahlen pro Jahr, Quartal oder Monat nebeneinander: Veränderung zur Vorperiode, Durchschnitt und Richtung. Gespeicherte Perioden zeigen, was damals berichtet wurde.",
+      "Vergleiche deine wichtigsten Kennzahlen nach Jahr, Quartal oder Monat. Du siehst die Veränderung zur Vorperiode, den Durchschnitt und die Entwicklung. Für gespeicherte Perioden siehst du die damals gemeldeten Werte.",
     success: "Kennzahlenverlauf geladen",
     show: "Vergleichen",
     saveSnapshot: "Abgeschlossene Perioden speichern",
     toDate: "(bis heute)",
     savedValue: "gespeichert: {{value}}",
     empty: "Keine Buchungen in diesen Perioden",
-    emptyMessage: "Wählen Sie mehr Perioden oder einen längeren Periodentyp.",
+    emptyMessage: "Wähle mehr Perioden oder eine längere Zeiteinheit.",
     formulaTitle: "Formelversion {{version}}",
     disclaimer:
       "Die Kennzahlen stammen direkt aus den gebuchten Konten, mit denselben Formeln wie die Finanzanalyse. Es sind Steuerungszahlen, kein geprüfter Abschluss.",
@@ -105,16 +105,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Um Kennzahlen zu speichern, brauchen Sie in diesem Unternehmen Buchhalter-, Admin- oder Inhaberrechte.",
+        "Um Kennzahlen zu speichern, brauchst du in diesem Unternehmen Buchhalter-, Admin- oder Inhaberrechte.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -123,15 +123,15 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Etwas ist schiefgelaufen",
       description:
-        "Die Kennzahlen konnten nicht berechnet werden. Bitte erneut versuchen.",
+        "Die Kennzahlen konnten nicht berechnet werden. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast noch ungespeicherte Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",

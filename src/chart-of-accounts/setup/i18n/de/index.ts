@@ -31,8 +31,7 @@ export const translations: typeof enTranslations = {
     errors: {
       unauthorized: {
         title: "Nicht autorisiert",
-        description:
-          "Sie müssen angemeldet sein, um einen Kontenplan einzurichten",
+        description: "Melde dich an, um einen Kontenplan einzurichten",
       },
       validation: {
         title: "Validierungsfehler",
@@ -66,7 +65,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Ungespeicherte Änderungen",
-        description: "Sie haben ungespeicherte Änderungen",
+        description: "Du hast ungespeicherte Änderungen",
       },
     },
     success: {
