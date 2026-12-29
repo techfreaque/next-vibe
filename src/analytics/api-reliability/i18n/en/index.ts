@@ -4,6 +4,8 @@ export const translations = {
     outageEvidence:
       "{{count}} failed requests recorded in {{hours}} hours with no confirmed completion on this route.",
     outageConcurrency: "Upstream HTTP 429. Concurrent request limit reached.",
+    outageContext:
+      "HTTP 400. The request exceeded the provider’s context window.",
     outageWorker: "HTTP 546. The provider reached its worker limit.",
     outageStream: "The upstream response ended with a stream error.",
     outageHttp: "The provider returned HTTP {{status}}.",

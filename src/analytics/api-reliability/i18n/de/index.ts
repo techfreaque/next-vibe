@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "In {{hours}} Stunden wurden {{count}} fehlgeschlagene Anfragen erfasst. Für diese Route ist kein Abschluss bestätigt.",
     outageConcurrency:
       "HTTP 429 beim Anbieter. Das Limit für gleichzeitige Anfragen ist erreicht.",
+    outageContext:
+      "HTTP 400. Die Anfrage überschreitet das Kontextfenster des Anbieters.",
     outageWorker: "HTTP 546. Die Worker des Anbieters sind ausgelastet.",
     outageStream:
       "Die Antwort des Anbieters endete mit einem Streaming-Fehler.",

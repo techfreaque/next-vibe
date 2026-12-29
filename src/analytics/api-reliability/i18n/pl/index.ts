@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     outageEvidence:
       "W ciągu {{hours}} godzin zarejestrowano {{count}} nieudanych żądań. Brak potwierdzonego ukończenia na tej trasie.",
     outageConcurrency: "HTTP 429. Dostawca osiągnął limit jednoczesnych żądań.",
+    outageContext: "HTTP 400. Żądanie przekroczyło okno kontekstu dostawcy.",
     outageWorker: "HTTP 546. Dostawca osiągnął limit procesów roboczych.",
     outageStream: "Odpowiedź dostawcy zakończyła się błędem strumienia.",
     outageHttp: "Dostawca zwrócił HTTP {{status}}.",

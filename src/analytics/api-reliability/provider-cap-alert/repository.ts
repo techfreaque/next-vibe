@@ -397,8 +397,10 @@ export class ProviderCapAlertRepository {
       when ${status} in (400, 429) and ${attempts.lastLookupFailure}
         ilike '429 rate_limit_exceeded: Concurrent request limit reached%'
         then 'concurrency'
+      when ${status} = 400 and ${attempts.lastLookupFailure}
+        ilike '%maximum context length%' then 'context'
       when ${status} = 546 then 'worker'
-      when ${status} = 429 or ${status} >= 500 then ${status}::text
+      when ${status} between 400 and 599 then ${status}::text
       when ${status} between 200 and 299 then 'stream'
     end`;
     const failedAttempt = sql`(${attempts.endedBy} in ('http-error', 'body-error')
@@ -507,11 +509,13 @@ export class ProviderCapAlertRepository {
       const failureReason = t(
         row.reason === "concurrency"
           ? "providerOpsMail.outageConcurrency"
-          : row.reason === "worker"
-            ? "providerOpsMail.outageWorker"
-            : row.reason === "stream"
-              ? "providerOpsMail.outageStream"
-              : "providerOpsMail.outageHttp",
+          : row.reason === "context"
+            ? "providerOpsMail.outageContext"
+            : row.reason === "worker"
+              ? "providerOpsMail.outageWorker"
+              : row.reason === "stream"
+                ? "providerOpsMail.outageStream"
+                : "providerOpsMail.outageHttp",
         { status: row.reason },
       );
       if (

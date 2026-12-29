@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Foram registados {{count}} pedidos falhados em {{hours}} horas, sem qualquer conclusão confirmada nesta rota.",
     outageConcurrency:
       "HTTP 429 do serviço a montante. O limite de pedidos simultâneos foi atingido.",
+    outageContext:
+      "HTTP 400. O pedido excedeu a janela de contexto do fornecedor.",
     outageWorker:
       "HTTP 546. O fornecedor atingiu o limite de processos de trabalho.",
     outageStream:

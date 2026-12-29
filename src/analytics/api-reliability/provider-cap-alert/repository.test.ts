@@ -177,14 +177,27 @@ it("alerts once for a sustained outage across midnight and rearms after a comple
   expect(send).toHaveBeenCalledTimes(2);
 });
 
-it("leaves isolated capacity errors and invalid-request 400s out of the outage alert", async () => {
-  await providerFailure("2026-12-03 15:10", 400, "maximum context length is 32768 tokens");
-  await providerFailure("2026-12-03 15:18", 400, "invalid parameter");
+it("ignores a short cluster of capacity and validation errors", async () => {
+  await providerFailure("2026-12-03 16:00", 400, "maximum context length is 32768 tokens");
+  await providerFailure("2026-12-03 16:08", 400, "invalid parameter");
   await providerFailure("2026-12-03 16:10");
   await providerFailure("2026-12-03 16:12");
   await providerFailure("2026-12-03 16:18");
   await ProviderCapAlertRepository.check(logger, defaultLocale, now);
   expect(send).toHaveBeenCalledTimes(0);
+});
+
+it("alerts when every recorded request has a context-window 400", async () => {
+  for (const at of ["14:40", "15:30", "16:20"]) {
+    await providerFailure(
+      `2026-12-03 ${at}`,
+      400,
+      "maximum context length is 32768 tokens",
+    );
+  }
+  await ProviderCapAlertRepository.check(logger, defaultLocale, now);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].text).toContain("400");
 });
 
 it("counts only today's spend of that provider and alerts once at 80%", async () => {

@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
       "Dalam {{hours}} jam tercatat {{count}} permintaan gagal dan tidak ada penyelesaian yang terkonfirmasi pada rute ini.",
     outageConcurrency:
       "HTTP 429 dari layanan hulu. Batas permintaan serentak tercapai.",
+    outageContext: "HTTP 400. Permintaan melampaui jendela konteks penyedia.",
     outageWorker: "HTTP 546. Penyedia mencapai batas proses pekerja.",
     outageStream: "Respons penyedia berakhir dengan kesalahan streaming.",
     outageHttp: "Penyedia mengembalikan HTTP {{status}}.",

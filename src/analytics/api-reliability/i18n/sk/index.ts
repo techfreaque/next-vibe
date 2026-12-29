@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Za {{hours}} hodiny zlyhalo {{count}} požiadaviek a na tejto trase sa nepotvrdilo dokončenie žiadnej odpovede.",
     outageConcurrency:
       "HTTP 429. Poskytovateľ dosiahol limit súbežných požiadaviek.",
+    outageContext:
+      "HTTP 400. Požiadavka prekročila kontextové okno poskytovateľa.",
     outageWorker: "HTTP 546. Poskytovateľ dosiahol limit pracovných procesov.",
     outageStream: "Odpoveď poskytovateľa sa skončila chybou streamovania.",
     outageHttp: "Poskytovateľ vrátil HTTP {{status}}.",
