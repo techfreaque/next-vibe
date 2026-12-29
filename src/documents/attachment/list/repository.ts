@@ -46,12 +46,12 @@ import {
   hiddenRecordsFilter,
   recordAccess,
   serverError,
-} from "../access";
+} from "../shared/access";
 import {
   type AttachmentRecordTypeKey,
   recordResolvers,
   type RecordSummary,
-} from "../record-resolver";
+} from "../shared/record-resolver";
 import type {
   AttachmentListRequestOutput,
   AttachmentListResponseOutput,

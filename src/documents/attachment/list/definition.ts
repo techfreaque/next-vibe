@@ -42,8 +42,8 @@ import {
   attachmentAllowedRoles,
   attachmentErrorTypes,
   EXAMPLE_RECORD_TYPE,
-} from "../definition-shared";
-import { ATTACHMENT_PAGE_SIZE } from "../limits";
+} from "../shared/definition-shared";
+import { ATTACHMENT_PAGE_SIZE } from "../shared/limits";
 import { ATTACHMENTS_ALIAS } from "./constants";
 
 const AttachmentListWidgetLazy = lazyWidget(() =>

@@ -6,7 +6,7 @@ export async function refreshAttachments(
 ): Promise<void> {
   const [{ apiClient }, list] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
-    import("./list/definition"),
+    import("../list/definition"),
   ]);
   await apiClient.refetchEndpointVariants(list.default.GET, logger);
 }

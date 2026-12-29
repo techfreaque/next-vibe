@@ -34,8 +34,8 @@ import { catalogProducts } from "@/products/db";
 import { purchaseOrders } from "@/purchasing/db";
 import { salesOrders } from "@/sales/db";
 
-import { recordAttachments } from "../db";
-import { AttachmentRecordType, type AttachmentRecordTypeDB } from "../enum";
+import { recordAttachments } from "../../db";
+import { AttachmentRecordType, type AttachmentRecordTypeDB } from "../../enum";
 
 export type AttachmentRecordTypeKey = (typeof AttachmentRecordTypeDB)[number];
 

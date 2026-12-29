@@ -27,9 +27,9 @@ import {
   seesAllReports,
 } from "@/expenses/shared/access";
 
-import { recordAttachments } from "../db";
-import { AttachmentRecordType } from "../enum";
-import { scopedTranslation } from "../i18n";
+import { recordAttachments } from "../../db";
+import { AttachmentRecordType } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import type { AttachmentRecordTypeKey } from "./record-resolver";
 
 export type CompanyRole = CompanyMember["role"];

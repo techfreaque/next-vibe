@@ -9,7 +9,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { AttachmentRecordType } from "../enum";
+import { AttachmentRecordType } from "../../enum";
 
 export function AttachmentRecordLink({
   recordType,

@@ -35,7 +35,7 @@ import {
   EXAMPLE_RECORD_TYPE,
   recordIdField,
   recordTypeField,
-} from "../definition-shared";
+} from "../shared/definition-shared";
 import {
   ATTACHMENT_ACCEPT,
   MAX_ATTACHMENT_BASE64_LENGTH,
@@ -44,7 +44,7 @@ import {
   MAX_NOTE_LENGTH,
   MAX_TAG_LENGTH,
   MAX_TAGS,
-} from "../limits";
+} from "../shared/limits";
 
 const UploadWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AttachmentUploadWidget })),
@@ -68,7 +68,7 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (data) => {
-        const { refreshAttachments } = await import("../cache");
+        const { refreshAttachments } = await import("../shared/cache");
         await refreshAttachments(data.logger);
       },
     },

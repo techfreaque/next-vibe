@@ -30,12 +30,12 @@ import { AttachmentRecordTypeOptions, isCompanyFileType } from "../../enum";
 import {
   attachmentRecordPickers,
   isPickableRecordType,
-} from "../definition-shared";
+} from "../shared/definition-shared";
 import {
   ATTACHMENT_ACCEPT,
   formatFileSize,
   MAX_ATTACHMENT_BYTES,
-} from "../limits";
+} from "../shared/limits";
 import type definition from "./definition";
 
 export function AttachmentUploadWidget({

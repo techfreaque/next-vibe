@@ -29,10 +29,10 @@ import {
   notFound,
   recordAccess,
   serverError,
-} from "../access";
-import { readAttachment } from "../bytes";
-import { formatFileSize, MAX_ATTACHMENT_BYTES } from "../limits";
-import { recordResolvers } from "../record-resolver";
+} from "../shared/access";
+import { readAttachment } from "../shared/bytes";
+import { formatFileSize, MAX_ATTACHMENT_BYTES } from "../shared/limits";
+import { recordResolvers } from "../shared/record-resolver";
 import type {
   AttachmentUploadRequestOutput,
   AttachmentUploadResponseOutput,

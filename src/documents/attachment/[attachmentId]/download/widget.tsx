@@ -38,8 +38,8 @@ import {
   formatFileSize,
   PREVIEWABLE_IMAGE_TYPES,
   PREVIEWABLE_PDF_TYPE,
-} from "../../limits";
-import { AttachmentRecordLink } from "../../record-link";
+} from "../../shared/limits";
+import { AttachmentRecordLink } from "../../shared/record-link";
 import type definition from "./definition";
 
 const TEXT_PREVIEW_BYTES = 48 * 1024;

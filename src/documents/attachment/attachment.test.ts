@@ -28,7 +28,7 @@ import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { AttachmentRecordType } from "../enum";
 import type uploadDefinition from "./upload/definition";
-import { MAX_ATTACHMENT_BYTES } from "./limits";
+import { MAX_ATTACHMENT_BYTES } from "./shared/limits";
 
 const pg = new PGlite();
 const db = drizzle(pg);

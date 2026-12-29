@@ -36,9 +36,9 @@ import {
 import type { JSX, ReactNode } from "react";
 
 import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
-import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../limits";
-import { AttachmentRecordLink } from "../record-link";
-import type { AttachmentRecordTypeKey } from "../record-resolver";
+import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../shared/limits";
+import { AttachmentRecordLink } from "../shared/record-link";
+import type { AttachmentRecordTypeKey } from "../shared/record-resolver";
 import { ATTACHMENTS_ALIAS } from "./constants";
 import definition, { type AttachmentListItem } from "./definition";
 

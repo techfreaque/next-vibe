@@ -18,8 +18,8 @@ import {
   AttachmentRecordType,
   AttachmentRecordTypeDB,
   AttachmentRecordTypeOptions,
-} from "../enum";
-import { scopedTranslation } from "../i18n";
+} from "../../enum";
+import { scopedTranslation } from "../../i18n";
 
 export const attachmentAllowedRoles = [
   UserRole.ADMIN,
