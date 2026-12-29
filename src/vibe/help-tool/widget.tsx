@@ -590,6 +590,8 @@ export function HelpToolsWidget(): JSX.Element {
   const [selectedToolInputs, setSelectedToolInputs] = useState<
     ReturnType<typeof splitToolInputs>
   >({});
+  // Names the record pages gave themselves, for the breadcrumbs above them.
+  const [pageTitles] = useState(() => new Map<string, string>());
   const selectedAdminEndpointRef = useRef<CreateApiEndpointAny | null>(null);
   const selectionRevision = useRef(0);
   const setSelectedAdminEndpoint = useCallback(
@@ -3419,13 +3421,16 @@ export function HelpToolsWidget(): JSX.Element {
       !selectedAdminEndpoint;
     // Forms and records opened by their address belong to their list: it is
     // the way back and decides which app's menus show.
-    const parentList =
-      baseRoute && selectedAdminEndpoint && libraryCatalog
+    const listOf = (
+      endpoint: CreateApiEndpointAny | null | undefined,
+    ): ReturnType<typeof findParentList> =>
+      endpoint && libraryCatalog
         ? findParentList(libraryCatalog.entries, {
-            path: selectedAdminEndpoint.path,
-            ...resolveUiMeta(selectedAdminEndpoint),
+            path: endpoint.path,
+            ...resolveUiMeta(endpoint),
           })
         : undefined;
+    const parentList = baseRoute ? listOf(selectedAdminEndpoint) : undefined;
     const placeEntry =
       parentList &&
       !apps.some(({ menuRoutes }) => menuRoutes.has(baseRoute ?? ""))
@@ -3476,18 +3481,29 @@ export function HelpToolsWidget(): JSX.Element {
         })),
       })),
     };
-    // Breadcrumb ancestor: names the page that going back really opens, which
-    // is the first page only while a single page lies on top of it.
-    const previousPage = urlNavStack?.stack.findLast(
-      (entry) => !entry.renderInModal && entry !== recordNavigationEntry,
-    );
-    const previousEndpoint = previousPage?.endpoint ?? selectedAdminEndpoint;
-    const previousRoute = previousPage
-      ? endpointToUrlSegment(previousPage.endpoint)
-      : baseRoute;
+    // Breadcrumb ancestor: the page that going back really opens. A page that
+    // took the place of its "New" form has none, and shows its list instead.
+    const openedFrom = urlNavStack?.openedFrom;
+    const previousPage = openedFrom === "base" ? undefined : openedFrom;
+    const previousEndpoint =
+      openedFrom === "base"
+        ? (selectedAdminEndpoint ?? undefined)
+        : previousPage?.endpoint;
+    const previousRoute =
+      previousEndpoint && endpointToUrlSegment(previousEndpoint);
+    const pageKey = (
+      endpoint: CreateApiEndpointAny,
+      urlPathParams = selectedToolInputs.urlPathParams,
+    ): string =>
+      `${endpointToUrlSegment(endpoint)} ${JSON.stringify(urlPathParams ?? {})}`;
     const previousTitle =
       previousEndpoint &&
-      (formPageTitle(previousEndpoint, locale) ??
+      ((resolveUiMeta(previousEndpoint).kind === "record"
+        ? pageTitles.get(
+            pageKey(previousEndpoint, previousPage?.params.urlPathParams),
+          )
+        : undefined) ??
+        formPageTitle(previousEndpoint, locale) ??
         libraryCatalog?.entries.find(({ route }) => route === previousRoute)
           ?.title ??
         previousEndpoint.scopedTranslation
@@ -3571,15 +3587,20 @@ export function HelpToolsWidget(): JSX.Element {
             },
           ]
         : undefined;
+    const pageList = listOf(pageEndpoint);
     const toolTrail = {
       actions: pinAction,
+      onPageTitle: (title: string): void => {
+        const endpoint = recordNavigationEntry?.endpoint ?? pageEndpoint;
+        if (endpoint) {
+          pageTitles.set(
+            pageKey(endpoint, recordNavigationEntry?.params.urlPathParams),
+            title,
+          );
+        }
+      },
       items:
-        pageEndpoint &&
-        selectedAdminEndpoint &&
-        previousTitle &&
-        recordNavigationEntry &&
-        (previousPage ||
-          recordNavigationEntry.endpoint !== selectedAdminEndpoint)
+        pageEndpoint && previousTitle && recordNavigationEntry
           ? [
               {
                 id: previousRoute ?? "base",
@@ -3595,15 +3616,15 @@ export function HelpToolsWidget(): JSX.Element {
                   onClick: historyBack,
                 },
               ]
-            : parentList && parentList.route !== baseRoute
+            : pageList && pageList.route !== pageAlias
               ? [
                   {
-                    id: parentList.route,
-                    label: parentList.title,
+                    id: pageList.route,
+                    label: pageList.title,
                     onClick: (): void =>
                       openShellTool(
-                        parentList.route,
-                        entryArgs(parentList.scope),
+                        pageList.route,
+                        entryArgs(pageList.scope),
                         currentApp?.key,
                       ),
                   },

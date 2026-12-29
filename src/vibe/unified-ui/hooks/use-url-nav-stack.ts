@@ -165,7 +165,17 @@ type UrlNavStackReturn = UseNavigationStackReturn & {
   _clearStack: () => void;
   /** Seed an initial stack entry without touching browser history. For restoring URL params on page refresh. */
   _seedStack: (entry: NavigationStackEntry) => void;
+  /** The page that opened the current one, so the page Back leads to. */
+  openedFrom: PageOrigin | undefined;
 };
+
+/** A stacked page, or the base page below the stack. */
+type PageOrigin = NavigationStackEntry | "base";
+
+/** The page under any open modals. */
+function openPage(stack: readonly NavigationStackEntry[]): PageOrigin {
+  return stack.findLast(({ renderInModal }) => !renderInModal) ?? "base";
+}
 
 export function useUrlNavStack(
   options: UseUrlNavStackOptions,
@@ -184,6 +194,15 @@ export function useUrlNavStack(
     createUrlNavigationRestore<NavigationStackEntry>,
   );
   const stackRef = useRef<NavigationStackEntry[]>([]);
+  // The stack holds one page only; this remembers where each address was
+  // opened from. A page reached by its address alone has no origin.
+  const originsRef = useRef(new Map<string, PageOrigin>());
+  const [openedFrom, setOpenedFrom] = useState<PageOrigin>();
+  const openedFromRef = useRef<PageOrigin>(undefined);
+  const setOrigin = useCallback((origin: PageOrigin | undefined): void => {
+    openedFromRef.current = origin;
+    setOpenedFrom(origin);
+  }, []);
 
   const historyRef = useRef(history);
   const buildUrlRef = useRef(buildUrl);
@@ -219,6 +238,11 @@ export function useUrlNavStack(
             const next = entry ? [entry] : [];
             stackRef.current = next;
             setStack(next);
+            setOrigin(
+              entry
+                ? originsRef.current.get(buildUrlRef.current(active))
+                : undefined,
+            );
             onStackRestoredRef.current?.(entry ?? null);
           },
         );
@@ -226,6 +250,7 @@ export function useUrlNavStack(
         navigationRestore.cancel();
         stackRef.current = [];
         setStack([]);
+        setOrigin(undefined);
         onStackRestoredRef.current?.(null);
       }
     };
@@ -234,7 +259,7 @@ export function useUrlNavStack(
       navigationRestore.cancel();
       unsubscribe();
     };
-  }, [enabled, navigationRestore]);
+  }, [enabled, navigationRestore, setOrigin]);
 
   // ── Push ──────────────────────────────────────────────────────────────────
   const push = useCallback<UseNavigationStackReturn["push"]>(
@@ -250,12 +275,15 @@ export function useUrlNavStack(
         setStack(next);
         return;
       }
-      const serialized = serializeEntry(entry);
-      historyRef.current.pushState(buildUrlRef.current(serialized));
+      const url = buildUrlRef.current(serializeEntry(entry));
+      const origin = openPage(stackRef.current);
+      historyRef.current.pushState(url);
+      originsRef.current.set(url, origin);
+      setOrigin(origin);
       stackRef.current = [entry];
       setStack([entry]);
     },
-    [navigationRestore],
+    [navigationRestore, setOrigin],
   );
 
   // ── Pop: close the top modal, else real browser back ──────────────────────
@@ -278,7 +306,8 @@ export function useUrlNavStack(
     navigationRestore.cancel();
     stackRef.current = [];
     setStack([]);
-  }, [navigationRestore]);
+    setOrigin(undefined);
+  }, [navigationRestore, setOrigin]);
 
   // ── Seed: set initial stack entry without touching browser history ──────────
   // Use on mount when the URL already encodes endpoint params (e.g. page refresh
@@ -288,8 +317,9 @@ export function useUrlNavStack(
       navigationRestore.cancel();
       stackRef.current = [entry];
       setStack([entry]);
+      setOrigin(undefined);
     },
-    [navigationRestore],
+    [navigationRestore, setOrigin],
   );
 
   // ── Replace ───────────────────────────────────────────────────────────────
@@ -300,15 +330,25 @@ export function useUrlNavStack(
       const url = buildUrlRef.current(serializeEntry(entry));
       // A modal has no history entry of its own: replacing one there would
       // take away the page below it, and Back would skip that page.
-      if (stackRef.current.at(-1)?.renderInModal) {
+      const overModal = stackRef.current.at(-1)?.renderInModal;
+      const origin = overModal
+        ? openPage(stackRef.current)
+        : openedFromRef.current;
+      if (overModal) {
         historyRef.current.pushState(url);
       } else {
         historyRef.current.replaceState(url);
       }
+      if (origin) {
+        originsRef.current.set(url, origin);
+      } else {
+        originsRef.current.delete(url);
+      }
+      setOrigin(origin);
       stackRef.current = [entry];
       setStack([entry]);
     },
-    [navigationRestore],
+    [navigationRestore, setOrigin],
   );
 
   if (!enabled) {
@@ -328,5 +368,6 @@ export function useUrlNavStack(
     // Not part of UseNavigationStackReturn — accessed directly by the widget.
     _clearStack: clearStack,
     _seedStack: seedStack,
+    openedFrom,
   };
 }

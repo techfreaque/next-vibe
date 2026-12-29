@@ -55,4 +55,78 @@ describe("replacing the current view in the tool pane", () => {
     expect(calls).toEqual(["push", "replace"]);
     await act(async () => root.unmount());
   });
+
+  it("remembers the page each address was opened from, also after Back", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { useUrlNavStack } = await import("./use-url-nav-stack");
+    let address = "";
+    let popState = (): void => undefined;
+    let navigation: ReturnType<typeof useUrlNavStack>;
+    const entryOf = (
+      name: string,
+    ): { alias: string; params: Record<string, string> } => ({
+      alias: "tool-help",
+      params: { query: name },
+    });
+    function Probe(): JSX.Element | null {
+      navigation = useUrlNavStack({
+        enabled: true,
+        history: {
+          pushState: (url) => {
+            address = url;
+          },
+          replaceState: (url) => {
+            address = url;
+          },
+          back: () => undefined,
+        },
+        buildUrl: (entry) => entry?.params.query ?? "",
+        readActiveEntry: () => (address ? entryOf(address) : null),
+        onPopState: (handler) => {
+          popState = handler;
+          return () => undefined;
+        },
+      });
+      return null;
+    }
+    const root = createRoot(dom.window.document.createElement("div"));
+    await act(async () => root.render(<Probe />));
+    const from = (): string | undefined =>
+      navigation?.openedFrom === "base"
+        ? "base"
+        : navigation?.openedFrom?.params.data?.query;
+    const open = (
+      how: "push" | "replace",
+      query: string,
+      renderInModal = false,
+    ): Promise<void> =>
+      act(async () =>
+        navigation?.[how](definition.GET, { data: { query }, renderInModal }),
+      );
+
+    // A "New" form at the base became its record: nothing below it.
+    await open("replace", "contact");
+    expect(from()).toBeUndefined();
+    await open("push", "new-deal");
+    expect(from()).toBe("contact");
+    await open("replace", "deal");
+    expect(from()).toBe("contact");
+    await open("push", "accept", true);
+    expect(from()).toBe("contact");
+    await open("replace", "order");
+    expect(from()).toBe("deal");
+
+    address = "deal";
+    await act(async () => {
+      popState();
+      await Bun.sleep(50);
+    });
+    expect(from()).toBe("contact");
+    address = "";
+    await act(async () => popState());
+    await open("push", "contact");
+    expect(from()).toBe("base");
+    await act(async () => root.unmount());
+  });
 });

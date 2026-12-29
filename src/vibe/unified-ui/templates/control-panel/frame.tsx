@@ -6,7 +6,7 @@ import {
   SlotPortal,
   type SlotTarget,
 } from "next-vibe/ui/components/slot-portal";
-import { type JSX, type ReactNode, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useMemo, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { cn } from "../../_shared/cn";
@@ -17,6 +17,7 @@ import {
   toolPageTokens,
   type ToolPageWidth,
   useToolPageFrame,
+  useToolTrail,
 } from "./context";
 import { ControlPanelView } from "./index";
 
@@ -57,6 +58,12 @@ export function ToolPageFrame({
 }): JSX.Element {
   const [slots, setSlots] = useState<ToolPageSlots>(emptySlots);
   const [override, setOverride] = useState<string>();
+  const onPageTitle = useToolTrail()?.onPageTitle;
+  useEffect(() => {
+    if (override) {
+      onPageTitle?.(override);
+    }
+  }, [onPageTitle, override]);
   const bind = useMemo((): SlotBinders => {
     const make =
       (key: keyof ToolPageSlots) =>

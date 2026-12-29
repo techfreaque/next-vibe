@@ -26,6 +26,8 @@ export interface ToolTrail {
   items: readonly ToolTrailItem[];
   /** Shell actions belong to the same menu as the tool’s own actions. */
   actions?: readonly ControlPanelPageAction[];
+  /** The open page names itself; the host shows it once it is an ancestor. */
+  onPageTitle?: (title: string) => void;
 }
 
 declare global {
