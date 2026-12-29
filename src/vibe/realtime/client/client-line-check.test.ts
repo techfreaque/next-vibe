@@ -645,3 +645,47 @@ it("asks over the HTTP path that just answered, beside the upgrade that answer s
   leave();
   unregister();
 });
+
+it("replaces a long poll that delivered a heartbeat but never confirmed subscriptions", async () => {
+  const { streams, leave } = await openStreamPage();
+  const { recordBrowserEdgeResponse, recordBrowserTransportFailure } =
+    await import("../../logger/browser-transport-evidence");
+  try {
+    streams.at(-1)?.drop("event-stream-ended");
+    const previousCount = streams.length;
+    for (let i = 0; i < 100 && streams.length === previousCount; i++) {
+      await pass(100);
+    }
+    const reopened = streams.at(-1);
+    expect(reopened).toBeDefined();
+    if (!reopened) {
+      return;
+    }
+    Object.assign(reopened, {
+      sendEvidence: () => ({
+        queuedFrames: 1,
+        answeredPosts: 0,
+        pendingPostMs: 14_994,
+        repeatedPosts: 1,
+        lastPostStatus: null,
+        startupPostRequestIds: [],
+      }),
+    });
+    reopened.openSilently();
+    reopened.receive({ type: "heartbeat" });
+    await pass(90);
+    recordBrowserEdgeResponse({
+      at: Date.now(),
+      requestId: crypto.randomUUID(),
+      edgeRequestId: null,
+      node: "s1",
+      status: 200,
+    });
+    await pass(14_021);
+    recordBrowserTransportFailure("http", crypto.randomUUID(), Date.now());
+    await pass(5_889);
+    expect(reopened.closeRequest?.reason).toBe("subscriptions-unrestored");
+  } finally {
+    leave();
+  }
+});

@@ -290,6 +290,12 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
       return;
     }
     initialSocket.open();
+    initialSocket.receive({
+      type: "subscribed",
+      channel: sharedChannel,
+      cursor: 8,
+      complete: true,
+    });
 
     // Background tab receives an identity change from another tab:
     // tab-refresh-scheduler defers router.refresh() until visibilitychange.
@@ -323,6 +329,21 @@ it("defers identity-grace resubscribe while hidden so background tabs wait for v
         browserSubscribeSource: "identity-grace",
       }),
     ]);
+    // The shared channel missed its ack after the identity change. It is
+    // retried from its cursor with the same authorization context.
+    jest.advanceTimersByTime(5_000);
+    expect(subscribes(newSocket, sharedChannel)).toHaveLength(2);
+    expect(subscribes(newSocket, sharedChannel).at(-1)).toMatchObject({
+      since: 8,
+      browserSubscribeSource: "identity-grace",
+    });
+    newSocket.receive({
+      type: "subscribed",
+      channel: sharedChannel,
+      cursor: 9,
+      complete: true,
+    });
+    expect(subscribes(newSocket, privateChannel)).toEqual([]);
     unsubShared();
   } finally {
     fakeDocument.visibilityState = "visible";

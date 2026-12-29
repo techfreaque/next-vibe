@@ -1,8 +1,12 @@
 import { expect, it, jest, spyOn } from "bun:test";
 
-import { REPLAY_READ_INSTEAD_ABOVE_EVENTS } from "../core/types";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import {
+  REPLAY_READ_INSTEAD_ABOVE_EVENTS,
+  WS_BROWSER_HEARTBEAT_FRAME,
+} from "../core/types";
+import { WS_BROWSER_HEARTBEAT_STALE_CODE } from "./drop-cause";
 import { collectPageSocket } from "./page-socket.test-helpers";
 
 class FakeSocket extends EventTarget {
@@ -106,7 +110,8 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     value: true,
   });
   try {
-    const { subscribeToChannel } = await import("./client");
+    const { describeChannelDelivery, subscribeToChannel } =
+      await import("./client");
     subscribeToChannel<{ payload: { reply?: string } }>(
       "thread",
       "__event__",
@@ -201,8 +206,27 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     }
     expect(errors).toHaveLength(0);
 
-    // A visible window that stays unanswered is still the error, and it says
-    // how long the page waited visibly and hidden.
+    const extraChannels = Array.from({ length: 8 }, (_, index) => `thread-${index}`);
+    const replayed: number[] = [];
+    const stopExtra = extraChannels.map((channel) =>
+      subscribeToChannel(
+        channel,
+        "__event__",
+        (data) => {
+          if (typeof data.payload === "number") {
+            replayed.push(data.payload);
+          }
+        },
+        () => undefined,
+        "en-US",
+        logger,
+      ),
+    );
+    for (const channel of extraChannels) {
+      woke?.frame(JSON.stringify({ type: "subscribed", channel, cursor: 8, complete: true }));
+    }
+
+    // A heartbeat without subscribe acknowledgements still leaves replay stuck.
     woke?.frame(
       JSON.stringify({
         channel: "thread",
@@ -216,25 +240,74 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     const next = FakeSocket.sockets.at(-1);
     expect(next).not.toBe(woke);
     next?.open();
-    expect(next?.sent).toHaveLength(1);
+    expect(next?.sent).toHaveLength(9);
     hide();
     jest.advanceTimersByTime(2_000);
     show();
     // The return resends the unacknowledged subscribe on the open socket.
-    expect(next?.sent).toHaveLength(2);
+    expect(next?.sent).toHaveLength(18);
     jest.advanceTimersByTime(19_999);
+    next?.frame(WS_BROWSER_HEARTBEAT_FRAME);
+    expect(describeChannelDelivery("thread")).toMatchObject({
+      lastFrameAgeMs: null,
+      lastHeartbeatAgeMs: expect.any(Number),
+      channelAcked: false,
+    });
+    expect(next?.closeRequest).toBeNull();
     expect(errors).toHaveLength(0);
     jest.advanceTimersByTime(1);
     expect(errors).toContainEqual(
       expect.objectContaining({
         message: "[WS Client] Reconnected socket did not restore subscriptions",
         context: expect.objectContaining({
-          unacknowledgedChannels: 1,
+          unacknowledgedChannels: 9,
           subscriptionVisibleWaitMs: 20_000,
           subscriptionHiddenWaitMs: 2_000,
+          newSocketLastFrameAgeMs: null,
+          newSocketHeartbeatAgeMs: expect.any(Number),
         }),
       }),
     );
+    expect(next?.closeRequest).toEqual({
+      code: WS_BROWSER_HEARTBEAT_STALE_CODE,
+      reason: "subscriptions-unrestored",
+    });
+    next?.drop(WS_BROWSER_HEARTBEAT_STALE_CODE, "subscriptions-unrestored");
+    jest.advanceTimersByTime(1_500);
+    const replacement = FakeSocket.sockets.at(-1);
+    expect(replacement).not.toBe(next);
+    replacement?.open();
+    expect(replacement?.sent.map((frame) => JSON.parse(frame))).toContainEqual({
+      ...SUBSCRIBE_FRAME,
+      since: 8,
+      replayLimit: REPLAY_READ_INSTEAD_ABOVE_EVENTS,
+    });
+    replacement?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "thread",
+        cursor: 8,
+        complete: true,
+      }),
+    );
+    expect(describeChannelDelivery("thread").channelAcked).toBe(true);
+    const missing = extraChannels.at(-1);
+    for (const [index, channel] of extraChannels.entries()) {
+      if (channel !== missing) {
+        replacement?.frame(JSON.stringify({ channel, event: "__event__", data: { payload: index }, seq: 9 }));
+        replacement?.frame(JSON.stringify({ type: "subscribed", channel, cursor: 9, complete: true }));
+      }
+    }
+    const sentAtOpen = replacement?.sent.length ?? 0;
+    jest.advanceTimersByTime(5_000);
+    expect(replacement?.sent.slice(sentAtOpen).map((frame) => JSON.parse(frame))).toEqual([
+      expect.objectContaining({ type: "subscribe", channel: missing, since: 8 }),
+    ]);
+    replacement?.frame(JSON.stringify({ channel: missing, event: "__event__", data: { payload: 7 }, seq: 9 }));
+    replacement?.frame(JSON.stringify({ type: "subscribed", channel: missing, cursor: 9, complete: true }));
+    expect(extraChannels.every((channel) => describeChannelDelivery(channel).channelAcked)).toBe(true);
+    expect(replayed).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    stopExtra.forEach((stop) => stop());
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

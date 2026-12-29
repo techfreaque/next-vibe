@@ -21,6 +21,8 @@ import { db } from "../../database";
 import { leads } from "../../identity/lead/db";
 import { LeadSource, LeadStatus } from "../../identity/lead/enum";
 import { createEndpointLogger } from "../../logger/server";
+import { createTestSessionToken } from "../../tooling/testing/e2e/auth";
+import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { WS_DOCUMENT_BUILD_PARAM } from "../core/types";
@@ -59,9 +61,10 @@ const originalWebSocket = globalThis.WebSocket;
 // The DOM constructor type cannot supply cookies. Bun's test runtime accepts
 // headers so the fixture can send the current HttpOnly lead cookie at upgrade.
 let latestSocket: WebSocket | undefined;
+let clientSession: string | undefined;
 const LeadWebSocket = new Proxy(WebSocket, {
   construct(_target, [url]: [string | URL]): WebSocket {
-    latestSocket = socketWithLead(url);
+    latestSocket = socketWithLead(url, undefined, clientSession);
     return latestSocket;
   },
 });
@@ -248,6 +251,56 @@ describe("WS reconnect catch-up (real client + real server)", () => {
       unsubscribe();
     }
   }, 30_000);
+
+  it("confirms the account's channels again after a guest signs in and the server drains", async () => {
+    const client = await import("../client/client");
+    const account = await resolveTestAdminUser();
+    const session = await createTestSessionToken(account);
+    if (!session.success) {
+      expect(session.success).toBe(true);
+      return;
+    }
+    const subscribe = (channel: string): (() => void) =>
+      client.subscribeToChannel(
+        channel,
+        "__event__",
+        () => undefined,
+        () => undefined,
+        defaultLocale,
+        logger,
+      );
+    const guest = `user/${LEAD_ID}/ws-replay-guest-sign-in`;
+    const stopGuest = subscribe(guest);
+    const stopAccount: Array<() => void> = [];
+    const accountChannels = Array.from(
+      { length: 9 },
+      (_, index) => `user/${account.id}/ws-replay-account-${index}`,
+    );
+    const allConfirmed = (): boolean =>
+      accountChannels.every((channel) => client.describeChannelDelivery(channel).channelAcked);
+    try {
+      const guestConfirmed = (): boolean =>
+        client.describeChannelDelivery(guest).channelAcked === true;
+      await waitFor(guestConfirmed, 5_000);
+      expect(guestConfirmed()).toBe(true);
+      clientSession = session.data;
+      client.reconnectForIdentityChange(logger);
+      stopGuest();
+      stopAccount.push(...accountChannels.map(subscribe));
+      await waitFor(allConfirmed, 5_000);
+      expect(allConfirmed()).toBe(true);
+      const signedInSocket = latestSocket;
+      expect(server?.closeClients()).toBe(1);
+      await waitFor(() => latestSocket !== signedInSocket && allConfirmed(), 5_000);
+      expect(latestSocket).not.toBe(signedInSocket);
+      expect(allConfirmed()).toBe(true);
+    } finally {
+      stopGuest();
+      stopAccount.forEach((stop) => stop());
+      clientSession = undefined;
+      client.reconnectForIdentityChange(logger);
+    }
+  });
 
   it("WS-REPLAY-2: a gap older than the buffer answers complete:false (client refetches)", async () => {
     const channel = `user/${LEAD_ID}/ws-replay-test-gap`;

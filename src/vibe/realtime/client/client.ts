@@ -1018,6 +1018,7 @@ function switchTransport(
   failedWsHandshakeIds.length = 0;
   eventStreamSince = null;
   clearWsProbe();
+  clearSubscriptionRecovery();
   const old = sharedWs;
   sharedWs = null;
   checkSocketHeartbeat = null;
@@ -2061,10 +2062,13 @@ function reportDrop(
 
 interface SubscriptionRecovery {
   logger: EndpointLogger;
-  /** When the replacement socket opened. */
+  /** When the first tracked subscription was sent. */
   startedAt: number;
   evidence: Record<string, LoggerMetadata>;
-  pending: Set<string>;
+  pending: Map<
+    string,
+    { retryAt: number; deadline: number; identityGrace: boolean }
+  >;
   incomplete: boolean;
   retrySent: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
@@ -2079,6 +2083,12 @@ interface SubscriptionRecovery {
 }
 
 let subscriptionRecovery: SubscriptionRecovery | null = null;
+let subscriptionRecoveryContext: {
+  socket: RealtimeSocket;
+  logger: EndpointLogger;
+  evidence: SubscriptionRecovery["evidence"];
+} | null = null;
+let hasOpenedSocket = false;
 
 function clearSubscriptionRecovery(): void {
   if (subscriptionRecovery) {
@@ -2093,7 +2103,10 @@ function clearSubscriptionRecovery(): void {
 }
 
 /** Resend the subscribes of the window that are still unacknowledged. */
-function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
+function resendPendingSubscriptions(
+  recovery: SubscriptionRecovery,
+  visibleWait: number,
+): void {
   if (
     sharedWs?.readyState !== WS_OPEN ||
     pageUnloading ||
@@ -2102,25 +2115,78 @@ function resendPendingSubscriptions(recovery: SubscriptionRecovery): void {
   ) {
     return;
   }
-  // Over the event stream the resend would only queue behind a POST that hangs.
-  sharedWs.renewPendingSend?.();
-  let resent = 0;
-  for (const channel of recovery.pending) {
+  let resent = false;
+  for (const [channel, pending] of recovery.pending) {
     const state = channels.get(channel);
-    if (state && !state.acked && !state.identityStale) {
-      sendSubscribe(channel, state);
-      resent++;
+    if (pending.retryAt <= visibleWait && state && !state.acked) {
+      if (!resent) {
+        // A resend must not queue behind a hanging event-stream POST.
+        sharedWs.renewPendingSend?.();
+        resent = true;
+      }
+      pending.retryAt = Infinity;
+      sendSubscribe(
+        channel,
+        state,
+        pending.identityGrace ? "identity-grace" : undefined,
+      );
     }
   }
-  if (resent > 0) {
+  if (resent) {
     recovery.retrySent = true;
+    if (usesEventStream() && wsProbeSocket === null) {
+      // The frame POST and polls can share a dead HTTP/2 connection.
+      probeWebSocketNow(recovery.logger);
+    }
   }
+}
+
+function subscriptionVisibleWait(recovery: SubscriptionRecovery): number {
+  return (
+    recovery.visibleWaitMs +
+    (recovery.visibleSince === null ? 0 : Date.now() - recovery.visibleSince)
+  );
+}
+
+function armSubscriptionRetry(recovery: SubscriptionRecovery): void {
+  if (recovery.retryTimer !== null) {
+    clearTimeout(recovery.retryTimer);
+    recovery.retryTimer = null;
+  }
+  if (recovery.visibleSince === null) {
+    return;
+  }
+  const retryAt = Math.min(
+    ...Array.from(recovery.pending.values(), (pending) => pending.retryAt),
+  );
+  if (retryAt === Infinity) {
+    return;
+  }
+  recovery.retryTimer = setTimeout(
+    () => {
+      recovery.retryTimer = null;
+      const visibleWait = subscriptionVisibleWait(recovery);
+      resendPendingSubscriptions(recovery, visibleWait);
+      if (
+        sharedWs?.readyState === WS_OPEN &&
+        isOnline() &&
+        isTabVisible() &&
+        !pageUnloading
+      ) {
+        armSubscriptionRetry(recovery);
+      }
+    },
+    Math.max(0, retryAt - subscriptionVisibleWait(recovery)),
+  );
 }
 
 function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
   if (recovery.timer !== null) {
     clearTimeout(recovery.timer);
   }
+  const deadline = Math.min(
+    ...Array.from(recovery.pending.values(), (pending) => pending.deadline),
+  );
   recovery.timer = setTimeout(
     () => {
       if (subscriptionRecovery !== recovery) {
@@ -2129,7 +2195,7 @@ function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
       recovery.timer = null;
       reportUnrestoredSubscriptions(recovery);
     },
-    Math.max(0, DROP_REPORT_AFTER_MS - recovery.visibleWaitMs),
+    Math.max(0, deadline - subscriptionVisibleWait(recovery)),
   );
 }
 
@@ -2154,9 +2220,7 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
       subscriptionRetrySent: recovery.retrySent,
       visibleAtDeadline: isTabVisible(),
       onlineAtDeadline: isOnline(),
-      subscriptionVisibleWaitMs:
-        recovery.visibleWaitMs +
-        (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
+      subscriptionVisibleWaitMs: subscriptionVisibleWait(recovery),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
       streamSend: streamSend ?? null,
       // The drop evidence above describes the old socket; these the new one.
@@ -2172,12 +2236,11 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
     },
   );
   clearSubscriptionRecovery();
-  // Replace a socket that spoke and then stalled, or an HTTP stream whose
-  // startup frame POST and renewal both went unanswered while the edge kept
-  // answering other requests. Reopening resubscribes from each channel cursor.
+  // A heartbeat proves the tunnel can deliver bytes. Only the channel's
+  // acknowledgement confirms that its replay completed on this socket.
   if (
     sharedWs?.readyState === WS_OPEN &&
-    (lastFrameAt !== null || stalledFramePosts) &&
+    (lastFrameAt !== null || lastHeartbeatAt !== null || stalledFramePosts) &&
     isTabVisible() &&
     isOnline() &&
     !pageUnloading
@@ -2213,6 +2276,7 @@ function updateSubscriptionRecoveryVisibility(): void {
       recovery.visibleSince = null;
     }
     recovery.hiddenSince ??= now;
+    armSubscriptionRetry(recovery);
     if (recovery.timer !== null) {
       clearTimeout(recovery.timer);
       recovery.timer = null;
@@ -2227,30 +2291,30 @@ function updateSubscriptionRecoveryVisibility(): void {
     recovery.hiddenSince = null;
   }
   recovery.visibleSince = now;
-  resendPendingSubscriptions(recovery);
+  resendPendingSubscriptions(recovery, Infinity);
+  armSubscriptionRetry(recovery);
   armSubscriptionDeadline(recovery);
 }
 
-function verifyReconnectedSubscriptions(
-  logger: EndpointLogger,
-  evidence: SubscriptionRecovery["evidence"],
+function trackReconnectedSubscription(
+  channel: string,
+  identityGrace: boolean,
 ): void {
-  clearSubscriptionRecovery();
-  const pending = new Set(
-    [...channels.entries()]
-      .filter(([, channel]) => !channel.identityStale)
-      .map(([name]) => name),
-  );
-  if (pending.size === 0) {
+  const context = subscriptionRecoveryContext;
+  if (
+    !context ||
+    context.socket !== sharedWs ||
+    sharedWs.readyState !== WS_OPEN
+  ) {
     return;
   }
   const now = Date.now();
   const visible = isTabVisible();
-  const recovery: SubscriptionRecovery = {
-    logger,
+  const recovery = (subscriptionRecovery ??= {
+    logger: context.logger,
     startedAt: now,
-    evidence,
-    pending,
+    evidence: context.evidence,
+    pending: new Map(),
     incomplete: false,
     retrySent: false,
     retryTimer: null,
@@ -2259,23 +2323,20 @@ function verifyReconnectedSubscriptions(
     visibleSince: visible ? now : null,
     hiddenWaitMs: 0,
     hiddenSince: visible ? null : now,
-  };
-  subscriptionRecovery = recovery;
-  recovery.retryTimer = setTimeout(() => {
-    if (subscriptionRecovery !== recovery) {
-      return;
-    }
-    recovery.retryTimer = null;
-    resendPendingSubscriptions(recovery);
-    if (recovery.retrySent && usesEventStream() && wsProbeSocket === null) {
-      // The stream opened and then went silent: its frame POST and polls share
-      // one HTTP/2 connection, and the repeated POST goes out on the same dead
-      // one (prod bNlX3a9dsYWpQRCc, xPSqYeOZ2wn_AlX0 12-27: 15 s without an
-      // answer). A WebSocket opens a connection of its own.
-      probeWebSocketNow(recovery.logger);
-    }
-  }, SUBSCRIPTION_RECOVERY_RETRY_MS);
-  if (visible) {
+  });
+  if (recovery.pending.has(channel)) {
+    return;
+  }
+  const elapsed = subscriptionVisibleWait(recovery);
+  recovery.pending.set(channel, {
+    retryAt: elapsed + SUBSCRIPTION_RECOVERY_RETRY_MS,
+    deadline: elapsed + DROP_REPORT_AFTER_MS,
+    identityGrace,
+  });
+  if (recovery.retryTimer === null) {
+    armSubscriptionRetry(recovery);
+  }
+  if (visible && recovery.timer === null) {
     armSubscriptionDeadline(recovery);
   }
 }
@@ -2290,6 +2351,9 @@ function settleReconnectedSubscription(
   }
   recovery.incomplete ||= !complete;
   if (recovery.pending.size > 0) {
+    if (recovery.visibleSince !== null) {
+      armSubscriptionDeadline(recovery);
+    }
     return;
   }
   if (!recovery.incomplete) {
@@ -2525,8 +2589,17 @@ function prefersReadOverLongReplay(
 function sendSubscribe(
   channel: string,
   state: ChannelState,
-  trigger?: "resume-probe" | "identity-grace",
+  trigger?: "resume-probe" | "reconnect" | "identity-grace",
 ): void {
+  if (
+    !state.acked &&
+    (trigger === "reconnect" ||
+      trigger === "identity-grace" ||
+      subscriptionRecovery !== null ||
+      identityGraceTimer !== null)
+  ) {
+    trackReconnectedSubscription(channel, trigger === "identity-grace");
+  }
   subscribeSentAt.set(channel, Date.now());
   const readTime = state.dataReadTime;
   sendToServer({
@@ -2575,6 +2648,19 @@ function handleOpen(
   nextProvenRetryAt = 0;
   lastFrameAt = null;
   lastApplicationEventAt = null;
+  clearSubscriptionRecovery();
+  subscriptionRecoveryContext =
+    sharedWs && (hasOpenedSocket || disconnectedAt !== null)
+      ? {
+          socket: sharedWs,
+          logger,
+          evidence: {
+            reconnectRequestId: requestId,
+            realtimeTransport: transportMode,
+          },
+        }
+      : null;
+  hasOpenedSocket = true;
   if (disconnectedAt !== null) {
     // At OPEN only the transport has recovered. The subscribe frames below
     // verify whether the client also received its missed application events.
@@ -2641,7 +2727,9 @@ function handleOpen(
       ).length,
     };
     logger.info(OperationalOutcome.WS_TRANSPORT_RESTORED, evidence);
-    verifyReconnectedSubscriptions(logger, evidence);
+    if (subscriptionRecoveryContext) {
+      subscriptionRecoveryContext.evidence = evidence;
+    }
     for (const listener of reconnectListeners) {
       listener();
     }
@@ -2678,7 +2766,7 @@ function handleOpen(
       deferred = true;
       continue;
     }
-    sendSubscribe(channel, state);
+    sendSubscribe(channel, state, "reconnect");
   }
   if (deferred) {
     scheduleIdentityGraceResubscribe();
@@ -3575,6 +3663,7 @@ function openSocket(
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
   let lastBrowserHeartbeatAt: number | null = null;
+  lastHeartbeatAt = null;
   sharedWs = ws;
   sharedWsRequestId = requestId;
   if (pendingDrop !== null) {
@@ -4846,8 +4935,9 @@ function getOrCreateChannel(
     }
     if (existing.identityStale || addedGuestRefresh || addedReadTime) {
       // A widget re-subscribed after the identity change: it is live again.
+      const trigger = existing.identityStale ? "reconnect" : undefined;
       existing.identityStale = false;
-      sendSubscribe(channel, existing);
+      sendSubscribe(channel, existing, trigger);
     }
     return existing;
   }
