@@ -196,6 +196,8 @@ describe("E2E: accountant configures dunning policy, previews overdue invoices, 
       );
       await button(t("policy.saveAction")).click();
       expect((await saveResponse).ok()).toBe(true);
+      // Saving goes back to the settings by itself.
+      await button(t("policy.editAction")).waitFor();
 
       // Verify persisted company default policy in DB
       const [savedPolicy] = await db

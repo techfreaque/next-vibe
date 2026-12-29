@@ -176,26 +176,27 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           exact: true,
         })
         .fill(vendorName);
-      await submitAction(
-        t("vendorCreate.post.title"),
-        "/purchasing/vendor/create",
-      );
+      // Saving opens the supplier by itself.
+      const [vendorDetail] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            endpointMethod(response.request()) === "GET" &&
+            /\/purchasing\/vendor\/[^/]+\/get$/.test(
+              new URL(response.url()).pathname,
+            ),
+        ),
+        submitAction(
+          t("vendorCreate.post.title"),
+          "/purchasing/vendor/create",
+        ),
+      ]);
       const [vendor] = await db
         .select()
         .from(contactPartners)
         .where(eq(contactPartners.companyId, companyId));
       expect(vendor).toMatchObject({ name: vendorName, email: null });
       if (!vendor) return;
-      const [vendorDetail] = await Promise.all([
-        page.waitForResponse(
-          (response) =>
-            endpointMethod(response.request()) === "GET" &&
-            new URL(response.url()).pathname.endsWith(
-              `/purchasing/vendor/${vendor.id}/get`,
-            ),
-        ),
-        submit(t("vendorCreate.post.widget.viewVendor")).click(),
-      ]);
+      expect(new URL(vendorDetail.url()).pathname).toContain(vendor.id);
       expect(vendorDetail.ok()).toBe(true);
       expect(await vendorDetail.finished()).toBeNull();
       await visibleText(vendorName).waitFor();
@@ -230,7 +231,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         currency: "EUR",
       });
       if (!draft) return;
-      await submit(t("orderCreate.post.widget.viewOrder")).click();
+      // Saving opened the order by itself.
       await submit(t("orderGet.get.widget.addLine")).click();
       await submit(t("orderLineAdd.post.widget.productSearch")).click();
       const { t: catalog } =
