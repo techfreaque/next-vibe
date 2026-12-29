@@ -6,6 +6,7 @@ import { db } from "next-vibe/database";
 import { leadDb } from "next-vibe/identity/lead/db";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { describe, expect } from "vitest";
@@ -35,7 +36,9 @@ import {
 } from "@/chart-of-accounts/enum";
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
 import {
+  authAtlas,
   getAtlasFixture,
+  postAtlas,
   prepareAtlasCompany,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { companies, companyMembers } from "@/companies/db";
@@ -43,6 +46,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { financeBudgetLines, financeBudgets } from "./db";
 import { scopedTranslation as budgetsTranslation } from "./i18n";
+import budgetManageDef from "./manage/definition";
 import budgetVarianceDef from "./variance/definition";
 
 describe("Accounting Dimensions & Budget-vs-Actuals Variance E2E", () => {
@@ -364,6 +368,7 @@ describe("Accounting Dimensions & Budget-vs-Actuals Variance E2E", () => {
 
       const { page, capture } = fixtures;
       const { t: tDim } = dimensionsTranslation.scopedT(E2E_LOCALE);
+      const { t: collection } = collectionTranslation.scopedT(E2E_LOCALE);
       const { t: tBud } = budgetsTranslation.scopedT(E2E_LOCALE);
 
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -384,6 +389,9 @@ describe("Accounting Dimensions & Budget-vs-Actuals Variance E2E", () => {
         .filter({ visible: true })
         .first()
         .waitFor();
+
+      await page.getByRole("button", { name: collection("openNamed", { name: "Engineering Centre" }), exact: true }).filter({ visible: true }).first().click();
+      await page.getByText("Platform engineering", { exact: true }).filter({ visible: true }).first().waitFor();
 
       // 2. Visit Cost Centre P&L Report & verify API tie-out
       await fixtures.open(dimensionReportDef.GET, {
@@ -414,6 +422,32 @@ describe("Accounting Dimensions & Budget-vs-Actuals Variance E2E", () => {
       expect(dimReport.totalRevenue).toBe(10_000);
       expect(dimReport.totalExpenses).toBe(3000);
       expect(dimReport.unallocated.expenses).toBe(600);
+
+      await fixtures.open(budgetManageDef.GET, {
+        query: { companyId },
+        ready: () => page.getByText("E2E Operating Budget 2026", { exact: true }).filter({ visible: true }).first().waitFor(),
+      });
+      await page.getByRole("button", { name: collection("openNamed", { name: "E2E Operating Budget 2026" }), exact: true }).filter({ visible: true }).first().click();
+      await page.getByText(tBud("widget.overBudgetBadge"), { exact: true }).filter({ visible: true }).first().waitFor();
+
+      const archive = await postAtlas(
+        fixtures,
+        `finance/budgets/manage/${budgetId}/archive`,
+        { companyId },
+      );
+      expect(archive.ok).toBe(true);
+      const [archived] = await db.select({ status: financeBudgets.status })
+        .from(financeBudgets).where(eq(financeBudgets.id, budgetId));
+      expect(archived?.status).toBe("ARCHIVED");
+      const use = await postAtlas(
+        fixtures,
+        `finance/budgets/manage/${budgetId}/use`,
+        { companyId },
+      );
+      expect(use.ok).toBe(true);
+      const [active] = await db.select({ status: financeBudgets.status })
+        .from(financeBudgets).where(eq(financeBudgets.id, budgetId));
+      expect(active?.status).toBe("ACTIVE");
 
       // 3. Visit Budget vs. Actuals Variance Report (no capture on SSR GET)
       await fixtures.open(budgetVarianceDef.GET, {
@@ -485,6 +519,16 @@ describe("Accounting Dimensions & Budget-vs-Actuals Variance E2E", () => {
         .filter({ visible: true })
         .first()
         .waitFor();
+      const outsider = await createE2ECreditUser("dimensions-outsider", 0);
+      fixtures.cleanup(outsider.remove);
+      const outsiderHeaders = await authAtlas(fixtures, outsider.user);
+      const privateDimension = await getAtlasFixture(
+        `${fixtures.baseUrl}/api/${E2E_LOCALE}/chart-of-accounts/dimensions/manage/${engDimId}`,
+        { companyId, kind: "dimension" },
+        outsiderHeaders,
+      );
+      expect(privateDimension.status).toBe(404);
+
     },
   );
 });
