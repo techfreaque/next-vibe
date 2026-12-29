@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Letzter Tagesdurchschnitt",
     disputes: "Zahlungsanfechtungen",
     refunds: "Rückerstattungen",
-    cancellations: "Kündigungen",
+    cancellations: "Bezahlte Abos beendet",
     cap: "Ausgabenlimit",
     margin: "Nettomarge",
     ledger: "Kosten laut Buchung",
@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
     "Vergleiche den jüngsten Anbieterverbrauch mit den erfassten Buchungen.",
   refunds: "Prüfe die Erstattungsgründe auf Gemeinsamkeiten.",
   disputes: "Öffne die strittigen Zahlungen und prüfe die Antwortfristen.",
-  cancellations: "Prüfe die Kündigungsgründe auf Gemeinsamkeiten.",
+  cancellations:
+    "Prüfe, warum bezahlte Abos endeten, etwa durch fehlgeschlagene Verlängerungen oder abgelaufene Vorauszahlungen.",
   billing: "Gleiche die Anbieterrechnung mit den Verbrauchsbuchungen ab.",
   checkout: "Prüfe den Karten-Checkout und die Zahlungs-Webhooks.",
   checkoutDeclined:

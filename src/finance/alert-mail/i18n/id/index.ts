@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Rata-rata harian terkini",
     disputes: "Sengketa",
     refunds: "Pengembalian dana",
-    cancellations: "Pembatalan",
+    cancellations: "Langganan berbayar berakhir",
     cap: "Batas pengeluaran",
     margin: "Margin bersih",
     ledger: "Biaya di buku besar",
@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
   refunds: "Cari penyebab yang sama di balik pengembalian dana.",
   disputes:
     "Buka pembayaran yang disengketakan dan periksa batas waktu tanggapan.",
-  cancellations: "Cari penyebab yang sama di balik pembatalan.",
+  cancellations:
+    "Periksa mengapa masa berbayar berakhir, termasuk kegagalan perpanjangan dan habisnya masa prabayar.",
   billing: "Bandingkan tagihan penyedia dengan catatan pemakaian.",
   checkout: "Periksa pembayaran kartu dan webhook pembayaran.",
   checkoutDeclined:

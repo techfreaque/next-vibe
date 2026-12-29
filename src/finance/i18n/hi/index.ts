@@ -403,7 +403,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "खर्च में उछाल",
       refundSpike: "रिफ़ंड में उछाल",
       disputeSpike: "डिस्प्यूट में उछाल",
-      cancellationSpike: "कैंसलेशन में उछाल",
+      cancellationSpike: "समाप्त हुए सशुल्क सब्सक्रिप्शन में बढ़ोतरी",
       billingGap: "बिलिंग गैप",
       checkoutStall: "चेकआउट पूरे नहीं हो रहे",
     },

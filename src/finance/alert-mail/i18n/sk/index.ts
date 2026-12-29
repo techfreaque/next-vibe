@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Nedávny denný priemer",
     disputes: "Spory",
     refunds: "Vrátené platby",
-    cancellations: "Zrušenia",
+    cancellations: "Ukončené platené predplatné",
     cap: "Strop výdavkov",
     margin: "Čistá marža",
     ledger: "Evidované náklady",
@@ -35,7 +35,8 @@ export const translations: typeof enTranslations = {
   spend: "Porovnajte výdavky poskytovateľa so záznamami o spotrebe.",
   refunds: "Overte, či majú refundácie spoločnú príčinu.",
   disputes: "Otvorte sporné platby a skontrolujte lehoty na odpoveď.",
-  cancellations: "Overte, či majú zrušenia spoločnú príčinu.",
+  cancellations:
+    "Overte, prečo sa platené obdobia skončili. Skontrolujte aj neúspešné obnovenia a uplynutie predplatených období.",
   billing: "Porovnajte faktúru poskytovateľa so záznamami o spotrebe.",
   checkout: "Skontrolujte platbu kartou a platobné webhooky.",
   checkoutDeclined:

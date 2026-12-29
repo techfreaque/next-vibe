@@ -26,6 +26,7 @@ it("renders each finance alert from named evidence without dumping its metadata"
         coverageMarginPct: -20,
         spendUsd: 27,
         cancellationCount: 6,
+        trailingAvg: 0.29,
         disputeCount: 3,
         refundRatePct: 12,
         upstreamCostUsd: 20,
@@ -33,6 +34,12 @@ it("renders each finance alert from named evidence without dumping its metadata"
     }, "en-US");
     expect(mail.subject.startsWith("[finance]")).toBe(true);
     expect(mail.text).toContain("What to do");
+    if (type === FinanceAlertType.CANCELLATION_SPIKE) {
+      expect(mail.subject).toContain("Paid subscription exit spike");
+      expect(mail.subject).toContain("Paid subscriptions ended 6");
+      expect(mail.text).toContain("0.29");
+      expect(mail.text).toContain("failed renewals and expired prepaid terms");
+    }
     expect(mail.text).not.toContain("private application detail");
     expect(mail.text).not.toContain("privateField");
     expect(await render(mail.jsx)).not.toContain("private application detail");

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Moyenne quotidienne récente",
     disputes: "Litiges",
     refunds: "Remboursements",
-    cancellations: "Résiliations",
+    cancellations: "Abonnements payants terminés",
     cap: "Plafond de dépenses",
     margin: "Marge nette",
     ledger: "Coût comptabilisé",
@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
     "Comparez les dépenses récentes du fournisseur au registre d’utilisation.",
   refunds: "Cherchez une cause commune dans les motifs de remboursement.",
   disputes: "Ouvrez les paiements contestés et vérifiez les délais de réponse.",
-  cancellations: "Cherchez une cause commune dans les motifs de résiliation.",
+  cancellations:
+    "Vérifiez pourquoi les périodes payées ont pris fin, notamment après un échec de renouvellement ou à l’expiration d’une période prépayée.",
   billing: "Comparez la facture du fournisseur au registre d’utilisation.",
   checkout: "Vérifiez le parcours de paiement par carte et les webhooks.",
   checkoutDeclined:

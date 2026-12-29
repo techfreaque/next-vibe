@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Media giornaliera recente",
     disputes: "Contestazioni",
     refunds: "Rimborsi",
-    cancellations: "Disdette",
+    cancellations: "Abbonamenti a pagamento terminati",
     cap: "Limite di spesa",
     margin: "Margine netto",
     ledger: "Costo contabilizzato",
@@ -37,7 +37,8 @@ export const translations: typeof enTranslations = {
     "Confronta le spese recenti del fornitore con il registro dell’utilizzo.",
   refunds: "Controlla se i rimborsi hanno una causa comune.",
   disputes: "Apri i pagamenti contestati e controlla i termini di risposta.",
-  cancellations: "Controlla se le disdette hanno una causa comune.",
+  cancellations:
+    "Verifica perché sono terminati i periodi pagati, compresi i rinnovi non riusciti e i periodi prepagati scaduti.",
   billing: "Confronta la fattura del fornitore con il registro dell’utilizzo.",
   checkout: "Controlla il pagamento con carta e i webhook dei pagamenti.",
   checkoutDeclined:

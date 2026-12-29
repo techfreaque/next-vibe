@@ -13,7 +13,7 @@ export const translations = {
     average: "Recent daily average",
     disputes: "Disputes",
     refunds: "Refunds",
-    cancellations: "Cancellations",
+    cancellations: "Paid subscriptions ended",
     cap: "Spend cap",
     margin: "Net margin",
     ledger: "Ledger cost",
@@ -34,7 +34,8 @@ export const translations = {
     "Check the provider’s recent spend and the corresponding usage ledger.",
   refunds: "Review the refund reasons for a common cause.",
   disputes: "Open the disputed payments and check their response deadlines.",
-  cancellations: "Review the cancellation reasons for a common cause.",
+  cancellations:
+    "Check why paid terms ended, including failed renewals and expired prepaid terms.",
   billing: "Compare the provider bill with the usage ledger.",
   checkout: "Check the card checkout and payment webhooks.",
   checkoutDeclined:

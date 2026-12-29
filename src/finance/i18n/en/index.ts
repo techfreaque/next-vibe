@@ -420,7 +420,7 @@ export const translations = {
       spendSpike: "Spend spike",
       refundSpike: "Refund spike",
       disputeSpike: "Dispute spike",
-      cancellationSpike: "Cancellation spike",
+      cancellationSpike: "Paid subscription exit spike",
       billingGap: "Billing gap",
       checkoutStall: "Checkouts not completing",
     },

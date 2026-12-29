@@ -1478,7 +1478,7 @@ export function detectDayAnomalies(
       severity: AlertSeverity.WARNING,
       subject: facts.day,
       dedupKey: `${FinanceAlertType.CANCELLATION_SPIKE}:${facts.day}`,
-      message: `Cancellation spike on ${facts.day}: ${facts.cancellationCount} subscriptions cancelled vs ${facts.trailingAvgCancellations.toFixed(1)}/day average (limit ${th.cancellationMultiplier}x).`,
+      message: `Paid subscription exit spike on ${facts.day}: ${facts.cancellationCount} paid subscriptions ended vs ${facts.trailingAvgCancellations.toFixed(2)}/day average (limit ${th.cancellationMultiplier}x).`,
       metadata: {
         day: facts.day,
         cancellationCount: facts.cancellationCount,

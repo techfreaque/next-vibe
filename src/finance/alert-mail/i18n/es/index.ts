@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Promedio diario reciente",
     disputes: "Disputas",
     refunds: "Reembolsos",
-    cancellations: "Cancelaciones",
+    cancellations: "Suscripciones de pago finalizadas",
     cap: "Límite de gasto",
     margin: "Margen neto",
     ledger: "Coste contabilizado",
@@ -35,7 +35,8 @@ export const translations: typeof enTranslations = {
   spend: "Compara el gasto reciente del proveedor con el registro de uso.",
   refunds: "Busca un motivo común en las devoluciones.",
   disputes: "Abre los pagos en disputa y comprueba los plazos de respuesta.",
-  cancellations: "Busca un motivo común en las cancelaciones.",
+  cancellations:
+    "Revisa por qué terminaron los periodos pagados, incluidos los fallos de renovación y los plazos prepagados que vencieron.",
   billing: "Compara la factura del proveedor con el registro de uso.",
   checkout: "Revisa el pago con tarjeta y los webhooks de pagos.",
   checkoutDeclined:

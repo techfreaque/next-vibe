@@ -430,7 +430,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Lonjakan pengeluaran",
       refundSpike: "Lonjakan pengembalian dana",
       disputeSpike: "Lonjakan sengketa",
-      cancellationSpike: "Lonjakan pembatalan",
+      cancellationSpike: "Lonjakan langganan berbayar yang berakhir",
       billingGap: "Selisih tagihan",
       checkoutStall: "Checkout tidak selesai dibayar",
     },

@@ -437,7 +437,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Ausgabenspitze",
       refundSpike: "Erstattungsspitze",
       disputeSpike: "Rückbuchungsspitze",
-      cancellationSpike: "Kündigungsspitze",
+      cancellationSpike: "Mehr bezahlte Abos enden",
       billingGap: "Abrechnungslücke",
       checkoutStall: "Checkouts ohne Zahlung",
     },

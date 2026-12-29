@@ -434,7 +434,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Pico de gastos",
       refundSpike: "Pico de reembolsos",
       disputeSpike: "Pico de contestações",
-      cancellationSpike: "Pico de cancelamentos",
+      cancellationSpike: "Alta no fim de assinaturas pagas",
       billingGap: "Divergência de cobrança",
       checkoutStall: "Pagamentos não concluídos",
     },

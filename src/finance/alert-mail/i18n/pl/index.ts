@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     average: "Ostatnia średnia dzienna",
     disputes: "Spory",
     refunds: "Zwroty",
-    cancellations: "Anulowania",
+    cancellations: "Zakończone płatne subskrypcje",
     cap: "Limit wydatków",
     margin: "Marża netto",
     ledger: "Koszt w rejestrze",
@@ -34,7 +34,8 @@ export const translations: typeof enTranslations = {
   spend: "Porównaj ostatnie wydatki dostawcy z zapisami zużycia.",
   refunds: "Sprawdź, czy zwroty miały wspólną przyczynę.",
   disputes: "Otwórz zakwestionowane płatności i sprawdź terminy odpowiedzi.",
-  cancellations: "Sprawdź, czy rezygnacje miały wspólną przyczynę.",
+  cancellations:
+    "Sprawdź, dlaczego skończyły się opłacone okresy. Uwzględnij nieudane odnowienia i koniec okresów opłaconych z góry.",
   billing: "Porównaj rachunek dostawcy z rejestrem zużycia.",
   checkout: "Sprawdź płatność kartą i webhooki płatności.",
   checkoutDeclined:

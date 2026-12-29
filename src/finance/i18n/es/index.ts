@@ -434,7 +434,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Espejo de gas",
       refundSpike: "Gancho de reembolso",
       disputeSpike: "Diferencia",
-      cancellationSpike: "Punto de cancelación",
+      cancellationSpike: "Aumento de suscripciones de pago finalizadas",
       billingGap: "Desfase de facturación",
       checkoutStall: "Pagos que no se completan",
     },

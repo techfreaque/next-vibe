@@ -431,7 +431,7 @@ export const translations: typeof enTranslations = {
       spendSpike: "Náhly nárast výdavkov",
       refundSpike: "Náhly nárast vrátených platieb",
       disputeSpike: "Náhly nárast sporov o platby",
-      cancellationSpike: "Náhly nárast zrušení",
+      cancellationSpike: "Nárast počtu ukončených platených predplatných",
       billingGap: "Rozdiel vo fakturácii",
       checkoutStall: "Platby sa nedokončujú",
     },
