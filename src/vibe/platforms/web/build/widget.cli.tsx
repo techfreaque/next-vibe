@@ -9,8 +9,10 @@ import type { JSX } from "react";
 import {
   useWidgetPlatform,
   useWidgetResponseOnly,
+  useWidgetTranslation,
 } from "../../../unified-ui/_shared/use-widget-context";
 import { Platform } from "../../platforms";
+import type definition from "./definition";
 import type { BuildResponseOutput } from "./definition";
 
 interface CliWidgetProps {
@@ -35,6 +37,7 @@ function formatDuration(ms: number): string {
 export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
+  const t = useWidgetTranslation<typeof definition.POST>();
   const isMcp = platform === Platform.MCP;
   const value = field.value;
 
@@ -50,12 +53,12 @@ export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
   if (isMcp) {
     const lines: string[] = [
       value.success
-        ? `✓ Build complete (${durationStr})`
-        : `✗ Build FAILED (${durationStr})`,
+        ? `✓ ${t("widget.complete")} (${durationStr})`
+        : `✗ ${t("widget.failed")} (${durationStr})`,
     ];
     for (const step of steps) {
       const icon = step.skipped ? "–" : step.ok ? "✓" : "✗";
-      const suffix = step.skipped ? " (skipped)" : "";
+      const suffix = step.skipped ? ` (${t("widget.skipped")})` : "";
       lines.push(`  ${icon} ${step.label}${suffix}`);
     }
     if (hasErrors) {
@@ -73,7 +76,7 @@ export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
   // ── CLI: colored output ──────────────────────────────────────────────────
   const stepLines = steps.map((step) => {
     if (step.skipped) {
-      return `  ${chalk.dim("–")} ${chalk.dim(`${step.label} (skipped)`)}`;
+      return `  ${chalk.dim("–")} ${chalk.dim(`${step.label} (${t("widget.skipped")})`)}`;
     }
     return step.ok
       ? `  ${chalk.green("✓")} ${chalk.white(step.label)}`
@@ -84,7 +87,9 @@ export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
     <Box flexDirection="column" marginTop={1}>
       <Box gap={1}>
         <Text bold color={value.success ? "green" : "red"}>
-          {value.success ? "✅ Build complete" : "❌ Build failed"}
+          {value.success
+            ? `✅ ${t("widget.complete")}`
+            : `❌ ${t("widget.failed")}`}
         </Text>
         <Text dimColor>({durationStr})</Text>
       </Box>
@@ -98,7 +103,7 @@ export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
       {hasErrors && (
         <Box flexDirection="column" marginTop={1}>
           <Text bold color="red">
-            Errors:
+            {t("widget.errors")}
           </Text>
           {value.errors!.map((err, i) => (
             <Text key={i} color="red" wrap="truncate-end">

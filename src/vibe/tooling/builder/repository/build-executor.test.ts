@@ -147,12 +147,12 @@ describe("BuildExecutor", () => {
       expect(result.success).toBe(false);
     });
 
-    it("should handle invalid file paths in copy config (dry run)", async () => {
+    it("refuses a missing file in the copy config, also in a dry run", async () => {
       const result = await buildExecutor.execute(
         {
           configPath: "",
           configObject: {
-            dryRun: true, // Dry run doesn't actually check file existence
+            dryRun: true,
             filesToCompile: [],
             filesOrFoldersToCopy: [
               {
@@ -166,8 +166,7 @@ describe("BuildExecutor", () => {
         mockT,
       );
 
-      // Dry run succeeds even with invalid paths
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
   });
 });

@@ -11,6 +11,14 @@ export const translations: typeof enTranslations = {
   tags: {
     build: "Zostavenie",
   },
+  widget: {
+    complete: "Zostavenie dokončené",
+    failed: "Zostavenie zlyhalo",
+    run: "Spustiť zostavenie",
+    runAgain: "Spustiť znova",
+    errors: "Chyby:",
+    skipped: "preskočené",
+  },
   post: {
     title: "Zostaviť aplikáciu",
     titleShort: "Zostaviť aplikáciu",
