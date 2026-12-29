@@ -55,6 +55,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Limpador de órfãos do Studio",
     description:
-      "A cada 15 minutos: encerra execuções do Studio cujo processo caiu",
+      "A cada minuto: conclui mídias de chats cujo processo terminou e encerra execuções do Studio travadas",
   },
 };

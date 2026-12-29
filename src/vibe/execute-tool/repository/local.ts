@@ -30,6 +30,7 @@ import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { success } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
+import { CronTaskStatus } from "../../tasks/enum";
 import type { CallbackModeValue } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
 import { RouteExecutionExecutor } from "./core";
@@ -81,6 +82,7 @@ export class LocalExecution {
     const enclosingCall: EnclosingCall = {
       outer: toolExecutionContext.enclosingCall,
       changeScope: cortexChangeScope(toolExecutionContext) ?? undefined,
+      toolMessageId: toolExecutionContext.currentToolMessageId,
     };
     const exectoolExecutionContext: ToolExecutionContext = {
       ...toolExecutionContext,
@@ -135,6 +137,12 @@ export class LocalExecution {
         "[RouteExecute] Stream was cancelled during tool execution - keeping the settled result",
         { toolName, success: result.success },
       );
+    }
+
+    if (enclosingCall.handedOver) {
+      // The turn parks: whoever finishes the work resumes it with the result.
+      toolExecutionContext.waitingForRemoteResult = true;
+      return success({ status: CronTaskStatus.PENDING });
     }
 
     if (!result.success) {

@@ -30,6 +30,7 @@ export async function emitToolRequest(params: {
   callerFavoriteId: string | null;
   callerFileWord: ToolExecutionContext["callerFileWord"];
   relayHeartbeat?: true;
+  mediaReceiptSignalId?: string;
   /**
    * The dispatching execution's fixture thread id — forwarded on the wire so
    * the receiver records/replays the relayed execution's external calls
@@ -79,6 +80,9 @@ export async function emitToolRequest(params: {
         : {}),
       ...(threadId ? { toolExecutionContext: threadId } : {}),
       ...(params.relayHeartbeat ? { relayHeartbeat: true } : {}),
+      ...(params.mediaReceiptSignalId
+        ? { mediaReceiptSignalId: params.mediaReceiptSignalId }
+        : {}),
     },
   });
 }

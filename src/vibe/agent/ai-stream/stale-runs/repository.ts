@@ -59,6 +59,7 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
+import { mediaCallJobs } from "../../media/media-studio/call-jobs/db";
 import { nativeClaimFields } from "../providers/native-agent/chat-lifecycle/claim";
 import {
   attachNativeChat,
@@ -283,6 +284,20 @@ export class StaleRunReaperRepository {
       );
     return and(
       inArray(chatThreads.streamingState, REAPABLE_STATES),
+      // Its answer goes on once the provider's job is done (call-jobs).
+      notExists(
+        db
+          .select({ one: sql`1` })
+          .from(mediaCallJobs)
+          .where(
+            and(
+              eq(mediaCallJobs.threadId, chatThreads.id),
+              eq(mediaCallJobs.runId, chatThreads.streamingRunId),
+              isNull(mediaCallJobs.backgroundTaskId),
+              isNull(mediaCallJobs.settledAt),
+            ),
+          ),
+      ),
       or(
         and(isNull(chatThreads.loopInstanceId), expired(cutoffs.local)),
         and(isNotNull(chatThreads.loopInstanceId), expired(cutoffs.remote)),

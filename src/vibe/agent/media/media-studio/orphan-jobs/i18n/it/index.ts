@@ -55,6 +55,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Pulitore orfani di Studio",
     description:
-      "Ogni 15 minuti: chiude le esecuzioni di Studio il cui processo è caduto",
+      "Ogni minuto: completa i media delle chat il cui processo è terminato e chiude le esecuzioni di Studio bloccate",
   },
 };

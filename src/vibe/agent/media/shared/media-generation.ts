@@ -20,6 +20,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
+import { toolCancelledResult } from "next-vibe/execute-tool/tool-cancel";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -74,6 +75,7 @@ import {
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/pricing/media-refusal";
 import { ContentLevelDB } from "../../skills/enum";
 import { currentChatThreadId } from "./current-chat-thread";
+import { currentMediaCall } from "./media-call-scope";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 /**
@@ -542,6 +544,10 @@ export async function checkMediaBalance(
   const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
   const model = route?.id;
   const apiProvider = route?.apiProvider;
+  const call = currentMediaCall();
+  if (model) {
+    call?.quoted({ credits: creditCost, modelId: model });
+  }
   if (isOwnerMetered(user)) {
     return success({ tCredits });
   }
@@ -839,6 +845,7 @@ export async function checkMediaBalance(
         await CreditRepository.releaseCreditHolds([holdId], logger);
       }
     };
+    call?.reserved({ holdId, publicCapReservationId }, releaseHold);
     return success({
       tCredits,
       holdId,
@@ -963,6 +970,11 @@ export async function deductMediaCredits(
   providerCostEstimate?: number | { quoteUsd: number },
   billedRefusal = false,
 ): Promise<ResponseType<{ charged: number }>> {
+  const call = currentMediaCall();
+  if (call && !(await call.claimDelivery())) {
+    // Stopped while the provider worked: no result, no debit.
+    return toolCancelledResult(locale);
+  }
   const upstreamCost = resolveMediaUpstreamCost(
     creditCost,
     attribution.apiProvider,

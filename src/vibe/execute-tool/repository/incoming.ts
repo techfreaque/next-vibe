@@ -55,6 +55,7 @@ export async function emitToolResult(
    *  other peers of this account never see the result. undefined = legacy
    *  broadcast (restart-revival fallback where the requester row is unknown). */
   targetInstanceId: string | undefined,
+  mediaReceiptId?: string,
 ): Promise<void> {
   const parsedSuccessData = result.success
     ? WidgetDataSchema.safeParse(JSON.parse(JSON.stringify(result.data)))
@@ -87,7 +88,9 @@ export async function emitToolResult(
     "hint" | "result" | "status" | "taskId"
   > = {
     taskId: callId,
-    result: resultData,
+    result: mediaReceiptId
+      ? { mediaReceiptId, mediaResult: resultData }
+      : resultData,
     hint,
     status: result.success ? "completed" : "failed",
   };
@@ -118,6 +121,17 @@ export async function handleIncomingToolRequest(
   const { requestData, payload: roundtrip, user, logger } = props;
   const localUserId = user.id;
   const callId = roundtrip.callId;
+  const peerMedia = roundtrip.mediaReceiptSignalId
+    ? (await import("../../agent/media/media-studio/call-jobs/peer-repository"))
+        .PeerMediaJobsRepository
+    : undefined;
+  if (
+    peerMedia &&
+    (await peerMedia.ownsCall(localUserId, props.originInstanceId, callId))
+  ) {
+    return;
+  }
+  let mediaHandedOver = false;
 
   // One execution per peer call on every node (incoming-call-claims.ts).
   if (!(await incomingCallClaims.claim(localUserId, callId))) {
@@ -274,6 +288,18 @@ export async function handleIncomingToolRequest(
     // Audit: the instance that dispatched this call (never trusted for auth)
     remoteOriginInstanceId: props.originInstanceId ?? undefined,
     remoteInbound: true,
+    ...(roundtrip.mediaReceiptSignalId
+      ? {
+          peerMediaDispatch: {
+            callId,
+            requester: props.originInstanceId,
+            signalId: roundtrip.mediaReceiptSignalId,
+            handedOver: () => {
+              mediaHandedOver = true;
+            },
+          },
+        }
+      : {}),
     skillId: callerSkillId,
     favoriteId: roundtrip.callerFavoriteId ?? undefined,
     callerFileWord: roundtrip.callerFileWord,
@@ -386,7 +412,10 @@ export async function handleIncomingToolRequest(
       : undefined;
   void (async (): Promise<void> => {
     try {
-      await relayResult(await runExecute());
+      const result = await runExecute();
+      if (!mediaHandedOver) {
+        await relayResult(result);
+      }
     } finally {
       stopHeartbeat?.();
       stopCancelWatch();

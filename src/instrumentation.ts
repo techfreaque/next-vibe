@@ -184,7 +184,8 @@ export async function register(): Promise<void> {
   } = await import("@/vibe/agent/ai-stream/repository/run-state/active-loops");
   const { RunningTaskRegistry } =
     await import("@/vibe/tasks/watchdog/registry");
-  const { startDrainWatcher } = await import("@/vibe/platforms/web/drain");
+  const { startDrainWatcher, markProcessEnding } =
+    await import("@/vibe/platforms/web/drain");
   const { inFlightRequestCount, oldestInFlightRequest } =
     await import("@/vibe/platforms/web/in-flight-requests");
 
@@ -219,6 +220,7 @@ export async function register(): Promise<void> {
       return;
     }
     draining = true;
+    markProcessEnding();
     const started = Date.now();
     void closeListeningServers()
       .catch(() => 0)
@@ -277,6 +279,16 @@ export async function register(): Promise<void> {
     import("@/vibe/core/i18n/core/config"),
   ]);
   const logger = createEndpointLogger(false, defaultLocale);
+  // The process heartbeat also finds API media receipts whose owner is gone.
+  const [{ persistRunHeartbeat }, { V1MediaRecoveryRepository }] =
+    await Promise.all([
+      import("@/vibe/core/run-liveness"),
+      import("@/v1/shared/media-job-recovery"),
+    ]);
+  persistRunHeartbeat(
+    () => V1MediaRecoveryRepository.sweep(logger),
+    (error) => logger.error("[Media] API recovery sweep failed", error),
+  );
   startPrototypeTripwire({
     logger,
     onPolluted: () => {

@@ -12,7 +12,7 @@
  * their result for revival recovery until stale rows are purged on insert.
  */
 
-import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 import type { WidgetData } from "../core/utils/json";
 
@@ -23,5 +23,8 @@ export const pendingCallResults = pgTable("pending_call_results", {
     .$type<"completed" | "failed">()
     .notNull(),
   output: jsonb("output").$type<Record<string, WidgetData> | null>(),
+  mediaReceiptId: text("media_receipt_id"),
+  mediaPeerId: text("media_peer_id"),
+  mediaAccepted: boolean("media_accepted"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

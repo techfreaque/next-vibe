@@ -830,9 +830,14 @@ async function settleStreamingState(
 
   const { PendingCalls } =
     await import("next-vibe/execute-tool/repository/pending-calls");
+  const { waitsForMediaJob } =
+    await import("../../../media/media-studio/call-jobs/park");
 
   const nextState: ThreadStreamingState.IDLE | ThreadStreamingState.WAITING =
-    activeTask || resumePending || (await PendingCalls.hasForThread(threadId))
+    activeTask ||
+    resumePending ||
+    (await PendingCalls.hasForThread(threadId)) ||
+    (await waitsForMediaJob(threadId))
       ? ThreadStreamingState.WAITING
       : ThreadStreamingState.IDLE;
 

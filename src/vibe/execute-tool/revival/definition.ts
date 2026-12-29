@@ -121,6 +121,28 @@ const { POST } = createEndpoint({
         schema: z.string().uuid().optional(),
       }),
 
+      mediaPeer: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z
+          .object({
+            instanceId: z.string(),
+            signalId: z.uuid(),
+            runId: z.string().optional(),
+            receiptId: z.uuid().optional(),
+            offerPending: z.boolean().optional(),
+          })
+          .optional(),
+      }),
+
+      mediaRevivalAt: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.iso.datetime().optional(),
+      }),
+
       drainHandoff: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

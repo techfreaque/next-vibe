@@ -36,6 +36,7 @@ import {
   createMessagesEmitter,
 } from "../../agent/chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../agent/chat/threads/[threadId]/messages/repository";
+import { mediaCallJobId } from "../../agent/media/media-studio/call-jobs/park";
 import type { FavoriteConfig } from "../../agent/skills/favorites/db";
 import {
   buildFavoriteConfig,
@@ -465,6 +466,13 @@ export class RevivalRepository {
     takenBack = false,
   ): Promise<void> {
     if (!takenBack && isDrainRequested()) {
+      return;
+    }
+    const mediaJobId = mediaCallJobId(taskId);
+    if (mediaJobId) {
+      const { MediaCallJobsRepository } =
+        await import("../../agent/media/media-studio/call-jobs/repository");
+      await MediaCallJobsRepository.finish(mediaJobId, { logger });
       return;
     }
     const task = await CronTasksRepository.findByIdTyped(

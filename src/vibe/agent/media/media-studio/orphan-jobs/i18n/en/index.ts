@@ -53,6 +53,6 @@ export const translations = {
   task: {
     name: "Studio Orphan Reaper",
     description:
-      "Every 15 minutes: settles Studio runs left running by a process that died",
+      "Every minute: finishes chat media whose process ended and settles stuck Studio runs",
   },
 };

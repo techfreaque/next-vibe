@@ -1,0 +1,1 @@
+ALTER TABLE "v1_media_jobs" ADD COLUMN "receipt" jsonb;

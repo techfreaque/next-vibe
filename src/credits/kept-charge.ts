@@ -54,6 +54,7 @@ export interface KeptCharge {
   tokenUsage?: UsageCacheTokens;
   providerJob?: { providerJobId?: string; providerJobIds?: string[] };
   publicCapReservationId?: string | null;
+  holdIds?: readonly string[];
   executionLoad?: UsageExecutionLoad;
   assistantMessageId?: string;
 }

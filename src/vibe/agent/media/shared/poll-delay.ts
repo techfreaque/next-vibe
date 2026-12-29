@@ -5,15 +5,21 @@
  * fixture cache (marked in-band via the x-vibe-fixture-replay response
  * header): a replayed 49-poll recording used to sleep ~245s of real wall
  * clock for responses that return instantly. Live runs are untouched.
+ *
+ * No request is open here, so this is also where a process that shuts down lets
+ * go of an accepted job (media-call-scope): the wait then never ends.
  */
 
 import { FIXTURE_REPLAY_HEADER } from "../../ai-stream/testing/fetch-cache";
+import { currentMediaCall } from "./media-call-scope";
 
 export async function pollDelay(
   ms: number,
   lastResponse?: Response,
   signal?: AbortSignal,
 ): Promise<void> {
+  const call = currentMediaCall();
+  await call?.betweenPolls();
   if (signal?.aborted) {
     return;
   }
@@ -30,4 +36,5 @@ export async function pollDelay(
     }, effective);
     signal?.addEventListener("abort", onAbort, { once: true });
   });
+  await call?.betweenPolls();
 }

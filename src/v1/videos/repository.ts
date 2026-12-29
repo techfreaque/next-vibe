@@ -309,6 +309,7 @@ export class V1VideosRepository {
           });
         }),
       logger,
+      { storageNamespace: toolContext.threadId ?? crypto.randomUUID(), locale },
     );
     return openAiJson(mediaJobObject(job, request));
   }

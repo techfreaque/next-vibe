@@ -1,4 +1,8 @@
 import { eq } from "drizzle-orm";
+import { getStorageAdapter } from "next-vibe/agent/chat/storage";
+import { currentMediaCall } from "next-vibe/agent/media/shared/media-call-scope";
+import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
+import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { beatRunOwners } from "next-vibe/core/run-liveness";
@@ -8,11 +12,14 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+
+import { creditTransactions } from "@/credits/db";
 
 import { v1MediaJobs, type V1MediaJob } from "../db";
 import { scopedTranslation } from "../i18n";
 import { V1_MEDIA_JOB_STALE_MS } from "./constants";
+import { V1MediaRecoveryRepository } from "./media-job-recovery";
 import {
   createMediaJob,
   findMediaJob,
@@ -111,3 +118,63 @@ it.each(["video", "music"] as const)(
     }
   },
 );
+
+it("delivers an accepted /v1 video with one debit after the live job hands off", async () => {
+  const account = await createTestUser(`media-api-recovery-${crypto.randomUUID()}@example.com`);
+  expect(account.success).toBe(true);
+  if (!account.success) {
+    return;
+  }
+  const { user } = account.data;
+  const namespace = crypto.randomUUID();
+  const id = newMediaJobId("video");
+  const providerJobId = crypto.randomUUID();
+  const model = VideoGenModelId.HAILUO_2_3_FAST_I2V;
+  const generated = vi.spyOn(globalThis, "fetch").mockImplementation(async (resource) => {
+    const url = String(resource);
+    if (url === "https://example.com/v1-recovery.mp4") {
+      return new Response("mock video contents", {
+        headers: { "content-type": "video/mp4" },
+      });
+    }
+    if (url.includes(providerJobId)) {
+      return Response.json({ status: "success", output: ["https://example.com/v1-recovery.mp4"] });
+    }
+    return new Response(null, { status: 404 });
+  });
+  const adapter = getStorageAdapter();
+  try {
+    const job = await createMediaJob({
+      id,
+      userId: user.id,
+      kind: "video",
+      model,
+      prompt: "Provider receipt fixture",
+      params: { seconds: 6, size: null, aspectRatio: null, resolution: null },
+    });
+    expect(job).not.toBeNull();
+    if (!job) {
+      return;
+    }
+    startMediaJob(job, async (accepted) => {
+      currentMediaCall()?.quoted({ credits: 1, modelId: model });
+      await accepted?.(providerJobId, ApiProvider.MODELSLAB);
+      await currentMediaCall()?.betweenPolls();
+      return success({ url: "/wrong-process", creditCost: 1, durationSeconds: undefined });
+    }, logger, { storageNamespace: namespace, locale: defaultLocale });
+    const recovered = await waitForJob(id, (row) => row.status === "completed");
+    expect(recovered?.resultUrl).toContain(namespace);
+    expect(recovered?.providerJobId).toBe(providerJobId);
+    expect(await V1MediaRecoveryRepository.poll(id, logger)).toBeUndefined();
+    const charges = await db.select({ id: creditTransactions.id })
+      .from(creditTransactions)
+      .where(eq(creditTransactions.providerJobId, providerJobId));
+    expect(charges).toHaveLength(1);
+  } finally {
+    generated.mockRestore();
+    for (const file of await adapter.listFilesByThread(namespace)) {
+      await adapter.deleteFile(file.id, namespace);
+    }
+    await deleteTestUser(user.id);
+  }
+}, 15_000);

@@ -53,6 +53,7 @@ export const callAcceptedPayloadSchema = z.object({
   signalId: z.uuid(),
   /** The message the accepted run writes first. */
   messageId: z.string(),
+  mediaCallId: z.string().optional(),
 });
 
 const { POST } = createEndpoint({
@@ -231,6 +232,7 @@ const { POST } = createEndpoint({
         // sequence. A plain thread id — absence is the switch (no env flag).
         toolExecutionContext: z.string().optional(),
         relayHeartbeat: z.literal(true).optional(),
+        mediaReceiptSignalId: z.uuid().optional(),
       }),
     },
     "relay-heartbeat": {
@@ -242,6 +244,15 @@ const { POST } = createEndpoint({
       remoteEvent: true as const,
       clientDelivery: false as const,
       responseFields: ["hint", "result", "status", "taskId"] as const,
+    },
+    "tool-media-delivered": {
+      remoteEvent: true as const,
+      clientDelivery: false as const,
+      payloadType: z.object({
+        callId: z.string(),
+        receiptId: z.uuid(),
+        accepted: z.boolean(),
+      }),
     },
     // Mid-execution control for a single in-flight tool call. A running WAIT
     // execution subscribes to this event on the pub/sub bus keyed by its callId;

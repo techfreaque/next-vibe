@@ -27,7 +27,7 @@ import {
  * not the global latest message (which may be on a different branch).
  *
  * walkToLeafMessage walks forward from a given message ID following the
- * latest child at each level, until it reaches a node with no children.
+ * latest child at each level, skipping messages queued for a later turn.
  * That node is the true current branch tip.
  *
  * fetchAncestorBranch walks backward from a starting message ID through
@@ -119,6 +119,7 @@ export async function walkToLeafMessage(
         WHERE parent_id = chain.id
           AND thread_id = ${threadId}
           AND NOT (id = ANY(chain.visited))
+          AND metadata->>'isQueued' IS DISTINCT FROM 'true'
         ORDER BY created_at DESC
         LIMIT 1
       ) AS next_child

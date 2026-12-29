@@ -14,9 +14,13 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { MediaCallReservation } from "next-vibe/agent/media/media-studio/call-jobs/db";
+import type { ApiProvider } from "next-vibe/agent/models/models";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { users } from "next-vibe/identity/user/db";
 
 import { userApiKeys } from "@/api-keys/db";
+import type { UsageAttribution } from "@/credits/db";
 
 /** Wire values of the job status (OpenAI video object `status`). */
 export const V1_MEDIA_JOB_STATUSES = [
@@ -38,6 +42,18 @@ export interface V1MediaJobParams {
   size: string | null;
   aspectRatio: string | null;
   resolution: string | null;
+}
+
+export interface V1MediaReceipt {
+  chargeId: string;
+  storageNamespace: string;
+  locale: CountryLanguage;
+  apiProvider: ApiProvider;
+  providerModel: string;
+  model: NonNullable<UsageAttribution["modelId"]>;
+  credits: number;
+  reservation?: MediaCallReservation;
+  result?: { url: string; seconds: number | null; deliveredAt: string };
 }
 
 export const v1MediaJobs = pgTable(
@@ -65,6 +81,7 @@ export const v1MediaJobs = pgTable(
     creditsCharged: doublePrecision("credits_charged"),
     /** Provider request/job/generation ID for matching provider dashboard charges. */
     providerJobId: text("provider_job_id"),
+    receipt: jsonb("receipt").$type<V1MediaReceipt>(),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     /** Last heartbeat from the process holding this generation. */

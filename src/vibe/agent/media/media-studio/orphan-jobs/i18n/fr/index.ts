@@ -55,6 +55,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Nettoyeur d'orphelins Studio",
     description:
-      "Toutes les 15 minutes : clôt les exécutions Studio dont le processus est tombé",
+      "Chaque minute : termine les médias des chats dont le processus s’est arrêté et clôt les exécutions Studio bloquées",
   },
 };

@@ -193,6 +193,7 @@ export class V1MusicRepository {
           });
         }),
       logger,
+      { storageNamespace: toolContext.threadId ?? crypto.randomUUID(), locale },
     );
     return openAiJson(mediaJobObject(job, request));
   }

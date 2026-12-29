@@ -377,6 +377,7 @@ export class cancelRepository {
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
+      let markedRunAborting = isRepeatCancel;
       if (!isRepeatCancel) {
         const transitionStartedAt = performance.now();
         const markedAborting = await setStreamingStateAborting(
@@ -390,6 +391,7 @@ export class cancelRepository {
         ).finally(() => {
           markAbortingMs = Math.round(performance.now() - transitionStartedAt);
         });
+        markedRunAborting = markedAborting;
         // A peer may have claimed a parked turn since this read. Only the
         // winner of the waiting-state transition may clear the parked claim.
         if (isWaiting && !markedAborting) {
@@ -398,6 +400,11 @@ export class cancelRepository {
       }
 
       if (isStreaming) {
+        // A media receipt can outlive this run, including when its old process
+        // is already gone and nobody can consume the abort signal.
+        if (markedRunAborting) {
+          await TaskCompletion.stopParkedCalls(threadId, user, logger);
+        }
         logger.info("[Cancel] Stream cancelled via control channel", {
           threadId,
           repeatCancel: isRepeatCancel,

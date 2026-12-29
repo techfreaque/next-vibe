@@ -132,12 +132,26 @@ export interface CortexLedger {
  * task id when it becomes a background task, which can happen while it already
  * runs, so everything below it holds this object and not a copied id.
  */
+export interface PeerMediaDispatch {
+  callId: string;
+  requester: string;
+  signalId: string;
+  handedOver: () => void;
+}
+
 export interface EnclosingCall {
   taskId?: string;
   /** The chat this call streams on, once its run has one. */
   threadId?: string;
   /** The live chat the call was made in, for the files it changes. */
   changeScope?: CortexChangeScope;
+  /** The tool message that shows this call. */
+  toolMessageId?: string;
+  /**
+   * The tool returned without a result because another process goes on with its
+   * work and delivers it through the call's parked resume task.
+   */
+  handedOver?: boolean;
   outer?: EnclosingCall;
 }
 
@@ -539,6 +553,8 @@ export interface ToolExecutionContext {
   remoteInbound?: boolean;
   /** Active connection verified against the authenticated user. */
   remoteConnectionId?: string;
+  /** Internal event-dispatch receipt requested by a connected chat. */
+  peerMediaDispatch?: PeerMediaDispatch;
   /** Authenticated inbound HTTP dispatch, including peers without an origin header. */
   remoteHttpDispatch?: boolean;
   /** Server-bound meter for this verified local owner stream. */

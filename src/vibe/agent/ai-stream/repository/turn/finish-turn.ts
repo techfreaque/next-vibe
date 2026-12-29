@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { remoteConnections } from "../../../../remote-connection/db";
 import { ThreadStreamingState } from "../../../chat/enum";
+import { waitsForMediaJob } from "../../../media/media-studio/call-jobs/park";
 import { queueAfterTurn } from "../intake/queue-action";
 import { passThread } from "../intake/turn-admission";
 import { drainHandoffTaskId, parkDrainHandoff } from "../revival/drain-handoff";
@@ -160,6 +161,10 @@ async function endTurn(
           logger,
         })
       : null;
+  // Capture before releasing the run: the worker can commit a result as soon
+  // as the thread is free, while this turn still owns its queued messages.
+  const mediaHandedOff =
+    ownerRunId !== undefined && (await waitsForMediaJob(threadId, ownerRunId));
   const clearResult: Omit<ClearStreamingResult, "state"> & {
     state: ThreadStreamingState;
   } = handoffAt
@@ -259,9 +264,10 @@ async function endTurn(
     });
   }
 
-  // The messages that waited behind this turn (rules: queue-action).
+  // The messages that waited behind this turn (rules: queue-action). A media
+  // job that another process finishes still belongs to this answer.
   const queued = queueAfterTurn({
-    handedOff: Boolean(handoffAt),
+    handedOff: Boolean(handoffAt) || mediaHandedOff,
     superseded: clearResult.superseded === true,
     abort:
       streamAbortController.signal.reason instanceof Error

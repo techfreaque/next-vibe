@@ -24,7 +24,9 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { isReplaced } from "../../agent/ai-stream/repository/run-state/constants";
 import { chatMediaNames } from "../../agent/chat/storage/chat-media-names";
+import { MEDIA_KIND_ALIAS } from "../../agent/media/media-studio/call-jobs/park";
 import { getPreferredName } from "../../core/core-utils/path";
+import { DefaultFolderId } from "../../core/execution-context";
 import {
   ErrorResponseTypes,
   fail,
@@ -50,6 +52,8 @@ import {
   PeerPresenceRepository,
 } from "../../remote-connection/peer-presence";
 import type { RemoteConnInfo } from "../../remote-connection/types";
+import { cronTasks } from "../../tasks/cron/db";
+import { CronTasksRepository } from "../../tasks/cron/repository";
 import { CronTaskStatus } from "../../tasks/enum";
 import {
   CallbackMode,
@@ -57,9 +61,11 @@ import {
   DISPATCH_HINTS,
 } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
+import { AcceptSignals } from "./accept-signals";
 import { TaskCompletion } from "./completion";
 import { ControlSignals } from "./control-signals";
 import { ExecuteToolGuards } from "./guards";
+import { PeerMediaDelivery } from "./peer-media-delivery";
 import { PendingCalls } from "./pending-calls";
 import { RelayHeartbeats } from "./relay-heartbeats";
 import { validateRemoteCliInput } from "./remote-cli-validate";
@@ -67,7 +73,7 @@ import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
 import { logRemotePeerLost } from "./remote-peer-lost";
 import { watchRemoteWakeUp } from "./remote-wake-ups";
 import { ResultSignals } from "./result-signals";
-import { generateTaskId } from "./task-id";
+import { generateTaskId, PARKED_RESUME_TASK_PREFIX } from "./task-id";
 import { callToolDirect } from "./transport/direct";
 import { callDirectCliTool } from "./transport/direct-task";
 import { emitToolRequest } from "./transport/events";
@@ -583,11 +589,53 @@ export class RemoteDispatch {
       toolExecutionContext,
     });
 
+    const mediaSignalId =
+      effectiveThreadId &&
+      effectiveToolMessageId &&
+      toolExecutionContext.rootFolderId !== DefaultFolderId.INCOGNITO &&
+      Object.values(MEDIA_KIND_ALIAS).some(
+        (alias) => alias === getPreferredName(toolName),
+      )
+        ? crypto.randomUUID()
+        : undefined;
+    const mediaPark = `${PARKED_RESUME_TASK_PREFIX}${callId}`;
+    const mediaPeer = mediaSignalId
+      ? {
+          instanceId,
+          signalId: mediaSignalId,
+          runId: toolExecutionContext.streamRunId,
+          offerPending: callbackMode !== CallbackMode.WAKE_UP,
+        }
+      : undefined;
+    const closeMediaOffer = async (
+      status: "completed" | "failed",
+      stopped = false,
+    ): Promise<void> => {
+      if (mediaPeer) {
+        await CronTasksRepository.settleParkedWithoutFiring(
+          mediaPark,
+          { wakeUpStatus: status },
+          "wakeUpStatus",
+          stopped
+            ? CronTaskStatus.CANCELLED
+            : status === "completed"
+              ? CronTaskStatus.COMPLETED
+              : CronTaskStatus.FAILED,
+        );
+      }
+    };
+
     // Shared deadline backstop: after PENDING_CALL_DEADLINE_MS with no result
     // event, fail the call and fire the revival (waiter target if await-task
     // attached one, else the original call's context). Identical for every mode
     // — only registration params differ per mode below.
     const onDeadline = async (): Promise<void> => {
+      if (
+        mediaPeer &&
+        (await PeerMediaDelivery.isProviderAccepted(callId, user.id))
+      ) {
+        return;
+      }
       const errorMessage = t("executeTool.post.errors.remoteDeadline.detail", {
         toolName,
         instanceId,
@@ -837,6 +885,24 @@ export class RemoteDispatch {
             });
         });
 
+    if (mediaPeer && effectiveThreadId && effectiveToolMessageId) {
+      await TaskCompletion.parkResumeStreamTask({
+        taskId: callId,
+        callbackMode,
+        threadId: effectiveThreadId,
+        toolMessageId: effectiveToolMessageId,
+        leafMessageId: toolExecutionContext.leafMessageId ?? null,
+        modelId: resolvedModelId,
+        skillId: toolExecutionContext.skillId ?? null,
+        favoriteId: toolExecutionContext.favoriteId ?? null,
+        subAgentDepth: toolExecutionContext.subAgentDepth ?? 0,
+        ownerUserId: user.id,
+        selfInstanceId: null,
+        logger,
+        mediaPeer,
+      });
+    }
+
     const withdrawn = Promise.withResolvers<void>();
     const onSettled = (how: PendingCallEnd): void => {
       releaseConnectorRef();
@@ -921,6 +987,7 @@ export class RemoteDispatch {
         callerSkillId: toolExecutionContext.skillId ?? null,
         callerFavoriteId: toolExecutionContext.favoriteId ?? null,
         callerFileWord: fileWord,
+        mediaReceiptSignalId: mediaSignalId,
         toolExecutionContext: toolExecutionContext,
         locale,
         logger,
@@ -979,6 +1046,10 @@ export class RemoteDispatch {
     // event-path case: the in-memory PendingCalls waiter here would otherwise
     // never fire). Same definition-derived channel as ControlSignals.
     const resultSub = ResultSignals.subscribe(callId, user, logger);
+    const mediaSub = mediaSignalId
+      ? AcceptSignals.subscribe(mediaSignalId, user, logger)
+      : undefined;
+    let mediaAccepted = false;
 
     const callerSignal = toolExecutionContext.abortSignal;
     const callerAborted = Promise.withResolvers<"caller-aborted">();
@@ -1010,6 +1081,12 @@ export class RemoteDispatch {
       stage: "before-dispatch" | "awaiting-result",
     ): PhaseResult => {
       PendingCalls.discard(callId);
+      void closeMediaOffer("failed", true).catch((error: Error) => {
+        logger.error("[Media] Could not close a stopped peer media call", {
+          callId,
+          error: error.message,
+        });
+      });
       // The caller stopped (user stop, closed client): the peer got a cancel
       // once the request had left, and nobody waits for this answer (prod
       // 06544f31: cortex-exec on a peer, stopped while awaiting its result).
@@ -1062,7 +1139,9 @@ export class RemoteDispatch {
     try {
       // Do not dispatch a job if its result cannot reach this process.
       const preflightLoss = await Promise.race([
-        Promise.all([resultSub.ready, peerBeats?.ready]).then(() => null),
+        Promise.all([resultSub.ready, peerBeats?.ready, mediaSub?.ready]).then(
+          () => null,
+        ),
         resultSub.lost,
         ...(peerBeats ? [peerBeats.lost] : []),
         callerAborted.promise,
@@ -1110,6 +1189,7 @@ export class RemoteDispatch {
           callerSkillId: toolExecutionContext.skillId ?? null,
           callerFavoriteId: toolExecutionContext.favoriteId ?? null,
           callerFileWord: fileWord,
+          mediaReceiptSignalId: mediaSignalId,
           ...(waitsForRelay ? { relayHeartbeat: true } : {}),
           toolExecutionContext,
           locale,
@@ -1178,8 +1258,17 @@ export class RemoteDispatch {
         resultSub.lost,
         ...(peerBeats ? [peerBeats.lost] : []),
       ];
+      const mediaReady = mediaSub
+        ? [
+            mediaSub.signal.then(() => {
+              mediaAccepted = true;
+              return null;
+            }),
+          ]
+        : [];
       raced = await Promise.race([
         resultSignal,
+        ...mediaReady,
         ...timeoutSignals,
         offline.promise,
         ...lostSignals.map((signal) => signal.then((loss) => ({ loss }))),
@@ -1214,7 +1303,17 @@ export class RemoteDispatch {
       callerSignal.removeEventListener("abort", onCallerAbort);
       peerStop?.removeEventListener("abort", stopPeer);
       resultSub.cancel();
+      mediaSub?.cancel();
       peerBeats?.cancel();
+    }
+    if (
+      mediaPeer &&
+      raced !== "caller-aborted" &&
+      (raced === null || !("status" in raced)) &&
+      (await PeerMediaDelivery.isProviderAccepted(callId, user.id))
+    ) {
+      mediaAccepted = true;
+      raced = null;
     }
     const settledResult = raced;
     const waitMs =
@@ -1225,7 +1324,7 @@ export class RemoteDispatch {
     // whether the peer can still deliver one. Its socket gone (closed, or
     // silent past the heartbeat deadline) means the request leg is dead.
     const presenceAfterWait =
-      settledResult === null
+      settledResult === null && !mediaAccepted
         ? await PeerPresenceRepository.resolve({
             userId: user.id,
             transportMode: connInfo.transportMode,
@@ -1360,6 +1459,30 @@ export class RemoteDispatch {
       }
       if (effectiveToolMessageId && effectiveThreadId) {
         await watchForAnswer();
+        if (mediaAccepted) {
+          await RemoteDispatch.storePendingCallId(
+            effectiveToolMessageId,
+            callId,
+            logger,
+            false,
+          );
+          toolExecutionContext.waitingForRemoteResult = true;
+          return {
+            kind: "return",
+            value: success({ taskId: callId }),
+          };
+        }
+        if (mediaPeer) {
+          await db
+            .update(cronTasks)
+            .set({
+              taskInput: drizzleSql`jsonb_set(
+              ${cronTasks.taskInput} || ${JSON.stringify({ callbackMode: CallbackMode.WAKE_UP })}::jsonb,
+              '{mediaPeer,offerPending}', 'false'::jsonb
+            )`,
+            })
+            .where(eq(cronTasks.id, mediaPark));
+        }
         await TaskCompletion.parkResumeStreamTask({
           taskId: callId,
           callbackMode: CallbackMode.WAKE_UP,
@@ -1416,6 +1539,7 @@ export class RemoteDispatch {
     }
 
     PendingCalls.discard(callId);
+    await closeMediaOffer(inlineResult.status);
     if (inlineResult.status === "failed") {
       // The receiver relays its fail() message inside the result payload —
       // surface it (e.g. "Read-Only") instead of an opaque local error. When

@@ -54,6 +54,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Studio-Waisen-Aufräumer",
     description:
-      "Alle 15 Minuten: schließt Studio-Läufe ab, deren Serverprozess abgestürzt ist",
+      "Jede Minute: stellt Medien aus Chats fertig, deren Serverprozess endete, und schließt hängende Studio-Läufe ab",
   },
 };

@@ -16,6 +16,8 @@ import { agentEnv, resolveWalletProviderApiKey } from "../../../env";
 import { ApiProvider } from "../../../models/models";
 import { modelsLabImageFetchUrl } from "../../image-generation/providers/modelslab";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import { MEDIA_JOB_SAFETY_BOUND_MS } from "../../shared/media-job-bound";
+import { isRetryablePollStatus } from "../../shared/media-job-poll";
 import {
   aimlapiVideoUrl,
   isAimlapiVideoRunning,
@@ -26,6 +28,28 @@ export type RetrievedJob =
   | { state: "ready"; bytes: Buffer; mimeType: string }
   | { state: "running"; detail: string | null }
   | { state: "failed"; detail: string; terminal?: true };
+
+export function isPendingRecoveredJob(
+  answer: RetrievedJob | null,
+  ageMs: number,
+): boolean {
+  return (
+    answer?.state === "running" ||
+    (answer?.state === "failed" &&
+      !answer.terminal &&
+      ageMs <= MEDIA_JOB_SAFETY_BOUND_MS)
+  );
+}
+
+export function recoveredJobState(answer: RetrievedJob): string {
+  if (answer.state !== "failed" || answer.terminal) {
+    return answer.state;
+  }
+  const status = answer.detail.match(/^HTTP (\d{3})/)?.[1];
+  return status && isRetryablePollStatus(Number(status))
+    ? "temporary-error"
+    : "unknown";
+}
 
 export interface MediaJobRoute {
   apiProvider: ApiProvider;
@@ -357,6 +381,115 @@ async function retrieveOpenRouter(
   };
 }
 
+const replicateResultSchema = z.object({
+  status: z.enum(["starting", "processing", "succeeded", "failed", "canceled"]),
+  output: z.union([z.string(), z.array(z.string())]).nullish(),
+});
+
+async function retrieveReplicate(
+  kind: "image" | "music",
+  id: string,
+  fetchImpl: FetchImpl,
+): Promise<RetrievedJob> {
+  const response = await fetchImpl(
+    `https://api.replicate.com/v1/predictions/${encodeURIComponent(id)}`,
+    { headers: { Authorization: `Token ${agentEnv.REPLICATE_API_TOKEN}` } },
+  );
+  const body = await response.text();
+  const result = replicateResultSchema.safeParse(safeJson(body));
+  if (!response.ok || !result.success) {
+    return { state: "failed", detail: errorText(body, response.status) };
+  }
+  const { status, output } = result.data;
+  if (status === "starting" || status === "processing") {
+    return { state: "running", detail: status };
+  }
+  const url = Array.isArray(output) ? output[0] : output;
+  return status === "succeeded" && url
+    ? await download(
+        url,
+        fetchImpl,
+        kind === "image" ? "image/png" : "audio/mpeg",
+      )
+    : { state: "failed", detail: status, terminal: true };
+}
+
+const falResultSchema = z.object({
+  images: z.array(z.object({ url: z.string() })).optional(),
+  audio: z.object({ url: z.string() }).optional(),
+});
+
+function falRequestUrl(providerModel: string, id: string): string {
+  const app = providerModel.split("/").slice(0, 2).join("/");
+  return `https://queue.fal.run/${app}/requests/${encodeURIComponent(id)}`;
+}
+
+async function retrieveFal(
+  kind: "image" | "music",
+  providerModel: string,
+  id: string,
+  fetchImpl: FetchImpl,
+): Promise<RetrievedJob> {
+  const url = falRequestUrl(providerModel, id);
+  const init = { headers: { Authorization: `Key ${agentEnv.FAL_AI_API_KEY}` } };
+  const poll = await fetchImpl(`${url}/status`, init);
+  const pollBody = await poll.text();
+  const status = z.object({ status: z.string() }).safeParse(safeJson(pollBody));
+  if (!poll.ok || !status.success) {
+    return { state: "failed", detail: errorText(pollBody, poll.status) };
+  }
+  if (status.data.status === "FAILED") {
+    return { state: "failed", detail: status.data.status, terminal: true };
+  }
+  if (status.data.status !== "COMPLETED") {
+    return { state: "running", detail: status.data.status };
+  }
+  const response = await fetchImpl(url, init);
+  const body = await response.text();
+  const output = falResultSchema.safeParse(safeJson(body));
+  if (!response.ok || !output.success) {
+    return {
+      state: "failed",
+      detail: errorText(body, response.status),
+      ...(!response.ok &&
+        !isRetryablePollStatus(response.status) && { terminal: true }),
+    };
+  }
+  const file = kind === "image" ? output.data.images?.[0] : output.data.audio;
+  return file
+    ? await download(
+        file.url,
+        fetchImpl,
+        kind === "image" ? "image/png" : "audio/mpeg",
+      )
+    : {
+        state: "failed",
+        detail: "completed without a retrievable file",
+        terminal: true,
+      };
+}
+
+/** Whether this route's provider can be asked again for a job it accepted. */
+export function canRetrieveMediaJob(
+  kind: MediaJobKind,
+  route: MediaJobRoute,
+): boolean {
+  switch (route.apiProvider) {
+    case ApiProvider.VENICE_AI:
+      return kind !== "image";
+    case ApiProvider.MODELSLAB:
+      return modelsLabFetchTargets(kind, route.providerModel, "job") !== null;
+    case ApiProvider.AIMLAPI:
+    case ApiProvider.OPENROUTER:
+      return kind === "video";
+    case ApiProvider.REPLICATE:
+    case ApiProvider.FAL_AI:
+      return kind === "image" || kind === "music";
+    default:
+      return false;
+  }
+}
+
 /**
  * The provider's answer for this job, or null when this route's provider has
  * no retrieve API wired here (the caller reports it).
@@ -368,11 +501,12 @@ export async function retrieveMediaJob(params: {
   fetchImpl: FetchImpl;
 }): Promise<RetrievedJob | null> {
   const { kind, route, providerJobId, fetchImpl } = params;
+  if (!canRetrieveMediaJob(kind, route)) {
+    return null;
+  }
   switch (route.apiProvider) {
     case ApiProvider.VENICE_AI:
-      return kind === "image"
-        ? null
-        : await retrieveVenice(kind, route, providerJobId, fetchImpl, false);
+      return await retrieveVenice(kind, route, providerJobId, fetchImpl, false);
     case ApiProvider.MODELSLAB:
       return await retrieveModelsLab(
         kind,
@@ -381,15 +515,42 @@ export async function retrieveMediaJob(params: {
         fetchImpl,
       );
     case ApiProvider.AIMLAPI:
-      return kind === "video"
-        ? await retrieveAimlapi(providerJobId, fetchImpl)
-        : null;
+      return await retrieveAimlapi(providerJobId, fetchImpl);
     case ApiProvider.OPENROUTER:
-      return kind === "video"
-        ? await retrieveOpenRouter(providerJobId, fetchImpl)
+      return await retrieveOpenRouter(providerJobId, fetchImpl);
+    case ApiProvider.REPLICATE:
+      return kind === "image" || kind === "music"
+        ? await retrieveReplicate(kind, providerJobId, fetchImpl)
+        : null;
+    case ApiProvider.FAL_AI:
+      return kind === "image" || kind === "music"
+        ? await retrieveFal(kind, route.providerModel, providerJobId, fetchImpl)
         : null;
     default:
       return null;
+  }
+}
+
+/** Cancel the provider job if that provider exposes cancellation. */
+export async function cancelMediaJob(
+  route: MediaJobRoute,
+  id: string,
+  fetchImpl: FetchImpl,
+): Promise<void> {
+  if (route.apiProvider === ApiProvider.REPLICATE) {
+    await fetchImpl(
+      `https://api.replicate.com/v1/predictions/${encodeURIComponent(id)}/cancel`,
+      {
+        method: "POST",
+        headers: { Authorization: `Token ${agentEnv.REPLICATE_API_TOKEN}` },
+      },
+    );
+  }
+  if (route.apiProvider === ApiProvider.FAL_AI) {
+    await fetchImpl(`${falRequestUrl(route.providerModel, id)}/cancel`, {
+      method: "PUT",
+      headers: { Authorization: `Key ${agentEnv.FAL_AI_API_KEY}` },
+    });
   }
 }
 

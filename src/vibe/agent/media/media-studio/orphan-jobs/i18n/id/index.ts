@@ -55,6 +55,6 @@ export const translations: typeof enTranslations = {
   task: {
     name: "Pembersih tugas yatim Studio",
     description:
-      "Setiap 15 menit: menuntaskan proses Studio yang ditinggal proses server yang mati",
+      "Setiap menit: menuntaskan media chat yang proses servernya berakhir dan proses Studio yang macet",
   },
 };

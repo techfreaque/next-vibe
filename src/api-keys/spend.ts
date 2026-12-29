@@ -17,6 +17,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ApiKeyAuth } from "./auth";
@@ -86,23 +87,29 @@ export async function recordKeySpend(
   credits: number,
   logger: EndpointLogger,
   now: Date = new Date(),
+  transaction?: DbTransaction,
 ): Promise<void> {
   if (!(credits > 0) || !Number.isFinite(credits)) {
     return;
   }
   const period = spendPeriodOf(now);
   const day = spendDayOf(now);
+  const write = (transaction ?? db)
+    .update(userApiKeys)
+    .set({
+      spendInPeriod: sql`CASE WHEN ${userApiKeys.spendPeriod} = ${period} THEN ${userApiKeys.spendInPeriod} + ${credits} ELSE ${credits} END`,
+      spendPeriod: period,
+      spendInDay: sql`CASE WHEN ${userApiKeys.spendDay} = ${day} THEN ${userApiKeys.spendInDay} + ${credits} ELSE ${credits} END`,
+      spendDay: day,
+      spentTotal: sql`${userApiKeys.spentTotal} + ${credits}`,
+    })
+    .where(eq(userApiKeys.id, keyId));
+  if (transaction) {
+    await write;
+    return;
+  }
   try {
-    await db
-      .update(userApiKeys)
-      .set({
-        spendInPeriod: sql`CASE WHEN ${userApiKeys.spendPeriod} = ${period} THEN ${userApiKeys.spendInPeriod} + ${credits} ELSE ${credits} END`,
-        spendPeriod: period,
-        spendInDay: sql`CASE WHEN ${userApiKeys.spendDay} = ${day} THEN ${userApiKeys.spendInDay} + ${credits} ELSE ${credits} END`,
-        spendDay: day,
-        spentTotal: sql`${userApiKeys.spentTotal} + ${credits}`,
-      })
-      .where(eq(userApiKeys.id, keyId));
+    await write;
   } catch (error) {
     // The call ran and the account was billed; only the per-key counter is
     // behind. Log with enough context to reconcile from the credit ledger.

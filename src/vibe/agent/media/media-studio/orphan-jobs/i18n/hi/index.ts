@@ -53,6 +53,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Studio अनाथ जॉब क्लीनर",
-    description: "हर 15 मिनट: बंद हुए प्रोसेस के छोड़े Studio रन निपटाता है",
+    description:
+      "हर मिनट: बंद हुए प्रोसेस की चैट मीडिया पूरी करता है और अटके Studio रन निपटाता है",
   },
 };

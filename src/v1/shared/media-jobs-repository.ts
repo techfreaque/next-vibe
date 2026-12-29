@@ -43,7 +43,7 @@ export class V1MediaJobsRepository {
     if (!gate.ok) {
       return openAiErrorResponse(gate.error);
     }
-    const job = await findMediaJob(id, kind, gate.user.id, t);
+    const job = await findMediaJob(id, kind, gate.user.id, t, logger);
     if (!job) {
       return openAiErrorResponse(
         v1Error(
@@ -66,7 +66,7 @@ export class V1MediaJobsRepository {
     if (!gate.ok) {
       return openAiErrorResponse(gate.error);
     }
-    const job = await findMediaJob(id, kind, gate.user.id, t);
+    const job = await findMediaJob(id, kind, gate.user.id, t, logger);
     if (!job) {
       return openAiErrorResponse(
         v1Error(

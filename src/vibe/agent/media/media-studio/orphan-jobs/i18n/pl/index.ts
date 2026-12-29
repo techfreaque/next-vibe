@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Sprzątacz osieroconych zadań Studia",
-    description: "Co 15 minut: domyka zadania Studia po awarii procesu serwera",
+    description:
+      "Co minutę: kończy media z czatów po zamknięciu procesu serwera i domyka zawieszone zadania Studia",
   },
 };

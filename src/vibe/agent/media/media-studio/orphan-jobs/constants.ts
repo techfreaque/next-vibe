@@ -17,4 +17,5 @@ export const STUDIO_ORPHAN_THRESHOLD_MINUTES =
 export const STUDIO_ORPHAN_PROVIDER_RUNNING_CAP_MINUTES = 24 * 60;
 
 export const STUDIO_ORPHAN_BATCH_SIZE = 20;
-export const STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES = 15;
+/** One Studio job is asked about at its provider at most this often. */
+export const STUDIO_ORPHAN_POLL_INTERVAL_MINUTES = 15;

@@ -18,8 +18,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { TaskCompletion } from "next-vibe/execute-tool/repository/completion";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { PeerMediaJobsRepository } from "../call-jobs/peer-repository";
+import { MediaCallJobsRepository } from "../call-jobs/repository";
 import { studioGenerations } from "../db";
 import {
   mediaJobKind,
@@ -28,7 +31,7 @@ import {
   recoverStudioGeneration,
   type StudioGenerationRow,
 } from "../recover-job/repository";
-import { STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES } from "./constants";
+import { STUDIO_ORPHAN_POLL_INTERVAL_MINUTES } from "./constants";
 import type {
   StudioOrphanReaperRequest,
   StudioOrphanReaperResponse,
@@ -95,7 +98,7 @@ export class StudioOrphanReaperRepository {
     const now = params.now ?? new Date();
     const started = Date.now();
     const lastPollCutoff = new Date(
-      now.getTime() - STUDIO_ORPHAN_SWEEP_INTERVAL_MINUTES * 60_000,
+      now.getTime() - STUDIO_ORPHAN_POLL_INTERVAL_MINUTES * 60_000,
     );
     const stale = lt(
       sql`coalesce(${studioGenerations.heartbeatAt}, ${studioGenerations.createdAt})`,
@@ -106,6 +109,11 @@ export class StudioOrphanReaperRepository {
       lte(studioGenerations.recoveryCheckedAt, lastPollCutoff),
     );
     try {
+      if (!data.dryRun) {
+        await MediaCallJobsRepository.sweep({ logger, fetchImpl });
+        await PeerMediaJobsRepository.sweep(logger);
+        await TaskCompletion.recoverMediaRevivals(logger);
+      }
       const rows = await db
         .select()
         .from(studioGenerations)

@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Čistič osirotených úloh Štúdia",
-    description: "Každých 15 minút: uzavrie behy Štúdia, ktorých proces spadol",
+    description:
+      "Každú minútu: dokončí médiá z chatov, ktorých proces skončil, a uzavrie zaseknuté behy Štúdia",
   },
 };

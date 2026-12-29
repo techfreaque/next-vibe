@@ -250,8 +250,17 @@ export class TaskWatchdogRepository {
           ),
         );
       let recovered = 0;
+      const { MediaCallJobsRepository } =
+        await import("../../agent/media/media-studio/call-jobs/repository");
+      // Their work runs at a provider and is finished by any process.
+      const carriedOn = await MediaCallJobsRepository.openBackgroundTaskIds(
+        candidates.map(({ id }) => id),
+      );
       for (const row of candidates) {
-        if (!isOrphanedOnThisNode(row.runOwner, probe)) {
+        if (
+          carriedOn.has(row.id) ||
+          !isOrphanedOnThisNode(row.runOwner, probe)
+        ) {
           continue;
         }
         const outcome = await TaskWatchdogRepository.stopTask(

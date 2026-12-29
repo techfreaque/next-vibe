@@ -10,6 +10,7 @@ import { RouteExecuteRepository } from "./repository";
 import { AcceptSignals } from "./repository/accept-signals";
 import { ControlSignals } from "./repository/control-signals";
 import { handleIncomingToolRequest } from "./repository/incoming";
+import { PeerMediaDelivery } from "./repository/peer-media-delivery";
 import { RelayHeartbeats } from "./repository/relay-heartbeats";
 import { handleToolResult } from "./repository/result-handler";
 import { withDirectDispatchContext } from "./repository/transport/direct-context";
@@ -44,6 +45,8 @@ export const { POST, tools } = endpointsHandler({
     onRemoteEvent: {
       "tool-execute-request": (props) => handleIncomingToolRequest(props),
       "tool-execute-result": (props) => handleToolResult(props),
+      "tool-media-delivered": (props) =>
+        PeerMediaDelivery.handleAcknowledgement(props),
       "tool-control": (props) => ControlSignals.relayFromPeer(props),
       "call-accepted": (props) => AcceptSignals.relayFromPeer(props),
       "relay-heartbeat": (props) => RelayHeartbeats.relayFromPeer(props),

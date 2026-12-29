@@ -68,6 +68,10 @@ export type DrainCounts = Record<string, number>;
 
 /** Set by {@link markShuttingDown}: this process is going down (SIGTERM). */
 let shuttingDown = false;
+declare global {
+  /** The shutdown handler and tool routes can be in separate renderer bundles. */
+  var __vibeProcessEnding: boolean | undefined;
+}
 let wsDrainActive = false;
 
 /** The local WS hub has started moving its clients to the serving peer. */
@@ -81,6 +85,22 @@ export function isWebSocketDrainActive(): boolean {
  */
 export function isDrainRequested(): boolean {
   return shuttingDown || drainRequestedIn(DRAIN_DIR);
+}
+
+/**
+ * True while this process lets go of work that any process can go on with
+ * (media jobs a provider accepted): the node drains or the process ends.
+ */
+export function isProcessLeaving(): boolean {
+  return globalThis.__vibeProcessEnding === true || isDrainRequested();
+}
+
+/**
+ * The renderer ends without a deploy drain, for example on a plain restart.
+ * Apart from {@link markShuttingDown}: turns still finish in its drain window.
+ */
+export function markProcessEnding(): void {
+  globalThis.__vibeProcessEnding = true;
 }
 
 /** The request in this control directory, unless it was overruled. */

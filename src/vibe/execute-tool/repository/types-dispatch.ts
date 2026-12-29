@@ -111,6 +111,8 @@ export interface GoroutineResult {
   errorMessage: string | null;
   completedAt: Date;
   timedOut?: boolean;
+  /** Another process goes on with the work: nothing to settle here. */
+  handedOver?: true;
 }
 
 /* ── Completion ────────────────────────────────────────────────────────────── */

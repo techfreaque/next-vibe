@@ -7602,7 +7602,7 @@ export class CreditRepository {
       charge.apiProvider,
       charge.tokenUsage,
       charge.providerJob,
-      undefined,
+      charge.holdIds,
       undefined,
       charge.publicCapReservationId,
       charge.executionLoad,

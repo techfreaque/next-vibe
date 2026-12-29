@@ -153,6 +153,7 @@ export class ParkedRemoteCallReaper {
           like(cronTasks.id, `${PARKED_REMOTE_PREFIX}%`),
           eq(cronTasks.enabled, false),
           sql`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
+          sql`${cronTasks.taskInput}#>>'{mediaPeer,receiptId}' IS NULL`,
           isNotNull(cronTasks.userId),
           sql`${cronTasks.taskInput}->>'wakeUpTaskId' IS NOT NULL`,
         ),

@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, desc, eq, lt, notExists, sql as sqlFn } from "drizzle-orm";
+import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import {
@@ -13,7 +14,7 @@ import {
   defaultLocale,
 } from "../../core/i18n/core/config";
 import type { RemoteEventHandlerProps } from "../../core/route/handler-realtime";
-import type { WidgetData } from "../../core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
@@ -136,8 +137,16 @@ export async function handleToolResult(
     logger.warn("[RouteExecute] tool-execute-result: missing taskId — dropped");
     return;
   }
-  // `result` arrives as untyped wire JSON — narrow to the output-object contract.
-  let output = PendingCalls.toOutputObject(result);
+  const deliveredMedia = z
+    .object({
+      mediaReceiptId: z.uuid(),
+      mediaResult: WidgetDataSchema,
+    })
+    .safeParse(result);
+  // A negotiated media result carries its durable delivery receipt.
+  let output = PendingCalls.toOutputObject(
+    deliveredMedia.success ? deliveredMedia.data.mediaResult : result,
+  );
   // Explicit wire status; hint-presence fallback only for peers on the old
   // wire shape (a success carrying a hint is misread as failed there).
   const status: "completed" | "failed" =
@@ -150,6 +159,20 @@ export async function handleToolResult(
     output = { ...(output ?? {}), message: hint };
   }
 
+  if (deliveredMedia.success) {
+    const { PeerMediaDelivery } = await import("./peer-media-delivery");
+    await PeerMediaDelivery.acceptResult({
+      callId: taskId,
+      receiptId: deliveredMedia.data.mediaReceiptId,
+      instanceId: props.originInstanceId,
+      status,
+      output,
+      user: props.user,
+      locale: props.locale,
+      logger,
+    });
+    return;
+  }
   await settleRemoteCallResult({
     callId: taskId,
     status,
@@ -227,7 +250,11 @@ export async function settleRemoteCallResult(params: {
       .delete(pendingCallResults)
       .where(
         and(
-          lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)),
+          lt(
+            pendingCallResults.createdAt,
+            sqlFn`CASE WHEN ${pendingCallResults.mediaReceiptId} IS NULL
+              THEN now() - interval '1 hour' ELSE now() - interval '7 days' END`,
+          ),
           notExists(
             db
               .select({ id: cronTasks.id })

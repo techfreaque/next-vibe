@@ -4,14 +4,22 @@
  * generation runs in the background through the same tool repository the
  * chat uses (it bills only on success). Clients poll GET .../{id} and download
  * GET .../{id}/content. The row is the only state, so any node can answer a
- * poll. A job whose process died (deploy, crash) is reported failed once it
- * has missed owner heartbeats for V1_MEDIA_JOB_STALE_MS; it was never charged.
+ * poll. A provider receipt allows a later process to retrieve the output.
+ * Jobs that never got a retrievable receipt keep the stale-job failure path.
  */
 
 import "server-only";
 
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/run-state/active-loops";
+import { mediaJobRoutes } from "next-vibe/agent/media/media-studio/recover-job/repository";
+import { canRetrieveMediaJob } from "next-vibe/agent/media/media-studio/recover-job/retrieve";
+import type { ProviderJobIdRecorder } from "next-vibe/agent/media/media-studio/repository";
+import {
+  type MediaCallScope,
+  withMediaCall,
+} from "next-vibe/agent/media/shared/media-call-scope";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -34,6 +42,7 @@ import {
 import type { V1T } from "../i18n";
 import { V1_MEDIA_JOB_STALE_MS } from "./constants";
 import { signedMediaUrl, unixSeconds, v1ErrorFromToolFailure } from "./media";
+import { V1MediaRecoveryRepository } from "./media-job-recovery";
 
 /** What a finished generation hands back to the job. */
 export interface V1MediaJobOutput {
@@ -65,27 +74,91 @@ export async function createMediaJob(
 export function startMediaJob(
   job: V1MediaJob,
   generate: (
-    onProviderJobId?: (providerJobId: string) => void,
+    onProviderJobId?: ProviderJobIdRecorder,
   ) => Promise<ResponseType<V1MediaJobOutput>>,
   logger: EndpointLogger,
+  options?: { storageNamespace: string; locale: CountryLanguage },
 ): void {
+  const handedOff = Promise.withResolvers<null>();
+  const chargeId = crypto.randomUUID();
+  let write = Promise.resolve();
+  let durable = false;
+  let quote: Parameters<MediaCallScope["quoted"]>[0] | undefined;
+  let reservation: Parameters<MediaCallScope["reserved"]>[0] | undefined;
+  let releaseHold: Parameters<MediaCallScope["reserved"]>[1] | undefined;
+  const handOff = async (): Promise<void> => {
+    await write;
+    if (durable) {
+      handedOff.resolve(null);
+      await new Promise<never>(() => {
+        // The worker has the provider job.
+      });
+    }
+  };
+  const scope: MediaCallScope = {
+    quoted: (value) => {
+      quote = value;
+    },
+    reserved: (value, release) => {
+      reservation = value;
+      releaseHold = release;
+    },
+    claimDelivery: async () => {
+      await handOff();
+      return true;
+    },
+    betweenPolls: handOff,
+  };
   let recordedProviderJobId: string | undefined;
-  const onProviderJobId = (providerJobId: string): void => {
+  const onProviderJobId: ProviderJobIdRecorder = (
+    providerJobId,
+    apiProvider,
+  ) => {
     const trimmed = providerJobId.trim();
     if (!trimmed) {
-      return;
+      return write;
     }
     recordedProviderJobId = trimmed;
-    void db
-      .update(v1MediaJobs)
-      .set({ providerJobId: trimmed })
-      .where(eq(v1MediaJobs.id, job.id))
+    write = write
+      .then(async () => {
+        const offer = quote;
+        const model = offer?.modelId;
+        const route =
+          apiProvider && model
+            ? mediaJobRoutes(job.kind, model).find(
+                (candidate) =>
+                  candidate.apiProvider === apiProvider &&
+                  canRetrieveMediaJob(job.kind, candidate),
+              )
+            : undefined;
+        await db
+          .update(v1MediaJobs)
+          .set({
+            providerJobId: trimmed,
+            receipt:
+              route && options && offer && model
+                ? {
+                    ...options,
+                    chargeId,
+                    apiProvider: route.apiProvider,
+                    providerModel: route.providerModel,
+                    model,
+                    credits: offer.credits,
+                    reservation,
+                  }
+                : null,
+          })
+          .where(eq(v1MediaJobs.id, job.id));
+        durable = Boolean(route && options && offer && model);
+        return undefined;
+      })
       .catch((error: Error) => {
-        logger.warn("[v1/media-jobs] Provider job id not recorded", {
+        logger.error("[v1/media-jobs] Provider job id not recorded", {
           jobId: job.id,
           message: parseError(error).message,
         });
       });
+    return write;
   };
   const markFailed = async (code: string, message: string): Promise<void> => {
     await db
@@ -134,9 +207,23 @@ export function startMediaJob(
           });
         },
       );
-      const result = await runWithApiKeyUsageChannel(job.apiKeyId, () =>
-        generate(onProviderJobId),
+      const generation = runWithApiKeyUsageChannel(job.apiKeyId, () =>
+        options
+          ? withMediaCall(scope, () => generate(onProviderJobId))
+          : generate(onProviderJobId),
       );
+      const result = await Promise.race([generation, handedOff.promise]);
+      await write;
+      if (!result) {
+        stopHeartbeat?.();
+        await releaseHold?.(true);
+        await db
+          .update(v1MediaJobs)
+          .set({ heartbeatAt: null })
+          .where(eq(v1MediaJobs.id, job.id));
+        V1MediaRecoveryRepository.wake(job.id, logger);
+        return;
+      }
       if (result.success) {
         if (job.apiKeyId) {
           await recordKeySpend(job.apiKeyId, result.data.creditCost, logger);
@@ -228,6 +315,7 @@ export async function findMediaJob(
   kind: V1MediaJobKind,
   userId: string,
   t: V1T,
+  logger?: EndpointLogger,
 ): Promise<V1MediaJob | null> {
   const [job] = await db
     .select()
@@ -242,6 +330,12 @@ export async function findMediaJob(
     .limit(1);
   if (!job) {
     return null;
+  }
+  if (job.receipt && job.status === "in_progress") {
+    if (logger) {
+      V1MediaRecoveryRepository.wake(job.id, logger);
+    }
+    return job;
   }
   const staleBefore = new Date(Date.now() - V1_MEDIA_JOB_STALE_MS);
   if (

@@ -72,11 +72,23 @@ export class AcceptSignals {
   }
 
   /** The bridge brought a peer's acceptance: hand it to the waiting call. */
-  static relayFromPeer(props: {
+  static async relayFromPeer(props: {
     payload: CallAccepted;
     user: JwtPayloadType;
     logger: EndpointLogger;
-  }): void {
+    originInstanceId: string;
+  }): Promise<void> {
+    if (props.payload.mediaCallId) {
+      const { PeerMediaDelivery } = await import("./peer-media-delivery");
+      await PeerMediaDelivery.recordAcceptance({
+        callId: props.payload.mediaCallId,
+        receiptId: props.payload.messageId,
+        signalId: props.payload.signalId,
+        instanceId: props.originInstanceId,
+        user: props.user,
+        logger: props.logger,
+      });
+    }
     AcceptSignals.deliver(props.payload, props.user, props.logger);
   }
 }

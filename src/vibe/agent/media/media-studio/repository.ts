@@ -20,6 +20,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { syncListedSource } from "../../cortex/embeddings/sync-listed";
 import type { ApiProvider } from "../../models/models";
+import { withMediaCall } from "../shared/media-call-scope";
 import {
   type MediaProviderAnswer,
   observeMediaProviderAnswers,
@@ -28,8 +29,11 @@ import {
   pendingVideoJobId,
   withPendingVideoJob,
 } from "../video-generation/providers/pending-job";
+import { LiveMediaCall } from "./call-jobs/live-call";
+import { PeerMediaCall } from "./call-jobs/peer-call";
 import { studioGenerations } from "./db";
 import historyDefinitions from "./history/definition";
+import { mediaJobKind } from "./recover-job/repository";
 import type { StudioSettings } from "./settings";
 import { moveSlowCallToBackground, onSlowMediaJob } from "./slow-job";
 
@@ -125,8 +129,34 @@ export class MediaStudioRepository {
       }
     });
     if (!params.save) {
+      const { enclosingCall, peerMediaDispatch, remoteConnectionId } =
+        toolExecutionContext;
+      const mediaKind = mediaJobKind(kind);
+      const call =
+        mediaKind &&
+        !user.isPublic &&
+        enclosingCall &&
+        peerMediaDispatch &&
+        remoteConnectionId
+          ? new PeerMediaCall({
+              kind: mediaKind,
+              user,
+              locale,
+              logger,
+              enclosingCall,
+              dispatch: peerMediaDispatch,
+              connectionId: remoteConnectionId,
+            })
+          : new LiveMediaCall(params);
       try {
-        return await generate({});
+        return await withMediaCall(call, () =>
+          call.run(() =>
+            generate({
+              recordProviderJobId: (jobId, provider) =>
+                call.accepted(jobId, provider),
+            }),
+          ),
+        );
       } finally {
         stop();
       }

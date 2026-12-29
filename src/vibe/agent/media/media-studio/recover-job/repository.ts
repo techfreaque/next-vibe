@@ -94,7 +94,10 @@ export function mediaJobKind(kind: string): MediaJobKind | null {
     : null;
 }
 
-function extensionFor(mimeType: string, kind: MediaJobKind): string {
+export function mediaFileExtension(
+  mimeType: string,
+  kind: MediaJobKind,
+): string {
   const subtype = mimeType.split("/")[1]?.split("+")[0];
   if (subtype && /^[a-z0-9]{2,5}$/.test(subtype)) {
     return subtype === "mpeg" ? "mp3" : subtype;
@@ -207,7 +210,7 @@ export async function recoverStudioGeneration(params: {
       continue;
     }
 
-    const ext = extensionFor(result.mimeType, kind);
+    const ext = mediaFileExtension(result.mimeType, kind);
     const storage = getStorageAdapter();
     const stored = await storage.uploadFile(result.bytes, {
       filename: `generated-${kind}-${Date.now()}.${ext}`,

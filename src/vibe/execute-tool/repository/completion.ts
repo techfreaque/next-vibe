@@ -41,9 +41,11 @@ import {
   ErrorResponseTypes,
   failInline,
 } from "../../core/route/response.schema";
+import { RUN_HEARTBEAT_INTERVAL_MS } from "../../core/run-liveness";
 import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -938,6 +940,8 @@ export class TaskCompletion {
     ownerUserId: string | null;
     selfInstanceId: string | null;
     logger: EndpointLogger;
+    transaction?: DbTransaction;
+    mediaPeer?: RevivalRequestOutput["mediaPeer"];
   }): Promise<string> {
     const {
       taskId,
@@ -952,39 +956,73 @@ export class TaskCompletion {
       ownerUserId,
       selfInstanceId,
       logger,
+      transaction,
+      mediaPeer,
     } = opts;
 
     const resumeTaskId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
 
-    await CronTasksRepository.insertTypedOrIgnore(revivalEndpoints.POST, {
-      id: resumeTaskId,
-      shortId: resumeTaskId,
-      routeId: RESUME_STREAM_ALIAS,
-      displayName: `Parked revival for ${taskId}`,
-      category: TaskCategory.SYSTEM,
-      schedule: "* * * * *",
-      priority: CronTaskPriority.HIGH,
-      enabled: false,
-      runOnce: true,
-      taskInput: {
-        threadId,
-        callbackMode,
-        ...(modelId ? { modelId } : {}),
-        ...(skillId ? { skillId } : {}),
-        ...(favoriteId ? { favoriteId } : {}),
-        ...(toolMessageId ? { wakeUpToolMessageId: toolMessageId } : {}),
-        ...(leafMessageId ? { leafMessageId } : {}),
-        subAgentDepth,
-        wakeUpTaskId: taskId,
-        resumeTaskId,
+    if (callbackMode === CallbackMode.WAIT && ownerUserId) {
+      // Await-task can attach to a detached media receipt before it arrives.
+      // Replace its destination under the same parked-call settlement lock.
+      await (transaction ?? db)
+        .update(cronTasks)
+        .set({
+          taskInput: sql`${cronTasks.taskInput} || ${JSON.stringify({
+            threadId,
+            callbackMode,
+            ...(modelId ? { modelId } : {}),
+            ...(skillId ? { skillId } : {}),
+            ...(favoriteId ? { favoriteId } : {}),
+            ...(toolMessageId ? { wakeUpToolMessageId: toolMessageId } : {}),
+            ...(leafMessageId ? { leafMessageId } : {}),
+            subAgentDepth,
+          })}::jsonb`,
+        })
+        .where(
+          and(
+            eq(cronTasks.id, resumeTaskId),
+            eq(cronTasks.userId, ownerUserId),
+            sql`${cronTasks.taskInput}->>'callbackMode' = ${CallbackMode.DETACH}`,
+            sql`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
+          ),
+        );
+    }
+
+    await CronTasksRepository.insertTypedOrIgnore(
+      revivalEndpoints.POST,
+      {
+        id: resumeTaskId,
+        shortId: resumeTaskId,
+        routeId: RESUME_STREAM_ALIAS,
+        displayName: `Parked revival for ${taskId}`,
+        category: TaskCategory.SYSTEM,
+        schedule: "* * * * *",
+        priority: CronTaskPriority.HIGH,
+        enabled: false,
+        runOnce: true,
+        taskInput: {
+          threadId,
+          callbackMode,
+          ...(modelId ? { modelId } : {}),
+          ...(skillId ? { skillId } : {}),
+          ...(favoriteId ? { favoriteId } : {}),
+          ...(toolMessageId ? { wakeUpToolMessageId: toolMessageId } : {}),
+          ...(leafMessageId ? { leafMessageId } : {}),
+          subAgentDepth,
+          wakeUpTaskId: taskId,
+          ...(mediaPeer ? { mediaPeer } : {}),
+          resumeTaskId,
+        },
+        outputMode: TaskOutputMode.STORE_ONLY,
+        notificationTargets: [],
+        tags: [RESUME_STREAM_ALIAS, taskId],
+        hidden: true,
+        userId: ownerUserId,
+        ...(selfInstanceId ? { targetInstance: selfInstanceId } : {}),
       },
-      outputMode: TaskOutputMode.STORE_ONLY,
-      notificationTargets: [],
-      tags: [RESUME_STREAM_ALIAS, taskId],
-      hidden: true,
-      userId: ownerUserId,
-      ...(selfInstanceId ? { targetInstance: selfInstanceId } : {}),
-    });
+      transaction,
+    );
 
     logger.debug("[TaskCompletion] Parked disabled resume-stream task", {
       resumeTaskId,
@@ -1016,7 +1054,7 @@ export class TaskCompletion {
     /** Stopped on purpose (watchdog, admin, user): the call did not fail. */
     stopped?: boolean;
   }): Promise<boolean> {
-    const { taskId, status, output, locale, logger, abortSignal } = params;
+    const { taskId, status, output, logger } = params;
     const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
     if (params.expectedUserId !== undefined) {
       const [ownerRow] = await db
@@ -1052,6 +1090,7 @@ export class TaskCompletion {
       parkedId,
       extraInput,
       "wakeUpStatus",
+      sql`${cronTasks.taskInput}#>>'{mediaPeer,offerPending}' IS DISTINCT FROM 'true'`,
     );
     if (settle === "missing") {
       return false;
@@ -1072,6 +1111,22 @@ export class TaskCompletion {
       },
     );
 
+    await TaskCompletion.fireSettledParkedResumeTask(params);
+    return true;
+  }
+
+  /** Fire a parked result that was already committed and enabled. */
+  static async fireSettledParkedResumeTask(params: {
+    taskId: string;
+    status: "completed" | "failed";
+    output: Record<string, WidgetData> | null;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    abortSignal: AbortSignal;
+    stopped?: boolean;
+  }): Promise<void> {
+    const { taskId, status, output, locale, logger, abortSignal } = params;
+    const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
     // Read typed taskInput to fire directly.
     const parkedTask = await CronTasksRepository.findByIdTyped(
       revivalEndpoints.POST,
@@ -1089,7 +1144,7 @@ export class TaskCompletion {
       });
     }
     if (!parkedTask) {
-      return true; // enabled but claimed by concurrent pulse already
+      return; // enabled but claimed by concurrent pulse already
     }
     const ownerCtx = await resolveTaskOwnerUser(
       dbUserIdToOwner(parkedTask.userId),
@@ -1097,7 +1152,7 @@ export class TaskCompletion {
       logger,
     );
     if (!ownerCtx) {
-      return true;
+      return;
     }
 
     // Atomic claim — same as handle()'s direct-fire block.
@@ -1112,7 +1167,7 @@ export class TaskCompletion {
         "[TaskCompletion] parked resume-stream already claimed by pulse",
         { parkedId },
       );
-      return true;
+      return;
     }
 
     await TaskCompletion.fireClaimedRevival({
@@ -1125,7 +1180,91 @@ export class TaskCompletion {
       subAgentDepth: parkedTask.taskInput.subAgentDepth ?? 0,
     });
 
-    return true;
+    // A media task is recoverable while its direct invocation is in flight.
+    if (parkedTask.taskInput.mediaRevivalAt) {
+      await db
+        .update(cronTasks)
+        .set({
+          taskInput: sql`${cronTasks.taskInput} || '{"mediaRevivalReturned":true}'::jsonb`,
+        })
+        .where(
+          and(
+            eq(cronTasks.id, parkedId),
+            eq(cronTasks.enabled, false),
+            sql`${cronTasks.taskInput}->>'mediaRevivalAt' IS NOT NULL`,
+          ),
+        );
+    }
+  }
+
+  /** Return abandoned media revivals to the normal resume-stream queue. */
+  static async recoverMediaRevivals(logger: EndpointLogger): Promise<void> {
+    const cutoff = new Date(Date.now() - 3 * RUN_HEARTBEAT_INTERVAL_MS);
+    const parked = await db
+      .select({
+        id: cronTasks.id,
+        input: cronTasks.taskInput,
+        threadId: chatThreads.id,
+      })
+      .from(cronTasks)
+      .innerJoin(
+        chatThreads,
+        sql`${chatThreads.id}::text = ${cronTasks.taskInput}->>'threadId'`,
+      )
+      .where(
+        and(
+          like(cronTasks.id, `${PARKED_RESUME_TASK_PREFIX}%`),
+          eq(cronTasks.enabled, false),
+          sql`${cronTasks.taskInput}->>'mediaRevivalReturned' IS NULL`,
+          sql`${cronTasks.taskInput}->>'mediaRevivalAt' < ${cutoff.toISOString()}`,
+          sql`${chatThreads.streamingRunId} IS NULL`,
+          sql`${chatThreads.streamingState} IN (${ThreadStreamingState.IDLE}, ${ThreadStreamingState.WAITING})`,
+        ),
+      )
+      .limit(50);
+    const { walkToLeafMessage } =
+      await import("../../agent/ai-stream/repository/context/tree-walk");
+    for (const row of parked) {
+      const anchor = row.input["wakeUpToolMessageId"];
+      const at = row.input["mediaRevivalAt"];
+      if (typeof anchor !== "string" || typeof at !== "string") {
+        continue;
+      }
+      const leaf = await walkToLeafMessage(row.threadId, anchor, anchor);
+      const [answer] = await db
+        .select({ role: chatMessages.role, createdAt: chatMessages.createdAt })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, leaf));
+      const answered =
+        answer?.role === ChatMessageRole.ASSISTANT &&
+        answer.createdAt >= new Date(at);
+      await db
+        .update(cronTasks)
+        .set(
+          answered
+            ? {
+                taskInput: sql`${cronTasks.taskInput} || '{"mediaRevivalReturned":true}'::jsonb`,
+              }
+            : {
+                enabled: true,
+                lastExecutedAt: null,
+                lastExecutionStatus: CronTaskStatus.PENDING,
+                taskInput: sql`${cronTasks.taskInput} || ${JSON.stringify({ mediaRevivalAt: new Date().toISOString() })}::jsonb`,
+              },
+        )
+        .where(
+          and(
+            eq(cronTasks.id, row.id),
+            eq(cronTasks.enabled, false),
+            sql`${cronTasks.taskInput}->>'mediaRevivalReturned' IS NULL`,
+            sql`${cronTasks.taskInput}->>'mediaRevivalAt' = ${at}`,
+          ),
+        );
+      logger.info("[Media] Reconciled an abandoned revival", {
+        taskId: row.id,
+        answered,
+      });
+    }
   }
 
   /**
@@ -1141,6 +1280,12 @@ export class TaskCompletion {
       .select({
         id: cronTasks.id,
         callId: sql<string | null>`${cronTasks.taskInput}->>'wakeUpTaskId'`,
+        mediaPeer: sql<
+          string | null
+        >`${cronTasks.taskInput}#>>'{mediaPeer,instanceId}'`,
+        mediaReceipt: sql<
+          string | null
+        >`${cronTasks.taskInput}#>>'{mediaPeer,receiptId}'`,
         toolMessageId: sql<
           string | null
         >`${cronTasks.taskInput}->>'wakeUpToolMessageId'`,
@@ -1151,6 +1296,7 @@ export class TaskCompletion {
           like(cronTasks.id, `${PARKED_RESUME_TASK_PREFIX}%`),
           sql`${cronTasks.taskInput}->>'threadId' = ${threadId}`,
           eq(cronTasks.enabled, false),
+          sql`${cronTasks.taskInput}->>'callbackMode' IS DISTINCT FROM ${CallbackMode.DETACH}`,
           sql`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
         ),
       );
@@ -1172,6 +1318,17 @@ export class TaskCompletion {
             user,
             logger,
           );
+        }
+        if (call.callId && call.mediaPeer && call.mediaReceipt) {
+          const { PeerMediaDelivery } = await import("./peer-media-delivery");
+          PeerMediaDelivery.acknowledge({
+            callId: call.callId,
+            receiptId: call.mediaReceipt,
+            instanceId: call.mediaPeer,
+            accepted: false,
+            user,
+            logger,
+          });
         }
         if (call.callId) {
           announceAnswered(call.callId, [], user, logger);

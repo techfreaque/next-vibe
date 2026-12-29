@@ -258,6 +258,7 @@ export class LocalExecutionAsync {
           taskId,
           outer: toolExecutionContext.enclosingCall,
           changeScope: cortexChangeScope(toolExecutionContext) ?? undefined,
+          toolMessageId: effectiveToolMessageId,
         },
         escalateToTask: wrappedEscalateToTask,
         // Per-dispatch identity/hook — must NOT leak into tools this goroutine
@@ -297,6 +298,11 @@ export class LocalExecutionAsync {
         finalStatus = executed.finalStatus;
         errorMessage = executed.errorMessage;
         timedOutAt = executed.timedOut ? executed.completedAt : undefined;
+        if (executed.handedOver) {
+          // The task stays RUNNING: whoever finishes the work settles it.
+          selfEscalated = true;
+          deliverOutcome = false;
+        }
 
         // Interactive terminal session (claude-code & co) launched for a remote
         // requester: the handler returned at LAUNCH, the real outcome arrives when
@@ -577,6 +583,15 @@ export class LocalExecutionAsync {
       // an admin cancel reaches it through the call's own abort.
       if (callAbort) {
         RunningTaskRegistry.register(taskId, callAbort, `tool:${toolName}`);
+      }
+      // A failure is read and reported below.
+      await execPromise.catch(() => undefined);
+      if (params.enclosingCall?.handedOver) {
+        // The task stays RUNNING: whoever finishes the work settles it.
+        if (callAbort) {
+          RunningTaskRegistry.unregister(taskId, callAbort);
+        }
+        return;
       }
       let finalResult: Record<string, WidgetData> | null = null;
       let finalStatus: (typeof CronTaskStatusDB)[number] =
@@ -868,6 +883,15 @@ export class LocalExecutionAsync {
     const { result } = execution;
 
     const completedAt = new Date();
+    if (goroutinetoolExecutionContext.enclosingCall?.handedOver) {
+      return {
+        finalStatus: CronTaskStatus.RUNNING,
+        finalResult: null,
+        errorMessage: null,
+        completedAt,
+        handedOver: true,
+      };
+    }
     const finalStatus: (typeof CronTaskStatusDB)[number] = result.success
       ? CronTaskStatus.COMPLETED
       : CronTaskStatus.FAILED;
@@ -1056,6 +1080,58 @@ export class LocalExecutionAsync {
             : `Interactive session ended with status ${task.status}`,
       };
     }
+  }
+
+  /**
+   * Ends the task of a background call whose work another process finished, the
+   * way the goroutine that started it would have.
+   */
+  static async settleHandedOverTask(params: {
+    taskId: string;
+    ownerUserId: string;
+    toolName: string;
+    startedAt: Date;
+    status: "completed" | "failed" | "cancelled";
+    result: Record<string, WidgetData>;
+    triggeredBy: "wakeup" | "detach";
+  }): Promise<void> {
+    const { status, result, ...execution } = params;
+    const finalStatus =
+      status === "completed"
+        ? CronTaskStatus.COMPLETED
+        : status === "cancelled"
+          ? CronTaskStatus.CANCELLED
+          : CronTaskStatus.FAILED;
+    const settledAt = new Date();
+    const settled = await db.transaction(async (tx) => {
+      const tasks = await tx
+        .update(cronTasks)
+        .set({
+          lastExecutionStatus: finalStatus,
+          lastExecutedAt: settledAt,
+          updatedAt: settledAt,
+        })
+        .where(
+          and(
+            eq(cronTasks.id, params.taskId),
+            eq(cronTasks.userId, params.ownerUserId),
+            eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+          ),
+        )
+        .returning({ userId: cronTasks.userId });
+      if (tasks.length > 0) {
+        await tx.insert(cronTaskExecutions).values(
+          LocalExecutionAsync.executionHistoryRow({
+            ...execution,
+            finalStatus,
+            finalResult: result,
+            completedAt: settledAt,
+          }),
+        );
+      }
+      return tasks;
+    });
+    publishTaskListChanges(settled);
   }
 
   private static async markTaskSettled(

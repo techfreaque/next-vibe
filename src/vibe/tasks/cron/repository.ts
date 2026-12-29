@@ -700,18 +700,21 @@ export class CronTasksRepository {
     values: Omit<typeof cronTasks.$inferInsert, "taskInput"> & {
       taskInput: z.input<TSchema>;
     },
+    transaction?: DbTransaction,
   ): Promise<z.output<TSchema>> {
     const parsed = z.parse(definition.requestSchema, values.taskInput);
     const row: typeof cronTasks.$inferInsert = {
       ...values,
       taskInput: cronTaskInputSchema.parse(parsed),
     };
-    const inserted = await db
+    const inserted = await (transaction ?? db)
       .insert(cronTasks)
       .values(row)
       .onConflictDoNothing()
       .returning({ userId: cronTasks.userId });
-    publishTaskListChanges(inserted);
+    if (!transaction) {
+      publishTaskListChanges(inserted);
+    }
     return parsed;
   }
 
@@ -747,6 +750,7 @@ export class CronTasksRepository {
     id: string,
     extraInput: Record<string, WidgetData>,
     settledKey: string,
+    condition?: SQL,
   ): Promise<"merged" | "already-settled" | "missing"> {
     const merged = await db
       .update(cronTasks)
@@ -759,6 +763,7 @@ export class CronTasksRepository {
         and(
           eq(cronTasks.id, id),
           sql`${cronTasks.taskInput}->>${settledKey} IS NULL`,
+          condition,
         ),
       )
       .returning({ userId: cronTasks.userId });
@@ -789,8 +794,9 @@ export class CronTasksRepository {
       | typeof CronTaskStatus.FAILED
       | typeof CronTaskStatus.CANCELLED,
     condition?: SQL,
+    transaction?: DbTransaction,
   ): Promise<boolean> {
-    const settled = await db
+    const settled = await (transaction ?? db)
       .update(cronTasks)
       .set({
         enabled: false,
@@ -806,7 +812,9 @@ export class CronTasksRepository {
         ),
       )
       .returning({ userId: cronTasks.userId });
-    publishTaskListChanges(settled);
+    if (!transaction) {
+      publishTaskListChanges(settled);
+    }
     return settled.length > 0;
   }
 
