@@ -103,7 +103,12 @@ export function CustomerPicker({
     logger,
     user,
   });
-  const contacts = (list.data?.partners ?? []).flatMap((partner) =>
+  const typedName = text.trim();
+  // Enter must never choose a contact from the previous search.
+  const waitingForSearch = search !== typedName || list.isLoadingFresh;
+  const contacts = (
+    waitingForSearch ? [] : (list.data?.partners ?? [])
+  ).flatMap((partner) =>
     partner.partnerId
       ? [{ id: partner.partnerId, name: partner.name, email: partner.email }]
       : [],
@@ -114,13 +119,13 @@ export function CustomerPicker({
     setText("");
     onSelect(customer);
   };
-  const addNew = (): void => {
+  const addNew = (name: string): void => {
     setOpen(false);
     void import("../create/definition").then((create) =>
       navigation.push(create.default.POST, {
         data: {
           companyId,
-          name: text.trim(),
+          name,
           isCustomer: partnerRole === "customer",
           isVendor: partnerRole === "supplier",
         },
@@ -135,10 +140,9 @@ export function CustomerPicker({
     );
   };
 
-  const typedName = text.trim();
   const createOption = (
     <CommandGroup>
-      <CommandItem value="new-contact" onSelect={addNew}>
+      <CommandItem value="new-contact" onSelect={() => addNew(typedName)}>
         <UserPlus className="mr-2 size-4 shrink-0" />
         {typedName
           ? t("widget.pickNewNamed", { name: typedName })
@@ -151,7 +155,7 @@ export function CustomerPicker({
     </CommandGroup>
   );
 
-  return (
+  const picker = (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
@@ -203,8 +207,17 @@ export function CustomerPicker({
           />
           <CommandList>
             {!typedName && createOption}
-            {!list.isLoading && contacts.length === 0 && (
-              <CommandEmpty>{t("widget.noMatch")}</CommandEmpty>
+            {waitingForSearch ? (
+              <Span
+                className="block px-3 py-2 text-sm text-muted-foreground"
+                aria-live="polite"
+              >
+                {t("widget.loading")}
+              </Span>
+            ) : (
+              contacts.length === 0 && (
+                <CommandEmpty>{t("widget.noMatch")}</CommandEmpty>
+              )
             )}
             {contacts.length > 0 && (
               <CommandGroup>
@@ -228,8 +241,8 @@ export function CustomerPicker({
                 ))}
               </CommandGroup>
             )}
-            {typedName && createOption}
-            {onClear && selected && (
+            {typedName && !waitingForSearch && createOption}
+            {!waitingForSearch && onClear && selected && (
               <CommandGroup>
                 <CommandItem
                   value="no-contact"
@@ -247,6 +260,27 @@ export function CustomerPicker({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+
+  return (
+    <Div className="flex min-w-0 flex-col items-start gap-1">
+      <Div className="w-full">{picker}</Div>
+      {!selected && !disabled && companyId && (
+        <Button
+          type="button"
+          size="sm"
+          variant="link"
+          className="h-auto min-h-9 px-0"
+          onClick={() => addNew("")}
+        >
+          {t(
+            partnerRole === "supplier"
+              ? "widget.pickNewSupplier"
+              : "widget.pickNewCustomer",
+          )}
+        </Button>
+      )}
+    </Div>
   );
 }
 

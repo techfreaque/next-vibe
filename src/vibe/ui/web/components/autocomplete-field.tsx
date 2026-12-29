@@ -156,6 +156,7 @@ export function AutocompleteField({
         <div className="relative w-full">
           <PopoverTrigger asChild>
             <Button
+              type="button"
               variant="outline"
               role="combobox"
               aria-label={ariaLabel}
