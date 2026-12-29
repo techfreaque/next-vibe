@@ -75,7 +75,10 @@ const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
 const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
 const OPENROUTER_VIDEO_SUBMIT_FAILURE = "[OpenRouter Video] Submit failed";
+const AIMLAPI_CHAT_MODEL_RESTRICTION =
+  "[AI/ML API] Provider refused a model for our account";
 const AIMLAPI_ACCOUNT_RESTRICTIONS = new Set([
+  AIMLAPI_CHAT_MODEL_RESTRICTION,
   "[AIMLAPI Images] Provider restricted image requests for the account",
   "[AIMLAPI Video] Provider restricted video requests for the account",
 ]);
@@ -491,6 +494,12 @@ function getEvidence(
   }
 
   if (AIMLAPI_ACCOUNT_RESTRICTIONS.has(message)) {
+    if (message === AIMLAPI_CHAT_MODEL_RESTRICTION) {
+      const model = field("heldProviderModel") ?? field("model");
+      return typeof model === "string" && field("status") === 403
+        ? [model]
+        : undefined;
+    }
     // The operation identifies the supplier's account restriction. Models,
     // request receipts and reference flags belong to the stored sample.
     return [];

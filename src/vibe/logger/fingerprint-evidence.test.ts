@@ -2921,6 +2921,32 @@ it("groups AI/ML API account restrictions per operation across requests and mode
   ).not.toBe(image);
 });
 
+it("groups an AI/ML API account refusal by the held chat model", () => {
+  const message = "[AI/ML API] Provider refused a model for our account";
+  const first = {
+    status: 403,
+    model: "openai/gpt-6.1-terra",
+    heldProviderModel: "openai/gpt-6.1-terra",
+    heldUntil: "2026-12-29T14:00:00Z",
+    accessDenialDigest: "first-receipt",
+  };
+  const fingerprint = fingerprintFromEvidence("error", null, message, [first]);
+  expect(fingerprint).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...first, heldUntil: "2026-12-29T15:00:00Z", accessDenialDigest: "next" },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...first, heldProviderModel: "another/model" },
+    ]),
+  ).not.toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [{ status: 403 }]),
+  ).toBeUndefined();
+});
+
 it("groups AI/ML API image failures by model, status and class, not per request", () => {
   const message = "[AIMLAPI Images] API error";
   const legacy = {
