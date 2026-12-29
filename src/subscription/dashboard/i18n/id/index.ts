@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Langganan aktif, yang akan dibatalkan, dan masa uji coba, sebagai angka untuk dasbor.",
     only: "Hanya angka ini",
     byStatus: "Langganan menurut status",
+    byInterval: "Langganan berjalan menurut periode tagihan",
+    interval: "Periode tagihan",
     status: "Status",
     count: "Langganan",
   },

@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Abbonamenti attivi, in disdetta e in prova, come cifre per le dashboard.",
     only: "Solo questi dati",
     byStatus: "Abbonamenti per stato",
+    byInterval: "Abbonamenti in corso per periodo di fatturazione",
+    interval: "Periodo di fatturazione",
     status: "Stato",
     count: "Abbonamenti",
   },

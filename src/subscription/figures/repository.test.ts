@@ -10,7 +10,7 @@ import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table"
 
 import { subscriptions } from "../db";
 import { SubscriptionFocus } from "../admin/list/enum";
-import { SubscriptionStatus } from "../enum";
+import { BillingInterval, SubscriptionStatus } from "../enum";
 
 const pg = new PGlite();
 const testDb = drizzle({ client: pg });
@@ -34,17 +34,18 @@ function value(result: SenseResult | undefined): number | string | null {
 
 beforeAll(async () => {
   await pg.exec(looseTable(subscriptions));
-  for (const [userId, status, canceling] of [
-    [PERSON, SubscriptionStatus.ACTIVE, true],
-    [OTHER, SubscriptionStatus.ACTIVE, false],
-    [OTHER, SubscriptionStatus.PAST_DUE, false],
-    [OTHER, SubscriptionStatus.TRIALING, false],
+  const { MONTHLY, YEARLY } = BillingInterval;
+  for (const [userId, status, canceling, interval] of [
+    [PERSON, SubscriptionStatus.ACTIVE, true, YEARLY],
+    [OTHER, SubscriptionStatus.ACTIVE, false, MONTHLY],
+    [OTHER, SubscriptionStatus.PAST_DUE, false, MONTHLY],
+    [OTHER, SubscriptionStatus.TRIALING, false, MONTHLY],
     // Ended: the flag is still set, but nothing is left to cancel.
-    [OTHER, SubscriptionStatus.CANCELED, true],
+    [OTHER, SubscriptionStatus.CANCELED, true, YEARLY],
   ] as const) {
     await pg.query(
-      "INSERT INTO subscriptions (id, user_id, status, cancel_at_period_end) VALUES ($1, $2, $3, $4)",
-      [crypto.randomUUID(), userId, status, canceling],
+      "INSERT INTO subscriptions (id, user_id, status, cancel_at_period_end, billing_interval) VALUES ($1, $2, $3, $4, $5)",
+      [crypto.randomUUID(), userId, status, canceling, interval],
     );
   }
 });
@@ -65,7 +66,8 @@ describe("subscription figures", () => {
     if (!answer.success) {
       return;
     }
-    const { active, canceling, trial, total, byStatus } = answer.data;
+    const { active, canceling, trial, total, byStatus, byInterval } =
+      answer.data;
     expect([active, canceling, trial, total].map(value)).toEqual([2, 1, 1, 5]);
     expect(canceling?.link?.data).toEqual({
       searchFilters: { focus: SubscriptionFocus.ENDING },
@@ -73,6 +75,8 @@ describe("subscription figures", () => {
     expect(active?.link?.tool).toBe("subscription-admin-list");
     expect(byStatus?.rows[0]?.cells["count"]).toBe(2);
     expect(byStatus?.rows).toHaveLength(4);
+    // The ended yearly plan does not run any more.
+    expect(byInterval?.rows.map(({ cells }) => cells["count"])).toEqual([3, 1]);
   });
 
   it("counts only the own subscriptions of a customer", async () => {

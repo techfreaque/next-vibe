@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Subskrypcje aktywne, anulowane i próbne jako liczby do pulpitów.",
     only: "Tylko te liczby",
     byStatus: "Subskrypcje według statusu",
+    byInterval: "Trwające subskrypcje według okresu rozliczenia",
+    interval: "Okres rozliczenia",
     status: "Status",
     count: "Subskrypcje",
   },

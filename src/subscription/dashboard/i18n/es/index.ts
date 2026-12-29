@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Suscripciones activas, en cancelación y de prueba, como cifras para los paneles.",
     only: "Solo estas cifras",
     byStatus: "Suscripciones por estado",
+    byInterval: "Suscripciones en curso por periodo de facturación",
+    interval: "Periodo de facturación",
     status: "Estado",
     count: "Suscripciones",
   },

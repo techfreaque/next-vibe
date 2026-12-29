@@ -59,6 +59,9 @@ const { GET } = createEndpoint({
       byStatus: senseFigureField(scopedTranslation, "groups", {
         label: "figures.byStatus",
       }),
+      byInterval: senseFigureField(scopedTranslation, "groups", {
+        label: "figures.byInterval",
+      }),
     },
   }),
 

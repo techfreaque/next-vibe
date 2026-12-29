@@ -61,6 +61,8 @@ export const translations = {
       "Active, canceling and trial subscriptions, as numbers for dashboards.",
     only: "Only these figures",
     byStatus: "Subscriptions by status",
+    byInterval: "Running plans by billing interval",
+    interval: "Billing interval",
     status: "Status",
     count: "Subscriptions",
   },

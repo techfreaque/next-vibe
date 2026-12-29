@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Abonnements actifs, en résiliation et à l'essai, en chiffres pour les tableaux de bord.",
     only: "Seulement ces chiffres",
     byStatus: "Abonnements par statut",
+    byInterval: "Abonnements en cours par période de facturation",
+    interval: "Période de facturation",
     status: "Statut",
     count: "Abonnements",
   },

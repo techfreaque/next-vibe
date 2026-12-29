@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Aktívne, rušené a skúšobné predplatné ako čísla pre prehľady.",
     only: "Len tieto čísla",
     byStatus: "Predplatné podľa stavu",
+    byInterval: "Prebiehajúce predplatné podľa fakturačného obdobia",
+    interval: "Fakturačné obdobie",
     status: "Stav",
     count: "Predplatné",
   },

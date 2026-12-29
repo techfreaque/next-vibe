@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       "Assinaturas ativas, com cancelamento agendado e em teste, em números para os painéis.",
     only: "Só estes números",
     byStatus: "Assinaturas por status",
+    byInterval: "Assinaturas em andamento por período de cobrança",
+    interval: "Período de cobrança",
     status: "Status",
     count: "Assinaturas",
   },

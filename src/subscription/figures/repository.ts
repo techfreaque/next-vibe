@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -31,6 +31,7 @@ import {
   subscriptionSetToEnd,
 } from "../admin/effective-status";
 import {
+  BillingIntervalAdminFilter,
   SubscriptionStatusAdminFilter,
   type SubscriptionStatusAdminFilterValue,
 } from "../admin/enum";
@@ -38,7 +39,11 @@ import { SUBSCRIPTION_ADMIN_LIST_ALIAS } from "../admin/list/constants";
 import { SubscriptionFocus } from "../admin/list/enum";
 import { scopedTranslation } from "../dashboard/i18n";
 import { subscriptions } from "../db";
-import { SubscriptionStatus, type SubscriptionStatusValue } from "../enum";
+import {
+  BillingInterval,
+  SubscriptionStatus,
+  type SubscriptionStatusValue,
+} from "../enum";
 import { scopedTranslation as subscriptionTranslation } from "../i18n";
 import type {
   SubscriptionFiguresRequestOutput,
@@ -59,6 +64,18 @@ const STATUS_FILTER = {
   typeof SubscriptionStatusValue,
   typeof SubscriptionStatusAdminFilterValue
 >;
+
+const INTERVAL_FILTER = {
+  [BillingInterval.MONTHLY]: BillingIntervalAdminFilter.MONTHLY,
+  [BillingInterval.YEARLY]: BillingIntervalAdminFilter.YEARLY,
+} as const;
+
+/** A plan that runs: paid, on trial, or late with a payment. */
+const RUNNING = [
+  SubscriptionStatus.ACTIVE,
+  SubscriptionStatus.TRIALING,
+  SubscriptionStatus.PAST_DUE,
+];
 
 const TONE = {
   [SubscriptionStatus.INCOMPLETE]: "quiet",
@@ -86,10 +103,12 @@ export class SubscriptionFiguresRepository {
     const isAdmin = user.roles.includes(UserPermissionRole.ADMIN);
     const wants = (name: keyof SubscriptionFiguresResponseOutput): boolean =>
       wantsFigure(data.figures, name);
+    const effective = effectiveSubscriptionStatus(new Date());
+    const own = isAdmin ? undefined : eq(subscriptions.userId, user.id);
     try {
       const rows = await db
         .select({
-          status: effectiveSubscriptionStatus(new Date()),
+          status: effective,
           total: count(),
           canceling:
             sql`count(*) filter (where ${subscriptionLive} and ${subscriptionSetToEnd})`.mapWith(
@@ -97,8 +116,15 @@ export class SubscriptionFiguresRepository {
             ),
         })
         .from(subscriptions)
-        .where(isAdmin ? undefined : eq(subscriptions.userId, user.id))
+        .where(own)
         .groupBy(sql`1`);
+      const intervals = wants("byInterval")
+        ? await db
+            .select({ interval: subscriptions.billingInterval, total: count() })
+            .from(subscriptions)
+            .where(and(own, inArray(effective, RUNNING)))
+            .groupBy(subscriptions.billingInterval)
+        : [];
       const inState = (status: typeof SubscriptionStatusValue): number =>
         rows.find((row) => row.status === status)?.total ?? 0;
       const sum = (key: "total" | "canceling"): number =>
@@ -169,6 +195,42 @@ export class SubscriptionFiguresRepository {
                   link: list(status),
                 })),
               filteredTotal: rows.length,
+              nextCursor: null,
+              link: list(),
+            }
+          : undefined,
+        byInterval: wants("byInterval")
+          ? {
+              kind: "groups",
+              columns: [
+                statusColumn("interval", t("figures.interval")),
+                {
+                  id: "count",
+                  type: "number",
+                  nullable: false,
+                  label: t("figures.count"),
+                  unit: { kind: "count" },
+                },
+              ],
+              rows: intervals
+                .toSorted((a, b) => b.total - a.total)
+                .map(({ interval, total }) => ({
+                  key: interval,
+                  cells: { interval: statusT(interval), count: total },
+                  link: isAdmin
+                    ? {
+                        tool: SUBSCRIPTION_ADMIN_LIST_ALIAS,
+                        label: t("widget.renewalDiagnostics"),
+                        data: {
+                          searchFilters: {
+                            interval: INTERVAL_FILTER[interval],
+                            status: RUNNING.map((one) => STATUS_FILTER[one]),
+                          },
+                        },
+                      }
+                    : undefined,
+                })),
+              filteredTotal: intervals.length,
               nextCursor: null,
               link: list(),
             }

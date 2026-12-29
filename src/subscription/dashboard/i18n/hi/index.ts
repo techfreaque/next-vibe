@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
     description: "एक्टिव, रद्द हो रहे और ट्रायल सब्सक्रिप्शन, डैशबोर्ड के लिए आँकड़ों में।",
     only: "केवल ये आँकड़े",
     byStatus: "स्टेटस के हिसाब से सब्सक्रिप्शन",
+    byInterval: "बिलिंग अवधि के हिसाब से चालू सब्सक्रिप्शन",
+    interval: "बिलिंग अवधि",
     status: "स्टेटस",
     count: "सब्सक्रिप्शन",
   },

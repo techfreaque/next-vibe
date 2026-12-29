@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
     description: "Aktive, gekündigte und Testabos als Zahlen für Übersichten.",
     only: "Nur diese Zahlen",
     byStatus: "Abos nach Status",
+    byInterval: "Laufende Abos nach Abrechnung",
+    interval: "Abrechnung",
     status: "Status",
     count: "Abos",
   },
