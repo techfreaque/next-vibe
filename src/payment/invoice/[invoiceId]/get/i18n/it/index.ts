@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
     draftReference: "Bozza di fattura n. {{number}}",
     recentReminderDrafts: "Bozze recenti dei solleciti",
     creditOwed: "Il cliente ha pagato {{amount}} in più.",
+    customerOpen: "Il cliente deve in totale",
+    customerStillOwes:
+      "Questo cliente ti deve ancora {{amount}} per altre fatture.",
+    showOpen: "Mostra fatture aperte",
     settleCredit: "Salda il credito",
     advanceReady:
       "Il cliente ha {{amount}} di credito da usare per questa fattura.",
