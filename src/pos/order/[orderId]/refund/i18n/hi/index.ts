@@ -115,6 +115,9 @@ export const translations: typeof enTranslations = {
       selectAll: "सब रिफ़ंड करें",
       clear: "साफ़ करें",
       decrease: "एक {{item}} कम",
+      returnOne: "वापस लो",
+      returnSelected: "चुना गया",
+      returnOneName: "{{item}} वापस लो",
       increase: "एक {{item}} ज़्यादा",
       all: "सब",
       sold: "{{quantity}} बिका",
@@ -131,6 +134,10 @@ export const translations: typeof enTranslations = {
       confirmTitle: "{{amount}} रिफ़ंड करें?",
       confirmDescription:
         "पैसा {{method}} से लौटेगा। स्टॉक और बहीखाता अपडेट होते हैं। रिफ़ंड पलटा नहीं जा सकता।",
+      cashPayout: "{{amount}} नकद लौटाओ। वापसी दर्ज हो गई है।",
+      moreRefundable: "इस बिक्री से और सामान भी वापस लिया जा सकता है।",
+      checkCash: "काउंटर में नकद देखो",
+      refundAmount: "{{amount}} लौटाओ",
       confirm: "रिफ़ंड करें",
       cancel: "रद्द करें",
       pickItems: "कम से कम एक आइटम चुनें।",
@@ -141,7 +148,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "रिफ़ंड हो गया",
-      description: "पैसा ग्राहक को लौट रहा है।",
+      description: "वापसी दर्ज हो गई है। चुने गए भुगतान के तरीके से पैसे लौटाओ।",
     },
   },
   messages: {

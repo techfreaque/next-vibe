@@ -118,6 +118,9 @@ export const translations: typeof enTranslations = {
       selectAll: "Reembolsar tudo",
       clear: "Limpar",
       decrease: "Menos um {{item}}",
+      returnOne: "Receber de volta",
+      returnSelected: "Selecionado",
+      returnOneName: "Receber {{item}} de volta",
       increase: "Mais um {{item}}",
       all: "Todos",
       sold: "Vendido: {{quantity}}",
@@ -135,6 +138,11 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Reembolsar {{amount}}?",
       confirmDescription:
         "O valor volta via {{method}}. Estoque e contabilidade são atualizados. O reembolso não pode ser desfeito.",
+      cashPayout: "Devolva {{amount}} em dinheiro. A devolução foi registrada.",
+      moreRefundable:
+        "Você ainda pode receber outros itens desta venda de volta.",
+      checkCash: "Conferir dinheiro no caixa",
+      refundAmount: "Devolver {{amount}}",
       confirm: "Reembolsar",
       cancel: "Cancelar",
       pickItems: "Escolha pelo menos um item.",
@@ -145,7 +153,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Reembolso concluído",
-      description: "O dinheiro está voltando para o cliente.",
+      description:
+        "A devolução foi registrada. Devolva o dinheiro pelo meio de pagamento escolhido.",
     },
   },
   messages: {

@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
       till: "Cassa",
       location: "Posizione",
       currency: "Valuta",
+      expectedCash: "Contanti che devono esserci in cassa",
       status: "Stato",
     },
     states: {
@@ -55,9 +56,9 @@ export const translations: typeof enTranslations = {
       inactive: "Inattiva",
     },
     actions: {
-      openRegister: "Apri schermata cassa",
-      reviewShift: "Controlla il turno",
-      closeTill: "Chiudi cassa",
+      openRegister: "Vendi",
+      reviewShift: "Controlla i contanti",
+      closeTill: "Conta i contanti",
       openTill: "Apri cassa",
     },
     links: {

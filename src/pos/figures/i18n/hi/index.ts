@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
       till: "टिल",
       location: "जगह",
       currency: "करेंसी",
+      expectedCash: "काउंटर में इतनी नकदी होनी चाहिए",
       status: "स्थिति",
     },
     states: {
@@ -55,9 +56,9 @@ export const translations: typeof enTranslations = {
       inactive: "निष्क्रिय",
     },
     actions: {
-      openRegister: "रजिस्टर खोलें",
-      reviewShift: "शिफ़्ट जाँचें",
-      closeTill: "टिल बंद करें",
+      openRegister: "बेचना शुरू करो",
+      reviewShift: "नकदी जाँचो",
+      closeTill: "नकदी गिनो",
       openTill: "टिल खोलें",
     },
     links: {

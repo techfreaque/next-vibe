@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       till: "Kasir",
       location: "Lokasi",
       currency: "Mata uang",
+      expectedCash: "Uang tunai yang seharusnya ada di laci",
       status: "Status",
     },
     states: {
@@ -57,9 +58,9 @@ export const translations: typeof enTranslations = {
       inactive: "Nonaktif",
     },
     actions: {
-      openRegister: "Buka layar kasir",
-      reviewShift: "Periksa sif",
-      closeTill: "Tutup kasir",
+      openRegister: "Mulai menjual",
+      reviewShift: "Periksa uang tunai",
+      closeTill: "Hitung uang tunai",
       openTill: "Buka kasir",
     },
     links: {

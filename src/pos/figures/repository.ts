@@ -5,8 +5,9 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql, sum } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,6 +18,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import {
   countFigure,
+  moneyColumns,
   moneyFigure,
   statusColumn,
   textColumn,
@@ -36,6 +38,7 @@ import { PosOrderStatus, PosSessionStatus } from "../enum";
 import { POS_ORDER_LIST_ALIAS } from "../order/list/constants";
 import { POS_REGISTER_ALIAS } from "../session/[sessionId]/register/constants";
 import { POS_SESSION_OPEN_ALIAS } from "../session/open/constants";
+import { getPosSessionsCash } from "../session/shared/cash-totals";
 import { POS_TERMINALS_ALIAS } from "../terminal/list/constants";
 import type {
   PosFiguresRequestOutput,
@@ -48,6 +51,7 @@ const INACTIVE_TILL: TillState = { tone: "quiet" };
 
 interface Scope {
   companyId: string;
+  locale: CountryLanguage;
   currency: string;
   canWrite: boolean;
   /** For figures about a period: the asked one, or today. */
@@ -90,6 +94,7 @@ export class PosFiguresRepository {
         .limit(1);
       const scope: Scope = {
         companyId,
+        locale,
         currency: company?.currency ?? "EUR",
         canWrite: role !== CompanyMemberRole.VIEWER,
         range: data.range ?? sensePeriodRange("today"),
@@ -97,7 +102,7 @@ export class PosFiguresRepository {
       };
       const [takings, tills] = await Promise.all([
         wants("grossSales", "netSales", "refunds") ? readTakings(scope) : {},
-        wants("openTills", "tills") ? readTills(scope) : {},
+        wants("openTills", "tills") ? readTills(scope, wants("tills")) : {},
       ]);
       return success({ ...takings, ...tills });
     } catch (error) {
@@ -202,6 +207,7 @@ async function readTakings(
 
 async function readTills(
   scope: Scope,
+  includeBalances: boolean,
 ): Promise<Pick<Figures, "openTills" | "tills">> {
   const { companyId, t } = scope;
   const rows = await db
@@ -212,6 +218,7 @@ async function readTills(
       currency: posTerminals.currency,
       isActive: posTerminals.isActive,
       sessionId: posSessions.id,
+      openingFloat: posSessions.openingFloat,
     })
     .from(posTerminals)
     .leftJoin(
@@ -223,10 +230,21 @@ async function readTills(
     )
     .where(eq(posTerminals.companyId, companyId))
     .orderBy(
+      desc(sql<boolean>`${posSessions.id} is not null`),
       desc(posTerminals.isActive),
       asc(posTerminals.name),
       asc(posTerminals.id),
     );
+  const shifts = rows.flatMap(({ sessionId, openingFloat }) =>
+    sessionId && openingFloat !== null ? [{ id: sessionId, openingFloat }] : [],
+  );
+  const cash =
+    includeBalances && shifts.length > 0
+      ? await getPosSessionsCash(db, shifts)
+      : undefined;
+  const currencyNames = new Intl.DisplayNames(stableIntlLocale(scope.locale), {
+    type: "currency",
+  });
   const link: SenseLink = {
     tool: POS_TERMINALS_ALIAS,
     label: t("get.links.tills"),
@@ -245,8 +263,9 @@ async function readTills(
       columns: [
         textColumn("till", t("get.columns.till")),
         textColumn("location", t("get.columns.location")),
-        textColumn("currency", t("get.columns.currency")),
+        textColumn("currencyName", t("get.columns.currency")),
         statusColumn("status", t("get.columns.status")),
+        ...moneyColumns("expectedCash", t("get.columns.expectedCash")),
       ],
       filteredTotal: rows.length,
       nextCursor: null,
@@ -263,6 +282,10 @@ async function readTills(
             till: name,
             location,
             currency,
+            currencyName: currencyNames.of(currency) ?? currency,
+            expectedCash: sessionId
+              ? (cash?.get(sessionId)?.expectedCash ?? null)
+              : null,
             status: sessionId
               ? t("get.states.selling")
               : isActive

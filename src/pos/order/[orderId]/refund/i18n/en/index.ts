@@ -115,6 +115,9 @@ export const translations = {
       selectAll: "Refund everything",
       clear: "Clear",
       decrease: "One less {{item}}",
+      returnOne: "Return",
+      returnSelected: "Selected",
+      returnOneName: "Return {{item}}",
       increase: "One more {{item}}",
       all: "All",
       sold: "Sold {{quantity}}",
@@ -131,6 +134,10 @@ export const translations = {
       confirmTitle: "Refund {{amount}}?",
       confirmDescription:
         "The money goes back by {{method}}. Stock and books are updated. A refund cannot be undone.",
+      cashPayout: "Give {{amount}} back in cash. The return is saved.",
+      moreRefundable: "Some items in this sale can still be returned.",
+      checkCash: "Check cash in the till",
+      refundAmount: "Refund {{amount}}",
       confirm: "Refund",
       cancel: "Cancel",
       pickItems: "Pick at least one item.",
@@ -141,7 +148,8 @@ export const translations = {
     },
     success: {
       title: "Refund done",
-      description: "The money is on its way back to the customer.",
+      description:
+        "The refund is recorded. Send the money back using the selected payment method.",
     },
   },
   messages: {

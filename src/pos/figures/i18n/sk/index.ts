@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       till: "Pokladňa",
       location: "Umiestnenie",
       currency: "Mena",
+      expectedCash: "Hotovosť, ktorá má byť v pokladnici",
       status: "Stav",
     },
     states: {
@@ -57,9 +58,9 @@ export const translations: typeof enTranslations = {
       inactive: "Neaktívna",
     },
     actions: {
-      openRegister: "Otvoriť pokladňu",
-      reviewShift: "Skontrolovať zmenu",
-      closeTill: "Uzavrieť pokladňu",
+      openRegister: "Predávať",
+      reviewShift: "Skontrolovať hotovosť",
+      closeTill: "Spočítať hotovosť",
       openTill: "Otvoriť zmenu",
     },
     links: {

@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       till: "Caixa",
       location: "Local",
       currency: "Moeda",
+      expectedCash: "Dinheiro que deve estar no caixa",
       status: "Status",
     },
     states: {
@@ -56,9 +57,9 @@ export const translations: typeof enTranslations = {
       inactive: "Inativo",
     },
     actions: {
-      openRegister: "Acessar caixa",
-      reviewShift: "Conferir turno",
-      closeTill: "Fechar caixa",
+      openRegister: "Começar a vender",
+      reviewShift: "Conferir dinheiro",
+      closeTill: "Contar dinheiro",
       openTill: "Abrir caixa",
     },
     links: {

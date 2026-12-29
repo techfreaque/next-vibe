@@ -16,6 +16,7 @@ export const posDashboard: DashboardDefault = {
   dashboard: POS_DASHBOARD_ALIAS,
   sources: [POS_FIGURES_ALIAS, INVENTORY_FIGURES_ALIAS],
   blocks: [
+    { id: "tills", source: pos("tills"), display: "table", width: 12 },
     {
       id: "gross",
       source: pos("grossSales"),
@@ -38,6 +39,5 @@ export const posDashboard: DashboardDefault = {
       width: 3,
       period: "today",
     },
-    { id: "tills", source: pos("tills"), display: "table", width: 12 },
   ],
 };

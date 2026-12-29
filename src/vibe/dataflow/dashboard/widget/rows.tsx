@@ -199,14 +199,14 @@ export function Rows({
   const numbers = rest.filter(isNumeric);
   // A table on a phone keeps every number of the wide one. A list shows one.
   const showsAll = display !== "list" && numbers.length > 1;
-  // Without column heads only a single amount of money explains itself.
+  // Compact tables keep column labels so the amount still has a meaning.
   const amounts = (row: Row): string[] =>
     numbers
       .filter(({ id }) => typeof row.cells[id] === "number")
       .map((column) => {
         const value = formatCell(column, row, locale);
         const isMoney = column.currencyColumn || column.unit?.kind === "money";
-        return column === numbers[0] && isMoney && !showsAll
+        return column === numbers[0] && isMoney && display === "list"
           ? value
           : `${column.label ?? ""} ${value}`.trim();
       });

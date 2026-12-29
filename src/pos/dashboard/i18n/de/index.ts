@@ -6,28 +6,28 @@ export const translations: typeof enTranslations = {
     dashboard: "übersicht",
   },
   get: {
-    title: "Kassen und Tagesumsatz",
+    title: "Deine Kassen",
     titleShort: "Übersicht",
     description:
-      "Kassen öffnen und schließen, Schichten prüfen und Verkäufe sowie Erstattungen je Währung ansehen.",
+      "Verkaufe an deiner Kasse, nimm Artikel zurück und prüfe dein Bargeld.",
     companyId: {
       label: "Firma",
       description: "Unternehmen für die Übersicht",
     },
     period: "Zeitraum",
     noCompany:
-      "Sie gehören noch keinem Unternehmen an. Legen Sie eines an oder lassen Sie sich einladen.",
+      "Du gehörst noch keinem Unternehmen an. Lege eines an oder lass dich einladen.",
     noTills: {
       title: "Noch keine Kasse",
-      message: "Legen Sie eine Kasse an, um am Tresen zu verkaufen.",
+      message: "Lege eine Kasse an, damit du verkaufen kannst.",
     },
     actions: {
-      salesHistory: "Verkäufe und Kassenbelege",
+      salesHistory: "Verkäufe und Belege",
       newTill: "Neue Kasse",
       createTill: "Kasse anlegen",
     },
     links: {
-      sales: "Verkäufe und Kassenbelege",
+      sales: "Verkäufe und Belege",
       tills: "Kassen verwalten",
     },
     errors: {

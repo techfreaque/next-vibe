@@ -40,47 +40,11 @@ import { PosSessionStatus } from "../../enum";
 import { formatPosSettlement } from "../../order/shared/format-settlement";
 import terminalListDefinition from "../../terminal/list/definition";
 import sessionGetDefinition from "../[sessionId]/get/definition";
+import { CashRow, varianceTone } from "../shared/cash-row";
 import type definition from "./definition";
 
 interface PosSessionCloseWidgetProps {
   field: (typeof definition.POST)["fields"];
-}
-
-function Row({
-  label,
-  value,
-  strong = false,
-  tone,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  tone?: "success" | "warning" | "danger";
-}): JSX.Element {
-  const toneClass =
-    tone === "success"
-      ? "text-success"
-      : tone === "warning"
-        ? "text-warning"
-        : tone === "danger"
-          ? "text-destructive"
-          : "";
-  return (
-    <Div
-      className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${strong ? "font-semibold" : ""}`}
-    >
-      <Span className={strong ? "" : "text-muted-foreground"}>{label}</Span>
-      <Span className={`tabular-nums ${toneClass}`}>{value}</Span>
-    </Div>
-  );
-}
-
-function varianceTone(variance: number): "success" | "warning" | "danger" {
-  const units = Math.round(Math.abs(variance) * 100);
-  if (units === 0) {
-    return "success";
-  }
-  return units <= 500 ? "warning" : "danger";
 }
 
 export function PosSessionCloseWidget({
@@ -191,40 +155,40 @@ export function PosSessionCloseWidget({
           <Span className="px-4 py-3 text-base font-semibold">
             {t("sessionClose.post.widget.reconciliationTitle")}
           </Span>
-          <Row
+          <CashRow
             label={t("sessionClose.post.widget.openingFloat")}
             value={fmt(result.openingFloat)}
           />
-          <Row
+          <CashRow
             label={t("sessionClose.post.widget.cashSales")}
             value={fmt(result.cashSalesTotal)}
           />
           {result.cashRefundsTotal > 0 ? (
-            <Row
+            <CashRow
               label={t("sessionClose.post.widget.cashRefunds")}
               value={fmt(-result.cashRefundsTotal)}
             />
           ) : null}
-          <Row
+          <CashRow
             label={t("sessionClose.post.widget.expectedClosingFloat")}
             value={fmt(result.expectedFloat)}
             strong
           />
           {result.closingFloat !== null ? (
-            <Row
+            <CashRow
               label={t("sessionClose.post.widget.actualClosingFloat")}
               value={fmt(result.closingFloat)}
               strong
             />
           ) : null}
-          <Row
+          <CashRow
             label={t("sessionClose.post.widget.variance")}
             value={signed(result.variance)}
             strong
             tone={tone}
           />
           {result.closedAt ? (
-            <Row
+            <CashRow
               label={t("sessionClose.post.response.closedAt")}
               value={new Date(result.closedAt).toLocaleString(
                 stableIntlLocale(locale),
@@ -348,28 +312,26 @@ export function PosSessionCloseWidget({
 
       {session ? (
         <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
-          <Span className="px-4 py-3 text-base font-semibold">
-            {t("sessionClose.post.widget.reconciliationTitle")}
-          </Span>
-          <Row
+          <CashRow
+            label={t("sessionClose.post.widget.expectedClosingFloat")}
+            value={fmt(session.expectedCash)}
+            strong
+            prominent
+          />
+          <CashRow
             label={t("sessionClose.post.widget.openingFloat")}
             value={fmt(session.openingFloat)}
           />
-          <Row
+          <CashRow
             label={t("sessionClose.post.widget.cashSales")}
             value={fmt(session.cashSalesTotal)}
           />
           {session.cashRefundsTotal > 0 ? (
-            <Row
+            <CashRow
               label={t("sessionClose.post.widget.cashRefunds")}
               value={fmt(-session.cashRefundsTotal)}
             />
           ) : null}
-          <Row
-            label={t("sessionClose.post.widget.expectedClosingFloat")}
-            value={fmt(session.expectedCash)}
-            strong
-          />
         </Div>
       ) : editing && sessionQuery.error ? (
         <ResultBanner

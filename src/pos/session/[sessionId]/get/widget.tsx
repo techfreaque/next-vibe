@@ -6,7 +6,6 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -22,50 +21,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 
 import { PosSessionStatus } from "../../../enum";
+import { CashRow, varianceTone } from "../../shared/cash-row";
 import type definition from "./definition";
-
-type Tone = "success" | "warning" | "danger" | undefined;
-
-function CashRow({
-  label,
-  value,
-  strong = false,
-  tone,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  tone?: Tone;
-}): JSX.Element {
-  const toneClass =
-    tone === "success"
-      ? "text-success"
-      : tone === "warning"
-        ? "text-warning"
-        : tone === "danger"
-          ? "text-destructive"
-          : "";
-  return (
-    <Div
-      className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${strong ? "font-semibold" : ""}`}
-    >
-      <Span className={strong ? "" : "text-muted-foreground"}>{label}</Span>
-      <Span
-        className={`whitespace-nowrap text-right tabular-nums ${toneClass}`}
-      >
-        {value}
-      </Span>
-    </Div>
-  );
-}
-
-function varianceTone(variance: number): Tone {
-  const cents = Math.round(Math.abs(variance) * 100);
-  if (cents === 0) {
-    return "success";
-  }
-  return cents <= 500 ? "warning" : "danger";
-}
 
 export function PosSessionGetWidget(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -202,15 +159,12 @@ export function PosSessionGetWidget(
               </Button>
               {isOpen ? (
                 <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => closeTill(session.id)}
-                  >
+                  <Button type="button" onClick={() => closeTill(session.id)}>
                     {t("sessionGet.get.widget.closeTill")}
                   </Button>
                   <Button
                     type="button"
+                    variant="outline"
                     onClick={() => openRegister(session.id)}
                   >
                     {t("sessionGet.get.widget.openRegister")}
@@ -224,6 +178,43 @@ export function PosSessionGetWidget(
 
       <FormAlertWidget field={{}} />
 
+      <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+        <CashRow
+          label={t("sessionGet.get.response.expectedCash")}
+          value={money(session.expectedCash)}
+          strong
+          prominent
+        />
+        <CashRow
+          label={t("sessionGet.get.response.openingFloat")}
+          value={money(session.openingFloat)}
+        />
+        <CashRow
+          label={t("sessionGet.get.response.cashSalesTotal")}
+          value={money(session.cashSalesTotal)}
+        />
+        <CashRow
+          label={t("sessionGet.get.response.cashRefundsTotal")}
+          value={money(
+            session.cashRefundsTotal === 0 ? 0 : -session.cashRefundsTotal,
+          )}
+        />
+        {closing !== null && variance !== null ? (
+          <>
+            <CashRow
+              label={t("sessionGet.get.response.closingFloat")}
+              value={money(closing)}
+              strong
+            />
+            <CashRow
+              label={t("sessionGet.get.widget.variance")}
+              value={`${variance > 0 ? "+" : ""}${money(variance)}`}
+              strong
+              tone={tone}
+            />
+          </>
+        ) : null}
+      </Div>
       <Div className="rounded-xl border bg-card p-4">
         <DetailGrid columns={3}>
           <DetailField
@@ -247,45 +238,6 @@ export function PosSessionGetWidget(
         </DetailGrid>
       </Div>
 
-      <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
-        <Span className="px-4 py-3 text-base font-semibold">
-          {t("sessionGet.get.widget.drawerTitle")}
-        </Span>
-        <CashRow
-          label={t("sessionGet.get.response.openingFloat")}
-          value={money(session.openingFloat)}
-        />
-        <CashRow
-          label={t("sessionGet.get.response.cashSalesTotal")}
-          value={money(session.cashSalesTotal)}
-        />
-        <CashRow
-          label={t("sessionGet.get.response.cashRefundsTotal")}
-          value={money(
-            session.cashRefundsTotal === 0 ? 0 : -session.cashRefundsTotal,
-          )}
-        />
-        <CashRow
-          label={t("sessionGet.get.response.expectedCash")}
-          value={money(session.expectedCash)}
-          strong
-        />
-        {closing !== null && variance !== null ? (
-          <>
-            <CashRow
-              label={t("sessionGet.get.response.closingFloat")}
-              value={money(closing)}
-              strong
-            />
-            <CashRow
-              label={t("sessionGet.get.widget.variance")}
-              value={`${variance > 0 ? "+" : ""}${money(variance)}`}
-              strong
-              tone={tone}
-            />
-          </>
-        ) : null}
-      </Div>
       {interactive && session.cashDifferenceEntryId ? (
         <Button
           type="button"

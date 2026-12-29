@@ -116,6 +116,9 @@ export const translations: typeof enTranslations = {
       selectAll: "Zwróć wszystko",
       clear: "Wyczyść",
       decrease: "Jedna sztuka mniej: {{item}}",
+      returnOne: "Przyjmij zwrot",
+      returnSelected: "Wybrano",
+      returnOneName: "Przyjmij zwrot: {{item}}",
       increase: "Jedna sztuka więcej: {{item}}",
       all: "Wszystko",
       sold: "Sprzedano {{quantity}}",
@@ -133,6 +136,11 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Zwrócić {{amount}}?",
       confirmDescription:
         "Pieniądze wrócą przez: {{method}}. Stan magazynowy i księgi zostaną zaktualizowane. Zwrotu nie można cofnąć.",
+      cashPayout: "Oddaj {{amount}} w gotówce. Zwrot został zapisany.",
+      moreRefundable:
+        "Możesz jeszcze przyjąć zwrot innych produktów z tej sprzedaży.",
+      checkCash: "Sprawdź gotówkę w kasie",
+      refundAmount: "Zwróć {{amount}}",
       confirm: "Zwróć",
       cancel: "Anuluj",
       pickItems: "Wybierz co najmniej jedną pozycję.",
@@ -143,7 +151,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Zwrot gotowy",
-      description: "Pieniądze są w drodze do klienta.",
+      description:
+        "Zwrot został zapisany. Oddaj pieniądze wybranym sposobem płatności.",
     },
   },
   messages: {

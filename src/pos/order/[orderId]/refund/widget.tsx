@@ -1,5 +1,6 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -410,13 +411,20 @@ export function PosOrderRefundWidget({
 
   if (result) {
     const label = methodLabel(result.method);
+    const drawerSessionId = result.sessionId;
     return (
       <WidgetShell layout="page">
         {header}
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={t("post.success.description")}
+          message={
+            result.method === PosPaymentMethod.CASH
+              ? t("post.widget.cashPayout", {
+                  amount: money(result.total, result.currency),
+                })
+              : t("post.success.description")
+          }
         >
           <DetailGrid columns={3}>
             <DetailField
@@ -442,6 +450,13 @@ export function PosOrderRefundWidget({
               />
             ) : null}
           </DetailGrid>
+          <Span className="text-sm">
+            {t(
+              result.fullyRefunded
+                ? "get.widget.fullyRefunded"
+                : "post.widget.moreRefundable",
+            )}
+          </Span>
         </ResultBanner>
         {interactive && (
           <Div className="flex flex-wrap justify-end gap-2">
@@ -473,6 +488,7 @@ export function PosOrderRefundWidget({
             </Button>
             <Button
               type="button"
+              variant={drawerSessionId ? "outline" : "default"}
               onClick={() =>
                 navigation.push(definitions.GET, {
                   urlPathParams: { orderId: result.orderId },
@@ -481,6 +497,21 @@ export function PosOrderRefundWidget({
             >
               {t("post.widget.viewRefunds")}
             </Button>
+            {drawerSessionId ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  void import("@/pos/session/[sessionId]/get/definition").then(
+                    (def) =>
+                      navigation.push(def.default.GET, {
+                        urlPathParams: { sessionId: drawerSessionId },
+                      }),
+                  );
+                }}
+              >
+                {t("post.widget.checkCash")}
+              </Button>
+            ) : null}
           </Div>
         )}
       </WidgetShell>
@@ -604,7 +635,10 @@ export function PosOrderRefundWidget({
                   </Button>
                 </Div>
               )}
-              <Div className="flex flex-col divide-y">
+              <Div
+                className="flex flex-col divide-y"
+                aria-label={t("post.widget.pickItems")}
+              >
                 {summary.lines.map((line) => {
                   const quantity = quantities[line.orderItemId] ?? 0;
                   const max = line.refundableQuantity;
@@ -623,7 +657,7 @@ export function PosOrderRefundWidget({
                             t("post.widget.sold", {
                               quantity: formatQuantity(line.quantity, locale),
                             }),
-                            money(line.unitPrice),
+                            money(line.lineTotal / line.quantity),
                             line.refundedQuantity > 0
                               ? t("post.widget.alreadyRefunded", {
                                   quantity: formatQuantity(
@@ -642,6 +676,25 @@ export function PosOrderRefundWidget({
                           variant="muted"
                           status={t("post.widget.nothingLeft")}
                         />
+                      ) : max === 1 ? (
+                        <Button
+                          type="button"
+                          variant={quantity > 0 ? "secondary" : "outline"}
+                          aria-pressed={quantity > 0}
+                          aria-label={t("post.widget.returnOneName", {
+                            item: line.description,
+                          })}
+                          disabled={!showActions}
+                          onClick={() =>
+                            setQuantity(line.orderItemId, quantity > 0 ? 0 : 1)
+                          }
+                        >
+                          {t(
+                            quantity > 0
+                              ? "post.widget.returnSelected"
+                              : "post.widget.returnOne",
+                          )}
+                        </Button>
                       ) : (
                         <Div className="flex items-center gap-1">
                           <Button
@@ -695,6 +748,11 @@ export function PosOrderRefundWidget({
                   );
                 })}
               </Div>
+              {planError && (
+                <Span role="alert" className="text-sm text-destructive">
+                  {planError}
+                </Span>
+              )}
             </Div>
           </SectionGroup>
 
@@ -714,7 +772,7 @@ export function PosOrderRefundWidget({
                     key={option.value}
                     type="button"
                     aria-pressed={selected}
-                    variant={selected ? "default" : "outline"}
+                    variant={selected ? "secondary" : "outline"}
                     disabled={!showActions}
                     className="h-14 flex-col gap-1"
                     onClick={() =>
@@ -745,7 +803,10 @@ export function PosOrderRefundWidget({
               ) : (
                 <Span className="text-sm text-destructive">
                   {t("post.widget.noCashSession", {
-                    currency: summary.currency,
+                    currency:
+                      new Intl.DisplayNames(stableIntlLocale(locale), {
+                        type: "currency",
+                      }).of(summary.currency) ?? summary.currency,
                   })}
                 </Span>
               ))}
@@ -757,6 +818,11 @@ export function PosOrderRefundWidget({
           </Div>
 
           <TextareaFieldWidget fieldName="reason" field={children.reason} />
+          {plan?.ok && !reason && (
+            <Span className="text-sm text-muted-foreground">
+              {t("post.widget.reasonMissing")}
+            </Span>
+          )}
         </Div>
 
         <Div className="flex flex-col gap-3 @3xl:sticky @3xl:top-4 @3xl:self-start">
@@ -791,14 +857,6 @@ export function PosOrderRefundWidget({
                   {t("post.widget.pickItems")}
                 </Span>
               )}
-              {planError && (
-                <Span className="text-xs text-destructive">{planError}</Span>
-              )}
-              {plan?.ok && !reason && (
-                <Span className="text-xs text-muted-foreground">
-                  {t("post.widget.reasonMissing")}
-                </Span>
-              )}
             </Div>
           </SectionGroup>
 
@@ -809,8 +867,16 @@ export function PosOrderRefundWidget({
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button type="button" disabled={!canConfirm}>
-                    {t("post.widget.confirm")}
+                  <Button
+                    type="button"
+                    disabled={!canConfirm}
+                    className="min-h-11"
+                  >
+                    {plan?.ok
+                      ? t("post.widget.refundAmount", {
+                          amount: money(plan.total),
+                        })
+                      : t("post.widget.confirm")}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
@@ -838,10 +904,7 @@ export function PosOrderRefundWidget({
                     <AlertDialogCancel>
                       {t("post.widget.cancel")}
                     </AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      onClick={() => onSubmit?.()}
-                    >
+                    <AlertDialogAction onClick={() => onSubmit?.()}>
                       {t("post.widget.confirm")}
                     </AlertDialogAction>
                   </AlertDialogFooter>

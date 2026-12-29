@@ -138,6 +138,13 @@ export function PosOrderGetWidget({
       }),
     );
   };
+  const returnItems = (): void => {
+    void import("../refund/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        urlPathParams: { orderId: order.id },
+      }),
+    );
+  };
   const openJournal = (entryId: string): void => {
     void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
       (def) => navigation.push(def.default.GET, { urlPathParams: { entryId } }),
@@ -171,6 +178,10 @@ export function PosOrderGetWidget({
           isOpen ? (
             <Button type="button" onClick={openRegister}>
               {t("shared.openRegister")}
+            </Button>
+          ) : isCompleted ? (
+            <Button type="button" onClick={returnItems}>
+              {t("orderGet.get.widget.returnItems")}
             </Button>
           ) : undefined
         }
@@ -275,7 +286,7 @@ export function PosOrderGetWidget({
       {!isOpen ? (
         <Div className="flex flex-wrap gap-2">
           {isCompleted ? (
-            <Button type="button" onClick={openRefunds}>
+            <Button type="button" variant="outline" onClick={openRefunds}>
               {t("orderGet.get.widget.refund")}
             </Button>
           ) : null}

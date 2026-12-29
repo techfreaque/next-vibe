@@ -45,6 +45,7 @@ export const translations = {
       till: "Till",
       location: "Location",
       currency: "Currency",
+      expectedCash: "Cash that should be in the till",
       status: "Status",
     },
     states: {
@@ -53,9 +54,9 @@ export const translations = {
       inactive: "Inactive",
     },
     actions: {
-      openRegister: "Open register",
-      reviewShift: "Review shift",
-      closeTill: "Close till",
+      openRegister: "Start selling",
+      reviewShift: "Check cash",
+      closeTill: "Count cash",
       openTill: "Open till",
     },
     links: {

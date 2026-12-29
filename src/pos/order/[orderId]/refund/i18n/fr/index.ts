@@ -118,6 +118,9 @@ export const translations: typeof enTranslations = {
       selectAll: "Tout rembourser",
       clear: "Effacer",
       decrease: "{{item}} : un de moins",
+      returnOne: "Reprendre",
+      returnSelected: "Sélectionné",
+      returnOneName: "Reprendre {{item}}",
       increase: "{{item}} : un de plus",
       all: "Tout",
       sold: "{{quantity}} vendu(s)",
@@ -135,6 +138,11 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Rembourser {{amount}} ?",
       confirmDescription:
         "L'argent est rendu par {{method}}. Le stock et la comptabilité sont mis à jour. Un remboursement ne peut pas être annulé.",
+      cashPayout: "Rendez {{amount}} en espèces. Le retour est enregistré.",
+      moreRefundable:
+        "Vous pouvez encore reprendre des articles de cette vente.",
+      checkCash: "Vérifier les espèces en caisse",
+      refundAmount: "Rembourser {{amount}}",
       confirm: "Rembourser",
       cancel: "Annuler",
       pickItems: "Choisissez au moins un article.",
@@ -145,7 +153,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Remboursement effectué",
-      description: "L'argent est en route vers le client.",
+      description:
+        "Le retour est enregistré. Remboursez le client par le moyen de paiement choisi.",
     },
   },
   messages: {

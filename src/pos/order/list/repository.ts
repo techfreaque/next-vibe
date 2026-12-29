@@ -3,7 +3,17 @@
  * Lists orders for a session with optional status filter and pagination
  */
 
-import { and, count, desc, eq, ilike, inArray, ne, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  sql,
+  sum,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,7 +32,13 @@ import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { posOrders, posSessions, posTerminals } from "../../db";
+import {
+  posOrderItems,
+  posOrders,
+  posRefunds,
+  posSessions,
+  posTerminals,
+} from "../../db";
 import { PosOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
@@ -184,6 +200,13 @@ export class PosOrderListRepository {
           createdAt: posOrders.createdAt,
           updatedAt: posOrders.updatedAt,
           terminalName: posTerminals.name,
+          products: sql<string[]>`array(
+            select ${posOrderItems.description} from ${posOrderItems}
+            where ${posOrderItems.orderId} = ${posOrders.id}
+            order by ${posOrderItems.createdAt}, ${posOrderItems.id} limit 3
+          )`,
+          refundedTotal: sql`(select sum(${posRefunds.total}) from ${posRefunds}
+            where ${posRefunds.orderId} = ${posOrders.id})`.mapWith(Number),
         })
         .from(posOrders)
         .innerJoin(posSessions, eq(posSessions.id, posOrders.sessionId))
@@ -205,8 +228,13 @@ export class PosOrderListRepository {
           ),
         ),
         statusCounts,
-        orders: rows.map(({ updatedAt, ...row }) => ({
+        orders: rows.map(({ updatedAt, products, refundedTotal, ...row }) => ({
           ...row,
+          products: products.length
+            ? products.slice(0, 2).join(" · ") +
+              (products.length > 2 ? " …" : "")
+            : undefined,
+          refundedTotal: refundedTotal || undefined,
           completedAt:
             row.status === PosOrderStatus.COMPLETED ? updatedAt : undefined,
         })),

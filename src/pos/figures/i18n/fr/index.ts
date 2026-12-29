@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       till: "Caisse",
       location: "Emplacement",
       currency: "Devise",
+      expectedCash: "Espèces attendues en caisse",
       status: "Statut",
     },
     states: {
@@ -57,9 +58,9 @@ export const translations: typeof enTranslations = {
       inactive: "Inactive",
     },
     actions: {
-      openRegister: "Ouvrir l'écran de caisse",
-      reviewShift: "Contrôler le service",
-      closeTill: "Fermer la caisse",
+      openRegister: "Encaisser une vente",
+      reviewShift: "Vérifier la caisse",
+      closeTill: "Compter les espèces",
       openTill: "Ouvrir la caisse",
     },
     links: {

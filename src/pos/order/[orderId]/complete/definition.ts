@@ -23,7 +23,11 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../../i18n";
-import { refreshPosOrder, refreshPosRegister } from "../../shared/refresh";
+import {
+  refreshPosOrder,
+  refreshPosRegister,
+  refreshPosSales,
+} from "../../shared/refresh";
 
 const PosOrderCompleteWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PosOrderCompleteWidget })),
@@ -48,6 +52,7 @@ const { POST } = createEndpoint({
         await Promise.all([
           refreshPosOrder(pathParams.orderId, logger),
           refreshPosRegister(responseData.result.sessionId, logger),
+          refreshPosSales(responseData.result.sessionId, logger),
         ]);
       },
     },

@@ -119,6 +119,9 @@ export const translations: typeof enTranslations = {
       selectAll: "Kembalikan semua",
       clear: "Bersihkan",
       decrease: "Kurangi satu {{item}}",
+      returnOne: "Terima kembali",
+      returnSelected: "Dipilih",
+      returnOneName: "Terima kembali {{item}}",
       increase: "Tambah satu {{item}}",
       all: "Semua",
       sold: "Terjual {{quantity}}",
@@ -136,6 +139,11 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Kembalikan {{amount}}?",
       confirmDescription:
         "Uang dikembalikan lewat {{method}}. Stok dan pembukuan ikut diperbarui. Pengembalian dana tidak bisa dibatalkan.",
+      cashPayout:
+        "Kembalikan {{amount}} secara tunai. Pengembalian sudah dicatat.",
+      moreRefundable: "Barang lain dari penjualan ini masih bisa dikembalikan.",
+      checkCash: "Periksa uang tunai di laci",
+      refundAmount: "Kembalikan {{amount}}",
       confirm: "Kembalikan dana",
       cancel: "Batal",
       pickItems: "Pilih minimal satu item.",
@@ -146,7 +154,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Pengembalian dana selesai",
-      description: "Dana sedang diproses kembali ke pelanggan.",
+      description:
+        "Pengembalian sudah dicatat. Kembalikan uang melalui cara pembayaran yang dipilih.",
     },
   },
   messages: {

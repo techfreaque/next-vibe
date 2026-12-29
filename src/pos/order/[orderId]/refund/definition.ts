@@ -26,7 +26,11 @@ import { z } from "zod";
 import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { PosPaymentMethod, PosPaymentMethodOptions } from "../../../enum";
-import { refreshPosOrder, refreshPosRegister } from "../../shared/refresh";
+import {
+  refreshPosOrder,
+  refreshPosRegister,
+  refreshPosSales,
+} from "../../shared/refresh";
 import { scopedTranslation } from "./i18n";
 
 const PosOrderRefundsWidgetLazy = lazyWidget(() =>
@@ -387,6 +391,7 @@ const { POST } = createEndpoint({
             responseData.result.sessionId ?? undefined,
             logger,
           ),
+          refreshPosSales(responseData.result.sessionId ?? undefined, logger),
         ]);
       },
     },
@@ -443,6 +448,7 @@ const { POST } = createEndpoint({
         label: "post.reason.label",
         description: "post.reason.description",
         placeholder: "post.reason.placeholder",
+        maxLength: 500,
         schema: z.string().trim().min(1).max(500),
       }),
 

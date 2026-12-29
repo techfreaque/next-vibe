@@ -147,6 +147,17 @@ const fields = customWidgetObject({
             label: "orderList.get.response.orderNumber",
             schema: z.string(),
           }),
+          products: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.products",
+            schema: z.string().optional(),
+          }),
+          refundedTotal: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.refundedTotal",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.number().optional(),
+          }),
           sessionId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "orderList.get.response.sessionId",
@@ -218,13 +229,22 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "orderNumber",
       presentation: {
-        reference: "terminalName",
-        priority: ["createdAt", "status", "total"],
+        heading: "products",
+        reference: "orderNumber",
+        priority: [
+          "createdAt",
+          "status",
+          "total",
+          "refundedTotal",
+          "terminalName",
+        ],
       },
       columns: [
         "orderNumber",
+        "products",
         "terminalName",
         "total",
+        "refundedTotal",
         "createdAt",
         "completedAt",
         "status",
@@ -244,6 +264,7 @@ const { GET } = createEndpoint({
       },
       // Voided sales stay out of the totals unless that status is picked.
       sums: [{ field: "total", currency: "currency", total: "totals" }],
+      money: [{ field: "refundedTotal", currency: "currency" }],
       savable: ["input.status"],
       // Sales come from the till, not from a form here.
       create: false,

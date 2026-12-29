@@ -116,6 +116,9 @@ export const translations: typeof enTranslations = {
       selectAll: "Vrátiť všetko",
       clear: "Vymazať",
       decrease: "O jeden kus menej: {{item}}",
+      returnOne: "Prijať späť",
+      returnSelected: "Vybrané",
+      returnOneName: "Prijať späť: {{item}}",
       increase: "O jeden kus viac: {{item}}",
       all: "Všetko",
       sold: "Predané {{quantity}}",
@@ -133,6 +136,10 @@ export const translations: typeof enTranslations = {
       confirmTitle: "Vrátiť {{amount}}?",
       confirmDescription:
         "Peniaze sa vrátia cez: {{method}}. Sklad aj účtovníctvo sa aktualizujú. Vrátenie sa nedá zrušiť.",
+      cashPayout: "Vráť {{amount}} v hotovosti. Vrátenie je zaznamenané.",
+      moreRefundable: "Z tohto predaja môžeš prijať aj ďalšie vrátené položky.",
+      checkCash: "Skontrolovať hotovosť v pokladnici",
+      refundAmount: "Vrátiť {{amount}}",
       confirm: "Vrátiť",
       cancel: "Zrušiť",
       pickItems: "Vyber aspoň jednu položku.",
@@ -143,7 +150,8 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Vrátenie hotové",
-      description: "Peniaze sú na ceste späť k zákazníkovi.",
+      description:
+        "Vrátenie je zaznamenané. Vráť peniaze zvoleným spôsobom platby.",
     },
   },
   messages: {

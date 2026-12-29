@@ -297,8 +297,15 @@ export function PosOrderListWidget(
               const row = (
                 <>
                   <Span className="flex items-center justify-between gap-3 @2xl:contents">
-                    <Span className="min-w-0 truncate text-sm font-semibold">
-                      {order.orderNumber}
+                    <Span className="flex min-w-0 flex-col gap-0.5">
+                      <Span className="text-sm font-semibold [overflow-wrap:anywhere]">
+                        {order.products ?? order.orderNumber}
+                      </Span>
+                      {order.products ? (
+                        <Span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                          {order.orderNumber}
+                        </Span>
+                      ) : null}
                     </Span>
                     <Span className="text-sm font-semibold tabular-nums @2xl:hidden">
                       {formatPosSettlement(
@@ -326,12 +333,24 @@ export function PosOrderListWidget(
                       />
                     </Span>
                   </Span>
-                  <Span className="hidden text-right text-sm font-semibold tabular-nums @2xl:block">
-                    {formatPosSettlement(
-                      order.total,
-                      order.currency,
-                      intlLocale,
-                    )}
+                  <Span className="flex flex-col text-right text-sm font-semibold tabular-nums">
+                    <Span className="hidden @2xl:block">
+                      {formatPosSettlement(
+                        order.total,
+                        order.currency,
+                        intlLocale,
+                      )}
+                    </Span>
+                    {order.refundedTotal ? (
+                      <Span className="text-xs font-normal text-muted-foreground">
+                        {t("orderList.get.response.refundedTotal")}{" "}
+                        {formatPosSettlement(
+                          order.refundedTotal,
+                          order.currency,
+                          intlLocale,
+                        )}
+                      </Span>
+                    ) : null}
                   </Span>
                 </>
               );

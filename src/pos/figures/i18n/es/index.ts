@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       till: "Caja",
       location: "Ubicación",
       currency: "Moneda",
+      expectedCash: "Efectivo que debe haber en caja",
       status: "Estado",
     },
     states: {
@@ -56,9 +57,9 @@ export const translations: typeof enTranslations = {
       inactive: "Inactiva",
     },
     actions: {
-      openRegister: "Abrir pantalla de caja",
-      reviewShift: "Revisar turno",
-      closeTill: "Cerrar caja",
+      openRegister: "Vender",
+      reviewShift: "Comprobar el efectivo",
+      closeTill: "Contar el efectivo",
       openTill: "Abrir caja",
     },
     links: {
