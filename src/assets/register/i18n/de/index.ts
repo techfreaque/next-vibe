@@ -103,13 +103,13 @@ export const translations: typeof enTranslations = {
       success: "Geringwertige Wirtschaftsgüter geladen",
       empty: "Keine geringwertigen Anlagen",
       emptyMessage:
-        "Keine Anlage in dieser Währung liegt unter der Grenze. Erfassen Sie eine neue Anlage oder heben Sie die Grenze an.",
-      sourceCompany: "Ihre Bilanzierungsrichtlinie",
+        "Keine Anlage in dieser Währung liegt unter der Grenze. Erfasse eine neue Anlage oder erhöhe die Grenze.",
+      sourceCompany: "Deine Bilanzierungsrichtlinie",
       sourceProfile:
         "Landesvorgabe (Entwurf, mit der Steuerberatung abstimmen)",
       sourceNone: "Nicht festgelegt",
       noThreshold:
-        "Für dieses Unternehmen gibt es noch keine GWG-Grenze. Legen Sie eine fest, um Anlagen einzuordnen.",
+        "In diesem Unternehmen fehlt die Grenze für geringwertige Wirtschaftsgüter. Lege sie fest, um Anlagen einzuordnen.",
       otherCurrency:
         "Anlagen in anderer Währung, nicht mit der Grenze verglichen: {{count}}",
       expense: "Als Aufwand buchen",
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       title: "GWG-Grenze",
       titleShort: "Grenze festlegen",
       description:
-        "Ihre Bilanzierungsrichtlinie: Anlagen bis zu diesem Betrag werden beim Kauf als Aufwand gebucht und außerhalb der Bilanz weitergeführt.",
+        "Für deine Bilanz gilt: Anlagen bis zu diesem Betrag werden beim Kauf als Aufwand gebucht und außerhalb der Bilanz weitergeführt.",
       success: "Grenze gespeichert",
       submit: "Grenze speichern",
     },
@@ -141,7 +141,8 @@ export const translations: typeof enTranslations = {
         "Wer hatte welche Anlage wo und seit wann: jede Umsetzung zwischen Standorten, Personen und Abteilungen.",
       success: "Umsetzungen geladen",
       empty: "Noch keine Umsetzungen",
-      emptyMessage: "Setzen Sie eine Anlage um, damit ihre Historie beginnt.",
+      emptyMessage:
+        "Trag für eine Anlage einen Wechsel ein, damit er im Verlauf erscheint.",
       newTransfer: "Anlage umsetzen",
     },
     create: {
@@ -162,7 +163,7 @@ export const translations: typeof enTranslations = {
       success: "Inventuren geladen",
       empty: "Noch keine Inventur",
       emptyMessage:
-        "Starten Sie eine Inventur, um das Verzeichnis mit dem Bestand vor Ort abzugleichen.",
+        "Starte eine Inventur und gleiche das Verzeichnis mit dem Bestand vor Ort ab.",
       newCount: "Inventur starten",
       open: "Öffnen",
     },
@@ -170,7 +171,7 @@ export const translations: typeof enTranslations = {
       title: "Anlageninventur starten",
       titleShort: "Inventur starten",
       description:
-        "Listet alle Anlagen des Verzeichnisses zum Stichtag auf (oder nur einen Standort bzw. eine Abteilung), damit Sie sie vor Ort abhaken können.",
+        "Die Liste zeigt den Bestand zum Stichtag, auf Wunsch nur für einen Standort oder eine Abteilung. Vor Ort kannst du jede Anlage abhaken.",
       success: "Inventur gestartet",
       submit: "Inventur starten",
     },
@@ -178,24 +179,24 @@ export const translations: typeof enTranslations = {
       title: "Anlageninventur",
       titleShort: "Inventur",
       description:
-        "Haken Sie jede Anlage ab und geben Sie die Inventur frei, wenn alle Positionen erledigt sind.",
+        "Hake jede Anlage ab. Gib die Inventur frei, sobald du alle Positionen geprüft hast.",
       success: "Inventur geladen",
       record: "Erfassen",
       addFind: "Gegenstand ohne Inventarnummer erfassen",
       approve: "Inventur freigeben",
       retire: "Ausbuchen",
       allCounted:
-        "Alle Positionen sind gezählt. Geben Sie die Inventur frei, um die Umsetzungen zu übernehmen.",
+        "Alle Positionen sind gezählt. Gib die Inventur frei, um die Änderungen am Standort zu übernehmen.",
       pendingLeft: "Noch offene Positionen: {{count}}",
       missingHint:
-        "Fehlende Anlagen bleiben im Verzeichnis, bis Sie sie mit Begründung ausbuchen.",
+        "Fehlende Anlagen bleiben im Verzeichnis, bis du sie mit Begründung ausbuchst.",
       approvedOn: "Freigegeben am {{date}}",
     },
     record: {
       title: "Inventurergebnis erfassen",
       titleShort: "Erfassen",
       description:
-        "Was haben Sie bei dieser Anlage vorgefunden? Für einen Gegenstand, der nicht im Verzeichnis steht, lassen Sie die Position leer und beschreiben ihn.",
+        "Was hast du vorgefunden? Wenn der Gegenstand im Verzeichnis fehlt, lass die Position leer und beschreibe den Gegenstand.",
       success: "Ergebnis gespeichert",
       submit: "Ergebnis speichern",
     },
@@ -218,17 +219,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Melden Sie sich an, um mit dem Anlagenverzeichnis zu arbeiten.",
+      description: "Melde dich an, um mit dem Anlagenverzeichnis zu arbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Dafür brauchen Sie in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
+        "Dafür brauchst du in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -238,15 +238,15 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Etwas ist schiefgelaufen",
       description:
-        "Das Anlagenverzeichnis konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+        "Das Anlagenverzeichnis konnte nicht aktualisiert werden. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Etwas Unerwartetes ist passiert. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast Änderungen, die noch nicht gespeichert sind.",
     },
     conflict: {
       title: "Gerade nicht möglich",
@@ -254,7 +254,7 @@ export const translations: typeof enTranslations = {
         "Der Datensatz hat sich geändert oder ist im falschen Status. Neu laden und erneut versuchen.",
     },
     noThreshold:
-      "Legen Sie zuerst eine GWG-Grenze für dieses Unternehmen fest.",
+      "Lege zuerst die Grenze für geringwertige Wirtschaftsgüter in diesem Unternehmen fest.",
     aboveThreshold: "Diese Anlage kostet mehr als die GWG-Grenze.",
     currencyMismatch:
       "Die Anlage läuft in einer anderen Währung als die GWG-Grenze.",
@@ -264,24 +264,24 @@ export const translations: typeof enTranslations = {
       "Für diese Anlage gibt es bereits eine Aktivierung oder andere Buchung.",
     periodClosed: "Das Buchungsdatum liegt in einer abgeschlossenen Periode.",
     accountsInvalid:
-      "Wählen Sie zwei verschiedene, aktive und bebuchbare Konten dieses Unternehmens.",
+      "Wähle zwei verschiedene aktive Konten des Unternehmens, auf die du buchen kannst.",
     journalPostFailed: "Die Buchung konnte nicht erstellt werden.",
     retired: "Ausgebuchte Anlagen können nicht umgesetzt werden.",
-    nothingChanged: "Ändern Sie mindestens Standort, Person oder Abteilung.",
+    nothingChanged:
+      "Ändere mindestens den Standort, die zuständige Person oder die Abteilung.",
     dateBeforeAcquired: "Das Datum liegt vor der Anschaffung.",
     dateBeforeLastTransfer:
       "Das Datum liegt vor der letzten Umsetzung der Anlage.",
     dateInFuture: "Das Datum darf nicht in der Zukunft liegen.",
-    departmentInvalid: "Wählen Sie eine aktive Abteilung dieses Unternehmens.",
-    employeeInvalid:
-      "Wählen Sie einen aktiven Mitarbeiter dieses Unternehmens.",
+    departmentInvalid: "Wähle eine aktive Abteilung dieses Unternehmens.",
+    employeeInvalid: "Wähle einen aktiven Mitarbeiter dieses Unternehmens.",
     countClosed: "Diese Inventur ist bereits freigegeben.",
-    pendingLines: "Zählen Sie vor der Freigabe alle Positionen.",
-    lineInvalid: "Wählen Sie eine Position dieser Inventur.",
-    descriptionRequired: "Beschreiben Sie den gefundenen Gegenstand.",
-    observedLocationRequired: "Geben Sie an, wo die Anlage gefunden wurde.",
+    pendingLines: "Zähle alle Positionen, bevor du die Inventur freigibst.",
+    lineInvalid: "Wähle eine Position aus dieser Inventur.",
+    descriptionRequired: "Beschreibe den gefundenen Gegenstand.",
+    observedLocationRequired: "Gib an, wo du die Anlage gefunden hast.",
     unregisteredNoLine:
-      "Ein Gegenstand, der nicht im Verzeichnis steht, hat keine Position: Lassen Sie die Position leer.",
+      "Lass die Position leer, wenn der Gegenstand nicht im Verzeichnis steht.",
     noAssetsInScope: "Keine Anlage im Verzeichnis passt zu dieser Inventur.",
   },
 };

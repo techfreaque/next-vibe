@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     },
     accountsInvalid:
       "Tutti i conti selezionati devono essere attivi e movimentabili in questa azienda.",
-    invalidAmount: "Inserisca un importo maggiore di 0.",
+    invalidAmount: "Inserisci un importo maggiore di 0.",
     invalidAccumulatedDep:
       "Il fondo ammortamento deve essere compreso tra 0 e il costo lordo.",
     invalidProceeds: "Il ricavo di vendita deve essere zero o positivo.",

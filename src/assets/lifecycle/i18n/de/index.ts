@@ -65,13 +65,13 @@ export const translations: typeof enTranslations = {
     title: "Anlagen: Käufe und Abgänge",
     titleShort: "Anlagenbuchungen",
     description:
-      "Alle Anlagen, die Sie gekauft, erweitert, verkauft oder verschrottet haben, mit Buchung.",
+      "Hier siehst du die Buchungen zu Anlagen, die du gekauft, erweitert, verkauft oder verschrottet hast.",
     success: "Anlagenbuchungen geladen",
     postAction: "Anlage buchen",
     taxPlanAction: "Steuerlicher Abschreibungsplan",
     emptyTitle: "Noch keine Anlagenbuchungen",
     emptyDescription:
-      "Buchen Sie hier den Kauf, die Erweiterung, den Verkauf oder die Verschrottung einer Anlage. Der Buchungssatz entsteht automatisch.",
+      "Buche den Kauf, die Erweiterung, den Verkauf oder die Verschrottung einer Anlage. Der Buchungssatz entsteht automatisch.",
   },
   post: {
     back: "Zurück",
@@ -80,14 +80,14 @@ export const translations: typeof enTranslations = {
     title: "Kauf, Verkauf oder Abgang einer Anlage buchen",
     titleShort: "Anlage buchen",
     description:
-      "Trägt Kauf, Aufwertung, Verkauf oder Verschrottung einer Anlage in Ihre Bücher ein.",
+      "Trägt Kauf, Aufwertung, Verkauf oder Verschrottung einer Anlage in deine Bücher ein.",
     success: "Gebucht",
     submitAction: "Buchen",
     viewListAction: "Alle Anlagenbuchungen",
     previewTitle: "Das wird gebucht",
     receiptTitle: "Gebucht",
     replayNotice:
-      "Das war bereits gebucht. Sie sehen die erste Buchung, es wurde nichts doppelt gebucht.",
+      "Der Vorgang ist schon gebucht. Du siehst hier die ursprüngliche Buchung.",
     totalDebit: "Summe Soll",
     totalCredit: "Summe Haben",
     columns: {
@@ -100,12 +100,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Bitte prüfen Sie Konten, Beträge und Ereignisparameter.",
+      description: "Prüfe die Konten, Beträge und Angaben zum Vorgang.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Melden Sie sich an, um Anlagen-Lebenszyklus-Buchungen zu verwalten.",
+      description: "Melde dich an, um Buchungen zu Anlagen zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
@@ -129,7 +128,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -142,7 +141,7 @@ export const translations: typeof enTranslations = {
     },
     accountsInvalid:
       "Alle gewählten Konten müssen aktive, bebuchbare Konten dieses Unternehmens sein.",
-    invalidAmount: "Geben Sie einen Betrag über 0 ein.",
+    invalidAmount: "Gib einen Betrag über 0 ein.",
     invalidAccumulatedDep:
       "Die kumulierte Abschreibung muss zwischen 0 und den Anschaffungskosten liegen.",
     invalidProceeds: "Der Verkaufserlös darf nicht negativ sein.",

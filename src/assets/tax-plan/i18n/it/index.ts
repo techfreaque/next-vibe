@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Modifiche non salvate",
       description: "Hai modifiche non salvate al profilo fiscale.",
     },
-    invalidCostBasis: "Inserisca un importo maggiore di 0.",
+    invalidCostBasis: "Inserisci un importo maggiore di 0.",
     invalidStartYear: "L'anno iniziale deve essere compreso tra 1900 e 2999.",
     invalidStartMonth: "Il mese iniziale deve essere compreso tra 1 e 12.",
     invalidUsefulLife: "La vita utile deve essere un intero tra 1 e 100 anni.",

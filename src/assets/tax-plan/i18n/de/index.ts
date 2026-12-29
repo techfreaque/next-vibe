@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
   },
   status: {
     DRAFT_NEEDS_ACCOUNTANT_REVIEW:
-      "Entwurf — Steuerberater-Prüfung erforderlich",
+      "Entwurf zur Prüfung durch die Steuerberatung",
     ACTIVE: "Aktiv",
     INTERRUPTED: "Unterbrochen",
     UNCONFIGURED: "Nicht konfiguriert",
@@ -79,10 +79,10 @@ export const translations: typeof enTranslations = {
     reconciliationTitle: "Jährlicher Handels- vs. Steuerabgleich",
     scheduleTitle: "Jährlicher steuerlicher Abschreibungsplan",
     selectAssetPrompt:
-      "Wählen Sie ein Anlagegut, um den jährlichen Steuerplan anzuzeigen.",
+      "Wähle eine Anlage, um ihren jährlichen Steuerplan zu sehen.",
     emptyTitle: "Keine Anlagegüter in diesem Unternehmen",
     emptyDescription:
-      "Legen Sie zuerst Anlagegüter an und konfigurieren Sie anschließend deren Steuerprofile.",
+      "Lege zuerst die Anlagen an und richte dann ihre Steuerprofile ein.",
     noProfileYet:
       "Für dieses Anlagegut wurde noch kein Steuerprofil hinterlegt.",
     metrics: {
@@ -128,12 +128,12 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Ungültiges Steuerprofil",
       description:
-        "Prüfen Sie Länderprofil, Gruppe, Methode, Startzeitraum und Unterbrechungsjahre.",
+        "Prüfe das Länderprofil, die Gruppe, die Methode, den Startzeitraum und die Jahre, in denen die Abschreibung aussetzt.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
       description:
-        "Melden Sie sich an, um steuerliche Abschreibungspläne zu verwalten.",
+        "Melde dich an, um steuerliche Abschreibungspläne zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Server nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
       title: "Ungespeicherte Änderungen",
       description: "Es liegen ungespeicherte Änderungen am Steuerprofil vor.",
     },
-    invalidCostBasis: "Geben Sie einen Betrag über 0 ein.",
+    invalidCostBasis: "Gib einen Betrag über 0 ein.",
     invalidStartYear: "Das Startjahr muss zwischen 1900 und 2999 liegen.",
     invalidStartMonth: "Der Startmonat muss zwischen 1 und 12 liegen.",
     invalidUsefulLife:

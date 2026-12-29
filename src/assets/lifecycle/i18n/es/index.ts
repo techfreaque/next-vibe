@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     },
     accountsInvalid:
       "Todas las cuentas seleccionadas deben estar activas y ser imputables en esta empresa.",
-    invalidAmount: "Introduzca un importe mayor que 0.",
+    invalidAmount: "Introduce un importe mayor que 0.",
     invalidAccumulatedDep:
       "La depreciación acumulada debe estar entre 0 y el costo bruto.",
     invalidProceeds: "Los ingresos por venta deben ser cero o positivos.",
