@@ -37,6 +37,7 @@ export const translations = {
   collection: {
     dateFrom: "Bill date from",
     dateTo: "Bill date through",
+    unpaid: "Unpaid",
     needsReview: "Needs review",
     dueWeek: "Due in the next 7 days",
   },

@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
   collection: {
     dateFrom: "Data da fatura a partir de",
     dateTo: "Data da fatura até",
+    unpaid: "A pagar",
     needsReview: "A rever",
     dueWeek: "Vencem nos próximos 7 dias",
   },

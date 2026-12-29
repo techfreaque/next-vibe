@@ -40,6 +40,7 @@ export const translations: typeof enTranslations = {
   collection: {
     dateFrom: "Tanggal tagihan mulai",
     dateTo: "Tanggal tagihan sampai",
+    unpaid: "Belum dibayar",
     needsReview: "Perlu diperiksa",
     dueWeek: "Jatuh tempo dalam 7 hari",
   },

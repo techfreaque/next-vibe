@@ -327,6 +327,11 @@ type BillListPreset = NonNullable<
 
 const presets: BillListPreset[] = [
   {
+    id: "unpaid",
+    title: "collection.unpaid",
+    request: { status: BillStatus.APPROVED },
+  },
+  {
     id: "due-week",
     title: "collection.dueWeek",
     request: { dueInSevenDays: true },
@@ -372,7 +377,7 @@ const { GET } = createEndpoint({
       },
       {
         id: "approved",
-        title: BillStatus.APPROVED,
+        title: "collection.unpaid",
         filters: [
           { column: "status", operator: "equals", value: BillStatus.APPROVED },
         ],

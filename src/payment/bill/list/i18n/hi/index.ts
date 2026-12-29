@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
   collection: {
     dateFrom: "इस तारीख से",
     dateTo: "इस तारीख तक",
+    unpaid: "भुगतान बाकी",
     needsReview: "जाँच बाकी है",
     dueWeek: "अगले 7 दिनों में देय",
   },
