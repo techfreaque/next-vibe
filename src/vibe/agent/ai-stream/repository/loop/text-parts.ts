@@ -9,7 +9,11 @@ import "server-only";
 import { encodeReasoningDelta } from "../../../chat/reasoning-content";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { advanceChainTip } from "./chain-tip";
-import type { AssistantPrepResult, StreamLoopParams } from "./state";
+import type {
+  AssistantPrepResult,
+  StreamLoopParams,
+  StreamLoopState,
+} from "./state";
 
 const THINK_OPEN = "<think>";
 const THINK_CLOSE = "</think>";
@@ -35,7 +39,11 @@ export class AnswerText {
   /** The provider's text part started this step (its reasoning is closed). */
   private stepSawText = false;
 
-  constructor(private readonly p: StreamLoopParams) {}
+  private readonly p: StreamLoopParams;
+
+  constructor(private readonly loop: StreamLoopState) {
+    this.p = loop.p;
+  }
 
   startStep(): void {
     const { ctx } = this.p;
@@ -332,5 +340,24 @@ export class AnswerText {
       isInReasoningBlock: newIsInReasoningBlock,
       currentParentId,
     };
+  }
+
+  /** The message is complete: what follows starts a new one. */
+  async close(): Promise<void> {
+    const { ctx } = this.p;
+    if (ctx.currentAssistantMessageId && ctx.currentAssistantContent) {
+      await this.loop.finalizeAssistant({
+        currentAssistantMessageId: ctx.currentAssistantMessageId,
+        currentAssistantContent: ctx.currentAssistantContent,
+        isInReasoningBlock: ctx.isInReasoningBlock,
+        finishReason: null,
+        totalTokens: null,
+        promptTokens: null,
+        completionTokens: null,
+      });
+    }
+    ctx.currentAssistantMessageId = null;
+    ctx.currentAssistantContent = "";
+    ctx.isInReasoningBlock = false;
   }
 }
