@@ -468,27 +468,28 @@ export function CoaJournalEntryGetWidget({
         </Div>
       )}
 
-      {/* Action buttons */}
-      <Div className="flex gap-2 flex-wrap">
-        {(entry.status === JournalEntryStatus.DRAFT ||
-          entry.status === "DRAFT") && (
-          <Button variant="default" size="sm" onClick={handlePost}>
-            {t("journalEntryGet.widget.postButton")}
-          </Button>
-        )}
-        {(entry.status === JournalEntryStatus.POSTED ||
-          entry.status === "POSTED") &&
-          (entry.sourceType === JournalSourceType.MANUAL ||
-            entry.sourceType === "MANUAL") && (
-            <Button variant="outline" size="sm" onClick={handleReverse}>
-              {t(
-                entry.reversalOfId
-                  ? "journalEntryGet.widget.reverseReversal"
-                  : "journalEntryGet.widget.reverseButton",
-              )}
+      {isInteractive && !responseOnly && (
+        <Div className="flex gap-2 flex-wrap">
+          {(entry.status === JournalEntryStatus.DRAFT ||
+            entry.status === "DRAFT") && (
+            <Button variant="default" size="sm" onClick={handlePost}>
+              {t("journalEntryGet.widget.postButton")}
             </Button>
           )}
-      </Div>
+          {(entry.status === JournalEntryStatus.POSTED ||
+            entry.status === "POSTED") &&
+            (entry.sourceType === JournalSourceType.MANUAL ||
+              entry.sourceType === "MANUAL") && (
+              <Button variant="outline" size="sm" onClick={handleReverse}>
+                {t(
+                  entry.reversalOfId
+                    ? "journalEntryGet.widget.reverseReversal"
+                    : "journalEntryGet.widget.reverseButton",
+                )}
+              </Button>
+            )}
+        </Div>
+      )}
       {isInteractive && !responseOnly ? (
         <RecordAttachmentsPanel
           companyId={entry.companyId}

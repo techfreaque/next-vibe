@@ -228,7 +228,7 @@ export function TaxReportWidget({
                   form.setValue("to", end, { shouldDirty: true });
                 }}
               />
-              <Div className="w-32">
+              <Div className="w-52 max-w-full">
                 <CurrencySelectFieldWidget
                   emptyIsCompanyCurrency
                   fieldName="currency"
