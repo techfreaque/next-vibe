@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   noPrice: "Indica un precio",
   noFiles: "Aún no hay archivos guardados.",
   duplicateNote:
-    "{{count}} adjuntos son copias idénticas de otro archivo ({{size}}). Elimínalos de sus registros para ahorrar espacio.",
+    "{{count}} adjuntos son copias idénticas de otro archivo ({{size}}). Elimina las copias de los registros correspondientes para ahorrar espacio.",
   tags: {
     storage: "Almacenamiento",
     costs: "Costes",

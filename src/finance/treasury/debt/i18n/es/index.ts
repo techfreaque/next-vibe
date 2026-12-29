@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     instalmentsTitle: "Cuotas",
     leaseSectionTitle: "Leasing en las cuentas anuales (borrador)",
     leaseDraftNotice:
-      "Enseñe estos importes a su asesor antes de usarlos en las cuentas anuales.",
+      "Muestra estos importes a tu asesor antes de usarlos en las cuentas anuales.",
     booked: "Cuotas contabilizadas",
     nextDue: "Próxima cuota",
     nextPayment: "Próximo pago",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Nuevo préstamo o leasing",
     titleShort: "Nuevo préstamo o leasing",
     description:
-      "Indique las condiciones de su contrato. Verá cada cuota antes de guardar.",
+      "Introduce las condiciones de tu contrato. Verás cada cuota antes de guardar.",
     success: "Guardado",
     previewSuccess: "Vista previa calculada",
     createdNotice: "{{facilityNumber}} con {{count}} cuotas.",
@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
       "Vista previa generada para {{count}} cuotas. No se guardó ningún registro.",
     submitAction: "Guardar",
     previewAction: "Previsualizar cuadro",
-    detailsSection: "De su contrato",
+    detailsSection: "De tu contrato",
     accountsSection: "Cuentas contables predeterminadas (opcional)",
     accountsHint:
-      "Su contable puede elegir las cuentas más tarde, al contabilizar la primera cuota.",
-    previewSection: "Sus cuotas",
+      "Quien lleve tu contabilidad puede elegir las cuentas más adelante, al contabilizar la primera cuota.",
+    previewSection: "Tus cuotas",
     previewEmpty:
-      "Indique importe, fecha de inicio y número de meses para ver cada cuota.",
+      "Indica el importe, la fecha de inicio y el número de meses para ver cada cuota.",
     previewSummary:
       "{{count}} cuotas: {{principal}} más {{interest}} de intereses, {{total}} en total",
     selectAccount: "Seleccionar cuenta",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     viewFacilities: "Todos los préstamos y leasing",
     postFirstAction: "Contabilizar la primera cuota",
     readOnlyNotice:
-      "Solo tiene acceso de lectura al libro de tesorería de esta empresa.",
+      "Solo puedes consultar el libro de tesorería de esta empresa.",
     back: "Volver",
     moreSection: "Pago final, moneda y cuentas",
   },
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     title: "Contabilizar una cuota",
     titleShort: "Contabilizar cuota",
     description:
-      "Registra amortización, intereses y el pago de su banco en un solo paso.",
+      "Registra la amortización, los intereses y el cargo en tu cuenta bancaria en un solo paso.",
     success: "Cuota contabilizada",
     postedNotice:
       "La cuota {{number}} de {{facilityNumber}} es el asiento {{entryNumber}}.",
@@ -107,10 +107,10 @@ export const translations: typeof enTranslations = {
     viewFacilities: "Volver a préstamos y leasing",
     back: "Volver",
     whichLoan: "Préstamo o leasing",
-    chooseLoan: "Elija un contrato",
+    chooseLoan: "Elige un contrato",
     whichInstalment: "Cuota",
-    chooseInstalment: "Elija una cuota",
-    chooseAccount: "Elija una cuenta",
+    chooseInstalment: "Elige una cuota",
+    chooseAccount: "Elige una cuenta",
   },
   fields: {
     companyId: "Empresa",
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     openingBalance: "Deuda antes",
     principalPayment: "Amortización",
     interestPayment: "Intereses",
-    totalPayment: "Usted paga",
+    totalPayment: "Pagas",
     closingBalance: "Deuda después",
     journalEntryId: "ID de asiento",
     journalEntryNumber: "Asiento contable",
@@ -173,17 +173,17 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Inicio de sesión requerido",
       description:
-        "Inicie sesión para acceder a los cuadros de préstamos y arrendamientos.",
+        "Inicia sesión para consultar los planes de préstamos y arrendamientos.",
     },
     validation: {
       title: "Datos no válidos",
       description:
-        "Revise el principal, valor residual, interés, fechas, plazo y cuentas contables.",
+        "Revisa el principal, el valor residual, el interés, las fechas, el plazo y las cuentas contables.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para realizar esta acción en esta empresa.",
+        "No tienes permiso para realizar esta acción en esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en este formulario.",
+      description: "Tienes cambios sin guardar en este formulario.",
     },
     invalidSchedule:
       "El principal debe ser positivo (máx. 2 decimales), el valor residual no puede superarlo, la fecha debe ser AAAA-MM-DD y el plazo de 1–360 meses.",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
     missingAccounts:
       "Se requieren las cuentas de pasivo, gastos financieros (si interés > 0) y banco/acreedor.",
     missingInstalmentTarget:
-      "Indique un ID de cuota o un número de cuota para contabilizar.",
+      "Indica el ID o el número de la cuota que quieres contabilizar.",
     facilityNotFound: "Contrato no encontrado para esta empresa.",
     facilityCancelled:
       "No se pueden contabilizar cuotas de un contrato cancelado.",
@@ -229,7 +229,7 @@ export const translations: typeof enTranslations = {
     instalmentNotScheduled:
       "Solo se pueden contabilizar cuotas en estado programado.",
     invalidPostingDate:
-      "Introduzca una fecha contable válida en formato AAAA-MM-DD.",
+      "Introduce una fecha contable válida en formato AAAA-MM-DD.",
     periodClosed:
       "Ningún periodo contable abierto cubre la fecha contable seleccionada.",
     exchangeRateRequired:

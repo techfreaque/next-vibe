@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   privacyRequired:
     "Guarda las opciones de privacidad antes de leer las operaciones bancarias.",
   setupSaved:
-    "Conexión guardada. Ya puede definir las reglas para los proveedores.",
+    "Conexión guardada. Ya puedes definir las reglas para los proveedores.",
   supplierTotals: "Totales por proveedor identificado en el período",
   errors: {
     validation: {
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
   discardedCount: "Descartados",
   autoMatched: "Conciliados con facturas",
   discardHint:
-    "Si lo activa, los movimientos sin regla de empresa se descartan sin dejar rastro. Déjelo desactivado: esperan 30 días en la bandeja de revisión.",
+    "Si activas esta opción, se descartan los movimientos sin regla de empresa. Si la dejas desactivada, quedan 30 días en la bandeja de revisión.",
   company: "Empresa",
   account: "Cuenta bancaria del libro mayor",
   start: "Primer día contable",
@@ -88,32 +88,32 @@ export const translations: typeof enTranslations = {
   privateCount: "Privados",
   connected:
     "La primera importación empieza ahora. Trae hasta un año de movimientos contabilizados mientras el banco aún los ofrece.",
-  failed: "No se pudo completar la conexión. Vuelva a conectar el banco.",
+  failed: "No se pudo completar la conexión. Vuelve a conectar el banco.",
   consentFailure: {
     attemptUnavailable:
-      "Este enlace de acceso al banco caducó o ya se usó. Elija Conectar banco para empezar de nuevo.",
+      "Este enlace de acceso al banco caducó o ya se usó. Elige «Conectar banco» para empezar de nuevo.",
     denied:
-      "El acceso al banco se canceló o se rechazó. Elija Conectar banco para intentarlo otra vez.",
+      "El acceso al banco se canceló o se rechazó. Elige «Conectar banco» para intentarlo otra vez.",
     noLinkedAccounts:
-      "El acceso al banco funcionó, pero no llegó ninguna cuenta. Si el banco muestra una lista de cuentas, marque al menos una. Si no la muestra, un administrador debe vincular antes este banco a la aplicación de Enable Banking (Control Panel, Link accounts). Después vuelva a conectar.",
+      "El banco autorizó el acceso, pero no envió ninguna cuenta. Si muestra una lista, marca al menos una cuenta. Si no, un administrador debe vincular el banco a la aplicación de Enable Banking (Control Panel, Link accounts). Después, vuelve a conectar el banco.",
     forbidden:
-      "Solo un administrador de la empresa puede conectar un banco. Pídaselo a un administrador.",
+      "Solo un administrador de la empresa puede conectar un banco. Pídele que lo conecte.",
     ledgerAccountUnavailable:
-      "La cuenta bancaria contable elegida está inactiva o ya no admite asientos. Elija una cuenta activa y vuelva a conectar.",
+      "La cuenta elegida está inactiva o ya no admite asientos. Elige una activa y vuelve a conectar el banco.",
     bankMismatch:
-      "El banco confirmó otro banco u otro tipo de cuenta distinto del elegido. Elija exactamente ese banco y Personal o Empresa, y vuelva a conectar.",
+      "El banco confirmó otro banco o tipo de cuenta. Elige el banco y el tipo de cuenta confirmados («Personal» o «Empresa») y vuelve a conectarlo.",
     consentExpired:
-      "El acceso que concedió el banco ya terminó. Vuelva a conectar para obtener un nuevo consentimiento.",
+      "El permiso de acceso al banco caducó. Vuelve a conectar el banco para autorizar el acceso de nuevo.",
     providerUnavailable:
-      "El banco o Enable Banking no respondió. Espere unos minutos y vuelva a conectar.",
+      "El banco o Enable Banking no respondió. Espera unos minutos y vuelve a conectar el banco.",
     providerRejected:
-      "Enable Banking rechazó la respuesta del banco. Vuelva a conectar. Si falla dos veces, escriba a soporte con la hora del intento.",
+      "Enable Banking rechazó la respuesta del banco. Vuelve a conectar el banco. Si falla dos veces, escribe a soporte e indica la hora del intento.",
     applicationAccessDenied:
-      "Enable Banking denegó el acceso a esta aplicación. Revise el estado de la aplicación y vuelva a conectar.",
+      "Enable Banking denegó el acceso a la aplicación. Revisa su estado y vuelve a conectar el banco.",
     invalidSession:
-      "El banco envió datos de cuenta que no pudimos leer. Hemos registrado la causa. Escriba a soporte con la hora del intento.",
+      "El banco envió datos de cuenta que no pudimos leer. Registramos la causa. Escribe a soporte e indica la hora del intento.",
     unexpected:
-      "No se pudo guardar la conexión. Hemos registrado la causa. Inténtelo de nuevo en unos minutos.",
+      "No se pudo guardar la conexión. Registramos la causa. Inténtalo de nuevo en unos minutos.",
   },
   check: "Probar el servicio de conexión bancaria",
   active: "La aplicación está activa para consultar cuentas.",
@@ -121,17 +121,18 @@ export const translations: typeof enTranslations = {
     "El acceso de la aplicación a la información de cuentas está inactivo.",
   appUnavailable: "Estado de la aplicación no disponible.",
   linking:
-    "Conecte un banco para importar sus movimientos contabilizados. Lo de empresa va a su contabilidad, lo desconocido espera su revisión.",
-  pick: "Seleccione una cuenta para ver la vista previa de los movimientos contabilizados.",
+    "Conecta un banco para importar sus movimientos contabilizados. Los de empresa pasan a tu contabilidad. Los demás quedan pendientes de tu revisión.",
+  pick: "Elige una cuenta para previsualizar los movimientos contabilizados.",
   finishPeriod: "Cerrar este período",
   apply: "Importar movimientos",
   previewAction: "Vista previa",
   dailyHint:
-    "Seleccione la fecha de inicio y revise los proveedores identificados antes de importar.",
+    "Elige la fecha de inicio y revisa los proveedores identificados antes de importar.",
   importFile: "Importar un archivo",
   title: "Cuentas bancarias conectadas",
-  description: "Su banco envía aquí los movimientos nuevos por sí solo.",
-  select: "Seleccione una conexión bancaria",
+  description:
+    "Aquí aparecen automáticamente los movimientos nuevos de tu banco.",
+  select: "Elige una conexión bancaria",
   preview: "Solo vista previa",
   sync: "Sincronizar movimientos bancarios",
   connection: "Conexión bancaria",
@@ -140,14 +141,14 @@ export const translations: typeof enTranslations = {
   imported: "Importados",
   skipped: "Ya importados",
   unavailable:
-    "La conexión bancaria no está disponible. Revise la conexión y los permisos de la cuenta.",
+    "Esta conexión bancaria no está disponible. Revisa la conexión y los permisos de la cuenta.",
   consent:
     "El consentimiento ha caducado. Renuévelo en el banco antes de sincronizar.",
-  rateLimit: "El banco está ocupado. Vuelva a intentarlo más tarde.",
+  rateLimit: "El banco está ocupado. Vuelve a intentarlo más tarde.",
   invalidResponse:
     "El banco devolvió un extracto incompleto. Se conserva la fecha del último avance.",
   windowTooLarge:
-    "El período contiene demasiados movimientos. Importe un extracto más corto.",
+    "El periodo contiene demasiados movimientos. Importa un extracto más corto.",
   empty: "No hay cuentas bancarias conectadas",
   noBookings: "No hay movimientos en este período.",
   newBookings: "Movimientos nuevos",
@@ -157,20 +158,20 @@ export const translations: typeof enTranslations = {
   failedTitle: "Banco sin conectar",
   connectAgain: "Volver a conectar",
   bookedInto: "Se contabiliza en {{account}}",
-  notInBooks: "Aún no está en su contabilidad",
+  notInBooks: "Aún no está en tu contabilidad",
   mapHint:
-    "Elija la cuenta bancaria contable en la que se registra esta cuenta. La importación empieza justo después.",
+    "Elige la cuenta del libro mayor donde registrarás estos movimientos. La importación empieza justo después.",
   mapAction: "Contabilizar en esta cuenta",
   importFirst: "Importar historial",
   importNew: "Importar movimientos nuevos",
   importRunning: "Importando movimientos contabilizados desde el {{date}}…",
   importRunningNew: "Importando movimientos nuevos…",
-  importRunningHint: "Tarda hasta un minuto. Puede quedarse en esta página.",
+  importRunningHint:
+    "La importación tarda hasta un minuto. Puedes quedarte en esta página.",
   importFailed: "Importación detenida",
   nextReview:
-    "Siguiente: clasifique como empresa o privado los movimientos que sus reglas no reconocieron ({{count}}).",
-  nextMatch:
-    "Siguiente: concilie los movimientos abiertos con facturas ({{count}}).",
+    "Clasifica como empresariales o privados los movimientos que tus reglas no reconocieron ({{count}}).",
+  nextMatch: "Concilia los movimientos abiertos con sus facturas ({{count}}).",
   nextDone:
     "Todos los movimientos importados están conciliados. Los nuevos llegan con la próxima importación.",
   reviewAction: "Revisar ahora ({{count}})",
@@ -179,12 +180,12 @@ export const translations: typeof enTranslations = {
     title: "Control del saldo bancario",
     titleShort: "Control de saldo",
     description:
-      "Compara el saldo que informa su banco con su contabilidad, día a día. Los pagos privados solo cuentan como total diario.",
+      "Compara, día a día, el saldo que informa tu banco con el de tu contabilidad. De los pagos privados solo se suma el total diario.",
     from: "Desde",
     to: "Hasta",
     feeds: "Cuentas bancarias",
     rangeInvalid:
-      "Elija una fecha de inicio anterior a la final, con 400 días de diferencia como máximo.",
+      "Elige una fecha de inicio anterior a la de fin. El periodo no puede superar los 400 días.",
     booksInto: "Se contabiliza en {{account}}",
     latest: "Saldo bancario {{amount}} el {{date}}",
     types: {
@@ -214,10 +215,10 @@ export const translations: typeof enTranslations = {
     matches: "Cuadra",
     off: "Diferencia de {{amount}}",
     formula:
-      "Cambio en el banco = contabilizado + privado + sin contabilizar. Sin contabilizar son movimientos bancarios sin asiento y pagos que esperan su revisión.",
+      "Variación del saldo bancario = contabilizado + privado + sin contabilizar. «Sin contabilizar» incluye los movimientos sin asiento y los pagos que esperan tu revisión.",
     noFeeds: "No hay conexión bancaria",
     noFeedsHint:
-      "Conecte un banco en Cuentas bancarias. El control empieza con la primera sincronización.",
+      "Conecta un banco en «Cuentas bancarias». El control empieza con la primera sincronización.",
     openCheck: "Comprobar saldos",
   },
 };

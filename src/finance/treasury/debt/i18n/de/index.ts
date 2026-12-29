@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     title: "Kredite und Leasing",
     titleShort: "Kredite und Leasing",
     description:
-      "Was Sie noch schulden, wann die nächste Rate fällig ist und was schon gebucht ist.",
+      "Was du noch schuldest, wann die nächste Rate fällig ist und was schon gebucht ist.",
     success: "Finanzierungen geladen",
     empty: "Noch keine Kredite oder Leasingverträge.",
     createAction: "Neuer Kredit oder Leasing",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     instalmentsTitle: "Raten",
     leaseSectionTitle: "Leasing im Jahresabschluss (Entwurf)",
     leaseDraftNotice:
-      "Zeigen Sie diese Beträge Ihrer Steuerberatung, bevor Sie sie im Jahresabschluss verwenden.",
+      "Zeig deiner Steuerberatung diese Beträge, bevor du sie im Jahresabschluss verwendest.",
     booked: "Gebuchte Raten",
     nextDue: "Nächste Rate am",
     nextPayment: "Nächste Zahlung",
@@ -59,13 +59,13 @@ export const translations: typeof enTranslations = {
     title: "Kredit oder Leasingvertrag",
     titleShort: "Kredit oder Leasing",
     description:
-      "Was Sie noch schulden, die Bedingungen und jede einzelne Rate.",
+      "Was du noch schuldest, die Vertragsbedingungen und alle Raten.",
   },
   create: {
     title: "Neuer Kredit oder Leasingvertrag",
     titleShort: "Neuer Kredit oder Leasing",
     description:
-      "Tragen Sie die Daten aus dem Vertrag ein. Sie sehen jede Rate, bevor Sie speichern.",
+      "Trag die Vertragsdaten ein. Du siehst alle Raten vor dem Speichern.",
     success: "Gespeichert",
     previewSuccess: "Tilgungsplan-Vorschau berechnet",
     createdNotice: "{{facilityNumber}} mit {{count}} Raten.",
@@ -73,13 +73,13 @@ export const translations: typeof enTranslations = {
       "Vorschau für {{count}} Raten berechnet. Es wurden keine Daten gespeichert.",
     submitAction: "Speichern",
     previewAction: "Plan prüfen",
-    detailsSection: "Aus Ihrem Vertrag",
+    detailsSection: "Aus deinem Vertrag",
     accountsSection: "Standard-Sachkonten (optional)",
     accountsHint:
-      "Die Konten kann Ihre Buchhaltung auch später wählen, wenn die erste Rate gebucht wird.",
-    previewSection: "Ihre Raten",
+      "Deine Buchhaltung kann die Konten auch später wählen, wenn sie die erste Rate bucht.",
+    previewSection: "Deine Raten",
     previewEmpty:
-      "Geben Sie Betrag, Beginn und Anzahl der Monate ein, um jede Rate zu sehen.",
+      "Gib Betrag, Beginn und Anzahl der Monate ein, um alle Raten zu sehen.",
     previewSummary:
       "{{count}} Raten: {{principal}} plus {{interest}} Zinsen, zusammen {{total}}",
     selectAccount: "Konto auswählen",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     viewFacilities: "Alle Kredite und Leasingverträge",
     postFirstAction: "Erste Rate buchen",
     readOnlyNotice:
-      "Sie haben nur Lesezugriff auf das Treasury-Hauptbuch dieses Unternehmens.",
+      "Du kannst das Hauptbuch für Finanzierungen dieses Unternehmens nur lesen.",
     back: "Zurück",
     moreSection: "Schlussrate, Währung und Konten",
   },
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     title: "Rate buchen",
     titleShort: "Rate buchen",
     description:
-      "Bucht Tilgung, Zinsen und die Zahlung von Ihrer Bank in einem Schritt.",
+      "Bucht Tilgung, Zinsen und die Zahlung von deinem Bankkonto in einem Schritt.",
     success: "Rate gebucht",
     postedNotice:
       "Rate {{number}} von {{facilityNumber}} ist Buchung {{entryNumber}}.",
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     facilityId: "Finanzierungs-ID",
     facilityNumber: "Nummer",
     facilityType: "Art",
-    amortizationMethod: "Wie zahlen Sie zurück?",
+    amortizationMethod: "Wie zahlst du zurück?",
     dayCountBasis: "Zinstage",
     name: "Bezeichnung",
     lenderName: "Bank oder Leasinggesellschaft",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     openingBalance: "Offen vorher",
     principalPayment: "Tilgung",
     interestPayment: "Zinsen",
-    totalPayment: "Sie zahlen",
+    totalPayment: "Du zahlst",
     closingBalance: "Offen danach",
     journalEntryId: "Journaleintrag-ID",
     journalEntryNumber: "Journaleintrag",
@@ -174,17 +174,17 @@ export const translations: typeof enTranslations = {
     unauthorized: {
       title: "Anmeldung erforderlich",
       description:
-        "Melden Sie sich an, um auf Darlehens- und Leasingpläne zuzugreifen.",
+        "Melde dich an, um die Darlehens- und Leasingpläne zu öffnen.",
     },
     validation: {
       title: "Ungültige Finanzierungsdaten",
       description:
-        "Prüfen Sie Kapitalbetrag, Restwert, Zinssatz, Daten, Laufzeit und Sachkonten.",
+        "Prüfe Darlehensbetrag, Restwert, Zinssatz, Termine, Laufzeit und Sachkonten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für diese Aktion in diesem Unternehmen.",
+        "Deine Rolle in diesem Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -214,7 +214,7 @@ export const translations: typeof enTranslations = {
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
       description:
-        "Sie haben ungespeicherte Änderungen in diesem Finanzierungsformular.",
+        "Du hast ungespeicherte Änderungen im Finanzierungsformular.",
     },
     invalidSchedule:
       "Der Kapitalbetrag muss positiv sein (max. 2 Dezimalstellen), der Restwert darf ihn nicht übersteigen, das Startdatum muss JJJJ-MM-TT sein und die Laufzeit 1–360 Monate.",
@@ -222,8 +222,7 @@ export const translations: typeof enTranslations = {
       "Alle konfigurierten Sachkonten müssen aktive, bebuchbare und unterschiedliche Konten dieses Unternehmens sein.",
     missingAccounts:
       "Verbindlichkeits-, Zinsaufwands- (bei Zinsen > 0) und Bank-/Verrechnungskonto sind zum Buchen erforderlich.",
-    missingInstalmentTarget:
-      "Geben Sie entweder eine Raten-ID oder eine Ratennummer an.",
+    missingInstalmentTarget: "Gib eine Raten-ID oder eine Ratennummer an.",
     facilityNotFound: "Finanzierung für dieses Unternehmen nicht gefunden.",
     facilityCancelled:
       "Für eine stornierte Finanzierung können keine Raten gebucht werden.",
@@ -232,7 +231,7 @@ export const translations: typeof enTranslations = {
     instalmentNotScheduled:
       "Es können nur geplante Raten im Hauptbuch gebucht werden.",
     invalidPostingDate:
-      "Geben Sie ein gültiges Buchungsdatum im Format JJJJ-MM-TT ein.",
+      "Gib ein gültiges Buchungsdatum im Format JJJJ-MM-TT ein.",
     periodClosed:
       "Keine offene Buchungsperiode deckt das gewählte Buchungsdatum ab.",
     exchangeRateRequired:

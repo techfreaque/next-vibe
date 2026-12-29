@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "Archivo de facturas",
     description:
-      "Los archivos originales de las facturas de sus proveedores, bien guardados.",
+      "Aquí tienes los archivos originales de las facturas de tus proveedores.",
     empty: "Aún no hay archivos de facturas de este año.",
   },
   register: {

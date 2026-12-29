@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Zurück",
     selectCompany:
-      "Wählen Sie ein Unternehmen für die 30 / 60 / 90-Tage-Liquiditätsprognose.",
+      "Wähle ein Unternehmen, um die Liquiditätsprognose für 30 / 60 / 90 Tage zu sehen.",
     selectCompanyHint:
       "Startet mit gebuchten Kassen- und Bankbeständen in einer einzelnen Währung.",
     horizonCardTitle: "{{days}}-Tage-Prognose",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     horizonNetLabel: "Netto: {{amount}}",
     lowCashAlertTitle: "Negativer Liquiditätsbestand prognostiziert",
     lowCashAlertBody:
-      "Die prognostizierte Liquidität fällt im 90-Tage-Zeitraum auf {{amount}}. Prüfen Sie anstehende Auszahlungen und überfällige Forderungen.",
+      "Laut Prognose sinkt die Liquidität innerhalb von 90 Tagen auf {{amount}}. Prüfe anstehende Auszahlungen und überfällige Forderungen.",
     excludedCurrencyTitle: "Andere Währungen ausgeschlossen",
     excludedCurrencyBody:
       "Um Währungsmischung zu vermeiden, sind Belege anderer Währungen nicht in den {{currency}}-Summen enthalten: {{details}}.",
@@ -142,17 +142,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "Nicht angemeldet",
-      description: "Melden Sie sich an, um die Liquiditätsprognose zu öffnen.",
+      description: "Melde dich an, um die Liquiditätsprognose zu öffnen.",
     },
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Sie haben keine Berechtigung für die Liquiditätsprognose dieses Unternehmens.",
+        "Du hast keinen Zugriff auf die Liquiditätsprognose dieses Unternehmens.",
     },
     validation: {
       title: "Ungültige Parameter",
       description:
-        "Geben Sie ein gültiges Unternehmen, eine Währung und ein Datum an.",
+        "Gib ein gültiges Unternehmen, eine gültige Währung und ein gültiges Datum an.",
     },
     notFound: {
       title: "Unternehmen nicht gefunden",

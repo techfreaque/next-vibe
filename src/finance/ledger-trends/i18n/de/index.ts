@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     title: "Umsatz- und Aufwandsentwicklung",
     titleShort: "Entwicklung",
     description:
-      "Monat für Monat aus Ihrer Buchhaltung: wohin sich Umsatz, Aufwand und Ergebnis bewegen, im Vergleich zum Vormonat und Vorjahr, und welche Konten sich am stärksten verändert haben.",
+      "Sieh Monat für Monat, wie sich Umsatz, Aufwand und Ergebnis in deiner Buchhaltung entwickeln. Vergleiche mit dem Vormonat und dem Vorjahr und sieh, welche Konten sich am stärksten verändert haben.",
     submit: "Entwicklung anzeigen",
     success: "Entwicklung berechnet",
     partialMonth:
@@ -40,11 +40,11 @@ export const translations: typeof enTranslations = {
     title: "Umsatz- und Aufwandsprognose",
     titleShort: "Prognose",
     description:
-      "Schätzt Umsatz, Aufwand und Ergebnis der kommenden Monate aus Ihren gebuchten Monaten und wiederkehrenden Rechnungen, mit Schwankungsbreite und einer Prüfung, wie gut die Methode die Vergangenheit getroffen hat.",
+      "Schätzt Umsatz, Aufwand und Ergebnis der kommenden Monate anhand deiner Buchungen und wiederkehrenden Rechnungen. Du siehst die Schwankungsbreite und wie gut die Methode frühere Ergebnisse getroffen hätte.",
     submit: "Prognose berechnen",
     success: "Prognose berechnet",
     draftNote:
-      "Statistische Hochrechnung aus gebuchten Monaten. Kein Budget und keine Zusage: Planen Sie damit und vergleichen Sie später mit den Istwerten.",
+      "Die Hochrechnung baut auf den gebuchten Monaten auf. Sie dient als Planungshilfe, ersetzt kein Budget und garantiert kein Ergebnis. Vergleiche sie später mit den Istwerten.",
     insufficientHistory:
       "Erst {{count}} Monate mit Buchungen. Bis es mindestens 6 sind, nutzt die Prognose den Durchschnitt der letzten Monate.",
     contractedNote:
@@ -126,16 +126,15 @@ export const translations: typeof enTranslations = {
     network: {
       title: "Verbindungsproblem",
       description:
-        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+        "Die Anfrage hat den Server nicht erreicht. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Melden Sie sich an, um die Buchhaltungswerkzeuge zu nutzen.",
+      description: "Melde dich an, um die Buchhaltungswerkzeuge zu nutzen.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Ihre Rolle in diesem Unternehmen erlaubt das nicht.",
+      description: "Deine Rolle in diesem Unternehmen erlaubt das nicht.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -144,21 +143,21 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Die Berechnung ist fehlgeschlagen. Bitte später erneut versuchen.",
+        "Die Berechnung ist fehlgeschlagen. Versuch es später erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      description: "Die Anfrage ist fehlgeschlagen. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "Gemischte Währungen",
       description:
-        "Buchungen in mehreren Währungen ohne Wert in Unternehmenswährung. Wählen Sie eine Währung.",
+        "Es gibt Buchungen in mehreren Währungen, deren Betrag in der Unternehmenswährung fehlt. Wähle eine Währung.",
     },
-    selectCompany: "Wählen Sie ein Unternehmen.",
+    selectCompany: "Wähle ein Unternehmen.",
   },
 };

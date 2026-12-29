@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Passività per crediti dei clienti",
   description:
-    "Controlli le passività contabilizzate per i pacchetti di crediti pagati e associati a questa azienda.",
+    "Controlla le passività contabilizzate per i pacchetti di crediti pagati e associati a questa azienda.",
   tag: "Passività per crediti",
   company: "Azienda",
-  choose: "Selezioni l’azienda per vedere le passività contabilizzate.",
+  choose: "Scegli un'azienda per vedere le passività contabilizzate.",
   empty: "Nessuna registrazione collegata a crediti pagati",
   account: "Conto contabile",
   currency: "Valuta",
@@ -16,19 +16,19 @@ export const translations: typeof enTranslations = {
   scope:
     "Sono inclusi vendite, rimborsi, ricavi rilevati e storni collegati. I crediti nei portafogli e gli importi senza associazione aziendale verificata sono esclusi.",
   ledgerScope:
-    "Apra un conto per vedere il mastro completo, comprese le registrazioni fuori dal report.",
+    "Apri un conto per vedere il mastro completo, comprese le registrazioni che non figurano nel report.",
   errors: {
     validation: {
       title: "Verificare l’azienda selezionata",
-      description: "Selezioni un’azienda attiva a cui ha accesso.",
+      description: "Scegli un'azienda attiva a cui hai accesso.",
     },
     forbidden: {
       title: "Accesso all’azienda richiesto",
-      description: "Non ha accesso a questa azienda.",
+      description: "Non hai accesso a questa azienda.",
     },
     server: {
       title: "Impossibile caricare le passività per crediti",
-      description: "Provi a ricaricare il report.",
+      description: "Ricarica il report.",
     },
   },
 };

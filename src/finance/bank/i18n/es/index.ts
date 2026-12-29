@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Aceptar",
     acceptMany: "Aceptar {{count}} propuestas",
     confirmSummary:
-      "Los pagos marcados se registran como se muestra. Desmarque lo que no sea correcto. Después puede deshacerlo al momento.",
+      "Los pagos marcados se contabilizan tal como aparecen. Desmarca los que no estén correctos. Puedes deshacer la operación justo después.",
     partial:
       "Se aceptaron {{count}}. Hay {{remaining}} que han cambiado y siguen pendientes de revisión.",
     target: {
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   },
   adjustment: {
     confirmHint:
-      "Confirme para vincular el movimiento bancario y contabilizar los ajustes indicados.",
+      "Confirma la conciliación para vincular el movimiento bancario y contabilizar los ajustes indicados.",
     autoMatch: "Conciliar automáticamente los pagos verificados a proveedores",
     autoMatched: "Conciliados automáticamente",
     followup: "Seguimiento del movimiento",
@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
   },
   statement: {
     textColumnHint:
-      "Elija la columna que indica quién paga o el concepto. Sin ella, los pagos no se pueden asociar a facturas.",
+      "Elige la columna que indica quién paga o el concepto. Sin ella, los pagos no se pueden asociar a facturas.",
     changeFormat: "Cambiar el formato",
     readAs: "Archivo reconocido. ¿Fechas o importes incorrectos?",
     otherFile: "Elegir otro archivo",
     dropHint:
-      "Suelte aquí el extracto: CSV, CAMT.053, MT940 o PDF de su banco. El formato se reconoce solo.",
+      "Arrastra aquí el extracto de tu banco en CSV, CAMT.053, MT940 o PDF. El formato se reconoce automáticamente.",
     projected: "Listas para importar",
     localPreview:
       "La vista previa muestra fechas e importes antes del filtro de privacidad.",
@@ -335,7 +335,7 @@ export const translations: typeof enTranslations = {
   autoMatch: {
     undoReason: "Sugerencia aceptada y deshecha",
     undoChanged:
-      "Uno de estos movimientos ha cambiado desde entonces. No se ha deshecho nada. Ábralo y quite allí la asignación.",
+      "Uno de estos movimientos cambió. No se deshizo nada. Abre el movimiento y elimina la asignación desde allí.",
     undone: "Deshechos: {{count}}. Los movimientos vuelven a estar pendientes.",
     undo: "Deshacer",
     title: "Coincidencias sugeridas",
@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importar extracto bancario",
-    description: "Traiga los movimientos de una cuenta desde un archivo.",
+    description: "Importa los movimientos de una cuenta desde un archivo.",
     success: "Extracto procesado",
   },
   list: {
@@ -410,7 +410,7 @@ export const translations: typeof enTranslations = {
   candidates: {
     title: "Conciliar movimiento bancario",
     description:
-      "Confirme la sugerencia o contabilice el movimiento de otra forma.",
+      "Confirma la sugerencia o contabiliza el movimiento de otra forma.",
     success: "Asientos correspondientes cargados",
   },
   match: {
@@ -427,11 +427,11 @@ export const translations: typeof enTranslations = {
     allDone: "Todos los movimientos de esta cuenta están conciliados.",
     suggested: "La mejor coincidencia primero",
     noSuggestionHint:
-      "Nada en sus libros encaja todavía con este movimiento. ¿Qué fue?",
+      "Aún no hay una anotación en tus libros que coincida. ¿A qué corresponde este movimiento?",
     confirm: "Confirmar conciliación",
     skip: "Saltar",
-    otherwise: "¿Era otra cosa? Indique qué",
-    bookTo: "Elija el concepto",
+    otherwise: "¿Era otra cosa? Indica a qué corresponde",
+    bookTo: "Elige el concepto",
     book: "Contabilizar",
     private: "Privado ({{account}})",
     createDrawing: "¿Era privado? Cree una cuenta para ello",

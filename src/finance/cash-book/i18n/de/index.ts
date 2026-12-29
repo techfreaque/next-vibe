@@ -29,33 +29,33 @@ export const translations: typeof enTranslations = {
   counterparty: "Von wem oder an wen",
   evidence: "Belegnummer",
   evidenceHelp:
-    "Geben Sie zur Eröffnung den Nachweis der Kassenzählung an. Verwenden Sie für jede Zahlung eine eigene Belegreferenz.",
+    "Gib bei der Eröffnung den Nachweis der Kassenzählung an. Verwende für jede Zahlung eine eigene Belegreferenz.",
   accountant: "Externe Buchhaltung, die die Eröffnung freigegeben hat",
   acceptedOn: "Freigabedatum",
   acceptance: "Nachweis der externen Freigabe",
   acceptanceTitle: "Freigabe durch die externe Buchhaltung",
   relationship: "Vertrag oder Auftrag",
   relationshipHelp:
-    "Verwenden Sie für alle Barzahlungen aus demselben Vertrag oder Schuldverhältnis dieselbe Referenz, auch über Kassen und Währungen hinweg.",
+    "Verwende für alle Barzahlungen aus demselben Vertrag oder Schuldverhältnis dieselbe Referenz, auch über Kassen und Währungen hinweg.",
   relationshipTotal: "Vereinbarter Gesamtbetrag (EUR)",
   relationshipTotalHelp:
-    "Geben Sie den vollen geschuldeten Betrag an, einschließlich Teilzahlungen und Beträgen außerhalb dieses Kassenbuchs.",
+    "Gib den vollen geschuldeten Betrag an, einschließlich Teilzahlungen und Beträgen außerhalb dieses Kassenbuchs.",
   statutoryAmount: "Für die Obergrenze geprüfter Betrag (EUR)",
   statutoryRule: "Vorschrift zur Barzahlungsgrenze",
   statutoryRateDate: "Datum des amtlichen Wechselkurses",
   statutoryQuote: "Einheiten der Kassenwährung je EUR",
   document: "Rechnungsnummer",
   documentHelp:
-    "Geben Sie bei Eingang die Ausgangsrechnung und bei Ausgang die Eingangsrechnung an. Lassen Sie das Feld bei Zahlungen ohne Rechnung frei.",
+    "Gib bei einem Zahlungseingang die Ausgangsrechnung an, bei einem Zahlungsausgang die Eingangsrechnung. Lass das Feld bei Zahlungen ohne Rechnung frei.",
   fiscalReceipt: "Nummer des externen Fiskalbelegs",
   fiscalHelp:
-    "Geben Sie die Nummer des bereits ausgestellten Fiskalbelegs an. Bei Rechnungszahlungen und Buchungen auf ein Erlöskonto ist sie erforderlich.",
+    "Gib die Nummer des bereits ausgestellten Fiskalbelegs an. Bei Rechnungszahlungen und Buchungen auf ein Erlöskonto ist sie Pflicht.",
   journal: "Buchungssatz",
   postedBy: "Erfasst von",
   record: "Kassenvorgang erfassen",
-  recordDescription: "Tragen Sie ein, was Sie bar erhalten oder bezahlt haben.",
+  recordDescription: "Trag ein, was du bar erhalten oder bezahlt hast.",
   openHelp:
-    "Tragen Sie den gezählten Bestand zu Beginn des gewählten Tages ein. Er muss dem bisherigen Saldo des separaten Kassenkontos entsprechen. Eine leere Kasse beginnt bei null.",
+    "Trag den Kassenbestand ein, den du zu Beginn des gewählten Tages gezählt hast. Er muss dem bisherigen Saldo des separaten Kassenkontos entsprechen. Eine leere Kasse beginnt bei null.",
   confirm:
     "Ich habe den Kassenbestand geprüft und die Freigabe der externen Buchhaltung dokumentiert.",
   confirmVoucher:
@@ -73,9 +73,9 @@ export const translations: typeof enTranslations = {
     out: "Barausgabe",
   },
   errors: {
-    unauthorized: "Melden Sie sich an, um das Kassenbuch zu öffnen.",
+    unauthorized: "Melde dich an, um das Kassenbuch zu öffnen.",
     validation:
-      "Prüfen Sie Datum, Währung, Betrag und die erforderlichen Nachweise.",
+      "Prüfe Datum, Währung, Betrag und die erforderlichen Nachweise.",
     forbidden:
       "Das Kassenbuch steht aktiven Inhabern, Administratoren und Mitgliedern der Buchhaltung dieses Unternehmens zur Verfügung.",
     server: "Die Anfrage zum Kassenbuch konnte nicht abgeschlossen werden.",
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     conflict:
       "Der Kassenvorgang steht im Widerspruch zu einer vorhandenen Buchung.",
     network:
-      "Keine Verbindung zum Kassenbuch. Versuchen Sie es mit derselben Belegreferenz erneut.",
+      "Das Kassenbuch ist nicht erreichbar. Versuch es mit derselben Belegreferenz erneut.",
     notFound:
       "Für dieses Unternehmen und diese Währung wurde keine Kasse gefunden.",
     unsaved: "Dieser Kassenvorgang enthält ungespeicherte Änderungen.",
@@ -91,28 +91,28 @@ export const translations: typeof enTranslations = {
       "Die Referenz oder Kasse wurde bereits mit anderen Angaben erfasst.",
     chronology:
       "Das Datum darf nicht vor dem letzten Beleg oder der Kasseneröffnung liegen.",
-    period: "Öffnen Sie vor der Buchung die Buchungsperiode für dieses Datum.",
+    period: "Öffne vor der Buchung die Buchungsperiode für dieses Datum.",
     balance: "Die Auszahlung würde zu einem negativen Kassenbestand führen.",
     account:
-      "Wählen Sie für dieses Unternehmen ein aktives, bebuchbares Konto des erforderlichen Typs.",
+      "Wähle für dieses Unternehmen ein aktives Konto des erforderlichen Typs, auf das du buchen kannst.",
     accountInUse:
-      "Dieses Konto gehört bereits zu einer Kasse. Wählen Sie ein separates Konto.",
+      "Dieses Konto gehört bereits zu einer Kasse. Wähle ein separates Konto.",
     carry:
-      "Der gezählte Bestand muss dem Saldo vor dem Eröffnungstag entsprechen. Klären Sie zuerst Buchungen ab diesem Datum oder in einer anderen Währung.",
+      "Der gezählte Bestand muss dem Saldo vor dem Eröffnungstag entsprechen. Kläre zuerst die Buchungen ab diesem Datum oder in einer anderen Währung.",
     acceptance:
-      "Erfassen Sie Name, Freigabedatum und Nachweis der externen Buchhaltung.",
+      "Erfasse den Namen der externen Buchhaltung sowie das Datum und den Nachweis ihrer Freigabe.",
     rule: "Für diese Zahlung fehlt eine geprüfte Vorschrift oder ein amtlicher Kurs. Die Buchung ist gesperrt.",
     limit:
       "Die Vertragssumme oder die Summe der Barzahlungen übersteigt die Obergrenze oder die angegebene Vertragssumme wurde geändert.",
     document:
-      "Prüfen Sie Rechnungsnummer, Währung, offenen Betrag und Sammelkonto. In der funktionalen Währung sind Kundenteilzahlungen und vollständige Lieferantenzahlungen möglich.",
+      "Prüfe Rechnungsnummer, Währung, offenen Betrag und Sammelkonto. In der funktionalen Währung kannst du Teilzahlungen von Kunden und vollständige Zahlungen an Lieferanten erfassen.",
     fiscal:
-      "Erfassen Sie vor der Buchung die Nummer des für diese Zahlung ausgestellten Fiskalbelegs.",
+      "Erfasse vor der Buchung die Nummer des Fiskalbelegs für diese Zahlung.",
     posting:
-      "Der Buchungssatz konnte nicht gebucht werden. Prüfen Sie Konten, Periode und Wechselkurs.",
+      "Die Buchung ist fehlgeschlagen. Prüfe Konten, Buchungsperiode und Wechselkurs.",
   },
   emptyDesksHint:
-    "Zählen Sie Ihr Bargeld und eröffnen Sie damit eine Kasse. Danach tragen Sie hier jede Zahlung ein.",
+    "Zähl dein Bargeld und eröffne die Kasse mit diesem Bestand. Trag danach hier jede Zahlung ein.",
   whichDesk: "Kasse",
   payment: "Zahlung",
   openingSection: "Kasse",

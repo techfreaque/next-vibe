@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     dropHint:
-      "Trascini qui un PDF, JPG o PNG. Date e importi vengono letti dai PDF con testo; per una foto li inserisce lei.",
+      "Trascina qui un PDF, JPG o PNG. Dai PDF con testo si ricavano date e importi. Se carichi una foto, inserisci i dati a mano.",
     otherFile: "Scegli un altro file",
     choose: "Scegli la fattura",
     submitPreview: "Leggi la fattura",

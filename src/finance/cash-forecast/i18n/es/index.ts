@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Volver",
     selectCompany:
-      "Seleccione una empresa para ver la previsión de caja a 30 / 60 / 90 días.",
+      "Elige una empresa para ver la previsión de caja a 30 / 60 / 90 días.",
     selectCompanyHint:
       "Parte de los saldos contables contabilizados de caja y bancos en una sola moneda.",
     horizonCardTitle: "Proyección a {{days}} días",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     horizonNetLabel: "Neto: {{amount}}",
     lowCashAlertTitle: "Saldo de caja negativo previsto",
     lowCashAlertBody:
-      "La liquidez proyectada desciende a {{amount}} en el horizonte de 90 días. Revise próximos pagos y cobros vencidos.",
+      "La liquidez prevista baja a {{amount}} en los próximos 90 días. Revisa los próximos pagos y los cobros vencidos.",
     excludedCurrencyTitle: "Otras monedas excluidas",
     excludedCurrencyBody:
       "Para evitar mezclar divisas, los registros en otras monedas se excluyen de los totales en {{currency}}: {{details}}.",
@@ -140,15 +140,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "No autorizado",
-      description: "Inicie sesión para consultar la previsión de tesorería.",
+      description: "Inicia sesión para consultar la previsión de tesorería.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para ver la previsión de esta empresa.",
+      description:
+        "No tienes permiso para consultar la previsión de esta empresa.",
     },
     validation: {
       title: "Parámetros inválidos",
-      description: "Indique empresa, moneda y fecha de referencia válidas.",
+      description:
+        "Indica una empresa, una moneda y una fecha de referencia válidas.",
     },
     notFound: {
       title: "Empresa no encontrada",

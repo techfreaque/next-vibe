@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       "Non è stato possibile contabilizzare. Controlla conti, periodo e tasso di cambio.",
   },
   emptyDesksHint:
-    "Conti il contante e apra una cassa con quell'importo. Poi registri qui ogni pagamento.",
+    "Conta il contante e apri la cassa con quell'importo. Poi registra qui ogni pagamento.",
   whichDesk: "Cassa",
   payment: "Pagamento",
   openingSection: "Cassa",

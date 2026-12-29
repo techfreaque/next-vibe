@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     accept: "Accetta",
     acceptMany: "Accetta {{count}} proposte",
     confirmSummary:
-      "I pagamenti selezionati vengono registrati come indicato. Tolga la spunta a ciò che non va. Subito dopo può annullare.",
+      "I pagamenti selezionati verranno registrati come vedi qui. Togli la spunta a quelli che non vanno bene. Puoi annullare l'operazione subito dopo.",
     partial:
       "Proposte accettate: {{count}}. Da ricontrollare dopo la modifica: {{remaining}}.",
     target: {
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   },
   adjustment: {
     confirmHint:
-      "Confermi per collegare il movimento bancario e contabilizzare le rettifiche indicate.",
+      "Conferma per collegare il movimento bancario e contabilizzare le rettifiche indicate.",
     autoMatch: "Riconcilia automaticamente i pagamenti verificati ai fornitori",
     autoMatched: "Riconciliati automaticamente",
     followup: "Azioni sul movimento bancario",
@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
   },
   statement: {
     textColumnHint:
-      "Scelga la colonna con il nome di chi paga o la causale. Senza, i pagamenti non si possono abbinare alle fatture.",
+      "Scegli la colonna con il nome di chi paga o con la causale. Senza questa colonna non puoi abbinare i pagamenti alle fatture.",
     changeFormat: "Cambia il formato",
     readAs: "File riconosciuto. Date o importi sbagliati?",
     otherFile: "Scegli un altro file",
     dropHint:
-      "Trascini qui l'estratto conto: CSV, CAMT.053, MT940 o PDF della banca. Il formato viene riconosciuto da solo.",
+      "Trascina qui l'estratto conto in CSV, CAMT.053, MT940 o PDF. Il formato viene riconosciuto automaticamente.",
     projected: "Pronte per l’importazione",
     localPreview:
       "L’anteprima mostra date e importi prima del filtro di riservatezza.",
@@ -334,7 +334,7 @@ export const translations: typeof enTranslations = {
   autoMatch: {
     undoReason: "Suggerimento accettato e poi annullato",
     undoChanged:
-      "Uno di questi movimenti è cambiato nel frattempo. Non è stato annullato nulla. Lo apra e tolga lì l'abbinamento.",
+      "Uno di questi movimenti è cambiato nel frattempo. Non è stato annullato nulla. Apri il movimento e rimuovi l'abbinamento da lì.",
     undone: "Annullati: {{count}}. I movimenti sono di nuovo da assegnare.",
     undo: "Annulla",
     title: "Abbinamenti suggeriti",
@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importa estratto conto",
-    description: "Riporti i movimenti di un conto da un file.",
+    description: "Importa i movimenti di un conto da un file.",
     success: "Estratto conto elaborato",
   },
   list: {
@@ -407,7 +407,7 @@ export const translations: typeof enTranslations = {
   candidates: {
     title: "Abbina movimento bancario",
     description:
-      "Confermi il suggerimento o registri il movimento in altro modo.",
+      "Conferma il suggerimento o registra il movimento in un altro modo.",
     success: "Scritture corrispondenti caricate",
   },
   match: {
@@ -423,11 +423,11 @@ export const translations: typeof enTranslations = {
     allDone: "Tutti i movimenti di questo conto sono abbinati.",
     suggested: "Prima l'abbinamento migliore",
     noSuggestionHint:
-      "Nei suoi conti non c'è ancora nulla che corrisponda. Di cosa si tratta?",
+      "Nei tuoi conti non c'è ancora una registrazione corrispondente. A cosa si riferisce il movimento?",
     confirm: "Conferma abbinamento",
     skip: "Salta",
-    otherwise: "È altro? Indichi cosa",
-    bookTo: "Scelga per cosa era",
+    otherwise: "Riguarda altro? Indica a cosa si riferisce",
+    bookTo: "Scegli la causale",
     book: "Registra",
     private: "Privato ({{account}})",
     createDrawing: "Spesa privata? Crei un conto dedicato",

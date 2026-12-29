@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     rulesFull:
-      "Esta conexión ya tiene {{max}} reglas. Elimine las que ya no necesite y luego añada la nueva.",
+      "Esta conexión ya tiene {{max}} reglas. Elimina las que ya no uses antes de añadir una nueva.",
     forbidden: "Esta conexión bancaria no te pertenece.",
     invalid: "Revisa los campos e inténtalo de nuevo.",
     conflict: "El movimiento cambió o su evidencia caducó.",
@@ -85,13 +85,13 @@ export const translations: typeof enTranslations = {
     import: "No se pudo importar el movimiento aprobado.",
   },
   firstSetupHint:
-    "El filtro de privacidad está activo. Los movimientos que cumplen sus reglas de empresa llegan al libro mayor. Los desconocidos esperan 30 días en la bandeja de revisión y los privados se borran.",
+    "El filtro de privacidad está activo. Los movimientos que cumplen tus reglas de empresa llegan al libro mayor. Los que quedan por clasificar esperan 30 días en la bandeja de revisión. Los privados se borran.",
   ruleLiteral: "Reconocer por",
   ruleLiteralHint:
     "Acórtelo a la parte que siempre aparece, como UAI en un pago con tarjeta.",
   autoMatched: "Conciliado con una factura",
   progress: "{{done}} de {{total}} clasificados",
-  sentToBooks: "{{name}} pasa a su contabilidad",
+  sentToBooks: "{{name}} pasa a tu contabilidad",
   keptPrivate: "{{name}} queda como privado, detalles borrados",
   matchedBill: "conciliado con una factura",
   inboxDone: "No queda nada por revisar",

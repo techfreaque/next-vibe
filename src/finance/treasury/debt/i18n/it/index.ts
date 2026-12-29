@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     instalmentsTitle: "Rate",
     leaseSectionTitle: "Leasing nel bilancio (bozza)",
     leaseDraftNotice:
-      "Mostri questi importi al commercialista prima di usarli nel bilancio.",
+      "Mostra questi importi al commercialista prima di usarli nel bilancio.",
     booked: "Rate registrate",
     nextDue: "Prossima rata",
     nextPayment: "Prossimo pagamento",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo prestito o leasing",
     titleShort: "Nuovo prestito o leasing",
     description:
-      "Inserisca le condizioni del contratto. Vede ogni rata prima di salvare.",
+      "Inserisci le condizioni del contratto. Vedrai ogni rata prima di salvare.",
     success: "Salvato",
     previewSuccess: "Anteprima del piano calcolata",
     createdNotice: "{{facilityNumber}} con {{count}} rate.",
@@ -72,13 +72,13 @@ export const translations: typeof enTranslations = {
       "Anteprima generata per {{count}} rate. Nessun dato salvato.",
     submitAction: "Salva",
     previewAction: "Anteprima piano",
-    detailsSection: "Dal suo contratto",
+    detailsSection: "Dal tuo contratto",
     accountsSection: "Conti contabili predefiniti (opzionale)",
     accountsHint:
       "Il commercialista può scegliere i conti più tardi, alla registrazione della prima rata.",
-    previewSection: "Le sue rate",
+    previewSection: "Le tue rate",
     previewEmpty:
-      "Inserisca importo, data di inizio e numero di mesi per vedere ogni rata.",
+      "Inserisci l'importo, la data di inizio e il numero di mesi per vedere tutte le rate.",
     previewSummary:
       "{{count}} rate: {{principal}} più {{interest}} di interessi, {{total}} in totale",
     selectAccount: "Seleziona conto",
@@ -107,10 +107,10 @@ export const translations: typeof enTranslations = {
     viewFacilities: "Torna a prestiti e leasing",
     back: "Indietro",
     whichLoan: "Prestito o leasing",
-    chooseLoan: "Scelga un contratto",
+    chooseLoan: "Scegli un contratto",
     whichInstalment: "Rata",
-    chooseInstalment: "Scelga una rata",
-    chooseAccount: "Scelga un conto",
+    chooseInstalment: "Scegli una rata",
+    chooseAccount: "Scegli un conto",
   },
   fields: {
     companyId: "Azienda",
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     openingBalance: "Debito prima",
     principalPayment: "Capitale",
     interestPayment: "Interessi",
-    totalPayment: "Lei paga",
+    totalPayment: "Paghi",
     closingBalance: "Debito dopo",
     journalEntryId: "ID scrittura",
     journalEntryNumber: "Scrittura contabile",

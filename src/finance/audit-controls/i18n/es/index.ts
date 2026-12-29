@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     SUPPLIER_IBAN_CHANGE: {
       title: "El proveedor cambió de cuenta bancaria",
       summary:
-        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}; las facturas anteriores, {{previousIban}}. Confirme el cambio por teléfono con el proveedor antes de pagar.",
+        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}. Las facturas anteriores indican {{previousIban}}. Confirma el cambio por teléfono con el proveedor antes de pagar.",
     },
     UNPUBLISHED_SUPPLIER_IBAN: {
       title: "La factura indica una cuenta no publicada",
@@ -216,10 +216,10 @@ export const translations: typeof enTranslations = {
     openLow: "Abiertos, bajos",
     empty: "Sin hallazgos",
     emptyHint:
-      "Inicie un control para un periodo y aquí verá lo que llama la atención en los libros.",
+      "Ejecuta un control para el periodo que quieras revisar. Aquí verás los asientos que requieren atención.",
     draftTitle: "Límites en borrador",
     draftNotice:
-      "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
+      "Los umbrales de estos controles son provisionales para tu país. Pide a tu asesor que los confirme antes de confiar en un resultado sin incidencias.",
     ibanOnly:
       "Puedes seguir buscando cambios en las cuentas bancarias de proveedores.",
     notConfiguredTitle: "Sin configurar",
@@ -250,21 +250,21 @@ export const translations: typeof enTranslations = {
     title: "Revisar hallazgo",
     titleShort: "Revisar hallazgo",
     description:
-      "Fije el resultado de un hallazgo con una nota. Cada cambio guarda quién lo hizo y cuándo.",
+      "Resuelve un hallazgo y añade una nota. Se guarda quién hizo cada cambio y cuándo.",
     success: "Hallazgo actualizado",
   },
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise los campos e inténtelo de nuevo.",
+      description: "Revisa los campos e inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para ver los controles.",
+      description: "Inicia sesión para ver los controles.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para los controles de esta empresa.",
+      description: "No tienes permiso para ver los controles de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -273,11 +273,11 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Conflicto",
       description:
-        "El hallazgo cambió mientras tanto. Recargue e inténtelo de nuevo.",
+        "El hallazgo cambió mientras tanto. Vuelve a cargarlo e inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
-      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se puede conectar con el servidor. Inténtalo de nuevo.",
     },
     server: {
       title: "Error del servidor",
@@ -289,14 +289,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte los cambios antes de salir.",
+      description: "Guarda o descarta los cambios antes de salir.",
     },
     findingNotFound: "No se encontró este hallazgo para esta empresa.",
     invalidPeriod:
       "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
     periodTooLong: "Un control abarca como máximo 10 años.",
     noChange: "El hallazgo ya tiene este estado.",
-    noteRequired: "Anote qué revisó.",
+    noteRequired: "Anota qué revisaste.",
     notConfiguredCountry:
       "Los controles aún no están configurados para el país de esta empresa.",
     notConfiguredCurrency:

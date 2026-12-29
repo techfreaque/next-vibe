@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
       "Facturas y tickets de proveedores que necesitan un vistazo antes de convertirse en factura.",
     emptyTitle: "Nada por revisar",
     emptyDescription:
-      "Aquí llegan los documentos nuevos de proveedores. Revíselos y conviértalos en factura con un clic.",
+      "Aquí llegan los documentos nuevos de proveedores. Revísalos y conviértelos en factura con un clic.",
     success: {
       title: "Bandeja cargada",
       description: "Elementos de revisión cargados.",
@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Revise los campos enviados e inténtelo de nuevo.",
+      description: "Revisa los campos enviados e inténtalo de nuevo.",
     },
     network: {
       title: "Error de red",
@@ -182,7 +182,7 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Autenticación requerida",
-      description: "Inicie sesión para continuar.",
+      description: "Inicia sesión para continuar.",
     },
     forbidden: {
       title: "Acceso denegado",
@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Tiene cambios sin guardar en esta revisión.",
+      description: "Tienes cambios sin guardar en esta revisión.",
     },
     conflict: {
       title: "Conflicto",

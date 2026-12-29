@@ -16,19 +16,19 @@ export const translations: typeof enTranslations = {
     title: "Mindestliquidität",
     titleShort: "Liquiditätsreserve",
     description:
-      "Wie viel Geld auf dem Konto bleiben muss und ob die geplanten Zahlungen genug übrig lassen. Grundlage sind Ihre Kontostände, die durchschnittlichen laufenden Kosten und der Zahlungsplan.",
+      "Sieh, wie viel Geld auf dem Konto bleiben muss und ob es nach den geplanten Zahlungen reicht. Die Berechnung nutzt deine Kontostände, die durchschnittlichen laufenden Kosten und den Zahlungsplan.",
     success: "Liquiditätsreserve berechnet",
     show: "Berechnen",
     editPolicy: "Regel ändern",
     openPlan: "Zahlungsplan öffnen",
     ok: "Bis {{date}} sind {{free}} frei verfügbar, ohne die Reserve anzutasten.",
     tight:
-      "Am {{date}} fällt der Kontostand unter die Reserve. Tiefster Stand: {{lowest}}. Verschieben oder stoppen Sie Rechnungen im Zahlungsplan.",
+      "Am {{date}} fällt der Kontostand unter die Reserve. Der tiefste Stand liegt bei {{lowest}}. Verschiebe oder stoppe Rechnungen im Zahlungsplan.",
     short:
       "Auf dem Konto liegen {{cash}}, die Reserve verlangt {{required}}. Rechnungen zurückhalten oder für Geldeingang sorgen.",
     defaultPolicyTitle: "Standardregel",
     defaultPolicy:
-      "Ein Monat laufende Kosten, 10 % Aufschlag auf geplante Rechnungen, offene Forderungen zählen nicht. Passen Sie die Regel an Ihr Geschäft an.",
+      "Ein Monat laufende Kosten, 10 % Aufschlag auf geplante Rechnungen. Offene Forderungen zählen nicht. Passe die Regel an dein Geschäft an.",
     costBasis:
       "{{amount}} pro Monat (letzte {{months}} Monate), Reserve für {{reserveMonths}} Monate",
     withBuffer: "{{amount}}, mit Aufschlag {{buffered}}",
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       "Zuschlag auf geplante Rechnungszahlungen für Kosten, die noch nicht in Rechnung gestellt sind.",
     receivablesPercent: "Angerechnete Kundenzahlungen (%)",
     receivablesPercentHint:
-      "Anteil der fälligen Kundenrechnungen, auf den Sie sich verlassen. 0 heißt: gar keiner.",
+      "Anteil der fälligen Kundenrechnungen, mit dem du rechnest. Bei 0 zählt keine Forderung.",
     averageMonths: "Monate für den Durchschnitt",
     averageMonthsHint:
       "Volle Monate, aus denen der Durchschnitt der laufenden Kosten berechnet wird.",
@@ -103,16 +103,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      description: "Der Server ist nicht erreichbar. Versuch es erneut.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Um die Regel zu ändern, brauchen Sie in diesem Unternehmen Buchhalter-, Admin- oder Inhaberrechte.",
+        "Du brauchst in diesem Unternehmen Buchhalter-, Admin- oder Inhaberrechte, um die Regel zu ändern.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -120,15 +120,15 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Etwas ist schiefgelaufen",
-      description: "Die Berechnung ist fehlgeschlagen. Bitte erneut versuchen.",
+      description: "Die Berechnung ist fehlgeschlagen. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+      description: "Die Anfrage ist fehlgeschlagen. Versuch es erneut.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast ungespeicherte Änderungen.",
     },
     conflict: {
       title: "Gerade nicht möglich",

@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   UBL_XML: "E-Rechnungsdatei",
   EMAIL_ATTACHMENT: "E-Mail-Anhang",
-  PDF_UPLOAD: "PDF-Upload",
-  PHOTO_UPLOAD: "Foto-Upload",
+  PDF_UPLOAD: "Hochgeladene PDF-Datei",
+  PHOTO_UPLOAD: "Hochgeladenes Foto",
   MANUAL_INTAKE: "Von Hand erfasst",
 
   PENDING_REVIEW: "Zu prüfen",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
 
   provenance: {
     ubl_xml: "Aus der E-Rechnung",
-    vendor_directory_match: "Aus Ihren Kontakten",
+    vendor_directory_match: "Aus deinen Kontakten",
     manual_correction: "Von Hand korrigiert",
     extracted_unverified: "Automatisch gelesen",
     missing: "Fehlt",
@@ -47,8 +47,8 @@ export const translations: typeof enTranslations = {
     payable_total_mismatch: "Der Zahlbetrag ist nicht der Gesamtbetrag",
     tax_subtotal_mismatch: "Die USt.-Beträge gehen nicht auf",
     line_price_mismatch: "Menge × Preis passt nicht zur Position",
-    buyer_vat_mismatch: "Die USt-IdNr. auf dem Beleg ist nicht Ihre",
-    unresolved_supplier: "Der Lieferant steht noch nicht in Ihren Kontakten",
+    buyer_vat_mismatch: "Die USt-IdNr. auf dem Beleg ist nicht deine",
+    unresolved_supplier: "Der Lieferant steht noch nicht in deinen Kontakten",
     possible_duplicate: "Vielleicht schon als Rechnung erfasst",
     low_extraction_confidence: "Einige Felder waren schlecht lesbar",
     invalid_date: "Ungültiges Belegdatum",
@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     title: "E-Rechnung hinzufügen",
     titleShort: "E-Rechnung hinzufügen",
     description:
-      "Wählen Sie die XML-Datei Ihres Lieferanten (UBL, zum Beispiel Peppol oder XRechnung). Sie prüfen sie, bevor daraus eine Rechnung wird.",
+      "Wähle die XML-Datei deines Lieferanten (UBL, zum Beispiel Peppol oder XRechnung). Du prüfst die Datei, bevor daraus eine Rechnung wird.",
     chooseFile: "XML-Datei auswählen",
     replaceFile: "Andere Datei auswählen",
     fileHint: "Oder hierher ziehen.",
@@ -124,10 +124,10 @@ export const translations: typeof enTranslations = {
     submitting: "Beleg wird eingelesen...",
     back: "Zurück zur Liste",
     openReview: "Jetzt prüfen",
-    reusedNotice: "Diese Datei haben Sie schon hinzugefügt. Hier ist sie.",
+    reusedNotice: "Diese Datei hast du schon hinzugefügt. Hier ist sie.",
     success: {
       title: "Beleg hinzugefügt",
-      description: "Prüfen Sie ihn jetzt oder später unter „Zu prüfen“.",
+      description: "Prüfe den Beleg jetzt oder später unter „Zu prüfen“.",
     },
   },
 
@@ -139,27 +139,27 @@ export const translations: typeof enTranslations = {
     title: "Beleg prüfen",
     titleShort: "Prüfen",
     description:
-      "Korrigieren Sie, was nicht stimmt, und machen Sie einen Rechnungsentwurf daraus.",
+      "Korrigiere die Angaben und erstelle daraus einen Rechnungsentwurf.",
     back: "Zurück zur Liste",
-    problems: "Bitte prüfen",
+    problems: "Offene Prüfpunkte",
     duplicate: "Dieser Beleg ist vielleicht schon als Rechnung erfasst.",
     openDuplicate: "Die andere Rechnung öffnen",
     creditNoteTitle:
-      "Das ist eine Gutschrift und keine Rechnung, die Sie zahlen.",
+      "Das ist eine Gutschrift. Du musst den Betrag nicht bezahlen.",
     creditNoteHint:
-      "Erfassen Sie sie als Lieferantengutschrift und lehnen Sie den Beleg danach hier mit einer kurzen Notiz ab.",
+      "Erfasse den Beleg als Lieferantengutschrift. Lehne ihn danach hier ab und gib kurz den Grund an.",
     recordCreditNote: "Gutschrift erfassen",
     linesSection: "Positionen",
     noLines:
       "Es wurden keine Positionen gelesen. Die Rechnung bekommt eine Position mit dem Gesamtbetrag.",
     more: "Mehr zum Lieferanten",
-    noteHint: "Nötig, wenn Sie ablehnen.",
+    noteHint: "Gib einen Grund an, wenn du den Beleg ablehnst.",
     approveButton: "Rechnungsentwurf anlegen",
     saveCorrectionsButton: "Änderungen speichern",
     rejectButton: "Ablehnen",
     openCreatedBill: "Rechnung öffnen",
     draftCreatedBanner:
-      "Der Rechnungsentwurf ist fertig. Gebucht wird erst, wenn Sie ihn freigeben.",
+      "Der Rechnungsentwurf ist fertig. Gebucht wird erst, wenn du ihn freigibst.",
     rejectedBanner: "Abgelehnt. Es wurde keine Rechnung angelegt.",
     correctionsSavedBanner: "Änderungen gespeichert.",
     fieldConfidenceSection: "So wurde der Beleg gelesen",
@@ -175,8 +175,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Validierung fehlgeschlagen",
-      description:
-        "Prüfen Sie die übermittelten Belegfelder und versuchen Sie es erneut.",
+      description: "Prüfe die Belegangaben und versuch es erneut.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -184,11 +183,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Bitte melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Sie dürfen die Belege dieses Unternehmens nicht sehen.",
+      description: "Du kannst die Belege dieses Unternehmens nicht einsehen.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -196,8 +195,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Serverfehler",
-      description:
-        "Der Beleg konnte nicht verarbeitet werden. Bitte versuchen Sie es noch einmal.",
+      description: "Der Beleg ließ sich nicht verarbeiten. Versuch es erneut.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -210,16 +208,16 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Jemand hat diesen Beleg inzwischen geändert. Öffnen Sie ihn bitte neu.",
+        "Jemand hat diesen Beleg inzwischen geändert. Öffne ihn erneut.",
     },
     invalidXml: "Diese Datei ist keine lesbare UBL-E-Rechnung: {{detail}}",
-    missingPayload: "Wählen Sie eine Datei oder tippen Sie die Angaben ein.",
-    missingResolutionNote: "Schreiben Sie kurz, warum Sie ablehnen.",
+    missingPayload: "Wähle eine Datei oder trag die Angaben von Hand ein.",
+    missingResolutionNote: "Gib kurz an, warum du den Beleg ablehnst.",
     missingApprovalFields:
       "Für eine Rechnung fehlen noch Angaben: Lieferant, Ausstellungsdatum, Währung und ein Gesamtbetrag über null.",
     invalidCurrency: "Die Währung {{currency}} wird nicht unterstützt.",
     revisionMismatch:
-      "Jemand hat diesen Beleg inzwischen geändert. Öffnen Sie ihn bitte neu.",
+      "Jemand hat diesen Beleg inzwischen geändert. Öffne ihn erneut.",
     alreadyResolved: "Dieser Beleg ist schon erledigt.",
   },
 };

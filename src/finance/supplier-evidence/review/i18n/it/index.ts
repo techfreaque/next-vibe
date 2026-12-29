@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     title: "Aggiungi una fattura elettronica",
     titleShort: "Aggiungi e-fattura",
     description:
-      "Scegli il file XML ricevuto dal fornitore (UBL, per esempio Peppol). Lo controlli prima che diventi una fattura.",
+      "Scegli il file XML ricevuto dal fornitore (UBL, per esempio Peppol). Puoi controllarlo prima di creare la fattura.",
     chooseFile: "Scegli file XML",
     replaceFile: "Scegli un altro file",
     fileHint: "Oppure trascinalo qui.",

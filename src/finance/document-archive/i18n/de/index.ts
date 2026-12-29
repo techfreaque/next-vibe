@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "Belegarchiv",
     description:
-      "Die Originaldateien Ihrer Lieferantenrechnungen, sicher aufbewahrt.",
+      "Hier findest du die Originaldateien deiner Lieferantenrechnungen.",
     empty: "Für dieses Jahr sind noch keine Belege abgelegt.",
   },
   register: {

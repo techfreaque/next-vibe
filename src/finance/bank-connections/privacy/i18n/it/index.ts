@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     rulesFull:
-      "Questo collegamento ha già {{max}} regole. Elimini quelle che non servono più, poi aggiunga la nuova.",
+      "Questo collegamento ha già {{max}} regole. Elimina quelle che non usi più prima di aggiungerne una nuova.",
     forbidden: "Questa connessione bancaria non ti appartiene.",
     invalid: "Controlla i campi e riprova.",
     conflict: "Il movimento è cambiato o la prova è scaduta.",

@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Zeitraum prüfen",
-      description: "Wählen Sie 1 bis 90 Tage.",
+      description: "Wähle 1 bis 90 Tage.",
     },
     forbidden: {
       title: "Admin-Zugang erforderlich",
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Selbst getragene Anbieterkosten konnten nicht geladen werden",
-      description: "Laden Sie den Bericht erneut.",
+      description: "Lade den Bericht erneut.",
     },
   },
   figures: {

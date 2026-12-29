@@ -355,8 +355,8 @@ export const translations: typeof enTranslations = {
     status: "Estado",
     activeFilters: "{{label}} activos",
     loadFailed: "No se han podido cargar los documentos",
-    loadFailedHint: "Vuelva a cargar la lista.",
-    scopeDenied: "No tiene acceso a los documentos seleccionados.",
+    loadFailedHint: "Vuelve a cargar la lista.",
+    scopeDenied: "No tienes acceso a los documentos seleccionados.",
     retry: "Reintentar",
     openAction: "Abrir",
     pickAction: "Seleccionar",
@@ -369,16 +369,16 @@ export const translations: typeof enTranslations = {
     matches: "Documentos coincidentes ({{count}})",
     emptyTitle: "Ningún documento coincide con estos filtros",
     emptyHint: "Cambia la búsqueda o los filtros y vuelve a intentarlo.",
-    allCompanies: "Todas las empresas que usted puede acceder",
+    allCompanies: "Todas las empresas a las que tienes acceso",
     chooseCompany: "Select company",
     allCustomers: "Todos los clientes",
-    chooseCustomer: "Seleccione cliente",
+    chooseCustomer: "Elige un cliente",
     apply: "Aplicar filtros",
     clear: "Quitar filtros",
     page: "Página {{page}} de {{pages}} · Resultados {{total}}",
     previous: "Página anterior",
     next: "Página siguiente",
-    select: "Seleccione {{reference}}",
+    select: "Selecciona {{reference}}",
     open: "Open {{reference}}",
     noReference: "No hay referencia",
     invoices: "Facturas de clientes",
@@ -718,7 +718,7 @@ export const translations: typeof enTranslations = {
       key: { label: "Umbral", description: "Que límite para cambiar" },
       value: { label: "Valor", description: "El nuevo límite" },
       enabled: {
-        label: "Utilice este valor",
+        label: "Usa este valor",
         description: "Desactivado: volver al predeterminado",
       },
       note: {
@@ -762,11 +762,11 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Entrada inválida",
-      description: "Revise los campos marcados",
+      description: "Revisa los campos marcados",
     },
     unauthorized: {
       title: "Sin iniciar sesión",
-      description: "Inicie sesión como administrador",
+      description: "Inicia sesión como administrador",
     },
     forbidden: {
       title: "Admins only",
@@ -795,7 +795,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guardar o descartar sus cambios primero",
+      description: "Guarda o descarta primero tus cambios",
     },
     invalidThreshold: "Un umbral necesita un número no negativo",
     ingestFailed: "Ingesto financiero falló: {{error}}",
