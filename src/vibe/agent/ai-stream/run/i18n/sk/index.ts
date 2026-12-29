@@ -164,7 +164,6 @@ export const translations: typeof enTranslations = {
       description: "Bežiaci a uložení agenti sú načítaní.",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "Agenti",
       },

@@ -165,7 +165,6 @@ export const translations: typeof enTranslations = {
       description: "Wczytano działających i zapisanych agentów.",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "Agenci",
       },

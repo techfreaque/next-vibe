@@ -171,7 +171,6 @@ export const translations: typeof enTranslations = {
       description: "Agents en cours et enregistrés chargés.",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "Agents",
       },

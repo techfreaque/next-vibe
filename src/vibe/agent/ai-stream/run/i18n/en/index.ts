@@ -162,7 +162,6 @@ export const translations = {
       description: "Loaded running and saved agents.",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "Agents",
       },

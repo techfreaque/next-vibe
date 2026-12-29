@@ -167,7 +167,6 @@ export const translations: typeof enTranslations = {
       description: "Agen yang berjalan dan tersimpan sudah dimuat.",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "Agen",
       },

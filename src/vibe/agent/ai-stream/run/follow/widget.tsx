@@ -1,9 +1,11 @@
 "use client";
 
+import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useIsMcp,
+  useWidgetLocale,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -22,6 +24,7 @@ export function FollowWidget({
 }): JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const isMcp = useIsMcp();
   if (isMcp && value) {
@@ -44,7 +47,9 @@ export function FollowWidget({
           <Span className="font-semibold">
             {`${event.name === event.threadId ? event.title : event.name} · ${t(event.type)}`}
           </Span>
-          <Span className="text-muted-foreground">{event.at}</Span>
+          <Span className="text-muted-foreground">
+            {formatTimestamp(`${event.at}Z`, locale)}
+          </Span>
           {event.text && (
             <Span className="whitespace-pre-wrap">{event.text}</Span>
           )}

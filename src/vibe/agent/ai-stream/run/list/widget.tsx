@@ -74,11 +74,13 @@ export function ListWidget({
         <Span>{t("list.fields.noAgents.label")}</Span>
       )}
       {value?.agents.map((agent) => {
-        const label = t("list.fields.summary", {
-          name: agent.name === agent.threadId ? agent.title : agent.name,
-          model: agent.model ? getChatModelById(agent.model).name : "",
-          status: t(agent.status),
-        });
+        const label = [
+          agent.name === agent.threadId ? agent.title : agent.name,
+          agent.model && getChatModelById(agent.model).name,
+          t(agent.status),
+        ]
+          .filter(Boolean)
+          .join(" · ");
         return (
           <Div key={agent.threadId} className="flex flex-col gap-1">
             {canBrowse && !showingDetails ? (

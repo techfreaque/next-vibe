@@ -162,7 +162,6 @@ export const translations: typeof enTranslations = {
       description: "चल रहे और सहेजे गए एजेंट लोड हो गए।",
     },
     fields: {
-      summary: "{{name}} · {{model}} · {{status}}",
       agents: {
         label: "एजेंट",
       },
