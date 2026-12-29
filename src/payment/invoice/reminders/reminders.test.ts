@@ -129,6 +129,10 @@ beforeAll(async () => {
       email text NOT NULL DEFAULT 'user@example.invalid',
       public_name text
     );
+    CREATE TABLE contact_partners (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      email text
+    );
     CREATE TABLE companies (
       id uuid PRIMARY KEY,
       name text NOT NULL,
@@ -1083,6 +1087,33 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
         daysOverdue: 7,
         stage: "stage_1",
         openAmount: "200.00",
+      });
+    }
+  });
+
+  it("writes to the linked contact when the invoice carries no address", async () => {
+    const invoice = crypto.randomUUID();
+    const contact = crypto.randomUUID();
+    await pg.exec(`
+      INSERT INTO contact_partners (id, company_id, name, email) VALUES
+        ('${contact}', '${companyA}', 'Contact Buyer', 'Contact@example.invalid');
+      INSERT INTO payment_invoices (id, user_id, company_id, partner_id, provider_invoice_id, invoice_number, amount, currency, status, due_date) VALUES
+        ('${invoice}', '${accountantA}', '${companyA}', '${contact}', 'local-contact', 'INV-2026-1078', 50.00, 'EUR', '${InvoiceStatus.OPEN}', '2026-08-01T00:00:00Z');
+    `);
+    const run = await InvoiceRemindersRunRepository.runDue({
+      platform: Platform.CRON,
+      data: { asOfDate: "2026-08-08", dryRun: true },
+      logger,
+      locale: defaultLocale,
+      sendEmail: createRecordingTransport([]),
+    });
+    expect(run.success).toBe(true);
+    if (run.success) {
+      expect(
+        run.data.items.find((item) => item.invoiceId === invoice),
+      ).toMatchObject({
+        recipientEmail: "contact@example.invalid",
+        status: "preview",
       });
     }
   });

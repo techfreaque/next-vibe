@@ -4,46 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "platnosci",
     recurring: "cykliczne",
-    settings: "ustawienia",
-  },
-  settings: {
-    stripeAccountLabelHint: "Notatka dla Ciebie. Klienci jej nie widzą.",
-    invalidBic: "BIC {{value}} jest nieprawidłowy. Ma 8 albo 11 znaków.",
-    invalidIban:
-      "IBAN {{value}} jest nieprawidłowy. Porównaj go z wyciągiem bankowym.",
-    noBankHint:
-      "Klienci nie wiedzą, dokąd zrobić przelew. Dodaj właściciela rachunku i IBAN.",
-    noBankTitle: "Na fakturach nie ma numeru konta",
-    title: "Ustawienia płatności",
-    description:
-      "Jak płacą klienci: przelewem, online albo na podstawie faktur cyklicznych.",
-    saveTitle: "Edytuj ustawienia płatności",
-    saveSuccess: "Ustawienia płatności zapisane",
-    loadSuccess: "Ustawienia płatności wczytane",
-    bankSection: "Dane rachunku bankowego",
-    bankAccountHolder: "Właściciel rachunku",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Linki do płatności online",
-    stripeEnabled: "Dodawaj link do płatności online do wystawionych faktur",
-    stripeAccountLabel: "Nazwa konta płatności",
-    stripeClearingAccountId: "Konto rozliczeniowe płatności online",
-    autoBookStripePayments: "Automatycznie księguj płatności online",
-    onlinePaymentProvider: "Płatności kartą obsługuje",
-    onlinePaymentsPaused:
-      "Linki do płatności online są teraz wyłączone: żaden operator kart nie obsługuje płatności za faktury. Klienci płacą przelewem na konto powyżej.",
-    recurringSection: "Faktury cykliczne",
-    recurringInvoicesEnabled:
-      "Wystawiaj faktury cykliczne automatycznie w ustalonym dniu",
-    saveAction: "Zapisz ustawienia",
-    editAction: "Edytuj ustawienia",
-    notConfigured: "Nie skonfigurowano",
-    enabledLabel: "Włączone",
-    disabledLabel: "Wyłączone",
-    back: "Wstecz",
-    openRecurring: "Faktury cykliczne",
-    pickCompany: "Wybierz firmę, aby zobaczyć ustawienia płatności",
-    retry: "Spróbuj ponownie",
   },
   checkout: {
     title: "Utwórz link płatniczy Stripe",

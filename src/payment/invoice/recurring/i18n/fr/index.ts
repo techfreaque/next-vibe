@@ -4,49 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "paiement",
     recurring: "recurrent",
-    settings: "parametres",
-  },
-  settings: {
-    stripeAccountLabelHint: "Une note pour vous. Les clients ne la voient pas.",
-    invalidBic:
-      "Le BIC {{value}} n’est pas correct. Il compte 8 ou 11 caractères.",
-    invalidIban:
-      "L’IBAN {{value}} n’est pas correct. Comparez-le avec votre relevé bancaire.",
-    noBankHint:
-      "Les clients ne savent pas où virer l’argent. Ajoutez le titulaire et l’IBAN.",
-    noBankTitle: "Vos factures n’indiquent aucun compte bancaire",
-    title: "Réglages de paiement",
-    description:
-      "Comment vos clients vous paient : par virement, en ligne ou par factures récurrentes.",
-    saveTitle: "Modifier les réglages de paiement",
-    saveSuccess: "Paramètres enregistrés",
-    loadSuccess: "Paramètres chargés",
-    bankSection: "Coordonnées bancaires",
-    bankAccountHolder: "Titulaire du compte",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Liens de paiement en ligne",
-    stripeEnabled: "Ajouter un lien de paiement en ligne aux factures émises",
-    stripeAccountLabel: "Nom du compte de paiement",
-    stripeClearingAccountId: "Compte d'attente des paiements en ligne",
-    autoBookStripePayments:
-      "Comptabiliser automatiquement les paiements en ligne",
-    onlinePaymentProvider: "Paiement par carte via",
-    onlinePaymentsPaused:
-      "Les liens de paiement en ligne sont coupés pour l'instant : aucun prestataire de carte n'encaisse les factures. Vos clients paient par virement sur le compte ci-dessus.",
-    recurringSection: "Factures récurrentes",
-    recurringInvoicesEnabled:
-      "Émettre automatiquement les factures récurrentes à leur date",
-    saveAction: "Enregistrer",
-    editAction: "Modifier les paramètres",
-    notConfigured: "Non configuré",
-    enabledLabel: "Activé",
-    disabledLabel: "Désactivé",
-    back: "Retour",
-    openRecurring: "Factures récurrentes",
-    pickCompany:
-      "Sélectionnez une entreprise pour voir les paramètres de paiement",
-    retry: "Réessayer",
   },
   checkout: {
     title: "Créer un lien de paiement Stripe",

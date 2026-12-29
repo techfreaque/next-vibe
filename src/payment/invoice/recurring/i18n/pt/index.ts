@@ -4,46 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagamento",
     recurring: "recorrente",
-    settings: "configurações",
-  },
-  settings: {
-    stripeAccountLabelHint: "Uma anotação para você. Os clientes não a veem.",
-    invalidBic: "O BIC {{value}} não está correto. Ele tem 8 ou 11 caracteres.",
-    invalidIban:
-      "O IBAN {{value}} não está correto. Compare com seu extrato bancário.",
-    noBankHint:
-      "Os clientes não veem para onde transferir. Adicione o titular e o IBAN.",
-    noBankTitle: "Suas faturas não mostram uma conta bancária",
-    title: "Configurações de pagamento",
-    description:
-      "Como seus clientes pagam: por transferência, online ou com faturas recorrentes.",
-    saveTitle: "Editar configurações de pagamento",
-    saveSuccess: "Configurações de pagamento salvas",
-    loadSuccess: "Configurações de pagamento carregadas",
-    bankSection: "Dados para transferência bancária",
-    bankAccountHolder: "Titular da conta",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Links de pagamento online",
-    stripeEnabled: "Adicionar um link de pagamento online às faturas emitidas",
-    stripeAccountLabel: "Nome da conta de pagamentos",
-    stripeClearingAccountId: "Conta transitória de pagamentos online",
-    autoBookStripePayments: "Lançar pagamentos online no razão automaticamente",
-    onlinePaymentProvider: "Pagamentos com cartão via",
-    onlinePaymentsPaused:
-      "Os links de pagamento online estão desligados: nenhum provedor de cartão recebe faturas agora. Seus clientes pagam por transferência para a conta acima.",
-    recurringSection: "Faturas recorrentes",
-    recurringInvoicesEnabled:
-      "Emitir as faturas recorrentes automaticamente na data",
-    saveAction: "Salvar configurações",
-    editAction: "Editar configurações",
-    notConfigured: "Não configurado",
-    enabledLabel: "Ativado",
-    disabledLabel: "Desativado",
-    back: "Voltar",
-    openRecurring: "Faturas recorrentes",
-    pickCompany: "Selecione uma empresa para ver as configurações de pagamento",
-    retry: "Tentar de novo",
   },
   checkout: {
     title: "Criar link de pagamento do Stripe",

@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { normalizeCustomerEmail } from "@/payment/credit-control/calculator";
 import { paymentInvoices } from "@/payment/db";
 
 import {
@@ -23,11 +24,7 @@ import {
   paymentInvoiceReminderPolicies,
 } from "../db";
 import { scopedTranslation } from "../i18n";
-import {
-  extractInvoiceNumber,
-  normalizeCustomerEmail,
-  runDueInvoiceReminders,
-} from "../shared/engine";
+import { extractInvoiceNumber, runDueInvoiceReminders } from "../shared/engine";
 import type {
   InvoiceReminderPolicyGetRequest,
   InvoiceReminderPolicyGetResponse,

@@ -2,46 +2,6 @@ export const translations = {
   tags: {
     payment: "payment",
     recurring: "recurring",
-    settings: "settings",
-  },
-  settings: {
-    stripeAccountLabelHint: "A note for you. Customers do not see it.",
-    invalidBic: "The BIC {{value}} is not correct. It has 8 or 11 characters.",
-    invalidIban:
-      "The IBAN {{value}} is not correct. Compare it with your bank statement.",
-    noBankHint:
-      "Customers cannot see where to transfer the money. Add the account holder and the IBAN.",
-    noBankTitle: "Your invoices show no bank account",
-    title: "Payment settings",
-    description:
-      "How your customers pay: by bank transfer, online, or on a regular invoice.",
-    saveTitle: "Edit payment settings",
-    saveSuccess: "Payment settings saved",
-    loadSuccess: "Payment settings loaded",
-    bankSection: "Bank transfer details",
-    bankAccountHolder: "Account holder",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Pay-online links",
-    stripeEnabled: "Add a pay-online link to issued invoices",
-    stripeAccountLabel: "Payment account label",
-    stripeClearingAccountId: "Clearing account for online payments",
-    autoBookStripePayments: "Book online payments to the ledger automatically",
-    onlinePaymentProvider: "Card payments run on",
-    onlinePaymentsPaused:
-      "Pay-online links are off right now: no card provider for invoice payments is active. Customers pay by bank transfer to the account above.",
-    recurringSection: "Recurring invoices",
-    recurringInvoicesEnabled:
-      "Issue recurring invoices automatically on their date",
-    saveAction: "Save settings",
-    editAction: "Edit settings",
-    notConfigured: "Not configured",
-    enabledLabel: "Enabled",
-    disabledLabel: "Disabled",
-    back: "Back",
-    openRecurring: "Recurring invoices",
-    pickCompany: "Select a company to view payment settings",
-    retry: "Retry",
   },
   checkout: {
     title: "Create Stripe payment link",

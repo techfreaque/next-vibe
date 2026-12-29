@@ -27,7 +27,6 @@ import {
   usesIban,
 } from "../bill/payment-batch/sepa-pain001";
 import { PaymentProvider } from "../enum";
-import { scopedTranslation } from "../invoice/recurring/i18n";
 import { getConfiguredCheckoutProviders } from "../providers/availability";
 import type {
   CompanyPaymentSettingsGetRequest,
@@ -35,6 +34,7 @@ import type {
   CompanyPaymentSettingsPostRequest,
   CompanyPaymentSettingsPostResponse,
 } from "./definition";
+import { scopedTranslation } from "./i18n";
 
 export class CompanyPaymentSettingsRepository {
   static async getSettings(

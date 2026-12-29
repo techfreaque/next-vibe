@@ -4,46 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagos",
     recurring: "recurrente",
-    settings: "configuracion",
-  },
-  settings: {
-    stripeAccountLabelHint: "Una nota para usted. Los clientes no la ven.",
-    invalidBic: "El BIC {{value}} no es correcto. Tiene 8 u 11 caracteres.",
-    invalidIban:
-      "El IBAN {{value}} no es correcto. Compárelo con su extracto bancario.",
-    noBankHint:
-      "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
-    noBankTitle: "Sus facturas no muestran ninguna cuenta bancaria",
-    title: "Ajustes de cobro",
-    description:
-      "Cómo le pagan sus clientes: por transferencia, en línea o con facturas recurrentes.",
-    saveTitle: "Editar ajustes de cobro",
-    saveSuccess: "Configuración guardada",
-    loadSuccess: "Configuración cargada",
-    bankSection: "Datos bancarios",
-    bankAccountHolder: "Titular de la cuenta",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Enlaces de pago online",
-    stripeEnabled: "Añadir un enlace de pago online a las facturas emitidas",
-    stripeAccountLabel: "Nombre de la cuenta de pagos",
-    stripeClearingAccountId: "Cuenta puente para pagos online",
-    autoBookStripePayments: "Contabilizar los pagos online automáticamente",
-    onlinePaymentProvider: "Los pagos con tarjeta van por",
-    onlinePaymentsPaused:
-      "Los enlaces de pago online están desactivados: ahora mismo no hay ningún proveedor de tarjetas para cobrar facturas. Tus clientes pagan por transferencia a la cuenta de arriba.",
-    recurringSection: "Facturas recurrentes",
-    recurringInvoicesEnabled:
-      "Emitir las facturas recurrentes automáticamente en su fecha",
-    saveAction: "Guardar configuración",
-    editAction: "Editar ajustes",
-    notConfigured: "Sin configurar",
-    enabledLabel: "Activado",
-    disabledLabel: "Desactivado",
-    back: "Atrás",
-    openRecurring: "Facturas recurrentes",
-    pickCompany: "Seleccione una empresa para ver los ajustes de pago",
-    retry: "Reintentar",
   },
   checkout: {
     title: "Crear enlace de pago Stripe",

@@ -37,10 +37,12 @@ import { z } from "zod";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
+import { normalizeCustomerEmail } from "@/payment/credit-control/calculator";
 import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/shared/view-token";
@@ -75,8 +77,6 @@ const invoiceMetaSchema = z
     publicToken: z.string().optional(),
   })
   .loose();
-
-const emailValidator = z.email();
 
 export interface EffectiveReminderPolicy {
   enabled: boolean;
@@ -134,16 +134,6 @@ export interface ReminderRunSummary {
   failedCount: number;
   skippedCount: number;
   items: ReminderRunItem[];
-}
-
-export function normalizeCustomerEmail(
-  email: string | null | undefined,
-): string | null {
-  const trimmed = email?.trim().toLowerCase();
-  if (!trimmed) {
-    return null;
-  }
-  return emailValidator.safeParse(trimmed).success ? trimmed : null;
 }
 
 export function diffDaysUtc(asOfDateIso: string, dueDateIso: string): number {
@@ -866,8 +856,17 @@ export async function runDueInvoiceReminders(params: {
         dueDate: paymentInvoices.dueDate,
         metadata: paymentInvoices.metadata,
         openAmount: balanceParts.openAmount,
+        contactName: contactPartners.name,
+        contactEmail: contactPartners.email,
       })
       .from(paymentInvoices)
+      .leftJoin(
+        contactPartners,
+        and(
+          eq(contactPartners.id, paymentInvoices.partnerId),
+          eq(contactPartners.companyId, paymentInvoices.companyId),
+        ),
+      )
       .leftJoin(balanceParts.payments, balanceParts.paymentJoin)
       .leftJoin(balanceParts.credits, balanceParts.creditJoin)
       .where(
@@ -946,10 +945,12 @@ export async function runDueInvoiceReminders(params: {
       const recipientEmail =
         normalizeCustomerEmail(meta?.customerEmail) ??
         normalizeCustomerEmail(legal?.customer?.email) ??
+        normalizeCustomerEmail(inv.contactEmail) ??
         normalizeCustomerEmail(userFallback?.email);
       const customerName =
         meta?.customerName?.trim() ||
         legal?.customer?.name?.trim() ||
+        inv.contactName?.trim() ||
         userFallback?.publicName?.trim() ||
         "";
 

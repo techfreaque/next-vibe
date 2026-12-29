@@ -4,47 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "payment",
     recurring: "recurring",
-    settings: "settings",
-  },
-  settings: {
-    stripeAccountLabelHint: "Catatan untuk Anda. Pelanggan tidak melihatnya.",
-    invalidBic:
-      "BIC {{value}} tidak benar. BIC terdiri dari 8 atau 11 karakter.",
-    invalidIban:
-      "IBAN {{value}} tidak benar. Cocokkan dengan rekening koran Anda.",
-    noBankHint:
-      "Pelanggan tidak tahu harus mentransfer ke mana. Tambahkan pemilik rekening dan IBAN.",
-    noBankTitle: "Faktur Anda tidak mencantumkan rekening bank",
-    title: "Pengaturan pembayaran",
-    description:
-      "Cara pelanggan membayar Anda: transfer bank, online, atau faktur berulang.",
-    saveTitle: "Ubah pengaturan pembayaran",
-    saveSuccess: "Pengaturan pembayaran disimpan",
-    loadSuccess: "Pengaturan pembayaran dimuat",
-    bankSection: "Detail transfer bank",
-    bankAccountHolder: "Pemilik rekening",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Tautan bayar online",
-    stripeEnabled: "Tambahkan tautan bayar online ke faktur yang diterbitkan",
-    stripeAccountLabel: "Nama akun pembayaran",
-    stripeClearingAccountId: "Akun kliring pembayaran online",
-    autoBookStripePayments: "Bukukan pembayaran online secara otomatis",
-    onlinePaymentProvider: "Pembayaran kartu lewat",
-    onlinePaymentsPaused:
-      "Tautan bayar online sedang nonaktif: belum ada penyedia kartu untuk pembayaran faktur. Pelanggan membayar lewat transfer ke rekening di atas.",
-    recurringSection: "Faktur berulang",
-    recurringInvoicesEnabled:
-      "Terbitkan faktur berulang otomatis pada tanggalnya",
-    saveAction: "Simpan pengaturan",
-    editAction: "Edit pengaturan",
-    notConfigured: "Belum diatur",
-    enabledLabel: "Aktif",
-    disabledLabel: "Nonaktif",
-    back: "Kembali",
-    openRecurring: "Faktur berulang",
-    pickCompany: "Pilih perusahaan untuk melihat pengaturan pembayaran",
-    retry: "Coba lagi",
   },
   checkout: {
     title: "Buat tautan pembayaran Stripe",

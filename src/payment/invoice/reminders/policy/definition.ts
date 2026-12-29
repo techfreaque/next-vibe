@@ -28,9 +28,9 @@ const InvoiceReminderPolicyGetWidgetLazy = lazyWidget(() =>
   })),
 );
 
-const InvoiceReminderPolicyPostWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({
-    default: m.InvoiceReminderPolicyPostWidget,
+const InvoiceReminderPolicyFormLazy = lazyWidget(() =>
+  import("./form").then((m) => ({
+    default: m.InvoiceReminderPolicyForm,
   })),
 );
 
@@ -301,7 +301,7 @@ const { POST } = createEndpoint({
     },
   },
   fields: customWidgetObject({
-    render: InvoiceReminderPolicyPostWidgetLazy,
+    render: InvoiceReminderPolicyFormLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {

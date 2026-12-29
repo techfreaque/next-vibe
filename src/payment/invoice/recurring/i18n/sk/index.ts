@@ -4,46 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "platby",
     recurring: "opakovane",
-    settings: "nastavenia",
-  },
-  settings: {
-    stripeAccountLabelHint: "Poznámka pre Vás. Zákazníci ju nevidia.",
-    invalidBic: "BIC {{value}} nie je správny. Má 8 alebo 11 znakov.",
-    invalidIban:
-      "IBAN {{value}} nie je správny. Porovnajte ho s výpisom z účtu.",
-    noBankHint:
-      "Zákazníci nevidia, kam majú peniaze poslať. Doplňte majiteľa účtu a IBAN.",
-    noBankTitle: "Na Vašich faktúrach nie je bankový účet",
-    title: "Platobné nastavenia",
-    description:
-      "Ako Vám zákazníci platia: prevodom, online alebo cez opakované faktúry.",
-    saveTitle: "Upraviť platobné nastavenia",
-    saveSuccess: "Platobné nastavenia uložené",
-    loadSuccess: "Platobné nastavenia načítané",
-    bankSection: "Bankové údaje",
-    bankAccountHolder: "Majiteľ účtu",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Odkazy na online platbu",
-    stripeEnabled: "Pridávať odkaz na online platbu k vystaveným faktúram",
-    stripeAccountLabel: "Názov platobného účtu",
-    stripeClearingAccountId: "Zúčtovací účet pre online platby",
-    autoBookStripePayments: "Online platby účtovať automaticky",
-    onlinePaymentProvider: "Platby kartou cez",
-    onlinePaymentsPaused:
-      "Odkazy na online platbu sú teraz vypnuté: žiadny kartový poskytovateľ neprijíma platby faktúr. Zákazníci platia prevodom na účet vyššie.",
-    recurringSection: "Opakované faktúry",
-    recurringInvoicesEnabled:
-      "Vystavovať opakované faktúry automaticky v daný deň",
-    saveAction: "Uložiť nastavenia",
-    editAction: "Upraviť nastavenia",
-    notConfigured: "Nenastavené",
-    enabledLabel: "Zapnuté",
-    disabledLabel: "Vypnuté",
-    back: "Späť",
-    openRecurring: "Opakované faktúry",
-    pickCompany: "Vyberte firmu na zobrazenie platobných nastavení",
-    retry: "Skúsiť znova",
   },
   checkout: {
     title: "Vytvoriť Stripe platobný odkaz",

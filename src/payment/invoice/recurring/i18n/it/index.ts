@@ -4,47 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagamenti",
     recurring: "ricorrenti",
-    settings: "impostazioni",
-  },
-  settings: {
-    stripeAccountLabelHint: "Una nota per Lei. I clienti non la vedono.",
-    invalidBic: "Il BIC {{value}} non è corretto. Ha 8 o 11 caratteri.",
-    invalidIban:
-      "L’IBAN {{value}} non è corretto. Lo confronti con l’estratto conto.",
-    noBankHint:
-      "I clienti non vedono dove fare il bonifico. Aggiunga intestatario e IBAN.",
-    noBankTitle: "Sulle Sue fatture non c’è un conto bancario",
-    title: "Impostazioni di pagamento",
-    description:
-      "Come La pagano i clienti: con bonifico, online o con fatture ricorrenti.",
-    saveTitle: "Modifica impostazioni di pagamento",
-    saveSuccess: "Impostazioni salvate",
-    loadSuccess: "Impostazioni caricate",
-    bankSection: "Coordinate bancarie",
-    bankAccountHolder: "Intestatario conto",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Link di pagamento online",
-    stripeEnabled: "Aggiungi un link di pagamento online alle fatture emesse",
-    stripeAccountLabel: "Nome del conto pagamenti",
-    stripeClearingAccountId: "Conto transitorio per pagamenti online",
-    autoBookStripePayments: "Registra in automatico i pagamenti online",
-    onlinePaymentProvider: "Pagamenti con carta tramite",
-    onlinePaymentsPaused:
-      "I link di pagamento online sono spenti: al momento nessun circuito carte incassa le fatture. I clienti pagano con bonifico sul conto qui sopra.",
-    recurringSection: "Fatture ricorrenti",
-    recurringInvoicesEnabled:
-      "Emettere le fatture ricorrenti in automatico alla data prevista",
-    saveAction: "Salva impostazioni",
-    editAction: "Modifica impostazioni",
-    notConfigured: "Non configurato",
-    enabledLabel: "Attivo",
-    disabledLabel: "Disattivato",
-    back: "Indietro",
-    openRecurring: "Fatture ricorrenti",
-    pickCompany:
-      "Selezioni un'azienda per visualizzare le impostazioni di pagamento",
-    retry: "Riprova",
   },
   checkout: {
     title: "Crea link di pagamento Stripe",

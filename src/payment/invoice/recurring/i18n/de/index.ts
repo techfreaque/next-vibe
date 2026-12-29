@@ -4,46 +4,6 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "zahlung",
     recurring: "wiederkehrend",
-    settings: "einstellungen",
-  },
-  settings: {
-    stripeAccountLabelHint: "Eine Notiz für Sie. Kunden sehen sie nicht.",
-    invalidBic: "Der BIC {{value}} stimmt nicht. Er hat 8 oder 11 Zeichen.",
-    invalidIban:
-      "Die IBAN {{value}} stimmt nicht. Vergleichen Sie sie mit Ihrem Kontoauszug.",
-    noBankHint:
-      "Kunden sehen nicht, wohin sie überweisen sollen. Tragen Sie Kontoinhaber und IBAN ein.",
-    noBankTitle: "Auf Ihren Rechnungen steht kein Bankkonto",
-    title: "Zahlungseinstellungen",
-    description:
-      "Wie Ihre Kunden zahlen: per Überweisung, online oder über wiederkehrende Rechnungen.",
-    saveTitle: "Zahlungseinstellungen bearbeiten",
-    saveSuccess: "Zahlungseinstellungen gespeichert",
-    loadSuccess: "Zahlungseinstellungen geladen",
-    bankSection: "Bankverbindung",
-    bankAccountHolder: "Kontoinhaber",
-    bankIban: "IBAN",
-    bankBic: "BIC / SWIFT",
-    stripeSection: "Online-Zahlungslinks",
-    stripeEnabled: "Ausgestellte Rechnungen mit Online-Zahlungslink versehen",
-    stripeAccountLabel: "Bezeichnung des Zahlungskontos",
-    stripeClearingAccountId: "Verrechnungskonto für Onlinezahlungen",
-    autoBookStripePayments: "Onlinezahlungen automatisch verbuchen",
-    onlinePaymentProvider: "Kartenzahlung läuft über",
-    onlinePaymentsPaused:
-      "Online-Zahlungslinks sind gerade aus: Für Rechnungszahlungen ist kein Kartenanbieter aktiv. Kunden zahlen per Überweisung auf das Konto oben.",
-    recurringSection: "Wiederkehrende Rechnungen",
-    recurringInvoicesEnabled:
-      "Wiederkehrende Rechnungen am Stichtag automatisch ausstellen",
-    saveAction: "Einstellungen speichern",
-    editAction: "Einstellungen bearbeiten",
-    notConfigured: "Nicht eingerichtet",
-    enabledLabel: "Aktiv",
-    disabledLabel: "Deaktiviert",
-    back: "Zurück",
-    openRecurring: "Wiederkehrende Rechnungen",
-    pickCompany: "Unternehmen auswählen, um Zahlungseinstellungen anzuzeigen",
-    retry: "Erneut versuchen",
   },
   checkout: {
     title: "Stripe-Zahlungslink erstellen",

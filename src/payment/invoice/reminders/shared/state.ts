@@ -11,6 +11,8 @@ import "server-only";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { normalizeCustomerEmail } from "@/payment/credit-control/calculator";
+
 import {
   paymentInvoiceReminderDeliveries,
   paymentInvoiceReminderHolds,
@@ -20,7 +22,6 @@ import {
   type ReminderStage,
   type ReminderStopReason,
 } from "../db";
-import { normalizeCustomerEmail } from "./engine";
 
 export interface InvoiceReminderAutomationState {
   policyEnabled: boolean;
