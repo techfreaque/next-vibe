@@ -529,6 +529,7 @@ type ErrorTypes =
   | "BAD_REQUEST"
   | "EMAIL_CONFIRMATION_REQUIRED"
   | "TWO_FACTOR_REQUIRED"
+  | "STILL_RUNNING"
   | "PERMISSION_ERROR"
   | "PAYMENT_ERROR"
   | "PARTIAL_FAILURE"
@@ -582,6 +583,14 @@ export const ErrorResponseTypes: ErrorResponseTypesElements = {
   },
   TWO_FACTOR_REQUIRED: {
     errorKey: "errorTypes.two_factor_required",
+    errorCode: 202,
+  },
+  /**
+   * The work was accepted and goes on; the caller stops waiting for it. The
+   * message says where the result shows up. No failure on either side.
+   */
+  STILL_RUNNING: {
+    errorKey: "errorTypes.still_running",
     errorCode: 202,
   },
   /**

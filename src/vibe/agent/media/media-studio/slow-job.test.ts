@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, jest, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { ControlSignals } from "next-vibe/execute-tool/repository/control-signals";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inFlightRequests from "next-vibe/platforms/web/in-flight-requests";
@@ -156,6 +159,7 @@ describe("slow media jobs", () => {
       expect(await run).toMatchObject({
         success: false,
         expected: true,
+        errorType: ErrorResponseTypes.STILL_RUNNING,
         message: scopedTranslation.scopedT(defaultLocale).t("runContinues"),
       });
       endRequest();

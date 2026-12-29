@@ -54,6 +54,7 @@ export const translations = {
     token_expired_error: "Token expired",
     email_confirmation_required: "Email confirmation code",
     two_factor_required: "Two-factor authentication required",
+    still_running: "Still running",
     unauthorized: "Unauthorized",
     unknown_error: "Unknown error",
     validation_error: "Validation error",

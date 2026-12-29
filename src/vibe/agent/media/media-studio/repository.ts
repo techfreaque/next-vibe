@@ -180,10 +180,9 @@ export class MediaStudioRepository {
       logger.error("Studio run failed after its answer", parseError(error));
     });
     const { t } = scopedTranslation.scopedT(locale);
-    // Not a failure: the run is still going (no error row, no failed card).
     return fail({
       message: t("runContinues"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      errorType: ErrorResponseTypes.STILL_RUNNING,
       expected: true,
     });
   }

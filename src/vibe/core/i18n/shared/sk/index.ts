@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
     token_expired_error: "Platnosť tokenu vypršala",
     email_confirmation_required: "Potvrdzovací kód z e-mailu",
     two_factor_required: "Vyžaduje sa dvojfaktorové overenie",
+    still_running: "Ešte prebieha",
     unauthorized: "Vyžaduje sa prihlásenie",
     unknown_error: "Neznáma chyba",
     validation_error: "Chyba overenia údajov",

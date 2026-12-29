@@ -62,6 +62,12 @@ describe("client failure report policy", () => {
     ).toBe(false);
   });
 
+  it("writes no failure row for accepted work that goes on", () => {
+    const { errorKey } = ErrorResponseTypes.STILL_RUNNING;
+    expect(callApiReportsFailure(errorKey, false)).toBe(false);
+    expect(callApiReportsFailure(errorKey, true)).toBe(false);
+  });
+
   it("uses the login route's handling for received 202 sign-in challenges", () => {
     for (const challengeType of [
       ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED,

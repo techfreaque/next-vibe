@@ -432,6 +432,11 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             const answeredWithRequestId =
               answeredByCall && call.requestId !== undefined;
             if (
+              error.errorType.errorKey ===
+              ErrorResponseTypes.STILL_RUNNING.errorKey
+            ) {
+              logger.debug("submitForm: the accepted work goes on", logMeta);
+            } else if (
               answeredWithRequestId &&
               callApiReportsFailure(error.errorType.errorKey, user.isPublic)
             ) {

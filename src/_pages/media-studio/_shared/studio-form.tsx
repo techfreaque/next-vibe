@@ -368,6 +368,11 @@ export function StudioForm({
     response.errorType.errorCode ===
       ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
   const allowance = outOfCredits ? response.allowance : undefined;
+  const runGoesOn =
+    response?.success === false &&
+    (response.lostResponseAdmitted === true ||
+      response.errorType.errorKey ===
+        ErrorResponseTypes.STILL_RUNNING.errorKey);
   const creditsBalance = useCreditsBalance(
     user,
     logger,
@@ -518,12 +523,14 @@ export function StudioForm({
           }
           className="max-w-none"
         />
-      ) : response?.success === false && response.lostResponseAdmitted ? (
+      ) : runGoesOn ? (
         <Div
           aria-live="polite"
           className="rounded-lg border bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground"
         >
-          {t("responseLostRunKept")}
+          {response.lostResponseAdmitted
+            ? t("responseLostRunKept")
+            : response.message}
         </Div>
       ) : (
         <FormAlertWidget field={{}} />

@@ -58,6 +58,7 @@ export const translations: typeof enTranslations = {
     token_expired_error: "Token expirado",
     email_confirmation_required: "Código de confirmação do e-mail",
     two_factor_required: "Autenticação de dois fatores obrigatória",
+    still_running: "Ainda em andamento",
     unauthorized: "Não autorizado",
     unknown_error: "Erro desconhecido",
     validation_error: "Erro de validação",

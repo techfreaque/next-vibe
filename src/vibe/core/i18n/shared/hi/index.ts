@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     token_expired_error: "टोकन एक्सपायर हो गया",
     email_confirmation_required: "ईमेल कन्फ़र्मेशन कोड",
     two_factor_required: "टू-फ़ैक्टर ऑथेंटिकेशन ज़रूरी है",
+    still_running: "अभी चल रहा है",
     unauthorized: "अनधिकृत",
     unknown_error: "अज्ञात एरर",
     validation_error: "वैलिडेशन एरर",

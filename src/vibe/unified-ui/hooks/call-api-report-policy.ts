@@ -24,10 +24,12 @@ export function callApiReportsFailure(
   errorKey: string,
   isPublicUser: boolean,
 ): boolean {
-  // Both prompts ask the caller to complete the next sign-in step.
+  // Two prompts ask the caller to complete the next sign-in step; the third
+  // answer says that the accepted work goes on.
   if (
     errorKey === ErrorResponseTypes.TWO_FACTOR_REQUIRED.errorKey ||
-    errorKey === ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey
+    errorKey === ErrorResponseTypes.EMAIL_CONFIRMATION_REQUIRED.errorKey ||
+    errorKey === ErrorResponseTypes.STILL_RUNNING.errorKey
   ) {
     return false;
   }

@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
     token_expired_error: "Token kedaluwarsa",
     email_confirmation_required: "Kode konfirmasi email",
     two_factor_required: "Autentikasi dua faktor diperlukan",
+    still_running: "Masih berjalan",
     unauthorized: "Autentikasi diperlukan",
     unknown_error: "Kesalahan tak dikenal",
     validation_error: "Kesalahan validasi",
