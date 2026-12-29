@@ -43,6 +43,7 @@ import {
   type AccessStage,
   type AttachmentBridgeCall,
   type Attempt,
+  bridgeCallsByTime,
   type CompactionProviderTiming,
   MESSAGE_EMBED_WAIT_STAGE,
   type ModelCreditStage,
@@ -1127,6 +1128,15 @@ export class TurnTiming {
    * latency record. Numbers, ids and provider names only.
    */
   ledgerSummary(): LedgerTurnTiming {
+    const history = this.evidence.historyPreparation;
+    const files = history?.attachments ?? [];
+    const embedWaitMs = this.evidence.systemPromptStages.get(
+      MESSAGE_EMBED_WAIT_STAGE,
+    );
+    const vectorStageMs = this.evidence.systemPromptStages.get(
+      "cortex:vector-search",
+    );
+    const helpers = bridgeCallsByTime(this.evidence);
     return {
       version: 1,
       totalMs: this.offset(),
@@ -1134,6 +1144,27 @@ export class TurnTiming {
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
       promptEstimate: this.promptEstimate,
       phases: { ...this.phases },
+      ...(embedWaitMs !== undefined && { messageEmbedWaitMs: embedWaitMs }),
+      ...(vectorStageMs !== undefined && {
+        vectorSearchMs: Math.max(0, vectorStageMs - (embedWaitMs ?? 0)),
+      }),
+      ...((files.length > 0 || helpers.length > 0) && {
+        attachmentPreparation: {
+          firstTurn: history?.firstTurn,
+          documentHistoryReadMs: history?.attachmentReadMs,
+          files: files.slice(0, 64),
+          helpers: helpers.slice(0, 64).map((call) => ({
+            source: call.source,
+            modality: call.modality,
+            elapsedMs: call.elapsedMs,
+            descriptionProviderMs:
+              call.providerMs === undefined
+                ? undefined
+                : Math.max(0, call.providerMs - (call.sttMs ?? 0)),
+            transcriptionProviderMs: call.sttMs,
+          })),
+        },
+      }),
       attempts: this.evidence.steps.flatMap((step) =>
         step.attempts.map((attempt) => ({
           step: step.index,

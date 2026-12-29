@@ -527,13 +527,14 @@ export async function shouldTriggerCompacting(
   // Step 4: Create current user message from provided data
   // The user message hasn't been created in DB yet, so we construct it from the data
   const currentUserMessage =
-    currentUserMessageId && currentUserContent
+    currentUserMessageId &&
+    (currentUserContent || (currentUserMetadata?.attachments?.length ?? 0) > 0)
       ? buildCurrentUserChatMessage({
           id: currentUserMessageId,
           threadId,
           parentId: parentMessageId || null,
           role: currentUserRole ?? ChatMessageRole.USER,
-          content: currentUserContent,
+          content: currentUserContent ?? "",
           metadata: currentUserMetadata || null,
           authorId: userId || null,
         })

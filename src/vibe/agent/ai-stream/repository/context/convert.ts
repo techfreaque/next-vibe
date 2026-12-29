@@ -57,10 +57,7 @@ import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../media/shared/compact-vision-image";
-import {
-  FFMPEG_MAX_PARALLEL,
-  probeMediaBytes,
-} from "../../../media/shared/ffmpeg";
+import { probeMediaBytes } from "../../../media/shared/ffmpeg";
 import { probeImage } from "../../../media/shared/image-ops";
 import {
   mediaContentKey,
@@ -79,6 +76,7 @@ import {
 } from "../attachments/attachments";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { compactedUserWordsPrompt } from "../compacting/user-words";
+import type { AttachmentPreparationTiming } from "../timing/turn-timing-schema";
 import {
   decodeAttachmentText,
   stripPromptUnsafeControls,
@@ -94,7 +92,10 @@ import {
   formatBridgedAttachmentText,
   incognitoAttachmentId,
 } from "./bridged-attachment";
-import { extractDocumentTextCached } from "./document-text-cache";
+import {
+  extractDocumentTextCached,
+  readStoredDocumentForTurn,
+} from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
 import { InlineMedia, inlineMediaOf } from "./inline-media";
 import { leftOutPictureText, namesStoredPicture } from "./media-limits";
@@ -104,6 +105,22 @@ import { collapseRepeatedUserText } from "./repeated-user-text";
 import { buildToolResultOutput, toolOutputForModel } from "./tool-output";
 
 // ─── Stage: convert (single-message, tool grouping, ladder, dedup/remap) ───
+
+type UserContentPart =
+  | { type: "text"; text: string }
+  | {
+      type: "image";
+      image: string | URL;
+      providerOptions?: ProviderOptions;
+    }
+  | {
+      type: "file";
+      data: string | URL;
+      mediaType: string;
+      providerOptions?: ProviderOptions;
+    };
+
+const ATTACHMENT_PREPARATION_CONCURRENCY = 4;
 
 const attachmentDurations = new PreparedMediaCache<number>();
 
@@ -144,7 +161,17 @@ export interface MediaPreparationOptions {
   /** Ends a running encode when the turn is stopped. */
   readonly signal?: AbortSignal;
   readonly mediaNames?: ChatMediaNames;
+  readonly context?: ToolExecutionContext;
   readonly onPrepared?: (preparation: MediaPreparation) => void;
+  readonly onAttachmentPrepared?: (timing: AttachmentPreparationTiming) => void;
+}
+
+function isTextAttachment(mimeType: string): boolean {
+  return (
+    mimeType.startsWith("text/") ||
+    mimeType === "application/json" ||
+    mimeType === "application/xml"
+  );
 }
 
 function isBinaryMedia(mimeType: string): boolean {
@@ -445,20 +472,7 @@ export async function toAiSdkMessage(
       // When cache_control is added via providerOptions, AI SDK transforms string content
       // to array format. Using array format consistently ensures the message structure
       // is identical between first request and history.
-      const contentParts: Array<
-        | { type: "text"; text: string }
-        | {
-            type: "image";
-            image: string | URL;
-            providerOptions?: ProviderOptions;
-          }
-        | {
-            type: "file";
-            data: string | URL;
-            mediaType: string;
-            providerOptions?: ProviderOptions;
-          }
-      > = [];
+      const contentParts: UserContentPart[] = [];
 
       // Add text content if present
       if (content) {
@@ -492,35 +506,50 @@ export async function toAiSdkMessage(
             overNativeCapIds.has(attachment.id));
         const bridgeableCount = attachments.filter(needsBridge).length;
 
-        // Videos are encoded once every file is read, as many at a time as the
-        // server encodes at all: more would only hold their bytes in memory.
-        const encodes: Array<() => Promise<void>> = [];
-
-        // Add attachments
-        for (const [index, attachment] of attachments.entries()) {
-          const ownMedia = inlineMediaOf(attachment);
-          const isImage = attachment.mimeType.startsWith("image/");
-          const mediaNames = mediaPreparation.mediaNames;
-          let authorizedMediaUrl: string | undefined;
-          let mediaLabelPart: { type: "text"; text: string } | undefined;
-          if (
+        const mediaNames = mediaPreparation.mediaNames;
+        // A slow file's path lookup should not hold the preparation of its
+        // siblings. Record which files were shared after the mapper restores their order.
+        interface AttachmentPreparation {
+          attachment: (typeof attachments)[number];
+          index: number;
+          nameMs: number;
+          storageMs: number;
+          namedFile?: Awaited<ReturnType<ChatMediaNames["resolveAttachment"]>>;
+        }
+        const prepareAttachment = async (
+          entry: AttachmentPreparation,
+        ): Promise<UserContentPart[]> => {
+          const { attachment, index } = entry;
+          const nameStartedAt = performance.now();
+          const file =
             isBinaryMedia(attachment.mimeType) &&
             mediaNames &&
             mediaMode === "inline" &&
             (!attachment.url ||
               attachment.url.startsWith("data:") ||
               parseStorageFileRef(attachment.url))
-          ) {
-            const file = await mediaNames.attachment(attachment);
+              ? await mediaNames.resolveAttachment(attachment)
+              : undefined;
+          entry.namedFile = file;
+          entry.nameMs =
+            file === undefined
+              ? 0
+              : Math.round(performance.now() - nameStartedAt);
+          const parts: UserContentPart[] = [];
+          const ownMedia = inlineMediaOf(attachment);
+          const isImage = attachment.mimeType.startsWith("image/");
+          let authorizedMediaUrl: string | undefined;
+          let mediaLabelPart: { type: "text"; text: string } | undefined;
+          if (file !== undefined && mediaNames) {
             if (!file) {
-              contentParts.push({
+              parts.push({
                 type: "text",
                 text:
                   ownMedia && mediaNames.uploadHasNoStoredFile(attachment.url)
                     ? "[Attachment upload failed.]"
                     : "[Attachment unavailable.]",
               });
-              continue;
+              return parts;
             }
             authorizedMediaUrl = file.path;
             const kind = attachment.mimeType.split("/")[0];
@@ -528,7 +557,7 @@ export async function toAiSdkMessage(
               type: "text",
               text: `[Attachment ${index + 1} of ${attachments.length}, ${kind}: ${file.name}${uploadedAs(attachment.filename)}] Use the exact name in media tools.`,
             };
-            contentParts.push(mediaLabelPart);
+            parts.push(mediaLabelPart);
           } else if (
             modelConfig?.supportsTools &&
             isImage &&
@@ -541,7 +570,7 @@ export async function toAiSdkMessage(
                 ownMedia && !needsBridge(attachment)
                   ? await probeImage(ownMedia.bytes)
                   : null;
-              contentParts.push({
+              parts.push({
                 type: "text",
                 text: `[Attached image fileUrl: ${buildStorageFilePath(ref.threadId, ref.filename)}]${size ? ` ${size.width}x${size.height} px.` : ""} Copy this exact path if you need to call an image tool.`,
               });
@@ -564,13 +593,13 @@ export async function toAiSdkMessage(
           // tools (concat_video, trim, frames, describe).
           if (mediaKind && !ownMedia && attachment.size > MAX_UPLOAD_BYTES) {
             const megabytes = (attachment.size / (1024 * 1024)).toFixed(1);
-            contentParts.push({
+            parts.push({
               type: "text",
               text: mediaPath
                 ? `[Attached ${mediaKind} "${attachment.filename}" (${megabytes} MB) fileUrl: ${mediaPath}] Too large to show here directly. Copy this exact path to use the file with a ${mediaKind} tool.`
                 : `[Attached ${mediaKind} "${attachment.filename}" (${megabytes} MB)] Too large to show here directly.`,
             });
-            continue;
+            return parts;
           }
           const mediaLabel =
             modelConfig?.supportsTools && mediaKind && mediaPath
@@ -580,7 +609,7 @@ export async function toAiSdkMessage(
                 }
               : null;
           if (mediaLabel) {
-            contentParts.push(mediaLabel);
+            parts.push(mediaLabel);
           }
           const bridgeLabels = needsBridge(attachment)
             ? bridgeLabelsFor(attachment.mimeType)
@@ -590,13 +619,10 @@ export async function toAiSdkMessage(
                 metadata.variants,
                 attachment.id,
                 bridgeableCount,
-                incognitoAttachmentId(
-                  attachments.indexOf(attachment),
-                  attachment.filename,
-                ),
+                incognitoAttachmentId(index, attachment.filename),
               )
             : null;
-          const label = contentParts.at(-1);
+          const label = parts.at(-1);
           if (
             isImage &&
             overNativeCapIds.has(attachment.id) &&
@@ -605,14 +631,14 @@ export async function toAiSdkMessage(
               : modelConfig?.supportsTools) &&
             namesStoredPicture(label?.type === "text" ? label.text : undefined)
           ) {
-            contentParts.push({
+            parts.push({
               type: "text",
               text: leftOutPictureText(true, cachedDescription),
             });
-            continue;
+            return parts;
           }
           if (bridgeLabels && cachedDescription) {
-            contentParts.push({
+            parts.push({
               type: "text",
               text: formatBridgedAttachmentText(
                 bridgeLabels.label,
@@ -620,7 +646,7 @@ export async function toAiSdkMessage(
                 cachedDescription,
               ),
             });
-            continue;
+            return parts;
           }
           const partOptions = bridgeLabels
             ? {
@@ -639,7 +665,7 @@ export async function toAiSdkMessage(
           // the compaction decision, most likely encoding them to count
           // 300 tokens each).
           if (mediaMode === "estimate" && isBinaryMedia(attachment.mimeType)) {
-            contentParts.push(
+            parts.push(
               attachment.mimeType.startsWith("image/")
                 ? { type: "image", image: "", ...partOptions }
                 : {
@@ -649,12 +675,13 @@ export async function toAiSdkMessage(
                     ...partOptions,
                   },
             );
-            continue;
+            return parts;
           }
 
           // The file, from the attachment itself or from its URL
           let media: InlineMedia | null = null;
           let validatedPublicImageUrl: URL | null = null;
+          const loadStartedAt = performance.now();
 
           if (ownMedia) {
             // This turn's upload, or a document read with the history
@@ -668,9 +695,22 @@ export async function toAiSdkMessage(
             // Message from history, our own storage: read it directly. The URL
             // is a portable host-free path (or a legacy absolute one minted on
             // another host) — never HTTP-fetch our own auth-gated file route.
-            const bytes = await fetchStorageFileBytes(
-              authorizedMediaUrl ?? attachment.url,
-            );
+            const url = authorizedMediaUrl ?? attachment.url;
+            const bytes =
+              isDocumentMimeType(attachment.mimeType) ||
+              isTextAttachment(attachment.mimeType)
+                ? await readStoredDocumentForTurn(
+                    url,
+                    mediaPreparation.context,
+                    mediaPreparation.signal,
+                  )
+                : await fetchStorageFileBytes(
+                    url,
+                    undefined,
+                    fetchImpl,
+                    undefined,
+                    mediaPreparation.signal,
+                  );
             media = bytes && InlineMedia.fromBytes(bytes);
           } else if (attachment.url) {
             // Message from history: fetch from its URL.
@@ -703,7 +743,7 @@ export async function toAiSdkMessage(
                       declaredBytes: body.declaredByteLength,
                     },
                   );
-                  contentParts.push({
+                  parts.push({
                     type: "text",
                     text: linkedFileTooLargeNote(attachment.filename),
                   });
@@ -734,6 +774,7 @@ export async function toAiSdkMessage(
             }
           }
 
+          entry.storageMs = Math.round(performance.now() - loadStartedAt);
           if (media) {
             if (isImage) {
               if (mediaLabelPart) {
@@ -747,7 +788,7 @@ export async function toAiSdkMessage(
               // downscale oversized inline photos (> 1 MiB) so providers never
               // reject 20-30 MB raw uploads or stall on multi-MB JSON bodies.
               if (validatedPublicImageUrl) {
-                contentParts.push({
+                parts.push({
                   type: "file",
                   data: validatedPublicImageUrl,
                   mediaType: resolveImageMediaType(
@@ -763,7 +804,7 @@ export async function toAiSdkMessage(
                   attachment.mimeType,
                   logger,
                 );
-                contentParts.push({
+                parts.push({
                   type: "image",
                   image: `data:${inlineImage.mediaType};base64,${inlineImage.media.base64}`,
                   ...partOptions,
@@ -776,11 +817,7 @@ export async function toAiSdkMessage(
                   encoderWaitMs: 0,
                 });
               }
-            } else if (
-              attachment.mimeType.startsWith("text/") ||
-              attachment.mimeType === "application/json" ||
-              attachment.mimeType === "application/xml"
-            ) {
+            } else if (isTextAttachment(attachment.mimeType)) {
               // Text files: decode (UTF-8 or UTF-16) and add as text part
               try {
                 const {
@@ -796,7 +833,7 @@ export async function toAiSdkMessage(
                     removedControlChars,
                   });
                 }
-                contentParts.push({
+                parts.push({
                   type: "text",
                   text: `\n\n[File: ${attachment.filename}]\n${decoded}\n[End of file]`,
                 });
@@ -841,71 +878,69 @@ export async function toAiSdkMessage(
                 mediaType: attachment.mimeType,
                 ...partOptions,
               };
-              contentParts.push(part);
+              parts.push(part);
               const measureAudio = mediaLabel !== null && mediaKind === "audio";
               if (prepareVideo || measureAudio) {
-                encodes.push(async (): Promise<void> => {
-                  const { bytes } = original;
-                  let duration: number | null | undefined;
-                  if (prepareVideo) {
-                    const compacted = await compactVideoForVision(
-                      bytes,
-                      attachment.mimeType,
-                      logger,
-                      mediaPreparation.signal,
-                    );
-                    duration = compacted.durationSeconds;
-                    part.data = compacted.compacted
-                      ? compacted.bytes.toString("base64")
-                      : original.base64;
-                    if (compacted.compacted) {
-                      part.mediaType = compacted.mimeType;
-                    }
-                    mediaPreparation.onPrepared?.({
-                      kind: "video",
-                      inputBytes: bytes.byteLength,
-                      outputBytes: compacted.bytes.byteLength,
-                      encodeMs: compacted.transcodeMs,
-                      encoderWaitMs: compacted.workspaceWaitMs ?? 0,
-                    });
-                  } else {
-                    duration = await attachmentDurations.get(
-                      mediaContentKey(bytes, attachment.mimeType),
-                      async () => {
-                        const { container } = describeAudioContainer(bytes);
-                        if (
-                          container === "unknown" &&
-                          bytes.toString("ascii", 0, 4) !== "fLaC"
-                        ) {
-                          return { value: 0, size: 0 };
-                        }
-                        const { probe } = await probeMediaBytes(
-                          bytes,
-                          logger,
-                          mediaPreparation.signal,
-                        ).catch((error: Error) => {
-                          logger.error(
-                            "[MessageConverter] Could not measure audio duration",
-                            {
-                              error: parseError(error),
-                            },
-                          );
-                          return { probe: null };
-                        });
-                        if (!probe) {
-                          return null;
-                        }
-                        const seconds = probe.audio
-                          ? probe.audio.durationSeconds || probe.durationSeconds
-                          : 0;
-                        return { value: seconds, size: 0 };
-                      },
-                    );
+                const { bytes } = original;
+                let duration: number | null | undefined;
+                if (prepareVideo) {
+                  const compacted = await compactVideoForVision(
+                    bytes,
+                    attachment.mimeType,
+                    logger,
+                    mediaPreparation.signal,
+                  );
+                  duration = compacted.durationSeconds;
+                  part.data = compacted.compacted
+                    ? compacted.bytes.toString("base64")
+                    : original.base64;
+                  if (compacted.compacted) {
+                    part.mediaType = compacted.mimeType;
                   }
-                  if (mediaLabel && duration && duration > 0) {
-                    mediaLabel.text += ` Duration: ${duration.toFixed(3)} seconds.`;
-                  }
-                });
+                  mediaPreparation.onPrepared?.({
+                    kind: "video",
+                    inputBytes: bytes.byteLength,
+                    outputBytes: compacted.bytes.byteLength,
+                    encodeMs: compacted.transcodeMs,
+                    encoderWaitMs: compacted.workspaceWaitMs ?? 0,
+                  });
+                } else {
+                  duration = await attachmentDurations.get(
+                    mediaContentKey(bytes, attachment.mimeType),
+                    async () => {
+                      const { container } = describeAudioContainer(bytes);
+                      if (
+                        container === "unknown" &&
+                        bytes.toString("ascii", 0, 4) !== "fLaC"
+                      ) {
+                        return { value: 0, size: 0 };
+                      }
+                      const { probe } = await probeMediaBytes(
+                        bytes,
+                        logger,
+                        mediaPreparation.signal,
+                      ).catch((error: Error) => {
+                        logger.error(
+                          "[MessageConverter] Could not measure audio duration",
+                          {
+                            error: parseError(error),
+                          },
+                        );
+                        return { probe: null };
+                      });
+                      if (!probe) {
+                        return null;
+                      }
+                      const seconds = probe.audio
+                        ? probe.audio.durationSeconds || probe.durationSeconds
+                        : 0;
+                      return { value: seconds, size: 0 };
+                    },
+                  );
+                }
+                if (mediaLabel && duration && duration > 0) {
+                  mediaLabel.text += ` Duration: ${duration.toFixed(3)} seconds.`;
+                }
               }
             } else if (isDocumentMimeType(attachment.mimeType)) {
               // Documents (PDF, DOCX, XLSX): Extract text content
@@ -917,7 +952,7 @@ export async function toAiSdkMessage(
                   logger,
                 );
                 if (extracted.text !== null) {
-                  contentParts.push({
+                  parts.push({
                     type: "text",
                     text: `\n\n[File: ${attachment.filename}]\n${stripPromptUnsafeControls(extracted.text)}\n[End of file]`,
                   });
@@ -939,7 +974,7 @@ export async function toAiSdkMessage(
                   // The model must SEE that a file was attached and unreadable
                   // — silently dropping it makes the AI deny the upload ever
                   // happened instead of telling the user what went wrong.
-                  contentParts.push({
+                  parts.push({
                     type: "text",
                     text: unreadableDocumentNote(
                       attachment.filename,
@@ -962,10 +997,63 @@ export async function toAiSdkMessage(
               }
             }
           }
-        }
-        await mapWithConcurrency(encodes, FFMPEG_MAX_PARALLEL, (encode) =>
-          encode(),
+          return parts;
+        };
+        // Public downloads use the fixture chain in order.
+        const hasLinkedFiles = attachments.some(
+          ({ url }) => url && !url.startsWith("data:") && !parseStorageUrl(url),
         );
+        const preparedAttachments = await mapWithConcurrency(
+          [...attachments.entries()],
+          hasLinkedFiles ? 1 : ATTACHMENT_PREPARATION_CONCURRENCY,
+          async ([index, attachment]) => {
+            const startedAt = performance.now();
+            const entry: AttachmentPreparation = {
+              index,
+              attachment,
+              nameMs: 0,
+              storageMs: 0,
+            };
+            const parts = await prepareAttachment(entry);
+            if (mediaPreparation.onAttachmentPrepared) {
+              const { mimeType, size } = attachment;
+              const kind =
+                bridgeLabelsFor(mimeType)?.label ??
+                (mimeType === "application/pdf"
+                  ? "pdf"
+                  : isDocumentMimeType(mimeType)
+                    ? "document"
+                    : isTextAttachment(mimeType)
+                      ? "text"
+                      : "other");
+              mediaPreparation.onAttachmentPrepared({
+                kind,
+                bytes: size,
+                firstMessage: message.parentId === null,
+                modelHasVision: modelConfig?.inputs.includes("image"),
+                nameMs: entry.nameMs,
+                storageMs: entry.storageMs,
+                conversionMs: Math.max(
+                  0,
+                  Math.round(performance.now() - startedAt) -
+                    entry.nameMs -
+                    entry.storageMs,
+                ),
+              });
+            }
+            return {
+              parts,
+              namedFile: entry.namedFile,
+              filename: attachment.filename,
+            };
+          },
+        );
+        for (const { parts, namedFile, filename } of preparedAttachments) {
+          if (mediaNames && namedFile) {
+            mediaNames.shareAttachment(namedFile, filename);
+          }
+          contentParts.push(...parts);
+        }
       }
 
       // Return array format (even for text-only messages for consistency)
@@ -1282,6 +1370,7 @@ export async function toAiSdkMessages(
    */
   mediaMode: ConversionMediaMode = "inline",
   onMediaPrepared?: (preparation: MediaPreparation) => void,
+  onAttachmentPrepared?: (timing: AttachmentPreparationTiming) => void,
 ): Promise<ModelMessage[]> {
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -1656,7 +1745,9 @@ export async function toAiSdkMessages(
       mediaMode,
       {
         signal: toolExecutionContext.abortSignal,
+        context: toolExecutionContext,
         onPrepared: onMediaPrepared,
+        onAttachmentPrepared,
         mediaNames,
       },
     );

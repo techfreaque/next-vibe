@@ -16,6 +16,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -76,59 +77,69 @@ export async function resolveStoredAttachments(params: {
   t: AiStreamT;
 }): Promise<ResponseType<StoredAttachment[]>> {
   const { storedAttachments, threadId, user, logger, t } = params;
-  const resolved: StoredAttachment[] = [];
-  for (const [index, attachment] of storedAttachments.entries()) {
-    const ref = parseStorageFileRef(attachment.url);
-    let refusal: StoredAttachmentRefusal | null = null;
-    let metadata: FileMetadata | null = null;
-    if (!ref) {
-      refusal = "not-a-storage-link";
-    } else if (ref.threadId !== threadId) {
-      refusal = "other-thread";
-    } else {
-      const fileId = ref.filename.split(".")[0] ?? "";
-      try {
-        metadata = fileId
-          ? await getStorageAdapter().getFileMetadata(fileId, threadId, {
-              strict: true,
-            })
-          : null;
-      } catch (error) {
-        logger.error(
-          "[File Processing] Stored attachment metadata unreadable",
-          {
-            error: parseError(error).message,
-            index,
-          },
-        );
+  const results = await mapWithConcurrency(
+    [...storedAttachments.entries()],
+    4,
+    async ([index, attachment]): Promise<ResponseType<StoredAttachment>> => {
+      const ref = parseStorageFileRef(attachment.url);
+      let refusal: StoredAttachmentRefusal | null = null;
+      let metadata: FileMetadata | null = null;
+      if (!ref) {
+        refusal = "not-a-storage-link";
+      } else if (ref.threadId !== threadId) {
+        refusal = "other-thread";
+      } else {
+        const fileId = ref.filename.split(".")[0] ?? "";
+        try {
+          metadata = fileId
+            ? await getStorageAdapter().getFileMetadata(fileId, threadId, {
+                strict: true,
+              })
+            : null;
+        } catch (error) {
+          logger.error(
+            "[File Processing] Stored attachment metadata unreadable",
+            {
+              error: parseError(error).message,
+              index,
+            },
+          );
+          return fail({
+            message: t("route.errors.storedAttachmentUnavailable"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+        refusal = metadata
+          ? await storedAttachmentRefusal({ ref, threadId, metadata, user })
+          : "metadata-missing";
+      }
+      if (refusal || !ref || !metadata) {
+        logger.warn("[File Processing] Stored attachment refused", {
+          index,
+          reason: refusal ?? "metadata-missing",
+          count: storedAttachments.length,
+          isPublic: user.isPublic,
+        });
         return fail({
           message: t("route.errors.storedAttachmentUnavailable"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      refusal = metadata
-        ? await storedAttachmentRefusal({ ref, threadId, metadata, user })
-        : "metadata-missing";
-    }
-    if (refusal || !ref || !metadata) {
-      logger.warn("[File Processing] Stored attachment refused", {
-        index,
-        reason: refusal ?? "metadata-missing",
-        count: storedAttachments.length,
-        isPublic: user.isPublic,
+      return success({
+        id: metadata.id,
+        url: buildStorageFilePath(threadId, metadata.filename),
+        filename: metadata.originalFilename,
+        mimeType: metadata.mimeType,
+        size: metadata.size,
       });
-      return fail({
-        message: t("route.errors.storedAttachmentUnavailable"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+    },
+  );
+  const resolved: StoredAttachment[] = [];
+  for (const result of results) {
+    if (!result.success) {
+      return result;
     }
-    resolved.push({
-      id: metadata.id,
-      url: buildStorageFilePath(threadId, metadata.filename),
-      filename: metadata.originalFilename,
-      mimeType: metadata.mimeType,
-      size: metadata.size,
-    });
+    resolved.push(result.data);
   }
   return success(resolved);
 }

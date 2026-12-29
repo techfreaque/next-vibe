@@ -379,6 +379,19 @@ export const providerFailureDetailSchema = z.object({
 });
 export type ProviderFailureDetail = z.infer<typeof providerFailureDetailSchema>;
 
+const attachmentPreparationSampleSchema = z.object({
+  kind: z.enum(["image", "pdf", "audio", "video", "text", "document", "other"]),
+  bytes: z.number().nonnegative(),
+  firstMessage: z.boolean(),
+  modelHasVision: z.boolean().optional(),
+  nameMs: ms,
+  storageMs: ms,
+  conversionMs: ms,
+});
+export type AttachmentPreparationTiming = z.infer<
+  typeof attachmentPreparationSampleSchema
+>;
+
 /**
  * Per-turn request timing stored on the turn's credit ledger row
  * (credit_transactions.metadata.turnTiming). Incognito turns persist no
@@ -397,6 +410,25 @@ export const ledgerTurnTimingSchema = z.object({
    * so a speed change is checkable from SQL like the attempt timing.
    */
   phases: turnPhasesSchema.optional(),
+  attachmentPreparation: z
+    .object({
+      firstTurn: z.boolean().optional(),
+      documentHistoryReadMs: optionalMs,
+      files: z.array(attachmentPreparationSampleSchema),
+      helpers: z.array(
+        z.object({
+          source: z.enum(["attachment", "tool-media"]),
+          modality: z.string(),
+          elapsedMs: ms,
+          descriptionProviderMs: optionalMs,
+          transcriptionProviderMs: optionalMs,
+        }),
+      ),
+    })
+    .optional()
+    .catch(undefined),
+  messageEmbedWaitMs: tolerantMs,
+  vectorSearchMs: tolerantMs,
   attempts: z.array(
     z.object({
       step: z.number().int().nonnegative(),

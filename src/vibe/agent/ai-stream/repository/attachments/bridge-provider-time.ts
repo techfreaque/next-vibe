@@ -17,6 +17,7 @@ type BridgeProviderReceipt = MediaProviderAttempt &
 export interface BridgeProviderTimeMeter {
   /** Sum of the measured model attempt durations. */
   ms: number;
+  sttMs?: number;
   /** Measured model attempts; 0 means no model call was made. */
   attempts: number;
   /** Request time by the provider actually attempted, including fallbacks. */
@@ -72,6 +73,7 @@ export function addBridgeSttTime(provider: string, durationMs: number): void {
     return;
   }
   meter.ms += durationMs;
+  meter.sttMs = (meter.sttMs ?? 0) + durationMs;
   meter.attempts += 1;
   meter.byProvider.set(
     provider,

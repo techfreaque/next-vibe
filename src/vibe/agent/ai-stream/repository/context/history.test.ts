@@ -76,6 +76,11 @@ it("continues as the replacement assistant with the original attachments", async
     attachmentReadCount: undefined,
     conversionMs: expect.any(Number),
     convertedMessageCount: 2,
+    firstTurn: false,
+    attachments: [
+      expect.objectContaining({ kind: "image", bytes: 1 }),
+      expect.objectContaining({ kind: "image", bytes: 1 }),
+    ],
   });
   expect(messages.filter((message) => message.role !== "system").map((message) => message.role)).toEqual([
     "user",
@@ -95,4 +100,38 @@ it("continues as the replacement assistant with the original attachments", async
     messageHistory: [userMessage],
   });
   expect(directReply.at(-1)?.role).toBe("user");
+});
+
+it("puts a sent attachment in the prompt when there is no caption", async () => {
+  const messages = await buildMessageContext({
+    operation: "send",
+    threadId: crypto.randomUUID(),
+    parentMessageId: null,
+    locale: defaultLocale,
+    content: "",
+    role: ChatMessageRole.USER,
+    userId: undefined,
+    isIncognito: true,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    userMessageMetadata: {
+      attachments: [{
+        id: crypto.randomUUID(),
+        filename: "notes.txt",
+        mimeType: "text/plain",
+        size: 12,
+        url: "",
+        data: Buffer.from("sample notes").toString("base64"),
+      }],
+    },
+    logger: createEndpointLogger(false, defaultLocale),
+    timezone: "UTC",
+    userMessageId: crypto.randomUUID(),
+    upcomingAssistantMessageId: crypto.randomUUID(),
+    upcomingAssistantMessageCreatedAt: new Date(),
+    modelConfig: getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+    trailingSystemMessage: "",
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const user = messages.find((message) => message.role === "user");
+  expect(JSON.stringify(user)).toContain("sample notes");
 });

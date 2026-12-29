@@ -331,6 +331,79 @@ function chatMessage(
   return { ...base, role, content, sequenceId, metadata: {} };
 }
 
+it("loads stored files concurrently once for estimation and prompt conversion", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { getStorageAdapter } = await import("../../../chat/storage");
+  const storage = getStorageAdapter();
+  const ids = [crypto.randomUUID(), crypto.randomUUID()];
+  const attachments = ids.map((id, index) => {
+    const filename = `${id}.txt`;
+    return {
+      id,
+      url: buildStorageFilePath(threadId, filename),
+      filename: `file-${index}.txt`,
+      mimeType: "text/plain",
+      size: 1,
+    };
+  });
+  let readsInFlight = 0;
+  let peakReads = 0;
+  const read = spyOn(storage, "readFileBytes").mockImplementation(
+    async (id, storedThreadId) => {
+      readsInFlight++;
+      peakReads = Math.max(peakReads, readsInFlight);
+      await Bun.sleep(0);
+      readsInFlight--;
+      return {
+        bytes: Buffer.from(id === ids[0] ? "a" : "b"),
+        metadata: {
+          id,
+          filename: `${id}.txt`,
+          originalFilename: `${id}.txt`,
+          mimeType: "text/plain",
+          size: 1,
+          uploadedAt: new Date(),
+          threadId: storedThreadId,
+        },
+      };
+    },
+  );
+  try {
+    const message = {
+      ...chatMessage(ChatMessageRole.USER, "Read both files"),
+      metadata: { attachments },
+    };
+    const context = rootlessToolExecutionContext();
+    const convert = (mode: "estimate" | "inline") =>
+      toAiSdkMessages(
+        [message],
+        logger,
+        "UTC",
+        DefaultFolderId.PRIVATE,
+        undefined,
+        undefined,
+        context,
+        defaultLocale,
+        mode,
+      );
+    await convert("estimate");
+    const prompt = await convert("inline");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(peakReads).toBe(2);
+    const user = prompt.find((entry) => entry.role === "user");
+    const parts = Array.isArray(user?.content) ? user.content : [];
+    expect(
+      parts.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+    ).toEqual([
+      "Read both files",
+      "\n\n[File: file-0.txt]\na\n[End of file]",
+      "\n\n[File: file-1.txt]\nb\n[End of file]",
+    ]);
+  } finally {
+    read.mockRestore();
+  }
+});
+
 /** OpenAI-compatible routes send an assistant message without text or tool
  * calls as content null; strict upstreams reject the request. */
 function assistantsWithoutContent(

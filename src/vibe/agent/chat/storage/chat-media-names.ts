@@ -353,6 +353,17 @@ export class ChatMediaNames {
     mimeType: string;
     data?: string;
   }): Promise<ChatMediaFile | null> {
+    const file = await this.resolveAttachment(input);
+    return file && this.shareAttachment(file, input.filename);
+  }
+
+  /** Resolve the name before recording when the user shared it. */
+  async resolveAttachment(input: {
+    url: string;
+    filename: string;
+    mimeType: string;
+    data?: string;
+  }): Promise<ChatMediaFile | null> {
     const extension = attachmentExtension(input.filename, input.mimeType);
     if (!input.url || input.url.startsWith("data:")) {
       const path = input.data
@@ -362,20 +373,18 @@ export class ChatMediaNames {
       if (!inline || !/^(?:image|video|audio)\//.test(inline.mimeType)) {
         return null;
       }
-      const file = this.add(path, extension, path, inline.mimeType);
-      file.originalName ??= input.filename;
-      return this.shared(file);
+      return this.add(path, extension, path, inline.mimeType);
     }
-    const file = await this.link(
+    return this.link(
       input.url,
       input.mimeType,
       mediaExtension(input.url) ?? extension,
       "attachment",
     );
-    if (!file) {
-      return null;
-    }
-    file.originalName ??= input.filename;
+  }
+
+  shareAttachment(file: ChatMediaFile, filename: string): ChatMediaFile {
+    file.originalName ??= filename;
     return this.shared(file);
   }
 

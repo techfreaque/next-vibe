@@ -39,6 +39,7 @@ export type AttachmentBridgeCall = {
    * made no measured model call.
    */
   providerMs?: number;
+  sttMs?: number;
   providerMsByVendor?: Record<string, number>;
   providerReceipts?: readonly MediaProviderAttempt[];
   outcome: "described" | "failed" | "cancelled" | "unchanged";

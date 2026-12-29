@@ -82,6 +82,22 @@ it("an incognito turn stores its route and first-output timing on the ledger row
     { preconnect: fetch.preconnect },
   );
   const timing = new TurnTiming(performance.now());
+  const endBridge = timing.phase("attachmentBridge");
+  timing.recordAttachmentBridgeCall({
+    source: "attachment",
+    modality: "audio",
+    bridgeModel: null,
+    elapsedMs: 180,
+    providerMs: 150,
+    sttMs: 100,
+    outcome: "described",
+    failReason: "private diagnostic",
+  });
+  endBridge();
+  const endPrompt = timing.phase("systemPrompt");
+  timing.recordSystemPromptStage("cortex:message-embed-wait", 30);
+  timing.recordSystemPromptStage("cortex:vector-search", 45);
+  endPrompt();
   timing.startStep(0);
   const provider = createNanoGPT(
     logger,
@@ -168,10 +184,22 @@ it("an incognito turn stores its route and first-output timing on the ledger row
       firstOutputAtMs: expect.any(Number),
     }),
   ]);
+  expect(turnTiming?.attachmentPreparation?.helpers).toEqual([
+    {
+      source: "attachment",
+      modality: "audio",
+      elapsedMs: 180,
+      descriptionProviderMs: 50,
+      transcriptionProviderMs: 100,
+    },
+  ]);
+  expect(turnTiming?.messageEmbedWaitMs).toBe(30);
+  expect(turnTiming?.vectorSearchMs).toBe(15);
   // Numbers, ids and provider names only.
   const stored = JSON.stringify(turnTiming);
   expect(stored).not.toContain(PROMPT);
   expect(stored).not.toContain(ANSWER);
+  expect(stored).not.toContain("private diagnostic");
   const allowedKeys = new Set([
     "version",
     "totalMs",
@@ -181,6 +209,9 @@ it("an incognito turn stores its route and first-output timing on the ledger row
     "promptEstimate",
     // Pre-stream phase durations: numbers only.
     "phases",
+    "attachmentPreparation",
+    "messageEmbedWaitMs",
+    "vectorSearchMs",
     "attempts",
   ]);
   expect(turnTiming?.phases).toBeDefined();

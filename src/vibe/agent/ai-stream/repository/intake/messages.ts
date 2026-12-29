@@ -14,6 +14,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRepository } from "next-vibe/identity/user/repository";
@@ -44,8 +45,12 @@ import type { SttModelSelection } from "../../../media/speech-to-text/models";
 import { SpeechToTextRepository } from "../../../media/speech-to-text/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
-import { FileAttachmentHandler } from "../attachments/attachments";
+import {
+  FileAttachmentHandler,
+  isDocumentMimeType,
+} from "../attachments/attachments";
 import { incognitoAttachmentId } from "../context/bridged-attachment";
+import { extractDocumentTextCached } from "../context/document-text-cache";
 import { attachInlineMedia } from "../context/inline-media";
 import {
   type AttachmentUploadOutcome,
@@ -599,7 +604,24 @@ export async function createUserMessageWithAttachments(params: {
           size: file.size,
           ...(audioMode && { audioMode }),
         };
-        return attachInlineMedia(inline, Buffer.from(await file.arrayBuffer()));
+        const bytes = Buffer.from(await file.arrayBuffer());
+        // Deterministic parsing can overlap message setup as soon as the
+        // upload arrives. The converter joins this work through the cache.
+        if (isDocumentMimeType(file.type)) {
+          void extractDocumentTextCached(bytes, file.type, logger).catch(
+            (error) => {
+              logger.error(
+                "[File Processing] Could not prepare uploaded document",
+                {
+                  mimeType: file.type,
+                  size: file.size,
+                  error: parseError(error),
+                },
+              );
+            },
+          );
+        }
+        return attachInlineMedia(inline, bytes);
       }),
     );
 
@@ -622,38 +644,10 @@ export async function createUserMessageWithAttachments(params: {
   }
   const uploading = isIncognito ? [] : [...attachmentMetadata];
 
-  // Stored files follow the inline ones (index order matters for audio
-  // modes). Hydrate pre-uploaded files within MAX_UPLOAD_BYTES so the current
-  // AI turn gets their bytes immediately (matching inline attachments), while
-  // toStoredAttachments() still writes only byte-free metadata to the DB row.
+  // The converter reads stored uploads only after checking whether it needs
+  // their bytes. Keep the metadata order for the per-attachment audio modes.
   if (preStored.length > 0) {
-    const { getStorageAdapter } = await import("../../../chat/storage");
-    const storage = getStorageAdapter();
-    const preStoredInline: InlineAttachment[] = await Promise.all(
-      preStored.map(async (attachment): Promise<InlineAttachment> => {
-        if (attachment.size > MAX_UPLOAD_BYTES) {
-          return attachment;
-        }
-        const file = await storage.readFileBytes(attachment.id, threadId);
-        if (!file?.bytes.byteLength) {
-          logger.error(
-            "[File Processing] Pre-uploaded stored attachment unreadable",
-            {
-              messageId: userMessageId,
-              threadId,
-              mimeType: attachment.mimeType,
-              size: attachment.size,
-            },
-          );
-          return attachment;
-        }
-        return attachInlineMedia<InlineAttachment>(
-          { ...attachment },
-          file.bytes,
-        );
-      }),
-    );
-    attachmentMetadata = [...attachmentMetadata, ...preStoredInline];
+    attachmentMetadata = [...attachmentMetadata, ...preStored];
     uploadPromise = uploadPromise?.then((result): AttachmentUploadResult =>
       result.success
         ? { success: true, data: [...result.data, ...preStored] }

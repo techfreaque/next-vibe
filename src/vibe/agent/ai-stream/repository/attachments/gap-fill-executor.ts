@@ -163,6 +163,8 @@ export class GapFillExecutor {
             : {}),
           elapsedMs: Math.round(performance.now() - startedAt),
           providerMs: meter.attempts > 0 ? Math.round(meter.ms) : undefined,
+          sttMs:
+            meter.sttMs === undefined ? undefined : Math.round(meter.sttMs),
           providerMsByVendor:
             meter.attempts > 0
               ? Object.fromEntries(meter.byProvider)
