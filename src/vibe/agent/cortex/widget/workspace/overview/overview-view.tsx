@@ -25,6 +25,7 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { History } from "next-vibe/ui/components/icons/History";
+import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
@@ -170,7 +171,11 @@ export function OverviewView({
             path={path}
             isFolder={isFolder}
             label={isFolder ? cortexFolderName(path, locale) : nameOf(path)}
-            end={dreamT(GUARD_LABELS[protectionMode])}
+            end={
+              <Span className="text-foreground">
+                {dreamT(GUARD_LABELS[protectionMode])}
+              </Span>
+            }
             onClick={() => onOpen({ view: isFolder ? "folder" : "file", path })}
           />
         ));
@@ -179,13 +184,7 @@ export function OverviewView({
 
   return (
     <Div className="@container h-full overflow-y-auto">
-      <Div
-        className={cn(
-          "flex w-full flex-col gap-6 px-4 py-6 sm:px-8",
-          // The one thing to do first stands in the middle.
-          isNew ? "mx-auto max-w-3xl" : "max-w-[76rem]",
-        )}
-      >
+      <Div className="flex w-full max-w-[76rem] flex-col gap-6 px-4 py-6 sm:px-8">
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Span needs the role to announce saving */}
         <Span role="status" className="sr-only">
           {corrected ? `${t("file.saved")}: ${nameOf(corrected)}` : ""}
@@ -195,13 +194,17 @@ export function OverviewView({
             <H2 className="m-0 border-0 p-0 text-2xl font-semibold tracking-tight">
               {t("start.title")}
             </H2>
-            {isNew ? null : (
-              <P // On a phone every note has its own "Correct" in view.
-                className="m-0 hidden max-w-2xl text-sm text-muted-foreground @2xl:block"
-              >
-                {t("start.lead")}
-              </P>
-            )}
+            <P
+              className={cn(
+                "m-0 max-w-2xl text-sm text-muted-foreground",
+                // On a phone every note has its own "Edit" in view.
+                !isNew && "hidden @2xl:block",
+              )}
+            >
+              {isNew
+                ? `${t("start.nothingTitle")}. ${t("start.nothingText")}`
+                : t("start.lead")}
+            </P>
           </Div>
           {isNew ? null : (
             <Button
@@ -244,8 +247,7 @@ export function OverviewView({
             {data.guarded.length > 0 ? (
               <CardRow
                 label={t("start.guarded")}
-                value={null}
-                detail={data.guarded
+                value={data.guarded
                   .map(({ path, isFolder }) =>
                     isFolder ? cortexFolderName(path, locale) : nameOf(path),
                   )
@@ -267,42 +269,25 @@ export function OverviewView({
         >
           <Div className="flex min-w-0 flex-col gap-8">
             {isNew ? (
-              <Div className="flex flex-col gap-5 rounded-lg border p-6">
-                <Div className="flex flex-col gap-1">
-                  <H3 className="m-0 text-lg font-semibold tracking-tight">
-                    {t("start.nothingTitle")}
-                  </H3>
-                  <P className="m-0 text-sm text-muted-foreground">
-                    {t("start.nothingText")}
-                  </P>
-                </Div>
-                <Div className="flex flex-col gap-2">
+              // Where the memories will stand, one that shows what they are like.
+              <Section title={t("start.example")} className="max-w-3xl">
+                <Div className="flex flex-col items-start gap-1 py-2">
                   <Span className="text-sm font-medium">
-                    {t("start.starters")}
+                    {t("start.exampleName")}
                   </Span>
-                  <Div className="flex flex-col divide-y rounded-lg border">
-                    {(["me", "answers", "work"] as const).map((starter) => (
-                      <CardRow
-                        key={starter}
-                        label={t(`start.starter.${starter}`)}
-                        value={null}
-                        detail={t(`start.starter.${starter}Hint`)}
-                        onClick={() => onStarter(t(`start.starter.${starter}`))}
-                      />
-                    ))}
-                  </Div>
+                  <Span className="text-sm text-muted-foreground">
+                    {t("start.exampleText")}
+                  </Span>
+                  <Button
+                    type="button"
+                    className="mt-3"
+                    onClick={() => onStarter(t("start.exampleName"))}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    {t("start.exampleWrite")}
+                  </Button>
                 </Div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => onNewFile(MEMORIES_PREFIX)}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t("start.addOther")}
-                </Button>
-              </Div>
+              </Section>
             ) : (
               <Div className="flex flex-col gap-6">
                 {data.topics.map((topic) =>
@@ -488,15 +473,12 @@ export function OverviewView({
 function CardRow({
   label,
   value,
-  detail,
   open,
   onClick,
   children,
 }: {
   label: string;
   value: string | null;
-  /** What it is about, before it is opened. */
-  detail?: string;
   /** Only where it folds out. */
   open?: boolean;
   onClick: () => void;
@@ -513,26 +495,21 @@ function CardRow({
         className="min-h-11 flex-col items-stretch justify-center gap-0.5 whitespace-normal rounded-lg px-3 py-2 text-left text-sm font-normal"
       >
         <Span className="flex items-center justify-between gap-3">
-          <Span className="min-w-0 font-medium">{label}</Span>
-          <Span className="flex shrink-0 items-center gap-1">
-            {value}
+          <Span className="shrink-0 font-medium">{label}</Span>
+          <Span className="flex min-w-0 items-center gap-1">
+            <Span className="truncate">{value}</Span>
             {open === undefined ? (
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             ) : (
               <ChevronDown
                 className={cn(
-                  "h-4 w-4 text-muted-foreground transition-transform",
+                  "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
                   open && "rotate-180",
                 )}
               />
             )}
           </Span>
         </Span>
-        {detail ? (
-          <Span className="line-clamp-3 text-muted-foreground [overflow-wrap:anywhere]">
-            {detail}
-          </Span>
-        ) : null}
       </Button>
       {open ? <Div className="flex flex-col px-3 pb-2">{children}</Div> : null}
     </Div>
@@ -543,15 +520,17 @@ function Section({
   title,
   hint,
   action,
+  className,
   children,
 }: {
   title: string;
+  className?: string;
   hint?: ReactNode;
   action?: { label: string; run: () => void };
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="flex min-w-0 flex-col gap-1">
+    <Div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <Div className="flex flex-wrap items-baseline gap-x-3 border-b pb-1.5">
         <H3 className="m-0 text-sm font-semibold tracking-normal">{title}</H3>
         {action ? (

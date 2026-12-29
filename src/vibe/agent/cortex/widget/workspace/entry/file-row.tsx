@@ -170,8 +170,8 @@ export function FileRow({
             size="unset"
             // What is typed is saved only with a connection.
             disabled={!connected}
-            aria-label={t("start.correct", { name: shown })}
-            title={t("start.correct", { name: shown })}
+            aria-label={t("start.edit", { name: shown })}
+            title={t("start.edit", { name: shown })}
             onClick={() => onEdit(file.path)}
             className={cn(
               "relative z-10 col-start-2 gap-1.5 text-xs font-medium",
@@ -182,7 +182,7 @@ export function FileRow({
             )}
           >
             <Pencil className="h-3.5 w-3.5" />
-            {t("start.correctIt")}
+            {t("file.edit")}
           </Button>
         </>
       )}

@@ -33,7 +33,7 @@ export function EntryBadges({
     return null;
   }
   return (
-    <Span className="inline-flex shrink-0 items-baseline gap-2 text-xs text-muted-foreground">
+    <Span className="inline-flex shrink-0 items-baseline gap-2 text-xs text-foreground/80">
       {pinned ? (
         <Span
           className="inline-flex items-baseline gap-1"

@@ -43,7 +43,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { FolderPlus } from "next-vibe/ui/components/icons/FolderPlus";
@@ -69,7 +68,6 @@ import { WidgetIsland } from "next-vibe/unified-ui/_shared/widget-island";
 import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { WidgetErrorBoundary } from "next-vibe/unified-ui/renderers/web/ErrorBoundary";
 import {
   type JSX,
   type ReactNode,
@@ -266,8 +264,6 @@ function Workspace({
   useEffect(() => {
     void loadLaterViews();
   }, []);
-  /** How often a view that failed was asked for again. */
-  const [attempt, setAttempt] = useState(0);
   const showChanges = useCallback(
     (): void => onPlace({ view: "changes" }),
     [onPlace],
@@ -1317,23 +1313,7 @@ function Workspace({
           ) : null}
           <Div className="flex min-h-0 flex-1 flex-col">
             <FileOpenerProvider value={opener}>
-              {/* A view that breaks leaves the rest standing. */}
-              <WidgetErrorBoundary
-                key={`${place.view === "search" ? place.view : placeKey}:${attempt}`}
-                locale={locale}
-                fallback={
-                  <EmptyBlock
-                    title={t("notLoaded")}
-                    message={t(connected ? "search.failedText" : "waits")}
-                    action={{
-                      label: t("folder.retry"),
-                      onClick: () => setAttempt(attempt + 1),
-                    }}
-                  />
-                }
-              >
-                {showPlace()}
-              </WidgetErrorBoundary>
+              {showPlace()}
             </FileOpenerProvider>
           </Div>
         </Div>

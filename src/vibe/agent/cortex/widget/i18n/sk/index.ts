@@ -246,17 +246,11 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Vaša AI vás ešte nepozná",
     nothingText:
       "Zapisuje si dôležité veci, kým chatujete. Alebo jej hneď niečo povedzte.",
-    starters: "Dobré na začiatok",
-    starter: {
-      me: "O mne",
-      meHint: "Ako sa voláte, čo robíte, kde žijete",
-      answers: "Aké odpovede chcem",
-      answersHint:
-        "Krátke alebo podrobné, formálne alebo uvoľnené, v akom jazyku",
-      work: "Na čom pracujem",
-      workHint: "Váš projekt, jeho cieľ a čo bude ďalej",
-    },
-    addOther: "Niečo iné",
+    example: "Napríklad",
+    exampleName: "Aké odpovede chcem",
+    exampleText:
+      "Najprv krátka odpoveď, podrobnosti, keď sa spýtam. Vždy so zdrojom.",
+    exampleWrite: "Napíšte, aké odpovede chcete",
     more: "Ďalšie spomienky",
     all: "Zobraziť všetko ({{count}})",
     topicEmpty: "Zatiaľ bez poznámok",
@@ -272,7 +266,6 @@ export const translations: typeof enTranslations = {
     question: "1 otázka pre vás",
     report: "Prečítať celú správu",
     undoNight: "Vrátiť späť všetko z tejto noci",
-    correct: "Opraviť: {{name}}",
-    correctIt: "Opraviť",
+    edit: "Upraviť: {{name}}",
   },
 };

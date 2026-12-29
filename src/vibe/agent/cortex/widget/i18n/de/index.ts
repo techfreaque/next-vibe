@@ -251,17 +251,11 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Deine KI kennt dich noch nicht",
     nothingText:
       "Sie merkt sich Wichtiges, während du chattest. Oder erzähl ihr gleich etwas.",
-    starters: "Gut für den Anfang",
-    starter: {
-      me: "Über mich",
-      meHint: "Wie du heißt, was du machst, wo du lebst",
-      answers: "So will ich Antworten",
-      answersHint:
-        "Kurz oder ausführlich, förmlich oder locker, in welcher Sprache",
-      work: "Woran ich arbeite",
-      workHint: "Dein Projekt, sein Ziel und was als Nächstes ansteht",
-    },
-    addOther: "Etwas anderes",
+    example: "Zum Beispiel",
+    exampleName: "So will ich Antworten",
+    exampleText:
+      "Erst die kurze Antwort, Einzelheiten auf Nachfrage. Immer mit Quelle.",
+    exampleWrite: "Schreib, wie du Antworten willst",
     more: "Weitere Erinnerungen",
     all: "Alle {{count}} zeigen",
     topicEmpty: "Noch nichts notiert",
@@ -277,7 +271,6 @@ export const translations: typeof enTranslations = {
     question: "1 Frage an dich",
     report: "Ganzen Bericht lesen",
     undoNight: "Alles aus dieser Nacht rückgängig machen",
-    correct: "Korrigieren: {{name}}",
-    correctIt: "Korrigieren",
+    edit: "Bearbeiten: {{name}}",
   },
 };

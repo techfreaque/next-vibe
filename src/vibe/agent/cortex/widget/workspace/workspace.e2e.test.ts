@@ -7,15 +7,18 @@
 
 import { describe, expect } from "bun:test";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { scopedTranslation as uiTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { until } from "../../../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../../../ai-stream/testing/e2e-credit-user";
 import { getNode } from "../../repository";
 import writeEndpoints from "../../write/definition";
+import { scopedTranslation as revisionsTranslation } from "../../revisions/i18n";
 import { scopedTranslation } from "../i18n";
 
 const { t } = scopedTranslation.scopedT("en-US");
+const { t: revisions } = revisionsTranslation.scopedT("en-US");
 
 describe("E2E: the Cortex workspace", () => {
   const e2e = useE2E("cortex/workspace");
@@ -78,7 +81,7 @@ describe("E2E: the Cortex workspace", () => {
       expect(saved.success, saved.message).toBe(true);
       await loginAs(owner.user);
       const pencil = page.getByRole("button", {
-        name: t("start.correct", { name: "Tea" }),
+        name: t("start.edit", { name: "Tea" }),
       });
       await gotoReady("/cortex", () => pencil.waitFor());
       await pencil.click();
@@ -116,7 +119,7 @@ describe("E2E: the Cortex workspace", () => {
       await loginAs(owner.user);
       const place = (name: string): ReturnType<typeof page.getByRole> =>
         page.getByRole("treeitem", { name, exact: true });
-      await gotoReady("/cortex", () => page.getByText(t("start.starters")).waitFor());
+      await gotoReady("/cortex", () => page.getByText(t("start.example")).waitFor());
       // The code of the later views comes on its own, right after the start.
       await page.waitForLoadState("networkidle");
       await page.context().setOffline(true);
@@ -126,10 +129,35 @@ describe("E2E: the Cortex workspace", () => {
         await page.getByText(t("waits")).waitFor();
       }
       await place(t("nav.start")).click();
-      await page.getByText(t("start.starters")).waitFor();
+      await page.getByText(t("start.example")).waitFor();
       await page.context().setOffline(false);
       await place(t("nav.trash")).click();
       await page.getByText(t("waits")).waitFor({ state: "detached" });
+    },
+  );
+
+  e2e.it(
+    "says in place that the code of a view did not arrive, and gets it later",
+    async ({ page, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("cortex-no-code", 0);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      const code = "**/revisions/trash/widget*";
+      await page.route(code, (route) => route.abort());
+      const trash = page.getByRole("treeitem", {
+        name: t("nav.trash"),
+        exact: true,
+      });
+      await gotoReady("/cortex", () => trash.waitFor());
+      await trash.click();
+      const { t: ui } = uiTranslation.scopedT("en-US");
+      await page.getByText(ui("widgets.errorBoundary.notLoaded")).waitFor();
+      await trash.waitFor();
+      await page.unroute(code);
+      await page
+        .getByRole("button", { name: ui("widgets.errorBoundary.retry") })
+        .click();
+      await page.getByText(revisions("widget.trashEmptyTitle")).waitFor();
     },
   );
 });

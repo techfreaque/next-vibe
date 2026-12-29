@@ -244,16 +244,11 @@ export const translations = {
     nothingTitle: "Your AI does not know you yet",
     nothingText:
       "It notes what matters while you chat. Or tell it something right now.",
-    starters: "Good things to start with",
-    starter: {
-      me: "About me",
-      meHint: "What you are called, what you do, where you live",
-      answers: "How I want answers",
-      answersHint: "Short or detailed, formal or relaxed, in which language",
-      work: "What I am working on",
-      workHint: "Your project, its goal and what comes next",
-    },
-    addOther: "Something else",
+    example: "For example",
+    exampleName: "How I want answers",
+    exampleText:
+      "Short answers first, details when I ask. Always name the source.",
+    exampleWrite: "Write how you want answers",
     more: "Other memories",
     all: "Show all {{count}}",
     topicEmpty: "Nothing noted yet",
@@ -268,7 +263,6 @@ export const translations = {
     question: "1 question for you",
     report: "Read the whole report",
     undoNight: "Undo everything from this night",
-    correct: "Correct: {{name}}",
-    correctIt: "Correct",
+    edit: "Edit: {{name}}",
   },
 };

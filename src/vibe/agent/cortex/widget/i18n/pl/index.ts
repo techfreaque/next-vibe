@@ -247,17 +247,11 @@ export const translations: typeof enTranslations = {
     nothingTitle: "Twoja AI jeszcze Cię nie zna",
     nothingText:
       "Zapisuje to, co ważne, gdy rozmawiacie. Możesz też od razu coś jej powiedzieć.",
-    starters: "Na dobry początek",
-    starter: {
-      me: "O mnie",
-      meHint: "Jak masz na imię, czym się zajmujesz, gdzie mieszkasz",
-      answers: "Jakich odpowiedzi chcę",
-      answersHint:
-        "Krótkie czy szczegółowe, oficjalne czy luźne, w jakim języku",
-      work: "Nad czym pracuję",
-      workHint: "Twój projekt, jego cel i następny krok",
-    },
-    addOther: "Coś innego",
+    example: "Na przykład",
+    exampleName: "Jakich odpowiedzi chcę",
+    exampleText:
+      "Najpierw krótka odpowiedź, szczegóły, gdy zapytam. Zawsze ze źródłem.",
+    exampleWrite: "Napisz, jakich odpowiedzi chcesz",
     more: "Inne wspomnienia",
     all: "Pokaż wszystko ({{count}})",
     topicEmpty: "Jeszcze bez notatek",
@@ -272,7 +266,6 @@ export const translations: typeof enTranslations = {
     question: "1 pytanie do ciebie",
     report: "Przeczytaj cały raport",
     undoNight: "Cofnij wszystko z tej nocy",
-    correct: "Popraw: {{name}}",
-    correctIt: "Popraw",
+    edit: "Edytuj: {{name}}",
   },
 };

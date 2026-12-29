@@ -249,16 +249,11 @@ export const translations: typeof enTranslations = {
     nothingTitle: "AI Anda belum mengenal Anda",
     nothingText:
       "Hal penting dicatat selama Anda mengobrol. Atau ceritakan sesuatu sekarang.",
-    starters: "Untuk memulai",
-    starter: {
-      me: "Tentang saya",
-      meHint: "Nama Anda, pekerjaan Anda, tempat tinggal Anda",
-      answers: "Jawaban yang saya inginkan",
-      answersHint: "Singkat atau rinci, formal atau santai, dalam bahasa apa",
-      work: "Yang sedang saya kerjakan",
-      workHint: "Proyek Anda, tujuannya, dan langkah berikutnya",
-    },
-    addOther: "Hal lain",
+    example: "Contohnya",
+    exampleName: "Jawaban yang saya inginkan",
+    exampleText:
+      "Jawaban singkat dulu, rincian kalau saya minta. Selalu sebutkan sumbernya.",
+    exampleWrite: "Tulis jawaban seperti apa yang Anda inginkan",
     more: "Memori lainnya",
     all: "Tampilkan semua ({{count}})",
     topicEmpty: "Belum ada catatan",
@@ -274,7 +269,6 @@ export const translations: typeof enTranslations = {
     question: "1 pertanyaan untuk Anda",
     report: "Baca laporan lengkap",
     undoNight: "Urungkan semua dari malam ini",
-    correct: "Perbaiki: {{name}}",
-    correctIt: "Perbaiki",
+    edit: "Edit: {{name}}",
   },
 };
