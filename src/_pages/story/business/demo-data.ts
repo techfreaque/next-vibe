@@ -839,6 +839,7 @@ export function documentsDemo({
 }): AttachmentListResponseOutput {
   const attachment = {
     mimeType: "application/pdf",
+    folder: null,
     tags: [],
     uploadedByUserId: null,
     isEvidence: false,

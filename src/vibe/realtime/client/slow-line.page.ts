@@ -87,10 +87,10 @@ async function readJob(tailUnread = false): Promise<void> {
     node: "s1",
     status: response.status,
   });
-  if (job.status === "completed") {
-    liveText.settleAll();
-  }
   answer = { messages: [{ id: ANSWER_ID, content: job.text }] };
+  if (job.status === "completed") {
+    liveText.settle(answer);
+  }
   showAnswer();
   show("status", job.status);
   if (tailUnread && job.status !== "completed") {
