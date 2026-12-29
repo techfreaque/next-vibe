@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Hay cambios sin salvar",
+        description: "Hay cambios sin guardar",
       },
     },
     success: {
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     description: "Factura de proveedor que contiene la línea",
   },
   lineId: {
-    label: "Línea ID",
+    label: "ID de línea",
     description: "ID del artículo de la línea para eliminar",
     placeholder: "Introduce el ID de la línea",
   },
