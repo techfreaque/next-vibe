@@ -2,7 +2,7 @@ export const translations = {
   tags: { dashboard: "dashboard" },
   view: {
     period: "Period",
-    periodOwn: "Each block's own period",
+    periodOwn: "Default periods",
     periods: {
       today: "Today",
       "this-month": "This month",
@@ -52,6 +52,7 @@ export const translations = {
     width: "Width",
     heading: "Heading",
     period: "Period",
+    dashboardPeriod: "Dashboard period",
     topRows: "Rows",
     allRows: "All rows",
     limit: "Warn me when the value is",

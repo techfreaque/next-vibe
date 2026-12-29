@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "Periode",
-    periodOwn: "Periode masing-masing blok",
+    periodOwn: "Periode bawaan",
     periods: {
       today: "Hari ini",
       "this-month": "Bulan ini",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "Lebar",
     heading: "Judul",
     period: "Periode",
+    dashboardPeriod: "Periode dasbor",
     topRows: "Baris",
     allRows: "Semua baris",
     limit: "Peringatkan saya jika nilainya",

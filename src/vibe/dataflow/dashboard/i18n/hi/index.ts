@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "अवधि",
-    periodOwn: "हर ब्लॉक की अपनी अवधि",
+    periodOwn: "डिफ़ॉल्ट अवधियाँ",
     periods: {
       today: "आज",
       "this-month": "यह महीना",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "चौड़ाई",
     heading: "शीर्षक",
     period: "अवधि",
+    dashboardPeriod: "डैशबोर्ड की अवधि",
     topRows: "पंक्तियाँ",
     allRows: "सभी पंक्तियाँ",
     limit: "मुझे बताएँ जब मान हो",

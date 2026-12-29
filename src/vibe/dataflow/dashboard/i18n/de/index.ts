@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "Zeitraum",
-    periodOwn: "Eigener Zeitraum je Block",
+    periodOwn: "Standardzeiträume",
     periods: {
       today: "Heute",
       "this-month": "Dieser Monat",
@@ -29,24 +29,24 @@ export const translations: typeof enTranslations = {
       unknown: "Unbekannt",
     },
     noBlocks: "Diese Übersicht ist leer",
-    noBlocksHint: "Fügen Sie die Zahlen hinzu, die Sie jeden Tag sehen wollen.",
+    noBlocksHint: "Füge die Zahlen hinzu, die du jeden Tag sehen willst.",
   },
   edit: {
     start: "Anpassen",
     done: "Fertig",
     add: "Block hinzufügen",
-    addTitle: "Welche Zahl wollen Sie sehen?",
+    addTitle: "Welche Zahl möchtest du sehen?",
     search: "Zahlen suchen",
-    noFigures: "Keine Zahl passt zu Ihrer Suche.",
+    noFigures: "Keine Zahl passt zu deiner Suche.",
     undo: "Rückgängig",
     reset: "Zurücksetzen",
-    resetHint: "Zurück zur Ansicht vor Ihren Änderungen",
+    resetHint: "Zurück zur Ansicht vor deinen Änderungen",
     resetCompany: "Standard für die ganze Firma",
     share: "Für die ganze Firma übernehmen",
     shared: "Alle in der Firma sehen jetzt diese Ansicht.",
-    companyLayout: "Sie sehen die Ansicht Ihrer Firma.",
-    defaultLayout: "Sie sehen die Standardansicht.",
-    ownLayout: "Sie sehen Ihre eigene Ansicht.",
+    companyLayout: "Du siehst die Ansicht deiner Firma.",
+    defaultLayout: "Du siehst die Standardansicht.",
+    ownLayout: "Du siehst deine eigene Ansicht.",
     drag: "Zum Verschieben ziehen",
     earlier: "{{name}} nach vorn",
     later: "{{name}} nach hinten",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "Breite",
     heading: "Überschrift",
     period: "Zeitraum",
+    dashboardPeriod: "Zeitraum des Dashboards",
     topRows: "Zeilen",
     allRows: "Alle Zeilen",
     limit: "Warnen, wenn der Wert",
@@ -97,7 +98,7 @@ export const translations: typeof enTranslations = {
     title: "Übersicht anpassen",
     titleShort: "Ansicht speichern",
     description:
-      "Legen Sie fest, welche Zahlen eine Übersicht zeigt, in welcher Reihenfolge und Größe. Für sich oder für die ganze Firma.",
+      "Lege fest, welche Zahlen die Übersicht zeigt, in welcher Reihenfolge und Größe. Speichere die Ansicht für dich oder für die ganze Firma.",
     fields: {
       dashboard: {
         label: "Übersicht",
@@ -115,7 +116,7 @@ export const translations: typeof enTranslations = {
       blocks: {
         label: "Blöcke",
         description:
-          "Die Blöcke der Reihe nach: Quelle, Anzeige und Breite. Leer lassen, um zur vorherigen Ansicht zurückzukehren.",
+          "Die Blöcke der Reihe nach: Quelle, Anzeige und Breite. Lass das Feld leer, um zur vorherigen Ansicht zurückzukehren.",
       },
       origin: {
         label: "Verwendete Ansicht",
@@ -129,7 +130,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "Bitte anmelden",
-        description: "Melden Sie sich an, um Ihre Übersicht zu ändern.",
+        description: "Melde dich an, um deine Übersicht zu ändern.",
       },
       forbidden: {
         title: "Nur für Firmenadministratoren",
@@ -139,36 +140,35 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Übersicht nicht gefunden",
         description:
-          "Es gibt keine Übersicht mit diesem Namen, die Sie ändern können.",
+          "Es gibt keine Übersicht mit diesem Namen, die du ändern kannst.",
       },
       conflict: {
         title: "Ansicht geändert",
         description:
-          "Die Ansicht wurde inzwischen geändert. Laden Sie die Seite neu.",
+          "Die Ansicht wurde inzwischen geändert. Lade die Seite neu.",
       },
       network: {
         title: "Keine Verbindung",
-        description:
-          "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
+        description: "Prüfe deine Internetverbindung und versuche es erneut.",
       },
       server: {
         title: "Ansicht nicht gespeichert",
         description:
-          "Der Server konnte Ihre Ansicht nicht speichern. Versuchen Sie es erneut.",
+          "Der Server konnte deine Ansicht nicht speichern. Versuche es erneut.",
       },
       unknown: {
         title: "Etwas ist schiefgelaufen",
         description:
-          "Ihre Ansicht wurde nicht gespeichert. Versuchen Sie es erneut.",
+          "Deine Ansicht wurde nicht gespeichert. Versuche es erneut.",
       },
       unsavedChanges: {
         title: "Nicht gespeicherte Änderungen",
-        description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+        description: "Speichere oder verwirf zuerst deine Änderungen.",
       },
     },
     success: {
       title: "Ansicht gespeichert",
-      description: "Die Übersicht zeigt Ihre Blöcke.",
+      description: "Die Übersicht zeigt deine Blöcke.",
     },
   },
 };

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "Obdobie",
-    periodOwn: "Vlastné obdobie každého bloku",
+    periodOwn: "Predvolené obdobia",
     periods: {
       today: "Dnes",
       "this-month": "Tento mesiac",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "Šírka",
     heading: "Nadpis",
     period: "Obdobie",
+    dashboardPeriod: "Obdobie prehľadu",
     topRows: "Riadky",
     allRows: "Všetky riadky",
     limit: "Upozorniť ma, keď je hodnota",

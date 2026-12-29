@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "Période",
-    periodOwn: "La période de chaque bloc",
+    periodOwn: "Périodes par défaut",
     periods: {
       today: "Aujourd’hui",
       "this-month": "Ce mois-ci",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "Largeur",
     heading: "Titre",
     period: "Période",
+    dashboardPeriod: "Période du tableau de bord",
     topRows: "Lignes",
     allRows: "Toutes les lignes",
     limit: "M'avertir quand la valeur est",

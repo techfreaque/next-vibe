@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   },
   view: {
     period: "Okres",
-    periodOwn: "Własny okres każdego bloku",
+    periodOwn: "Okresy domyślne",
     periods: {
       today: "Dzisiaj",
       "this-month": "Ten miesiąc",
@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     width: "Szerokość",
     heading: "Nagłówek",
     period: "Okres",
+    dashboardPeriod: "Okres pulpitu",
     topRows: "Wiersze",
     allRows: "Wszystkie wiersze",
     limit: "Ostrzeż mnie, gdy wartość jest",

@@ -202,12 +202,17 @@ function BlockSettings({
       {block.result?.range && (
         <Choice
           label={t("edit.period")}
-          value={block.period ?? "this-month"}
-          options={SENSE_PERIODS.map((period) => ({
-            value: period,
-            label: t(`view.periods.${period}`),
-          }))}
-          onSelect={(period) => onChange({ period })}
+          value={block.period ?? NONE}
+          options={[
+            { value: NONE, label: t("edit.dashboardPeriod") },
+            ...SENSE_PERIODS.map((period) => ({
+              value: period,
+              label: t(`view.periods.${period}`),
+            })),
+          ]}
+          onSelect={(period) =>
+            onChange({ period: period === NONE ? undefined : period })
+          }
         />
       )}
       {(shape === "groups" || shape === "records") && (
