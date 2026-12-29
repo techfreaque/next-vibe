@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Errore del server",
-        description: "Non può approvare il disegno di legge",
+        description: "Non puoi approvare la fattura",
       },
       unknown: {
         title: "Errore sconosciuto",

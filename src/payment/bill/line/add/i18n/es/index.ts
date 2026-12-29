@@ -9,18 +9,18 @@ export const translations: typeof enTranslations = {
       "Añadir un artículo de la línea de gastos a un proyecto de ley del proveedor",
     form: {
       title: "New Bill Line",
-      description: "Introduzca los detalles del gasto",
+      description: "Introduce los datos del gasto",
     },
     errors: {
       evidenceReview:
-        "Revise la factura original del proveedor antes de cambiar su imputación.",
+        "Revisa la factura original del proveedor antes de cambiar las cuentas asignadas.",
       validation: {
         title: "Error de validación",
         description: "Ver todos los campos",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para añadir líneas de factura",
+        description: "Inicia sesión para añadir líneas a la factura",
       },
       forbidden: {
         title: "Acceso denegado",

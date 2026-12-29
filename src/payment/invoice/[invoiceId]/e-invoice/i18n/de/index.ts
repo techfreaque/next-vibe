@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "E-Rechnung",
   titleShort: "E-Rechnung",
   description:
-    "Exportieren Sie eine ausgestellte Rechnung oder Gutschrift als Peppol-BIS-Billing-3.0-Datei (UBL, EN 16931).",
+    "Exportiere eine ausgestellte Rechnung oder Gutschrift als Peppol-BIS-Billing-3.0-Datei (UBL, EN 16931).",
   invoiceId: {
     label: "Rechnung",
     description: "Die ausgestellte Rechnung oder Gutschrift für den Export",
@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
   buyerReference: {
     label: "Käuferreferenz",
     description:
-      "Tragen Sie die Referenz des Empfängers ein. Bei deutschen Behörden ist das die Leitweg-ID.",
+      "Trage die Referenz des Empfängers ein. Bei deutschen Behörden ist das die Leitweg-ID.",
   },
   response: {
     invoiceNumber: "Belegnummer",
@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     failed: "Der Peppol-Testlauf konnte nicht abgeschlossen werden.",
     run: "Peppol-Testlauf starten",
     description:
-      "Die Datenprüfung entspricht dem Export. Empfängersuche und Zustellung laufen als lokale Simulation. Für die rechtswirksame Zustellung brauchen Sie einen Peppol-Anbieter.",
+      "Die Datenprüfung entspricht dem Export. Empfängersuche und Zustellung werden lokal simuliert. Für die rechtswirksame Zustellung brauchst du einen Peppol-Anbieter.",
     received: "In der Testumgebung empfangen",
     validationFailed: "Prüfung im Testlauf fehlgeschlagen",
     receipt: "Testbeleg {{receiptId}}",
@@ -43,21 +43,21 @@ export const translations: typeof enTranslations = {
     editCompany: "Unternehmen bearbeiten",
     groupInvoice: "Rechnung",
     groupCustomer: "Kunde",
-    groupCompany: "Ihr Unternehmen",
+    groupCompany: "Dein Unternehmen",
     frozenHint:
-      "Eine ausgestellte Rechnung ändert sich nicht mehr. Ergänzen Sie die Angaben für die nächsten Rechnungen. Braucht der Kunde diese als E-Rechnung, stornieren Sie sie und stellen Sie sie neu aus.",
+      "Eine ausgestellte Rechnung lässt sich nicht mehr ändern. Ergänze die Angaben für künftige Rechnungen. Braucht der Kunde diese Rechnung als E-Rechnung, storniere sie und stelle sie neu aus.",
     missingFrozen: "Diese Rechnung wurde ohne diese Angaben ausgestellt",
     peppol: "Peppol-XML herunterladen",
     slovak: "eFaktúra-XML herunterladen",
     xrechnung: "XRechnung als XML",
     sendHint:
-      "Senden Sie die heruntergeladene XML-Datei über Ihren E-Rechnungsanbieter.",
+      "Sende die heruntergeladene XML-Datei über deinen E-Rechnungsanbieter.",
     back: "Zurück",
     submit: "E-Rechnung erstellen",
     invoice: "Rechnung {{number}}",
     creditNote: "Gutschrift {{number}}",
     ready: "Bereit. Alle Pflichtangaben nach EN 16931 sind vorhanden.",
-    missing: "Ergänzen Sie diese Angaben, bevor Sie die Datei versenden:",
+    missing: "Ergänze diese Angaben, bevor du die Datei verschickst:",
     download: "XML herunterladen",
     copy: "XML kopieren",
     copied: "XML kopiert",
@@ -79,10 +79,10 @@ export const translations: typeof enTranslations = {
     bt2: "Ausstellungsdatum",
     bt5: "Währung",
     bt9: "Fälligkeitsdatum",
-    bt27: "Name Ihres Unternehmens",
-    bt31: "Ihre USt-IdNr.",
-    bt34: "Ihre elektronische Adresse (USt-IdNr., Steuernummer oder Registernummer)",
-    bt40: "Land Ihres Unternehmens",
+    bt27: "Name deines Unternehmens",
+    bt31: "Deine USt-IdNr.",
+    bt34: "Deine elektronische Adresse (USt-IdNr., Steuernummer oder Registernummer)",
+    bt40: "Land deines Unternehmens",
     bt44: "Name des Kunden",
     bt48: "USt-IdNr. des Kunden",
     bt49: "Elektronische Adresse des Kunden (USt-IdNr., Steuernummer oder Registernummer)",
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Anfrage",
-      description: "Prüfen Sie die Rechnungsreferenz.",
+      description: "Prüfe die Rechnungsreferenz.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -101,11 +101,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Bitte melden Sie sich an, um E-Rechnungen zu exportieren.",
+      description: "Melde dich an, um E-Rechnungen zu exportieren.",
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Sie haben keinen Zugriff auf diesen Beleg.",
+      description: "Du hast keinen Zugriff auf diesen Beleg.",
     },
     notFound: {
       title: "Beleg nicht gefunden",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Export fehlgeschlagen",
       description:
-        "Die E-Rechnung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+        "Die E-Rechnung konnte nicht erstellt werden. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unbekannter Fehler",
@@ -122,12 +122,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern Sie zuerst Ihre Änderungen.",
+      description: "Speichere zuerst deine Änderungen.",
     },
     conflict: {
       title: "Noch nicht ausgestellt",
       description:
-        "Stellen Sie die Rechnung aus, bevor Sie sie als E-Rechnung exportieren.",
+        "Stelle die Rechnung aus, bevor du sie als E-Rechnung exportierst.",
     },
   },
   success: {

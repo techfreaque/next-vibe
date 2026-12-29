@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser miembro de esta empresa",
+        description: "Tienes que ser miembro de esta empresa",
       },
       notFound: {
         title: "No encontrado",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "La factura para recuperar",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   enums: {
     invoiceStatus: {

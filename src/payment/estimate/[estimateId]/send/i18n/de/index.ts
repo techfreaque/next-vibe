@@ -7,11 +7,11 @@ export const translations: typeof enTranslations = {
     title: "Angebot senden",
     titleShort: "Angebot senden",
     description:
-      "Das Angebot per E-Mail an den Kunden schicken oder festhalten, dass Sie es selbst geschickt haben.",
+      "Verschick das Angebot per E-Mail an den Kunden oder halte fest, dass du es schon verschickt hast.",
     form: {
       title: "Angebot senden",
       description:
-        "Das Angebot per E-Mail an den Kunden schicken oder festhalten, dass Sie es selbst geschickt haben.",
+        "Verschick das Angebot per E-Mail an den Kunden oder halte fest, dass du es schon verschickt hast.",
     },
     response: { success: "Erfolgreich", message: "Statusmeldung" },
     errors: {
@@ -65,14 +65,14 @@ export const translations: typeof enTranslations = {
   },
   share: {
     emailFailed:
-      "Das Angebot ist als gesendet markiert, aber die E-Mail ging nicht raus. Kopieren Sie den Link und schicken Sie ihn selbst.",
+      "Das Angebot ist als gesendet markiert, aber die E-Mail wurde nicht verschickt. Kopiere den Link und schick ihn selbst.",
     emailTo: "Senden an",
     viewUrl: "Kundenlink",
     emailedTo: "Gesendet an",
     emailed:
       "Angebot an {{email}} gesendet, mit Link zum Annehmen oder Ablehnen.",
     noEmail:
-      "Es ging keine E-Mail raus. Kopieren Sie den Link, wenn der Kunde online antworten soll.",
+      "Es wurde keine E-Mail verschickt. Kopiere den Link, wenn der Kunde online antworten soll.",
     copyLink: "Kundenlink kopieren",
     linkCopied: "Link kopiert",
   },

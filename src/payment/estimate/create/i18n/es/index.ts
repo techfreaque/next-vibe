@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
       "Qué ofreces y a qué precio. Queda como borrador hasta que lo envíes.",
     form: {
       title: "Nueva estimación",
-      description: "Rellene los detalles estimados",
+      description: "Rellena los datos del presupuesto",
     },
     response: {
       success: "Estimación creada",
@@ -65,7 +65,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser un administrador o contador de esta empresa",
+        description:
+          "Tienes que ser administrador o llevar la contabilidad de esta empresa",
       },
       notFound: {
         title: "No encontrado",
@@ -111,12 +112,12 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Cliente",
     description:
-      "Elija el cliente de sus contactos. Se copian el nombre y el correo.",
+      "Elige al cliente en tus contactos. Se copiarán su nombre y su correo.",
   },
   customerId: {
     label: "Cliente ID",
     description: "Opcional: UUID del cliente",
-    placeholder: "Ingrese al cliente ID",
+    placeholder: "Introduce el ID del cliente",
   },
   customerEmail: {
     label: "Email del cliente",
@@ -126,7 +127,7 @@ export const translations: typeof enTranslations = {
   customerName: {
     label: "Nombre del cliente",
     description: "Nombre del cliente",
-    placeholder: "Ingrese el nombre del cliente",
+    placeholder: "Introduce el nombre del cliente",
   },
   currency: {
     code: "{{code}}",

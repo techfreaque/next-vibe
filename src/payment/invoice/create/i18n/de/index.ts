@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Neue Rechnung",
     titleShort: "Neue Rechnung",
-    description: "Bereiten Sie eine Rechnung für Ihren Kunden vor.",
+    description: "Bereite eine Rechnung für deinen Kunden vor.",
     form: {
       title: "Neue Rechnung",
       description: "Rechnungsdaten eingeben",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       sendNow: "An den Kunden senden",
-      customerMissing: "Wählen Sie, wer die Rechnung bekommt.",
+      customerMissing: "Wähle, wer die Rechnung bekommt.",
       closeDefaults: "Fertig",
       changeDefaults: "Ändern",
       suppliedOn: "geliefert am {{date}}",
@@ -89,10 +89,11 @@ export const translations: typeof enTranslations = {
       termsStandard: "{{days}} Tage",
       draftSaved: "Rechnungsentwurf gespeichert",
       draftSavedNumber: "Rechnungsentwurf Nr. {{number}} gespeichert",
-      draftHint: "Speichern Sie einen Entwurf zur Prüfung vor der Ausstellung.",
+      draftHint:
+        "Speichere einen Entwurf, damit du ihn vor dem Ausstellen prüfen kannst.",
       items: "Positionen",
       itemsDescription:
-        "Optionale Positionen für den Entwurf. Geben Sie den Steuersatz als Dezimalzahl von 0 bis 1 an.",
+        "Die Positionen sind im Entwurf optional. Gib den Steuersatz als Dezimalzahl von 0 bis 1 ein.",
       itemsTotalError:
         "Der Gesamtbetrag ist für eine einzelne Rechnung zu hoch.",
       customerSelected: "Kunde ausgewählt",
@@ -103,7 +104,7 @@ export const translations: typeof enTranslations = {
       retrySave: "Entwurf erneut speichern",
       saveFailed: "Rechnungsentwurf konnte nicht gespeichert werden",
       saveFailedHint:
-        "Ihre Eingaben sind noch da. Prüfen Sie sie und speichern Sie den Entwurf erneut.",
+        "Deine Eingaben stehen noch im Formular. Prüfe sie und speichere den Entwurf erneut.",
       viewButton: "Rechnung anzeigen",
     },
   },
@@ -111,20 +112,20 @@ export const translations: typeof enTranslations = {
     title: "Entwurf bearbeiten",
     titleShort: "Bearbeiten",
     description:
-      "Ändern Sie Kunde, Termine, Positionen oder Notizen, bevor die Rechnung rausgeht.",
+      "Ändere Kunde, Termine, Positionen oder Notizen, bevor du die Rechnung verschickst.",
     submit: "Änderungen speichern",
     notFound: "Diese Rechnung gibt es nicht.",
     onlyDrafts:
-      "Diese Rechnung ist bereits ausgestellt. Stornieren Sie sie oder schreiben Sie eine Gutschrift.",
+      "Die Rechnung ist bereits ausgestellt. Storniere sie oder erstelle eine Gutschrift.",
     invoiceId: {
       label: "Rechnung",
-      description: "Der Entwurf, den Sie ändern",
+      description: "Der Entwurf, den du ändern willst",
     },
     linesDescription:
       "Die vollständige Liste der Positionen. Mit ID wird eine Position geändert, ohne ID ergänzt, fehlende werden entfernt.",
     success: {
       title: "Entwurf gespeichert",
-      description: "Die Rechnung zeigt Ihre Änderungen.",
+      description: "Deine Änderungen stehen jetzt in der Rechnung.",
     },
   },
   companyId: {
@@ -135,7 +136,7 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Kunde",
     description:
-      "Wählen Sie den Kunden aus Ihren Kontakten. Name, E-Mail und Zahlungsziel werden übernommen.",
+      "Wähle den Kunden aus deinen Kontakten. Name, E-Mail-Adresse und Zahlungsziel werden übernommen.",
   },
   paymentTermsId: {
     label: "Zahlungsbedingungen",
@@ -144,7 +145,7 @@ export const translations: typeof enTranslations = {
   },
   customerId: {
     label: "Kundenkonto (online angemeldet)",
-    description: "Suchen Sie den Kunden anhand seines Namens.",
+    description: "Suche den Kunden anhand seines Namens.",
     placeholder: "Kunden-ID eingeben",
   },
   dueDate: {

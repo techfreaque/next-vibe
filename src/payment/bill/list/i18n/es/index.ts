@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver las facturas",
+        description: "Inicia sesión para ver las facturas",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     loading: "Carga de billetes...",
     empty: {
       title: "No hay facturas de proveedores",
-      hint: "Registre una factura cuando reciba una factura de un proveedor.",
+      hint: "Registra aquí las facturas que recibas de tus proveedores.",
       cta: "Bill.",
     },
     company: {

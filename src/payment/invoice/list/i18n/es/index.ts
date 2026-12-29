@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser miembro de esta empresa",
+        description: "Tienes que ser miembro de esta empresa",
       },
       notFound: {
         title: "No encontrado",
@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
   customerId: {
     label: "Cliente ID",
     description: "Filtro por cliente",
-    placeholder: "Ingrese al cliente ID",
+    placeholder: "Introduce el ID del cliente",
   },
   page: {
     label: "Página",
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     creditNote: "Nota de crédito",
-    creditable: "Seleccione la factura que desea rectificar",
+    creditable: "Elige la factura que quieres rectificar",
     noCreditable: "No hay facturas con importes pendientes de abonar.",
     filters: "Filtros",
     partlyPaid: "Pagada en parte",

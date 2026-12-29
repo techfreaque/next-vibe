@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura para anular",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   widget: {
     invoice: "Factura",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Un asiento de reversión con fecha de hoy salda el importe pendiente.",
     cancelOnly: "La factura se cancelará.",
     ineligible:
-      "Puede anular un borrador o una factura impagada sin pagos ni abonos aplicados.",
+      "Puedes anular un borrador o una factura impagada sin pagos ni abonos aplicados.",
     back: "Atrás",
     submit: "Void Invoice",
     warning:

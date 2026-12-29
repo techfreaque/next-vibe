@@ -55,14 +55,15 @@ export const translations: typeof enTranslations = {
     resumeAction: "Fortsetzen",
     pauseQuestion: "Diese wiederkehrende Rechnung pausieren?",
     pauseConsequence:
-      "Bis Sie fortsetzen, entstehen keine Rechnungen. Termine dazwischen entfallen.",
+      "Solange du pausierst, entstehen keine Rechnungen. Termine während der Pause entfallen.",
     resumeQuestion: "Diese wiederkehrende Rechnung fortsetzen?",
     resumeConsequence: "Die nächste Rechnung entsteht am {{date}}.",
     nextOn: "Nächste Rechnung am {{date}}",
     pausedNow: "Pausiert. Es entstehen keine Rechnungen.",
     endedNow: "Beendet. Der letzte Termin ist vorbei.",
     missing: "Die Rechnung vom {{date}} fehlt",
-    missingHint: "Jetzt schreiben lassen, dann sehen Sie, woran es liegt.",
+    missingHint:
+      "Lass die Rechnung jetzt erstellen, um zu sehen, warum sie fehlt.",
     noInvoices: "Noch keine Rechnungen",
     noInvoicesHint: "Sie erscheinen hier, sobald der erste Termin da ist.",
     daysToPay: "{{days}} Tage",
@@ -72,7 +73,7 @@ export const translations: typeof enTranslations = {
     openSettings: "Zahlungseinstellungen",
     runTitle: "Fällige Rechnungen jetzt schreiben",
     runDescription:
-      "Das geschieht jeden Morgen von selbst. Nutzen Sie es, wenn Sie nicht warten möchten.",
+      "Die Rechnungen werden jeden Morgen automatisch erstellt. Mit dieser Aktion kannst du sie sofort erstellen lassen.",
     runSuccess: "Fertig",
     runDone: "Geschriebene Rechnungen: {{count}}",
     runFailed: "Nicht geschrieben: {{count}}",
@@ -113,9 +114,10 @@ export const translations: typeof enTranslations = {
     invoices: "Bisherige Rechnungen",
     scheduleId: "Wiederkehrende Rechnung",
     title: "Bezeichnung",
-    titleHint: "Sehen nur Sie. Bleibt es leer, gilt die erste Position.",
+    titleHint:
+      "Den Titel siehst nur du. Lässt du ihn leer, wird die erste Position als Titel verwendet.",
     partnerId: "Kunde",
-    lineItems: "Was Sie berechnen",
+    lineItems: "Was du berechnest",
     lineItemsHint:
       "Preis ohne USt. USt. als Anteil: 0.19 sind 19 %. Ohne Preis gilt bei einem Produkt der Listenpreis.",
     frequency: "Wie oft",
@@ -123,7 +125,7 @@ export const translations: typeof enTranslations = {
     firstRunDate: "Erste Rechnung",
     nextRunDateHint: "Ein Datum ab heute, als JJJJ-MM-TT.",
     endDate: "Endet am",
-    endDateHint: "Leer heißt: läuft, bis Sie pausieren.",
+    endDateHint: "Ohne Enddatum läuft der Plan weiter, bis du ihn pausierst.",
     noEnd: "Ohne Ende",
     delivery: "Was am Termin passiert",
     dueDays: "Zahlungsziel in Tagen",
@@ -145,18 +147,18 @@ export const translations: typeof enTranslations = {
     items: "Ergebnis",
   },
   errors: {
-    pastDate: "Wählen Sie heute oder ein späteres Datum.",
+    pastDate: "Wähle das heutige Datum oder einen späteren Tag.",
     endBeforeStart: "Das Ende liegt vor der nächsten Rechnung.",
-    customerMissing: "Wählen Sie einen Kunden aus Ihren Kontakten.",
+    customerMissing: "Wähle einen Kunden aus deinen Kontakten.",
     customerEmail:
-      "{{name}} hat keine E-Mail-Adresse. Ergänzen Sie sie im Kontakt oder lassen Sie die Rechnung nur ausstellen.",
+      "Für {{name}} fehlt die E-Mail-Adresse. Ergänze sie beim Kontakt oder lass die Rechnung nur ausstellen.",
     ended:
-      "Das Enddatum ist vorbei. Verschieben Sie es zuerst, dann fortsetzen.",
+      "Das Enddatum ist vorbei. Verschiebe es, bevor du den Plan fortsetzt.",
     noActor:
       "Wer das eingerichtet hat, ist nicht mehr da. Öffnen und neu speichern.",
     validation: {
       title: "Eingabe prüfen",
-      description: "Prüfen Sie Daten, Beträge und Pflichtfelder.",
+      description: "Prüfe Daten, Beträge und Pflichtfelder.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -164,11 +166,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Zahlungseinstellungen zu verwalten.",
+      description: "Melde dich an, um Zahlungseinstellungen zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Eintrag nicht gefunden",
@@ -184,11 +186,11 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen befinden sich noch im Formular.",
+      description: "Deine Änderungen stehen noch im Formular.",
     },
     conflict: {
       title: "Aktion blockiert",
-      description: "Prüfen Sie den Status der Rechnung oder Einstellungen.",
+      description: "Prüfe den Status der Rechnung oder die Einstellungen.",
     },
   },
 };

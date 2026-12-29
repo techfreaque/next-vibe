@@ -57,8 +57,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description:
-          "Deve essere un amministratore o contabile di questa società",
+        description: "Devi essere amministratore o contabile di questa azienda",
       },
       notFound: {
         title: "Non trovato",
@@ -132,7 +131,7 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Cliente",
     description:
-      "Scelga il cliente dai contatti. Nome, email e termini di pagamento vengono ripresi.",
+      "Scegli il cliente dai tuoi contatti. Verranno copiati il nome, l'indirizzo email e i termini di pagamento.",
   },
   paymentTermsId: {
     label: "Termini di pagamento",

@@ -7,10 +7,10 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Estimación",
     titleShort: "Estimación",
-    description: "Consigue una sola estimación con todas sus líneas",
+    description: "Consulta un presupuesto con todas sus líneas",
     form: {
       title: "Estimación",
-      description: "Consigue una sola estimación con todas sus líneas",
+      description: "Consulta un presupuesto con todas sus líneas",
     },
     response: { success: "Operación completada", message: "Mensaje de Estado" },
     errors: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operación completada",
-      description: "Consigue una sola estimación con todas sus líneas",
+      description: "Consulta un presupuesto con todas sus líneas",
     },
   },
   estimateId: {

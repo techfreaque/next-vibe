@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Name oder SKU…",
     searchButton: "Suchen",
     clearProduct: "Löschen",
-    noProductResults: "Keine Treffer. Geben Sie die Artikeldaten unten ein.",
+    noProductResults: "Keine Treffer. Gib die Artikeldaten unten ein.",
     orManual: "Oder manuell eingeben",
     multiplier: "×",
     taxLabel: "Steuer",

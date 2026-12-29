@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para ver las facturas",
+        description: "Inicia sesión para ver las facturas",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
     vendorTierDifference:
       "El precio unitario de la factura ({{bill}}) difiere del precio vigente del tramo del proveedor ({{tier}}).",
     lineReviewRequired:
-      "La suma de las líneas no coincide con el total registrado. Revise la factura original del proveedor antes de editarla o aprobarla.",
+      "La suma de las líneas no coincide con el total registrado. Revisa la factura original del proveedor antes de editarla o aprobarla.",
     removeAction: "Eliminar",
     removeLine: "Eliminar {{description}}",
     grossTotal: "Importe total bruto",

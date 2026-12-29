@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     companyId: {
       label: "Azienda",
       description: "L'azienda a cui appartengono questi termini di pagamento.",
-      placeholder: "Scelga un'azienda",
+      placeholder: "Scegli un'azienda",
     },
     termId: {
       label: "Termini di pagamento",
@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     title: "Termini di pagamento",
     titleShort: "Termini di pagamento",
     description:
-      "Scadenze, rate e sconti per pagamento anticipato usati nelle sue fatture.",
+      "Scadenze, rate e sconti per pagamento anticipato da usare nelle tue fatture.",
     success: {
       title: "Termini di pagamento caricati",
       description: "Ecco i termini di pagamento dell'azienda.",
@@ -91,7 +91,8 @@ export const translations: typeof enTranslations = {
       "Imposti le rate ed eventualmente uno sconto per pagamento anticipato.",
     success: {
       title: "Termini di pagamento creati",
-      description: "Ora può sceglierli su un contatto o una fattura.",
+      description:
+        "Ora puoi scegliere questi termini in un contatto o in una fattura.",
     },
   },
   update: {
@@ -114,7 +115,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "I contatti che usano questi termini li mantengono finché non ne sceglie altri. Le fatture già emesse non cambiano.",
+        "I contatti mantengono questi termini finché non ne scegli altri. Le fatture già emesse non cambiano.",
     },
   },
   lineEditor: {
@@ -135,21 +136,21 @@ export const translations: typeof enTranslations = {
     termNotFound: "Questi termini di pagamento non esistono in questa azienda.",
     noCompany: "Non fa ancora parte di nessuna azienda.",
     validation: {
-      title: "Controlli i dati",
+      title: "Controlla i dati",
       description: "Alcuni valori mancano o non rientrano nei limiti.",
     },
     network: {
       title: "Errore di rete",
-      description: "Il server non è raggiungibile. Riprovi.",
+      description: "Il server non è raggiungibile. Riprova.",
     },
     unauthorized: {
       title: "Accesso richiesto",
-      description: "Acceda per gestire i termini di pagamento.",
+      description: "Accedi per gestire i termini di pagamento.",
     },
     forbidden: {
       title: "Accesso negato",
       description:
-        "Il suo ruolo in questa azienda non consente di modificare i termini di pagamento.",
+        "Il tuo ruolo in questa azienda non ti consente di modificare i termini di pagamento.",
     },
     notFound: {
       title: "Non trovato",
@@ -162,16 +163,16 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Errore imprevisto",
-      description: "Qualcosa è andato storto. Riprovi.",
+      description: "Qualcosa è andato storto. Riprova.",
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli prima le modifiche.",
+      description: "Prima salva o scarta le modifiche.",
     },
     conflict: {
       title: "Conflitto",
       description:
-        "I termini di pagamento sono stati modificati nel frattempo. Ricarichi e riprovi.",
+        "I termini di pagamento sono cambiati nel frattempo. Ricarica la pagina e riprova.",
     },
   },
 };

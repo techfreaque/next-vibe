@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
         description: "No tienes acceso",
       },
       notFound: {
-        noStripeCustomer: "No existe registro de cliente Stripe para su cuenta",
+        noStripeCustomer: "Tu cuenta no tiene un registro de cliente en Stripe",
         title: "No encontrado",
         description: "No se encontró el recurso",
       },

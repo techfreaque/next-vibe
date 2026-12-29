@@ -28,45 +28,45 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       missingRate:
-        "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen oder tragen Sie den Kurs bei der Zahlung ein.",
+        "Für den {{date}} fehlt der Wechselkurs von {{from}} zu {{to}}. Hinterlege ihn bei den Wechselkursen oder trage ihn direkt bei der Zahlung ein.",
       fxIncomplete:
         "Bei einer Zahlung in Fremdwährung Währung und gezahlten Betrag angeben. Der Kurs ist optional.",
       amountMismatch:
         "Der Betrag passt nicht zur Zahlung bei diesem Kurs. Ausgeglichen werden {{amount}} {{currency}}.",
       bankCurrency:
-        "Dieses Bankkonto wird in {{bankCurrency}} geführt, nicht in {{paymentCurrency}}. Wählen Sie das passende Konto oder die passende Währung.",
-      amountRequired: "Geben Sie den eingegangenen Betrag ein.",
+        "Das Bankkonto wird in {{bankCurrency}} geführt. Für die Zahlung ist {{paymentCurrency}} ausgewählt. Wähle das passende Konto oder ändere die Währung.",
+      amountRequired: "Gib den eingegangenen Betrag ein.",
       writeOffIncomplete:
-        "Wählen Sie ein Ausbuchungskonto und geben Sie einen Grund an.",
+        "Wähle ein Konto für die Ausbuchung und gib einen Grund an.",
       writeOffWithAdvance:
         "Eine Zahlung kann eine Differenz ausbuchen oder eine Überzahlung behalten, nicht beides.",
       writeOffNothingLeft:
         "Es gibt nichts auszubuchen: Die Zahlung deckt den offenen Betrag.",
       writeOffLimit:
-        "Die Differenz liegt über 5 % des Belegbetrags. Erfassen Sie stattdessen eine Teilzahlung.",
+        "Die Differenz liegt über 5 % des Belegbetrags. Erfasse eine Teilzahlung.",
       writeOffAccount:
-        "Wählen Sie ein aktives, bebuchbares Konto dieser Firma für die Ausbuchung. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
+        "Wähle für die Ausbuchung ein aktives, bebuchbares Konto dieser Firma. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
       advanceAccount:
-        "Diese Firma hat kein aktives Konto für erhaltene Anzahlungen. Legen Sie eines mit dem Typ Erhaltene Anzahlungen an.",
+        "Diese Firma hat kein aktives Konto für erhaltene Anzahlungen. Lege ein Konto vom Typ „Erhaltene Anzahlungen“ an.",
       ledgerRequired:
         "Ausbuchungen und Anzahlungen gehen nur bei Rechnungen, die zu einer Firmenbuchhaltung gehören.",
       advanceCustomer:
-        "Diese Rechnung nennt keinen Kunden, daher kann die Überzahlung nicht vorgemerkt werden. Verknüpfen Sie zuerst einen Kontakt.",
+        "Auf dieser Rechnung fehlt der Kunde. Verknüpfe zuerst einen Kontakt, damit du die Überzahlung vormerken kannst.",
       receiptKeyConflict:
         "Dieser Zahlungsschlüssel gehört bereits zu einer anderen Zahlung.",
       paymentPrecision:
-        "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+        "Gib einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
       paymentStatus:
         "Zahlungen können für offene Rechnungen mit einem positiven Betrag erfasst werden.",
       overpayment: "Die Zahlung übersteigt den offenen Rechnungsbetrag.",
       fullPayment:
-        "Geben Sie bei einer Rechnung ohne Unternehmen den gesamten offenen Betrag ein.",
+        "Gib den gesamten offenen Betrag ein, wenn der Rechnung kein Unternehmen zugeordnet ist.",
       issuancePosting:
         "Vor der Zahlung muss eine Forderung in Höhe des Rechnungsbetrags gebucht sein.",
       paymentAccount:
-        "Wählen Sie ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+        "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
       paymentPosting:
-        "Prüfen Sie Zahlungsdatum, Unternehmenswährung und Buchungskonten.",
+        "Prüfe Zahlungsdatum, Unternehmenswährung und Buchungskonten.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Zahlungsberechtigung erforderlich",
         description:
-          "Sie benötigen Verwaltungsrechte für diese Rechnung, um eine Zahlung zu erfassen.",
+          "Um eine Zahlung zu erfassen, brauchst du Verwaltungsrechte für diese Rechnung.",
       },
       notFound: {
         title: "Nicht gefunden",
@@ -133,12 +133,12 @@ export const translations: typeof enTranslations = {
   receiptKey: {
     label: "Zahlungsschlüssel",
     description:
-      "Verwenden Sie bei einem erneuten Versuch denselben Schlüssel. Nutzen Sie für eine weitere Zahlung einen neuen Schlüssel.",
+      "Nimm bei einem erneuten Versuch denselben Schlüssel. Verwende für eine weitere Zahlung einen neuen.",
   },
   accountNodeId: {
     label: "Zahlungskonto",
     description:
-      "Wählen Sie das Bank- oder Kassenkonto, auf dem die Zahlung eingegangen ist.",
+      "Wähle das Bank- oder Kassenkonto, auf dem die Zahlung eingegangen ist.",
     placeholder: "Konto auswählen",
     automatic: "Standardkonto verwenden",
   },
@@ -148,8 +148,7 @@ export const translations: typeof enTranslations = {
       "Nur ausfüllen, wenn das Geld in einer anderen Währung als die Rechnung eingegangen ist.",
     convertedAmount: "Gleicht {{amount}} der Rechnung aus",
     rateHint: "1 {{from}} = {{rate}} {{to}}",
-    rateMissing:
-      "Für diesen Tag ist kein Kurs hinterlegt. Tragen Sie den Kurs ein.",
+    rateMissing: "Für diesen Tag fehlt der Wechselkurs. Trage ihn hier ein.",
     difference: "Differenz",
     backToInvoices: "Zur Rechnungsliste",
     retryInvoice: "Erneut versuchen",
@@ -162,7 +161,7 @@ export const translations: typeof enTranslations = {
     amountDue: "{{amount}} offen",
     notOpenTitle: "Diese Rechnung ist nicht offen",
     notOpenMessage:
-      "Zahlungen gehen nur auf ausgestellte, unbezahlte Rechnungen. Stellen Sie die Rechnung zuerst aus oder öffnen Sie die richtige.",
+      "Du kannst nur Zahlungen zu ausgestellten, offenen Rechnungen erfassen. Stelle die Rechnung zuerst aus oder öffne die richtige Rechnung.",
   },
   writeOffAccountId: {
     label: "Ausbuchungskonto",
@@ -178,7 +177,7 @@ export const translations: typeof enTranslations = {
   overpaymentAsAdvance: {
     label: "Überzahlung als Kundenanzahlung behalten",
     description:
-      "Bucht den Betrag über dem offenen Saldo als erhaltene Anzahlung, die Sie mit der nächsten Rechnung dieses Kunden verrechnen.",
+      "Der Betrag über dem offenen Saldo wird als erhaltene Anzahlung gebucht. Du kannst sie mit der nächsten Rechnung dieses Kunden verrechnen.",
   },
   paymentCurrency: {
     label: "Zahlungswährung",
@@ -189,7 +188,7 @@ export const translations: typeof enTranslations = {
   paymentAmount: {
     label: "Betrag in Zahlungswährung",
     description:
-      "Betrag, der Ihrem Konto in der Zahlungswährung gutgeschrieben wurde.",
+      "Betrag, der deinem Konto in der Zahlungswährung gutgeschrieben wurde.",
     placeholder: "0.00",
   },
   exchangeRate: {

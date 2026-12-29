@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     declined: "Estimación marcada como la disminución.",
     confirmTitle: "¿Descifrar esta estimación?",
     confirmDescription:
-      "Esto marcará la estimación como declinado. Esta acción no se puede deshacer.",
+      "El presupuesto quedará marcado como rechazado. Esta acción es definitiva.",
     confirmButton: "Declin",
     cancelButton: "Cancelar",
   },

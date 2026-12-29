@@ -58,54 +58,50 @@ export const translations: typeof enTranslations = {
   ready: "Buchungsbereit",
   saved: "Angebot zugeordnet",
   alreadyPosted: "Bereits gebucht",
-  forbidden: "Sie haben keine Berechtigung für dieses Unternehmen.",
+  forbidden: "Du hast keine Berechtigung für dieses Unternehmen.",
   missingEvidence: "Der verifizierte Beleg ist nicht verfügbar.",
-  missingMapping: "Ordnen Sie ein passendes Händlerangebot und Produkt zu.",
-  unsupportedCurrency:
-    "Prüfen Sie die Währung und stimmen Sie den Umtausch separat ab.",
-  unmatchedTransaction:
-    "Ordnen Sie vor der Buchung die verifizierte lokale Zahlung zu.",
+  missingMapping: "Ordne ein passendes Händlerangebot und Produkt zu.",
+  unsupportedCurrency: "Prüfe die Währung und stimme den Umtausch separat ab.",
+  unmatchedTransaction: "Ordne vor der Buchung die geprüfte lokale Zahlung zu.",
   unverifiedTax:
-    "Ermitteln Sie die verifizierte Steueraufteilung oder konfigurieren Sie ausdrücklich einen zulässigen Nullsatz.",
-  invalidAccounts:
-    "Prüfen Sie die aktiven Unternehmenskonten und ihre Zuordnung.",
-  periodClosed:
-    "Öffnen Sie die Buchungsperiode oder stimmen Sie das Belegdatum ab.",
+    "Ermittle die geprüfte Steueraufteilung oder hinterlege ausdrücklich einen zulässigen Steuersatz von null.",
+  invalidAccounts: "Prüfe die aktiven Unternehmenskonten und ihre Zuordnung.",
+  periodClosed: "Öffne die Buchungsperiode oder gleiche das Belegdatum ab.",
   unverifiedRefundAllocation:
-    "Ermitteln Sie die verifizierte Erstattungsaufteilung oder stimmen Sie die Erstattung mit dem ursprünglichen Verkauf ab.",
+    "Ermittle die geprüfte Aufteilung der Erstattung oder gleiche sie mit dem ursprünglichen Verkauf ab.",
   creditsGranted: "Gewährte Credits",
   creditsConsumed: "Verbrauchte Credits",
   deferredRefundNeedsReview:
-    "Prüfen Sie, welcher Teil der ursprünglichen Leistung oder des Guthabenpakets genutzt wurde. Stimmen Sie die Erstattung mit der verbleibenden Verbindlichkeit und den erfassten Erlösen ab.",
+    "Prüfe, wie viel von der ursprünglichen Leistung oder dem Guthabenpaket schon genutzt wurde. Gleiche die Erstattung mit der verbleibenden Verbindlichkeit und den erfassten Erlösen ab.",
   feeBillLinked: "Lieferantenrechnung verknüpft",
   openFeeEntry: "Gebührenrechnung abstimmen",
   openJournal: "Buchung öffnen",
   openInvoice: "Rechnung öffnen",
   openFeeBill: "Lieferantenrechnung öffnen",
   feeNeedsBill:
-    "Erfassen Sie die Gebührenrechnung als Eingangsrechnung. Prüfen Sie die Steuer vor der Buchung.",
+    "Erfasse die Gebührenrechnung als Eingangsrechnung. Prüfe vor dem Buchen die Steuer.",
   taxRegimeConflict:
-    "Der Anbieter berechnete Steuer für ein befreites Unternehmen. Stimmen Sie den Beleg ab.",
+    "Der Anbieter hat einem steuerbefreiten Unternehmen Steuer berechnet. Gleiche den Beleg ab.",
   inconsistentEvidence:
     "Die Belegdaten stimmen nicht mit der lokalen Zahlung überein.",
   postingFailed:
-    "Buchung fehlgeschlagen. Prüfen Sie den Beleg und versuchen Sie es erneut.",
+    "Die Buchung ist fehlgeschlagen. Prüfe den Beleg und versuch es noch einmal.",
   missingProduct:
-    "Wählen Sie ein aktives Produkt mit Artikelnummer und passender Steuer.",
+    "Wähle ein aktives Produkt mit Artikelnummer und passendem Steuersatz.",
   conflict: "Dieses Händlerangebot ist bereits zugeordnet.",
   empty: "Keine passenden verifizierten Belege.",
   intro:
-    "Ordnen Sie ein Katalogprodukt einem verifizierten Händlerangebot zu und prüfen Sie die Verkaufsvorschau.",
+    "Ordne dem geprüften Händlerangebot ein Katalogprodukt zu und prüfe die Verkaufsvorschau.",
   stripeTest: "Stripe-Testhändler",
   stripeLive: "Stripe-Livehändler",
   nowMerchant: "NOWPayments-Händler",
   listError: "Buchungsbelege konnten nicht geladen werden",
-  detail: "Prüfen Sie das Unternehmen und Ihre Eingaben.",
+  detail: "Prüfe das Unternehmen und deine Eingaben.",
   recognizedRevenue: "Erfasste Erlöse",
   remainingLiability: "Verbleibende Verbindlichkeit",
   recognitionTitle: "Vorausbezahlte Erlöse erfassen",
   recognitionDescription:
-    "Hinterlegen Sie die Erlösregel mit Gültigkeitsdatum. Ohne Angaben sehen Sie eine Vorschau zum belegten Guthabenverbrauch.",
+    "Hinterlege die Erlösregel und das Datum, ab dem sie gilt. Ohne diese Angaben siehst du eine Vorschau für den belegten Guthabenverbrauch.",
   recognitionFrom: "Gültig ab (JJJJ-MM-TT)",
   recognitionAccount: "Erlöskonto",
   recognitionServicePeriods:
@@ -119,26 +115,27 @@ export const translations: typeof enTranslations = {
   recognitionPolicyConflict:
     "Das Datum überschneidet sich mit einer bestehenden Regel oder Buchung.",
   recognitionPolicyMissing:
-    "Hinterlegen Sie zum Bewegungsdatum eine Erlösregel.",
-  recognitionEvidenceMissing:
-    "Prüfen Sie Verkauf, Zahlung und Guthabenbewegung.",
-  recognitionExpiryReview: "Prüfen Sie den Verfall und die anzuwendende Regel.",
+    "Hinterlege eine Erlösregel, die am Tag der Bewegung gilt.",
+  recognitionEvidenceMissing: "Prüfe Verkauf, Zahlung und Guthabenbewegung.",
+  recognitionExpiryReview:
+    "Prüfe, ob das Guthaben verfallen ist und welche Regel gilt.",
   recognitionServiceConflict:
-    "Der Zahlungsdienst hat widersprüchliche Leistungszeiträume oder Beträge gemeldet. Prüfen Sie die ursprüngliche Rechnung vor der Erlöserfassung.",
+    "Der Zahlungsdienst hat widersprüchliche Leistungszeiträume oder Beträge gemeldet. Prüfe die ursprüngliche Rechnung, bevor du den Erlös erfasst.",
   recognitionSubscriptionReview:
     "Abo-Erlöse erfordern einen belegten Leistungszeitraum.",
   recognitionInvalidAccounts:
-    "Wählen Sie aktive Verbindlichkeits- und Erlöskonten für dieses Unternehmen.",
-  recognitionPeriodClosed: "Öffnen Sie die Buchungsperiode der Bewegung.",
+    "Wähle aktive Verbindlichkeits- und Erlöskonten für dieses Unternehmen.",
+  recognitionPeriodClosed:
+    "Öffne die Buchungsperiode, in die diese Bewegung fällt.",
   recognitionForbidden:
-    "Sie dürfen für dieses Unternehmen keine Erlöse erfassen.",
+    "Du darfst für dieses Unternehmen keine Erlöse erfassen.",
   recognitionFailed:
-    "Erlös konnte nicht erfasst werden. Prüfen Sie den Beleg und versuchen Sie es erneut.",
+    "Der Erlös konnte nicht erfasst werden. Prüfe den Beleg und versuch es noch einmal.",
   chooseProvider: "Anbieter auswählen",
   chooseCurrency: "Währung auswählen",
   chooseRecognition: "Zeitpunkt der Erlöserfassung auswählen",
   noVatAccount:
-    "Legen Sie im Kontenplan ein aktives Umsatzsteuerkonto an, um es hier auszuwählen.",
+    "Lege im Kontenplan ein aktives Umsatzsteuerkonto an, damit du es hier auswählen kannst.",
   saveOffer: "Angebot speichern",
   sectionOffer: "Angebot",
   sectionBooks: "Buchungen",

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     title: "Gutschrift erstellen",
     titleShort: "Gutschrift erstellen",
     description:
-      "Erstellen Sie eine vollständige oder teilweise Gutschrift zu einer gebuchten Rechnung. Sie korrigiert Forderung, Erlös und Umsatzsteuer.",
+      "Erstelle eine Gutschrift für die ganze gebuchte Rechnung oder einen Teil davon. Sie korrigiert Forderung, Erlös und Umsatzsteuer.",
     form: {
       title: "Gutschrift erstellen",
       description: "Gutschrift gegen eine bestehende Rechnung ausstellen",
@@ -36,13 +36,13 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       creditLines:
-        "Verwenden Sie positive Mengen und die USt.-Sätze der Originalrechnung.",
+        "Verwende positive Mengen und die USt.-Sätze der ursprünglichen Rechnung.",
       creditLimit:
         "Die Gutschrift übersteigt den verbleibenden Netto-, Steuer- oder Bruttobetrag der Originalrechnung.",
       originalPosting:
-        "Klären Sie die Buchung der Originalrechnung vor der Gutschrift.",
+        "Kläre vor der Gutschrift, wie die ursprüngliche Rechnung gebucht wurde.",
       posting:
-        "Prüfen Sie Unternehmenswährung, offene Buchungsperiode und die ursprünglichen Buchungskonten.",
+        "Prüfe die Unternehmenswährung, die offene Buchungsperiode und die ursprünglichen Buchungskonten.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",

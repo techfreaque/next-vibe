@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     submit: "Speichern",
     noIban: "Für diesen Lieferanten fehlt das Bankkonto",
     noIbanHint:
-      "Die Rechnung bleibt aus jedem Zahlungslauf draußen, bis Sie es eintragen. Danach gilt es für alle Rechnungen dieses Lieferanten.",
+      "Die Rechnung bleibt aus allen Zahlungsläufen ausgeschlossen, bis du die Angabe ergänzt. Danach gilt sie für alle Rechnungen dieses Lieferanten.",
   },
   release: {
     title: "Zahlungslauf erstellen",
@@ -81,12 +81,12 @@ export const translations: typeof enTranslations = {
     plannedAmountHint: "Für eine Teilzahlung. Leer zahlt den offenen Betrag.",
     onHold: "Zurückstellen",
     onHoldHint:
-      "Eine zurückgestellte Rechnung bleibt aus allen Zahlungsläufen draußen, bis Sie sie freigeben.",
+      "Eine zurückgestellte Rechnung bleibt aus allen Zahlungsläufen ausgeschlossen, bis du sie freigibst.",
     holdReason: "Grund",
     note: "Notiz",
     reset: "Wieder automatisch",
     resetHint:
-      "Verwirft Ihre Änderungen; der Plan nimmt wieder Fälligkeit oder Skontofrist.",
+      "Verwirf deine Änderungen. Der Plan richtet sich dann wieder nach der Fälligkeit oder der Skontofrist.",
     payDate: "Zahlen am",
     payDateHint:
       "Tag, an dem die Bank das Geld überweist. Zeigt alle Rechnungen, die bis dahin geplant sind.",
@@ -123,12 +123,12 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Bitte melden Sie sich an, um fortzufahren.",
+      description: "Melde dich an, um fortzufahren.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Um den Zahlungsplan zu ändern, brauchen Sie in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
+        "Um den Zahlungsplan zu ändern, brauchst du in diesem Unternehmen die Rolle Buchhaltung, Admin oder Inhaber.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+      description: "Du hast deine Änderungen noch nicht gespeichert.",
     },
     conflict: {
       title: "Gerade nicht möglich",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     billNotOpen:
       "Diese Rechnung ist bezahlt, storniert oder noch ein Entwurf und steht deshalb nicht im Plan.",
     billInBatch:
-      "Diese Rechnung steckt schon im Zahlungslauf {{batchNumber}}. Stornieren Sie den Lauf, um sie zu ändern.",
+      "Diese Rechnung ist schon im Zahlungslauf {{batchNumber}}. Storniere den Lauf, bevor du sie änderst.",
     dateInPast: "Der Zahltag liegt in der Vergangenheit.",
     amountAboveOpen: "Der Betrag ist höher als der offene Rest ({{open}}).",
     nothingToPay:

@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Accesso negato",
-        description: "Deve essere un membro di questa azienda",
+        description: "Devi far parte di questa azienda",
       },
       notFound: {
         title: "Non trovato",

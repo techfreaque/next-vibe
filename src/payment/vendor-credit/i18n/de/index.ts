@@ -25,17 +25,16 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Keine Verbindung",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es noch einmal.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description:
-        "Melden Sie sich an, um Lieferantengutschriften zu bearbeiten.",
+      description: "Melde dich an, um Lieferantengutschriften zu bearbeiten.",
     },
     forbidden: {
       title: "Kein Zugriff",
       description:
-        "Ihre Rolle in diesem Unternehmen erlaubt diese Aktion nicht.",
+        "Deine Rolle in diesem Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Gutschrift nicht gefunden",
@@ -45,27 +44,25 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Serverfehler",
       description:
-        "Die Gutschrift konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+        "Die Gutschrift konnte nicht gespeichert werden. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
-      description: "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+      description: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+      description: "Speichere oder verwirf zuerst deine Änderungen.",
     },
     conflict: {
       title: "In diesem Status nicht möglich",
       description:
-        "Die Gutschrift wurde inzwischen geändert. Laden Sie sie neu und versuchen Sie es erneut.",
+        "Die Gutschrift wurde inzwischen geändert. Lade sie neu und versuch es noch einmal.",
     },
     notDraft: "Nur Gutschriften im Entwurf lassen sich bearbeiten.",
-    notPosted: "Buchen Sie die Gutschrift zuerst.",
-    noLines:
-      "Fügen Sie mindestens eine Position mit einem Betrag über 0 hinzu.",
-    supplierRequired:
-      "Wählen Sie einen Lieferanten aus oder geben Sie den Lieferantennamen ein.",
+    notPosted: "Buche zuerst die Gutschrift.",
+    noLines: "Füge mindestens eine Position mit einem Betrag über 0 hinzu.",
+    supplierRequired: "Wähle einen Lieferanten oder gib seinen Namen ein.",
     vendorNotFound: "Dieser Lieferant gehört nicht zum Unternehmen.",
     billNotCreditable:
       "Gutschriften sind nur zu freigegebenen oder bezahlten Eingangsrechnungen dieses Unternehmens möglich.",
@@ -80,30 +77,30 @@ export const translations: typeof enTranslations = {
     accountRequired:
       "Positionen ohne Rechnungsbezug brauchen ein Aufwands-, Bestands- oder Wareneingangskonto.",
     invalidAccount:
-      "Verwenden Sie ein aktives Aufwands-, Bestands-, Rechnungsabgrenzungs-, Anlage- oder Wareneingangskonto dieses Unternehmens.",
+      "Verwende ein aktives Aufwands-, Bestands-, Rechnungsabgrenzungs-, Anlage- oder Wareneingangskonto dieses Unternehmens.",
     invalidProduct:
       "Dieses Produkt steht nicht im Katalog dieses Unternehmens.",
     lineNotFound: "Diese Position steht nicht auf der Gutschrift.",
     originalPosting:
-      "Die Buchung der gutgeschriebenen Rechnung konnte nicht gelesen werden. Prüfen Sie den Buchungssatz der Rechnung.",
+      "Die Buchung der gutgeschriebenen Rechnung konnte nicht gelesen werden. Prüfe den Buchungssatz der Rechnung.",
     missingRate:
-      "Für diese Währung fehlt zum Ausstellungsdatum ein Wechselkurs. Erfassen Sie zuerst den Kurs.",
+      "Für diese Währung fehlt am Ausstellungsdatum der Wechselkurs. Trage zuerst den Kurs ein.",
     posting:
-      "Die Gutschrift konnte nicht gebucht werden. Prüfen Sie, ob die Buchungsperiode offen ist und die Konten existieren.",
+      "Die Gutschrift konnte nicht gebucht werden. Prüfe, ob die Buchungsperiode offen ist und die Konten existieren.",
     billNotOpen: "Auf dieser Rechnung ist nichts mehr offen.",
     vendorMismatch: "Die Rechnung gehört zu einem anderen Lieferanten.",
     currencyMismatch: "Die Rechnung ist in einer anderen Währung.",
     amountTooHigh:
       "Der Betrag ist höher als der offene Rest der Gutschrift oder der Rechnung.",
     amountInvalid:
-      "Geben Sie einen Betrag über 0 mit höchstens 2 Nachkommastellen ein.",
+      "Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein.",
     refundAccount:
-      "Wählen Sie ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+      "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
     liveAllocations:
-      "Heben Sie zuerst die Verrechnungen und Erstattungen dieser Gutschrift auf.",
+      "Hebe zuerst die Verrechnungen und Erstattungen dieser Gutschrift auf.",
     alreadyReversed: "Diese Verrechnung wurde bereits aufgehoben.",
     voidClosedPeriod:
-      "Die Gutschrift ist in einem abgeschlossenen Zeitraum gebucht und kann nicht storniert werden. Buchen Sie die Korrektur als neue Lieferantenrechnung oder Gutschrift im aktuellen Zeitraum.",
+      "Die Gutschrift wurde in einer abgeschlossenen Periode gebucht und lässt sich nicht mehr stornieren. Buche die Korrektur jetzt als neue Lieferantenrechnung oder Gutschrift in der aktuellen Periode.",
     noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
     alreadyVoided: "Diese Gutschrift ist bereits storniert.",
   },
@@ -157,7 +154,7 @@ export const translations: typeof enTranslations = {
     reason: {
       label: "Grund",
       description:
-        "Warum der Lieferant Ihnen gutschreibt: Rücksendung, Preisminderung, Bonus.",
+        "Warum du die Gutschrift bekommst, zum Beispiel wegen einer Rücksendung, einer Preisminderung oder eines Bonus.",
       placeholder: "2 Stühle beschädigt zurückgeschickt",
     },
     lines: {
@@ -282,8 +279,7 @@ export const translations: typeof enTranslations = {
       "Gutschrift eines Lieferanten erfassen: zu einer Rechnung oder als freien Bonus.",
     success: {
       title: "Gutschrift als Entwurf gespeichert",
-      description:
-        "Prüfen Sie die Positionen und buchen Sie die Gutschrift dann.",
+      description: "Prüfe die Positionen, bevor du die Gutschrift buchst.",
     },
     widget: {
       fromBill: "Zu einer Rechnung",
@@ -297,7 +293,7 @@ export const translations: typeof enTranslations = {
       openNote: "Gutschrift öffnen",
       back: "Zurück",
       emptyLinesHint:
-        "Tragen Sie ein, wie viele Einheiten der Lieferant gutschreibt. Bleibt alles leer, wird der gesamte noch offene Rest der Rechnung gutgeschrieben.",
+        "Trage ein, wie viele Einheiten der Lieferant gutschreibt. Lässt du alles leer, wird der noch offene Rechnungsbetrag vollständig gutgeschrieben.",
       more: "Währung und USt-IdNr.",
       otherRate: "Anderer Satz",
     },
@@ -353,9 +349,9 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Sie schulden dem Lieferanten weniger, Aufwand und Vorsteuer sinken um denselben Betrag. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
+        "Du schuldest dem Lieferanten weniger. Aufwand und Vorsteuer sinken um denselben Betrag. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
       stockHint:
-        "Eine Gutschrift ändert den Lagerbestand nicht. Buchen Sie zurückgeschickte Ware als Lagerbewegung.",
+        "Eine Gutschrift ändert den Lagerbestand nicht. Erfasse zurückgeschickte Ware als Lagerbewegung.",
       submit: "Buchen",
     },
   },
@@ -377,10 +373,11 @@ export const translations: typeof enTranslations = {
   refund: {
     title: "Erstattung des Lieferanten erfassen",
     titleShort: "Erstattung",
-    description: "Der Lieferant hat Ihnen das restliche Guthaben ausgezahlt.",
+    description: "Der Lieferant hat dir das restliche Guthaben ausgezahlt.",
     success: {
       title: "Erstattung gebucht",
-      description: "Das Geld steht in Ihren Büchern auf dem Bankkonto.",
+      description:
+        "Die Auszahlung steht in deiner Buchhaltung auf dem Bankkonto.",
     },
     widget: {
       consequence:
@@ -399,7 +396,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Die Gutschrift zählt nicht mehr, ihre Buchung wird zurückgenommen. Machen Sie vorher die Verrechnung mit Rechnungen und Erstattungen rückgängig.",
+        "Die Gutschrift zählt nicht mehr und ihre Buchung wird zurückgenommen. Mach vorher die Verrechnungen mit Rechnungen und Erstattungen rückgängig.",
       submit: "Stornieren",
     },
   },

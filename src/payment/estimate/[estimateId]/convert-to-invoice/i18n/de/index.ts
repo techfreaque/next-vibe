@@ -18,9 +18,9 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Zu Auftrag {{orderNumber}} lässt sich gerade nichts abrechnen: Waren werden erst nach der Lieferung berechnet. Im Auftrag sehen Sie, was noch offen ist.",
+        "Für Auftrag {{orderNumber}} kannst du gerade nichts abrechnen. Waren lassen sich erst nach der Lieferung berechnen. Im Auftrag siehst du, was noch offen ist.",
       reconcile:
-        "Die Positionen stimmen nicht mit der Angebotssumme überein. Duplizieren Sie das Angebot und prüfen Sie den neuen Entwurf.",
+        "Die Positionen passen nicht zur Angebotssumme. Dupliziere das Angebot und prüfe den neuen Entwurf.",
       unauthorized: {
         title: "Nicht autorisiert",
         description: "Authentifizierung erforderlich",

@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura para enviar",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   delivery: {
     share: "Compartir factura",

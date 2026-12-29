@@ -6,10 +6,10 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Duplicar presupuesto",
     titleShort: "Duplicar presupuesto",
-    description: "Cierre esta estimación a un nuevo proyecto",
+    description: "Duplica el presupuesto para crear un borrador",
     form: {
       title: "Estimación duplicada",
-      description: "Cierre esta estimación a un nuevo proyecto",
+      description: "Duplica el presupuesto para crear un borrador",
     },
     response: {
       success: "Operación completada",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",

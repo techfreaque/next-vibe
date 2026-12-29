@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     description: "Prepara una factura para tu cliente.",
     form: {
       title: "Nueva factura",
-      description: "Rellene los detalles de la factura",
+      description: "Rellena los datos de la factura",
     },
     response: {
       success: "Factura creada",
@@ -57,7 +57,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Acceso denegado",
-        description: "Debe ser un administrador o contador de esta empresa",
+        description:
+          "Tienes que ser administrador o llevar la contabilidad de esta empresa",
       },
       notFound: {
         title: "No encontrado",
@@ -134,7 +135,7 @@ export const translations: typeof enTranslations = {
   partnerId: {
     label: "Cliente",
     description:
-      "Elija el cliente de sus contactos. Se copian el nombre, el correo y el plazo de pago.",
+      "Elige al cliente en tus contactos. Se copiarán su nombre, su correo y su plazo de pago.",
   },
   paymentTermsId: {
     label: "Condiciones de pago",
@@ -144,7 +145,7 @@ export const translations: typeof enTranslations = {
   customerId: {
     label: "Cuenta de cliente (registrada en línea)",
     description: "Busca al cliente por su nombre.",
-    placeholder: "Ingrese al cliente ID",
+    placeholder: "Introduce el ID del cliente",
   },
   dueDate: {
     label: "Fecha de vencimiento",

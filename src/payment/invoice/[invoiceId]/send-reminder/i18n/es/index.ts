@@ -68,13 +68,13 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura atrasada",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   message: {
     label: "Mensaje personalizado",
     description:
       "Mensaje personalizado opcional para incluir en el recordatorio",
-    placeholder: "Añada una nota personal al recordatorio...",
+    placeholder: "Añade una nota personal al recordatorio…",
   },
   widget: {
     copy: "Copiar recordatorio",

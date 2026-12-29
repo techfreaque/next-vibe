@@ -50,9 +50,9 @@ export const translations: typeof enTranslations = {
     title: "Inversión del sujeto pasivo (opcional)",
     base: "Base imponible en la moneda de la factura",
     rate: "Tipo de IVA (%)",
-    help: "En una factura recibida bajo el régimen alemán de pequeñas empresas, indique ambos valores solo tras confirmar que procede la inversión del sujeto pasivo. El IVA se registra como gasto y como deuda tributaria.",
+    help: "En una factura recibida bajo el régimen alemán de pequeñas empresas, indica ambos valores solo tras confirmar que procede la inversión del sujeto pasivo. El IVA se registra como gasto y como deuda tributaria.",
     invalid:
-      "Indique la base y el tipo confirmados de una factura recibida bajo el régimen alemán de pequeñas empresas.",
+      "Indica la base y el tipo confirmados de una factura recibida bajo el régimen alemán de pequeñas empresas.",
     cost: "IVA no deducible por inversión del sujeto pasivo",
   },
   existingBooking: {
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
       existingPosting:
         "Concilia el asiento existente de esta factura antes de aprobarla.",
       lineTotalsReview:
-        "Las líneas no coinciden con el importe neto, el IVA o el total registrado. Revise la factura original del proveedor antes de aprobarla.",
+        "Las líneas no coinciden con el importe neto, el IVA o el total registrado. Revisa la factura original del proveedor antes de aprobarla.",
       billLines:
         "Añade líneas con un total positivo y usa cuentas de gastos activas de esta empresa.",
       posting:
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para aprobar las facturas",
+        description: "Inicia sesión para aprobar facturas",
       },
       forbidden: {
         title: "Acceso denegado",

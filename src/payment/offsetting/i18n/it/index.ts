@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     netting: "compensazione-bilaterale",
   },
   disclaimer:
-    "Questa è una bozza. Prima di inviarla, faccia controllare condizioni e firme al suo consulente legale o fiscale.",
+    "Questa è una bozza. Prima di inviarla, chiedi al tuo consulente legale o fiscale di verificare le condizioni e le firme.",
   letter: {
     invoicesFrom: "Fatture di {{name}}",
     between: "Tra",
@@ -70,9 +70,9 @@ export const translations: typeof enTranslations = {
       description: "Salva o annulla le modifiche prima di uscire.",
     },
     unbalancedAllocations:
-      "Le due parti devono essere uguali e maggiori di zero. Modifichi gli importi o usi la proposta.",
+      "I due totali devono coincidere ed essere maggiori di zero. Modifica gli importi o usa quelli proposti.",
     emptyAllocations:
-      "Inserisca un importo per almeno una fattura di ciascuna parte.",
+      "Inserisci un importo per almeno una fattura di ciascuna parte.",
     duplicateDocument:
       "Ogni documento può comparire una sola volta per compensazione.",
     invalidAllocationAmount:
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     title: "Compensa fatture clienti e fornitori",
     titleShort: "Compensazione",
     description:
-      "Se un cliente è anche suo fornitore, compensi i due importi e paghi solo la differenza.",
+      "Se un cliente è anche tuo fornitore, puoi compensare i due importi e pagare solo la differenza.",
     success: {
       title: "Compensazioni caricate",
       description: "Controparti idonee e compensazioni recuperate.",
@@ -170,16 +170,16 @@ export const translations: typeof enTranslations = {
       createOffset: "Nuova compensazione",
       eligibleHeading: "Debiti reciproci",
       eligibleSubtitle:
-        "Fatture sue non ancora incassate e fatture loro non ancora pagate, nella stessa valuta.",
+        "Le tue fatture ancora da incassare e quelle dell'altra azienda ancora da pagare, nella stessa valuta.",
       noEligibleTitle: "Niente da compensare",
       noEligibleMessage:
-        "Un'azienda compare qui quando le deve una fattura e lei ne deve una a loro, nella stessa valuta.",
-      openReceivables: "Le devono",
-      openPayables: "Lei deve",
+        "Qui compaiono le aziende che devono pagarti una fattura e a cui devi pagarne un'altra nella stessa valuta.",
+      openReceivables: "Quanto ti devono",
+      openPayables: "Quanto devi",
       createFromCounterparty: "Compensa",
       emptyTitle: "Ancora nessuna compensazione",
       emptyMessage:
-        "Quando un'azienda le deve dei soldi e lei ne deve a loro, qui pareggia i due importi.",
+        "Se un'azienda ti deve dei soldi e tu ne devi a lei, qui puoi compensare i due importi.",
       postAction: "Registra",
       reverseAction: "Annulla",
       downloadNotice: "Scarica lettera",
@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
     title: "Nuova compensazione",
     titleShort: "Nuova compensazione",
     description:
-      "Scelga quali fatture si compensano. Nulla viene registrato finché non conferma la bozza.",
+      "Scegli quali fatture vuoi compensare. La registrazione avviene solo quando confermi la bozza.",
     success: {
       title: "Bozza salvata",
       description: "Bozza bilanciata salvata e pronta alla contabilizzazione.",
@@ -271,15 +271,15 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Indietro",
-      selectCandidate: "Con chi compensa?",
+      selectCandidate: "Con quale azienda vuoi compensare le fatture?",
       selectCandidateHint:
         "Scegli una controparte per precompilare fatture AR e AP aperte.",
-      receivablesSection: "Le devono",
-      payablesSection: "Lei deve",
+      receivablesSection: "Quanto ti devono",
+      payablesSection: "Quanto devi",
       openLabel: "Da saldare: {{amount}}",
       allocateLabel: "Importo compensato",
-      arTotalLabel: "Dalle sue fatture emesse",
-      apTotalLabel: "Dalle loro fatture",
+      arTotalLabel: "Dalle fatture che hai emesso",
+      apTotalLabel: "Dalle fatture dell'altra azienda",
       differenceLabel: "Differenza",
       balancedBadge: "Le due parti coincidono",
       unbalancedBadge: "Le due parti devono essere uguali",
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
       submitDraft: "Salva bozza",
       postNow: "Registra ora",
       backToList: "Tutte le compensazioni",
-      noOpenDocs: "Seleziona un'azienda con fatture AR e AP aperte.",
+      noOpenDocs: "Scegli un'azienda con fatture da incassare e da pagare.",
       more: "Lettera e note",
     },
   },
@@ -306,7 +306,7 @@ export const translations: typeof enTranslations = {
         description: "ID della compensazione da elaborare.",
       },
       action: {
-        label: "Cosa vuole fare?",
+        label: "Cosa vuoi fare?",
         description: "POST per contabilizzare o REVERSE per stornare.",
       },
       idempotencyKey: {

@@ -6,17 +6,17 @@ export const translations: typeof enTranslations = {
     settings: "einstellungen",
   },
   settings: {
-    stripeAccountLabelHint: "Eine Notiz für Sie. Kunden sehen sie nicht.",
+    stripeAccountLabelHint: "Eine Notiz für dich. Kunden sehen sie nicht.",
     invalidBic: "Der BIC {{value}} stimmt nicht. Er hat 8 oder 11 Zeichen.",
     invalidIban:
-      "Die IBAN {{value}} stimmt nicht. Vergleichen Sie sie mit Ihrem Kontoauszug.",
+      "Die IBAN {{value}} ist ungültig. Vergleiche sie mit deinem Kontoauszug.",
     noBankHint:
-      "Kunden sehen nicht, wohin sie überweisen sollen. Tragen Sie Kontoinhaber und IBAN ein.",
-    noBankTitle: "Auf Ihren Rechnungen steht kein Bankkonto",
+      "Kunden sehen nicht, wohin sie überweisen sollen. Trage Kontoinhaber und IBAN ein.",
+    noBankTitle: "Auf deinen Rechnungen stehen keine Bankdaten",
     title: "Zahlungseinstellungen",
     titleShort: "Einstellungen",
     description:
-      "Wohin Ihre Kunden das Geld überweisen und ob sie online bezahlen können.",
+      "Hier legst du fest, wohin deine Kunden überweisen und ob sie online bezahlen können.",
     saveTitle: "Zahlungseinstellungen ändern",
     saveSuccess: "Gespeichert",
     loadSuccess: "Zahlungseinstellungen geladen",
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
     openRecurring: "Alle ansehen",
     pickCompany:
-      "Wählen Sie ein Unternehmen, um seine Zahlungseinstellungen zu sehen",
+      "Wähle ein Unternehmen, um seine Zahlungseinstellungen zu sehen",
     retry: "Erneut versuchen",
     noBankAction: "Bankkonto eintragen",
   },
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Eingabe prüfen",
-      description: "Prüfen Sie Daten, Beträge und Pflichtfelder.",
+      description: "Prüfe Daten, Beträge und Pflichtfelder.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -61,11 +61,11 @@ export const translations: typeof enTranslations = {
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Zahlungseinstellungen zu verwalten.",
+      description: "Melde dich an, um Zahlungseinstellungen zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Eintrag nicht gefunden",
@@ -81,11 +81,11 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen befinden sich noch im Formular.",
+      description: "Deine Änderungen stehen noch im Formular.",
     },
     conflict: {
       title: "Aktion blockiert",
-      description: "Prüfen Sie den Status der Rechnung oder Einstellungen.",
+      description: "Prüfe den Status der Rechnung oder die Einstellungen.",
     },
   },
 };

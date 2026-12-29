@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     newEstimate: "Neues Angebot",
     loading: "Angebote werden geladen...",
     noEstimates: "Noch keine Angebote.",
-    noEstimatesHint: "Erstellen Sie Ihr erstes Angebot.",
+    noEstimatesHint: "Erstelle dein erstes Angebot.",
     empty: {
       title: "Noch keine Angebote.",
       hint: "Erstes Angebot erstellen und loslegen.",

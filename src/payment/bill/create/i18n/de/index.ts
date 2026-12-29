@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Neue Lieferantenrechnung",
     titleShort: "Neue Lieferantenrechnung",
     description:
-      "Erfassen Sie Lieferant und Positionen und speichern Sie den Entwurf.",
+      "Erfasse den Lieferanten und die Positionen. Speichere dann den Entwurf.",
     form: {
       title: "Neue Lieferantenrechnung",
       description: "Rechnungsdaten des Lieferanten eingeben",
@@ -30,13 +30,12 @@ export const translations: typeof enTranslations = {
         "Die Bestellung gehört zu einem anderen Unternehmen, Lieferanten oder einer anderen Währung oder ist noch nicht bestätigt.",
       purchaseOrderLine:
         "Eine Rechnungsposition verweist auf eine Position einer anderen Bestellung.",
-      vendor: "Wählen Sie einen aktiven Lieferanten dieses Unternehmens.",
+      vendor: "Wähle einen aktiven Lieferanten dieses Unternehmens.",
       supplier:
-        "Geben Sie einen Lieferantennamen ein oder wählen Sie einen Lieferanten aus.",
-      dates: "Geben Sie gültige Rechnungs- und Fälligkeitsdaten ein.",
-      amounts: "Prüfen Sie die Positionen und den zulässigen Rechnungsbetrag.",
-      expenseAccount:
-        "Wählen Sie ein aktives Aufwandskonto dieses Unternehmens.",
+        "Gib den Namen des Lieferanten ein oder wähle einen Lieferanten aus.",
+      dates: "Gib gültige Daten für Rechnung und Fälligkeit ein.",
+      amounts: "Prüfe die Positionen und den zulässigen Rechnungsbetrag.",
+      expenseAccount: "Wähle ein aktives Aufwandskonto dieses Unternehmens.",
 
       validation: {
         title: "Validierungsfehler",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
       server: {
         title: "Serverfehler",
         description:
-          "Rechnung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+          "Die Rechnung konnte nicht erstellt werden. Versuch es noch einmal.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -83,14 +82,14 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       more: "Bestellung, USt-IdNr. und Notizen",
-      linePlaceholder: "Was haben Sie gekauft?",
-      supplierMissing: "Wählen Sie, von wem die Rechnung kommt.",
+      linePlaceholder: "Was hast du gekauft?",
+      supplierMissing: "Wähle den Lieferanten, von dem die Rechnung kommt.",
       supplier: "Lieferant",
       dates: "Rechnungsdaten und Währung",
       items: "Positionen",
       itemsDescription:
-        "Optionale Positionen. Geben Sie den Steuersatz als Dezimalzahl von 0 bis 1 an.",
-      itemsHint: "Fügen Sie die berechneten Waren oder Leistungen hinzu.",
+        "Die Positionen sind optional. Gib den Steuersatz als Dezimalzahl von 0 bis 1 ein.",
+      itemsHint: "Füge die berechneten Waren oder Leistungen hinzu.",
       item: "Beschreibung",
       quantity: "Menge",
       unitPrice: "Einzelpreis",
@@ -99,9 +98,9 @@ export const translations: typeof enTranslations = {
       lineTotal: "Positionssumme",
       addItem: "Position hinzufügen",
       removeItem: "Position entfernen",
-      itemError: "Prüfen Sie Beschreibung, Menge, Preis und USt.-Satz.",
+      itemError: "Prüfe Beschreibung, Menge, Preis und USt.-Satz.",
       supplierTotalReview:
-        "Vergleichen Sie diese Summe mit der Lieferantenrechnung. Prüfen Sie bei Abweichungen den Originalbeleg, bevor Sie speichern.",
+        "Vergleiche die Summe mit der Lieferantenrechnung. Weicht sie ab, prüfe den Originalbeleg, bevor du speicherst.",
       summary: "Rechnungsübersicht",
       net: "Netto",
       tax: "Umsatzsteuer",
@@ -110,7 +109,7 @@ export const translations: typeof enTranslations = {
       vendorSource: "Aus dem Lieferantenverzeichnis",
       terms: "Zahlungsziel des Lieferanten übernehmen",
       manualVendor: "Lieferanten manuell eingeben",
-      selectCompanyFirst: "Wählen Sie zuerst ein Unternehmen aus.",
+      selectCompanyFirst: "Wähle zuerst ein Unternehmen.",
 
       back: "Zurück",
       submit: "Entwurf speichern",

@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",

@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       openNote: "Abrir nota de crédito",
       back: "Volver",
       emptyLinesHint:
-        "Indique cuántas unidades abona el proveedor. Si lo deja todo vacío, se abona todo lo que queda pendiente de la factura.",
+        "Indica cuántas unidades abona el proveedor. Si dejas los campos vacíos, se abona todo el importe pendiente.",
       more: "Moneda y NIF-IVA",
       otherRate: "Otro tipo",
     },
@@ -345,7 +345,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Debe menos al proveedor, y el gasto y el IVA soportado bajan en el mismo importe. Si la factura sigue pendiente, el abono se aplica enseguida.",
+        "El importe que debes al proveedor baja. El gasto y el IVA soportado se reducen por el mismo importe. Si la factura sigue pendiente, el abono se aplica de inmediato.",
       stockHint:
         "Una nota de crédito no cambia las existencias. Registra la mercancía devuelta como movimiento de almacén.",
       submit: "Contabilizar",
@@ -372,7 +372,8 @@ export const translations: typeof enTranslations = {
     description: "El proveedor te ha devuelto el saldo pendiente.",
     success: {
       title: "Reembolso contabilizado",
-      description: "El dinero figura en la cuenta bancaria de sus libros.",
+      description:
+        "El importe figura en la cuenta bancaria de tu contabilidad.",
     },
     widget: {
       consequence:

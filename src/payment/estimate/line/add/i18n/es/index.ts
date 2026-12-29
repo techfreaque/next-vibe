@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       },
       validation: {
         title: "Error de validación",
-        description: "Compruebe los detalles del artículo de la línea",
+        description: "Revisa los datos del artículo de esta línea",
       },
       server: {
         title: "Error del servidor",

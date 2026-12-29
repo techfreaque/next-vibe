@@ -109,17 +109,17 @@ export const translations: typeof enTranslations = {
     vendorTierDifference:
       "Der Einzelpreis auf der Rechnung ({{bill}}) weicht vom aktuellen Lieferantenstaffelpreis ({{tier}}) ab.",
     lineReviewRequired:
-      "Die Positionssummen weichen vom erfassten Rechnungsbetrag ab. Prüfen Sie vor der Bearbeitung oder Freigabe den Originalbeleg.",
+      "Die Summe der Positionen weicht vom erfassten Rechnungsbetrag ab. Prüfe den Originalbeleg, bevor du die Rechnung bearbeitest oder freigibst.",
     removeAction: "Entfernen",
     removeLine: "{{description}} entfernen",
     grossTotal: "Bruttobetrag",
     taxPending:
-      "Die Steuer des Lieferanten ist noch offen. Bestätigen Sie den Betrag anhand des Belegs, bevor Sie die Rechnung als eingegangen markieren oder buchen.",
+      "Der Steuerbetrag des Lieferanten ist noch ungeklärt. Bestätige ihn anhand des Belegs, bevor du die Rechnung als eingegangen markierst oder buchst.",
     confirmSupplierTax: "Lieferantensteuer bestätigen",
     bankDocumentMissing:
-      "Der Lieferantenbeleg fehlt. Verknüpfen Sie ihn hier oder bestätigen Sie bei der Freigabe den Bruttobetrag anhand des Bankbelegs.",
+      "Der Lieferantenbeleg fehlt. Verknüpfe ihn hier oder bestätige bei der Freigabe den Bruttobetrag anhand des Bankbelegs.",
     bankDocumentTaxReview:
-      "Der Lieferantenbeleg wurde nach der Buchung verknüpft. Prüfen Sie eine steuerliche oder buchhalterische Umbuchung separat. Die ursprüngliche Buchung bleibt bestehen.",
+      "Der Lieferantenbeleg wurde erst nach der Buchung verknüpft. Prüfe separat, ob eine steuerliche oder buchhalterische Umbuchung nötig ist. Die ursprüngliche Buchung bleibt bestehen.",
     linkBankDocument: "Lieferantenbeleg verknüpfen",
     inputVat: "Vorsteuerabzug",
     taxIncludedCost: "Umsatzsteuer im Aufwand enthalten",

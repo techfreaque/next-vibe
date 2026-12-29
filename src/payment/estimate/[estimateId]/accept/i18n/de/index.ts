@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
         description: "Angebot nicht gefunden",
       },
       partner:
-        "Der Kundenkontakt ist archiviert oder gehört zu einer anderen Firma, oder ein Produkt fehlt im Katalog dieser Firma. Korrigieren Sie zuerst das Angebot.",
+        "Der Kundenkontakt ist archiviert oder gehört zu einer anderen Firma. Es kann auch sein, dass ein Produkt im Katalog dieser Firma fehlt. Korrigiere zuerst das Angebot.",
       conflict: {
         title: "Konflikt",
         description: "Aktion im aktuellen Status nicht möglich",

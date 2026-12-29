@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     loading: "Rechnungen werden geladen...",
     empty: {
       title: "Keine Eingangsrechnungen",
-      hint: "Erfassen Sie eine Rechnung, sobald Sie eine Lieferantenrechnung erhalten.",
+      hint: "Erfasse die Rechnung, sobald du sie vom Lieferanten erhältst.",
       cta: "Rechnung erfassen",
     },
     company: {

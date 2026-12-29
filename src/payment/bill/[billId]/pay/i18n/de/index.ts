@@ -25,35 +25,35 @@ export const translations: typeof enTranslations = {
       requestKeyConflict:
         "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
       missingRate:
-        "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen oder tragen Sie den Kurs bei der Zahlung ein.",
+        "Für den {{date}} fehlt der Wechselkurs von {{from}} zu {{to}}. Hinterlege ihn bei den Wechselkursen oder trage ihn direkt bei der Zahlung ein.",
       fxIncomplete:
         "Bei einer Zahlung in Fremdwährung Währung und gezahlten Betrag angeben. Der Kurs ist optional.",
       amountMismatch:
         "Der Betrag passt nicht zur Zahlung bei diesem Kurs. Ausgeglichen werden {{amount}} {{currency}}.",
       bankCurrency:
-        "Dieses Bankkonto wird in {{bankCurrency}} geführt, nicht in {{paymentCurrency}}. Wählen Sie das passende Konto oder die passende Währung.",
+        "Das Bankkonto wird in {{bankCurrency}} geführt. Für die Zahlung ist {{paymentCurrency}} ausgewählt. Wähle das passende Konto oder ändere die Währung.",
       amountPrecision:
-        "Geben Sie einen positiven Betrag mit höchstens vier Nachkommastellen ein.",
+        "Gib einen positiven Betrag mit höchstens vier Nachkommastellen ein.",
       alreadySettled: "Diese Rechnung hat keinen offenen Betrag mehr.",
       overpayment: "Die Zahlung übersteigt den offenen Betrag der Rechnung.",
       writeOffIncomplete:
-        "Wählen Sie ein Ausbuchungskonto und geben Sie einen Grund an.",
+        "Wähle ein Konto für die Ausbuchung und gib einen Grund an.",
       writeOffWithAdvance:
         "Eine Zahlung kann eine Differenz ausbuchen oder eine Überzahlung behalten, nicht beides.",
       writeOffNothingLeft:
         "Es gibt nichts auszubuchen: Die Zahlung deckt den offenen Betrag.",
       writeOffLimit:
-        "Die Differenz liegt über 5 % des Belegbetrags. Erfassen Sie stattdessen eine Teilzahlung.",
+        "Die Differenz liegt über 5 % des Belegbetrags. Erfasse eine Teilzahlung.",
       writeOffAccount:
-        "Wählen Sie ein aktives, bebuchbares Konto dieser Firma für die Ausbuchung. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
+        "Wähle für die Ausbuchung ein aktives, bebuchbares Konto dieser Firma. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
       advanceAccount:
-        "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Legen Sie eines mit dem Typ Geleistete Anzahlungen an.",
+        "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Lege ein Konto vom Typ „Geleistete Anzahlungen“ an.",
       approvalPosting:
         "Vor der Zahlung muss die Freigabebuchung für diese Rechnung vorliegen.",
       paymentAccount:
-        "Wählen Sie ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+        "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
       paymentPosting:
-        "Prüfen Sie Zahlungsdatum, Unternehmenswährung und Buchungskonten.",
+        "Prüfe Zahlungsdatum, Unternehmenswährung und Buchungskonten.",
       validation: {
         title: "Validierungsfehler",
         description: "Ungültige Eingabe",
@@ -108,11 +108,10 @@ export const translations: typeof enTranslations = {
       bookingSummary: "Für {{bill}} wird eine Zahlung von {{amount}} gebucht.",
       fxSection: "Fremdwährung",
       fxHint:
-        "Nur ausfüllen, wenn Sie in einer anderen Währung als die Rechnung bezahlt haben.",
+        "Fülle das Feld nur aus, wenn du in einer anderen Währung als der Rechnungswährung bezahlt hast.",
       convertedAmount: "Gleicht {{amount}} der Rechnung aus",
       rateHint: "1 {{from}} = {{rate}} {{to}}",
-      rateMissing:
-        "Für diesen Tag ist kein Kurs hinterlegt. Tragen Sie den Kurs ein.",
+      rateMissing: "Für diesen Tag fehlt der Wechselkurs. Trage ihn hier ein.",
       partialRecorded: "Teilzahlung erfasst. {{amount}} sind noch offen.",
       openAmount: "{{amount}} offen",
       difference: "Differenz",
@@ -157,13 +156,13 @@ export const translations: typeof enTranslations = {
   paymentCurrency: {
     label: "Zahlungswährung",
     description:
-      "Währung, in der Sie bezahlt haben, falls sie von der Rechnung abweicht. Leer lassen für die Rechnungswährung.",
+      "Falls du in einer anderen Währung bezahlt hast, trage sie hier ein. Ohne Angabe gilt die Rechnungswährung.",
     placeholder: "EUR",
   },
   paymentAmount: {
     label: "Betrag in Zahlungswährung",
     description:
-      "Betrag, mit dem Ihr Konto in der Zahlungswährung belastet wurde.",
+      "Betrag, der in der Zahlungswährung von deinem Konto abgebucht wurde.",
     placeholder: "0.00",
   },
   exchangeRate: {
@@ -175,6 +174,6 @@ export const translations: typeof enTranslations = {
   requestKey: {
     label: "Anfrageschlüssel",
     description:
-      "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
+      "Wenn du die Anfrage wiederholst, verwende denselben Schlüssel. So wird nur einmal gebucht. Nimm für die nächste Buchung einen neuen Schlüssel.",
   },
 };

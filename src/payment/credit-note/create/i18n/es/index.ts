@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "La factura que se acredita",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   companyId: {
     label: "Company ID",

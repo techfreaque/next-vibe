@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
         "El contacto del cliente está archivado o pertenece a otra empresa, o un producto no está en el catálogo de esta empresa. Corrija primero el presupuesto.",
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Sull'ordine {{orderNumber}} non c'è nulla da fatturare: la merce si fattura dopo la consegna. Apra l'ordine per vedere cosa manca.",
+        "Per l'ordine {{orderNumber}} non c'è ancora nulla da fatturare: puoi fatturare la merce dopo la consegna. Apri l'ordine per vedere cosa manca.",
       reconcile:
         "La somma delle righe non coincide con il totale del preventivo. Duplica il preventivo e verifica la bozza.",
       unauthorized: {

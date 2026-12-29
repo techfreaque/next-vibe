@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
       openNote: "Apri nota di credito",
       back: "Indietro",
       emptyLinesHint:
-        "Indichi quante unità accredita il fornitore. Se lascia tutto vuoto, viene accreditato tutto il residuo della fattura.",
+        "Indica quante unità accredita il fornitore. Se lasci tutto vuoto, viene accreditato l'intero importo residuo della fattura.",
       more: "Valuta e partita IVA",
       otherRate: "Altra aliquota",
     },
@@ -342,7 +342,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Deve meno al fornitore; il costo e l’IVA a credito scendono dello stesso importo. Se la fattura è ancora aperta, la nota viene usata subito su di essa.",
+        "L'importo che devi al fornitore diminuisce. Anche il costo e l'IVA a credito si riducono dello stesso importo. Se la fattura è ancora aperta, la nota di credito viene applicata subito.",
       stockHint:
         "Una nota di credito non modifica il magazzino. Registra la merce resa come movimento di magazzino.",
       submit: "Registra",
@@ -369,7 +369,8 @@ export const translations: typeof enTranslations = {
     description: "Il fornitore ti ha restituito il credito residuo.",
     success: {
       title: "Rimborso registrato",
-      description: "Il denaro risulta sul conto bancario nei suoi libri.",
+      description:
+        "L'importo risulta sul conto bancario nella tua contabilità.",
     },
     widget: {
       consequence:
@@ -388,7 +389,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "La nota non conta più e la sua registrazione viene annullata. Annulli prima l’uso sulle fatture e i rimborsi.",
+        "La nota perde effetto e la sua registrazione viene stornata. Annulla prima le compensazioni con fatture e i rimborsi.",
       submit: "Annulla",
     },
   },

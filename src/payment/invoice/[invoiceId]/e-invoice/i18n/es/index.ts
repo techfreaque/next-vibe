@@ -7,7 +7,8 @@ export const translations: typeof enTranslations = {
     "Exporte una factura o una factura rectificativa emitida como archivo Peppol BIS Billing 3.0 (UBL, EN 16931).",
   invoiceId: {
     label: "Factura",
-    description: "La factura o rectificativa emitida que desea exportar",
+    description:
+      "La factura o factura rectificativa emitida que quieres exportar",
   },
   buyerReference: {
     label: "Referencia del comprador",
@@ -43,9 +44,9 @@ export const translations: typeof enTranslations = {
     editCompany: "Editar empresa",
     groupInvoice: "Factura",
     groupCustomer: "Cliente",
-    groupCompany: "Su empresa",
+    groupCompany: "Tu empresa",
     frozenHint:
-      "Una factura emitida ya no cambia. Complete los datos para las próximas. Si el cliente necesita esta como factura electrónica, anúlela y emítala de nuevo.",
+      "Una factura emitida no admite cambios. Completa los datos para las próximas facturas. Si el cliente necesita esta en formato electrónico, anúlala y vuelve a emitirla.",
     missingFrozen: "Esta factura se emitió sin estos datos",
     peppol: "Descargar XML de Peppol",
     slovak: "Descargar XML de eFaktúra",
@@ -122,7 +123,7 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde primero sus cambios.",
+      description: "Guarda primero tus cambios.",
     },
     conflict: {
       title: "Aún no emitida",

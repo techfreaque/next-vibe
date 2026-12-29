@@ -7,10 +7,10 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Ottieni il preventivo",
     titleShort: "Ottieni il preventivo",
-    description: "Ottenere una stima unica con tutte le sue linee",
+    description: "Apri un preventivo con tutte le sue righe",
     form: {
       title: "Ottieni il preventivo",
-      description: "Ottenere una stima unica con tutte le sue linee",
+      description: "Apri un preventivo con tutte le sue righe",
     },
     response: { success: "Operazione riuscita", message: "Messaggio di stato" },
     errors: {
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Operazione riuscita",
-      description: "Ottenere una stima unica con tutte le sue linee",
+      description: "Apri un preventivo con tutte le sue righe",
     },
   },
   estimateId: { label: "Stima ID", description: "La stima di agire su" },

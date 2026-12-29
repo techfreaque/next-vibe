@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura para duplicar",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   widget: {
     duplicate: "Duplicar",

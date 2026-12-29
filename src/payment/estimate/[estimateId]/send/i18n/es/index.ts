@@ -7,11 +7,11 @@ export const translations: typeof enTranslations = {
     title: "Enviar presupuesto",
     titleShort: "Enviar presupuesto",
     description:
-      "Envíe el presupuesto por correo al cliente o anote que ya lo envió usted.",
+      "Envía el presupuesto al cliente por correo o indica que ya lo has enviado por tu cuenta.",
     form: {
       title: "Enviar presupuesto",
       description:
-        "Envíe el presupuesto por correo al cliente o anote que ya lo envió usted.",
+        "Envía el presupuesto al cliente por correo o indica que ya lo has enviado por tu cuenta.",
     },
     response: { success: "Operación completada", message: "Mensaje de Estado" },
     errors: {
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "No puede actuar en el estado actual",
+        description: "Esta acción no está disponible en el estado actual",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -68,14 +68,14 @@ export const translations: typeof enTranslations = {
   },
   share: {
     emailFailed:
-      "El presupuesto figura como enviado, pero el correo no salió. Copie el enlace y envíelo usted.",
+      "El presupuesto figura como enviado, pero el correo no ha salido. Copia el enlace y envíalo tú.",
     emailTo: "Enviar a",
     viewUrl: "Enlace para el cliente",
     emailedTo: "Enviado a",
     emailed:
       "Presupuesto enviado a {{email}} con un enlace para aceptarlo o rechazarlo en línea.",
     noEmail:
-      "No se envió ningún correo. Copie el enlace si el cliente debe responder en línea.",
+      "No se ha enviado ningún correo. Copia el enlace si el cliente tiene que responder en línea.",
     copyLink: "Copiar enlace del cliente",
     linkCopied: "Enlace copiado",
   },

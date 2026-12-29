@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       notFound: { title: "Non trovato", description: "Stima non trovata" },
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     declined: "Stima segnata come declinata.",
     confirmTitle: "Decidere questa stima?",
     confirmDescription:
-      "Ciò segnerà la stima come declinata. Questa azione non può essere annullata.",
+      "Il preventivo risulterà rifiutato. L'operazione è definitiva.",
     confirmButton: "Declinazione",
     cancelButton: "Annulla",
   },

@@ -34,15 +34,15 @@ export const translations: typeof enTranslations = {
       "Cambió la cuenta de pago de la factura {{billNumber}}. Comprueba el IBAN del proveedor en Controles de auditoría antes de liberar el pago.",
     validation: {
       title: "Error de validación",
-      description: "Revise los campos del lote de pagos e inténtelo de nuevo.",
+      description: "Revisa los datos de la remesa y vuelve a intentarlo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
-      description: "Inicie sesión para gestionar lotes de pagos.",
+      description: "Inicia sesión para gestionar remesas de pago.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para esta acción en el lote de pagos.",
+      description: "No tienes permiso para hacer esto en la remesa de pagos.",
     },
     notFound: {
       title: "No encontrado",
@@ -62,20 +62,20 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Error de red",
-      description: "Compruebe su conexión e inténtelo de nuevo.",
+      description: "Revisa tu conexión y vuelve a intentarlo.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
       description: "Tiene cambios sin guardar.",
     },
-    emptyItems: "Elija al menos una factura.",
+    emptyItems: "Elige al menos una factura.",
     duplicateBillInRequest:
       "La factura {{billId}} aparece más de una vez en este lote.",
     billNotFound: "No se encontró la factura {{billId}} en esta empresa.",
     billNotApproved:
       "La factura {{billNumber}} tiene estado {{status}} y debe estar APROBADA antes de incluirse en un lote de pagos.",
     mixedCurrencies:
-      "Pague las facturas en {{first}} y {{other}} en remesas distintas.",
+      "Paga las facturas en {{first}} y {{other}} en remesas distintas.",
     billZeroOpenAmount:
       "La factura {{billNumber}} ya está pagada por completo.",
     amountExceedsOpen:
@@ -83,20 +83,20 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "La factura {{billNumber}} ya está en la remesa {{batchNumber}}.",
     missingDebtorIban:
-      "No sabemos desde qué cuenta pagar. Indique aquí su IBAN o guárdelo una vez en los ajustes de pago.",
+      "Falta la cuenta desde la que se hará el pago. Introduce aquí tu IBAN o guárdalo en los ajustes de pago.",
     invalidDebtorIban:
-      "Su IBAN {{iban}} no es válido. Compruebe si hay un error.",
+      "Tu IBAN {{iban}} no es válido. Comprueba que lo has escrito bien.",
     invalidDebtorBic: "El BIC del ordenante {{bic}} no es válido.",
     missingCreditorIban:
-      "Indique el IBAN del proveedor para la factura {{billNumber}}.",
+      "Introduce el IBAN del proveedor para la factura {{billNumber}}.",
     invalidCreditorIban:
-      "El IBAN {{iban}} del proveedor en la factura {{billNumber}} no es válido. Compruebe si hay un error.",
+      "El IBAN {{iban}} del proveedor en la factura {{billNumber}} no es válido. Comprueba que lo has escrito bien.",
     invalidCreditorBic:
       "El BIC del beneficiario {{bic}} para la factura {{billNumber}} no es válido.",
     selfApprovalForbidden:
-      "Usted creó esta remesa, así que debe aprobarla otra persona de la empresa.",
+      "Has creado esta remesa. Tiene que aprobarla otra persona de la empresa.",
     staleRevision:
-      "Alguien ha cambiado la remesa mientras tanto (versión {{expected}}, ahora {{current}}). Vuelva a cargar la página.",
+      "Alguien ha modificado la remesa (versión {{expected}}, ahora {{current}}). Recarga la página.",
     invalidStatusTransition:
       "La acción {{action}} no está permitida mientras el estado del lote es {{status}}.",
     billChangedSincePrep:
@@ -104,14 +104,15 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "El lote de pagos debe aprobarse antes de exportar (estado actual: {{status}}).",
     sepaRequiresEur:
-      "El archivo bancario (SEPA) solo funciona en euros. Para {{currency}}, elija CSV o JSON.",
-    invalidExecutionDate: "Elija el día en que el banco debe enviar el dinero.",
+      "El archivo bancario (SEPA) solo admite euros. Para {{currency}}, elige CSV o JSON.",
+    invalidExecutionDate:
+      "Elige el día en que el banco debe hacer la transferencia.",
   },
   list: {
     title: "Remesas",
     titleShort: "Remesas",
     description:
-      "Pague varias facturas de proveedores con un solo archivo bancario. Antes lo aprueba otra persona.",
+      "Paga varias facturas de proveedores con un solo archivo para el banco. Otra persona tiene que aprobar la remesa primero.",
     success: {
       title: "Lotes de pagos cargados",
       description: "Lotes de pagos recuperados correctamente.",
@@ -157,7 +158,7 @@ export const translations: typeof enTranslations = {
       prepareBatch: "Nueva remesa",
       emptyTitle: "Aún no hay remesas",
       emptyMessage:
-        "Elija las facturas aprobadas que quiere pagar y obtenga un archivo para su banco.",
+        "Elige las facturas aprobadas que quieres pagar y descarga un archivo para tu banco.",
       itemsCount: "{{count}} facturas",
       executionDate: "Se paga el {{date}}",
     },
@@ -166,7 +167,7 @@ export const translations: typeof enTranslations = {
     title: "Nueva remesa",
     titleShort: "Nueva remesa",
     description:
-      "Elija las facturas que quiere pagar juntas. Otra persona aprueba la remesa antes de obtener el archivo bancario.",
+      "Elige las facturas que quieres pagar juntas. Otra persona debe aprobar la remesa antes de que puedas descargar el archivo bancario.",
     success: {
       title: "Remesa guardada",
       description:
@@ -187,18 +188,18 @@ export const translations: typeof enTranslations = {
         label: "Titular de la cuenta",
         description:
           "Titular de la cuenta (por defecto el perfil bancario de la empresa)",
-        placeholder: "De los datos de su empresa",
+        placeholder: "De los datos de tu empresa",
       },
       debtorIban: {
         label: "Su IBAN",
         description:
           "IBAN de la cuenta bancaria pagadora (validado con Mod-97)",
-        placeholder: "De los datos de su empresa",
+        placeholder: "De los datos de tu empresa",
       },
       debtorBic: {
         label: "Su BIC",
         description: "Código SWIFT/BIC opcional del banco pagador",
-        placeholder: "De los datos de su empresa",
+        placeholder: "De los datos de tu empresa",
       },
       billIds: {
         label: "IDs de facturas aprobadas",
@@ -218,7 +219,7 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Guardar como borrador",
-        description: "De momento solo para usted, sin pedir aprobación.",
+        description: "Guárdala para ti por ahora, sin pedir aprobación.",
       },
       dryRun: {
         label: "Solo comprobar, sin guardar",
@@ -239,10 +240,11 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Volver",
       debtorSection: "Pagar desde otra cuenta",
-      billsSection: "¿Qué facturas quiere pagar?",
-      selectCompanyFirst: "Elija una empresa para ver sus facturas aprobadas.",
+      billsSection: "¿Qué facturas quieres pagar?",
+      selectCompanyFirst:
+        "Elige una empresa para ver las facturas que tiene aprobadas.",
       noApprovedBills:
-        "No hay facturas aprobadas por pagar. Apruebe primero una factura de proveedor.",
+        "No hay facturas aprobadas por pagar. Aprueba primero una factura de proveedor.",
       selectBill: "Incluir",
       creditorIban: "IBAN del proveedor",
       creditorBic: "BIC del proveedor",
@@ -372,7 +374,7 @@ export const translations: typeof enTranslations = {
       makerCheckerNotice:
         "Antes de aprobar se comprueba de nuevo que cada factura siga pendiente y aprobada.",
       selfApprovalBlocked:
-        "Usted creó esta remesa, así que debe aprobarla otra persona de la empresa.",
+        "Has creado esta remesa. Tiene que aprobarla otra persona de la empresa.",
       batchSummary: "{{batchNumber}} · {{count}} facturas · {{total}}",
       viewBatch: "Volver a la remesa",
       exportNow: "Obtener el archivo para el banco",

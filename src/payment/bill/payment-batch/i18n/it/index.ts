@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       title: "Modifiche non salvate",
       description: "Hai modifiche non salvate.",
     },
-    emptyItems: "Scelga almeno una fattura.",
+    emptyItems: "Scegli almeno una fattura.",
     duplicateBillInRequest:
       "La fattura {{billId}} è indicata più volte in questa distinta.",
     billNotFound:
@@ -84,20 +84,20 @@ export const translations: typeof enTranslations = {
     billInActiveBatch:
       "La fattura {{billNumber}} è già nel lotto {{batchNumber}}.",
     missingDebtorIban:
-      "Non sappiamo da quale conto pagare. Inserisca qui il suo IBAN o lo salvi una volta nelle impostazioni di pagamento.",
+      "Manca il conto da cui pagare. Inserisci qui il tuo IBAN o salvalo nelle impostazioni di pagamento.",
     invalidDebtorIban:
-      "Il suo IBAN {{iban}} non è valido. Controlli eventuali errori.",
+      "Il tuo IBAN {{iban}} non è valido. Controlla di averlo scritto bene.",
     invalidDebtorBic: "Il BIC ordinante {{bic}} non è valido.",
     missingCreditorIban:
-      "Inserisca l'IBAN del fornitore per la fattura {{billNumber}}.",
+      "Inserisci l'IBAN del fornitore per la fattura {{billNumber}}.",
     invalidCreditorIban:
-      "L'IBAN {{iban}} del fornitore per la fattura {{billNumber}} non è valido. Controlli eventuali errori.",
+      "L'IBAN {{iban}} del fornitore per la fattura {{billNumber}} non è valido. Controlla di averlo scritto bene.",
     invalidCreditorBic:
       "Il BIC beneficiario {{bic}} per la fattura {{billNumber}} non è valido.",
     selfApprovalForbidden:
-      "Ha creato lei questo lotto: deve approvarlo un'altra persona dell'azienda.",
+      "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
     staleRevision:
-      "Qualcuno ha modificato il lotto nel frattempo (versione {{expected}}, ora {{current}}). Ricarichi la pagina.",
+      "Qualcuno ha modificato la distinta (versione {{expected}}, ora {{current}}). Ricarica la pagina.",
     invalidStatusTransition:
       "L'azione {{action}} non è consentita con lo stato {{status}}.",
     billChangedSincePrep:
@@ -105,9 +105,9 @@ export const translations: typeof enTranslations = {
     exportRequiresApproved:
       "La distinta di pagamento deve essere approvata prima dell'esportazione (stato attuale: {{status}}).",
     sepaRequiresEur:
-      "Il file bancario (SEPA) vale solo per l'euro. Per {{currency}} scelga CSV o JSON.",
+      "Il file per la banca (SEPA) è disponibile solo per i pagamenti in euro. Per {{currency}} scegli CSV o JSON.",
     invalidExecutionDate:
-      "Scelga il giorno in cui la banca deve inviare il denaro.",
+      "Scegli il giorno in cui la banca deve fare il bonifico.",
   },
   list: {
     title: "Lotti di pagamento",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       prepareBatch: "Nuovo lotto di pagamento",
       emptyTitle: "Ancora nessun lotto di pagamento",
       emptyMessage:
-        "Scelga le fatture approvate da pagare e ottenga un file per la banca.",
+        "Scegli le fatture approvate da pagare e scarica il file per la tua banca.",
       itemsCount: "{{count}} fatture",
       executionDate: "Pagamento il {{date}}",
     },
@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     title: "Nuovo lotto di pagamento",
     titleShort: "Nuovo lotto di pagamento",
     description:
-      "Scelga le fatture da pagare insieme. Una seconda persona approva il lotto prima del file bancario.",
+      "Scegli le fatture da pagare insieme. Un'altra persona deve approvare il gruppo di pagamenti prima che tu possa scaricare il file per la banca.",
     success: {
       title: "Lotto salvato",
       description:
@@ -191,12 +191,12 @@ export const translations: typeof enTranslations = {
         placeholder: "Dai dati della sua azienda",
       },
       debtorIban: {
-        label: "Il suo IBAN",
+        label: "Il tuo IBAN",
         description: "IBAN del conto ordinante (validato Mod-97)",
         placeholder: "Dai dati della sua azienda",
       },
       debtorBic: {
-        label: "Il suo BIC",
+        label: "Il tuo BIC",
         description: "Codice SWIFT/BIC facoltativo della banca ordinante",
         placeholder: "Dai dati della sua azienda",
       },
@@ -218,7 +218,8 @@ export const translations: typeof enTranslations = {
       },
       saveAsDraft: {
         label: "Salva come bozza",
-        description: "Per ora solo per lei, senza chiedere l'approvazione.",
+        description:
+          "Tieni la distinta per te, senza chiedere ancora l'approvazione.",
       },
       dryRun: {
         label: "Solo controllo, senza salvare",
@@ -239,8 +240,9 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Indietro",
       debtorSection: "Paga da un altro conto",
-      billsSection: "Quali fatture vuole pagare?",
-      selectCompanyFirst: "Scelga un'azienda per vedere le fatture approvate.",
+      billsSection: "Quali fatture vuoi pagare?",
+      selectCompanyFirst:
+        "Scegli un'azienda per vedere le sue fatture approvate.",
       noApprovedBills:
         "Nessuna fattura approvata da pagare. Approvi prima una fattura fornitore.",
       selectBill: "Includi",
@@ -372,7 +374,7 @@ export const translations: typeof enTranslations = {
       makerCheckerNotice:
         "Prima dell'approvazione si ricontrolla che ogni fattura sia ancora aperta e approvata.",
       selfApprovalBlocked:
-        "Ha creato lei questo lotto: deve approvarlo un'altra persona dell'azienda.",
+        "Hai creato tu questa distinta. Deve approvarla un'altra persona dell'azienda.",
       batchSummary: "{{batchNumber}} · {{count}} fatture · {{total}}",
       viewBatch: "Torna al lotto",
       exportNow: "Scarica il file per la banca",

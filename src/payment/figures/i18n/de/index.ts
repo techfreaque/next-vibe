@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
       },
       customersOverLimit: {
         label: "Kunden über ihrem Limit",
-        description: "Schulden mehr als das Kreditlimit, das Sie gesetzt haben",
+        description: "Schulden über dem Kreditlimit, das du festgelegt hast",
       },
       lateInstalments: {
         label: "Überfällige Raten",

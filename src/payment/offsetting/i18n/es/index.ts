@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     netting: "compensacion-bilateral",
   },
   disclaimer:
-    "Es un borrador. Antes de enviarlo, pida a su asesor legal o fiscal que revise las condiciones y las firmas.",
+    "Es un borrador. Antes de enviarlo, pide a tu asesor legal o fiscal que revise las condiciones y las firmas.",
   letter: {
     invoicesFrom: "Facturas de {{name}}",
     between: "Entre",
@@ -32,15 +32,17 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Error de validación",
-      description: "Revise los datos de la compensación e inténtelo de nuevo.",
+      description: "Revisa los datos de la compensación y vuelve a intentarlo.",
     },
     unauthorized: {
       title: "Sin sesión iniciada",
-      description: "Inicie sesión para gestionar compensaciones AR/AP.",
+      description:
+        "Inicia sesión para gestionar las compensaciones de facturas.",
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para las compensaciones de esta empresa.",
+      description:
+        "No tienes permiso para gestionar las compensaciones de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -64,12 +66,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Cambios sin guardar",
-      description: "Guarde o descarte sus cambios antes de salir.",
+      description: "Guarda o descarta tus cambios antes de salir.",
     },
     unbalancedAllocations:
       "Ambas partes deben ser iguales y mayores que cero. Cambie los importes o use la sugerencia.",
     emptyAllocations:
-      "Indique un importe en al menos una factura de cada parte.",
+      "Indica un importe en al menos una factura de cada parte.",
     duplicateDocument:
       "Cada documento solo puede aparecer una vez por compensación.",
     invalidAllocationAmount:
@@ -106,7 +108,7 @@ export const translations: typeof enTranslations = {
     title: "Compensar facturas de clientes y proveedores",
     titleShort: "Compensación",
     description:
-      "Si un cliente también es su proveedor, compense ambas partes y pague solo la diferencia.",
+      "Si un cliente también es tu proveedor, compensa lo que os debéis y paga solo la diferencia.",
     success: {
       title: "Compensaciones cargadas",
       description: "Contrapartes elegibles y compensaciones obtenidas.",
@@ -167,16 +169,16 @@ export const translations: typeof enTranslations = {
       createOffset: "Nueva compensación",
       eligibleHeading: "Se deben mutuamente",
       eligibleSubtitle:
-        "Facturas suyas sin cobrar y facturas de ellos sin pagar, en la misma moneda.",
+        "Tus facturas pendientes de cobro y las de la otra empresa pendientes de pago, en la misma moneda.",
       noEligibleTitle: "Nada que compensar",
       noEligibleMessage:
-        "Una empresa aparece aquí cuando le debe una factura y usted le debe otra en la misma moneda.",
-      openReceivables: "Le deben",
-      openPayables: "Usted debe",
+        "Aquí ves las empresas que te deben una factura y a las que tú les debes otra en la misma moneda.",
+      openReceivables: "Lo que te deben",
+      openPayables: "Lo que debes",
       createFromCounterparty: "Compensar",
       emptyTitle: "Aún no hay compensaciones",
       emptyMessage:
-        "Cuando una empresa le debe dinero y usted también le debe a ella, aquí salda ambas partes.",
+        "Si una empresa te debe dinero y tú también le debes, aquí puedes compensar ambos importes.",
       postAction: "Contabilizar",
       reverseAction: "Deshacer",
       downloadNotice: "Descargar carta",
@@ -196,7 +198,7 @@ export const translations: typeof enTranslations = {
     title: "Nueva compensación",
     titleShort: "Nueva compensación",
     description:
-      "Elija qué facturas se compensan entre sí. No se contabiliza nada hasta que confirme el borrador.",
+      "Elige qué facturas quieres compensar entre sí. Hasta que confirmes el borrador, no se contabiliza nada.",
     success: {
       title: "Borrador guardado",
       description: "Borrador equilibrado guardado y listo para contabilizar.",
@@ -269,15 +271,15 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Volver",
-      selectCandidate: "¿Con quién compensa?",
+      selectCandidate: "¿Con qué empresa quieres compensar facturas?",
       selectCandidateHint:
-        "Elija una contraparte para precargar facturas AR y AP abiertas.",
-      receivablesSection: "Le deben",
-      payablesSection: "Usted debe",
+        "Elige la otra empresa para cargar sus facturas pendientes de cobro y de pago.",
+      receivablesSection: "Lo que te deben",
+      payablesSection: "Lo que debes",
       openLabel: "Pendiente: {{amount}}",
       allocateLabel: "Importe a compensar",
-      arTotalLabel: "De sus facturas emitidas",
-      apTotalLabel: "De sus facturas recibidas",
+      arTotalLabel: "De las facturas que emitiste",
+      apTotalLabel: "De las facturas que recibiste",
       differenceLabel: "Diferencia",
       balancedBadge: "Ambas partes coinciden",
       unbalancedBadge: "Ambas partes deben ser iguales",
@@ -285,7 +287,8 @@ export const translations: typeof enTranslations = {
       submitDraft: "Guardar borrador",
       postNow: "Contabilizar ahora",
       backToList: "Ver todas las compensaciones",
-      noOpenDocs: "Seleccione una empresa con facturas AR y AP abiertas.",
+      noOpenDocs:
+        "Elige una empresa con facturas pendientes de cobro y de pago.",
       more: "Carta y notas",
     },
   },
@@ -305,7 +308,7 @@ export const translations: typeof enTranslations = {
         description: "ID de la compensación a procesar.",
       },
       action: {
-        label: "¿Qué quiere hacer?",
+        label: "¿Qué quieres hacer?",
         description: "POST para contabilizar o REVERSE para revertir.",
       },
       idempotencyKey: {

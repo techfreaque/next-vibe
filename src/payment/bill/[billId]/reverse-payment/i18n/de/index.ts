@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Lieferantenzahlung stornieren",
   description:
-    "Geben Sie den Grund für die Korrektur an. Die ursprüngliche Buchung bleibt im Journal.",
+    "Gib den Grund für die Korrektur an. Die ursprüngliche Buchung bleibt im Journal.",
   billId: "Rechnungsreferenz",
   entryId: "Buchungsreferenz der Zahlung",
   date: "Stornodatum",
@@ -25,13 +25,13 @@ export const translations: typeof enTranslations = {
       "Der offene Betrag der Rechnung berücksichtigt jetzt das Storno.",
   },
   noPayments:
-    "Zu diesem Beleg gibt es keine gebuchten Zahlungen, die Sie rückgängig machen können.",
-  invalidDate: "Wählen Sie ein Datum zwischen dem Zahlungsdatum und heute.",
+    "Für diesen Beleg gibt es keine gebuchte Zahlung, die du rückgängig machen kannst.",
+  invalidDate: "Wähle ein Datum zwischen dem Zahlungsdatum und heute.",
   noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
   invalidPayment:
     "Diese Zahlung lässt sich für diese Rechnung nicht stornieren.",
   advanceUsed:
-    "Ein Teil der Überzahlung wurde bereits mit einer anderen Rechnung verrechnet. Stornieren Sie zuerst diese Verrechnung.",
+    "Ein Teil der Überzahlung ist schon mit einer anderen Rechnung verrechnet. Storniere zuerst diese Verrechnung.",
   invalidLines:
     "Die gespeicherten Zahlungszeilen sind unvollständig oder gehören zu einer anderen Währung oder Firma.",
   errors: {
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     forbidden: {
       title: "Zugriff verweigert",
       description:
-        "Zum Stornieren von Zahlungen brauchen Sie die Rolle Buchhaltung",
+        "Zum Stornieren von Zahlungen brauchst du die Rolle Buchhaltung",
     },
     notFound: {
       title: "Nicht gefunden",

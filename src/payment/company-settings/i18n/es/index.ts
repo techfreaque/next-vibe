@@ -6,13 +6,13 @@ export const translations: typeof enTranslations = {
     settings: "configuracion",
   },
   settings: {
-    stripeAccountLabelHint: "Una nota para usted. Los clientes no la ven.",
+    stripeAccountLabelHint: "Una nota para ti. Tus clientes no la ven.",
     invalidBic: "El BIC {{value}} no es correcto. Tiene 8 u 11 caracteres.",
     invalidIban:
       "El IBAN {{value}} no es correcto. Compárelo con su extracto bancario.",
     noBankHint:
-      "Los clientes no ven a dónde transferir el dinero. Añada el titular y el IBAN.",
-    noBankTitle: "Sus facturas no muestran ninguna cuenta bancaria",
+      "Los clientes no ven dónde hacer la transferencia. Añade el titular de la cuenta y el IBAN.",
+    noBankTitle: "Tus facturas no muestran ninguna cuenta bancaria",
     title: "Ajustes de pago",
     titleShort: "Ajustes",
     description:

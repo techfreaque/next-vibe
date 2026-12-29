@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "El proyecto de factura para añadir esta línea",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   description: {
     label: "Descripción",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
   productId: {
     label: "Producto ID",
     description: "Referencia del producto opcional",
-    placeholder: "Ingrese el producto ID",
+    placeholder: "Introduce el ID del producto",
   },
   quantity: {
     label: "Cantidad",
@@ -132,8 +132,8 @@ export const translations: typeof enTranslations = {
     searchButton: "Buscar",
     clearProduct: "Limpiar",
     noProductResults:
-      "No hay coincidencias. ingrese manualmente a continuación.",
-    orManual: "O introduzca manualmente",
+      "No hay coincidencias. Introduce los datos del artículo abajo.",
+    orManual: "O introduce los datos a mano",
     multiplier: "×",
     taxLabel: "impuesto fiscal",
     manualTaxRate: "Otro tipo",

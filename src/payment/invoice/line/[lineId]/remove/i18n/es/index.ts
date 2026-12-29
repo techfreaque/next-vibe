@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
   lineId: {
     label: "Línea ID",
     description: "ID del artículo de la línea para eliminar",
-    placeholder: "Ingrese la línea ID",
+    placeholder: "Introduce el ID de la línea",
   },
   widget: {
     lineActions: "Acciones",

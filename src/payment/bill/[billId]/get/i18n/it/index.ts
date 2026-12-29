@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     voidBill: "Annulla fattura",
     approveConfirmTitle: "Approva questo disegno di legge?",
     approveConfirmDescription:
-      "Questo avanzerà lo stato di fattura. Una volta approvato, verrà postata una voce di giornale. Questo non può essere annullato.",
+      "La fattura cambia stato. Con l'approvazione viene registrata una scrittura contabile. L'operazione è definitiva.",
     approveConfirmProceed: "Sì, Approvo",
     approveConfirmCancel: "Annulla",
     status: {

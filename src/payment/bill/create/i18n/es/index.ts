@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     description: "Añade el proveedor y las líneas, y guarda el borrador.",
     form: {
       title: "Nuevo proyecto de ley de proveedores",
-      description: "Introduzca los detalles de la factura que recibió",
+      description: "Introduce los datos de la factura que recibiste",
     },
     errors: {
       purchaseOrder:
@@ -28,11 +28,11 @@ export const translations: typeof enTranslations = {
 
       validation: {
         title: "Error de validación",
-        description: "Revise todos los campos e inténtelo de nuevo",
+        description: "Revisa todos los campos y vuelve a intentarlo",
       },
       unauthorized: {
         title: "No se registró",
-        description: "Inicie sesión para crear facturas",
+        description: "Inicia sesión para crear facturas",
       },
       forbidden: {
         title: "Acceso denegado",
@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "Revise su conexión e inténtelo de nuevo",
+        description: "Revisa tu conexión y vuelve a intentarlo",
       },
       notFound: {
         title: "No encontrado",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       removeItem: "Eliminar línea",
       itemError: "Revisa la descripción, la cantidad, el precio y el IVA.",
       supplierTotalReview:
-        "Compare este total con la factura del proveedor. Si difiere, revise el documento original antes de guardar.",
+        "Compara el total con la factura del proveedor. Si no coincide, revisa el documento original antes de guardar.",
       summary: "Resumen de la factura",
       net: "Base imponible",
       tax: "IVA",

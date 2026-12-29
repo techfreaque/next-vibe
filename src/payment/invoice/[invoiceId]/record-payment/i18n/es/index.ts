@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     form: {
       title: "Pago de registro",
       description:
-        "Introduzca los detalles de pago para registrar contra esta factura",
+        "Introduce los datos del pago que quieres registrar en esta factura",
     },
     response: {
       success: "Pagos registrados",
@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
   invoiceId: {
     label: "Factura ID",
     description: "ID de la factura para registrar el pago contra",
-    placeholder: "Introduzca la factura ID",
+    placeholder: "Introduce el ID de la factura",
   },
   amount: {
     label: "Cuantía pagada",

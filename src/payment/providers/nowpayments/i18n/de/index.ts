@@ -27,8 +27,8 @@ export const translations: typeof enTranslations = {
         fields: {
           operation: {
             label: "Operation",
-            description: "Wählen Sie die auszuführende Operation",
-            placeholder: "Wählen Sie eine Operation",
+            description: "Wähle die Aktion aus, die du ausführen willst",
+            placeholder: "Wähle eine Aktion",
           },
           port: {
             label: "Port",
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
         "Ungültiger NOWPayments-API-Schlüssel. Prüfe NOWPAYMENTS_API_KEY in deiner Umgebung und bestätige den Schlüssel unter https://nowpayments.io/app/dashboard",
       title: "Ungültiger API-Schlüssel",
       description:
-        "Ungültiger NOWPayments API-Schlüssel. Bitte überprüfen Sie Ihre Konfiguration und stellen Sie sicher, dass Sie einen gültigen API-Schlüssel von https://nowpayments.io/app/dashboard haben",
+        "Der API-Schlüssel für NOWPayments ist ungültig. Prüfe deine Einstellungen und verwende einen gültigen Schlüssel aus https://nowpayments.io/app/dashboard",
     },
     planCreationFailed: {
       title: "Abo-Erstellung fehlgeschlagen",

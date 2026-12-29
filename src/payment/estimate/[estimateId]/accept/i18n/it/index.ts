@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
         "Il contatto cliente è archiviato o appartiene a un'altra azienda, oppure un prodotto non è nel catalogo di questa azienda. Corregga prima il preventivo.",
       conflict: {
         title: "Conflitto",
-        description: "Non può eseguire l'azione nello stato attuale",
+        description: "L'azione non è disponibile nello stato attuale",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",

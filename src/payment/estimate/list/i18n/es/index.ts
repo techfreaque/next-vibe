@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
   customerId: {
     label: "Cliente ID",
     description: "Filtro por cliente",
-    placeholder: "Ingrese al cliente ID",
+    placeholder: "Introduce el ID del cliente",
   },
   page: {
     label: "Página",

@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
     retry: "Erneut versuchen",
     pickCompany:
-      "Wählen Sie ein Unternehmen, um seine Zahlungserinnerungen zu sehen",
+      "Wähle ein Unternehmen, um seine Zahlungserinnerungen zu sehen",
     enabledLabel: "An",
     disabledLabel: "Aus",
     excludedLabel: "Keine Erinnerungen",
@@ -55,48 +55,48 @@ export const translations: typeof enTranslations = {
     noUpcoming: "Heute ist keine Erinnerung fällig.",
     noDeliveries: "Noch nichts gesendet.",
     disabledBanner:
-      "Von selbst geht keine Erinnerung hinaus. In jeder Rechnung können Sie weiterhin eine senden.",
+      "Es geht keine Erinnerung automatisch raus. Du kannst weiterhin direkt aus der Rechnung eine Erinnerung senden.",
     stageOrderInvalid: "Jede Erinnerung muss später kommen als die vorige.",
-    customerEmailRequired: "Wählen Sie einen Kunden mit E-Mail-Adresse.",
-    invoiceIdRequired: "Wählen Sie eine Rechnung.",
+    customerEmailRequired: "Wähle einen Kunden mit E-Mail-Adresse.",
+    invoiceIdRequired: "Wähle eine Rechnung.",
     invoiceNotInCompany: "Diese Rechnung gehört zu einem anderen Unternehmen.",
     ownDays: "{{first}}, {{second}} und {{third}} Tage nach Fälligkeit",
     pausedLabel: "Pausiert",
     noUpcomingOff:
-      "Schalten Sie die Erinnerungen ein, dann stehen hier die Rechnungen, die an der Reihe sind.",
+      "Schalte Erinnerungen ein. Dann siehst du hier, für welche Rechnungen eine Erinnerung fällig ist.",
   },
   run: {
     title: "Zahlungserinnerungen senden",
     titleShort: "Jetzt erinnern",
     description:
-      "Lesen Sie erst jede Nachricht. Vor dem Senden geht nichts hinaus.",
+      "Lies zuerst jede Nachricht. Sie geht erst raus, wenn du sie abschickst.",
     success: "Erinnerungen gesendet",
     previewRun: "Nachrichten anzeigen",
     applyRun: "Alle senden ({{count}})",
     openPolicy: "Einstellungen",
     empty: "An diesem Tag ist keine Erinnerung fällig",
     reviewAgain:
-      "Einige Erinnerungen haben sich inzwischen geändert und wurden nicht gesendet. Zeigen Sie die Nachrichten neu an und lesen Sie sie.",
+      "Einige Erinnerungen haben sich inzwischen geändert und wurden nicht gesendet. Lade die Nachrichten neu und lies sie noch einmal.",
     single: {
       title: "Zahlungserinnerung",
-      hint: "Lesen Sie die Nachricht und senden Sie sie dann ab. Vorher geht nichts hinaus.",
+      hint: "Lies die Nachricht und schick sie dann ab. Vorher geht sie nicht raus.",
       subject: "Betreff",
       send: "Erinnerung senden",
       sent: "Erinnerung gesendet",
       sentHint: "Sie ging an {{email}}.",
       failed: "Die Erinnerung wurde nicht gesendet",
       changed:
-        "Rechnung oder Kunde haben sich inzwischen geändert. Lesen Sie die Nachricht noch einmal, bevor Sie sie senden.",
+        "Die Rechnung oder die Kundendaten haben sich inzwischen geändert. Lies die Nachricht noch einmal, bevor du sie sendest.",
       showAgain: "Nachricht neu anzeigen",
       allSent: "Die letzte Mahnung ist schon draußen",
       nothing:
-        "Zu dieser Rechnung gingen bereits alle drei Erinnerungen hinaus. Rufen Sie den Kunden an oder vereinbaren Sie einen neuen Termin.",
+        "Für diese Rechnung wurden schon alle drei Erinnerungen verschickt. Ruf den Kunden an oder vereinbare einen neuen Termin.",
       notNeeded: "Hier ist keine Erinnerung nötig",
       noEmail:
-        "Beim Kunden fehlt die E-Mail-Adresse. Tragen Sie sie dort ein und kommen Sie dann zurück.",
-      disputed: "Diese Rechnung ist strittig. Klären Sie das zuerst.",
+        "Beim Kunden fehlt die E-Mail-Adresse. Trage sie dort ein und komm dann hierher zurück.",
+      disputed: "Diese Rechnung ist strittig. Kläre zuerst den Einwand.",
       excluded:
-        "Dieser Kunde oder diese Rechnung bekommt keine Erinnerungen. Das ändern Sie in den Einstellungen für Erinnerungen.",
+        "Für diesen Kunden oder diese Rechnung sind Erinnerungen ausgeschaltet. Du kannst das in den Einstellungen für Erinnerungen ändern.",
       paid: "Diese Rechnung ist schon bezahlt.",
       cancelled: "Diese Rechnung wurde storniert.",
     },
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     companyId: "Unternehmen",
-    action: "Was möchten Sie tun?",
+    action: "Was willst du tun?",
     enabled: "Erinnerungen automatisch senden",
     excluded: "Gar keine Erinnerungen senden",
     preDueDays: "Hinweis, Tage vor Fälligkeit (leer: keiner)",
@@ -152,7 +152,7 @@ export const translations: typeof enTranslations = {
     invoiceId: "Rechnung",
     invoiceNumber: "Rechnungsnummer",
     holdReason: "Grund",
-    holdNote: "Notiz für Sie",
+    holdNote: "Notiz für dich",
     asOfDate: "Fällig am",
     dryRun: "Nur anzeigen, nichts senden",
     stage: "Erinnerung",
@@ -256,19 +256,19 @@ export const translations: typeof enTranslations = {
     validation: {
       title: "Eingabe prüfen",
       description:
-        "Überprüfen Sie Daten, Mahnstufen-Abstände und Pflichtfelder.",
+        "Prüfe die Daten, die Abstände zwischen den Mahnstufen und die Pflichtfelder.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      description: "Prüfe deine Verbindung und versuch es noch einmal.",
     },
     unauthorized: {
       title: "Anmeldung erforderlich",
-      description: "Melden Sie sich an, um Zahlungserinnerungen zu verwalten.",
+      description: "Melde dich an, um Zahlungserinnerungen zu verwalten.",
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Ihre Unternehmensrolle erlaubt diese Aktion nicht.",
+      description: "Deine Rolle im Unternehmen erlaubt diese Aktion nicht.",
     },
     notFound: {
       title: "Eintrag nicht gefunden",
@@ -278,16 +278,16 @@ export const translations: typeof enTranslations = {
     server: {
       title: "Vorgang fehlgeschlagen",
       description:
-        "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        "Ein unerwarteter Fehler ist aufgetreten. Versuch es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
       description:
-        "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        "Ein unerwarteter Fehler ist aufgetreten. Versuch es noch einmal.",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Ihre Änderungen befinden sich noch in diesem Formular.",
+      description: "Deine Änderungen stehen noch in diesem Formular.",
     },
     conflict: {
       title: "Aktion blockiert",
@@ -300,7 +300,7 @@ export const translations: typeof enTranslations = {
       "Diesem Kunden gar keine Erinnerungen senden oder an anderen Tagen.",
     delete_customer_override: "Danach gilt wieder die Regel für alle Kunden.",
     set_hold:
-      "Zu dieser Rechnung geht keine Erinnerung hinaus, bis Sie die Pause beenden.",
+      "Für diese Rechnung geht erst wieder eine Erinnerung raus, wenn du die Pause beendest.",
     release_hold: "Ab jetzt wird an diese Rechnung wieder erinnert.",
   },
 };

@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
     reversal: "Uno storno con data odierna chiude il credito residuo.",
     cancelOnly: "La fattura verrà annullata.",
     ineligible:
-      "Può annullare una bozza o una fattura non pagata senza pagamenti o note di credito associati.",
+      "Puoi annullare una bozza o una fattura non pagata senza pagamenti o note di credito associati.",
     back: "Indietro",
     submit: "Fatturato",
     warning:
