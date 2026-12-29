@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Au (UTC)",
     totalAbsorbedUsd: "À notre charge",
     totalAttempts: "Tentatives non facturées",
-    sharePct: "Part du coût des tentatives",
+    sharePct: "Part impayée des coûts d’utilisation",
     unsettledAttempts: "En attente du contrôle du registre",
     days: "Par jour et par fournisseur",
     waived: "Aucune réponse, non facturé",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Chargement des coûts à notre charge",
     window: "Du {{from}} au {{to}} (UTC)",
     shareHint:
-      "Coûts à notre charge divisés par le coût de toutes les tentatives contrôlées",
+      "Part des tentatives impayées dans leur coût plus celui de l’utilisation couverte par le registre des crédits. Les écarts de solde et les frais annulés sont comptés à part.",
     unsettledHint:
       "La tâche de règlement les contrôle environ 2 heures après leur fin",
     waivedTotal: "{{amount}} · Demandes: {{charges}}",

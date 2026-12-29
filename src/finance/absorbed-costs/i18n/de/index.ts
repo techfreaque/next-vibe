@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Bis (UTC)",
     totalAbsorbedUsd: "Selbst getragen",
     totalAttempts: "Nicht belastete Versuche",
-    sharePct: "Anteil an den Versuchskosten",
+    sharePct: "Unbezahlter Anteil an den Nutzungskosten",
     unsettledAttempts: "Ledger-Prüfung ausstehend",
     days: "Je Tag und Anbieter",
     waived: "Keine Antwort geliefert, nicht berechnet",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Selbst getragene Kosten werden geladen",
     window: "{{from}} bis {{to}} (UTC)",
     shareHint:
-      "Selbst getragene Kosten geteilt durch die Kosten aller geprüften Versuche",
+      "Anteil unbezahlter Versuche an ihren Kosten und den im Guthabenbuch gedeckten Nutzungskosten. Fehlbeträge und erlassene Abbuchungen zählen getrennt.",
     unsettledHint: "Der Abgleich-Task prüft sie etwa 2 Stunden nach ihrem Ende",
     waivedTotal: "{{amount}} · Anfragen: {{charges}}",
     waiver: {

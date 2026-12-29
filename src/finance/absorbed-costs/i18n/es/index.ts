@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Hasta (UTC)",
     totalAbsorbedUsd: "Asumido",
     totalAttempts: "Intentos sin cobrar",
-    sharePct: "Parte del coste de intentos",
+    sharePct: "Parte impagada del coste de uso",
     unsettledAttempts: "Pendientes de revisión en el registro",
     days: "Por día y proveedor",
     waived: "Sin respuesta, sin cobrar",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Cargando el coste asumido",
     window: "Del {{from}} al {{to}} (UTC)",
     shareHint:
-      "Coste asumido dividido entre el coste de todos los intentos revisados",
+      "Proporción de los intentos impagados sobre su coste más el uso cubierto por el registro de créditos. Los importes sin cubrir y los cargos condonados se cuentan aparte.",
     unsettledHint:
       "La tarea de liquidación los revisa unas 2 horas después de terminar",
     waivedTotal: "{{amount}} · Consultas: {{charges}}",

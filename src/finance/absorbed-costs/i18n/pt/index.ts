@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Até (UTC)",
     totalAbsorbedUsd: "Assumido",
     totalAttempts: "Tentativas não cobradas",
-    sharePct: "Parte do custo das tentativas",
+    sharePct: "Parcela não paga do custo de utilização",
     unsettledAttempts: "A aguardar verificação no registo",
     days: "Por dia e fornecedor",
     waived: "Sem resposta, sem cobrança",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "A carregar o custo assumido",
     window: "De {{from}} a {{to}} (UTC)",
     shareHint:
-      "Custo assumido dividido pelo custo de todas as tentativas verificadas",
+      "Parcela das tentativas não pagas no seu custo somado ao uso coberto pelo registo de créditos. Valores em falta e cobranças dispensadas são contabilizados à parte.",
     unsettledHint:
       "A tarefa de liquidação verifica-as cerca de 2 horas depois de terminarem",
     waivedTotal: "{{amount}} · Pedidos: {{charges}}",

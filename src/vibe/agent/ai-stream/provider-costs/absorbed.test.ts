@@ -1,9 +1,8 @@
 /**
  * Absorbed provider cost against the database: only settled attempts that
  * no ledger row charged count (ledgered = false with a known cost), on the
- * UTC day they started; ledgered attempts only feed the share, unchecked
- * ones are reported as unsettled. The finance report shapes the same rows
- * per day + provider and per model.
+ * UTC day they started; unchecked ones are reported as unsettled. The
+ * finance report combines those amounts with covered ledger cost.
  */
 
 import { afterAll, describe, expect, it } from "bun:test";
@@ -13,8 +12,11 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { shapeAbsorbedCosts } from "@/finance/absorbed-costs/repository";
+import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
+import { AbsorbedCostsRepository } from "@/finance/absorbed-costs/repository";
 
+import { ChatModelId } from "../models";
 import { absorbedCostGroups, absorbedCostUsd } from "./absorbed";
 import { agentUsageLedger } from "../../usage-meter/db";
 import { type NewProviderGenerationAttempt, providerGenerationAttempts } from "./db";
@@ -81,31 +83,33 @@ describe("absorbed provider cost", () => {
     expect(groups[0]).toMatchObject({
       absorbedUsd: expect.closeTo(0.35, 9),
       walletShortfallUsd: 0,
-      attemptCostUsd: 0,
     });
-    expect(shapeAbsorbedCosts(groups, range).waived).toMatchObject([
+    const { report } = await AbsorbedCostsRepository.read(range);
+    expect(report.waived).toMatchObject([
       { reason: "nothing-delivered", charges: 2, absorbedUsd: 0.3 },
       { reason: "provider-refusal", charges: 1, absorbedUsd: 0.05 },
     ]);
   });
 
   it("counts unledgered settled attempts per UTC day and model", async () => {
-    // Day 1, kimi: one absorbed cut-off ($0.20), one charged step ($1.00).
+    const chargedGeneration = `gen-${stamp}-charged`;
+    // Day 1: one absorbed cut-off ($0.20), one charged step ($1.00).
     await insert({
       startedAt: DAY_1,
-      modelId: "kimi-k3",
+      modelId: ChatModelId.QWEN3_235B_FREE,
       ledgered: false,
       providerCostUsd: 0.2,
     });
     await insert({
       startedAt: DAY_1,
-      modelId: "kimi-k3",
+      modelId: ChatModelId.QWEN3_235B_FREE,
+      generationId: chargedGeneration,
       ledgered: true,
       providerCostUsd: 1,
     });
     await insert({
       startedAt: DAY_1,
-      modelId: "kimi-k3",
+      modelId: ChatModelId.QWEN3_235B_FREE,
       ledgered: false,
       providerCostUsd: 0.75,
       absorptionReason: "wallet-shortfall",
@@ -146,15 +150,15 @@ describe("absorbed provider cost", () => {
       {
         day: "2001-01-01",
         apiProvider: ApiProvider.OPENROUTER,
-        modelId: "kimi-k3",
+        modelId: ChatModelId.QWEN3_235B_FREE,
         attempts: 2,
         absorbedUsd: 0.95,
+        unpaidAttemptUsd: 0.2,
         ownerUsageUsd: 0,
         ownerUsageRecords: 0,
         walletShortfallUsd: 0.75,
         freeTierOvershootUsd: 0,
         waived: NOTHING_WAIVED,
-        attemptCostUsd: 1.2,
         unsettledAttempts: 0,
       },
       {
@@ -163,12 +167,12 @@ describe("absorbed provider cost", () => {
         modelId: "grok-imagine-video-1.5-lite",
         attempts: 2,
         absorbedUsd: 0.3,
+        unpaidAttemptUsd: 0.3,
         ownerUsageUsd: 0,
         ownerUsageRecords: 0,
         walletShortfallUsd: 0,
         freeTierOvershootUsd: 0,
         waived: NOTHING_WAIVED,
-        attemptCostUsd: 0.3,
         unsettledAttempts: 1,
       },
     ]);
@@ -187,13 +191,53 @@ describe("absorbed provider cost", () => {
       }),
     ).toBe(0);
 
-    const report = shapeAbsorbedCosts(groups, { from: FROM, to: TO });
+    const walletId = crypto.randomUUID();
+    const addDebit = (
+      apiProvider: ApiProvider,
+      providerJobId: string,
+      upstreamCostUsd: number,
+      fallbackCostUsd: number,
+      absorbedCostUsd: number,
+      signupCarryover?: boolean,
+    ): typeof creditTransactions.$inferInsert => ({
+      walletId,
+      createdAt: DAY_1,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      providerJobId,
+      modelId: ChatModelId.QWEN3_235B_FREE,
+      metadata: {
+        cost: 1,
+        apiProvider,
+        upstreamCostUsd,
+        fallbackCostUsd,
+        absorbedCostUsd,
+        signupCarryover,
+      },
+    });
+    await db.insert(creditWallets).values({ id: walletId });
+    const report = await (async () => {
+      try {
+        await db.insert(creditTransactions).values([
+          // Two wallet entries cover one generation already in the attempt log.
+          addDebit(ApiProvider.OPENROUTER, chargedGeneration, 0.4, 0, 0),
+          addDebit(ApiProvider.OPENROUTER, chargedGeneration, 0.8, 0, 0.2),
+          // This provider run has no attempt row.
+          addDebit(ApiProvider.NANO_GPT, `nano-${stamp}`, 0, 2, 0),
+          addDebit(ApiProvider.NANO_GPT, `carry-${stamp}`, 10, 0, 0, true),
+        ]);
+        return (await AbsorbedCostsRepository.read({ from: FROM, to: TO })).report;
+      } finally {
+        await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+      }
+    })();
     expect(report).toMatchObject({
       windowFrom: "2001-01-01",
       windowTo: "2001-01-02",
       totalAbsorbedUsd: 1.25,
       totalAttempts: 4,
-      sharePct: 33.3,
+      sharePct: 14.3,
       unsettledAttempts: 1,
     });
     expect(report.daily.map((d) => [d.day, d.providerLabel, d.sharePct])).toEqual(
@@ -203,7 +247,7 @@ describe("absorbed provider cost", () => {
       ],
     );
     expect(report.models.map((m) => [m.modelId, m.absorbedUsd])).toEqual([
-      ["kimi-k3", 0.95],
+      [ChatModelId.QWEN3_235B_FREE, 0.95],
       ["grok-imagine-video-1.5-lite", 0.3],
     ]);
   });
@@ -335,7 +379,6 @@ describe("absorbed provider cost", () => {
     });
     expect(dayCosts).toMatchObject({
       absorbedUsd: 0,
-      attemptCostUsd: 0,
       unsettledAttempts: 1,
     });
   });
@@ -383,7 +426,6 @@ describe("absorbed provider cost", () => {
         modelId: "kimi-k3",
         apiProvider: ApiProvider.OPENROUTER,
         absorbedUsd: 0.31,
-        attemptCostUsd: 0.31,
         attempts: 1,
       });
       const usd = await absorbedCostUsd({
@@ -457,11 +499,7 @@ describe("absorbed provider cost", () => {
           run("unrecorded", 0.3, [`${receipt}-unknown`]),
           run("marked-unpaid", 0.1, [`${receipt}-marked-unpaid`]),
         ]);
-      const groups = await absorbedCostGroups({
-        ...range,
-        apiProviders: [ApiProvider.OPENROUTER],
-      });
-      const report = shapeAbsorbedCosts(groups, range);
+      const { report } = await AbsorbedCostsRepository.read(range);
       expect(report.totalAbsorbedUsd).toBeCloseTo(0.6);
       expect(
         await absorbedCostUsd({
@@ -510,12 +548,12 @@ describe("absorbed provider cost", () => {
         modelId: "glm-5-3-uncensored",
         attempts: 2,
         absorbedUsd: 0.5,
+        unpaidAttemptUsd: 0,
         ownerUsageUsd: 0,
         ownerUsageRecords: 0,
         walletShortfallUsd: 0.5,
         freeTierOvershootUsd: 0.4,
         waived: NOTHING_WAIVED,
-        attemptCostUsd: 0,
         unsettledAttempts: 0,
       },
     ]);

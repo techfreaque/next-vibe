@@ -83,7 +83,12 @@ export interface ConsumptionBucket {
 export type PackPrices = ReadonlyMap<string, number>;
 
 /** Provider cost of one group: recorded cost + listed charge without markup. */
-export function groupProviderCostUsd(group: ConsumptionGroup): {
+export function groupProviderCostUsd(
+  group: Pick<
+    ConsumptionGroup,
+    "apiProvider" | "modelId" | "recordedCostUsd" | "uncostedCredits"
+  >,
+): {
   provider: string;
   costUsd: number;
 } {

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Sampai (UTC)",
     totalAbsorbedUsd: "Kami tanggung",
     totalAttempts: "Percobaan tak ditagih",
-    sharePct: "Porsi dari biaya percobaan",
+    sharePct: "Bagian biaya pemakaian yang belum dibayar",
     unsettledAttempts: "Menunggu cek buku besar",
     days: "Per hari dan penyedia",
     waived: "Tanpa jawaban, tidak ditagih",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Memuat biaya yang kami tanggung",
     window: "{{from}} sampai {{to}} (UTC)",
     shareHint:
-      "Biaya yang kami tanggung dibagi biaya semua percobaan yang sudah dicek",
+      "Porsi biaya percobaan yang belum dibayar dari total biayanya ditambah pemakaian yang ditanggung buku kredit. Kekurangan saldo dan biaya yang dibebaskan dihitung terpisah.",
     unsettledHint:
       "Tugas penyelesaian mengeceknya sekitar 2 jam setelah selesai",
     waivedTotal: "{{amount}} · Permintaan: {{charges}}",

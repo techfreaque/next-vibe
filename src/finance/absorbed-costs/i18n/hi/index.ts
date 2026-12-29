@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "तक (UTC)",
     totalAbsorbedUsd: "खुद उठाई लागत",
     totalAttempts: "बिना वसूली की कोशिशें",
-    sharePct: "कोशिशों की लागत में हिस्सा",
+    sharePct: "इस्तेमाल की लागत में बकाया हिस्सा",
     unsettledAttempts: "लेजर जाँच बाकी",
     days: "हर दिन और प्रोवाइडर",
     waived: "जवाब नहीं मिला, चार्ज नहीं किया गया",
@@ -30,7 +30,8 @@ export const translations: typeof enTranslations = {
     range: "{{days}} दिन",
     loading: "खुद उठाई लागत लोड हो रही है",
     window: "{{from}} से {{to}} तक (UTC)",
-    shareHint: "खुद उठाई लागत को सभी जाँची गई कोशिशों की लागत से भाग दिया गया",
+    shareHint:
+      "बिना भुगतान वाली कोशिशों की लागत का हिस्सा, जिसमें उनका खर्च और क्रेडिट खाते से चुकाया गया इस्तेमाल शामिल है। कम पड़े क्रेडिट और माफ़ शुल्क अलग गिने जाते हैं।",
     unsettledHint: "सेटल टास्क इन्हें खत्म होने के करीब 2 घंटे बाद जाँचता है",
     waivedTotal: "{{amount}} · सवाल: {{charges}}",
     waiver: {

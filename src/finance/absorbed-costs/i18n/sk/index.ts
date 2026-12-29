@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     windowTo: "Do (UTC)",
     totalAbsorbedUsd: "Nesieme sami",
     totalAttempts: "Neúčtované pokusy",
-    sharePct: "Podiel na nákladoch pokusov",
+    sharePct: "Neuhradený podiel nákladov na používanie",
     unsettledAttempts: "Čakajú na kontrolu v evidencii",
     days: "Podľa dňa a poskytovateľa",
     waived: "Bez odpovede, neúčtované",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     loading: "Načítavam náklady, ktoré nesieme sami",
     window: "Od {{from}} do {{to}} (UTC)",
     shareHint:
-      "Náklady, ktoré nesieme sami, vydelené nákladmi všetkých skontrolovaných pokusov",
+      "Podiel neuhradených pokusov na súčte ich nákladov a používania krytého z evidencie kreditov. Chýbajúce sumy a odpustené poplatky sa počítajú osobitne.",
     unsettledHint:
       "Zúčtovacia úloha ich skontroluje približne 2 hodiny po skončení",
     waivedTotal: "{{amount}} · Otázky: {{charges}}",

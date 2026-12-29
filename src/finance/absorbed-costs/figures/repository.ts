@@ -27,10 +27,8 @@ import type { SenseUnit } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { bucketKey } from "next-vibe/unified-ui/analytics/window";
 
-import { absorbedCostGroups } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
-
 import { scopedTranslation } from "../i18n";
-import { shapeAbsorbedCosts } from "../repository";
+import { AbsorbedCostsRepository } from "../repository";
 import type {
   AbsorbedCostFiguresRequestOutput,
   AbsorbedCostFiguresResponseOutput,
@@ -70,13 +68,11 @@ export class AbsorbedCostFiguresRepository {
         win.previousFrom && win.previousTo
           ? { from: win.previousFrom, to: win.previousTo }
           : null;
-      const [groups, earlier] = await Promise.all([
-        absorbedCostGroups({ from: win.from, to: win.to }),
-        before ? absorbedCostGroups(before) : null,
+      const [{ groups, report }, earlier] = await Promise.all([
+        AbsorbedCostsRepository.read(win),
+        before ? AbsorbedCostsRepository.read(before) : null,
       ]);
-      const report = shapeAbsorbedCosts(groups, win);
-      const previous =
-        before && earlier ? shapeAbsorbedCosts(earlier, before) : null;
+      const previous = earlier?.report;
       const perBucket = new Map<string, number>();
       for (const { day, absorbedUsd } of groups) {
         const key = bucketKey(new Date(`${day}T00:00:00Z`), win.bucket);
