@@ -114,11 +114,18 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 export function SenseDashboardWidget({
   filters,
   compactActions = false,
+  compactSecondaryActions = 1,
   onOpenLink,
+  visibleBlock,
+  footer,
 }: {
   filters?: JSX.Element;
   compactActions?: boolean;
+  /** Leading actions to show beside the last action in the compact panel. */
+  compactSecondaryActions?: number;
   onOpenLink?: (link: SenseLink) => boolean;
+  visibleBlock?: (block: SenseBlock) => boolean;
+  footer?: JSX.Element;
 } = {}): JSX.Element {
   const { endpoint, t: translate } = useWidgetContext();
   const view = useWidgetSelector<CreateApiEndpointAny>()(readView);
@@ -137,7 +144,10 @@ export function SenseDashboardWidget({
   };
   const [editing, setEditing] = useState(false);
 
-  const shown = view?.blocks.filter((block) => !isSilent(block)) ?? [];
+  const shown =
+    view?.blocks.filter(
+      (block) => !isSilent(block) && (visibleBlock?.(block) ?? true),
+    ) ?? [];
   // A start page on a phone keeps the numbers a dashboard opens with above its
   // links; the rest follows below them.
   const firstOther = shown.findIndex(({ display }) => display !== "tile");
@@ -157,6 +167,10 @@ export function SenseDashboardWidget({
   if (!view) {
     return <LoadingBlock />;
   }
+  const lastAction = view.actions.at(-1);
+  const secondaryActions = view.actions.slice(0, -1);
+  const pinnedActions = secondaryActions.slice(0, compactSecondaryActions);
+  const overflowActions = secondaryActions.slice(compactSecondaryActions);
   const canOpen = interactive ? open : undefined;
   const grid = { period: view.period, locale, onOpen: canOpen };
   return (
@@ -190,32 +204,27 @@ export function SenseDashboardWidget({
                       label: editing ? t("edit.done") : t("edit.start"),
                       run: () => setEditing(!editing),
                     },
-                    ...view.actions.slice(1, -1).map((link) => ({
+                    ...overflowActions.map((link) => ({
                       id: link.tool,
                       label: link.label ?? link.tool,
                       run: () => open(link),
                     })),
                   ]}
                 />
-                {[...new Set([view.actions[0], view.actions.at(-1)])].flatMap(
-                  (link) =>
-                    link
-                      ? [
-                          <Button
-                            key={link.tool}
-                            type="button"
-                            size="sm"
-                            variant={
-                              link === view.actions.at(-1)
-                                ? "default"
-                                : "outline"
-                            }
-                            onClick={() => open(link)}
-                          >
-                            {link.label}
-                          </Button>,
-                        ]
-                      : [],
+                {[...new Set([...pinnedActions, lastAction])].flatMap((link) =>
+                  link
+                    ? [
+                        <Button
+                          key={link.tool}
+                          type="button"
+                          size="sm"
+                          variant={link === lastAction ? "default" : "outline"}
+                          onClick={() => open(link)}
+                        >
+                          {link.label}
+                        </Button>,
+                      ]
+                    : [],
                 )}
               </Div>
             ) : (
@@ -286,6 +295,7 @@ export function SenseDashboardWidget({
       {interactive && !embedded && (!view.notice || view.companyId) && (
         <DashboardLinks links={view.links} onOpen={open} />
       )}
+      {footer}
     </WidgetShell>
   );
 }
