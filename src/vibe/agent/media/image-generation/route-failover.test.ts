@@ -157,6 +157,54 @@ const unavailable = (): Promise<ErrorResponseType> =>
 describe("same-model image route failover", () => {
   const nanoBananaPro = models.ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW;
 
+  it.each([
+    ["black", "image-provider-blank-output"],
+    ["missing", "image-provider-output-unavailable"],
+  ])("keeps the receipt for %s provider output without billing", async (output, denialCode) => {
+    const { deduct, logger } = await harness();
+    const image = await sharp({
+      create: {
+        width: 8,
+        height: 8,
+        channels: 3,
+        background: { r: 0, g: 0, b: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        mock(async () =>
+          output === "black"
+            ? new Response(new Uint8Array(image), { status: 200 })
+            : new Response(null, { status: 404 }),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
+      success({
+        imageUrl: "https://cdn.example.test/output.png",
+        providerJobId: "fixture-output-job",
+      }),
+    );
+
+    const result = await generate(models.ImageGenModelId.NANO_BANANA_3, logger);
+    if (result.success) {
+      return expect.unreachable("Expected an unavailable image response");
+    }
+    expect(result.errorType).toEqual(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+    expect(httpFailureSource(result)).toMatchObject({
+      stage: "handler-result",
+      denialCode,
+      evidence: {
+        apiProvider: ApiProvider.AIMLAPI,
+        providerJobId: "fixture-output-job",
+      },
+    });
+    expect(deduct).not.toHaveBeenCalled();
+  });
+
   it("declares ModelsLab first and AI/ML API second for Nano Banana Pro", () => {
     expect(
       models.getImageGenRoutes(nanoBananaPro).map((route) => route.apiProvider),

@@ -1570,10 +1570,21 @@ export class ImageGenerationRepository {
           reason: undelivered.reason,
           status: undelivered.status,
         });
-        return fail({
-          message: t("post.errors.noImageGenerated"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.noImageGenerated"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "image-provider-output-unavailable",
+          {
+            apiProvider: imageRoute.apiProvider,
+            providerModel: imageRoute.providerModel,
+            providerJobId: generationResult.data.providerJobId ?? null,
+            downloadReason: undelivered.reason,
+            downloadStatus: undelivered.status,
+          },
+        );
       }
       if (blackImage) {
         const { veniceResponseEvidence, providerJobId, submittedSize } =
@@ -1630,26 +1641,49 @@ export class ImageGenerationRepository {
             },
           },
         );
-        return fail({
-          message: data.inputMediaUrl
-            ? formatBlackEditMessage(
-                modelConfig,
-                imageRoute.apiProvider,
-                user,
-                environment,
-                t,
-              )
-            : t("post.errors.blankImage"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: data.inputMediaUrl
+              ? formatBlackEditMessage(
+                  modelConfig,
+                  imageRoute.apiProvider,
+                  user,
+                  environment,
+                  t,
+                )
+              : t("post.errors.blankImage"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "image-provider-blank-output",
+          {
+            apiProvider: imageRoute.apiProvider,
+            providerModel: imageRoute.providerModel,
+            providerJobId: providerJobId ?? null,
+            providerStatus: veniceResponseEvidence?.status ?? null,
+            providerContentViolation:
+              veniceResponseEvidence?.contentViolation ?? null,
+            width: blackImage.width,
+            height: blackImage.height,
+          },
+        );
       }
       // An inline data URI must never reach a tool result (it floods the model
       // context on every later turn): no stored file, no result.
       if (imageUrl.startsWith("data:")) {
-        return fail({
-          message: t("post.errors.generationFailed"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("post.errors.generationFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          "handler-result",
+          "image-delivery-inline-only",
+          {
+            apiProvider: imageRoute.apiProvider,
+            providerModel: imageRoute.providerModel,
+            providerJobId: generationResult.data.providerJobId ?? null,
+          },
+        );
       }
 
       // Remote instance: what it charged. Otherwise the provider's real cost x
