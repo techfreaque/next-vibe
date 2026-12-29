@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     title: "Meine Support-Tickets",
     titleShort: "Support-Tickets",
     description:
-      "Ihre Fehlermeldungen, Funktionswünsche und Fragen an den Support, mit Status und letzter Antwort. Antworten finden Sie hier, Sie müssen nicht Ihr Postfach durchsuchen.",
+      "Hier findest du deine Meldungen, Funktionswünsche und Fragen an den Support. Zu jedem Ticket siehst du den Status und die letzte Antwort.",
     openCount: "Offene Tickets",
     status: {
       label: "Status",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tickets geladen",
-      description: "Ihre Support-Tickets sind auf dem neuesten Stand.",
+      description: "Deine Support-Tickets sind auf dem neuesten Stand.",
     },
   },
 
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     title: "Support-Ticket",
     titleShort: "Ticket",
     description:
-      "Eines Ihrer Support-Tickets mit dem gesamten Verlauf: Ihre Nachrichten und jede Antwort des Supports.",
+      "Lies den Verlauf eines deiner Support-Tickets mit deinen Nachrichten und allen Antworten.",
     success: {
       title: "Ticket geladen",
       description: "Der gesamte Verlauf wird angezeigt.",
@@ -141,19 +141,19 @@ export const translations: typeof enTranslations = {
     title: "Auf ein Support-Ticket antworten",
     titleShort: "Antworten",
     description:
-      "Schreiben Sie eine Nachricht zu einem Ihrer Support-Tickets. Ein gelöstes oder geschlossenes Ticket wird wieder geöffnet, und der Support erhält Ihre Nachricht.",
+      "Antworte dem Support in deinem Ticket. Ist es bereits gelöst oder geschlossen, öffnet deine Nachricht es wieder.",
     message: {
       label: "Nachricht",
-      description: "Was Sie dem Support mitteilen möchten.",
-      placeholder: "Ihre Antwort…",
+      description: "Was möchtest du dem Support mitteilen?",
+      placeholder: "Deine Antwort…",
     },
     response: {
       success:
-        "Ihre Nachricht steht im Ticket {{ticketRef}}. Der Support hat sie erhalten.",
+        "Deine Nachricht steht im Ticket {{ticketRef}}. Der Support hat sie erhalten.",
     },
     success: {
       title: "Nachricht gesendet",
-      description: "Der Support hat Ihre Nachricht erhalten.",
+      description: "Der Support hat deine Nachricht erhalten.",
     },
   },
 
@@ -161,10 +161,10 @@ export const translations: typeof enTranslations = {
     title: "Support-Ticket als gelöst markieren",
     titleShort: "Als gelöst markieren",
     description:
-      "Bestätigen Sie, dass eines Ihrer Support-Tickets gelöst ist. Es wird als gelöst geschlossen; eine neue Nachricht öffnet es wieder.",
+      "Markiere dein Ticket als gelöst. Mit einer neuen Nachricht kannst du es wieder öffnen.",
     response: {
       success:
-        "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht öffnen Sie es jederzeit wieder.",
+        "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht kannst du es jederzeit wieder öffnen.",
     },
     success: {
       title: "Ticket gelöst",
@@ -449,12 +449,12 @@ export const translations: typeof enTranslations = {
     unassigned: "Niemand",
     assigneeMe: "{{name}} (ich)",
     loading: "Ticket wird geladen…",
-    you: "Sie",
+    you: "Du",
     supportBy: "Support · {{name}}",
     noteBy: "Interne Notiz · {{name}}",
-    waitingForYou: "Wartet auf Ihre Antwort",
+    waitingForYou: "Wartet auf deine Antwort",
     waitingHint:
-      "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
+      "Der Support hat geantwortet. Besteht das Problem noch, antworte unten, um das Ticket wieder zu öffnen.",
     markSolved: "Problem gelöst",
     autoResolveHint:
       "Sind alle verknüpften Aufgaben erledigt, kann das Ticket nach {{days}} Tagen ohne Antwort geschlossen werden.",
@@ -464,13 +464,13 @@ export const translations: typeof enTranslations = {
     sending: "Wird gesendet…",
     save: "Speichern",
     saving: "Wird gespeichert…",
-    replyHint: "Der Support sieht Ihre Antwort sofort.",
+    replyHint: "Der Support sieht deine Antwort sofort.",
     reopenHint:
-      "Dieses Ticket ist geschlossen. Mit einer Antwort öffnen Sie es wieder.",
+      "Dieses Ticket ist geschlossen. Mit deiner Antwort öffnest du es wieder.",
     filters: {
       all: "Alle",
       open: "Offen",
-      waiting: "Wartet auf Sie",
+      waiting: "Wartet auf dich",
       done: "Erledigt",
     },
     newTicket: "Neues Ticket",
