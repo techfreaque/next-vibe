@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   block: {
     ekasaRequired:
-      "La ley eslovaca exige registrar en eKasa cada venta en efectivo o con tarjeta. Antes de vender, conecte una caja eKasa certificada en los ajustes fiscales de la caja.",
+      "La ley eslovaca exige registrar en eKasa cada venta en efectivo o con tarjeta. Antes de vender, conecta una caja eKasa certificada en los ajustes fiscales de la caja.",
   },
   title: "Tiques fiscales",
   description:
@@ -124,11 +124,11 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Los ajustes han cambiado",
-      description: "Recargue la página e inténtelo de nuevo.",
+      description: "Recarga la página y vuelve a intentarlo.",
     },
     server: {
       title: "Ajustes fiscales no disponibles",
-      description: "Inténtelo de nuevo en un momento.",
+      description: "Inténtalo de nuevo en un momento.",
     },
     network: {
       title: "Sin conexión",
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     },
     unknown: {
       title: "Algo salió mal",
-      description: "Inténtelo de nuevo en un momento.",
+      description: "Inténtalo de nuevo en un momento.",
     },
     unsavedChanges: {
       title: "Cambios sin guardar",

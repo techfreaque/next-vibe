@@ -55,12 +55,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "No se pudo cargar la caja",
-        description:
-          "Algo falló por nuestra parte. Inténtelo de nuevo en un momento.",
+        description: "Algo ha fallado. Inténtalo de nuevo en un momento.",
       },
       unknown: {
         title: "No se pudo cargar la caja",
-        description: "Se produjo un error inesperado. Inténtelo de nuevo.",
+        description: "Se produjo un error inesperado. Inténtalo de nuevo.",
       },
       network: {
         title: "Sin conexión",
@@ -88,7 +87,7 @@ export const translations: typeof enTranslations = {
     closeTill: "Cerrar caja",
     search: {
       label: "Buscar productos",
-      placeholder: "Escanee un código o busque un producto",
+      placeholder: "Escanea un código o busca un producto",
       hint: "para buscar, Intro añade el artículo",
       clear: "Borrar búsqueda",
     },

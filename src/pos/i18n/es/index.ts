@@ -277,7 +277,7 @@ export const translations: typeof enTranslations = {
   terminalUpdate: {
     title: "Editar caja",
     description:
-      "Cambie el nombre, el lugar, la cuenta de efectivo o el almacén, o desactive la caja.",
+      "Cambia el nombre, la ubicación, la cuenta de efectivo o el almacén, o desactiva la caja.",
     active: "En uso",
     activeHint:
       "Nadie puede abrir una caja desactivada. Sus ventas y turnos se conservan.",
