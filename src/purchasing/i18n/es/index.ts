@@ -179,7 +179,7 @@ export const translations: typeof enTranslations = {
       placeholder: "UUID de empresa",
     },
     name: {
-      label: "Nombre del vendedor",
+      label: "Nombre del proveedor",
       description: "Nombre jurídico del proveedor",
       placeholder: "Acme GmbH",
     },
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     phone: {
       label: "Teléfono",
-      description: "Teléfono de contacto del vendedor",
+      description: "Teléfono del proveedor",
       placeholder: "+49 30 12345678",
     },
     website: {
@@ -351,7 +351,7 @@ export const translations: typeof enTranslations = {
   vendorGet: {
     get: {
       title: "Vendedor",
-      titleShort: "Detalles del vendedor",
+      titleShort: "Datos del proveedor",
       description: "Recuperar detalles completos para un vendedor.",
       widget: {
         companyName: "Empresa",
@@ -416,7 +416,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Datos del proveedor cargados",
-        description: "Detalles del vendedor recuperados",
+        description: "Datos del proveedor disponibles",
       },
       response: {
         id: "ID del proveedor",
@@ -449,7 +449,7 @@ export const translations: typeof enTranslations = {
     patch: {
       title: "Actualizar el proveedor",
       titleShort: "Actualizar el proveedor",
-      description: "Actualice los detalles del vendedor.",
+      description: "Edita los datos del proveedor.",
       isActive: {
         label: "Activo",
         description:
@@ -472,7 +472,7 @@ export const translations: typeof enTranslations = {
         description: "Proveedor que quieres editar",
       },
       name: {
-        label: "Nombre del vendedor",
+        label: "Nombre del proveedor",
         description: "Nombre jurídico del proveedor",
         placeholder: "Acme GmbH",
       },
@@ -488,7 +488,7 @@ export const translations: typeof enTranslations = {
       },
       phone: {
         label: "Teléfono",
-        description: "Teléfono de contacto del vendedor",
+        description: "Teléfono del proveedor",
         placeholder: "+49 30 12345678",
       },
       website: {
@@ -1006,7 +1006,7 @@ export const translations: typeof enTranslations = {
         lineTaxAmount: "Impuestos",
         lineTotal: "Total",
         lineQuantityReceived: "Recibido",
-        receipts: "Recibos",
+        receipts: "Recepciones de mercancía",
         receiptId: "ID de la recepción",
         receiptReceivedAt: "Recibido",
         receiptNotes: "Notas",
@@ -1533,7 +1533,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Línea añadida",
-        description: "Artículo de línea añadido al pedido de compra",
+        description: "Línea añadida al pedido de compra",
       },
       response: {
         lineId: "Línea ID",
@@ -1547,16 +1547,16 @@ export const translations: typeof enTranslations = {
   // PO line remove
   orderLineRemove: {
     post: {
-      title: "Quitar el artículo de la línea",
+      title: "Quitar línea del pedido",
       titleShort: "Quitar la línea",
-      description: "Retire un artículo de línea de una orden de compra.",
+      description: "Quita una línea de un pedido de compra.",
       poId: {
         label: "ID del pedido de compra",
         description: "Orden de compra para eliminar una línea de",
       },
       lineId: {
         label: "Línea ID",
-        description: "Artículo de línea para eliminar",
+        description: "Línea que quieres quitar",
       },
       widget: {
         updatedOrderTotals: "Totales actualizados del pedido",
@@ -1565,8 +1565,7 @@ export const translations: typeof enTranslations = {
         unavailable:
           "Vuelve a abrir el borrador del pedido y elige la línea que quieres quitar.",
         backToOrder: "Volver al pedido de compra",
-        warning:
-          "Esto eliminará permanentemente el artículo de la línea del pedido de compra.",
+        warning: "La línea se eliminará definitivamente del pedido de compra.",
       },
       errors: {
         validation: {
@@ -1609,7 +1608,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Línea eliminada",
-        description: "Artículo de línea eliminado del pedido de compra",
+        description: "Línea eliminada del pedido de compra",
       },
       response: {
         subtotal: "Subtotal",

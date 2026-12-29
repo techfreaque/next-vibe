@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
     },
     phone: {
       label: "Telefono",
-      description: "Telefono di contatto del venditore",
+      description: "Telefono del fornitore",
       placeholder: "+49 30 12345678",
     },
     website: {
@@ -408,7 +408,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Venditore caricato",
-        description: "Dettagli del venditore recuperati",
+        description: "Dati del fornitore disponibili",
       },
       response: {
         id: "Venditore ID",
@@ -480,7 +480,7 @@ export const translations: typeof enTranslations = {
       },
       phone: {
         label: "Telefono",
-        description: "Telefono di contatto del venditore",
+        description: "Telefono del fornitore",
         placeholder: "+49 30 12345678",
       },
       website: {
@@ -1310,7 +1310,7 @@ export const translations: typeof enTranslations = {
       linePoLineId: { label: "Linea ID", description: "Linea di acquisto" },
       lineQuantityReceived: {
         label: "Quantità ricevuta",
-        description: "Quantità ricevuta per questa linea",
+        description: "Quantità ricevuta per questa riga",
       },
       errors: {
         validation: {
@@ -1520,7 +1520,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Linea Aggiunto",
-        description: "Articolo di linea aggiunto all'ordine di acquisto",
+        description: "Riga aggiunta all’ordine di acquisto",
       },
       response: {
         lineId: "Linea ID",
@@ -1543,7 +1543,7 @@ export const translations: typeof enTranslations = {
       },
       lineId: {
         label: "Linea ID",
-        description: "Elemento di linea per rimuovere",
+        description: "Riga da rimuovere",
       },
       widget: {
         updatedOrderTotals: "Totali aggiornati dell’ordine",
@@ -1553,7 +1553,7 @@ export const translations: typeof enTranslations = {
           "Riapri l’ordine in bozza e seleziona la riga da rimuovere.",
         backToOrder: "Torna all'ordine di acquisto",
         warning:
-          "Questo rimuoverà definitivamente l'elemento di linea dall'ordine di acquisto.",
+          "La riga verrà rimossa definitivamente dall’ordine di acquisto.",
       },
       errors: {
         validation: {
@@ -1595,7 +1595,7 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Rimozione della linea",
-        description: "Linea voce rimossa dall'ordine di acquisto",
+        description: "Riga rimossa dall’ordine di acquisto",
       },
       response: {
         subtotal: "Totale parziale",
