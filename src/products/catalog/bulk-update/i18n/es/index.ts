@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     },
     network: {
       title: "Sin conexión",
-      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
     },
     unauthorized: {
       title: "Inicia sesión",
@@ -74,7 +74,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Se ha guardado otro cambio antes. Recarga la página y vuelve a intentarlo.",
+      description:
+        "Se ha guardado otro cambio antes. Recarga la página y vuelve a intentarlo.",
     },
   },
 };

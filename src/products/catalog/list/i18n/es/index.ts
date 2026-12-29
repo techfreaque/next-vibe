@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     title: "Productos",
     titleShort: "Productos",
     description:
-      "Recuperar todos los productos en su catálogo. Filtrar por empresa, categoría, tipo o estado activo.",
+      "Consulta todos los productos de tu catálogo. Filtra por empresa, categoría, tipo o estado.",
     companyId: {
       label: "Empresa",
       description: "Filtrar productos pertenecientes a esta empresa",
