@@ -77,12 +77,14 @@ const calendarClassNames = {
 export function ResourceCalendar({
   rows,
   day,
+  endDay,
   render,
   locale,
   partial,
 }: {
   rows: readonly SenseTableRow[];
   day: (key: string) => string | undefined;
+  endDay?: (key: string) => string | undefined;
   render: (rows: readonly SenseTableRow[], cards?: boolean) => ReactNode;
   locale: CountryLanguage;
   partial: boolean;
@@ -120,8 +122,30 @@ export function ResourceCalendar({
   const dated = [...dates.keys()]
     .filter((date) => date !== undefined)
     .toSorted();
+  const intervals = endDay
+    ? rows.flatMap((row) => {
+        const start = day(row.key);
+        const end = endDay(row.key);
+        return start && end && end > start ? [{ start, end, row }] : [];
+      })
+    : [];
+  function rowsOn(date: string): readonly SenseTableRow[] {
+    const starting = dates.get(date) ?? [];
+    return intervals.length === 0
+      ? starting
+      : [
+          ...starting,
+          ...intervals
+            .filter(({ start, end }) => start < date && date <= end)
+            .map(({ row }) => row),
+        ];
+  }
   const firstMonth = dated[0]?.slice(0, 7);
-  const lastMonth = dated.at(-1)?.slice(0, 7);
+  const lastDay = intervals.reduce(
+    (latest, { end }) => (end > latest ? end : latest),
+    dated.at(-1) ?? "",
+  );
+  const lastMonth = lastDay ? lastDay.slice(0, 7) : undefined;
   const [today] = useState(() => dateKey(new Date()));
   const currentMonth = today.slice(0, 7);
   const initialMonth =
@@ -138,16 +162,24 @@ export function ResourceCalendar({
     selection.month <= lastMonth
       ? selection.month
       : initialMonth;
-  const daysInMonth = month
-    ? dated.filter((date) => date.startsWith(month))
-    : [];
+  const daysInMonth: string[] = [];
+  if (month) {
+    const [year, monthNumber] = month.split("-").map(Number);
+    const length = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    for (let index = 1; index <= length; index++) {
+      const date = `${month}-${String(index).padStart(2, "0")}`;
+      if (rowsOn(date).length > 0) {
+        daysInMonth.push(date);
+      }
+    }
+  }
   const initialDay =
     selection.month && selection.month === month
       ? daysInMonth[0]
       : (daysInMonth.find((date) => date >= today) ?? daysInMonth.at(-1));
   const selectedDay =
     !selection.all && month
-      ? selection.day?.startsWith(month) && dates.has(selection.day)
+      ? selection.day?.startsWith(month) && rowsOn(selection.day).length > 0
         ? selection.day
         : initialDay
       : undefined;
@@ -180,7 +212,7 @@ export function ResourceCalendar({
                   setSelection({ month: active.slice(0, 7), day: active });
                 }
               }}
-              disabled={(date) => !dates.has(dateKey(date))}
+              disabled={(date) => rowsOn(dateKey(date)).length === 0}
               monthOptions={{
                 month: fromDateKey(`${month}-01`),
                 onMonthChange: (date) =>
@@ -201,13 +233,15 @@ export function ResourceCalendar({
                   labelGrid: (date) => monthLabel.format(date),
                   labelWeekday: (date) => fullWeekday.format(date),
                   labelDayButton: (date) => {
-                    const entries = dates.get(dateKey(date));
-                    return entries?.length
+                    const entries = rowsOn(dateKey(date));
+                    return entries.length
                       ? `${fullDate.format(date)}. ${t("recordTotal", { count: number.format(entries.length) })}`
                       : fullDate.format(date);
                   },
                 },
-                modifiers: { hasRecords: (date) => dates.has(dateKey(date)) },
+                modifiers: {
+                  hasRecords: (date) => rowsOn(dateKey(date)).length > 0,
+                },
                 modifiersClassNames: {
                   hasRecords:
                     "[&:not([data-selected])_button]:border-chart-1 [&:not([data-selected])_button]:bg-chart-1/15 [&_button]:font-semibold",
@@ -243,7 +277,10 @@ export function ResourceCalendar({
           )}
           {visibleDates.map((date) => (
             <SectionGroup key={date} title={fullDate.format(fromDateKey(date))}>
-              {render(dates.get(date) ?? [], true)}
+              {render(
+                selection.all ? (dates.get(date) ?? []) : rowsOn(date),
+                true,
+              )}
             </SectionGroup>
           ))}
           {undated && (

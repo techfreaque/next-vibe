@@ -81,6 +81,7 @@ const actionWhenSchema = z.strictObject({
 export const resourceActionRefSchema = resourceViewRefSchema.extend({
   ask: z.array(fieldKey).min(1).max(16).optional(),
   placement: z.enum(["button", "menu"]).optional(),
+  showOnPhone: z.literal(true).optional(),
   openForm: z.literal(true).optional(),
   confirm: z.literal(true).optional(),
   when: actionWhenSchema.optional(),
@@ -215,7 +216,11 @@ export const resourceViewSchema = z.strictObject({
     .optional(),
   calendar: z
     .discriminatedUnion("basis", [
-      z.strictObject({ basis: z.literal("date"), field: fieldKey }),
+      z.strictObject({
+        basis: z.literal("date"),
+        field: fieldKey,
+        endField: fieldKey.optional(),
+      }),
       z.strictObject({
         basis: z.literal("instant"),
         field: fieldKey,
@@ -427,6 +432,7 @@ type AuthoredRef<TMethod extends ResourceViewRef["method"], TRows, TBind> = {
   bind: TBind;
   ask?: string[];
   placement?: ResourceActionPlacement;
+  showOnPhone?: true;
   openForm?: true;
   confirm?: true;
   when?: ResourceActionWhen;
@@ -517,6 +523,7 @@ type AuthoredView<
     | {
         basis: "date";
         field: MatchingKey<TRow, string | Date | null | undefined>;
+        endField?: MatchingKey<TRow, string | Date | null | undefined>;
       }
     | {
         basis: "instant";
@@ -710,6 +717,7 @@ export function resourceViewRef<
   options?: {
     ask?: readonly TAsk[];
     placement?: ResourceActionPlacement;
+    showOnPhone?: true;
     /** Open the action form to show its consequence and confirmation. */
     openForm?: true;
     confirm?: true;
@@ -730,6 +738,7 @@ export function resourceViewRef<
     bind,
     ...(options?.ask?.length && { ask: [...options.ask] }),
     ...(options?.placement && { placement: options.placement }),
+    ...(options?.showOnPhone && { showOnPhone: options.showOnPhone }),
     ...(options?.openForm && { openForm: options.openForm }),
     ...(options?.confirm && { confirm: options.confirm }),
     ...(options?.when && {

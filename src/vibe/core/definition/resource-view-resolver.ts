@@ -657,6 +657,17 @@ export function resolveResourceView(
       "calendar",
       "Expected a date-compatible row field",
     );
+    if (view.calendar.basis === "date" && view.calendar.endField) {
+      check(
+        scalarMatches(
+          own(row, view.calendar.endField),
+          ["string", "date"],
+          true,
+        ),
+        "calendar.endField",
+        "Expected a date-compatible row field",
+      );
+    }
   }
   if (view.totals) {
     check(

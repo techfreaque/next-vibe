@@ -1131,6 +1131,7 @@ export function DefinitionWorkspace({
               id: `${resourceReferenceKey(ref)}-${index}`,
               label: link.title,
               placement: ref.placement ?? "menu",
+              showOnPhone: ref.showOnPhone,
               destructive: ref.method === "DELETE",
               run: (): void => {
                 if (actionMode === "open") {
@@ -1307,7 +1308,7 @@ export function DefinitionWorkspace({
           onSelect: clearPresetTabs,
         },
         ...presetOptions,
-      ].map((preset, index) => (
+      ].map((preset) => (
         <Button
           key={preset.id}
           type="button"
@@ -1317,7 +1318,6 @@ export function DefinitionWorkspace({
           aria-selected={preset.active}
           className={cn(
             "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
-            index >= 3 && !preset.active && "@max-2xl/rw:hidden",
             preset.active
               ? "border-primary font-semibold text-primary"
               : "border-transparent text-muted-foreground",
@@ -1495,6 +1495,20 @@ export function DefinitionWorkspace({
             readResourceField(recordsByKey.get(key), calendar.field),
             calendar,
           )
+        }
+        endDay={
+          calendar.basis === "date" &&
+          calendar.endField &&
+          visibleField(rowFields?.get(calendar.endField))
+            ? (key): string | undefined =>
+                resourceCalendarDay(
+                  readResourceField(
+                    recordsByKey.get(key),
+                    calendar.endField ?? "",
+                  ),
+                  calendar,
+                )
+            : undefined
         }
         render={(items) => (
           <Div className="flex min-w-0 flex-col gap-2">
