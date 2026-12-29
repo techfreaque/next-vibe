@@ -15543,6 +15543,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Coûts fournisseurs à notre charge",
     titleShort: "À notre charge",
     description:
@@ -15555,6 +15556,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37988,7 +38001,7 @@ const chunk3: EndpointMeta[] = [
     title: "Rechercher un paiement",
     titleShort: "Transactions",
     description:
-      "Recherchez par e-mail, ID de transaction ou référence du prestataire. Vérifiez le statut du paiement et les remboursements Stripe disponibles.",
+      "Recherchez par e-mail, ID de transaction ou référence du prestataire. Vérifiez le statut du paiement et les remboursements disponibles.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38287,7 +38300,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Vérifier un remboursement Stripe",
+    title: "Vérifier un remboursement",
     titleShort: "Remboursement",
     description:
       "Trouvez le paiement, choisissez un remboursement partiel ou le solde restant, puis vérifiez avant de confirmer.",

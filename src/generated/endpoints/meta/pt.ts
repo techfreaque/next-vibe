@@ -15514,6 +15514,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Custo de fornecedor assumido",
     titleShort: "Custo assumido",
     description:
@@ -15526,6 +15527,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37931,7 +37944,7 @@ const chunk3: EndpointMeta[] = [
     title: "Encontrar um pagamento",
     titleShort: "Transações",
     description:
-      "Busque por e-mail do cliente, ID da transação ou referência do provedor. Confira o status do pagamento e analise reembolsos elegíveis no Stripe.",
+      "Busque por e-mail do cliente, ID da transação ou referência do provedor. Confira o status do pagamento e os reembolsos disponíveis.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38229,7 +38242,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Revisar reembolso pelo Stripe",
+    title: "Revisar um reembolso",
     titleShort: "Reembolso",
     description:
       "Encontre um pagamento, escolha um reembolso parcial ou do saldo restante e confira antes de emitir.",

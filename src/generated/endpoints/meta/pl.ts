@@ -15509,6 +15509,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Koszty dostawców pokryte przez nas",
     titleShort: "Pokryte przez nas",
     description:
@@ -15521,6 +15522,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37862,7 +37875,7 @@ const chunk3: EndpointMeta[] = [
     title: "Znajdź płatność",
     titleShort: "Transakcje",
     description:
-      "Szukaj po adresie e-mail, ID transakcji lub numerze referencyjnym operatora. Sprawdź status płatności i dostępne zwroty przez Stripe.",
+      "Szukaj po adresie e-mail, ID transakcji lub numerze referencyjnym operatora. Sprawdź status płatności i dostępne zwroty.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38158,7 +38171,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Sprawdź zwrot przez Stripe",
+    title: "Sprawdź zwrot",
     titleShort: "Zwrot",
     description:
       "Znajdź płatność i sprawdź kwotę częściowego lub pełnego zwrotu pozostałych środków przed jego zleceniem.",

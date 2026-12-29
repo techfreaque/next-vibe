@@ -15492,6 +15492,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Absorbed provider cost",
     titleShort: "Absorbed cost",
     description:
@@ -15504,6 +15505,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37853,7 +37866,7 @@ const chunk3: EndpointMeta[] = [
     title: "Find a payment",
     titleShort: "Transactions",
     description:
-      "Search by customer email, transaction ID, or provider reference. Check the payment status and review eligible Stripe refunds.",
+      "Search by customer email, transaction ID, or provider reference. Check payment status and review eligible refunds.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38149,7 +38162,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Review a Stripe refund",
+    title: "Review a refund",
     titleShort: "Refund",
     description:
       "Find a payment, choose a partial or remaining refund, and review it before issuing it.",

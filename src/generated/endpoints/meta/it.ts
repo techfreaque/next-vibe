@@ -15537,6 +15537,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Costi fornitori a nostro carico",
     titleShort: "A nostro carico",
     description:
@@ -15549,6 +15550,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37971,7 +37984,7 @@ const chunk3: EndpointMeta[] = [
     title: "Cerca un pagamento",
     titleShort: "Transazioni",
     description:
-      "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi Stripe disponibili.",
+      "Cerca per e-mail, ID della transazione o riferimento del gestore. Controlla lo stato del pagamento e i rimborsi disponibili.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38267,7 +38280,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Controlla un rimborso Stripe",
+    title: "Verifica un rimborso",
     titleShort: "Rimborso",
     description:
       "Cerca il pagamento, scegli un importo parziale o il saldo residuo e controlla i dati prima del rimborso.",

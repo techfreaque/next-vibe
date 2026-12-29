@@ -15510,6 +15510,7 @@ const chunk1: EndpointMeta[] = [
     path: ["finance", "absorbed-costs"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
+    ui: { kind: "dashboard", scope: "platform" },
     title: "Biaya penyedia yang kami tanggung",
     titleShort: "Kami tanggung",
     description:
@@ -15522,6 +15523,18 @@ const chunk1: EndpointMeta[] = [
       inputs: { default: { days: 14 } },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-absorbed-costs",
+            title: "Absorbed provider cost",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           windowFrom: "2026-11-23",
           windowTo: "2026-12-06",
           totalAbsorbedUsd: 1.9512,
@@ -37872,7 +37885,7 @@ const chunk3: EndpointMeta[] = [
     title: "Cari pembayaran",
     titleShort: "Transaksi",
     description:
-      "Cari berdasarkan email pelanggan, ID transaksi, atau referensi penyedia. Cek status pembayaran dan tinjau pengembalian dana Stripe yang memenuhi syarat.",
+      "Cari berdasarkan email pelanggan, ID transaksi, atau referensi penyedia. Cek status pembayaran dan lihat pengembalian dana yang tersedia.",
     icon: "receipt",
     category: "payments",
     subCategory: "Providers",
@@ -38169,7 +38182,7 @@ const chunk3: EndpointMeta[] = [
     path: ["payment", "refund"],
     allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
-    title: "Tinjau pengembalian dana Stripe",
+    title: "Tinjau pengembalian dana",
     titleShort: "Pengembalian dana",
     description:
       "Cari pembayaran, lalu tinjau pengembalian sebagian atau seluruh sisa dana sebelum memprosesnya.",
