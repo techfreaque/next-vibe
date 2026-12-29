@@ -428,7 +428,7 @@ const nextConfig: NextConfig = {
       },
     };
 
-    // Mirror the Turbopack ignore rules - CLI/native/generator code webpack should not compile.
+    // Mirror the Turbopack ignore rules - CLI/native code webpack should not compile.
     // Applied to both server and client bundles.
     config.module.rules.push(
       { test: /\.native\.(tsx?|jsx?)$/, loader: "null-loader" },
@@ -480,14 +480,6 @@ const nextConfig: NextConfig = {
 
     if (isServer) {
       config.module.rules.push(
-        {
-          test: /[\\/]src[\\/]app[\\/]api[\\/].*[\\/](builder|launchpad|release-tool|guard|check|generators|electron[\\/]build|translations[\\/]reorganize|cli[\\/]setup[\\/]install|tanstack-start[\\/]generate)[\\/]|[\\/]src[\\/]app[\\/]api[\\/].*[\\/](generator|seeds)\.ts$/,
-          loader: "null-loader",
-        },
-        {
-          test: /[\\/]src[\\/]vibe[\\/]tooling[\\/]generators[\\/]|[\\/]src[\\/]vibe[\\/]server[\\/]server[\\/]rebuild[\\/]/,
-          loader: "null-loader",
-        },
         // CLI/MCP renderers use React hooks - stub them out for server builds
         // (Turbopack handles these via resolveAlias stubs; webpack needs explicit rules)
         {
@@ -587,6 +579,8 @@ const nextConfig: NextConfig = {
     // Node.js require()s them from node_modules instead of bundling.
     "chrome-devtools-mcp",
     "puppeteer-core",
+    // Only the browser test of a deploy loads it, and the image does not hold it.
+    "playwright",
   ],
 
   images: {

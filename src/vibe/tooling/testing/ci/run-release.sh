@@ -50,6 +50,15 @@ clean=(
   VIBE_ADMIN_USER_EMAIL=ci-admin@example.com VIBE_ADMIN_USER_PASSWORD=ci-admin-local-only
 )
 
+# Seconds instead of minutes: an import the image build cannot resolve ends the run here.
+bundle_test=./src/vibe/core/route/next-server-bundle.test.ts
+if ! "${clean[@]}" bun test --isolate "$bundle_test" > "$logs/bundle.log" 2>&1; then
+  tail -n 40 "$logs/bundle.log"
+  echo "FAILED bundle: $bundle_test"
+  exit 1
+fi
+echo "PASSED bundle"
+
 image=vibe-test-postgres
 docker build --quiet --network host --tag "$image" - < Dockerfile.postgres > "$logs/postgres.log" 2>&1 || {
   tail -n 20 "$logs/postgres.log"

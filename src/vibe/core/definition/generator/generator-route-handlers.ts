@@ -231,12 +231,19 @@ class RouteHandlersGenerator {
       logger.debug(formatWarning(fix));
     }
 
-    // Prod routes: exclude PRODUCTION_OFF. Collect WEB_OFF routes for
-    // bundle-ignore comments (they stay in the prod file but must not be
-    // traced by the bundler).
+    // Prod routes: exclude PRODUCTION_OFF. Collect every WEB_OFF route: these
+    // are command line tools, and what they import (generators, build tools)
+    // never belongs in the web server bundle.
     const prodRouteFiles: string[] = [];
     const webIgnoredImportPaths = new Set<string>();
     for (const routeFile of validRouteFiles) {
+      if (
+        routeHasMarker(routeFile, definitionModules, PlatformMarker.WEB_OFF)
+      ) {
+        webIgnoredImportPaths.add(
+          generateAbsoluteImportPath(routeFile, "route"),
+        );
+      }
       if (
         routeHasMarker(
           routeFile,
@@ -245,13 +252,6 @@ class RouteHandlersGenerator {
         )
       ) {
         continue; // omit from prod file entirely
-      }
-      if (
-        routeHasMarker(routeFile, definitionModules, PlatformMarker.WEB_OFF)
-      ) {
-        webIgnoredImportPaths.add(
-          generateAbsoluteImportPath(routeFile, "route"),
-        );
       }
       prodRouteFiles.push(routeFile);
     }
@@ -281,7 +281,7 @@ class RouteHandlersGenerator {
       validRouteFiles,
       logger,
       devOutputFile,
-      undefined,
+      webIgnoredImportPaths,
       true,
     );
 
@@ -294,7 +294,8 @@ class RouteHandlersGenerator {
 
     // The Next.js resolver uses the production table first, just like the
     // source runtime. Keep only the dev aliases it could previously fall back
-    // to in a Next.js build. The full dev registry is for source runtimes.
+    // to in a Next.js build, without the routes the bundle leaves out. The
+    // full dev registry is for source runtimes.
     const devBundleExcluded = new Set(devBundleExcludedPaths);
     const nextFallbackLoaders = [...devLoaders]
       .filter(([path]) => !loaders.has(path) && !devBundleExcluded.has(path))
@@ -536,8 +537,8 @@ class RouteHandlersGenerator {
     routeFiles: string[],
     logger: EndpointLogger,
     outputFile: string,
-    webIgnoredImportPaths?: Set<string>,
-    isDev = false,
+    webIgnoredImportPaths: Set<string>,
+    isDev: boolean,
   ): Promise<{
     content: string;
     hotPathsContent: string;
@@ -594,19 +595,6 @@ class RouteHandlersGenerator {
     // Sort paths for consistent output
     allPaths.sort();
 
-    // Routes that use process.cwd() + fs scanning - must be turbopack-ignored to
-    // prevent NFT from tracing the entire project through these imports.
-    const NFT_IGNORE_PATTERNS = [
-      /\/tanstack-start\/generate\//,
-      /\/cli\/setup\/install\//,
-      /\/generators\//,
-      /\/builder\//,
-      /\/check\//,
-      /\/guard\//,
-    ];
-    const needsTurbopackIgnore = (p: string): boolean =>
-      NFT_IGNORE_PATTERNS.some((re) => re.test(p));
-
     // Generate static-import loaders (bundler-traceable)
     const loaders = new Map<string, string>();
     // Also build the hot-paths map: toolName -> { relPath, method }
@@ -626,12 +614,12 @@ class RouteHandlersGenerator {
       }
       // WEB_OFF routes get bundle-ignore hints so Next.js/webpack/turbopack
       // don't trace their import graphs into the prod bundle.
-      const isWebIgnored = webIgnoredImportPaths?.has(importPath) ?? false;
+      const isWebIgnored = webIgnoredImportPaths.has(importPath);
       const ignoreComment =
-        isWebIgnored || needsTurbopackIgnore(importPath)
+        isWebIgnored && !isDev
           ? "/* webpackIgnore: true */ /* turbopackIgnore: true */ "
           : "";
-      if (ignoreComment) {
+      if (isWebIgnored) {
         bundleExcludedPaths.push(path);
       }
       // One small loader per path (static import string for bundler tracing).
@@ -688,7 +676,7 @@ let routeImportQueue: Promise<GenericHandlerBase | null | undefined> =
 const routeHandlerCache = new Map<string, GenericHandlerBase | null>();
 
 /**
- * Routes imported with the bundle-ignore hint (WEB_OFF + fs-scanning tools).
+ * WEB_OFF routes: command line tools, imported with the bundle-ignore hint.
  * Their bare "@/..." specifier resolves only where tsconfig paths apply (bun
  * CLI, Vite dev). Inside the Next.js server bundle they are not part of the
  * build: importing one fails with "Cannot find package '@/vibe'".
