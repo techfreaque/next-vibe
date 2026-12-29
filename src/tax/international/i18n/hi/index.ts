@@ -139,6 +139,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "उलट प्रविष्टि",
     counterEntryHelp:
       "पहले निपटाई जा चुकी प्रविष्टि को वापस लेती है। टैक्स ऑफिस यह रकम लौटाएगा या समायोजित करेगा।",
+    openCounterEntry: "उलट प्रविष्टि खोलें",
     originalEntry: "मूल प्रविष्टि खोलें",
     replacedEntry: "बदली गई प्रविष्टि खोलें",
     correctedEntry: "सुधारी गई प्रविष्टि खोलें",

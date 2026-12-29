@@ -143,6 +143,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Zapis przeciwny",
     counterEntryHelp:
       "Cofa wpis, który był już rozliczony. Urząd skarbowy zwróci tę kwotę albo zaliczy ją na poczet innej.",
+    openCounterEntry: "Otwórz zapis przeciwny",
     originalEntry: "Otwórz pierwotny wpis",
     replacedEntry: "Otwórz zastąpiony wpis",
     correctedEntry: "Otwórz poprawiony wpis",

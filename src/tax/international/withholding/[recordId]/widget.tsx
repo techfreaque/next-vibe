@@ -137,7 +137,10 @@ export function WithholdingRecordWidget(): JSX.Element {
   const related = [
     { label: t("withholdingGet.originalEntry"), id: record.reversesRecordId },
     { label: t("withholdingGet.replacedEntry"), id: record.correctsRecordId },
-    { label: t("withholdingGet.counterEntry"), id: data.counterRecordId },
+    {
+      label: t("withholdingGet.openCounterEntry"),
+      id: data.counterRecordId,
+    },
     { label: t("withholdingGet.correctedEntry"), id: data.correctedRecordId },
   ].filter((entry) => entry.id !== null);
 

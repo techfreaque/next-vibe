@@ -140,6 +140,7 @@ export const translations = {
     counterEntry: "Counter entry",
     counterEntryHelp:
       "Takes back an entry that was already settled. The tax office owes you this amount or offsets it.",
+    openCounterEntry: "Open the counter entry",
     originalEntry: "Open the original entry",
     replacedEntry: "Open the entry it replaced",
     correctedEntry: "Open the corrected entry",

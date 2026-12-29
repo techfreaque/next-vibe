@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Catatan pembalik",
     counterEntryHelp:
       "Menarik kembali catatan yang sudah diselesaikan. Kantor pajak mengembalikan jumlah ini atau memperhitungkannya.",
+    openCounterEntry: "Buka catatan pembalik",
     originalEntry: "Buka catatan asli",
     replacedEntry: "Buka catatan yang digantikan",
     correctedEntry: "Buka catatan hasil koreksi",

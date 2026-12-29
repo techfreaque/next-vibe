@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Contraasiento",
     counterEntryHelp:
       "Revierte un registro que ya estaba liquidado. Hacienda te debe este importe o lo compensa.",
+    openCounterEntry: "Abrir el contraasiento",
     originalEntry: "Abrir el registro original",
     replacedEntry: "Abrir el registro sustituido",
     correctedEntry: "Abrir el registro corregido",

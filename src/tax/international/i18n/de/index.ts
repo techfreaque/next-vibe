@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Gegenbuchung",
     counterEntryHelp:
       "Nimmt einen bereits erledigten Eintrag zurück. Das Finanzamt schuldet dir diesen Betrag oder verrechnet ihn.",
+    openCounterEntry: "Gegenbuchung öffnen",
     originalEntry: "Ursprünglichen Eintrag öffnen",
     replacedEntry: "Ersetzten Eintrag öffnen",
     correctedEntry: "Korrigierten Eintrag öffnen",

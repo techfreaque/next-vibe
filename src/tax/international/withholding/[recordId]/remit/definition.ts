@@ -43,7 +43,15 @@ const { POST } = createEndpoint({
   icon: "check-circle" as const,
   tags: ["tags.tax" as const, "tags.withholding" as const],
   ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshWithholding } = await import("../../shared/refresh");
+        await refreshWithholding(logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     render: WithholdingRemitWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

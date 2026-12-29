@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Storno",
     counterEntryHelp:
       "Annulla una voce già regolata. L’Erario ti deve questo importo o lo compensa.",
+    openCounterEntry: "Apri lo storno",
     originalEntry: "Apri la voce originale",
     replacedEntry: "Apri la voce sostituita",
     correctedEntry: "Apri la voce corretta",

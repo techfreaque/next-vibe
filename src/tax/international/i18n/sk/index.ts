@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Protizápis",
     counterEntryHelp:
       "Ruší záznam, ktorý už bol vyrovnaný. Správca dane vám túto sumu dlhuje alebo ju započíta.",
+    openCounterEntry: "Otvoriť protizápis",
     originalEntry: "Otvoriť pôvodný záznam",
     replacedEntry: "Otvoriť nahradený záznam",
     correctedEntry: "Otvoriť opravený záznam",

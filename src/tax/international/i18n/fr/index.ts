@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Contre-passation",
     counterEntryHelp:
       "Annule une écriture déjà réglée. Le fisc vous doit ce montant ou le compense.",
+    openCounterEntry: "Ouvrir la contre-passation",
     originalEntry: "Ouvrir l’écriture d’origine",
     replacedEntry: "Ouvrir l’écriture remplacée",
     correctedEntry: "Ouvrir l’écriture corrigée",

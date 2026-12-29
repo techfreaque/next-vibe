@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     counterEntry: "Estorno",
     counterEntryHelp:
       "Reverte um lançamento já quitado. O fisco deve esse valor a você ou o compensa.",
+    openCounterEntry: "Abrir o estorno",
     originalEntry: "Abrir o lançamento original",
     replacedEntry: "Abrir o lançamento substituído",
     correctedEntry: "Abrir o lançamento corrigido",
