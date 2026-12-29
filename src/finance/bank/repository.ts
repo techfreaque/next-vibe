@@ -104,6 +104,7 @@ import { bookLearnedCounterparties } from "./matching/learned-booking";
 import { getBankPaymentBasis } from "./matching/payment-basis";
 import { bankUnits, planBankMatch } from "./matching/plan";
 import { BankSplitRepository } from "./matching/split-repository";
+import { openBankLine } from "./shared/open-line";
 import { parseStatementFile } from "./statement/file";
 import {
   type NormalizedBankImport,
@@ -858,10 +859,7 @@ export class BankReconciliationRepository {
           ? matched
           : statusFilter === "all"
             ? undefined
-            : and(
-                isNull(bankStatementLines.matchedJournalLineId),
-                isNull(bankStatementLines.matchedAt),
-              );
+            : openBankLine;
       const companyScope = eq(bankStatementLines.companyId, companyId);
       const pattern = search ? documentSearchPattern(search) : undefined;
       const searchCondition = pattern
@@ -947,8 +945,7 @@ export class BankReconciliationRepository {
                 and(
                   eq(bankStatementLines.companyId, companyId),
                   eq(bankStatementLines.accountId, accountId),
-                  isNull(bankStatementLines.matchedJournalLineId),
-                  isNull(bankStatementLines.matchedAt),
+                  openBankLine,
                   or(
                     isNull(bankStatementLines.statementId),
                     ne(bankStatementLines.statementId, newest.id),
