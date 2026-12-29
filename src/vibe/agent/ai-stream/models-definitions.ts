@@ -327,6 +327,8 @@ export interface ChatRouteBuild {
 export type ChatProviderConfig = ModelDefinition["providers"][number] & {
   /** Omit for routers and aliases that can serve more than one build. */
   speedRoutingBuild?: ChatRouteBuild;
+  /** Provider usage rollup label when it differs from the display name. */
+  usageRollupLabel?: string;
 };
 
 interface ChatModelDefinition extends ModelDefinition {
@@ -12078,6 +12080,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         id: ChatModelId.GLM_5_4_UNCENSORED_PROMO,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "z-ai/glm-5.4-uncensored:free",
+        usageRollupLabel: "GLM 5.4 Uncensored (Free)",
         creditCost: calculateCreditCost,
         inputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
