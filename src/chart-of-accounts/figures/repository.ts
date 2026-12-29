@@ -822,10 +822,12 @@ async function readDebt(
     data: { companyId },
   };
   const due = facilities
-    .flatMap(({ id, name, currency: code, nextDueInstalment: next }) =>
-      next ? [{ id, name, code, next }] : [],
+    .flatMap(({ id, name, currency: code, nextDueDate, nextPayment }) =>
+      nextDueDate && nextPayment
+        ? [{ id, name, code, nextDueDate, nextPayment }]
+        : [],
     )
-    .toSorted((a, b) => (a.next.dueDate < b.next.dueDate ? -1 : 1));
+    .toSorted((a, b) => (a.nextDueDate < b.nextDueDate ? -1 : 1));
   return success({
     debtLeft: moneyFigure(
       currencyTotals.map((row) => ({
@@ -842,12 +844,12 @@ async function readDebt(
         dateColumn("due", t("get.figures.nextInstalments.due")),
         ...moneyColumns("amount", t("get.figures.receivablesByAge.amount")),
       ],
-      rows: due.map(({ id, name, code, next }) => ({
+      rows: due.map(({ id, name, code, nextDueDate, nextPayment }) => ({
         key: id,
         cells: {
           loan: name,
-          due: next.dueDate,
-          amount: Number(next.totalPayment),
+          due: nextDueDate,
+          amount: Number(nextPayment),
           currency: code,
         },
       })),

@@ -49,6 +49,7 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import postInstalmentDef from "../[facilityId]/post-instalment/definition";
+import { LeaseSummary } from "../lease-summary";
 import debtListDef from "../list/definition";
 import { generateAmortizationSchedule } from "../schedule";
 import type definition from "./definition";
@@ -288,39 +289,10 @@ export function DebtCreateWidget({
         </DetailGrid>
 
         {data.leaseSummary && (
-          <Div className="flex flex-col gap-3">
-            <ResultBanner
-              variant="warning"
-              title={t("list.leaseSectionTitle")}
-              message={t("list.leaseDraftNotice")}
-            />
-            <DetailGrid>
-              <DetailField
-                label={t("fields.presentValue")}
-                value={formatMoney(
-                  data.leaseSummary.presentValue,
-                  data.currencyOut,
-                  locale,
-                )}
-              />
-              <DetailField
-                label={t("fields.initialRouAsset")}
-                value={formatMoney(
-                  data.leaseSummary.initialRouAsset,
-                  data.currencyOut,
-                  locale,
-                )}
-              />
-              <DetailField
-                label={t("fields.monthlyRouAmortization")}
-                value={formatMoney(
-                  data.leaseSummary.monthlyRouAmortization,
-                  data.currencyOut,
-                  locale,
-                )}
-              />
-            </DetailGrid>
-          </Div>
+          <LeaseSummary
+            summary={data.leaseSummary}
+            currency={data.currencyOut}
+          />
         )}
 
         <RecordTable
@@ -627,10 +599,9 @@ export function DebtCreateWidget({
                 </Span>
 
                 {previewSchedule.leaseSummary && (
-                  <ResultBanner
-                    variant="warning"
-                    title={t("list.leaseSectionTitle")}
-                    message={t("list.leaseDraftNotice")}
+                  <LeaseSummary
+                    summary={previewSchedule.leaseSummary}
+                    currency={effectiveCurrency}
                   />
                 )}
 

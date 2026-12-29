@@ -1,6 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   Methods,
   WidgetType,
@@ -21,80 +20,17 @@ import {
   DEBT_FACILITY_STATUSES,
   DEBT_FACILITY_TYPES,
   DEBT_INSTALMENT_STATUSES,
+  DebtAmortizationMethodOptions,
+  DebtDayCountBasisOptions,
+  DebtFacilityTypeOptions,
   ISO_DATE_REGEX,
 } from "../enum";
+import { debtErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
 
 const DebtCreateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DebtCreateWidget })),
 );
-
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
-
-const facilityTypeOptions = [
-  { value: "BANK_LOAN", label: "facilityType.BANK_LOAN" as const },
-  {
-    value: "SHAREHOLDER_LOAN",
-    label: "facilityType.SHAREHOLDER_LOAN" as const,
-  },
-  { value: "FINANCE_LEASE", label: "facilityType.FINANCE_LEASE" as const },
-  { value: "OPERATING_LEASE", label: "facilityType.OPERATING_LEASE" as const },
-] as const;
-
-const amortizationMethodOptions = [
-  { value: "ANNUITY", label: "amortizationMethod.ANNUITY" as const },
-  {
-    value: "LINEAR_PRINCIPAL",
-    label: "amortizationMethod.LINEAR_PRINCIPAL" as const,
-  },
-  {
-    value: "INTEREST_ONLY",
-    label: "amortizationMethod.INTEREST_ONLY" as const,
-  },
-] as const;
-
-const dayCountBasisOptions = [
-  { value: "30_360", label: "dayCountBasis.30_360" as const },
-  { value: "ACT_365", label: "dayCountBasis.ACT_365" as const },
-  { value: "ACT_360", label: "dayCountBasis.ACT_360" as const },
-] as const;
 
 const createdInstalmentSchema = z.object({
   id: z.uuid().nullable(),
@@ -181,21 +117,21 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.facilityType" as const,
-        options: [...facilityTypeOptions],
+        options: [...DebtFacilityTypeOptions],
         schema: z.enum(DEBT_FACILITY_TYPES).default("BANK_LOAN"),
       }),
       amortizationMethod: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.amortizationMethod" as const,
-        options: [...amortizationMethodOptions],
+        options: [...DebtAmortizationMethodOptions],
         schema: z.enum(DEBT_AMORTIZATION_METHODS).default("ANNUITY"),
       }),
       dayCountBasis: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.dayCountBasis" as const,
-        options: [...dayCountBasisOptions],
+        options: [...DebtDayCountBasisOptions],
         schema: z.enum(DEBT_DAY_COUNT_BASES).default("30_360"),
       }),
       name: requestField(scopedTranslation, {
@@ -389,7 +325,7 @@ const { POST } = createEndpoint({
       }),
     },
   }),
-  errorTypes,
+  errorTypes: debtErrorTypes,
   successTypes: {
     title: "create.success" as const,
     description: "create.description" as const,

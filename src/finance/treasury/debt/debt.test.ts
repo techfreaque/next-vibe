@@ -38,6 +38,7 @@ mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let DebtCreateRepository: (typeof import("./create/repository"))["DebtCreateRepository"];
 let DebtListRepository: (typeof import("./list/repository"))["DebtListRepository"];
+let DebtFacilityRepository: (typeof import("./[facilityId]/repository"))["DebtFacilityRepository"];
 let DebtPostInstalmentRepository: (typeof import("./[facilityId]/post-instalment/repository"))["DebtPostInstalmentRepository"];
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -280,6 +281,7 @@ beforeAll(async () => {
 
   ({ DebtCreateRepository } = await import("./create/repository"));
   ({ DebtListRepository } = await import("./list/repository"));
+  ({ DebtFacilityRepository } = await import("./[facilityId]/repository"));
   ({ DebtPostInstalmentRepository } =
     await import("./[facilityId]/post-instalment/repository"));
 });
@@ -807,6 +809,35 @@ describe("Treasury debt endpoints & idempotent GL posting", () => {
     expect(
       parseDecimalStringToCents(usdBucket?.totalScheduledOutflow ?? "0"),
     ).toBe(50_000);
+
+    const listedLoan = listed.data.facilities.find(
+      ({ currency }) => currency === "USD",
+    );
+    const record = await DebtFacilityRepository.get(
+      listedLoan?.id ?? "",
+      viewerA,
+      logger,
+      defaultLocale,
+    );
+    expect(record).toMatchObject({
+      success: true,
+      data: {
+        canWrite: false,
+        currency: "USD",
+        remainingPrincipal: "500.00",
+        postedCount: listedLoan?.postedCount,
+      },
+    });
+    if (record.success) {
+      expect(record.data.instalments.find(({ status }) => status === "SCHEDULED")?.dueDate).toBe(listedLoan?.nextDueDate ?? undefined);
+    }
+    const foreignRecord = await DebtFacilityRepository.get(
+      listedLoan?.id ?? "",
+      accountantB,
+      logger,
+      defaultLocale,
+    );
+    expect(foreignRecord.success).toBe(false);
   });
 
   it("enforces VIEWER 403 on mutations and foreign company 403/404 isolation", async () => {
