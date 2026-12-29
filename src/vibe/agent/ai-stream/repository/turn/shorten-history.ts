@@ -89,31 +89,33 @@ export async function shortenHistory({
     logger,
     toolExecutionContext,
   });
-  // A summary made after the previous reply (background-summary.ts)
-  // spares this turn the wait. Emergency and retry stay blocking.
-  const blockingPath =
-    compactingCheck.isEmergencyCompact ||
-    compactingCheck.failedCompactingMessage !== null;
-  if (blockingPath || !userId || isIncognito) {
+  // An exact background summary is valid at the hard limit too; the
+  // shortened prompt still goes through the same context fit check.
+  const canUseBackground =
+    compactingCheck.failedCompactingMessage === null &&
+    !!userId &&
+    !isIncognito;
+  if (!canUseBackground) {
     backgroundSummaries.discard(threadId, "blocking-path", logger);
   }
-  const preparedSummary =
-    !blockingPath && userId && !isIncognito
-      ? await backgroundSummaries.take(
-          threadId,
-          {
-            userId,
-            summarizerModelId: compactingModel.modelConfig.id,
-            baselineCompactingId:
-              compactingCheck.lastCompactingMessage?.id ?? null,
-            messagesToCompactIds: compactingCheck.messagesToCompact.map(
-              (message) => message.id,
-            ),
-          },
-          logger,
-          streamAbortController.signal,
-        )
-      : null;
+  const endBackgroundWait = timing.phase("compaction");
+  const preparedSummary = canUseBackground
+    ? await backgroundSummaries.take(
+        threadId,
+        {
+          userId,
+          summarizerModelId: compactingModel.modelConfig.id,
+          baselineCompactingId:
+            compactingCheck.lastCompactingMessage?.id ?? null,
+          messagesToCompactIds: compactingCheck.messagesToCompact.map(
+            (message) => message.id,
+          ),
+        },
+        logger,
+        streamAbortController.signal,
+      )
+    : null;
+  endBackgroundWait();
   if (streamAbortController.signal.aborted) {
     // Stop can land after take resolved but before this run resumes.
     // A summary that never gets applied must never reach the ledger.

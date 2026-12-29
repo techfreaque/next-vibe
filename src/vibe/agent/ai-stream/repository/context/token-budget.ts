@@ -80,6 +80,8 @@ export interface PreStreamCompactingInput {
   slowRouteCapTokens?: number;
   /** Revival streams and disabled compacting pass MAX_SAFE_INTEGER as the trigger. */
   compactingDisabled: boolean;
+  /** Size of a likely follow-up, used only when preparing a background summary. */
+  nextUserTokens?: number;
 }
 
 /**
@@ -116,6 +118,7 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
     slowRouteCapTokens,
     priorSummaryTokens,
     compactingDisabled,
+    nextUserTokens = 0,
   } = input;
   const emergencyThreshold = getMustFitTokens(contextWindow);
   const isEmergencyCompact =
@@ -126,11 +129,15 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
   if (isEmergencyCompact) {
     return { shouldCompact: true, isEmergencyCompact, plan: null };
   }
-  if (totalTokens < effectiveTrigger) {
+  const promptTokens =
+    totalTokens < effectiveTrigger
+      ? Math.min(totalTokens + nextUserTokens, emergencyThreshold - 1)
+      : totalTokens;
+  if (promptTokens < effectiveTrigger) {
     return { shouldCompact: false, isEmergencyCompact, plan: null };
   }
   const plan = planMidStreamCompacting({
-    promptTokens: totalTokens,
+    promptTokens,
     summarizableTokens,
     threshold: effectiveTrigger,
     priorSummaryTokens,
@@ -432,6 +439,8 @@ interface ShouldTriggerCompactingParams {
   compactTrigger?: number;
   /** Existing user turn with no new user row to attach to a pre-stream summary. */
   continuingExistingTurn?: boolean;
+  /** Estimate one follow-up when checking a finished branch for background work. */
+  anticipateNextUser?: boolean;
   /** Fixture chain of the stream — the estimation pass converts messages
    *  (attachment downloads) and must record/replay like every other call. */
   toolExecutionContext: ToolExecutionContext;
@@ -480,6 +489,7 @@ export async function shouldTriggerCompacting(
     locale,
     logger,
     compactTrigger,
+    anticipateNextUser,
     continuingExistingTurn,
     toolExecutionContext,
     reportTiming,
@@ -614,6 +624,9 @@ export async function shouldTriggerCompacting(
   const effectiveTrigger = compactingDisabled
     ? Number.MAX_SAFE_INTEGER
     : Math.min(absoluteTrigger, modelContextLimit);
+  const lastUser = anticipateNextUser
+    ? summarizableSdkMessages.findLast((message) => message.role === "user")
+    : undefined;
 
   const { shouldCompact, isEmergencyCompact, plan } = decidePreStreamCompacting(
     {
@@ -625,6 +638,9 @@ export async function shouldTriggerCompacting(
       ),
       messagesToCompactCount: messagesToCompact.length,
       effectiveTrigger,
+      nextUserTokens: lastUser
+        ? estimateRequestMessageTokens([lastUser], modelConfig)
+        : undefined,
       contextWindow: modelConfig.contextWindow,
       slowRouteCapTokens: getSlowRouteCap(modelConfig),
       compactingDisabled,

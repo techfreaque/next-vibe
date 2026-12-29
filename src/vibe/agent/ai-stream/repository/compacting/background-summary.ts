@@ -14,8 +14,7 @@
  *   absorption_reason = "background-summary-unused".
  * - Used only when the next turn's history is exactly what it summarized
  *   (same last summary, same messages); any edit, regenerate or branch
- *   switch makes it unused. The emergency (85% of the window) path and a
- *   retry after a failed summary stay blocking.
+ *   switch makes it unused. A retry after a failed summary stays blocking.
  *
  * Process-local: a turn served by another node, or after a restart, runs the
  * live summary as before.
@@ -53,6 +52,7 @@ import { shouldTriggerCompacting } from "../context/token-budget";
 import type { CompactingDoneParams } from "../messages/db-writer/compacting";
 import type { DeductAndEmitCreditsParams } from "../messages/db-writer/credits";
 import type { EmitThreadTitleFn } from "../messages/message-db-writer";
+import { getSlowRouteCap } from "../run-state/constants";
 import { ToolExecutionContextImpl } from "../run-state/stream";
 import { runCompactingLLM } from "./core";
 import { buildSummarizerMessages } from "./pre-stream";
@@ -80,7 +80,7 @@ export type BackgroundSummaryUnusedReason =
   | "model-changed"
   /** The next turn did not need a summary. */
   | "not-needed"
-  /** The next turn is over the emergency line or retries a failed summary. */
+  /** The next turn retries a failed summary or cannot reuse background work. */
   | "blocking-path"
   /** A newer reply prepared a newer summary. */
   | "replaced"
@@ -432,9 +432,9 @@ export function scheduleBackgroundSummary(
   if (
     params.modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
     params.modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
-    // NanoGPT billed unused summaries across seven models in the Dec 19–26
-    // UTC audit. Run compaction when the next turn actually needs it.
-    params.modelConfig.apiProvider === ApiProvider.NANO_GPT ||
+    // Keep NanoGPT on demand unless the route has a measured latency cap.
+    (params.modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+      getSlowRouteCap(params.modelConfig) === undefined) ||
     params.compactTrigger === Number.MAX_SAFE_INTEGER
   ) {
     return;
@@ -474,12 +474,12 @@ async function prepareBackgroundSummary(
     locale: params.locale,
     logger,
     compactTrigger: params.compactTrigger,
+    anticipateNextUser: true,
     toolExecutionContext,
   });
-  // Only what the next turn would block on, and never the blocking paths.
+  // The next turn still checks the actual prompt and confirms the same branch.
   if (
     !check.shouldCompact ||
-    check.isEmergencyCompact ||
     check.failedCompactingMessage ||
     !isActiveConversation(check.branchMessages)
   ) {
