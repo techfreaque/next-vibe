@@ -164,6 +164,7 @@ export function TermLinesEditor({
             <DecimalInput
               aria-label={labels.percent}
               presentation="percent-points"
+              stepper={{ min: 0, max: 100, step: 1 }}
               locale={locale}
               value={line.percent}
               onChange={(percent) => patch(index, { percent })}
@@ -185,6 +186,7 @@ export function TermLinesEditor({
             <DecimalInput
               aria-label={labels.discountPercent}
               presentation="percent-points"
+              stepper={{ min: 0, max: 100, step: 0.5 }}
               locale={locale}
               value={line.discountPercent ?? 0}
               onClear={() => patch(index, { discountPercent: null })}
