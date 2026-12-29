@@ -50,6 +50,16 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ],
+  ui: { kind: "action", recordOf: "supplier-document", scope: "company" },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async (data) => {
+        const { refreshReviewDocuments } = await import("../shared/refresh");
+        await refreshReviewDocuments(data.logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     usage: { request: "data", response: true },
     render: ReviewIntakeWidgetLazy,
@@ -137,12 +147,14 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.issueDate",
+        placeholder: "fields.datePlaceholder",
         schema: z.iso.date().optional(),
       }),
       dueDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.dueDate",
+        placeholder: "fields.datePlaceholder",
         schema: z.iso.date().optional(),
       }),
       currency: requestField(scopedTranslation, {

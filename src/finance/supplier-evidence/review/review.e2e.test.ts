@@ -169,7 +169,7 @@ describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () 
         query: { companyId },
         ready: async (p) => {
           await p
-            .getByRole("button", { name: t("intake.uploadXml"), exact: true })
+            .getByRole("button", { name: t("intake.chooseFile"), exact: true })
             .waitFor();
         },
       });
@@ -177,7 +177,7 @@ describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () 
       // Upload UBL XML file through the real file chooser
       const chooserPromise = page.waitForEvent("filechooser");
       await page
-        .getByRole("button", { name: t("intake.uploadXml"), exact: true })
+        .getByRole("button", { name: t("intake.chooseFile"), exact: true })
         .click();
       await (
         await chooserPromise
@@ -251,7 +251,7 @@ describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () 
 
       await page
         .getByText(t("resolve.fieldConfidenceSection"), { exact: true })
-        .waitFor();
+        .click();
       await page
         .getByText(t("provenance.vendor_directory_match"), { exact: true })
         .first()

@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
   CREDIT_NOTE: "Gutschrift",
   RECEIPT: "Beleg",
 
-  approve_to_draft: "Als Rechnungsentwurf freigeben",
-  reject: "Dokument ablehnen",
-  save_corrections: "Korrekturen speichern",
+  approve_to_draft: "Rechnungsentwurf anlegen",
+  reject: "Ablehnen",
+  save_corrections: "Änderungen speichern",
 
   tags: {
     finance: "Finanzen",
@@ -28,10 +28,10 @@ export const translations: typeof enTranslations = {
   },
 
   provenance: {
-    ubl_xml: "UBL-XML",
-    vendor_directory_match: "Lieferantenstamm",
-    manual_correction: "Manuelle Korrektur",
-    extracted_unverified: "Ungeprüfte Extraktion",
+    ubl_xml: "Aus der E-Rechnung",
+    vendor_directory_match: "Aus Ihren Kontakten",
+    manual_correction: "Von Hand korrigiert",
+    extracted_unverified: "Automatisch gelesen",
     missing: "Fehlt",
   },
 
@@ -42,16 +42,15 @@ export const translations: typeof enTranslations = {
     missing_total_amount: "Gesamtbetrag fehlt",
     missing_currency: "Währung fehlt",
     missing_lines: "Positionen fehlen",
-    line_sum_mismatch: "Summe der Positionen weicht vom Nettobetrag ab",
-    tax_total_mismatch: "Netto + Steuer weicht vom Gesamtbetrag ab",
-    payable_total_mismatch: "Zahlbetrag weicht ab",
-    tax_subtotal_mismatch: "Steuer-Zwischensummen weichen ab",
-    line_price_mismatch: "Menge × Einzelpreis weicht ab",
-    buyer_vat_mismatch:
-      "Käufer-USt-IdNr. stimmt nicht mit dem Unternehmen überein",
-    unresolved_supplier: "Lieferant nicht im Lieferantenstamm gefunden",
-    possible_duplicate: "Mögliches Duplikat erkannt",
-    low_extraction_confidence: "Niedrige Extraktionssicherheit",
+    line_sum_mismatch: "Die Positionen ergeben nicht den Nettobetrag",
+    tax_total_mismatch: "Netto plus USt. ergibt nicht den Gesamtbetrag",
+    payable_total_mismatch: "Der Zahlbetrag ist nicht der Gesamtbetrag",
+    tax_subtotal_mismatch: "Die USt.-Beträge gehen nicht auf",
+    line_price_mismatch: "Menge × Preis passt nicht zur Position",
+    buyer_vat_mismatch: "Die USt-IdNr. auf dem Beleg ist nicht Ihre",
+    unresolved_supplier: "Der Lieferant steht noch nicht in Ihren Kontakten",
+    possible_duplicate: "Vielleicht schon als Rechnung erfasst",
+    low_extraction_confidence: "Einige Felder waren schlecht lesbar",
     invalid_date: "Ungültiges Belegdatum",
     invalid_amount: "Ungültiger Betrag",
   },
@@ -63,9 +62,8 @@ export const translations: typeof enTranslations = {
     documentType: "Dokumenttyp",
     sourceFilename: "Dateiname",
     sourceMimeType: "MIME-Typ",
-    ublXml: "UBL-2.1-XML-Nutzdaten",
-    ublXmlPlaceholder:
-      "UBL-2.1-Invoice- oder CreditNote-XML einfügen oder .xml-Datei hochladen...",
+    ublXml: "Inhalt der XML-Datei",
+    ublXmlPlaceholder: "XML hier einfügen",
     supplierName: "Lieferantenname",
     supplierVatNumber: "Lieferanten-USt-IdNr.",
     supplierRegistrationNumber: "Registernummer des Lieferanten",
@@ -75,19 +73,24 @@ export const translations: typeof enTranslations = {
     issueDate: "Ausstellungsdatum",
     dueDate: "Fälligkeitsdatum",
     currency: "Währung",
-    subtotal: "Zwischensumme (Netto)",
-    taxAmount: "Steuerbetrag",
-    totalAmount: "Gesamtbetrag (Brutto)",
-    extractedLines: "Positionen (JSON)",
-    rawConfidenceHints: "Extraktions-Konfidenzhinweise (JSON)",
-    forceDuplicate: "Duplikat-Eingang zulassen",
-    reviewId: "Prüfeintrag",
-    action: "Prüfaktion",
-    expectedRevision: "Erwartete Revision",
-    correctionReason: "Korrekturgrund",
-    resolutionNote: "Abschlussnotiz",
+    subtotal: "Nettobetrag",
+    taxAmount: "USt.",
+    totalAmount: "Gesamtbetrag",
+    extractedLines: "Positionen",
+    rawConfidenceHints: "Wie sicher jedes Feld ist",
+    forceDuplicate: "Trotzdem hinzufügen, wenn der Beleg schon da ist",
+    reviewId: "Beleg",
+    action: "Entscheidung",
+    expectedRevision: "Version",
+    correctionReason: "Grund der Änderung",
+    resolutionNote: "Notiz",
     search: "Suche",
     limit: "Limit",
+    problems: "Zu prüfen",
+    datePlaceholder: "2026-12-31",
+    lineDescription: "Artikel",
+    quantity: "Menge",
+    unitPrice: "Einzelpreis",
   },
 
   list: {
@@ -99,26 +102,9 @@ export const translations: typeof enTranslations = {
     searchPlaceholder: "Lieferant, Nummer, Datei oder Betrag",
     description:
       "Rechnungen und Quittungen von Lieferanten, die kurz geprüft werden, bevor daraus eine Eingangsrechnung wird.",
-    intakeAction: "Beleg hinzufügen",
-    reviewAction: "Prüfen",
-    openBill: "Entwurfsrechnung öffnen",
-    refresh: "Filter anwenden",
-    selectCompany:
-      "Wählen Sie ein Unternehmen, um seine offenen Belege zu sehen.",
     emptyTitle: "Nichts zu prüfen",
     emptyDescription:
       "Neue Lieferantenbelege landen hier. Kurz prüfen, dann mit einem Klick als Rechnung anlegen.",
-    loading: "Prüfeingang wird geladen...",
-    confidenceLabel: "Konfidenz: {{percent}}%",
-    duplicateAlert: "Mögliches Duplikat von {{count}} bestehenden Rechnung(en)",
-    revisionLabel: "Rev {{revision}}",
-    sha256Label: "SHA-256: {{digest}}",
-    stats: {
-      pending: "Zu prüfen",
-      clarification: "Rückfrage offen",
-      approved: "Rechnung angelegt",
-      rejected: "Abgelehnt",
-    },
     success: {
       title: "Prüfeingang geladen",
       description: "Lieferantenbelege zur Prüfung wurden geladen.",
@@ -126,55 +112,63 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Lieferantenbeleg hinzufügen",
-    titleShort: "Beleg hinzufügen",
+    title: "E-Rechnung hinzufügen",
+    titleShort: "E-Rechnung hinzufügen",
     description:
-      "Übernehmen Sie eine eingehende UBL-2.1-XML-Rechnung oder einen unsicheren Beleg in den Buchhaltungs-Prüfeingang.",
-    uploadXml: "UBL-.xml-Datei hochladen",
-    uploadReady: "{{filename}} geladen ({{bytes}} Bytes)",
-    submit: "Zur Prüfung einreihen",
-    submitting: "Dokument wird analysiert...",
-    back: "Zurück zum Eingang",
-    openReview: "Prüfeintrag öffnen",
-    reusedNotice:
-      "Identisches Dokument (gleicher SHA-256) ist bereits eingereiht — vorhandener Eintrag wird zurückgegeben.",
+      "Wählen Sie die XML-Datei Ihres Lieferanten (UBL, zum Beispiel Peppol oder XRechnung). Sie prüfen sie, bevor daraus eine Rechnung wird.",
+    chooseFile: "XML-Datei auswählen",
+    replaceFile: "Andere Datei auswählen",
+    fileHint: "Oder hierher ziehen.",
+    more: "Keine Datei? Angaben eintippen",
+    submit: "Beleg einlesen",
+    submitting: "Beleg wird eingelesen...",
+    back: "Zurück zur Liste",
+    openReview: "Jetzt prüfen",
+    reusedNotice: "Diese Datei haben Sie schon hinzugefügt. Hier ist sie.",
     success: {
-      title: "Dokument zur Prüfung eingereiht",
-      description:
-        "Das Dokument wurde analysiert, bewertet und dem Prüfeingang hinzugefügt.",
+      title: "Beleg hinzugefügt",
+      description: "Prüfen Sie ihn jetzt oder später unter „Zu prüfen“.",
     },
   },
 
   resolve: {
-    title: "Lieferantenbeleg prüfen & entscheiden",
-    titleShort: "Beleg entscheiden",
+    documentTitle: "Lieferantenbeleg",
+    documentTitleShort: "Beleg",
+    documentDescription:
+      "Rechnung oder Quittung eines Lieferanten, so wie wir sie gelesen haben.",
+    title: "Beleg prüfen",
+    titleShort: "Prüfen",
     description:
-      "Prüfen Sie Feld-Konfidenzen, Herkunft, Unsicherheitswarnungen und Original-XML, bevor Sie Korrekturen speichern, ablehnen oder als Entwurf freigeben.",
-    back: "Zurück zum Eingang",
-    fieldConfidenceSection: "Feld-Konfidenz & Herkunft",
-    uncertaintySection: "Unsicherheitswarnungen",
-    duplicateSection: "Duplikat-Kandidaten",
-    originalPayloadSection: "Original-Nutzdaten",
-    linesSection: "Extrahierte Positionen",
-    correctionsSection: "Korrekturprotokoll",
-    editFieldsSection: "Felder prüfen oder korrigieren",
-    approveButton: "Als Entwurfsrechnung freigeben",
-    saveCorrectionsButton: "Korrekturen speichern",
-    rejectButton: "Dokument ablehnen",
-    openCreatedBill: "Entwurfsrechnung öffnen",
-    noLines: "Keine Positionen extrahiert.",
-    noCorrections: "Noch keine Feldkorrekturen erfasst.",
-    alreadyResolved:
-      "Dieser Prüfeintrag ist bereits abgeschlossen ({{status}}).",
+      "Korrigieren Sie, was nicht stimmt, und machen Sie einen Rechnungsentwurf daraus.",
+    back: "Zurück zur Liste",
+    problems: "Bitte prüfen",
+    duplicate: "Dieser Beleg ist vielleicht schon als Rechnung erfasst.",
+    openDuplicate: "Die andere Rechnung öffnen",
+    creditNoteTitle:
+      "Das ist eine Gutschrift und keine Rechnung, die Sie zahlen.",
+    creditNoteHint:
+      "Erfassen Sie sie als Lieferantengutschrift und lehnen Sie den Beleg danach hier mit einer kurzen Notiz ab.",
+    recordCreditNote: "Gutschrift erfassen",
+    linesSection: "Positionen",
+    noLines:
+      "Es wurden keine Positionen gelesen. Die Rechnung bekommt eine Position mit dem Gesamtbetrag.",
+    more: "Mehr zum Lieferanten",
+    noteHint: "Nötig, wenn Sie ablehnen.",
+    approveButton: "Rechnungsentwurf anlegen",
+    saveCorrectionsButton: "Änderungen speichern",
+    rejectButton: "Ablehnen",
+    openCreatedBill: "Rechnung öffnen",
     draftCreatedBanner:
-      "Kreditoren-Entwurfsrechnung erstellt (niemals automatisch im Hauptbuch gebucht).",
-    rejectedBanner:
-      "Dokument abgelehnt. Es wurden keine Rechnung und keine Buchung erstellt.",
-    correctionsSavedBanner:
-      "Feldkorrekturen gespeichert (Revision {{revision}}).",
+      "Der Rechnungsentwurf ist fertig. Gebucht wird erst, wenn Sie ihn freigeben.",
+    rejectedBanner: "Abgelehnt. Es wurde keine Rechnung angelegt.",
+    correctionsSavedBanner: "Änderungen gespeichert.",
+    fieldConfidenceSection: "So wurde der Beleg gelesen",
+    confidenceLabel: "{{percent}} % sicher",
+    originalPayloadSection: "Originaldatei",
+    correctionsSection: "Änderungen",
     success: {
-      title: "Prüfung aktualisiert",
-      description: "Die Prüfentscheidung wurde gespeichert.",
+      title: "Erledigt",
+      description: "Der Beleg ist auf dem neuesten Stand.",
     },
   },
 
@@ -194,17 +188,16 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description:
-        "Sie haben keine Berechtigung für den Belegprüfeingang dieses Unternehmens.",
+      description: "Sie dürfen die Belege dieses Unternehmens nicht sehen.",
     },
     notFound: {
       title: "Nicht gefunden",
-      description: "Der angeforderte Prüfeintrag wurde nicht gefunden.",
+      description: "Diesen Beleg gibt es nicht mehr.",
     },
     server: {
       title: "Serverfehler",
       description:
-        "Bei der Verarbeitung der Belegprüfung ist ein Fehler aufgetreten.",
+        "Der Beleg konnte nicht verarbeitet werden. Bitte versuchen Sie es noch einmal.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -217,19 +210,16 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Konflikt",
       description:
-        "Der Prüfeintrag wurde gleichzeitig geändert oder bereits abgeschlossen.",
+        "Jemand hat diesen Beleg inzwischen geändert. Öffnen Sie ihn bitte neu.",
     },
-    invalidXml: "Ungültiges oder unsicheres UBL-XML: {{detail}}",
-    missingPayload:
-      "Geben Sie entweder ein UBL-XML oder strukturierte Belegfelder an.",
-    missingResolutionNote:
-      "Für die Ablehnung eines Dokuments ist eine Begründung erforderlich.",
+    invalidXml: "Diese Datei ist keine lesbare UBL-E-Rechnung: {{detail}}",
+    missingPayload: "Wählen Sie eine Datei oder tippen Sie die Angaben ein.",
+    missingResolutionNote: "Schreiben Sie kurz, warum Sie ablehnen.",
     missingApprovalFields:
-      "Lieferantenname, Ausstellungsdatum, Währung und mindestens eine gültige Position oder ein positiver Gesamtbetrag sind für die Entwurfsfreigabe erforderlich.",
-    invalidCurrency: "Nicht unterstützter Währungscode: {{currency}}",
+      "Für eine Rechnung fehlen noch Angaben: Lieferant, Ausstellungsdatum, Währung und ein Gesamtbetrag über null.",
+    invalidCurrency: "Die Währung {{currency}} wird nicht unterstützt.",
     revisionMismatch:
-      "Der Prüfeintrag wurde aktualisiert (erwartete Revision {{expected}}, aktuelle Revision {{current}}). Bitte neu laden.",
-    alreadyResolved:
-      "Dieser Prüfeintrag ist bereits abgeschlossen und kann nicht mehr geändert werden.",
+      "Jemand hat diesen Beleg inzwischen geändert. Öffnen Sie ihn bitte neu.",
+    alreadyResolved: "Dieser Beleg ist schon erledigt.",
   },
 };

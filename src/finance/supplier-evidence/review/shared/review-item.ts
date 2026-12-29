@@ -16,8 +16,8 @@ import { paymentBills } from "@/payment/db";
 import {
   supplierDocumentReviewItems,
   type SupplierDocumentReviewRow,
-} from "./db";
-import type { ReviewItemDto } from "./enum";
+} from "../db";
+import type { ReviewItemDto } from "../enum";
 
 export type ReviewDbClient =
   | typeof db

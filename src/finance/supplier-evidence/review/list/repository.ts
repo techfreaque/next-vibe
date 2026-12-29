@@ -24,7 +24,8 @@ import {
 import { supplierDocumentReviewItems } from "../db";
 import { ReviewStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { toReviewItemDto } from "../shared";
+import { reasonTexts } from "../shared/reasons";
+import { toReviewItemDto } from "../shared/review-item";
 import type {
   ReviewListRequestOutput,
   ReviewListResponseOutput,
@@ -133,7 +134,35 @@ export class SupplierDocumentReviewListRepository {
       }
 
       return success({
-        items: rows.map(toReviewItemDto),
+        items: rows.map((row) => {
+          const item = toReviewItemDto(row);
+          return {
+            id: item.id,
+            companyId: item.companyId,
+            supplierName: item.supplierName,
+            documentNumber: item.documentNumber,
+            issueDate: item.issueDate,
+            problems:
+              reasonTexts(item.uncertaintyReasons, t).join(" · ") || null,
+            documentType: item.documentType,
+            sourceChannel: item.sourceChannel,
+            totalAmount: item.totalAmount,
+            currency: item.currency,
+            status: item.status,
+            sourceFilename: item.sourceFilename,
+            sourceSha256: item.sourceSha256,
+            matchedVendorId: item.matchedVendorId,
+            duplicateCandidateBillIds: item.duplicateCandidateBillIds,
+            overallConfidence: item.overallConfidence,
+            uncertaintyReasons: item.uncertaintyReasons,
+            createdBillId: item.createdBillId,
+            revision: item.revision,
+            canCheck:
+              manageAuth.success &&
+              (item.status === ReviewStatus.PENDING_REVIEW ||
+                item.status === ReviewStatus.NEEDS_CLARIFICATION),
+          };
+        }),
         pagination: { ...pagination, totalCount },
         counts: {
           pendingReview,

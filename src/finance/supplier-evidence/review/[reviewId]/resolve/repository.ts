@@ -30,10 +30,10 @@ import {
   supportsLineCentSettlement,
 } from "@/tax/line-settlement";
 
-import { evaluateDocumentConfidence } from "../../confidence";
 import { supplierDocumentReviewItems } from "../../db";
 import {
   type ReviewCorrectionEntry,
+  ReviewDocumentType,
   type ReviewExtractedLine,
   reviewExtractedLineSchema,
   ReviewResolveAction,
@@ -41,13 +41,14 @@ import {
   ReviewStatus,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { evaluateDocumentConfidence } from "../../shared/confidence";
 import {
   findDuplicateBillCandidates,
   formatNumeric2,
   isSupportedCurrency,
   matchVendorForCompany,
   toReviewItemDto,
-} from "../../shared";
+} from "../../shared/review-item";
 import type {
   ReviewDetailRequestOutput,
   ReviewDetailResponseOutput,
@@ -545,6 +546,13 @@ export class SupplierDocumentReviewResolveRepository {
         }
 
         // Action: APPROVE_TO_DRAFT — creates AT MOST ONE BillStatus.DRAFT AP bill, NEVER posts to GL!
+        // A credit note lowers what we owe: as a bill it would be paid instead.
+        if (nextDocumentType === ReviewDocumentType.CREDIT_NOTE) {
+          return fail({
+            message: t("resolve.creditNoteHint"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         if (!nextSupplierName || !nextIssueDate || !nextCurrency) {
           return fail({
             message: t("errors.missingApprovalFields"),

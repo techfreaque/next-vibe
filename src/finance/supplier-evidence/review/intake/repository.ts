@@ -26,7 +26,6 @@ import {
   parseInboundUblXml,
 } from "@/finance/e-invoice/inbound-ubl";
 
-import { evaluateDocumentConfidence } from "../confidence";
 import { supplierDocumentReviewItems } from "../db";
 import {
   ReviewDocumentType,
@@ -38,12 +37,13 @@ import {
   ReviewStatus,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { evaluateDocumentConfidence } from "../shared/confidence";
 import {
   findDuplicateBillCandidates,
   formatNumeric2,
   matchVendorForCompany,
   toReviewItemDto,
-} from "../shared";
+} from "../shared/review-item";
 import type {
   ReviewIntakeRequestOutput,
   ReviewIntakeResponseOutput,

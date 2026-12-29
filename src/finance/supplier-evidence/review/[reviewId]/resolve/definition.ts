@@ -29,8 +29,12 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
-const ReviewResolveWidgetLazy = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.ReviewResolveWidget })),
+const ReviewDocumentWidgetLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.ReviewDocumentWidget })),
+);
+
+const ReviewCheckFormLazy = lazyWidget(() =>
+  import("./form").then((m) => ({ default: m.ReviewCheckForm })),
 );
 
 const exampleItem = {
@@ -77,12 +81,12 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["finance", "supplier-evidence", "review", "[reviewId]", "resolve"],
   aliases: ["supplier-document-review-detail"],
-  title: "resolve.title",
-  titleShort: "resolve.titleShort",
-  description: "resolve.description",
+  title: "resolve.documentTitle",
+  titleShort: "resolve.documentTitleShort",
+  description: "resolve.documentDescription",
   category: "finance",
   subCategory: "Finance: Suppliers",
-  icon: "check-circle",
+  icon: "file-text",
   tags: ["tags.finance", "tags.suppliers", "tags.review", "tags.ubl"],
   allowedRoles: [
     UserRole.ADMIN,
@@ -90,9 +94,10 @@ const { GET } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ],
+  ui: { kind: "record", recordOf: "supplier-document", scope: "company" },
   fields: customWidgetObject({
     usage: { request: "data&urlPathParams", response: true },
-    render: ReviewResolveWidgetLazy,
+    render: ReviewDocumentWidgetLazy,
     children: {
       reviewId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -106,6 +111,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.companyId",
         schema: z.uuid(),
+        includeInCacheKey: true,
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
@@ -161,9 +167,19 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ],
+  ui: { kind: "action", recordOf: "supplier-document", scope: "company" },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async (data) => {
+        const { refreshReviewDocuments } = await import("../../shared/refresh");
+        await refreshReviewDocuments(data.logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     usage: { request: "data&urlPathParams", response: true },
-    render: ReviewResolveWidgetLazy,
+    render: ReviewCheckFormLazy,
     children: {
       reviewId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -245,12 +261,14 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.issueDate",
+        placeholder: "fields.datePlaceholder",
         schema: z.iso.date().optional(),
       }),
       dueDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.dueDate",
+        placeholder: "fields.datePlaceholder",
         schema: z.iso.date().nullable().optional(),
       }),
       currency: requestField(scopedTranslation, {
@@ -298,6 +316,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "fields.resolutionNote",
+        description: "resolve.noteHint",
         schema: z.string().trim().max(1000).optional(),
       }),
       item: responseField(scopedTranslation, {

@@ -12,7 +12,7 @@ import {
   type ReviewExtractedLine,
   ReviewSourceChannel,
   type ReviewSourceChannelValue,
-} from "./enum";
+} from "../enum";
 
 export interface ConfidenceScoringInput {
   sourceChannel: typeof ReviewSourceChannelValue;

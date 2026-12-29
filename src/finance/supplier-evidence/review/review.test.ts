@@ -758,6 +758,40 @@ describe("Supplier Document Review Inbox & UBL Intake", () => {
     expect(journals).toHaveLength(0);
   });
 
+  it("never turns a supplier's credit note into a bill to pay", async () => {
+    const intake = await IntakeRepo.intake(
+      accountantId,
+      {
+        companyId,
+        sourceChannel: ReviewSourceChannel.MANUAL_INTAKE,
+        documentType: ReviewDocumentType.CREDIT_NOTE,
+        supplierName: "Refunding Supplier",
+        documentNumber: "CN-1",
+        issueDate: "2026-12-01",
+        currency: "EUR",
+        totalAmount: 119,
+        forceDuplicate: false,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(intake.success).toBe(true);
+    if (!intake.success) {
+      return;
+    }
+    const approved = await ResolveRepo.resolve(
+      accountantId,
+      { reviewId: intake.data.item.id },
+      { companyId, action: ReviewResolveAction.APPROVE_TO_DRAFT },
+      logger,
+      defaultLocale,
+    );
+    expect(approved.success).toBe(false);
+    if (!approved.success) {
+      expect(approved.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+  });
+
   it("rejects documents with a mandatory note and creates 0 bills and 0 GL entries", async () => {
     const intakeRes = await IntakeRepo.intake(
       accountantId,
