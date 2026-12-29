@@ -21,17 +21,17 @@ import {
   type SalesFixture,
 } from "@/sales/tests/fixture";
 
-import { paymentEstimateLines, paymentEstimates } from "../db";
-import { EstimateStatus } from "../enum";
-import { generateInvoiceViewToken } from "../invoice/shared/view-token";
-import getDefinition from "./[estimateId]/get/definition";
-import publicAcceptDefinition from "./[estimateId]/public-accept/definition";
-import publicDeclineDefinition from "./[estimateId]/public-decline/definition";
-import publicViewDefinition from "./[estimateId]/public-view/definition";
+import { paymentEstimateLines, paymentEstimates } from "../../db";
+import { EstimateStatus } from "../../enum";
+import { generateInvoiceViewToken } from "../../invoice/shared/view-token";
+import getDefinition from "../[estimateId]/get/definition";
+import publicAcceptDefinition from "../[estimateId]/public-accept/definition";
+import publicDeclineDefinition from "../[estimateId]/public-decline/definition";
+import publicViewDefinition from "../[estimateId]/public-view/definition";
 import {
   generateEstimateViewToken,
   verifyEstimateViewToken,
-} from "./shared/token";
+} from "../shared/token";
 
 const TIMEOUT = 60_000;
 const DAY = 24 * 60 * 60 * 1000;

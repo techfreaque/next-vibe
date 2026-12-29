@@ -21,16 +21,16 @@ import {
   type SalesFixture,
 } from "@/sales/tests/fixture";
 
-import { paymentEstimates } from "../db";
-import { EstimateStatus } from "../enum";
-import publicAcceptDefinition from "./[estimateId]/public-accept/definition";
-import publicViewDefinition from "./[estimateId]/public-view/definition";
+import { paymentEstimates } from "../../db";
+import { EstimateStatus } from "../../enum";
+import publicAcceptDefinition from "../[estimateId]/public-accept/definition";
+import publicViewDefinition from "../[estimateId]/public-view/definition";
 import {
   type EstimateMailPayload,
   EstimateSendRepository,
-} from "./[estimateId]/send/repository";
-import createDefinition from "./create/definition";
-import { buildEstimateViewUrl } from "./shared/token";
+} from "../[estimateId]/send/repository";
+import createDefinition from "../create/definition";
+import { buildEstimateViewUrl } from "../shared/token";
 
 const TIMEOUT = 60_000;
 

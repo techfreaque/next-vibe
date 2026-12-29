@@ -55,9 +55,9 @@ import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-d
 
 import definition from "./definition";
 import { RecordClass, RecordMethod } from "./enum";
-import { exampleCompany } from "./fields";
-import { recordYearSchema } from "./period";
-import { permitsClassification } from "./profile";
+import { exampleCompany } from "./shared/fields";
+import { recordYearSchema } from "./shared/period";
+import { permitsClassification } from "./shared/profile";
 
 const ALL_MONTHS = "all";
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

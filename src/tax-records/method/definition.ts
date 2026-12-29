@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 
 import { RecordMethod, RecordMethodDB, RecordMethodOptions } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   companyField,
   exampleCompany,
@@ -20,9 +21,8 @@ import {
   taxRecordErrors,
   taxRecordRoles,
   yearField,
-} from "../fields";
-import { scopedTranslation } from "../i18n";
-import { recordYearSchema } from "../period";
+} from "../shared/fields";
+import { recordYearSchema } from "../shared/period";
 
 const MethodForm = lazyWidget(() => import("./widget"));
 

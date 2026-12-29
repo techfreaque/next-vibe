@@ -5,7 +5,7 @@ import {
   RecordMethod,
   type RecordMethodValue,
 } from "@/tax-records/enum";
-import { toRecordUnits } from "@/tax-records/period";
+import { toRecordUnits } from "@/tax-records/shared/period";
 
 import type { Blocker, Evidence, LineKey, WorksheetLine } from "./model";
 import {

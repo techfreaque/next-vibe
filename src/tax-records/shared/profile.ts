@@ -5,7 +5,7 @@ import {
   type RecordClassValue,
   RecordMethod,
   type RecordMethodValue,
-} from "./enum";
+} from "../enum";
 import { formatRecordUnits, toRecordUnits } from "./period";
 
 interface FlatRateRule {

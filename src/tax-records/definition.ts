@@ -26,6 +26,7 @@ import {
   RecordMethodDB,
   RecordMethodOptions,
 } from "./enum";
+import { scopedTranslation, type TaxRecordsTranslationKey } from "./i18n";
 import {
   companyField,
   exampleCompany,
@@ -33,9 +34,8 @@ import {
   taxRecordErrors,
   taxRecordRoles,
   yearField,
-} from "./fields";
-import { scopedTranslation, type TaxRecordsTranslationKey } from "./i18n";
-import { recordAmountSchema, recordCurrencySchema } from "./period";
+} from "./shared/fields";
+import { recordAmountSchema, recordCurrencySchema } from "./shared/period";
 
 const Collection = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaxRecordsWidget })),

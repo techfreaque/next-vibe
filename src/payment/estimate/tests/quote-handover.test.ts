@@ -20,10 +20,10 @@ import {
   type SalesFixture,
 } from "@/sales/tests/fixture";
 
-import { paymentEstimateLines, paymentEstimates, paymentInvoices } from "../db";
-import { EstimateStatus } from "../enum";
-import acceptDefinition from "./[estimateId]/accept/definition";
-import convertDefinition from "./[estimateId]/convert-to-invoice/definition";
+import { paymentEstimateLines, paymentEstimates, paymentInvoices } from "../../db";
+import { EstimateStatus } from "../../enum";
+import acceptDefinition from "../[estimateId]/accept/definition";
+import convertDefinition from "../[estimateId]/convert-to-invoice/definition";
 
 const TIMEOUT = 60_000;
 

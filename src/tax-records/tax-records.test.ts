@@ -24,7 +24,7 @@ import {
   type RecordMethodValue,
 } from "./enum";
 import methodDefinition from "./method/definition";
-import { getTaxRecordsProfile } from "./profile";
+import { getTaxRecordsProfile } from "./shared/profile";
 
 const pg = new PGlite();
 const db = drizzle(pg);

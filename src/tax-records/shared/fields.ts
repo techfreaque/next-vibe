@@ -7,7 +7,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../i18n";
 import { recordYearSchema } from "./period";
 
 export const taxRecordRoles = [

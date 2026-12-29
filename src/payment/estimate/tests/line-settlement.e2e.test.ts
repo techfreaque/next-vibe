@@ -22,10 +22,10 @@ import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
 import { scopedTranslation as invoiceCopy } from "@/payment/invoice/[invoiceId]/get/i18n";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
-import convert from "./[estimateId]/convert-to-invoice/definition";
-import { scopedTranslation as convertCopy } from "./[estimateId]/convert-to-invoice/i18n";
-import { scopedTranslation as detailCopy } from "./[estimateId]/get/i18n";
-import create from "./create/definition";
+import convert from "../[estimateId]/convert-to-invoice/definition";
+import { scopedTranslation as convertCopy } from "../[estimateId]/convert-to-invoice/i18n";
+import { scopedTranslation as detailCopy } from "../[estimateId]/get/i18n";
+import create from "../create/definition";
 
 describe("Quote line settlement", () => {
   const e2e = useE2E("payment/quote-line-settlement");
