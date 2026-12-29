@@ -55,30 +55,85 @@ it("keeps each NanoGPT policy failure paired with its own replacement outcome", 
     expect(error).toHaveBeenNthCalledWith(
       1,
       "[Route failover] Provider filtered an uncensored route",
-      expect.objectContaining({ occurrenceEvidence: {
+      expect.objectContaining({ occurrenceEvidence: expect.objectContaining({
         providerRequestId: "fixture-no-replacement",
         upstreamStatus: 400,
         replacementRequestId: null,
         replacementFinish: null,
         recovered: false,
         ending: "no-other-route",
-      } }),
+      }) }),
     );
     expect(error).toHaveBeenNthCalledWith(
       2,
       "[Route failover] Provider filtered an uncensored route",
-      expect.objectContaining({ occurrenceEvidence: {
+      expect.objectContaining({ occurrenceEvidence: expect.objectContaining({
         providerRequestId: "fixture-refused",
         upstreamStatus: 400,
         replacementRequestId: "fixture-replacement",
         replacementFinish: "tool-calls",
         recovered: true,
         ending: "recovered",
-      } }),
+      }) }),
     );
   } finally {
     error.mockRestore();
   }
+});
+
+it("keeps both HTTP receipts when Venice and its replacement filter the same request", () => {
+  const logger = createEndpointLogger(false, "en-US");
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const routes = chatModelOptionsPool.filter(
+    (model) => model.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+  );
+  const refused = routes.find((route) => route.apiProvider === ApiProvider.VENICE_AI);
+  const next = routes.find((route) => route.apiProvider === ApiProvider.NANO_GPT);
+  if (!refused || !next) {
+    expect.unreachable("fixture routes missing");
+  }
+  logRouteRefusalOutcome(
+    refused,
+    {
+      kind: "content-policy",
+      error: new APICallError({
+        message: "Content policy refusal",
+        url: "https://provider.test/completions",
+        requestBodyValues: {},
+        statusCode: 422,
+        responseHeaders: { "x-venice-request-id": "fixture-original" },
+      }),
+      nextError: new APICallError({
+        message: "Content policy refusal",
+        url: "https://replacement.test/completions",
+        requestBodyValues: {},
+        statusCode: 400,
+        responseHeaders: { "x-request-id": "fixture-replacement" },
+        data: { error: { code: "content_policy_violation" } },
+      }),
+      recovered: false,
+      ending: "next-route-failed",
+    },
+    { logger, threadId: null, source: "chat" },
+    next,
+  );
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[Route failover] Provider filtered an uncensored route",
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        providerRequestId: "fixture-original",
+        upstreamStatus: 422,
+        replacementProvider: ApiProvider.NANO_GPT,
+        replacementProviderModel: next.providerModel,
+        replacementRequestId: "fixture-replacement",
+        replacementStatus: 400,
+        replacementCode: "content_policy_violation",
+        recovered: false,
+        ending: "next-route-failed",
+      }),
+    }),
+  );
 });
 
 it("keeps routing outcomes attached to the provider's recorded failure", () => {

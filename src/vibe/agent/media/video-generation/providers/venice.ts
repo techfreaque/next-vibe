@@ -19,6 +19,10 @@ import {
   resolveWalletProviderApiKey,
 } from "../../../env";
 import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+} from "../../image-generation/provider-error";
+import {
   type MediaDownload,
   readDeliveredMedia,
 } from "../../shared/delivered-media";
@@ -158,6 +162,7 @@ interface VeniceErrorBody {
   details?: string | Record<string, string | string[]>;
   message?: string;
   credits_refunded?: boolean;
+  venice_request_id?: string;
 }
 
 const veniceVideoQueueResponseSchema: z.ZodType<VeniceVideoQueueResponse> =
@@ -227,6 +232,7 @@ const veniceErrorBodySchema: z.ZodType<VeniceErrorBody> = z.object({
     .optional(),
   message: z.string().optional(),
   credits_refunded: z.boolean().optional(),
+  venice_request_id: z.string().uuid().optional().catch(undefined),
 });
 
 function parseVeniceError(rawText: string): VeniceErrorBody | undefined {
@@ -238,8 +244,11 @@ function parseVeniceError(rawText: string): VeniceErrorBody | undefined {
 }
 
 /** Venice's own error text plus the status, in the provider's words. */
-function veniceErrorText(rawText: string, status: number): string {
-  const body = parseVeniceError(rawText);
+function veniceErrorText(
+  rawText: string,
+  status: number,
+  body = parseVeniceError(rawText),
+): string {
   const base =
     typeof body?.error === "string"
       ? body.error
@@ -266,11 +275,10 @@ function veniceErrorText(rawText: string, status: number): string {
  * (image-generation/provider-error.ts) reads it in every locale.
  */
 function veniceHttpFailure(
-  rawText: string,
+  detail: string,
   status: number,
   t: VideoGenerationT,
 ): ResponseType<never> {
-  const detail = veniceErrorText(rawText, status);
   if (status === 422) {
     return withRouteFailureSource(
       fail({
@@ -434,7 +442,11 @@ export async function generateVideoWithVenice(params: {
         duration: body.duration,
         imageToVideo: isImageToVideo,
       });
-      return veniceHttpFailure(queueText, queueRes.status, t);
+      return veniceHttpFailure(
+        veniceErrorText(queueText, queueRes.status),
+        queueRes.status,
+        t,
+      );
     }
     let queueData: VeniceVideoQueueResponse;
     try {
@@ -561,11 +573,39 @@ export async function generateVideoWithVenice(params: {
           });
           continue;
         }
+        const detail = veniceErrorText(
+          retrieveText,
+          retrieveRes.status,
+          providerError,
+        );
+        const explicitRefusal =
+          classifyImageProviderError(detail) ===
+            ImageProviderFailureKind.CONTENT_POLICY ||
+          /\b(?:moderat\w*|policy|prompt was rejected)\b/i.test(detail);
+        // A refund flag is a terminal job receipt, even on a capacity status
+        // and even when Venice could not issue the refund.
+        const failedRender =
+          providerRefund !== undefined &&
+          (retrieveRes.status !== 422 ||
+            (typeof providerError?.error === "string" && !explicitRefusal));
+        const pollReceipt = jobPoll.receipt(retrieveRes);
+        const providerRequestId =
+          pollReceipt.providerRequestId ??
+          providerError?.venice_request_id ??
+          null;
+        jobTiming.lastPollRequestId =
+          providerRequestId ?? jobTiming.lastPollRequestId;
         const receipt = {
-          ...jobPoll.receipt(retrieveRes),
+          ...pollReceipt,
+          providerRequestId,
           providerModel: queueData.model ?? model,
           providerJobId: providerJobId ?? null,
           providerCreditsRefunded: providerRefund ?? null,
+          providerFailureKind: failedRender
+            ? "render-failed"
+            : retrieveRes.status === 422
+              ? "content-policy"
+              : "http-error",
           ...pollEvidence,
         };
         logger.error("[Venice Video] Retrieve failed", {
@@ -573,35 +613,18 @@ export async function generateVideoWithVenice(params: {
           error: retrieveText.slice(0, 300),
           occurrenceEvidence: receipt,
         });
-        // Venice also uses 422 for a failed render. Its retrieve contract
-        // returns a string error and a refund flag for these jobs. Keep
-        // the moderation strings used by older responses on the refusal path.
-        if (
-          retrieveRes.status === 422 &&
-          providerRefund !== undefined &&
-          typeof providerError?.error === "string" &&
-          !/\b(?:moderat\w*|policy|content violation|prompt was rejected)\b/i.test(
-            providerError.error,
-          )
-        ) {
+        if (failedRender) {
           return withRouteFailureSource(
             fail({
-              message: t("post.errors.providerError", {
-                error: veniceErrorText(retrieveText, retrieveRes.status),
-              }),
+              message: t("post.errors.providerError", { error: detail }),
               errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
             }),
             "handler-result",
             VENICE_VIDEO_JOB_FAILED,
-            {
-              providerJobId,
-              providerModel: queueData.model ?? model,
-              httpStatus: retrieveRes.status,
-              providerCreditsRefunded: providerRefund,
-            },
+            { ...receipt, httpStatus: retrieveRes.status },
           );
         }
-        return veniceHttpFailure(retrieveText, retrieveRes.status, t);
+        return veniceHttpFailure(detail, retrieveRes.status, t);
       }
 
       let statusData: VeniceVideoRetrieveResponse;

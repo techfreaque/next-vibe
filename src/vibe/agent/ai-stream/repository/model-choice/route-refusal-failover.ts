@@ -529,25 +529,33 @@ export function logRouteRefusalOutcome(
     return;
   }
   if (refused.content === ContentLevel.UNCENSORED) {
-    const refusedAttempt = metadata.providerStepEvidence.refusedAttempt;
+    const { refusedAttempt, nextAttempt } = metadata.providerStepEvidence;
     context.logger.error(
       "[Route failover] Provider filtered an uncensored route",
       {
         ...metadata,
-        ...(refused.apiProvider === ApiProvider.NANO_GPT && {
-          // A burst shares one group. Keep each refused request paired with
-          // its own ending even when the latest sample is from a later run.
-          occurrenceEvidence: {
-            providerRequestId: refusedAttempt?.providerRequestId ?? null,
-            upstreamStatus: refusedAttempt?.status ?? null,
-            replacementRequestId:
-              replacement?.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ??
-              null,
-            replacementFinish: replacement?.finishReason ?? null,
-            recovered: outcome.recovered,
-            ending: outcome.ending,
-          },
-        }),
+        // A later sample must never overwrite which providers refused a request.
+        occurrenceEvidence: {
+          providerRequestId:
+            refusedAttempt?.providerRequestId ??
+            outcome.refusedStream?.requestId?.match(
+              /^[a-z0-9_.:-]{1,128}$/i,
+            )?.[0] ??
+            null,
+          upstreamStatus: refusedAttempt?.status ?? null,
+          upstreamCode: refusedAttempt?.code ?? null,
+          replacementProvider: next?.apiProvider ?? null,
+          replacementProviderModel: next?.providerModel ?? null,
+          replacementRequestId:
+            nextAttempt?.providerRequestId ??
+            replacement?.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ??
+            null,
+          replacementStatus: nextAttempt?.status ?? null,
+          replacementCode: nextAttempt?.code ?? null,
+          replacementFinish: replacement?.finishReason ?? null,
+          recovered: outcome.recovered,
+          ending: outcome.ending,
+        },
       },
     );
     return;

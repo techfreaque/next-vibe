@@ -437,21 +437,45 @@ describe("generateVideoWithVenice", () => {
     }
   });
 
-  test("refusal during polling (retrieve 422) is a refusal too", async () => {
+  test.each([
+    "Your input was blocked by content moderation.",
+    "Your input was blocked by safety filters.",
+  ])("preserves the policy receipt when Venice reports %s", async (message) => {
+    const requestId = "00000000-0000-4000-8000-000000000001";
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ model: baseParams.providerModel, queue_id: "q4" }),
+      json(
+        { error: message, credits_refunded: true, venice_request_id: requestId },
+        422,
+      ),
+    ]);
+    using error = spyOn(logger, "error").mockImplementation(() => undefined);
     const result = await generateVideoWithVenice({
       ...baseParams,
       logger,
-      fetchImpl: scriptedFetch([
-        json({ model: baseParams.providerModel, queue_id: "q4" }),
-        json({ error: "Content policy violation" }, 422),
-      ]).fetchImpl,
+      fetchImpl,
     });
     expect(result.success).toBe(false);
     if (!result.success) {
+      expect(httpFailureSource(result)?.denialCode).toBe(
+        "venice-video-content-policy",
+      );
       expect(classifyImageProviderError(result.message)).toBe(
         ImageProviderFailureKind.CONTENT_POLICY,
       );
     }
+    expect(calls).toHaveLength(2);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[Venice Video] Retrieve failed",
+      expect.objectContaining({
+        occurrenceEvidence: expect.objectContaining({
+          providerRequestId: requestId,
+          providerFailureKind: "content-policy",
+          providerCreditsRefunded: true,
+        }),
+      }),
+    );
   });
 
   test.each([true, false])(
@@ -471,6 +495,12 @@ describe("generateVideoWithVenice", () => {
         fetchImpl,
       });
       expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(httpFailureSource(result)).toMatchObject({
+          denialCode: "venice-video-job-failed",
+          evidence: { providerCreditsRefunded: creditsRefunded },
+        });
+      }
       expect(calls).toHaveLength(2);
     },
   );
