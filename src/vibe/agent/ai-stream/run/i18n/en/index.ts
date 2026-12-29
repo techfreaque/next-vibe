@@ -200,6 +200,12 @@ export const translations = {
     since: "After cursor",
     sinceDescription:
       "Use the last returned cursor to resume. Use 0 to replay from the beginning.",
+    before: "Before cursor",
+    beforeDescription:
+      "Read the events before this cursor. Use “end” for the newest ones.",
+    earlierCursor: "Earlier cursor",
+    showEarlier: "Show earlier",
+    noEvents: "No events yet.",
     poll: "Poll once",
     pollDescription: "Return one page and its next cursor, then exit.",
     events: "Events",

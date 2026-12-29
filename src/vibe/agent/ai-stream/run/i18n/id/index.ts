@@ -205,6 +205,12 @@ export const translations: typeof enTranslations = {
     since: "Setelah kursor",
     sinceDescription:
       "Lanjutkan dari kursor terakhir yang diterima. Gunakan 0 untuk memutar ulang dari awal.",
+    before: "Sebelum kursor",
+    beforeDescription:
+      "Membaca peristiwa sebelum kursor ini. Gunakan “end” untuk yang terbaru.",
+    earlierCursor: "Kursor peristiwa sebelumnya",
+    showEarlier: "Tampilkan sebelumnya",
+    noEvents: "Belum ada peristiwa.",
     poll: "Ambil sekali",
     pollDescription:
       "Ambil satu halaman beserta kursor berikutnya, lalu keluar.",

@@ -18,7 +18,7 @@ import { AGENT_FOLLOW_ALIAS } from "../constants";
 import { agentEventTypeSchema } from "../enum";
 import { agentErrorTypes, agentRoles, optionalAgentField } from "../fields";
 import { scopedTranslation } from "../i18n";
-import { followCursorSchema } from "./cursor";
+import { followBeforeSchema, followCursorSchema } from "./cursor";
 
 const FollowWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.FollowWidget })),
@@ -51,6 +51,13 @@ const { POST } = createEndpoint({
         label: "follow.since",
         description: "follow.sinceDescription",
         schema: followCursorSchema.optional(),
+      }),
+      before: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "follow.before",
+        description: "follow.beforeDescription",
+        schema: followBeforeSchema.optional(),
       }),
       poll: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -109,6 +116,11 @@ const { POST } = createEndpoint({
         label: "follow.nextCursor",
         schema: z.string(),
       }),
+      earlierCursor: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "follow.earlierCursor",
+        schema: z.string().optional(),
+      }),
       hasMore: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "follow.more",
@@ -125,6 +137,7 @@ const { POST } = createEndpoint({
     requests: {
       default: { since: "0", poll: true },
       named: { name: "fix-login" },
+      newest: { before: "end" },
     },
     responses: { default: { events: [], nextCursor: "0", hasMore: false } },
   },

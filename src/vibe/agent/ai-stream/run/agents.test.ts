@@ -402,6 +402,47 @@ it("lists and follows agents without a name by their chat", async () => {
   );
 });
 
+it("reads events backwards from the newest, across a long pause", async () => {
+  const { AgentFollowRepository } = await import("./follow/repository");
+  const threadId = await agent("backwards");
+  const hour = 3_600_000;
+  await db.insert(chatMessages).values(
+    Array.from({ length: 150 }, (unused, index) => ({
+      threadId,
+      role: ChatMessageRole.USER,
+      content: `message ${index}`,
+      // The first 60 lie two months before the rest.
+      updatedAt: new Date(
+        Date.now() - (index < 60 ? 1_500 * hour : hour / 2) + index * 1000,
+      ),
+    })),
+  );
+  const read = async (before: string) => {
+    const page = await AgentFollowRepository.follow({
+      ...verb(),
+      platform: Platform.MCP,
+      data: { name: "backwards", before },
+    });
+    return page.success ? page.data : expect.unreachable(page.message);
+  };
+  const newest = await read("end");
+  const texts = newest.events.map(({ text }) => text);
+  expect(texts).toContain("message 149");
+  expect(texts.indexOf("message 100")).toBeLessThan(
+    texts.indexOf("message 149"),
+  );
+  expect(newest.hasMore).toBe(false);
+  const older = await read(newest.earlierCursor ?? "");
+  expect(older.events.map(({ text }) => text)).toContain("message 0");
+  expect(older.earlierCursor).toBeUndefined();
+  expect(older.nextCursor < newest.events[0].cursor).toBe(true);
+  expect(
+    [...older.events, ...newest.events].filter(({ text }) =>
+      text?.startsWith("message "),
+    ),
+  ).toHaveLength(150);
+});
+
 it("lets nobody but the owner see or steer an agent", async () => {
   const { AgentListRepository } = await import("./list/repository");
   const { AgentFollowRepository } = await import("./follow/repository");

@@ -203,6 +203,12 @@ export const translations: typeof enTranslations = {
     since: "Po kursorze",
     sinceDescription:
       "Aby wznowić odczyt, podaj ostatni zwrócony kursor. Wpisz 0, aby zacząć od początku.",
+    before: "Przed kursorem",
+    beforeDescription:
+      "Odczytuje zdarzenia sprzed tego kursora. Wpisz „end”, aby zobaczyć najnowsze.",
+    earlierCursor: "Kursor starszych zdarzeń",
+    showEarlier: "Pokaż wcześniejsze",
+    noEvents: "Nie ma jeszcze zdarzeń.",
     poll: "Odczytaj jedną stronę",
     pollDescription: "Zwróć jedną stronę i kursor do następnego odczytu.",
     events: "Zdarzenia",

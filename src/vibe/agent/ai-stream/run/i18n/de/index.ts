@@ -205,6 +205,12 @@ export const translations: typeof enTranslations = {
     since: "Nach Cursor",
     sinceDescription:
       "Letzten zurückgegebenen Cursor zum Fortsetzen verwenden. Mit 0 beginnt die Abfrage beim ersten Ereignis.",
+    before: "Vor Cursor",
+    beforeDescription:
+      "Liest die Ereignisse vor diesem Cursor. Mit „end“ kommen die neuesten.",
+    earlierCursor: "Cursor für ältere Ereignisse",
+    showEarlier: "Frühere anzeigen",
+    noEvents: "Noch keine Ereignisse.",
     poll: "Einmal abfragen",
     pollDescription: "Eine Seite mit Folgecursor abrufen und beenden.",
     events: "Ereignisse",

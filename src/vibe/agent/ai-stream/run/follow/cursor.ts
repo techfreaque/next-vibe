@@ -8,3 +8,8 @@ export const followCursorSchema = z
   );
 
 export const FOLLOW_START = "0";
+
+/** Reads backwards from the newest event. */
+export const FOLLOW_END = "end";
+
+export const followBeforeSchema = followCursorSchema.or(z.literal(FOLLOW_END));

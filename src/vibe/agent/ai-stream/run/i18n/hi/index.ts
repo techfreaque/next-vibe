@@ -199,6 +199,12 @@ export const translations: typeof enTranslations = {
     since: "इस कर्सर के बाद",
     sinceDescription:
       "जहाँ रुके थे, वहाँ से पढ़ने के लिए पिछला कर्सर डालें। शुरुआत से पढ़ने के लिए 0 डालें।",
+    before: "इस कर्सर से पहले",
+    beforeDescription:
+      "इस कर्सर से पहले के इवेंट पढ़ता है। सबसे नए इवेंट के लिए “end” डालें।",
+    earlierCursor: "पुराने इवेंट का कर्सर",
+    showEarlier: "पहले के इवेंट दिखाएँ",
+    noEvents: "अभी कोई इवेंट नहीं है।",
     poll: "एक पेज पढ़ें",
     pollDescription: "एक पेज और अगला कर्सर देकर कमांड बंद हो जाती है।",
     events: "इवेंट",

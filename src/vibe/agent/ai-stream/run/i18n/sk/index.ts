@@ -202,6 +202,12 @@ export const translations: typeof enTranslations = {
     since: "Po kurzore",
     sinceDescription:
       "Na pokračovanie použi posledný vrátený kurzor. Hodnota 0 načíta udalosti od začiatku.",
+    before: "Pred kurzorom",
+    beforeDescription:
+      "Načíta udalosti pred týmto kurzorom. Hodnota „end“ načíta najnovšie.",
+    earlierCursor: "Kurzor starších udalostí",
+    showEarlier: "Zobraziť skoršie",
+    noEvents: "Zatiaľ žiadne udalosti.",
     poll: "Načítať jednu stranu",
     pollDescription:
       "Vráti jednu stranu a ďalší kurzor, potom sa príkaz ukončí.",

@@ -207,6 +207,12 @@ export const translations: typeof enTranslations = {
     since: "Dopo il cursore",
     sinceDescription:
       "Per riprendere, usa l’ultimo cursore restituito. Inserisci 0 per leggere dall’inizio.",
+    before: "Prima del cursore",
+    beforeDescription:
+      "Legge gli eventi precedenti a questo cursore. Usa «end» per i più recenti.",
+    earlierCursor: "Cursore degli eventi precedenti",
+    showEarlier: "Mostra precedenti",
+    noEvents: "Ancora nessun evento.",
     poll: "Leggi una pagina",
     pollDescription:
       "Restituisce una pagina e il cursore successivo, poi termina.",
