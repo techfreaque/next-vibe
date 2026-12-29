@@ -219,7 +219,7 @@ export const translations: typeof enTranslations = {
       },
       network: {
         title: "Error de red",
-        description: "No podía llegar al servidor",
+        description: "No se pudo conectar con el servidor",
       },
       notFound: {
         title: "No encontrado",
