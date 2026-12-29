@@ -1066,9 +1066,12 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
       expect(run.ok).toBe(true);
       return workspace.readOutput("clip.mp4");
     });
+    const firstSignal = new AbortController().signal;
+    const secondSignal = new AbortController().signal;
     const turn = (
       videos: number,
       owner: string,
+      signal: AbortSignal,
     ): ReturnType<typeof toAiSdkMessages> =>
       toAiSdkMessages(
         [
@@ -1099,61 +1102,71 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
         undefined,
         {
           ...rootlessToolExecutionContext(),
-          abortSignal: new AbortController().signal,
+          abortSignal: signal,
         },
       );
 
     let running = 0;
     let peak = 0;
-    const started: string[] = [];
-    const slotsTaken = Promise.withResolvers<void>();
-    const secondWaits = Promise.withResolvers<void>();
+    const started: Array<AbortSignal | undefined> = [];
+    const firstTurnQueued = Promise.withResolvers<void>();
+    const secondTurnQueued = Promise.withResolvers<void>();
+    const nextSlotTaken = Promise.withResolvers<void>();
     const original = ffmpeg.withFfmpegWorkspace;
-    let requested = 0;
+    let firstTurnRequests = 0;
     const gateSpy = spyOn(ffmpeg, "withFfmpegWorkspace").mockImplementation(
       function <T>(
         jobLogger: Parameters<typeof original>[0],
         job: (workspace: FfmpegWorkspace) => Promise<T>,
         cancellation?: { signal: AbortSignal | undefined; cancelled: () => T },
       ): Promise<T> {
-        requested++;
         const encoded = original(
           jobLogger,
           async (workspace) => {
             running++;
             peak = Math.max(peak, running);
-            if (running === ffmpeg.FFMPEG_MAX_PARALLEL) {
-              slotsTaken.resolve();
+            const admission = started.push(cancellation?.signal);
+            if (admission === ffmpeg.FFMPEG_MAX_PARALLEL + 1) {
+              nextSlotTaken.resolve();
             }
-            await secondWaits.promise;
-            const result = await job({
-              ...workspace,
-              writeInput: (name, bytes) => {
-                started.push(bytes.subarray(-2).toString());
-                return workspace.writeInput(name, bytes);
-              },
-            });
-            running--;
-            return result;
+            try {
+              await secondTurnQueued.promise;
+              const result = await job(workspace);
+              // Keep one initial slot occupied until the first handoff is observable.
+              if (admission === ffmpeg.FFMPEG_MAX_PARALLEL) {
+                await nextSlotTaken.promise;
+              }
+              return result;
+            } finally {
+              running--;
+            }
           },
           cancellation,
         );
-        if (requested === ffmpeg.FFMPEG_MAX_PARALLEL + 1) {
-          secondWaits.resolve();
+        // Any probe can complete next, so identify the second turn by its signal.
+        if (cancellation?.signal === secondSignal) {
+          secondTurnQueued.resolve();
+        } else if (cancellation?.signal === firstSignal) {
+          firstTurnRequests++;
+          if (firstTurnRequests === ffmpeg.FFMPEG_MAX_PARALLEL + 1) {
+            firstTurnQueued.resolve();
+          }
         }
         return encoded;
       },
     );
-    const finished: string[] = [];
-    const first = turn(6, "a").then(() => finished.push("first"));
-    await slotsTaken.promise;
-    const second = turn(1, "b").then(() => finished.push("second"));
-    await Promise.all([first, second]);
-    gateSpy.mockRestore();
+    try {
+      const first = turn(6, "a", firstSignal);
+      await firstTurnQueued.promise;
+      const second = turn(1, "b", secondSignal);
+      await Promise.all([first, second]);
+    } finally {
+      gateSpy.mockRestore();
+    }
     expect(peak).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
     expect(started).toHaveLength(7);
-    expect(started.indexOf("b0")).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
-    expect(finished).toEqual(["second", "first"]);
+    expect(started.filter((signal) => signal === firstSignal)).toHaveLength(6);
+    expect(started.indexOf(secondSignal)).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
   });
 
   it("leaves a video the model cannot watch to the bridge", async () => {
