@@ -108,7 +108,7 @@ const { GET } = createEndpoint({
     scope: "company",
     view: {
       controls: TravelOrdersListControls,
-      rows: "orders",
+      rows: "orders" as const,
       identity: "id",
       title: "orderNumber",
       presentation: {
