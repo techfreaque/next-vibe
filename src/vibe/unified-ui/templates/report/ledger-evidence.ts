@@ -35,7 +35,6 @@ interface BoundLedgerLine {
 interface EvidenceRow {
   id: string;
   entryId: string;
-  entryNumber: string;
   date: Date;
   description: string | null;
   sourceType: string;
@@ -108,7 +107,6 @@ function reconcileLedger(
     rows.push({
       id: line.id,
       entryId: line.entryId,
-      entryNumber: line.entryNumber,
       date: line.date,
       description: line.description ?? entry.description,
       sourceType: entry.sourceType,

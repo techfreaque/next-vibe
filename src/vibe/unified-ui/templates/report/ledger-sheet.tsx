@@ -3,6 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import {
@@ -49,8 +54,6 @@ export function LedgerSheet({
   account: ReportAccount;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
-  const locale = useWidgetLocale();
-  const { t } = scopedTranslation.scopedT(locale);
   return (
     <LedgerEvidenceSheet
       scope={scope}
@@ -66,9 +69,6 @@ export function LedgerSheet({
           <Div className="min-w-0 flex-1 space-y-0.5">
             <Span className="block break-words text-sm font-medium text-foreground">
               {account.name}
-            </Span>
-            <Span className="block font-mono text-xs text-muted-foreground">
-              {t("accountCode", { code: account.code })}
             </Span>
           </Div>
           <ChevronRight className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -108,6 +108,18 @@ export function LedgerEvidenceSheet({
       readLedgerEvidence(scope, account, user, logger, locale, signal),
   });
   const result = evidence.data;
+  const isExpense = scope.kind === "profit-loss" && !account.creditNormal;
+  const [sortByAmount, setSortByAmount] = useState(isExpense);
+  const rows =
+    result?.kind === "reconciled" && sortByAmount
+      ? result.rows.toSorted((left, right) =>
+          left.units === right.units ? 0 : left.units > right.units ? -1 : 1,
+        )
+      : result?.kind === "reconciled"
+        ? result.rows
+        : [];
+  const currencyName = new Intl.DisplayNames(intlLocale, { type: "currency" });
+
   const money = moneyNumberFormat(scope.currency, intlLocale);
   const amount = (value: bigint): string =>
     value < BigInt(0)
@@ -130,30 +142,9 @@ export function LedgerEvidenceSheet({
           <SheetTitle>{account.name}</SheetTitle>
           <SheetDescription>{t("ledgerTitle")}</SheetDescription>
         </SheetHeader>
-        <Div className="flex flex-wrap gap-2 text-xs">
-          <Badge variant="outline">{scope.companyName}</Badge>
-          <Badge variant="outline">
-            {t("accountCode", { code: account.code })}
-          </Badge>
-          <Badge variant="outline">{`${dateLabels} · UTC`}</Badge>
-          <Badge variant="outline">{scope.currency}</Badge>
-          <Badge variant="outline">
-            {t(
-              scope.kind === "profit-loss"
-                ? "operatingPopulation"
-                : "postedPopulation",
-            )}
-          </Badge>
-          {scope.periodId && (
-            <Badge variant="outline">
-              {t("fiscalPeriod", { period: scope.periodId })}
-            </Badge>
-          )}
-          {scope.originalCurrency && (
-            <Badge variant="outline">
-              {t("originalCurrency", { currency: scope.originalCurrency })}
-            </Badge>
-          )}
+        <Div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <Span>{dateLabels}</Span>
+          <Span>{scope.companyName}</Span>
         </Div>
         {evidence.isFetching ? (
           <Div
@@ -180,12 +171,34 @@ export function LedgerEvidenceSheet({
                 </Span>
               )}
             </Div>
-            {result.rows.length === 0 && (
+            {rows.length > 1 && (
+              <Div className="flex flex-wrap gap-1 border-b px-3 py-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={sortByAmount ? "secondary" : "ghost"}
+                  aria-pressed={sortByAmount}
+                  onClick={() => setSortByAmount(true)}
+                >
+                  {t("sortAmount")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={sortByAmount ? "ghost" : "secondary"}
+                  aria-pressed={!sortByAmount}
+                  onClick={() => setSortByAmount(false)}
+                >
+                  {t("sortDate")}
+                </Button>
+              </Div>
+            )}
+            {rows.length === 0 && (
               <Span className="block p-4 text-sm text-muted-foreground">
                 {t("noEntries")}
               </Span>
             )}
-            {result.rows.map((row) => {
+            {rows.map((row) => {
               const entrySource = JournalSourceTypeDB.find(
                 (source) => source === row.sourceType,
               );
@@ -198,14 +211,11 @@ export function LedgerEvidenceSheet({
                   className="grid gap-1 border-b px-4 py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-5"
                 >
                   <Div className="min-w-0">
-                    <Div className="flex flex-wrap items-baseline gap-x-3">
-                      <Span className="text-xs text-muted-foreground">
-                        {formatDocDate(row.date, locale)}
-                      </Span>
+                    <Div className="flex flex-col items-start">
                       <Button
                         type="button"
                         variant="link"
-                        className="h-10 p-0 text-sm"
+                        className="h-auto min-h-9 w-full justify-start whitespace-normal break-words p-0 text-left text-sm"
                         onClick={() => {
                           setOpen(false);
                           navigation.push(journalDefinition.GET, {
@@ -213,14 +223,12 @@ export function LedgerEvidenceSheet({
                           });
                         }}
                       >
-                        {row.entryNumber}
+                        {row.description || t("openEntry")}
                       </Button>
-                    </Div>
-                    {row.description && (
-                      <Span className="block break-words text-sm">
-                        {row.description}
+                      <Span className="text-xs text-muted-foreground">
+                        {formatDocDate(row.date, locale)}
                       </Span>
-                    )}
+                    </Div>
                     {(entrySource || entryStatus) && (
                       <Div className="mt-1 flex flex-wrap gap-1">
                         {entrySource && (
@@ -276,6 +284,37 @@ export function LedgerEvidenceSheet({
             )}
           </Div>
         )}
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <Button type="button" variant="outline" size="sm">
+              {t("included")}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <Div className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
+              <Span>
+                {t(
+                  scope.kind === "profit-loss"
+                    ? "operatingPopulation"
+                    : "postedPopulation",
+                )}
+              </Span>
+              <Span>{currencyName.of(scope.currency)}</Span>
+              {scope.periodId && (
+                <Span>{t("fiscalPeriod", { period: scope.periodId })}</Span>
+              )}
+              {scope.originalCurrency && (
+                <Span>
+                  {t("originalCurrency", {
+                    currency:
+                      currencyName.of(scope.originalCurrency) ??
+                      scope.originalCurrency,
+                  })}
+                </Span>
+              )}
+            </Div>
+          </CollapsibleContent>
+        </Collapsible>
       </SheetContent>
     </Sheet>
   );

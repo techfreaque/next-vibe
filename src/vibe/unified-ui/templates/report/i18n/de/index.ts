@@ -10,22 +10,27 @@ export const translations: typeof enTranslations = {
   watermarkUnavailable: "Buchungs- und Prüfstand unbekannt",
   account: "Konto",
   debitCredit: "Soll {{debit}} · Haben {{credit}}",
-  ledgerTitle: "Buchungen zu diesem Posten",
-  accountCode: "Konto {{code}}",
+  ledgerTitle: "Einträge hinter diesem Betrag",
+  sortAmount: "Größte zuerst",
+  sortDate: "Älteste zuerst",
+  included: "Was zählt zur Summe?",
+  openEntry: "Eintrag öffnen",
   operatingPopulation:
-    "Verbuchte Bewegungen ohne Abschluss- und zugehörige Stornobuchungen",
-  postedPopulation: "Verbuchte Bewegungen einschließlich Stornos",
-  originalCurrency: "Nur Originalwährung {{currency}}",
-  loadingEvidence: "Kontoblatt wird abgerufen …",
-  reconciled: "Die Buchungen ergeben den ausgewiesenen Betrag",
-  noEntries: "Keine Buchungen in dieser Auswahl",
+    "Hier zählt dein laufendes Geschäft. Einträge, mit denen du das Geschäftsjahr abschließt oder einen Abschluss rückgängig machst, bleiben außen vor.",
+  postedPopulation:
+    "Erfasste Vorgänge, auch wenn du sie rückgängig gemacht hast.",
+  originalCurrency:
+    "Hier siehst du nur Beträge, die ursprünglich in {{currency}} erfasst wurden.",
+  loadingEvidence: "Einträge werden geladen …",
+  reconciled: "Summe der Einträge",
+  noEntries: "Keine Einträge in diesem Zeitraum",
   originalAmount: "In Originalwährung gebucht: {{amount}}",
   bookedRate: "Gebuchter Wechselkurs {{rate}}",
   mismatch:
-    "Der Kontosaldo weicht vom Bericht ab. Lade den Bericht neu und prüfe den Posten erneut.",
+    "Die Summe hat sich geändert. Lade die Übersicht neu und öffne diesen Betrag erneut.",
   evidenceUnavailable:
-    "Das Kontoblatt liefert keine vollständigen Buchungen für diesen Betrag.",
-  retryEvidence: "Kontoblatt erneut abrufen",
+    "Für diesen Betrag konnten wir nicht alle Einträge laden.",
+  retryEvidence: "Einträge neu laden",
   profitLossQuestion: "Hat {{company}} Gewinn gemacht?",
   balanceSheetQuestion:
     "Was besitzt {{company}} und was schuldet das Unternehmen?",
