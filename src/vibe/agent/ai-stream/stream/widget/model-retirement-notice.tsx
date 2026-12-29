@@ -11,11 +11,11 @@ import type { JSX } from "react";
 
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import type { EndedRoute } from "../../../availability/route-availability";
-import { ModelCreditDisplay } from "../../../models/widget/model-credit-display";
 import {
   availableFreeOfferAlternatives,
   freeOfferEndedMessage,
-} from "../../model-retirement";
+} from "../../../models/selection/model-retirement";
+import { ModelCreditDisplay } from "../../../models/widget/model-credit-display";
 import { getChatModelSuccessorSuggestion } from "../../models";
 import {
   chatModelDefinitions,

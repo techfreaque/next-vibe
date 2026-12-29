@@ -38,17 +38,17 @@ import { type FileMetadata, getStorageAdapter } from "../../chat/storage/index";
 import { signChatFileUrl } from "../../chat/storage/signed-file-url";
 import { makeAbsoluteStorageUrl } from "../../chat/storage/url-utils";
 import { scopedTranslation as modelsScopedTranslation } from "../../models/i18n";
+import { formatPromptChars } from "../../models/limits/prompt-limits";
+import { ApiProvider, isModelProviderAvailable } from "../../models/models";
 import {
   mediaRefusalCredits,
   mediaRefusalProvider,
-} from "../../models/media-refusal";
-import { ApiProvider, isModelProviderAvailable } from "../../models/models";
-import { formatPromptChars } from "../../models/prompt-limits";
+} from "../../models/pricing/media-refusal";
 import {
   noModelChosenMessage,
   retiredModelMessage,
   unavailableModelMessage,
-} from "../../models/unavailable-model-message";
+} from "../../models/selection/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {

@@ -64,7 +64,7 @@ import {
   modelProviders,
 } from "next-vibe/agent/models/models";
 import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
-import type { ModelRequest } from "next-vibe/agent/models/requested-model";
+import type { ModelRequest } from "next-vibe/agent/models/selection/requested-model";
 import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { ContentLevel, IntelligenceLevel } from "next-vibe/agent/skills/enum";
 import { LanguagesArr } from "next-vibe/core/i18n/core/config";

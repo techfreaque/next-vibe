@@ -9,17 +9,17 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { chatModelDefinitions } from "../ai-stream/models-definitions";
+import { chatModelDefinitions } from "../../ai-stream/models-definitions";
 import {
   getImageGenModelById,
   getImageModelRetirement,
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelDefinitions,
-} from "../media/image-generation/models";
-import { musicGenModelDefinitions } from "../media/music-generation/models";
-import { videoGenModelDefinitions } from "../media/video-generation/models";
-import { ApiProvider } from "./models";
+} from "../../media/image-generation/models";
+import { musicGenModelDefinitions } from "../../media/music-generation/models";
+import { videoGenModelDefinitions } from "../../media/video-generation/models";
+import { ApiProvider } from "../models";
 
 function isRefusedOpenRouterRoute(route: {
   apiProvider: ApiProvider;

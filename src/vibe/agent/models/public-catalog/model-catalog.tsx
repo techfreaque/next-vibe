@@ -10,8 +10,8 @@
  * ModelCreditDisplay.
  */
 
-import type { ChatPriceBasis } from "next-vibe/agent/models/chat-price";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import type { ChatPriceBasis } from "next-vibe/agent/models/pricing/chat-price";
 import {
   ChatPriceContext,
   ModelCreditDisplay,

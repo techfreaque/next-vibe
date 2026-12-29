@@ -6,7 +6,7 @@ import type { JSX } from "react";
 import { formatCreditPrice } from "@/products/credit-money";
 
 import { scopedTranslation } from "../i18n";
-import { type MediaRefusalQuote } from "../media-refusal";
+import { type MediaRefusalQuote } from "../pricing/media-refusal";
 
 export function MediaRefusalWarning({
   quote,

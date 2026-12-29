@@ -1,5 +1,5 @@
 /**
- * Longest prompt each video model accepts (see models/prompt-limits.ts).
+ * Longest prompt each video model accepts (see models/limits/prompt-limits.ts).
  *
  * Sources, checked 2026-12-07:
  * - "Venice catalog": `model_spec.constraints.prompt_character_limit` from
@@ -20,7 +20,7 @@ import {
   highestPromptLimit,
   type MediaPromptLimit,
   resolvePromptLimit,
-} from "../../models/prompt-limits";
+} from "../../models/limits/prompt-limits";
 import { VideoGenModelId } from "./models";
 
 const DEFAULT: MediaPromptLimit = { maxChars: DEFAULT_MEDIA_PROMPT_CHARS };

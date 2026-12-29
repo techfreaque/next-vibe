@@ -1,5 +1,5 @@
 /**
- * Longest prompt each image model accepts (see models/prompt-limits.ts).
+ * Longest prompt each image model accepts (see models/limits/prompt-limits.ts).
  *
  * Sources, checked 2026-12-07:
  * - "Venice catalog": `model_spec.constraints.promptCharacterLimit` from
@@ -24,7 +24,7 @@ import {
   highestPromptLimit,
   type MediaPromptLimit,
   resolvePromptLimit,
-} from "../../models/prompt-limits";
+} from "../../models/limits/prompt-limits";
 import { getImageGenRoutes, ImageGenModelId } from "./models";
 import { VENICE_GENERATION_PROMPT_LIMIT } from "./venice-limits";
 

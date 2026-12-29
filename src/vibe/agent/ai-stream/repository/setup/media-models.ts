@@ -24,8 +24,8 @@ import {
 } from "../../../media/video-generation/models";
 import { videoGenModelRequiresImage } from "../../../media/video-generation/models";
 import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
-import { mediaRefusalQuote } from "../../../models/media-refusal";
 import { getModelPrice } from "../../../models/models";
+import { mediaRefusalQuote } from "../../../models/pricing/media-refusal";
 import type { ChatModelOption } from "../../models";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import {

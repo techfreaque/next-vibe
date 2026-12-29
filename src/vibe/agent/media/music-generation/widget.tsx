@@ -32,7 +32,7 @@ import { formatCreditPrice } from "@/products/credit-money";
 
 import { useProviderAvailability } from "../../availability/env-availability-store";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
-import type { AnyRoleModelSelection } from "../../models/selection";
+import type { AnyRoleModelSelection } from "../../models/selection/selection";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
 import {
   ModelSelector,

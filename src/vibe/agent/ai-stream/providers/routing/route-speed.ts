@@ -32,7 +32,7 @@ import {
   ownerSubscriptionName,
   providerUsdToCredits,
 } from "../../../models/models";
-import { tokenTariffs } from "../../../models/token-tariffs";
+import { tokenTariffs } from "../../../models/pricing/token-tariffs";
 import {
   type ChatModelId,
   type ChatModelOption,

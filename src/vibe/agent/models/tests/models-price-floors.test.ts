@@ -11,8 +11,8 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { ApiProvider, getProviderPrice } from "../models/models";
-import { chatModelDefinitions, ChatModelId } from "./models";
+import { ApiProvider, getProviderPrice } from "../models";
+import { chatModelDefinitions, ChatModelId } from "../../ai-stream/models";
 
 type Route = (typeof chatModelDefinitions)[ChatModelId]["providers"][number];
 

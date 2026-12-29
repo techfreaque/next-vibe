@@ -25,11 +25,11 @@ import {
   type SttPriceRoute,
   sttRequestCredits,
 } from "../../models/models";
-import type { FiltersModelSelection } from "../../models/selection";
+import type { FiltersModelSelection } from "../../models/selection/selection";
 import {
   filtersSelectionSchema,
   sharedFilterPropsSchema,
-} from "../../models/selection";
+} from "../../models/selection/selection";
 import {
   ContentLevel,
   IntelligenceLevel,

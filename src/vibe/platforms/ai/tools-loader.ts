@@ -106,8 +106,8 @@ import {
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/media/view-image/reference";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { formatPromptChars } from "../../agent/models/limits/prompt-limits";
 import { isModelOptionImageBased } from "../../agent/models/models";
-import { formatPromptChars } from "../../agent/models/prompt-limits";
 import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,

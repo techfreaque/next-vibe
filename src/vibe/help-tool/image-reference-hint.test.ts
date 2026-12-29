@@ -12,7 +12,7 @@ import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../agent/media/image-generati
 import { ImageGenModelId } from "../agent/media/image-generation/models";
 import { getImagePromptLimit } from "../agent/media/image-generation/prompt-limits";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../agent/media/music-generation/constants";
-import { formatPromptChars } from "../agent/models/prompt-limits";
+import { formatPromptChars } from "../agent/models/limits/prompt-limits";
 import { ModelSelectionType } from "../agent/skills/enum";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../agent/media/video-generation/constants";
 import { VideoGenModelId } from "../agent/media/video-generation/models";

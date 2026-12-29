@@ -53,8 +53,8 @@ import {
   useUnavailableMediaFallback,
 } from "../../chat/storage/deleted-media-placeholder";
 import { resolveMediaSrc } from "../../chat/storage/media-src";
-import { mediaRefusalQuote } from "../../models/media-refusal";
-import type { AnyRoleModelSelection } from "../../models/selection";
+import { mediaRefusalQuote } from "../../models/pricing/media-refusal";
+import type { AnyRoleModelSelection } from "../../models/selection/selection";
 import { MediaRefusalWarning } from "../../models/widget/media-refusal-warning";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
 import {

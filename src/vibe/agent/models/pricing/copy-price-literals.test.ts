@@ -26,7 +26,7 @@ import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "bun:test";
 
-const ROOT = join(import.meta.dir, "../../../..");
+const ROOT = join(import.meta.dir, "../../../../..");
 const SRC = join(ROOT, "src");
 /** Walking all of src takes a few seconds on a busy machine. */
 const SCAN_TIMEOUT_MS = 60_000;

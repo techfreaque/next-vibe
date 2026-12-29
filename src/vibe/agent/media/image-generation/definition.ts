@@ -24,7 +24,7 @@ import { z } from "zod";
 
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { getModelPrice, isModelOptionImageBased } from "../../models/models";
-import { unknownModelErrorMap } from "../../models/unavailable-model-message";
+import { unknownModelErrorMap } from "../../models/selection/unavailable-model-message";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
   ImageQuality,

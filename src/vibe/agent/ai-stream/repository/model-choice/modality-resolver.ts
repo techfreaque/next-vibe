@@ -57,6 +57,7 @@ import {
   isModelProviderAvailable,
   type ModelOptionTokenBased,
 } from "../../../models/models";
+import { freeOfferEndedMessage } from "../../../models/selection/model-retirement";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID, SKILLS_LIST_ALIAS } from "../../../skills/constants";
 import { ModelSelectionType } from "../../../skills/enum";
@@ -83,7 +84,6 @@ import {
   getDefaultImageVisionModel,
   VIDEO_VISION_SERVABLE_DEFAULT_IDS,
 } from "../../constants";
-import { freeOfferEndedMessage } from "../../model-retirement";
 import {
   chatModelDefinitions,
   ChatModelId,

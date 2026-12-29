@@ -12,8 +12,8 @@
 import { describe, expect, it } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { scopedTranslation } from "../i18n";
-import { allModelDefinitions } from "./all-models";
+import { scopedTranslation } from "../../i18n";
+import { allModelDefinitions } from "../all-models";
 
 const LOCALES: readonly CountryLanguage[] = [
   "en-GLOBAL",

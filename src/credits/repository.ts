@@ -126,12 +126,12 @@ import type {
   VideoVisionModelId,
 } from "../vibe/agent/ai-stream/vision-models";
 import { findModelName } from "../vibe/agent/models/all-models";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/media-refusal";
 import {
   ApiProvider,
   getFreeTierCreditRatio,
   getProviderMarkupFactor,
 } from "../vibe/agent/models/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/pricing/media-refusal";
 import {
   type DbTransaction,
   withTransaction,

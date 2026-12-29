@@ -4,9 +4,9 @@ import {
   ChatModelId,
   chatModelOptionsPool,
   routeLacksImageInput,
-} from "../ai-stream/models";
+} from "../../ai-stream/models";
 import { type ChargedTurn, estimateChatCredits } from "./chat-price";
-import { calculateCreditCost } from "./models";
+import { calculateCreditCost } from "../models";
 
 const routes = chatModelOptionsPool.filter(
   ({ id }) => id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,

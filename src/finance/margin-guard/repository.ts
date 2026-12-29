@@ -54,11 +54,11 @@ import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-cost
 import { imageGenModelDefinitions } from "@/vibe/agent/media/image-generation/models";
 import { musicGenModelDefinitions } from "@/vibe/agent/media/music-generation/models";
 import { videoGenModelDefinitions } from "@/vibe/agent/media/video-generation/models";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
 import {
   ApiProvider,
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 
 import { FINANCE_CONFIG } from "../config";

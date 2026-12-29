@@ -4,9 +4,9 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { z } from "zod";
 
-import type { AgentEnvAvailability } from "../availability/env-availability";
-import { agentAvailabilityStore } from "../availability/env-availability-state";
-import { scopedTranslation } from "./i18n";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { agentAvailabilityStore } from "../../availability/env-availability-state";
+import { scopedTranslation } from "../i18n";
 import {
   apiProviderDisplayNames,
   isApiProviderAvailable,
@@ -15,7 +15,7 @@ import {
   type ModelDefinition,
   type ModelOptionBase,
   servableModelNames,
-} from "./models";
+} from "../models";
 import type { ModelRetirement } from "./requested-model";
 
 type ModelsT = ReturnType<typeof scopedTranslation.scopedT>["t"];

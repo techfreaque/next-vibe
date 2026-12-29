@@ -9,13 +9,13 @@ import {
   ChatModelId,
   chatModelOptionsPool,
   getChatModelById,
-} from "../ai-stream/models";
-import { ProviderFactory } from "../ai-stream/repository/model-choice/infra";
-import { agentEnv } from "../env";
-import { getVideoGenRoutes, VideoGenModelId } from "../media/video-generation/models";
-import { generateVideoWithOpenRouter } from "../media/video-generation/providers/openrouter";
-import { generateVideoWithVenice } from "../media/video-generation/providers/venice";
-import { ApiProvider } from "./models";
+} from "../../ai-stream/models";
+import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
+import { agentEnv } from "../../env";
+import { getVideoGenRoutes, VideoGenModelId } from "../../media/video-generation/models";
+import { generateVideoWithOpenRouter } from "../../media/video-generation/providers/openrouter";
+import { generateVideoWithVenice } from "../../media/video-generation/providers/venice";
+import { ApiProvider } from "../models";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const modelBody = z.object({ model: z.string() });

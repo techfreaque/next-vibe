@@ -49,7 +49,7 @@ import { voiceModelSelectionSchema } from "../media/text-to-speech/models";
 import type { VideoGenModelSelection } from "../media/video-generation/models";
 import type { VideoGenModelId } from "../media/video-generation/models";
 import { videoGenModelSelectionSchema } from "../media/video-generation/models";
-import { filtersSelectionSchema } from "../models/selection";
+import { filtersSelectionSchema } from "../models/selection/selection";
 import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import type {
   SkillCategoryValue,

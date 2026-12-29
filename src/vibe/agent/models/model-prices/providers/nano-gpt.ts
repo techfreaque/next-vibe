@@ -21,7 +21,7 @@ import { sttModelDefinitions } from "../../../media/speech-to-text/models";
 import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import type { Modality } from "../../enum";
 import { ApiProvider } from "../../models";
-import type { TokenTariff } from "../../token-tariffs";
+import type { TokenTariff } from "../../pricing/token-tariffs";
 import type { PriceFailure, PriceUpdate, ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";
 import {

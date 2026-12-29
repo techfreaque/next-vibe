@@ -5,12 +5,12 @@ import { describe, expect, it } from "bun:test";
 import {
   MusicGenModelId,
   musicGenModelDefinitions,
-} from "../media/music-generation/models";
+} from "../../media/music-generation/models";
 import {
   VideoGenModelId,
   videoGenModelDefinitions,
-} from "../media/video-generation/models";
-import { ApiProvider } from "./models";
+} from "../../media/video-generation/models";
+import { ApiProvider } from "../models";
 
 /**
  * Allowed relative gap between the catalog and the audited live price. The

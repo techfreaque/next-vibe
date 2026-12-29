@@ -65,13 +65,13 @@ import { cortexReadUrlPath } from "../../cortex/_shared/document-download";
 import { linkedFileId } from "../../cortex/_shared/file-link";
 import type { UploadLookupFailure } from "../../cortex/mounts/uploads";
 import { scopedTranslation as agentScopedTranslation } from "../../i18n";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/media-refusal";
 import {
   ApiProvider,
   getProviderFundingFactor,
   getProviderMarkupFactor,
   resolveMediaCharge,
 } from "../../models/models";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/pricing/media-refusal";
 import { ContentLevelDB } from "../../skills/enum";
 import { currentChatThreadId } from "./current-chat-thread";
 import { describeOwnMediaPath } from "./remote-media-reference";

@@ -25,7 +25,7 @@ import * as fixtures from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import * as providers from "../../availability/env-availability";
 import * as ffmpeg from "../shared/ffmpeg";
-import { EDEN_AI_URLS } from "../../models/eden-ai";
+import { EDEN_AI_URLS } from "../shared/eden-ai";
 import {
   ApiProvider,
   roundMediaCost,

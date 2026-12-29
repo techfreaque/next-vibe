@@ -20,7 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { unknownModelErrorMap } from "../../models/unavailable-model-message";
+import { unknownModelErrorMap } from "../../models/selection/unavailable-model-message";
 import { ttsLanguageSchema } from "../shared/speech-language";
 import { DEFAULT_TTS_VOICE_ID, TEXT_TO_SPEECH_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";

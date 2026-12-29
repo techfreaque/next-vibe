@@ -9,8 +9,8 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { scopedTranslation as studioTranslation } from "next-vibe/agent/media/media-studio/i18n";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
-import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
+import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
 import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   listModelFacts,

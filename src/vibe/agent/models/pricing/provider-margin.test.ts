@@ -10,23 +10,23 @@ import { describe, expect, it } from "bun:test";
 import { roundPrice } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { chatModelOptionsPool } from "../ai-stream/models";
-import { ChatModelId } from "../ai-stream/models-definitions";
+import { chatModelOptionsPool } from "../../ai-stream/models";
+import { ChatModelId } from "../../ai-stream/models-definitions";
 import {
   getImageGenRoutes,
   imageGenModelOptions,
-} from "../media/image-generation/models";
+} from "../../media/image-generation/models";
 import {
   musicGenModelDefinitions,
   musicGenModelOptions,
-} from "../media/music-generation/models";
-import { sttModelOptions } from "../media/speech-to-text/models";
-import { ttsModelOptions } from "../media/text-to-speech/models";
+} from "../../media/music-generation/models";
+import { sttModelOptions } from "../../media/speech-to-text/models";
+import { ttsModelOptions } from "../../media/text-to-speech/models";
 import {
   getVideoGenRoutes,
   videoClipCredits,
   videoGenModelOptions,
-} from "../media/video-generation/models";
+} from "../../media/video-generation/models";
 
 import { mediaRefusalQuote } from "./media-refusal";
 import {
@@ -40,7 +40,7 @@ import {
   listedTokenRateToCredits,
   providerUsdToCredits,
   upstreamCostToCredits,
-} from "./models";
+} from "../models";
 import {
   MEDIA_MODEL_COST_EVIDENCE,
   type MediaModelCostEvidence,

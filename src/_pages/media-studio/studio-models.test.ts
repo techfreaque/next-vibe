@@ -11,7 +11,7 @@ import {
   calculateCreditCost,
   isLegacyModel,
 } from "next-vibe/agent/models/models";
-import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
+import { resolveRequestedModel } from "next-vibe/agent/models/selection/requested-model";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { musicGenModelOptions } from "next-vibe/agent/media/music-generation/models";
 import { availableSoundEffectModels } from "next-vibe/agent/media/sound-effects/models";

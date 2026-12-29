@@ -55,7 +55,7 @@ import {
   videoGenModelCapabilities,
   VideoGenModelId,
 } from "next-vibe/agent/media/video-generation/models";
-import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
+import { resolveRequestedModel } from "next-vibe/agent/models/selection/requested-model";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";

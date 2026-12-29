@@ -45,8 +45,8 @@ import {
   type VideoGenModelSelection,
 } from "../../../media/video-generation/models";
 import { getVideoPromptLimit } from "../../../media/video-generation/prompt-limits";
-import { mediaRefusalQuote } from "../../../models/media-refusal";
 import { getModelPrice } from "../../../models/models";
+import { mediaRefusalQuote } from "../../../models/pricing/media-refusal";
 import { resolveSkillFavoriteContext } from "../../../skills/resolve/resolver";
 import { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
 import type { ChatModelId } from "../../models";

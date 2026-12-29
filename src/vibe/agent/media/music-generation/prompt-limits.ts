@@ -1,5 +1,5 @@
 /**
- * Longest prompt each music model accepts (see models/prompt-limits.ts).
+ * Longest prompt each music model accepts (see models/limits/prompt-limits.ts).
  *
  * Sources, checked 2026-12-07:
  * - ElevenLabs Music documents `prompt` as at most 4,100 characters.
@@ -15,7 +15,7 @@ import {
   highestPromptLimit,
   type MediaPromptLimit,
   resolvePromptLimit,
-} from "../../models/prompt-limits";
+} from "../../models/limits/prompt-limits";
 import { MusicGenModelId } from "./models";
 
 const DEFAULT: MediaPromptLimit = { maxChars: DEFAULT_MEDIA_PROMPT_CHARS };

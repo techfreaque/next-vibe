@@ -57,7 +57,7 @@ import {
 } from "../skills/enum";
 import type { CommercialUseInfo } from "./commercial-use/enum";
 import { type Modality, ModelUtility, type ModelUtilityValue } from "./enum";
-import { activeTokenRates, type TokenTariff } from "./token-tariffs";
+import { activeTokenRates, type TokenTariff } from "./pricing/token-tariffs";
 
 // ============================================
 // CORE TYPES AND INTERFACES

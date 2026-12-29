@@ -24,17 +24,17 @@ import { trackOpenRouterFetch } from "../../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { isStorageUrl } from "../../chat/storage/storage-url";
+import { formatPromptChars } from "../../models/limits/prompt-limits";
 import {
   ApiProvider,
   calculateCreditCost,
   isModelProviderAvailable,
   servableModelNames,
 } from "../../models/models";
-import { formatPromptChars } from "../../models/prompt-limits";
 import {
   noModelChosenMessage,
   unavailableModelMessage,
-} from "../../models/unavailable-model-message";
+} from "../../models/selection/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {

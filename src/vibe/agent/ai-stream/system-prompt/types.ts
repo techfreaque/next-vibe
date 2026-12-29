@@ -19,7 +19,7 @@ import type {
 import type { ProjectRecallCache } from "../../chat/folders/subfolders/[subFolderId]/project/recall-cache";
 import type { PinnedRule } from "../../cortex/_shared/pinned-rules";
 import type { MediaModelSource } from "../../media/media-studio/defaults/apply";
-import type { MediaPromptLimit } from "../../models/prompt-limits";
+import type { MediaPromptLimit } from "../../models/limits/prompt-limits";
 
 /** Remote instance connection info — pre-fetched once, shared by 3 fragments. */
 export interface RemoteInstancesContext {

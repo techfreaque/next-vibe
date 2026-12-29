@@ -15,7 +15,7 @@ import { AgentAvailabilityProvider } from "../../availability/env-availability-s
 import { imageGenModelOptions } from "../../media/image-generation/models";
 import { SttModelId, sttModelOptions } from "../../media/speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
-import { formatAnswerPriceLabel } from "../price-label";
+import { formatAnswerPriceLabel } from "../pricing/price-label";
 import {
   ChatPriceComparisonNote,
   ChatPriceContext,

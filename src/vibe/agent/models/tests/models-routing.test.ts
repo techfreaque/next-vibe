@@ -13,7 +13,7 @@ import { describe, expect, it } from "bun:test";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import type { AgentEnvAvailability } from "../availability/env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -22,7 +22,7 @@ import {
   isApiProviderAvailable,
   isModelProviderAvailable,
   type ModelDefinition,
-} from "../models/models";
+} from "../models";
 import {
   chatModelDefinitions,
   ChatModelId,
@@ -39,13 +39,13 @@ import {
   getProviderSettlementFactor,
   PROVIDER_SETTLEMENT_FACTORS,
   routeMaxOutputTokens,
-} from "./models";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored/openuncensored-pricing";
+} from "../../ai-stream/models";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../ai-stream/providers/openuncensored/openuncensored-pricing";
 import {
   clearRouteStalls,
   isRouteStalled,
   recordRouteStall,
-} from "./providers/routing/route-stall-breaker";
+} from "../../ai-stream/providers/routing/route-stall-breaker";
 
 type Route = ModelDefinition["providers"][number];
 
@@ -276,7 +276,7 @@ describe("cheapest route per model", () => {
 // OpenRouter refuses every Anthropic / Google / OpenAI request of our account
 // since 2026-12-08 (403 Terms of Service, account level). NanoGPT serves the
 // same upstream models, and the catalog carries no OpenRouter route for them
-// (models/openrouter-refused-routes.test.ts), so a failover never lands there.
+// (openrouter-refused-routes.test.ts), so a failover never lands there.
 describe("frontier models off OpenRouter", () => {
   const frontierIds = Object.values(ChatModelId).filter((id) =>
     chatModelDefinitions[id]?.providers.some(

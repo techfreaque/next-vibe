@@ -54,7 +54,7 @@ import {
   type PaymentStatusValue,
   RefundStatus,
 } from "@/payment/enum";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/pricing/media-refusal";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { VideoGenModelId } from "@/vibe/agent/media/video-generation/models";
 

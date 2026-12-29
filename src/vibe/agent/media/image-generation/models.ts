@@ -27,12 +27,12 @@ import {
   type ModelProviderConfigImageBased,
   type ModelProviderConfigTokenBased,
 } from "../../models/models";
-import type { ModelRetirement } from "../../models/requested-model";
-import type { FiltersModelSelection } from "../../models/selection";
+import type { ModelRetirement } from "../../models/selection/requested-model";
+import type { FiltersModelSelection } from "../../models/selection/selection";
 import {
   filtersSelectionSchema,
   sharedFilterPropsSchema,
-} from "../../models/selection";
+} from "../../models/selection/selection";
 import {
   ContentLevel,
   IntelligenceLevel,

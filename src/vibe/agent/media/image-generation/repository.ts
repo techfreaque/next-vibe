@@ -48,10 +48,7 @@ import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageUrl } from "../../chat/storage/url-utils";
 import { ModelUtility } from "../../models/enum";
 import { scopedTranslation as modelsScopedTranslation } from "../../models/i18n";
-import {
-  mediaRefusalCredits,
-  mediaRefusalProvider,
-} from "../../models/media-refusal";
+import { formatPromptChars } from "../../models/limits/prompt-limits";
 import {
   ApiProvider,
   isModelOptionImageBased,
@@ -60,12 +57,15 @@ import {
   type ModelOptionTokenBased,
   servableModelNames,
 } from "../../models/models";
-import { formatPromptChars } from "../../models/prompt-limits";
+import {
+  mediaRefusalCredits,
+  mediaRefusalProvider,
+} from "../../models/pricing/media-refusal";
 import {
   noModelChosenMessage,
   retiredModelMessage,
   unavailableModelMessage,
-} from "../../models/unavailable-model-message";
+} from "../../models/selection/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ContentLevel, ModelSelectionType } from "../../skills/enum";

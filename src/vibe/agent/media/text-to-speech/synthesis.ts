@@ -20,18 +20,18 @@ import {
   PROVIDER_SETUP_INSTRUCTIONS,
 } from "../../availability/env-availability";
 import { agentEnv } from "../../env";
+import { ApiProvider, filterRoleModels } from "../../models/models";
+import { ModelSelectionType } from "../../skills/enum";
+import { concatMp3, parseMp3 } from "../audio-concat/mp3";
+import { isDeliveredMediaUrl } from "../shared/delivered-media";
 import {
   EDEN_AI_URLS,
   edenAiErrorMessage,
   edenAiTtsResponseSchema,
   parseEdenAiCost,
   parseEdenAiTtsProviderModel,
-} from "../../models/eden-ai";
-import { recordUndeliveredEdenReceipt } from "../../models/eden-ai-receipts";
-import { ApiProvider, filterRoleModels } from "../../models/models";
-import { ModelSelectionType } from "../../skills/enum";
-import { concatMp3, parseMp3 } from "../audio-concat/mp3";
-import { isDeliveredMediaUrl } from "../shared/delivered-media";
+} from "../shared/eden-ai";
+import { recordUndeliveredEdenReceipt } from "../shared/eden-ai-receipts";
 import { parseBase64DataUri } from "../shared/media-generation";
 import type { MediaProviderAttempt } from "../shared/media-tool-timing";
 import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";

@@ -17,7 +17,7 @@ import {
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import {
   modelCopy,
   modelFact,

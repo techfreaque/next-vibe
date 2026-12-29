@@ -47,7 +47,7 @@ import speechDefinition from "../text-to-speech/definition";
 import { scopedTranslation as speechI18n } from "../text-to-speech/i18n";
 import { ttsModelDefinitions, TtsModelId } from "../text-to-speech/models";
 import { TextToSpeechRepository } from "../text-to-speech/repository";
-import { unavailableModelMessage } from "../../models/unavailable-model-message";
+import { unavailableModelMessage } from "../../models/selection/unavailable-model-message";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../video-generation/constants";
 import videoDefinition from "../video-generation/definition";
 import { scopedTranslation as videoI18n } from "../video-generation/i18n";

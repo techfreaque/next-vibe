@@ -44,7 +44,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { formatCreditPrice } from "@/products/credit-money";
 
-import type { AnyRoleModelSelection } from "../../models/selection";
+import type { AnyRoleModelSelection } from "../../models/selection/selection";
 import {
   ModelSelector,
   ModelSelectorTrigger,

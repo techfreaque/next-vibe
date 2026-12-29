@@ -41,7 +41,7 @@ import {
 import {
   type TokenTariff,
   tokenTariffs,
-} from "next-vibe/agent/models/token-tariffs";
+} from "next-vibe/agent/models/pricing/token-tariffs";
 import {
   ContentLevel,
   type ContentLevelValue,

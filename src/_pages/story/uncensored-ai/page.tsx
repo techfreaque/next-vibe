@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { CHAT_MESSAGE_PRICE_REFERENCE } from "next-vibe/agent/models/models";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {

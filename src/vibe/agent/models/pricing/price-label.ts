@@ -6,7 +6,7 @@ import {
 
 import { formatCreditEstimate } from "@/products/credit-money";
 
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "../i18n";
 
 /** One currency-free label for the price of a single chat request. */
 export function formatChatPriceLabel(

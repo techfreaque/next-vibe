@@ -27,7 +27,7 @@ import {
   getListedSettlementFactor,
   getProviderFundingFactor,
   providerUsdToCredits,
-} from "./models";
+} from "../models";
 
 export const TARGET_NET_MARGIN = 0.3;
 

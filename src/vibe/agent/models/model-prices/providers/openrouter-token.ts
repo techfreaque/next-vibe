@@ -18,7 +18,7 @@ import {
 } from "../../../media/image-generation/models";
 import type { Modality } from "../../enum";
 import { ApiProvider } from "../../models";
-import { type TokenTariff, tokenTariffs } from "../../token-tariffs";
+import { type TokenTariff, tokenTariffs } from "../../pricing/token-tariffs";
 import type { ModalityUpdate, ProviderPriceResult } from "./base";
 import { PriceFetcher, roundUpPrice, tariffLiteral } from "./base";
 

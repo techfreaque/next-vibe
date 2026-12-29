@@ -64,8 +64,8 @@ import {
   type ModelPickerSortValue,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
-import type { MediaRefusalQuote } from "../media-refusal";
 import { modelProviders } from "../models";
+import type { MediaRefusalQuote } from "../pricing/media-refusal";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import { CONTENT_GROUP_ORDER } from "./model-sort";

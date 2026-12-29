@@ -56,7 +56,7 @@ import {
   getProviderFundingFactor,
   getProviderMarkupFactor,
 } from "../../models";
-import { tokenTariffs } from "../../token-tariffs";
+import { tokenTariffs } from "../../pricing/token-tariffs";
 import { parseNumberMap } from "../source-patch";
 import type {
   PriceUpdate,

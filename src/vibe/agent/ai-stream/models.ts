@@ -23,7 +23,7 @@ import {
   type FiltersModelSelection,
   filtersSelectionSchema,
   sharedFilterPropsSchema,
-} from "../models/selection";
+} from "../models/selection/selection";
 import { ModelSelectionType } from "../skills/enum";
 import {
   chatModelDefinitions,

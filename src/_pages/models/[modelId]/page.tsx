@@ -9,10 +9,6 @@
 
 import type { Metadata } from "next";
 import {
-  freeOfferAlternatives,
-  freeOfferEndedMessage,
-} from "next-vibe/agent/ai-stream/model-retirement";
-import {
   chatModelDefinitions,
   ChatModelId,
   isChatModelId,
@@ -44,6 +40,10 @@ import {
   chatModelMeta,
   mediaModelMeta,
 } from "next-vibe/agent/models/public-catalog/model-seo";
+import {
+  freeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/models/selection/model-retirement";
 import type { ModelStatsResponseOutput } from "next-vibe/agent/refusal-index/model/[modelId]/definition";
 import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

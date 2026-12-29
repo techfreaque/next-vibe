@@ -1,7 +1,7 @@
 import {
   PAID_NET_CASH_PER_CREDIT_USD,
   TARGET_NET_MARGIN,
-} from "next-vibe/agent/models/provider-margin";
+} from "next-vibe/agent/models/pricing/provider-margin";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";

@@ -16,7 +16,7 @@ import type { ModelMessage } from "ai";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
-import { activeTokenRates } from "../../../models/token-tariffs";
+import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";

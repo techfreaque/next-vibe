@@ -8,10 +8,6 @@ import {
 } from "../../models/commercial-use/enum";
 import { type Modality, ModelUtility } from "../../models/enum";
 import {
-  type MediaRefusalQuote,
-  mediaRefusalQuote,
-} from "../../models/media-refusal";
-import {
   ApiProvider,
   buildModelOptionsIndex,
   defaultFeatures,
@@ -25,12 +21,16 @@ import {
   roundMediaCost,
   routeRetailCredits,
 } from "../../models/models";
-import type { ModelRetirement } from "../../models/requested-model";
-import type { FiltersModelSelection } from "../../models/selection";
+import {
+  type MediaRefusalQuote,
+  mediaRefusalQuote,
+} from "../../models/pricing/media-refusal";
+import type { ModelRetirement } from "../../models/selection/requested-model";
+import type { FiltersModelSelection } from "../../models/selection/selection";
 import {
   filtersSelectionSchema,
   sharedFilterPropsSchema,
-} from "../../models/selection";
+} from "../../models/selection/selection";
 import {
   ContentLevel,
   IntelligenceLevel,

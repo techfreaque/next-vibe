@@ -38,7 +38,7 @@ import { fixtures } from "../../ai-stream/testing/fixtures.db";
 import { agentEnv } from "../../env";
 import * as envAvailability from "../../availability/env-availability";
 import { ApiProvider, getFreeTierCreditRatio } from "../../models/models";
-import { TARGET_NET_MARGIN } from "../../models/provider-margin";
+import { TARGET_NET_MARGIN } from "../../models/pricing/provider-margin";
 import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";

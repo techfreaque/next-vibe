@@ -44,6 +44,14 @@ import {
 import { getEnvAvailability } from "../../availability/env-availability";
 import { readSpeechLanguagePreference } from "../../chat/settings/speech-language";
 import { agentEnv } from "../../env";
+import { ApiProvider, sttCreditsPerMinute } from "../../models/models";
+import { unavailableModelMessage } from "../../models/selection/unavailable-model-message";
+import { ModelSelectionType } from "../../skills/enum";
+import {
+  MediaStudioRepository,
+  type ProviderJobIdRecorder,
+} from "../media-studio/repository";
+import { toStudioSettings } from "../media-studio/settings";
 import {
   EDEN_AI_URLS,
   edenAiErrorMessage,
@@ -52,16 +60,8 @@ import {
   edenAiSttModel,
   edenAiUploadResponseSchema,
   parseEdenAiCost,
-} from "../../models/eden-ai";
-import { recordUndeliveredEdenReceipt } from "../../models/eden-ai-receipts";
-import { ApiProvider, sttCreditsPerMinute } from "../../models/models";
-import { unavailableModelMessage } from "../../models/unavailable-model-message";
-import { ModelSelectionType } from "../../skills/enum";
-import {
-  MediaStudioRepository,
-  type ProviderJobIdRecorder,
-} from "../media-studio/repository";
-import { toStudioSettings } from "../media-studio/settings";
+} from "../shared/eden-ai";
+import { recordUndeliveredEdenReceipt } from "../shared/eden-ai-receipts";
 import {
   compactAudioForStt,
   scanAudioDuration,

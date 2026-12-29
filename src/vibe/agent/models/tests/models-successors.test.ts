@@ -15,12 +15,12 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SKILLS } from "@/generated/skills";
 
-import type { AgentEnvAvailability } from "../availability/env-availability";
-import { ModelUtility } from "../models/enum";
-import { ModelsListRepository } from "../models/list/repository";
-import { ApiProvider } from "../models/models";
-import { IntelligenceLevel, ModelSelectionType } from "../skills/enum";
-import { getBestChatModelForFavorite } from "../skills/favorites/[id]/definition";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { ModelUtility } from "../enum";
+import { ModelsListRepository } from "../list/repository";
+import { ApiProvider } from "../models";
+import { IntelligenceLevel, ModelSelectionType } from "../../skills/enum";
+import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import {
   chatModelDefinitions,
   ChatModelId,
@@ -36,9 +36,9 @@ import {
   isRetiredChatModel,
   pickedChatModelId,
   resolveChatModelSuccessor,
-} from "./models";
-import { getBestVideoVisionModel } from "./vision-models";
-import { VideoVisionModelId } from "./vision-models.generated";
+} from "../../ai-stream/models";
+import { getBestVideoVisionModel } from "../../ai-stream/vision-models";
+import { VideoVisionModelId } from "../../ai-stream/vision-models.generated";
 
 const LEAD_ID = "00000000-0000-4000-8000-000000000001";
 

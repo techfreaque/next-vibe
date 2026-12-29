@@ -11,8 +11,8 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { ModelUtility } from "next-vibe/agent/models/enum";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { WRITING_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   modelCopy,

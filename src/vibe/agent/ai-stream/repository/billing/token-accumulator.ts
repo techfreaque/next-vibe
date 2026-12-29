@@ -16,7 +16,6 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { toLedgerCredits } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { mediaRefusalCredits } from "../../../models/media-refusal";
 import {
   ApiProvider,
   calculateCreditCost,
@@ -25,7 +24,8 @@ import {
   type ModelOptionTokenBased,
   upstreamCostToCredits,
 } from "../../../models/models";
-import { activeTokenRates } from "../../../models/token-tariffs";
+import { mediaRefusalCredits } from "../../../models/pricing/media-refusal";
+import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import {

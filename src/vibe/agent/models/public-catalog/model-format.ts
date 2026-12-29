@@ -9,7 +9,7 @@ import {
   CHAT_MESSAGE_PRICE_REFERENCE,
   listedTokenRateToCredits,
 } from "next-vibe/agent/models/models";
-import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
+import { formatChatPriceLabel } from "next-vibe/agent/models/pricing/price-label";
 import {
   ContentLevel,
   type ContentLevelValue,

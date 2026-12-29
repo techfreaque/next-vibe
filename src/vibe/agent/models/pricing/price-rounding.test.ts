@@ -7,20 +7,20 @@ import { describe, expect, it } from "bun:test";
 import { roundPrice } from "@/credits/precision";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
-import { imageGenModelOptions } from "../media/image-generation/models";
-import { priceImageGeneration } from "../media/image-generation/pricing";
-import { musicGenModelOptions } from "../media/music-generation/models";
-import { calculateSttCharge, sttModelOptions } from "../media/speech-to-text/models";
+import { imageGenModelOptions } from "../../media/image-generation/models";
+import { priceImageGeneration } from "../../media/image-generation/pricing";
+import { musicGenModelOptions } from "../../media/music-generation/models";
+import { calculateSttCharge, sttModelOptions } from "../../media/speech-to-text/models";
 import {
   calculateTtsCharge,
   TtsChargeMeter,
   ttsModelOptions,
-} from "../media/text-to-speech/models";
+} from "../../media/text-to-speech/models";
 import {
   resolveVideoClipSeconds,
   resolveVideoRequest,
   videoGenModelOptions,
-} from "../media/video-generation/models";
+} from "../../media/video-generation/models";
 import {
   calculateCreditCost,
   calculateSttCreditCost,
@@ -30,7 +30,7 @@ import {
   resolveMediaCharge,
   routeRetailCredits,
   sttCreditsPerMinute,
-} from "./models";
+} from "../models";
 
 const MAX_UNIT_RISE = 1.01;
 

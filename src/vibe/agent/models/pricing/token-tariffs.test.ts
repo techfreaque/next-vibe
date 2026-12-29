@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { chatModelOptionsPool } from "../ai-stream/models";
-import { calculateTokenCostUsd } from "./models";
+import { chatModelOptionsPool } from "../../ai-stream/models";
+import { calculateTokenCostUsd } from "../models";
 import { activeTokenRates, tokenTariffs } from "./token-tariffs";
 
 describe("published conditional token prices", () => {

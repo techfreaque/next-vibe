@@ -7,7 +7,7 @@ import {
   ApiProvider,
   getProviderFundingFactor,
   roundMediaCost,
-} from "./models";
+} from "../models";
 
 export const MEDIA_PROVIDER_REFUSAL_REASON =
   "provider refusal, billed by provider";

@@ -26,7 +26,7 @@ import type {
 import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
 import { MEDIA_ASPECT_RATIO_PRESETS } from "next-vibe/agent/media/shared/aspect-ratio-presets";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
-import { retiredModelMessage } from "next-vibe/agent/models/unavailable-model-message";
+import { retiredModelMessage } from "next-vibe/agent/models/selection/unavailable-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";

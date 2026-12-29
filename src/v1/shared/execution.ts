@@ -12,10 +12,6 @@ import "server-only";
 
 import type { ModelMessage, ProviderMetadata } from "ai";
 import {
-  endedChatModelRoute,
-  freeOfferEndedMessage,
-} from "next-vibe/agent/ai-stream/model-retirement";
-import {
   type ChatModelOption,
   getChatModelById,
   getChatModelForUser,
@@ -72,6 +68,10 @@ import {
   ApiProvider,
   calculateCreditCost,
 } from "next-vibe/agent/models/models";
+import {
+  endedChatModelRoute,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/models/selection/model-retirement";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";

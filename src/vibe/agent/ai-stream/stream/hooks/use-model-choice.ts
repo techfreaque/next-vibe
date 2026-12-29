@@ -24,7 +24,7 @@ import { resolveLinkedChatModel } from "../../../chat/settings/link-model";
 import {
   endedChatModelRoute,
   freeOfferEndedMessage,
-} from "../../model-retirement";
+} from "../../../models/selection/model-retirement";
 import { isChatModelId, isRetiredChatModel } from "../../models";
 import { chatModelDefinitions } from "../../models-definitions";
 import { scopedTranslation } from "../i18n";

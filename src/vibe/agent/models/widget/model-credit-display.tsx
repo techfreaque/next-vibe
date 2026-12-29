@@ -57,9 +57,7 @@ import {
 import { ttsModelOptions } from "../../media/text-to-speech/models";
 import { videoGenModelOptions } from "../../media/video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
-import { type ChatPriceBasis, estimateChatCredits } from "../chat-price";
 import { scopedTranslation } from "../i18n";
-import { mediaRefusalQuote } from "../media-refusal";
 import {
   type AnyModelId,
   type AnyModelOption,
@@ -78,8 +76,16 @@ import {
   routeRetailCredits,
   sttCreditsPerMinute,
 } from "../models";
-import { formatAnswerPriceLabel, formatChatPriceLabel } from "../price-label";
-import { activeTokenRates } from "../token-tariffs";
+import {
+  type ChatPriceBasis,
+  estimateChatCredits,
+} from "../pricing/chat-price";
+import { mediaRefusalQuote } from "../pricing/media-refusal";
+import {
+  formatAnswerPriceLabel,
+  formatChatPriceLabel,
+} from "../pricing/price-label";
+import { activeTokenRates } from "../pricing/token-tariffs";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 
 /**

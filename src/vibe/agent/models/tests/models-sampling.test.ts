@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { chatModelDefinitions, ChatModelId } from "./models";
-import { chatSamplingParams } from "./repository/loop/helpers";
+import { chatModelDefinitions, ChatModelId } from "../../ai-stream/models";
+import { chatSamplingParams } from "../../ai-stream/repository/loop/helpers";
 
 describe("vendor sampling", () => {
   it("is looked up for every chat model", () => {

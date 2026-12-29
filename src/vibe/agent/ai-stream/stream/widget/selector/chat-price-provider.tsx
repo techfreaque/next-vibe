@@ -16,7 +16,7 @@ import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigati
 import messagesDefinition, {
   type MessageListResponseOutput,
 } from "../../../../chat/threads/[threadId]/messages/definition";
-import type { ChargedTurn } from "../../../../models/chat-price";
+import type { ChargedTurn } from "../../../../models/pricing/chat-price";
 import {
   ChatPriceContext,
   ChatPriceRoute,

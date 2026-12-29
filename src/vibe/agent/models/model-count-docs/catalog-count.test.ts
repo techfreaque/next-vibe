@@ -16,7 +16,7 @@ import {
   getModelCatalogCounts,
   type ModelCatalogScope,
 } from "../all-models";
-import { formatModelCountClaim } from "../model-count-claim";
+import { formatModelCountClaim } from "./model-count-claim";
 import type { ModelDefinition } from "../models";
 import {
   getCatalogChatModelCount,

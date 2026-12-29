@@ -22,28 +22,28 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
-import { ChatMessageRole } from "../chat/enum";
-import { createMessagesEmitter } from "../chat/threads/[threadId]/messages/emitter";
-import * as agentAvailability from "../availability/env-availability";
-import type { AgentEnvAvailability } from "../availability/env-availability";
-import { ApiProvider } from "../models/models";
-import { ModelSelectionType } from "../skills/enum";
+import { ChatMessageRole } from "../../chat/enum";
+import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
+import * as agentAvailability from "../../availability/env-availability";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import { ApiProvider } from "../models";
+import { ModelSelectionType } from "../../skills/enum";
 import {
   getDefaultImageVisionModel,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-} from "./constants";
+} from "../../ai-stream/constants";
 import {
   chatModelDefinitions,
   ChatModelId,
   chatModelOptionsPool,
   getChatModelForUser,
-} from "./models";
-import { supportsAttachmentNatively } from "./repository/context/attachments";
-import { attachmentPartOptions } from "./repository/context/bridged-attachment";
-import { buildCurrentUserChatMessage } from "./repository/context/history";
-import { MessageDbWriter } from "./repository/messages/message-db-writer";
-import { BridgeCall } from "./repository/attachments/bridge-call";
-import { GapFillExecutor } from "./repository/attachments/gap-fill-executor";
+} from "../../ai-stream/models";
+import { supportsAttachmentNatively } from "../../ai-stream/repository/context/attachments";
+import { attachmentPartOptions } from "../../ai-stream/repository/context/bridged-attachment";
+import { buildCurrentUserChatMessage } from "../../ai-stream/repository/context/history";
+import { MessageDbWriter } from "../../ai-stream/repository/messages/message-db-writer";
+import { BridgeCall } from "../../ai-stream/repository/attachments/bridge-call";
+import { GapFillExecutor } from "../../ai-stream/repository/attachments/gap-fill-executor";
 import {
   getBestImageVisionModel,
   getBestVideoVisionModel,
@@ -52,7 +52,7 @@ import {
   VideoVisionModelId,
   videoVisionModelOptions,
   videoVisionModelSelectionSchema,
-} from "./vision-models";
+} from "../../ai-stream/vision-models";
 
 const publicUser: JwtPayloadType = {
   isPublic: true,

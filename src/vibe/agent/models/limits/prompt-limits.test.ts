@@ -18,34 +18,34 @@ import v1ImageGenerations from "@/v1/images/generations/definition";
 import v1Music from "@/v1/music/definition";
 import v1Videos from "@/v1/videos/definition";
 
-import * as envAvailability from "../availability/env-availability";
-import imageDefinition from "../media/image-generation/definition";
-import { scopedTranslation as imageTranslation } from "../media/image-generation/i18n";
-import { ImageGenModelId } from "../media/image-generation/models";
+import * as envAvailability from "../../availability/env-availability";
+import imageDefinition from "../../media/image-generation/definition";
+import { scopedTranslation as imageTranslation } from "../../media/image-generation/i18n";
+import { ImageGenModelId } from "../../media/image-generation/models";
 import {
   getImagePromptLimit,
   IMAGE_PROMPT_LIMITS,
   IMAGE_PROMPT_MAX_CHARS,
-} from "../media/image-generation/prompt-limits";
-import { ImageGenerationRepository } from "../media/image-generation/repository";
-import musicDefinition from "../media/music-generation/definition";
-import { scopedTranslation as musicTranslation } from "../media/music-generation/i18n";
-import { MusicGenModelId } from "../media/music-generation/models";
+} from "../../media/image-generation/prompt-limits";
+import { ImageGenerationRepository } from "../../media/image-generation/repository";
+import musicDefinition from "../../media/music-generation/definition";
+import { scopedTranslation as musicTranslation } from "../../media/music-generation/i18n";
+import { MusicGenModelId } from "../../media/music-generation/models";
 import {
   getMusicPromptLimit,
   MUSIC_PROMPT_LIMITS,
   MUSIC_PROMPT_MAX_CHARS,
-} from "../media/music-generation/prompt-limits";
-import { MusicGenerationRepository } from "../media/music-generation/repository";
-import videoDefinition from "../media/video-generation/definition";
-import { scopedTranslation as videoTranslation } from "../media/video-generation/i18n";
-import { VideoGenModelId } from "../media/video-generation/models";
+} from "../../media/music-generation/prompt-limits";
+import { MusicGenerationRepository } from "../../media/music-generation/repository";
+import videoDefinition from "../../media/video-generation/definition";
+import { scopedTranslation as videoTranslation } from "../../media/video-generation/i18n";
+import { VideoGenModelId } from "../../media/video-generation/models";
 import {
   getVideoPromptLimit,
   VIDEO_PROMPT_LIMITS,
   VIDEO_PROMPT_MAX_CHARS,
-} from "../media/video-generation/prompt-limits";
-import { VideoGenerationRepository } from "../media/video-generation/repository";
+} from "../../media/video-generation/prompt-limits";
+import { VideoGenerationRepository } from "../../media/video-generation/repository";
 import {
   DEFAULT_MEDIA_PROMPT_CHARS,
   type MediaPromptLimit,

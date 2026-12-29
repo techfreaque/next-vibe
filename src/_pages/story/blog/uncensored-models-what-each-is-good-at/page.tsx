@@ -17,7 +17,7 @@ import {
   getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { UNCENSORED_USE_CASE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";

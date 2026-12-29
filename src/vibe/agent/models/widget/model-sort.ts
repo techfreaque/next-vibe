@@ -15,7 +15,7 @@ import {
   ModelSortFieldOptions,
   type ModelSortFieldValue,
 } from "../../skills/enum";
-import type { AnyRoleModelSelection } from "../selection";
+import type { AnyRoleModelSelection } from "../selection/selection";
 
 export type SortField = typeof ModelSortFieldValue;
 export type SortDirection = typeof ModelSortDirectionValue;

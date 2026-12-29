@@ -16,7 +16,7 @@ import { z } from "zod";
 import { LOCAL_STATE_DIR } from "../working-paths";
 import { DEFAULT_CHAT_MODEL_ID } from "./ai-stream/constants";
 import { ChatModelId } from "./ai-stream/models";
-import { EDEN_AI_URLS } from "./models/eden-ai";
+import { EDEN_AI_URLS } from "./media/shared/eden-ai";
 
 // Resolved once at module load - used by both CLAUDE_CODE_ENABLED and VIBE_TEST_AI_MODEL
 function resolveClaudeCodeEnabled(): boolean {

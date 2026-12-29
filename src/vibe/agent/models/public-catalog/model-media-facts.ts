@@ -15,10 +15,6 @@ import {
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { type Modality, ModelUtility } from "next-vibe/agent/models/enum";
 import {
-  type MediaRefusalQuote,
-  mediaRefusalQuote,
-} from "next-vibe/agent/models/media-refusal";
-import {
   type AnyModelId,
   apiProviderDisplayNames,
   getModelPrice,
@@ -28,6 +24,10 @@ import {
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
 } from "next-vibe/agent/models/models";
+import {
+  type MediaRefusalQuote,
+  mediaRefusalQuote,
+} from "next-vibe/agent/models/pricing/media-refusal";
 import type {
   ContentLevelValue,
   IntelligenceLevelValue,

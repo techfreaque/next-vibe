@@ -20,7 +20,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import type { AgentEnvAvailability } from "../../../availability/env-availability";
-import { formatContextWindow } from "../../../models/context-window";
+import { formatContextWindow } from "../../../models/limits/context-window";
 import { isModelProviderAvailable } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";

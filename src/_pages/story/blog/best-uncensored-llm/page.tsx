@@ -13,11 +13,11 @@
 
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import {
   ModelUtility,
   type ModelUtilityValue,
 } from "next-vibe/agent/models/enum";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { BEST_UNCENSORED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   modelCopy,

@@ -27,7 +27,7 @@
 import {
   PAID_NET_CASH_PER_CREDIT_USD,
   TARGET_NET_MARGIN,
-} from "@/vibe/agent/models/provider-margin";
+} from "@/vibe/agent/models/pricing/provider-margin";
 
 import { reconcileSpend, type SpendEvidence } from "../spend-evidence";
 

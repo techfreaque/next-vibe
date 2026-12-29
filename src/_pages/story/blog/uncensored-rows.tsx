@@ -12,7 +12,7 @@
  */
 
 import type { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "next-vibe/agent/models/public-catalog/model-facts";
 import {

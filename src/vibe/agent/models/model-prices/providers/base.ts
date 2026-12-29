@@ -9,7 +9,7 @@ import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import type { Modality } from "../../enum";
 import type { ApiProvider } from "../../models";
-import type { TokenTariff } from "../../token-tariffs";
+import type { TokenTariff } from "../../pricing/token-tariffs";
 
 export interface ModalityUpdate {
   modelId: string;

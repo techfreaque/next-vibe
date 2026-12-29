@@ -3,21 +3,24 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import type { AgentEnvAvailability } from "../availability/env-availability";
-import {
-  endedProviderRoute,
-  type EndedRoute,
-} from "../availability/route-availability";
-import { scopedTranslation } from "../models/i18n";
-import { ApiProvider, isApiProviderAvailable } from "../models/models";
-import { ModelSelectionType } from "../skills/enum";
 import {
   type ChatModelOption,
   chatModelOptionsPool,
   getBestChatModel,
   isChatModelId,
-} from "./models";
-import { chatModelDefinitions, ChatModelId } from "./models-definitions";
+} from "../../ai-stream/models";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+} from "../../ai-stream/models-definitions";
+import type { AgentEnvAvailability } from "../../availability/env-availability";
+import {
+  endedProviderRoute,
+  type EndedRoute,
+} from "../../availability/route-availability";
+import { ModelSelectionType } from "../../skills/enum";
+import { scopedTranslation } from "../i18n";
+import { ApiProvider, isApiProviderAvailable } from "../models";
 
 /** The closest available builds, in display order. None is substituted at send time. */
 export function freeOfferAlternatives(modelId: string): readonly ChatModelId[] {

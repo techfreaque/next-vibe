@@ -28,7 +28,10 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "@/vibe/agent/ai-stream/models-definitions";
-import { EDEN_AI_URLS, edenAiCreditsSchema } from "@/vibe/agent/models/eden-ai";
+import {
+  EDEN_AI_URLS,
+  edenAiCreditsSchema,
+} from "@/vibe/agent/media/shared/eden-ai";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "../config";

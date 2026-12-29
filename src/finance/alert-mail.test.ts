@@ -2,7 +2,7 @@ import { render } from "@react-email/render";
 import { expect, it } from "bun:test";
 
 import { HoldOutcome, HoldReason } from "@/payment/risk/hold-review/enum";
-import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/provider-margin";
+import { PAID_NET_CASH_PER_CREDIT_USD } from "@/vibe/agent/models/pricing/provider-margin";
 
 import { composeFinanceAlertMail } from "./alert-mail";
 import { AlertSeverity, FinanceAlertType, FinanceAlertTypeDB, FinanceSource } from "./enum";

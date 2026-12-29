@@ -22,7 +22,7 @@ import {
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { isRouteProviderPaused } from "../../availability/route-availability";
-import { resolveRequestedModel } from "../../models/requested-model";
+import { resolveRequestedModel } from "../../models/selection/requested-model";
 import { ModelSelectionType } from "../../skills/enum";
 import settingsDefinition, {
   type ChatSettingsGetResponseOutput,

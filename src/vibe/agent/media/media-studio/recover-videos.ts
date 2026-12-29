@@ -26,7 +26,7 @@ import { findDeletedThreadNamespaces } from "../../chat/storage/storage-purge/th
 import { buildStorageFilePath } from "../../chat/storage/storage-url";
 import { findReferencedNamespaces } from "../../chat/storage/thread-orphan-sweep/references";
 import { isThreadNamespaceCandidate } from "../../chat/storage/thread-orphan-sweep/selection";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/media-refusal";
+import { MEDIA_PROVIDER_REFUSAL_REASON } from "../../models/pricing/media-refusal";
 import { VIDEO_GEN_ALIAS } from "../video-generation/constants";
 import {
   videoGenModelDefinitions,

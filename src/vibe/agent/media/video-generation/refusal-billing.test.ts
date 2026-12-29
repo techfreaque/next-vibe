@@ -20,7 +20,7 @@ import * as providerAvailability from "../../availability/env-availability";
 import {
   MEDIA_PROVIDER_REFUSAL_REASON,
   mediaRefusalCredits,
-} from "../../models/media-refusal";
+} from "../../models/pricing/media-refusal";
 import { ApiProvider, getFreeTierCreditRatio } from "../../models/models";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";

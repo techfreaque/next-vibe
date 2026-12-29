@@ -9,7 +9,7 @@ import { generateWithOpenAI } from "../image-generation/providers/openai";
 import { generateWithOpenRouter } from "../image-generation/providers/openrouter";
 import { generateWithReplicate } from "../image-generation/providers/replicate";
 import { generateWithVenice } from "../image-generation/providers/venice";
-import { edenAiTtsResponseSchema } from "../../models/eden-ai";
+import { edenAiTtsResponseSchema } from "./eden-ai";
 import { generateMusicWithFalAi } from "../music-generation/providers/fal-ai";
 import { generateMusicWithModelsLab } from "../music-generation/providers/modelslab";
 import { generateMusicWithOpenRouter } from "../music-generation/providers/openrouter";

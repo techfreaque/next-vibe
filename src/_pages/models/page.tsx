@@ -8,7 +8,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import type { CreateKind } from "next-vibe/agent/media/media-studio/create-kinds";
 import type { CommercialUseRow } from "next-vibe/agent/media/media-studio/studio-types";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { scopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
 import {
   buildModelDirectory,

@@ -36,7 +36,7 @@ import { ApiProvider } from "../../../models/models";
 import {
   endedChatModelRoute,
   freeOfferEndedMessage,
-} from "../../model-retirement";
+} from "../../../models/selection/model-retirement";
 import {
   type ChatModelOption,
   findChatModelRouteForUser,

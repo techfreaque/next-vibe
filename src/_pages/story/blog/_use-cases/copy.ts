@@ -2,7 +2,7 @@ import {
   chatModelDefinitions,
   ChatModelId,
 } from "next-vibe/agent/ai-stream/models";
-import { formatContextWindow } from "next-vibe/agent/models/context-window";
+import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { videoCopyParams } from "next-vibe/agent/models/public-catalog/uncensored-video/copy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";

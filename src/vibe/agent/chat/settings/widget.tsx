@@ -101,7 +101,7 @@ import cortexDreamDefinitions from "../../cortex/dream/definition";
 import { MemoryRunReceipt } from "../../cortex/dream/receipt";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { useProviderAvailability } from "../../availability/env-availability-store";
-import { formatContextWindow } from "../../models/context-window";
+import { formatContextWindow } from "../../models/limits/context-window";
 import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { SpeechLanguageSelect } from "../../media/shared/speech-language-select";
 import { TurnCreditLimitInput } from "../../media/shared/turn-credit-limit-input";

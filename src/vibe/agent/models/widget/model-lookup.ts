@@ -1,6 +1,5 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import { endedChatModelRoute } from "../../ai-stream/model-retirement";
 import {
   ChatModelId,
   chatModelOptionsIndex,
@@ -50,7 +49,8 @@ import { ModelSelectionType } from "../../skills/enum";
 import type { AnyModelOptionWithVision } from "../all-models";
 import type { ModelRole } from "../enum";
 import type { AnyModelId, AnyModelOption } from "../models";
-import type { AnyRoleModelSelection } from "../selection";
+import { endedChatModelRoute } from "../selection/model-retirement";
+import type { AnyRoleModelSelection } from "../selection/selection";
 
 /**
  * Look up a model option by ID across all roles.

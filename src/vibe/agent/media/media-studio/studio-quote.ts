@@ -19,7 +19,7 @@ import {
 import {
   type MediaRefusalQuote,
   mediaRefusalQuote,
-} from "next-vibe/agent/models/media-refusal";
+} from "next-vibe/agent/models/pricing/media-refusal";
 
 /** What one model costs with the settings of the Studio form. */
 export interface StudioModelQuote {

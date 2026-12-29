@@ -24,7 +24,7 @@ import { z } from "zod";
 
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { getModelPrice } from "../../models/models";
-import { unknownModelErrorMap } from "../../models/unavailable-model-message";
+import { unknownModelErrorMap } from "../../models/selection/unavailable-model-message";
 import { MUSIC_GEN_ALIAS } from "./constants";
 import {
   DEFAULT_MUSIC_DURATION,

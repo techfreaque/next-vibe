@@ -23,7 +23,7 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
-import { unknownModelErrorMap } from "../../models/unavailable-model-message";
+import { unknownModelErrorMap } from "../../models/selection/unavailable-model-message";
 import { VIDEO_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";

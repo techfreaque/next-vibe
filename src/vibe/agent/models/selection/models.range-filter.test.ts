@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { chatModelOptionsPool } from "../ai-stream/models";
-import { ContentLevel, IntelligenceLevel, PriceLevel } from "../skills/enum";
-import { modelMeetsFilterRanges } from "./models";
+import { chatModelOptionsPool } from "../../ai-stream/models";
+import { ContentLevel, IntelligenceLevel, PriceLevel } from "../../skills/enum";
+import { modelMeetsFilterRanges } from "../models";
 
 describe("modelMeetsFilterRanges", () => {
   test("no ranges matches every model", () => {

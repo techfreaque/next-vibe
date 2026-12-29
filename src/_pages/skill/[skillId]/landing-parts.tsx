@@ -5,7 +5,7 @@
  */
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
-import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
+import { formatChatPriceLabel } from "next-vibe/agent/models/pricing/price-label";
 import { TierBadge } from "next-vibe/agent/models/public-catalog/model-badges";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import type { SkillLandingPageT } from "next-vibe/agent/skills/[id]/landing/i18n";

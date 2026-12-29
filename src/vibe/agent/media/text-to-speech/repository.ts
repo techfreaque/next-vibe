@@ -43,7 +43,7 @@ import {
 import {
   noModelChosenMessage,
   unavailableModelMessage,
-} from "../../models/unavailable-model-message";
+} from "../../models/selection/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {

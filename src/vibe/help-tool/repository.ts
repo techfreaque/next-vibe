@@ -46,7 +46,7 @@ import {
   getVideoGenModelById,
   videoGenModelRequiresImage,
 } from "../agent/media/video-generation/models";
-import { formatPromptChars } from "../agent/models/prompt-limits";
+import { formatPromptChars } from "../agent/models/limits/prompt-limits";
 import { ModelSelectionType } from "../agent/skills/enum";
 import {
   getPreferredName,

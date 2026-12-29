@@ -53,7 +53,7 @@ import {
   filterRoleModels,
   type ModelOptionBase,
 } from "next-vibe/agent/models/models";
-import type { ModelRetirement } from "next-vibe/agent/models/requested-model";
+import type { ModelRetirement } from "next-vibe/agent/models/selection/requested-model";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 

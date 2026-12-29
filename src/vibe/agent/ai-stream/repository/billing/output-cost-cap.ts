@@ -17,7 +17,7 @@ import { ceilLedgerCredits } from "@/credits/precision";
 
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider, providerUsdToCredits } from "../../../models/models";
-import { activeTokenRates } from "../../../models/token-tariffs";
+import { activeTokenRates } from "../../../models/pricing/token-tariffs";
 import { ChatModelId, type ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored/openuncensored-pricing";

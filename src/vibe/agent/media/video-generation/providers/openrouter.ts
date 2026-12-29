@@ -18,8 +18,8 @@ import {
   SIGNED_FILE_SIG_PARAM,
 } from "../../../chat/storage/signed-file-url-params";
 import { agentEnv } from "../../../env";
-import { mediaRefusalProvider } from "../../../models/media-refusal";
 import { ApiProvider } from "../../../models/models";
+import { mediaRefusalProvider } from "../../../models/pricing/media-refusal";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,

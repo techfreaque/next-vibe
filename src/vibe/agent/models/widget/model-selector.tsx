@@ -47,10 +47,6 @@ import { useMemo, useState } from "react";
 import { formatCreditPrice } from "@/products/credit-money";
 
 import {
-  availableFreeOfferAlternatives,
-  freeOfferEndedMessage,
-} from "../../ai-stream/model-retirement";
-import {
   ChatModelId,
   chatModelOptions,
   chatModelOptionsPool,
@@ -137,11 +133,18 @@ import {
   PRICE_TIER_CHEAP_MAX_CREDITS,
   PRICE_TIER_STANDARD_MAX_CREDITS,
 } from "../models";
-import { formatAnswerPriceLabel, formatChatPriceLabel } from "../price-label";
+import {
+  formatAnswerPriceLabel,
+  formatChatPriceLabel,
+} from "../pricing/price-label";
+import {
+  availableFreeOfferAlternatives,
+  freeOfferEndedMessage,
+} from "../selection/model-retirement";
 import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
-} from "../selection";
+} from "../selection/selection";
 import {
   ChatPriceComparisonNote,
   ModelCreditDisplay,

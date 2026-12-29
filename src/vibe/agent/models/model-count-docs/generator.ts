@@ -19,8 +19,8 @@ import { writeFileIfChanged } from "next-vibe/core/generators/shared/utils";
 import { getProjectRoot } from "@/env/paths";
 
 import { MODEL_REGISTRY_FILES } from "../model-changelog/git-history";
-import { formatModelCountClaim } from "../model-count-claim";
 import { applyModelCountClaim, MODEL_COUNT_DOC_FILES } from "./doc-markers";
+import { formatModelCountClaim } from "./model-count-claim";
 
 export const generator: GeneratorDefinition = {
   key: "model-count-docs",
@@ -35,7 +35,7 @@ export const generator: GeneratorDefinition = {
       join(ownDir, "generator.ts"),
       join(ownDir, "catalog-count.ts"),
       join(ownDir, "doc-markers.ts"),
-      join(ownDir, "../model-count-claim.ts"),
+      join(ownDir, "model-count-claim.ts"),
       join(root, "src/vibe/agent/models/all-models.ts"),
       ...MODEL_REGISTRY_FILES.map(([path]) => join(root, path)),
       ...MODEL_COUNT_DOC_FILES.map((path) => join(root, path)),

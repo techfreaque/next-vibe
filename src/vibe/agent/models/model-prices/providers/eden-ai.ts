@@ -9,7 +9,7 @@
  *
  * Eden AI charges a 5.5% platform fee on top of provider prices.
  *
- * Keys match our route encoding (../../eden-ai.ts):
+ * Keys match our route encoding (media/shared/eden-ai.ts):
  *   TTS providerModel "openai/tts-1:nova" → key "openai/tts-1" ($15/1M chars)
  *   STT providerModel "openai"            → key "openai"       ($0.006/60 sec)
  */
@@ -19,8 +19,6 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { sttModelDefinitions } from "../../../media/speech-to-text/models";
-import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import {
   EDEN_AI_STT_MODEL_PREFIX,
   EDEN_AI_TTS_MODEL_PREFIX,
@@ -28,7 +26,9 @@ import {
   edenAiInfoModelSchema,
   edenAiInfoSchema,
   parseEdenAiTtsProviderModel,
-} from "../../eden-ai";
+} from "../../../media/shared/eden-ai";
+import { sttModelDefinitions } from "../../../media/speech-to-text/models";
+import { ttsModelDefinitions } from "../../../media/text-to-speech/models";
 import { ApiProvider } from "../../models";
 import type { ProviderPriceResult } from "./base";
 import { PriceFetcher } from "./base";

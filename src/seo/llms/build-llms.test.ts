@@ -14,7 +14,7 @@ import {
   getModelCatalogCounts,
 } from "next-vibe/agent/models/all-models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
-import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
+import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
 import { getUiDir } from "@/env/paths";

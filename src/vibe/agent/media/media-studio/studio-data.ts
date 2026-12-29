@@ -24,7 +24,7 @@ import type {
   CommercialUseRow,
   StudioModel,
 } from "next-vibe/agent/media/media-studio/studio-types";
-import type { ModelRequest } from "next-vibe/agent/models/requested-model";
+import type { ModelRequest } from "next-vibe/agent/models/selection/requested-model";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";

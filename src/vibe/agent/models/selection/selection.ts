@@ -1,16 +1,16 @@
 import { z } from "zod";
 
-import type { chatModelSelectionSchema } from "../ai-stream/models";
+import type { chatModelSelectionSchema } from "../../ai-stream/models";
 import type {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
-} from "../ai-stream/vision-models";
-import type { imageGenModelSelectionSchema } from "../media/image-generation/models";
-import type { musicGenModelSelectionSchema } from "../media/music-generation/models";
-import type { sttModelSelectionSchema } from "../media/speech-to-text/models";
-import type { voiceModelSelectionSchema } from "../media/text-to-speech/models";
-import type { videoGenModelSelectionSchema } from "../media/video-generation/models";
+} from "../../ai-stream/vision-models";
+import type { imageGenModelSelectionSchema } from "../../media/image-generation/models";
+import type { musicGenModelSelectionSchema } from "../../media/music-generation/models";
+import type { sttModelSelectionSchema } from "../../media/speech-to-text/models";
+import type { voiceModelSelectionSchema } from "../../media/text-to-speech/models";
+import type { videoGenModelSelectionSchema } from "../../media/video-generation/models";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -18,7 +18,7 @@ import {
   ModelSortDirection,
   ModelSortField,
   PriceLevel,
-} from "../skills/enum";
+} from "../../skills/enum";
 
 export const sharedFilterPropsSchema = z.object({
   intelligenceRange: z
