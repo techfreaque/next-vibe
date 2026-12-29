@@ -23,6 +23,7 @@ import { ChatModelId } from "../../ai-stream/models";
 import { formatSkillId } from "../../chat/slugify";
 import * as envAvailability from "../../availability/env-availability";
 import skillDefinition from "../[id]/definition";
+import { TEST_SKILL_NAME_PREFIX } from "../constants";
 import { customSkills } from "../db";
 import {
   ModelSelectionType,
@@ -33,6 +34,7 @@ import {
 import { SkillsRepository } from "../repository";
 import { scopedTranslation as createTranslation } from "./create/i18n";
 import { FavoritesCreateRepository } from "./create/repository";
+import { chatFavorites } from "./db";
 import { scopedTranslation as listTranslation } from "./i18n";
 import { ChatFavoritesRepository } from "./repository";
 import { ChatFavoritesRepositoryClient } from "./repository-client";
@@ -249,6 +251,53 @@ it("resolves published community favorites by slug and UUID before and after sig
           icon,
           variantName: "Standard",
           modelId: ChatModelId.CLAUDE_HAIKU_5_5,
+        }),
+      ]),
+    );
+
+    // Older favorites can reference a public skill that is now a preview fixture.
+    await db
+      .update(customSkills)
+      .set({ name: `${TEST_SKILL_NAME_PREFIX} ${name}` })
+      .where(eq(customSkills.id, skill.id));
+    await db.insert(chatFavorites).values([
+      {
+        userId: user.id,
+        slug: "legacy-preview",
+        skillId: skill.id.toUpperCase(),
+        position: 100,
+      },
+      {
+        userId: owner.data.user.id,
+        slug: "own-preview",
+        skillId: skill.id,
+        position: 100,
+      },
+    ]);
+    const withoutPreview = await listAccountFavorites();
+    if (!withoutPreview.success) {
+      expect.fail(withoutPreview.message);
+    }
+    expect(
+      withoutPreview.data.favorites.filter(
+        (favorite) =>
+          favorite.id === "legacy-preview" ||
+          favorite.skillId === skillId ||
+          favorite.skillId === standardSkillId,
+      ),
+    ).toEqual([]);
+    const ownerList = await ChatFavoritesRepository.getFavorites(
+      { ...user, id: owner.data.user.id },
+      logger,
+      listTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      Platform.NEXT_API,
+    );
+    expect(ownerList.success && ownerList.data.favorites).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "own-preview",
+          name: `${TEST_SKILL_NAME_PREFIX} ${name}`,
         }),
       ]),
     );

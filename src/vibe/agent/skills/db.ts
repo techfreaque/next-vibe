@@ -3,7 +3,7 @@
  * Database tables for custom user skills
  */
 
-import { and, eq, notLike, relations, sql } from "drizzle-orm";
+import { and, eq, not, relations, sql } from "drizzle-orm";
 import {
   boolean,
   integer,
@@ -214,10 +214,8 @@ export function isTestSkill(name: string, slug: string): boolean {
   return name.startsWith(TEST_SKILL_NAME_PREFIX) || testSkillSlug.test(slug);
 }
 
-export const nonTestSkillCondition = and(
-  notLike(customSkills.name, `${TEST_SKILL_NAME_PREFIX}%`),
-  sql`${customSkills.slug} !~ ${testSkillSlugPattern}`,
-);
+export const testSkillCondition = sql`(${customSkills.name} like ${`${TEST_SKILL_NAME_PREFIX}%`} or ${customSkills.slug} ~ ${testSkillSlugPattern})`;
+export const nonTestSkillCondition = not(testSkillCondition);
 
 export const publicCustomSkillCondition = and(
   eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),

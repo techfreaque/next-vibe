@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -42,6 +42,7 @@ import {
 import type { VoiceModelSelection } from "../../media/text-to-speech/models";
 import { DEFAULT_SKILLS } from "../config";
 import { NO_SKILL_ID } from "../constants";
+import { customSkills, testSkillCondition } from "../db";
 import { scopedTranslation as charactersScopedTranslation } from "../i18n";
 import { SkillsRepository } from "../repository";
 import { pickSkillVariant } from "../variants/pick-variant";
@@ -210,7 +211,27 @@ export class ChatFavoritesRepository {
       const favorites = await db
         .select()
         .from(chatFavorites)
-        .where(eq(chatFavorites.userId, userId))
+        .where(
+          and(
+            eq(chatFavorites.userId, userId),
+            // Older public visibility rules let non-owners favorite preview skills.
+            notExists(
+              db
+                .select({ id: customSkills.id })
+                .from(customSkills)
+                .where(
+                  and(
+                    ne(customSkills.userId, user.id),
+                    testSkillCondition,
+                    or(
+                      eq(customSkills.slug, chatFavorites.skillId),
+                      sql`${customSkills.id}::text = lower(${chatFavorites.skillId})`,
+                    ),
+                  ),
+                ),
+            ),
+          ),
+        )
         .orderBy(asc(chatFavorites.position));
 
       // Compute display fields for all favorites
