@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Itens que exigem atenção",
       },
+      stockValue: {
+        label: "Valor do estoque",
+        description:
+          "Custo dos produtos em estoque, primeiro a entrar, primeiro a sair",
+      },
+      expiringValue: {
+        label: "Valor prestes a vencer",
+        description: "Custo dos lotes que vencem em 30 dias",
+      },
+      expiredValue: {
+        label: "Valor vencido",
+        description: "Custo dos lotes com a data vencida",
+      },
+      stockByAge: {
+        label: "Estoque por idade",
+        description: "Há quanto tempo os produtos estão em estoque",
+      },
     },
     columns: {
+      age: "Idade",
+      quantity: "Quantidade",
+      value: "Valor",
       product: "Produto",
       warehouse: "Depósito",
       available: "Disponível",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Novo pedido de compra",
     },
     links: {
+      valuation: "Avaliação do estoque",
       stock: "Níveis de estoque",
       transfers: "Transferências",
       warehouses: "Depósitos",

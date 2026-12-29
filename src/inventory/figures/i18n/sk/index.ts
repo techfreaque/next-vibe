@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Zásoby na doplnenie",
       },
+      stockValue: {
+        label: "Hodnota zásob",
+        description:
+          "Nákupná cena tovaru na sklade, najstarší sa vydáva ako prvý",
+      },
+      expiringValue: {
+        label: "Hodnota pred koncom trvanlivosti",
+        description: "Nákupná cena šarží, ktorým do 30 dní skončí trvanlivosť",
+      },
+      expiredValue: {
+        label: "Hodnota po trvanlivosti",
+        description: "Nákupná cena šarží po dátume trvanlivosti",
+      },
+      stockByAge: {
+        label: "Zásoby podľa veku",
+        description: "Ako dlho je tovar na sklade",
+      },
     },
     columns: {
+      age: "Vek",
+      quantity: "Množstvo",
+      value: "Hodnota",
       product: "Produkt",
       warehouse: "Sklad",
       available: "Dostupné",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Nová nákupná objednávka",
     },
     links: {
+      valuation: "Ocenenie zásob",
       stock: "Stav zásob",
       transfers: "Presuny",
       warehouses: "Sklady",

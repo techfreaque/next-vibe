@@ -36,8 +36,27 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "इस स्टॉक पर ध्यान दें",
       },
+      stockValue: {
+        label: "स्टॉक का मूल्य",
+        description: "स्टॉक में रखे माल की लागत, पहले आया माल पहले निकलता है",
+      },
+      expiringValue: {
+        label: "जल्द एक्सपायर होने वाला मूल्य",
+        description: "30 दिनों में एक्सपायर होने वाले बैच की लागत",
+      },
+      expiredValue: {
+        label: "एक्सपायर हो चुका मूल्य",
+        description: "तारीख निकल चुके बैच की लागत",
+      },
+      stockByAge: {
+        label: "उम्र के अनुसार स्टॉक",
+        description: "माल कितने समय से स्टॉक में है",
+      },
     },
     columns: {
+      age: "उम्र",
+      quantity: "मात्रा",
+      value: "मूल्य",
       product: "प्रोडक्ट",
       warehouse: "वेयरहाउस",
       available: "उपलब्ध",
@@ -47,6 +66,7 @@ export const translations: typeof enTranslations = {
       newOrder: "नया परचेज़ ऑर्डर",
     },
     links: {
+      valuation: "स्टॉक का मूल्यांकन",
       stock: "स्टॉक लेवल",
       transfers: "ट्रांसफ़र",
       warehouses: "वेयरहाउस",

@@ -36,8 +36,27 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Stok perlu perhatian",
       },
+      stockValue: {
+        label: "Nilai stok",
+        description: "Biaya barang di gudang, yang masuk dulu keluar dulu",
+      },
+      expiringValue: {
+        label: "Nilai segera kedaluwarsa",
+        description: "Biaya batch yang kedaluwarsa dalam 30 hari",
+      },
+      expiredValue: {
+        label: "Nilai kedaluwarsa",
+        description: "Biaya batch yang sudah lewat tanggalnya",
+      },
+      stockByAge: {
+        label: "Stok menurut umur",
+        description: "Berapa lama barang sudah berada di gudang",
+      },
     },
     columns: {
+      age: "Umur",
+      quantity: "Jumlah",
+      value: "Nilai",
       product: "Produk",
       warehouse: "Gudang",
       available: "Tersedia",
@@ -47,6 +66,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Pesanan pembelian baru",
     },
     links: {
+      valuation: "Penilaian stok",
       stock: "Level stok",
       transfers: "Transfer",
       warehouses: "Gudang",

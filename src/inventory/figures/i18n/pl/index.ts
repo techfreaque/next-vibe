@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Zapasy do uzupełnienia",
       },
+      stockValue: {
+        label: "Wartość zapasów",
+        description:
+          "Koszt zakupu towaru w magazynie, najstarszy wydawany najpierw",
+      },
+      expiringValue: {
+        label: "Wartość z bliskim terminem",
+        description: "Koszt partii, które tracą ważność w ciągu 30 dni",
+      },
+      expiredValue: {
+        label: "Wartość przeterminowana",
+        description: "Koszt partii po terminie ważności",
+      },
+      stockByAge: {
+        label: "Zapasy według wieku",
+        description: "Jak długo towar leży w magazynie",
+      },
     },
     columns: {
+      age: "Wiek",
+      quantity: "Ilość",
+      value: "Wartość",
       product: "Produkt",
       warehouse: "Magazyn",
       available: "Dostępne",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Nowe zamówienie",
     },
     links: {
+      valuation: "Wycena zapasów",
       stock: "Stany magazynowe",
       transfers: "Przesunięcia",
       warehouses: "Magazyny",

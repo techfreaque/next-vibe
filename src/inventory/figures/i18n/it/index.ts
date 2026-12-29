@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Scorte da controllare",
       },
+      stockValue: {
+        label: "Valore delle scorte",
+        description:
+          "Costo della merce in magazzino, prima entrata, prima uscita",
+      },
+      expiringValue: {
+        label: "Valore in scadenza",
+        description: "Costo dei lotti che scadono entro 30 giorni",
+      },
+      expiredValue: {
+        label: "Valore scaduto",
+        description: "Costo dei lotti oltre la data di scadenza",
+      },
+      stockByAge: {
+        label: "Scorte per età",
+        description: "Da quanto tempo la merce è in magazzino",
+      },
     },
     columns: {
+      age: "Età",
+      quantity: "Quantità",
+      value: "Valore",
       product: "Prodotto",
       warehouse: "Magazzino",
       available: "Disponibile",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Nuovo ordine di acquisto",
     },
     links: {
+      valuation: "Valutazione delle scorte",
       stock: "Livelli delle scorte",
       transfers: "Trasferimenti",
       warehouses: "Magazzini",

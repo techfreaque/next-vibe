@@ -34,8 +34,27 @@ export const translations = {
       stockToWatch: {
         label: "Stock needing attention",
       },
+      stockValue: {
+        label: "Stock value",
+        description: "What the goods in stock cost, first in, first out",
+      },
+      expiringValue: {
+        label: "Value expiring soon",
+        description: "Cost of batches that expire within 30 days",
+      },
+      expiredValue: {
+        label: "Expired value",
+        description: "Cost of batches past their date",
+      },
+      stockByAge: {
+        label: "Stock by age",
+        description: "How long the goods have been in stock",
+      },
     },
     columns: {
+      age: "Age",
+      quantity: "Quantity",
+      value: "Value",
       product: "Product",
       warehouse: "Warehouse",
       available: "Available",
@@ -45,6 +64,7 @@ export const translations = {
       newOrder: "New purchase order",
     },
     links: {
+      valuation: "Stock valuation",
       stock: "Stock levels",
       transfers: "Transfers",
       warehouses: "Warehouses",

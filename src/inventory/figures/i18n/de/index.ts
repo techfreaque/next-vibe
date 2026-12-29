@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Kritische Bestände",
       },
+      stockValue: {
+        label: "Lagerwert",
+        description:
+          "Einkaufswert der Ware auf Lager, älteste Ware zuerst verbraucht",
+      },
+      expiringValue: {
+        label: "Wert mit nahem Ablaufdatum",
+        description: "Einkaufswert der Chargen, die in 30 Tagen ablaufen",
+      },
+      expiredValue: {
+        label: "Abgelaufener Wert",
+        description: "Einkaufswert der Chargen, deren Datum vorbei ist",
+      },
+      stockByAge: {
+        label: "Bestand nach Alter",
+        description: "Wie lange die Ware schon auf Lager liegt",
+      },
     },
     columns: {
+      age: "Alter",
+      quantity: "Menge",
+      value: "Wert",
       product: "Produkt",
       warehouse: "Lager",
       available: "Verfügbar",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Neue Bestellung",
     },
     links: {
+      valuation: "Lagerbewertung",
       stock: "Lagerbestände",
       transfers: "Umlagerungen",
       warehouses: "Lager",

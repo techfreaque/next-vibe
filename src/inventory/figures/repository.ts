@@ -17,12 +17,15 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import {
   countFigure,
+  moneyColumns,
+  moneyFigure,
   textColumn,
   wantsFigure,
 } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { catalogProducts } from "@/products/db";
@@ -33,6 +36,9 @@ import { INVENTORY_REPLENISHMENT_ALIAS } from "../replenishment/constants";
 import { INVENTORY_STOCK_ALIAS } from "../stock/list/constants";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "../stock/list/threshold";
 import { INVENTORY_TRANSFERS_ALIAS } from "../transfer/list/constants";
+import { INVENTORY_VALUATION_ALIAS } from "../valuation/constants";
+import { scopedTranslation as valuationTranslation } from "../valuation/i18n";
+import { InventoryValuationRepository } from "../valuation/repository";
 import { INVENTORY_WAREHOUSES_ALIAS } from "../warehouse/list/constants";
 import type {
   InventoryFiguresRequestOutput,
@@ -41,6 +47,12 @@ import type {
 import { type InventoryFiguresT, scopedTranslation } from "./i18n";
 
 const WATCH_LIMIT = 8;
+const VALUE_FIGURES = [
+  "stockValue",
+  "expiringValue",
+  "expiredValue",
+  "stockByAge",
+] as const;
 
 interface Scope {
   companyId: string;
@@ -86,20 +98,38 @@ export class InventoryFiguresRepository {
       t,
     };
     try {
-      const [products, transfersInTransit, warehouseCount, stockToWatch] =
-        await Promise.all([
-          wants("productsInStock", "productsOutOfStock", "productsLowOnStock")
-            ? readProducts(scope)
-            : {},
-          wants("transfersInTransit") ? readTransfers(scope) : undefined,
-          wants("warehouses") ? readWarehouses(scope) : undefined,
-          wants("stockToWatch") ? readStockToWatch(scope) : undefined,
-        ]);
+      const [
+        products,
+        transfersInTransit,
+        warehouseCount,
+        stockToWatch,
+        valuation,
+      ] = await Promise.all([
+        wants("productsInStock", "productsOutOfStock", "productsLowOnStock")
+          ? readProducts(scope)
+          : {},
+        wants("transfersInTransit") ? readTransfers(scope) : undefined,
+        wants("warehouses") ? readWarehouses(scope) : undefined,
+        wants("stockToWatch") ? readStockToWatch(scope) : undefined,
+        wants(...VALUE_FIGURES)
+          ? readValuation(scope, logger, locale)
+          : undefined,
+      ]);
+      if (valuation && !valuation.success) {
+        return valuation;
+      }
+      const values = valuation?.data;
       return success({
         ...products,
         transfersInTransit,
         warehouses: warehouseCount,
         stockToWatch,
+        stockValue: wants("stockValue") ? values?.stockValue : undefined,
+        expiringValue: wants("expiringValue")
+          ? values?.expiringValue
+          : undefined,
+        expiredValue: wants("expiredValue") ? values?.expiredValue : undefined,
+        stockByAge: wants("stockByAge") ? values?.stockByAge : undefined,
       });
     } catch (error) {
       logger.error("Failed to read inventory figures", parseError(error));
@@ -295,4 +325,81 @@ async function readStockToWatch({
         : {}),
     })),
   };
+}
+
+/** The valuation report as figures, so both always show the same amounts. */
+async function readValuation(
+  { companyId, userId, t }: Scope,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<ResponseType<Pick<Figures, (typeof VALUE_FIGURES)[number]>>> {
+  const [report, [company]] = await Promise.all([
+    InventoryValuationRepository.getValuation(
+      { companyId },
+      userId,
+      logger,
+      locale,
+    ),
+    db
+      .select({ currency: companies.currency })
+      .from(companies)
+      .where(eq(companies.id, companyId))
+      .limit(1),
+  ]);
+  if (!report.success) {
+    return report;
+  }
+  const { currencySummaries } = report.data;
+  const { t: valuationT } = valuationTranslation.scopedT(locale);
+  const link = {
+    tool: INVENTORY_VALUATION_ALIAS,
+    label: t("get.links.valuation"),
+    data: { companyId },
+  };
+  const total = (
+    cents: "totalValueCents" | "expiringSoonValueCents" | "expiredValueCents",
+  ): Figures["stockValue"] =>
+    moneyFigure(
+      currencySummaries.map((row) => ({
+        currency: row.currency,
+        amount: row[cents] / 100,
+      })),
+      company?.currency ?? "EUR",
+      { link },
+    );
+  const ages = currencySummaries.flatMap(({ currency, ageingBuckets }) =>
+    ageingBuckets
+      .filter(({ lotCount }) => lotCount > 0)
+      .map((row) => ({
+        key: `${currency}-${row.bucket}`,
+        cells: {
+          age: valuationT(`buckets.${row.bucket}`),
+          value: row.valueCents / 100,
+          currency,
+          quantity: row.quantity,
+        },
+      })),
+  );
+  return success({
+    stockValue: total("totalValueCents"),
+    expiringValue: total("expiringSoonValueCents"),
+    expiredValue: total("expiredValueCents"),
+    stockByAge: {
+      kind: "groups",
+      columns: [
+        textColumn("age", t("get.columns.age")),
+        ...moneyColumns("value", t("get.columns.value")),
+        {
+          id: "quantity",
+          type: "number",
+          nullable: false,
+          label: t("get.columns.quantity"),
+        },
+      ],
+      rows: ages,
+      filteredTotal: ages.length,
+      nextCursor: null,
+      link,
+    },
+  });
 }

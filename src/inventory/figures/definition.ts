@@ -77,6 +77,22 @@ const { GET } = createEndpoint({
       stockToWatch: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.stockToWatch.label",
       }),
+      stockValue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.stockValue.label",
+        description: "get.figures.stockValue.description",
+      }),
+      expiringValue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.expiringValue.label",
+        description: "get.figures.expiringValue.description",
+      }),
+      expiredValue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.expiredValue.label",
+        description: "get.figures.expiredValue.description",
+      }),
+      stockByAge: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.stockByAge.label",
+        description: "get.figures.stockByAge.description",
+      }),
     },
   }),
 

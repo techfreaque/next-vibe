@@ -36,8 +36,28 @@ export const translations: typeof enTranslations = {
       stockToWatch: {
         label: "Existencias que requieren atención",
       },
+      stockValue: {
+        label: "Valor de las existencias",
+        description:
+          "Coste de la mercancía en almacén, primero en entrar, primero en salir",
+      },
+      expiringValue: {
+        label: "Valor que caduca pronto",
+        description: "Coste de los lotes que caducan en 30 días",
+      },
+      expiredValue: {
+        label: "Valor caducado",
+        description: "Coste de los lotes con la fecha vencida",
+      },
+      stockByAge: {
+        label: "Existencias por antigüedad",
+        description: "Cuánto tiempo lleva la mercancía en almacén",
+      },
     },
     columns: {
+      age: "Antigüedad",
+      quantity: "Cantidad",
+      value: "Valor",
       product: "Producto",
       warehouse: "Almacén",
       available: "Disponible",
@@ -47,6 +67,7 @@ export const translations: typeof enTranslations = {
       newOrder: "Nuevo pedido de compra",
     },
     links: {
+      valuation: "Valoración de existencias",
       stock: "Niveles de existencias",
       transfers: "Traslados",
       warehouses: "Almacenes",
