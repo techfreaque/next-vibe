@@ -7,9 +7,13 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import overview from "../overview/definition";
+import figuresDefinition, {
+  type BusinessFiguresResponseOutput,
+} from "../figures/definition";
 import { scopedTranslation } from "../overview/i18n";
-import definition from "./definition";
+import definition, { type PlatformSummaryOutput } from "./definition";
+
+type Summary = PlatformSummaryOutput["summary"];
 
 describe("Platform summary", () => {
   const e2e = useE2E("analytics/platform-summary");
@@ -20,89 +24,86 @@ describe("Platform summary", () => {
       const headers = await authAtlas(fixtures, await resolveTestAdminUser());
       const http = atlasRequest(headers.authorization.slice("Bearer ".length));
       const api = "/api/" + E2E_LOCALE + "/analytics/business/";
-      const projection = await http.get(api + "summary");
-      expect(projection.ok).toBe(true);
-      const summary = z
-        .object({
-          success: z.literal(true),
-          data: definition.GET.responseSchema,
-        })
-        .parse(await projection.json()).data.summary;
-      for (const [section, count] of [
-        ["acquisition", 2],
-        ["money", 2],
-        ["operations", 0],
-      ] as const) {
-        const part = await http.get(api + "summary", { params: { section } });
-        expect(part.ok).toBe(true);
-        const body = z
+      const readSummary = async (section?: string): Promise<Summary> => {
+        const answer = await http.get(api + "summary", {
+          params: { profile: "home", ...(section ? { section } : {}) },
+        });
+        expect(answer.ok).toBe(true);
+        return z
           .object({
             success: z.literal(true),
             data: definition.GET.responseSchema,
           })
-          .parse(await part.json());
-        expect(body.data.summary.kpis).toHaveLength(count);
-        for (const tile of body.data.summary.kpis) {
-          expect(tile).toEqual(
-            summary.kpis.find((metric) => metric.label === tile.label),
-          );
+          .parse(await answer.json()).data.summary;
+      };
+      // The same 30 days, from the source behind the business overview.
+      const readFigures = async ({
+        from,
+        to,
+      }: Summary): Promise<BusinessFiguresResponseOutput> => {
+        const answer = await http.get(api + "figures", {
+          params: {
+            range: JSON.stringify({
+              from: `${from}T00:00:00.000Z`,
+              to: `${to}T23:59:59.999Z`,
+            }),
+          },
+        });
+        expect(answer.ok).toBe(true);
+        return z
+          .object({
+            success: z.literal(true),
+            data: figuresDefinition.GET.responseSchema,
+          })
+          .parse(await answer.json()).data;
+      };
+      const readAll = async () => {
+        const summary = await readSummary();
+        const [acquisition, money, operations, figures] = await Promise.all([
+          readSummary("acquisition"),
+          readSummary("money"),
+          readSummary("operations"),
+          readFigures(summary),
+        ]);
+        return { summary, acquisition, money, operations, figures };
+      };
+      // Other runs add accounts and payments to the same database meanwhile.
+      let reports = await readAll();
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { kpis, attention } = await readSummary();
+        if (
+          JSON.stringify([kpis, attention]) ===
+          JSON.stringify([reports.summary.kpis, reports.summary.attention])
+        ) {
+          break;
         }
-        if (section === "operations") {
-          expect(body.data.summary.attention).toEqual(summary.attention);
-        }
+        reports = await readAll();
       }
-      const raw = await http.get(api + "overview");
-      const report = z
-        .object({ success: z.literal(true), data: overview.GET.responseSchema })
-        .parse(await raw.json()).data;
-      expect(summary.from).toBe(report.window.from.slice(0, 10));
-      expect(summary.to).toBe(report.window.to.slice(0, 10));
-      const revenue = summary.kpis.find(
-        (k) => k.label === "get.widget.kpi.revenue",
-      );
-      expect(revenue?.value).toBe(report.money?.kpis.revenueUsd.value ?? null);
-      expect(revenue?.currency).toBe("USD");
-      const acquisition = report.acquisition;
-      const money = report.money;
-      expect(acquisition).toBeTruthy();
-      expect(money).toBeTruthy();
-      if (acquisition && money) {
-        const compare = [
-          {
-            label: "get.widget.kpi.humanLeads",
-            kpi: acquisition.kpis.humanLeads,
-            trend: acquisition.trend.series.find((s) => s.key === "leads")
-              ?.values,
-          },
-          {
-            label: "get.widget.kpi.signups",
-            kpi: acquisition.kpis.signups,
-            trend: acquisition.trend.series.find((s) => s.key === "signups")
-              ?.values,
-          },
-          {
-            label: "get.widget.kpi.revenue",
-            kpi: money.kpis.revenueUsd,
-            trend: money.trend.series.find((s) => s.key === "revenueUsd")
-              ?.values,
-          },
-        ];
-        const payerTile = summary.kpis.find(
-          (metric) => metric.label === "get.widget.kpi.payers",
+      const { summary, acquisition, money, operations, figures } = reports;
+      expect(acquisition.kpis).toHaveLength(2);
+      expect(money.kpis).toHaveLength(2);
+      for (const tile of [...acquisition.kpis, ...money.kpis]) {
+        expect(tile).toEqual(
+          summary.kpis.find((metric) => metric.label === tile.label),
         );
-        expect(payerTile?.value).toBe(money.kpis.payingCustomers.value);
-        expect(payerTile?.previous).toBe(money.kpis.payingCustomers.previous);
-        expect(payerTile?.sparkline).toHaveLength(money.trend.buckets.length);
-        for (const expected of compare) {
-          const actual = summary.kpis.find(
-            (metric) => metric.label === expected.label,
-          );
-          expect(actual?.value).toBe(expected.kpi.value);
-          expect(actual?.previous).toBe(expected.kpi.previous);
-          expect(actual?.sparkline).toEqual(expected.trend);
+      }
+      expect(operations.kpis).toHaveLength(0);
+      expect(operations.attention).toEqual(summary.attention);
+      for (const [label, figure] of [
+        ["get.widget.kpi.humanLeads", figures.newLeads],
+        ["get.widget.kpi.signups", figures.signups],
+        ["get.widget.kpi.payers", figures.payers],
+        ["get.widget.kpi.revenue", figures.collected],
+      ] as const) {
+        const tile = summary.kpis.find((metric) => metric.label === label);
+        expect(figure?.current.value).toBeDefined();
+        expect(tile?.value).toBe(figure?.current.value);
+        expect(tile?.previous).toBe(figure?.baseline?.value);
+        if (figure?.trend) {
+          expect(tile?.sparkline).toEqual(figure.trend);
         }
       }
-      expect(summary.attentionAvailable).toBe(report.ops !== null);
+      expect(summary.attentionAvailable).toBe(true);
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
       const leads = page.getByRole("button", {
         name: new RegExp(String(t("get.widget.kpi.humanLeads"))),
@@ -148,7 +149,9 @@ describe("Platform summary", () => {
         })
         .filter({ visible: true })
         .first();
-      await gotoReady("/tools", () => leads.waitFor({ timeout: 20000 }));
+      await gotoReady("/tools?cat=analytics", () =>
+        leads.waitFor({ timeout: 20000 }),
+      );
       const retry = page
         .getByRole("button", { name: t("platformSummary.retry"), exact: true })
         .filter({ visible: true })
