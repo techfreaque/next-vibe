@@ -102,6 +102,10 @@ const { GET } = createEndpoint({
   aliases: [GROWTH_CAMPAIGN_LINKS_ALIAS],
   allowedRoles: [UserRole.ADMIN],
 
+  options: {
+    formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },
+  },
+
   fields: customWidgetObject({
     render: CampaignLinksWidget,
     usage: { request: "data", response: true } as const,

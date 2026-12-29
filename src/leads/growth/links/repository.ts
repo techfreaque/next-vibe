@@ -17,6 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { referralCodes } from "@/referral/db";
 
@@ -48,6 +49,7 @@ export class CampaignLinksRepository {
       const match = search
         ? `%${search.replaceAll(/[\\%_]/gu, "\\$&")}%`
         : undefined;
+      const linkId = z.uuid().safeParse(search);
       const rows = await db
         .select({
           id: growthCampaignLinks.id,
@@ -74,9 +76,15 @@ export class CampaignLinksRepository {
         .where(
           match
             ? or(
+                linkId.success
+                  ? eq(growthCampaignLinks.id, linkId.data)
+                  : undefined,
                 ilike(growthCampaignLinks.name, match),
                 ilike(growthCampaignLinks.source, match),
                 ilike(growthCampaignLinks.campaign, match),
+                ilike(growthCampaignLinks.refCode, match),
+                ilike(growthCampaignLinks.content, match),
+                ilike(growthCampaignLinks.medium, match),
               )
             : undefined,
         )
