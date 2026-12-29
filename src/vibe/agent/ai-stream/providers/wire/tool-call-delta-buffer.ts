@@ -849,6 +849,8 @@ export interface ToolCallBufferOptions {
   /** Read the serving host of a replacement response independently. */
   readonly readResponseHost?: (response: Response) => string | undefined;
   readonly logger: EndpointLogger;
+  /** The caller can abort a request regardless of whether it can be re-sent. */
+  readonly callerSignal?: AbortSignal | null;
   /**
    * Re-send the same request once after a malformed-tool-call error part.
    * Absent = no retry. `replaceVisible` = the consumer understands the
@@ -1073,8 +1075,15 @@ export function bufferToolCallDeltas(
       ? openRouterMalformedInputs.getStore()
       : undefined;
   const cancellation = new AbortController();
+  const callerSignal = opts.callerSignal ?? opts.retry?.signal ?? undefined;
   const { signal } = cancellation;
-  const events = transformEvents(body, opts, malformedInputs, signal);
+  const events = transformEvents(
+    body,
+    opts,
+    malformedInputs,
+    signal,
+    callerSignal,
+  );
   let started = false;
   return new ReadableStream<Uint8Array>({
     async pull(controller): Promise<void> {
@@ -1096,7 +1105,7 @@ export function bufferToolCallDeltas(
       if (started) {
         await events.return(undefined);
       } else {
-        const callerAborted = opts.retry?.signal?.aborted === true;
+        const callerAborted = callerSignal?.aborted === true;
         opts.onStreamOutcome?.({
           recovered: false,
           attempt: 1,
@@ -1112,9 +1121,7 @@ export function bufferToolCallDeltas(
           usageEvents: 0,
           cancelled: true,
           cancelSource: callerAborted ? "caller-abort" : "consumer-cancel",
-          abortReason: callerAborted
-            ? readAbortReason(opts.retry?.signal)
-            : null,
+          abortReason: callerAborted ? readAbortReason(callerSignal) : null,
         });
         await body.cancel(reason);
       }
@@ -1157,6 +1164,7 @@ async function* transformEvents(
   opts: ToolCallBufferOptions,
   malformedInputs: Map<string, string> | undefined,
   signal: AbortSignal,
+  callerSignal: AbortSignal | undefined,
 ): AsyncGenerator<string> {
   let pending = new Map<number, PendingCall>();
   let lastIndex: number | null = null;
@@ -1304,7 +1312,7 @@ async function* transformEvents(
   }
 
   function streamOutcome(recovered: boolean): StreamOutcome {
-    const callerAborted = opts.retry?.signal?.aborted === true;
+    const callerAborted = callerSignal?.aborted === true;
     const consumerCancelled = !responseCompleted && signal.aborted;
     const cancelled = callerAborted || consumerCancelled;
     return {
@@ -1338,7 +1346,7 @@ async function* transformEvents(
         : consumerCancelled
           ? "consumer-cancel"
           : null,
-      abortReason: callerAborted ? readAbortReason(opts.retry?.signal) : null,
+      abortReason: callerAborted ? readAbortReason(callerSignal) : null,
     };
   }
 
@@ -1394,7 +1402,7 @@ async function* transformEvents(
     if (!opts.retry) {
       return "no-retry-transport";
     }
-    if (opts.retry.signal?.aborted || signal.aborted) {
+    if (callerSignal?.aborted || signal.aborted) {
       return "request-aborted";
     }
     if (toolCallsForwarded) {
@@ -1438,7 +1446,7 @@ async function* transformEvents(
       ? "no-failover-route"
       : failedOver
         ? "already-failed-over"
-        : opts.retry?.signal?.aborted || signal.aborted
+        : callerSignal?.aborted || signal.aborted
           ? "request-aborted"
           : canAskSameHost && opts.failover.sameHostFirst
             ? "same-host-first"
@@ -1888,10 +1896,8 @@ async function* transformEvents(
         // closed": prod 2026-11-26/27 NanoGPT GLM 5.3, the turn failed with
         // "Failed to process successful response"). Re-send once.
         const retry = opts.retry;
-        const upstreamAborted = retry?.signal?.aborted ?? false;
-        const reason = z
-          .instanceof(Error)
-          .safeParse(retry?.signal?.reason).data;
+        const upstreamAborted = callerSignal?.aborted ?? false;
+        const reason = z.instanceof(Error).safeParse(callerSignal?.reason).data;
         const abort =
           reason instanceof Error && isStreamAbort(reason) ? reason : null;
         const abortReason =
@@ -1928,7 +1934,7 @@ async function* transformEvents(
         // and was reported as an upstream body-read failure.
         const toolCancelled =
           upstreamAborted &&
-          isToolCallCancelled(next, retry?.signal ?? undefined);
+          isToolCallCancelled(next, callerSignal ?? undefined);
         const upstreamFailure =
           !upstreamAborted && !signal.aborted && next.name !== "AbortError";
         if (upstreamFailure) {
@@ -1992,7 +1998,7 @@ async function* transformEvents(
             upstreamAborted,
             abortReason,
             transportSignalAborted: signal.aborted,
-            callerSignalAborted: retry?.signal?.aborted ?? null,
+            callerSignalAborted: callerSignal?.aborted ?? null,
             mayReplaceVisible: retry?.replaceVisible ?? false,
             timeout: abort?.detail ? { ...abort.detail } : null,
             cancelSource: abort?.cancelSource ?? null,
@@ -2083,7 +2089,7 @@ async function* transformEvents(
           providerEdgeId: providerEdgeId ?? null,
           ...bodyReadCause,
         };
-        if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+        if (!(await pauseBeforeSameHost(signal, callerSignal))) {
           return;
         }
         const retryStartedAt = performance.now();
@@ -2134,7 +2140,7 @@ async function* transformEvents(
           requiresTerminalEvent &&
           !readProgress.finishBoundary &&
           !reportedError &&
-          !opts.retry?.signal?.aborted
+          !callerSignal?.aborted
         ) {
           const failedAt = performance.now();
           const attemptElapsedMs = Math.round(failedAt - openedAt);
@@ -2193,14 +2199,14 @@ async function* transformEvents(
               elapsedMs: attemptElapsedMs,
               providerRequestId,
             };
-            if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+            if (!(await pauseBeforeSameHost(signal, callerSignal))) {
               return;
             }
             const retryStartedAt = performance.now();
             const response = await retry
               .resend(host)
               .catch((error: Error) => error);
-            if (signal.aborted || retry.signal?.aborted) {
+            if (signal.aborted || callerSignal?.aborted) {
               if (response instanceof Response) {
                 void response.body?.cancel().catch(() => undefined);
               }
@@ -2758,7 +2764,7 @@ async function* transformEvents(
             elapsedMs: Math.round(performance.now() - openedAt),
             providerRequestId,
           };
-          if (!(await pauseBeforeSameHost(signal, retry.signal))) {
+          if (!(await pauseBeforeSameHost(signal, callerSignal))) {
             return;
           }
           const retryStartedAt = performance.now();
@@ -2979,7 +2985,7 @@ async function* transformEvents(
       }
     }
     if (requiresTerminalEvent && !readProgress.finishBoundary) {
-      if (!reportedError && !opts.retry?.signal?.aborted) {
+      if (!reportedError && !callerSignal?.aborted) {
         yield sseData({
           ...markStreamFailureReceipt(crypto.randomUUID()),
           error: {
@@ -2996,7 +3002,7 @@ async function* transformEvents(
     // the underlying stream is normal teardown, not a mid-stream cancellation.
     const recovered =
       responseCompleted &&
-      !opts.retry?.signal?.aborted &&
+      !callerSignal?.aborted &&
       !reportedError &&
       ((readProgress.finishBoundary === "tool-calls" && toolCallsForwarded) ||
         ((readProgress.finishBoundary === "stop" ||

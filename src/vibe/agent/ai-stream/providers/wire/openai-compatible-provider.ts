@@ -564,6 +564,7 @@ export function createPromptEngineeredProvider(
       return withBufferedToolCalls(observedResponse, {
         provider: config.label,
         providerModel: parsedBody.model,
+        callerSignal: init?.signal,
         logger,
       });
     }

@@ -7,6 +7,7 @@ import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
 import { ApiProvider } from "../../models/models";
 import { readStepUpstreamCost } from "../repository/billing/token-accumulator";
+import { AbortReason, StreamAbortError } from "../repository/run-state/constants";
 import { clearProviderModelHold, isRouteStalled } from "./routing/route-stall-breaker";
 import { RESPONSE_SHAPE_METADATA_KEY } from "./wire/streaming-tool-call-processor";
 import {
@@ -17,6 +18,67 @@ import { createVeniceAI } from "./venice-ai";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const modelName = "glm-5-3-flash-uncensored";
+
+it("attributes a native stream body abort to the caller's Stop", async () => {
+  const caller = new AbortController();
+  const failure = new DOMException("user_cancelled", "AbortError");
+  const info = mock<typeof logger.info>(() => undefined);
+  const warn = mock<typeof logger.warn>(() => undefined);
+  const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller): void {
+          controller.enqueue(new TextEncoder().encode(
+            `data: ${JSON.stringify({
+              id: "venice-cancel-fixture",
+              object: "chat.completion.chunk",
+              created: 1,
+              model: modelName,
+              choices: [{ index: 0, delta: { content: "Partial" }, finish_reason: null }],
+            })}\n\n`,
+          ));
+          init?.signal?.addEventListener("abort", () => controller.error(failure), {
+            once: true,
+          });
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } },
+    )),
+  );
+  const provider = createVeniceAI(
+    { ...logger, info, warn },
+    Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+  );
+  const { stream } = await provider.chat(modelName).doStream({
+    prompt: [{ role: "user", content: [{ type: "text", text: "Fixture" }] }],
+    abortSignal: caller.signal,
+  });
+  const reader = stream.getReader();
+  let part = await reader.read();
+  while (!part.done && part.value.type !== "text-delta") {
+    part = await reader.read();
+  }
+  expect(part.value).toMatchObject({ type: "text-delta", delta: "Partial" });
+  caller.abort(new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "cancel-request"));
+  const drain = async (): Promise<void> => {
+    while (!(await reader.read()).done) {
+      // The SDK may have queued another event before the body abort.
+    }
+  };
+  await expect(drain()).rejects.toBe(failure);
+  expect(info).toHaveBeenCalledWith(
+    "[Venice.ai] User cancelled upstream response body read",
+    expect.objectContaining({
+      retrying: false,
+      streamFailureEvidence: expect.objectContaining({
+        callerSignalAborted: true,
+        abortReason: AbortReason.USER_CANCELLED,
+      }),
+    }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+  expect(fetchFixture).toHaveBeenCalledTimes(1);
+});
 
 it.each([
   ["natively", modelName, true],
