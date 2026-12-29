@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "Le rapport couvre les ventes, remboursements, produits constatés et extournes liés. Les crédits en portefeuille et les montants sans lien vérifié avec l’entreprise sont exclus.",
   ledgerScope:
     "Ouvrez un compte pour consulter son grand livre complet, y compris les écritures hors rapport.",
-  supplierLink: "Consulter les avances aux fournisseurs",
   errors: {
     validation: {
       title: "Vérifier l’entreprise sélectionnée",

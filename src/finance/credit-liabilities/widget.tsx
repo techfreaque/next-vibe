@@ -43,15 +43,23 @@ export function CreditLiabilityWidget(): JSX.Element {
     data && (!interactive || data.reportCompanyId === companyId)
       ? data
       : undefined;
+  // A balance has no start date, and the ledger opens at the current year
+  // unless told otherwise: start it at the account's first entry.
   const openLedger = (accountId: string): void => {
-    if (!current) {
+    const balance = current?.balances.find(
+      (item) => item.accountId === accountId,
+    );
+    if (!current || !balance) {
       return;
     }
     void import("@/chart-of-accounts/ledger/[accountId]/definition").then(
       ({ default: ledger }) =>
         push(ledger.GET, {
           urlPathParams: { accountId },
-          data: { dateTo: new Date(current.asOfDate) },
+          data: {
+            dateFrom: new Date(balance.firstEntryDate),
+            dateTo: new Date(current.asOfDate),
+          },
         }),
     );
   };

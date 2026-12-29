@@ -143,7 +143,15 @@ export class CreditLiabilityRepository {
           ${accountNodes.name} AS "accountName",
           movement.currency,
           SUM(CASE WHEN ${journalEntryLines.type} = ${LineType.CREDIT}
-            THEN ${journalEntryLines.amount} ELSE -${journalEntryLines.amount} END)::text AS amount
+            THEN ${journalEntryLines.amount} ELSE -${journalEntryLines.amount} END)::text AS amount,
+          (
+            SELECT to_char(MIN(first_entry.date), 'YYYY-MM-DD')
+            FROM ${journalEntryLines} AS first_line
+            JOIN ${journalEntries} AS first_entry
+              ON first_entry.id = first_line.journal_entry_id
+            WHERE first_line.account_id = ${accountNodes.id}
+              AND first_entry.status IN (${statuses})
+          ) AS "firstEntryDate"
         FROM movement
         JOIN ${journalEntryLines}
           ON ${journalEntryLines.journalEntryId} = movement.entry_id

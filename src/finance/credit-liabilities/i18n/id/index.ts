@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "Laporan ini hanya mencakup jurnal penjualan, pengembalian dana, pengakuan pendapatan, dan pembalikan yang terkait dengan perusahaan. Kredit dompet dan nominal yang belum terverifikasi kaitannya dengan perusahaan dikecualikan.",
   ledgerScope:
     "Buka akun untuk melihat seluruh buku besarnya, termasuk jurnal di luar laporan ini.",
-  supplierLink: "Tinjau saldo prabayar pemasok",
   errors: {
     validation: {
       title: "Periksa perusahaan yang dipilih",

@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "Se incluyen ventas, reembolsos, ingresos reconocidos y reversiones vinculados. Se excluyen los créditos de monederos y los importes sin vinculación empresarial verificada.",
   ledgerScope:
     "Abre una cuenta para ver el libro mayor completo, incluidos los asientos ajenos al informe.",
-  supplierLink: "Consultar anticipos a proveedores",
   errors: {
     validation: {
       title: "Revisa la empresa seleccionada",

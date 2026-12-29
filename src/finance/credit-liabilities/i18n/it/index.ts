@@ -17,7 +17,6 @@ export const translations: typeof enTranslations = {
     "Sono inclusi vendite, rimborsi, ricavi rilevati e storni collegati. I crediti nei portafogli e gli importi senza associazione aziendale verificata sono esclusi.",
   ledgerScope:
     "Apra un conto per vedere il mastro completo, comprese le registrazioni fuori dal report.",
-  supplierLink: "Controllare gli anticipi ai fornitori",
   errors: {
     validation: {
       title: "Verificare l’azienda selezionata",

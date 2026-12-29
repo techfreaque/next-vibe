@@ -400,6 +400,7 @@ describe("Booked credit pack liabilities", () => {
           accountName: "Deferred paid credits",
           currency: "EUR",
           amount: "85.0000",
+          firstEntryDate: "2025-11-10",
         },
         {
           accountId: liabilityId,
@@ -407,12 +408,13 @@ describe("Booked credit pack liabilities", () => {
           accountName: "Deferred paid credits",
           currency: "USD",
           amount: "-2.5000",
+          firstEntryDate: "2025-11-10",
         },
       ]);
 
       await fixtures.page.route(
         (url) =>
-          /\/api\/[^/]+\/(?:finance\/credit-liabilities|inventory\/dashboard|chart-of-accounts\/ledger\/[^/]+)$/.test(
+          /\/api\/[^/]+\/(?:finance\/credit-liabilities|chart-of-accounts\/ledger\/[^/]+)$/.test(
             url.pathname,
           ),
         async (route) => {
@@ -425,18 +427,6 @@ describe("Booked credit pack liabilities", () => {
         },
       );
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
-      const nav = fixtures.page
-        .getByRole("button", { name: t("title"), exact: true })
-        .last();
-      await fixtures.gotoReady(
-        `/tools/inventory-dashboard?arg.companyId=${companyId}`,
-        () => nav.waitFor(),
-      );
-      await fixtures.page
-        .getByRole("button", { name: t("supplierLink"), exact: true })
-        .last()
-        .waitFor();
-      await nav.click();
       const opensLedger = fixtures.page
         .getByRole("button", {
           name: "2300 Deferred paid credits",
@@ -444,7 +434,10 @@ describe("Booked credit pack liabilities", () => {
         })
         .filter({ visible: true })
         .first();
-      await opensLedger.waitFor();
+      await fixtures.gotoReady(
+        `/tools/finance-credit-liabilities?arg.companyId=${companyId}`,
+        () => opensLedger.waitFor(),
+      );
       await fixtures.page.setViewportSize({ width: 390, height: 844 });
       await fixtures.page
         .getByText(companyName, { exact: true })
@@ -495,22 +488,15 @@ describe("Booked credit pack liabilities", () => {
           `credit-liabilities-fixture-${locale.slice(0, 2)}`,
         );
         if (locale === "en-US") {
-          const name = new RegExp(companyName);
+          // The only company of a user is a name in the bar, not a menu.
           for (const width of [1440, 390]) {
             await fixtures.page.setViewportSize({ width, height: 900 });
-            const trigger = fixtures.page
-              .getByRole("button", { name })
+            await fixtures.page
+              .locator("#admin-tools-toolbar")
+              .getByText(companyName, { exact: true })
               .filter({ visible: true })
-              .first();
-            await trigger.click();
-            const selected = fixtures.page
-              .getByRole("menuitemradio", { name })
-              .filter({ visible: true })
-              .first();
-            await selected.waitFor();
-            expect(await selected.getAttribute("aria-checked")).toBe("true");
-            await fixtures.page.keyboard.press("Escape");
-            await selected.waitFor({ state: "hidden" });
+              .first()
+              .waitFor();
           }
         }
       }

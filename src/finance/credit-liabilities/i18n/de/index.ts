@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "Enthalten sind verknüpfte Verkäufe, Erstattungen, Erlösbuchungen und Stornos. Wallet-Guthaben und Beträge ohne bestätigte Unternehmenszuordnung sind ausgeschlossen.",
   ledgerScope:
     "Öffnen Sie ein Konto für das vollständige Kontoblatt einschließlich Buchungen außerhalb dieses Berichts.",
-  supplierLink: "Lieferantenvorauszahlungen prüfen",
   errors: {
     validation: {
       title: "Unternehmensauswahl prüfen",

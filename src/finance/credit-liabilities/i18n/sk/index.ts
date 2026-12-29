@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
     "Prehľad zahŕňa priradené predaje, refundácie, uznané výnosy a storno zápisy. Kredity v peňaženkách a sumy bez overeného priradenia k firme sa nezobrazujú.",
   ledgerScope:
     "Otvorte účet a pozrite si úplnú hlavnú knihu vrátane zápisov mimo tohto prehľadu.",
-  supplierLink: "Skontrolovať preddavky dodávateľom",
   errors: {
     validation: {
       title: "Skontrolujte vybranú firmu",

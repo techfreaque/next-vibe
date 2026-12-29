@@ -15,7 +15,6 @@ export const translations = {
     "Only linked sale, refund, recognition and reversal postings are included. Wallet credits and amounts without a verified company link are excluded.",
   ledgerScope:
     "Open an account to view its full ledger, including postings outside this report.",
-  supplierLink: "Review supplier prepaid balances",
   errors: {
     validation: {
       title: "Check the selected company",
