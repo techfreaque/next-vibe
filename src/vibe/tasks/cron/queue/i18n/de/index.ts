@@ -188,15 +188,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Warteschlange durchsuchen...",
     },
     queue: {
-      position: "#",
+      manual: "Nur manuell",
+      created: "Erstellt {{age}}",
+      late: "{{duration}} überfällig",
+      average: "Ø {{duration}}",
       nextRun: "Nächste Ausführung",
       lastRun: "Letzte Ausführung",
       never: "Nie",
       notScheduled: "Nicht geplant",
-      in: "in",
-      ago: "vor",
-      justNow: "gerade eben",
-      overdue: "überfällig",
       hiddenBadge: "Versteckt",
       owner: {
         system: "System",
@@ -210,8 +209,12 @@ export const translations: typeof enTranslations = {
       run: "Jetzt ausführen",
     },
     bulk: {
+      confirmDisable:
+        "Diese Aufgaben verschwinden aus der Warteschlange und laufen nicht mehr nach Zeitplan. Du kannst sie unter „Alle Aufgaben“ wieder aktivieren.",
+      confirmRun:
+        "Diese Aufgaben starten sofort. Die Ergebnisse findest du im Verlauf.",
       selected: "{count} ausgewählt",
-      selectAll: "Alle auswählen",
+      selectAll: "Diese Seite auswählen",
       selectTask: "{{name}} auswählen",
       clearSelection: "Auswahl aufheben",
       enable: "Aktivieren",
@@ -220,13 +223,14 @@ export const translations: typeof enTranslations = {
       delete: "Löschen",
       confirmDeleteTitle: "Aufgaben löschen?",
       confirmDelete:
-        "{count} Aufgabe(n) löschen? Dies kann nicht rückgängig gemacht werden.",
+        "Beim Löschen dieser Aufgaben geht auch ihr Ausführungsverlauf verloren. Du kannst das nicht rückgängig machen.",
       cancel: "Abbrechen",
       success: "{{succeeded}} erfolgreich, {{failed}} fehlgeschlagen",
     },
     empty: {
       noTasks: "Warteschlange ist leer",
-      noTasksDesc: "Keine aktiven Aufgaben mit geplanten Ausführungen",
+      noTasksDesc:
+        "Hier stehen aktive Aufgaben, auch solche, die du nur manuell startest.",
       noMatches: "Keine Aufgaben entsprechen Ihren Filtern",
       noMatchesDesc:
         "Versuchen Sie, Ihre Suche oder Filterkriterien anzupassen",

@@ -183,15 +183,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Hľadať v rade…",
     },
     queue: {
-      position: "#",
+      manual: "Len ručne",
+      created: "Vytvorená {{age}}",
+      late: "Meškanie {{duration}}",
+      average: "Priem. {{duration}}",
       nextRun: "Ďalšie spustenie",
       lastRun: "Posledné spustenie",
       never: "Nikdy",
       notScheduled: "Neplánované",
-      in: "o",
-      ago: "dozadu",
-      justNow: "práve teraz",
-      overdue: "po termíne o",
       hiddenBadge: "Skryté",
       owner: {
         system: "Systém",
@@ -205,8 +204,11 @@ export const translations: typeof enTranslations = {
       run: "Spustiť teraz",
     },
     bulk: {
+      confirmDisable:
+        "Tieto úlohy zmiznú z frontu a prestanú sa spúšťať podľa plánu. Môžeš ich znova zapnúť v časti Všetky úlohy.",
+      confirmRun: "Tieto úlohy sa spustia hneď. Výsledky nájdeš v histórii.",
       selected: "Vybraté: {count}",
-      selectAll: "Vybrať všetko",
+      selectAll: "Vybrať túto stránku",
       selectTask: "Vybrať {{name}}",
       clearSelection: "Zrušiť výber",
       enable: "Zapnúť",
@@ -215,13 +217,13 @@ export const translations: typeof enTranslations = {
       delete: "Odstrániť",
       confirmDeleteTitle: "Odstrániť úlohy?",
       confirmDelete:
-        "Natrvalo odstrániť vybraté úlohy ({count})? Odstránenie sa nedá vrátiť.",
+        "Odstránením týchto úloh sa vymaže aj história ich spustení. Tento krok sa nedá vrátiť.",
       cancel: "Zrušiť",
       success: "Úspešné: {{succeeded}}. Neúspešné: {{failed}}.",
     },
     empty: {
       noTasks: "Rad úloh je prázdny",
-      noTasksDesc: "Žiadna zapnutá úloha nemá naplánované spustenie.",
+      noTasksDesc: "Tu sú zapnuté úlohy vrátane tých, ktoré spúšťaš ručne.",
       noMatches: "Vašim filtrom nezodpovedá žiadna úloha.",
       noMatchesDesc: "Skúste upraviť kritériá vyhľadávania alebo filtrovania",
       clearFilters: "Zrušiť filtre",

@@ -183,15 +183,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Cari di antrean...",
     },
     queue: {
-      position: "#",
+      manual: "Hanya manual",
+      created: "Dibuat {{age}}",
+      late: "Terlambat {{duration}}",
+      average: "Rata-rata {{duration}}",
       nextRun: "Jadwal berikut",
       lastRun: "Jalan terakhir",
       never: "Belum pernah",
       notScheduled: "Tidak terjadwal",
-      in: "dalam",
-      ago: "lalu",
-      justNow: "baru saja",
-      overdue: "terlambat",
       hiddenBadge: "Tersembunyi",
       owner: {
         system: "Sistem",
@@ -205,8 +204,12 @@ export const translations: typeof enTranslations = {
       run: "Jalankan sekarang",
     },
     bulk: {
+      confirmDisable:
+        "Tugas ini akan keluar dari antrean dan berhenti berjalan sesuai jadwal. Anda dapat mengaktifkannya lagi di Semua Tugas.",
+      confirmRun:
+        "Tugas ini akan langsung berjalan. Lihat hasilnya di Riwayat.",
       selected: "{count} dipilih",
-      selectAll: "Pilih semua",
+      selectAll: "Pilih halaman ini",
       selectTask: "Pilih {{name}}",
       clearSelection: "Hapus pilihan",
       enable: "Aktifkan",
@@ -214,13 +217,15 @@ export const translations: typeof enTranslations = {
       runNow: "Jalankan sekarang",
       delete: "Hapus",
       confirmDeleteTitle: "Hapus tugas?",
-      confirmDelete: "Hapus {count} tugas? Tindakan ini tidak bisa dibatalkan.",
+      confirmDelete:
+        "Menghapus tugas ini juga menghapus riwayat eksekusinya. Tindakan ini tidak dapat dibatalkan.",
       cancel: "Batal",
       success: "{{succeeded}} berhasil, {{failed}} gagal",
     },
     empty: {
       noTasks: "Antrean kosong",
-      noTasksDesc: "Tidak ada tugas aktif dengan jadwal jalan",
+      noTasksDesc:
+        "Tugas aktif muncul di sini, termasuk tugas yang dijalankan secara manual.",
       noMatches: "Tidak ada tugas yang cocok dengan filter Anda",
       noMatchesDesc: "Coba ubah kata pencarian atau kriteria filter",
       clearFilters: "Hapus filter",

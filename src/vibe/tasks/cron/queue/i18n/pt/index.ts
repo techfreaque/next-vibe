@@ -183,15 +183,14 @@ export const translations: typeof enTranslations = {
       placeholder: "Buscar na fila...",
     },
     queue: {
-      position: "#",
+      manual: "Só manualmente",
+      created: "Criada {{age}}",
+      late: "{{duration}} de atraso",
+      average: "Média de {{duration}}",
       nextRun: "Próxima execução",
       lastRun: "Última execução",
       never: "Nunca",
       notScheduled: "Não agendada",
-      in: "em",
-      ago: "atrás",
-      justNow: "agora mesmo",
-      overdue: "atrasada",
       hiddenBadge: "Oculta",
       owner: {
         system: "Sistema",
@@ -205,8 +204,12 @@ export const translations: typeof enTranslations = {
       run: "Executar agora",
     },
     bulk: {
+      confirmDisable:
+        "Estas tarefas sairão da fila e deixarão de ser executadas nos horários agendados. Podes reativá-las em «Todas as tarefas».",
+      confirmRun:
+        "Estas tarefas serão executadas agora. Consulta os resultados no histórico.",
       selected: "{count} selecionada(s)",
-      selectAll: "Selecionar todas",
+      selectAll: "Selecionar esta página",
       selectTask: "Selecionar {{name}}",
       clearSelection: "Limpar seleção",
       enable: "Ativar",
@@ -215,13 +218,14 @@ export const translations: typeof enTranslations = {
       delete: "Excluir",
       confirmDeleteTitle: "Excluir tarefas?",
       confirmDelete:
-        "Excluir {count} tarefa(s)? Essa ação não pode ser desfeita.",
+        "Ao eliminar estas tarefas, eliminas também o histórico de execuções. Esta ação é irreversível.",
       cancel: "Cancelar",
       success: "{{succeeded}} concluídas, {{failed}} falharam",
     },
     empty: {
       noTasks: "A fila está vazia",
-      noTasksDesc: "Nenhuma tarefa ativada com execuções agendadas",
+      noTasksDesc:
+        "As tarefas ativas aparecem aqui, incluindo as executadas manualmente.",
       noMatches: "Nenhuma tarefa corresponde aos seus filtros",
       noMatchesDesc: "Tente ajustar os critérios de busca ou filtro",
       clearFilters: "Limpar filtros",

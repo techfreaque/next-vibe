@@ -4,35 +4,19 @@
  */
 
 "use client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
-import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
-import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
-import { Circle } from "next-vibe/ui/components/icons/Circle";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { History } from "next-vibe/ui/components/icons/History";
 import { List } from "next-vibe/ui/components/icons/List";
-import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
-import { Pencil } from "next-vibe/ui/components/icons/Pencil";
-import { Play } from "next-vibe/ui/components/icons/Play";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Search } from "next-vibe/ui/components/icons/Search";
-import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
-import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Input } from "next-vibe/ui/components/input";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   Select,
@@ -44,20 +28,8 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useMemo, useState } from "react";
 
-import type { CountryLanguage } from "../../../core/i18n/core/config";
-import { toIntlLocale } from "../../../core/i18n/core/language-utils";
-import { getDefaultTimezone } from "../../../core/i18n/core/localization-utils";
-import type { EndpointLogger } from "../../../logger/types";
-import { cn } from "../../../unified-ui/_shared/cn";
 import {
   useWidgetContext,
   useWidgetForm,
@@ -72,7 +44,6 @@ import {
 import { useApiMutation } from "../../../unified-ui/hooks/use-api-mutation";
 import { useDirectoryHistory } from "../../../unified-ui/hooks/use-directory-history";
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
-import { formatCronScheduleShort } from "../../cron-formatter";
 import type {
   CronTaskPriorityDB,
   CronTaskPriorityFilterValue,
@@ -81,14 +52,10 @@ import type {
 } from "../../enum";
 import {
   CronTaskHiddenFilter,
-  CronTaskPriority,
   CronTaskPriorityOptions,
-  CronTaskStatus,
   TaskCategoryOptions,
 } from "../../enum";
 import executeDefinition from "../../execute/definition";
-import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
-import cronTaskIdDefinition from "../[id]/definition";
 import bulkEndpoints from "../bulk/definition";
 import cronHistoryDefinition from "../history/definition";
 import { scopedTranslation as historyTranslation } from "../history/i18n";
@@ -97,590 +64,14 @@ import { CRON_QUEUE_ALIAS } from "./constants";
 import type endpoints from "./definition";
 import type { CronQueueListResponseOutput } from "./definition";
 import { queueFilterKey } from "./filter-key";
+import { BulkToolbar } from "./widget/bulk-toolbar";
+import { QueueRow } from "./widget/queue-row";
 
 type Task = CronQueueListResponseOutput["tasks"][number];
 
 interface WidgetProps {
   field: (typeof endpoints.GET)["fields"];
 }
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const STATUS_COLORS: Record<string, string> = {
-  [CronTaskStatus.RUNNING]: "bg-info/10 text-info",
-  [CronTaskStatus.COMPLETED]: "bg-success/10 text-success",
-  [CronTaskStatus.FAILED]: "bg-destructive/10 text-destructive",
-  [CronTaskStatus.ERROR]: "bg-destructive/10 text-destructive",
-  [CronTaskStatus.TIMEOUT]:
-    "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
-  [CronTaskStatus.PENDING]: "bg-warning/10 text-warning",
-  [CronTaskStatus.SCHEDULED]:
-    "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
-  [CronTaskStatus.CANCELLED]:
-    "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300",
-};
-
-const PRIORITY_COLORS: Record<string, string> = {
-  [CronTaskPriority.CRITICAL]: "text-destructive",
-  [CronTaskPriority.HIGH]: "text-orange-600 dark:text-orange-400",
-  [CronTaskPriority.MEDIUM]: "text-info",
-  [CronTaskPriority.LOW]: "text-success",
-  [CronTaskPriority.BACKGROUND]: "text-gray-500 dark:text-gray-400",
-};
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(value: string | null, locale: CountryLanguage): string {
-  const date = value ? new Date(value) : null;
-  return date && Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat(toIntlLocale(locale), {
-        dateStyle: "short",
-        timeStyle: "short",
-      }).format(date)
-    : "";
-}
-
-function formatDuration(ms: number | null): string {
-  if (ms === null) {
-    return "—";
-  }
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60000) {
-    return `${Math.round(ms / 1000)}s`;
-  }
-  const minutes = Math.floor(ms / 60000);
-  const seconds = Math.round((ms % 60000) / 1000);
-  return `${minutes}m ${seconds}s`;
-}
-
-/**
- * Format relative time until/since a timestamp.
- * Returns e.g. "in 5m 30s", "2h ago", "overdue", "just now"
- */
-function formatRelativeTime(
-  isoString: string | null,
-  inLabel: string,
-  agoLabel: string,
-  justNowLabel: string,
-  overdueLabel: string,
-): { text: string; isOverdue: boolean; isSoon: boolean } {
-  if (!isoString) {
-    return { text: "", isOverdue: false, isSoon: false };
-  }
-  const diffMs = new Date(isoString).getTime() - Date.now();
-  const absDiff = Math.abs(diffMs);
-
-  if (absDiff < 10000) {
-    return { text: justNowLabel, isOverdue: false, isSoon: true };
-  }
-
-  const isFuture = diffMs > 0;
-  const seconds = Math.floor(absDiff / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  let text: string;
-  if (days > 0) {
-    text = `${days}d ${hours % 24}h`;
-  } else if (hours > 0) {
-    text = `${hours}h ${minutes % 60}m`;
-  } else if (minutes > 0) {
-    text = `${minutes}m ${seconds % 60}s`;
-  } else {
-    text = `${seconds}s`;
-  }
-
-  if (isFuture) {
-    return {
-      text: `${inLabel} ${text}`,
-      isOverdue: false,
-      isSoon: diffMs < 60000,
-    };
-  }
-
-  // Past: could be overdue (no run since scheduled time) or just last ran
-  return {
-    text: diffMs < 0 ? `${overdueLabel} ${text}` : `${text} ${agoLabel}`,
-    isOverdue: true,
-    isSoon: false,
-  };
-}
-
-function getStatusColorClass(status: string | null): string {
-  if (!status) {
-    return "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400";
-  }
-  return (
-    STATUS_COLORS[status] ??
-    "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Countdown cell - re-renders every second
-// ---------------------------------------------------------------------------
-
-function CountdownCell({
-  nextExecutionAt,
-  inLabel,
-  agoLabel,
-  justNowLabel,
-  overdueLabel,
-  notScheduledLabel,
-}: {
-  nextExecutionAt: string | null;
-  inLabel: string;
-  agoLabel: string;
-  justNowLabel: string;
-  overdueLabel: string;
-  notScheduledLabel: string;
-}): React.JSX.Element {
-  const [, setTick] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    intervalRef.current = setInterval(() => {
-      setTick((t) => t + 1);
-    }, 1000);
-    return (): void => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, []);
-
-  if (!nextExecutionAt) {
-    return (
-      <Span className="text-xs text-muted-foreground">{notScheduledLabel}</Span>
-    );
-  }
-
-  const { text, isOverdue, isSoon } = formatRelativeTime(
-    nextExecutionAt,
-    inLabel,
-    agoLabel,
-    justNowLabel,
-    overdueLabel,
-  );
-
-  return (
-    <Span
-      className={cn(
-        "text-xs font-mono font-medium",
-        isOverdue && "text-destructive",
-        isSoon && !isOverdue && "text-warning",
-        !isOverdue && !isSoon && "text-foreground",
-      )}
-    >
-      {text}
-    </Span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Queue row
-// ---------------------------------------------------------------------------
-
-function QueueRow({
-  task,
-  position,
-  selected,
-  selectionDisabled,
-  onToggleSelect,
-  onEdit,
-  onHistory,
-  onRun,
-  t,
-  tTasks,
-  isTouch,
-  locale,
-  logger,
-}: {
-  task: Task;
-  position: number;
-  selected: boolean;
-  selectionDisabled: boolean;
-  onToggleSelect: (id: string) => void;
-  onEdit: (task: Task) => void;
-  onHistory: (task: Task) => void;
-  onRun: (task: Task) => void;
-  t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
-  tTasks: ReturnType<typeof tasksScopedTranslation.scopedT>["t"];
-  isTouch: boolean;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-}): React.JSX.Element {
-  const nextRunText = formatDate(task.nextExecutionAt, locale);
-  const lastRunText = formatDate(task.lastExecutedAt, locale);
-
-  const hasFailures =
-    task.consecutiveFailures > 0 ||
-    task.lastExecutionStatus === CronTaskStatus.FAILED ||
-    task.lastExecutionStatus === CronTaskStatus.ERROR;
-
-  return (
-    <Div
-      className={cn(
-        "group grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/40 @md:flex @md:gap-3",
-        selected && "bg-primary/5",
-      )}
-    >
-      {/* Checkbox */}
-      <Div className="col-start-1 row-start-1 mt-1 shrink-0">
-        <Checkbox
-          checked={selected}
-          disabled={selectionDisabled}
-          onCheckedChange={() => onToggleSelect(task.id)}
-          aria-label={t("widget.bulk.selectTask", { name: task.displayName })}
-        />
-      </Div>
-
-      {/* Position number */}
-      <Div className="mt-0.5 hidden w-6 shrink-0 text-center @md:block">
-        <Span className="text-xs text-muted-foreground font-mono">
-          {position}
-        </Span>
-      </Div>
-
-      {/* Countdown - most important info */}
-      <Div className="col-start-2 row-start-2 flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 @md:min-w-[90px] @md:flex-col @md:items-end @md:gap-0.5">
-        <CountdownCell
-          nextExecutionAt={task.nextExecutionAt}
-          inLabel={t("widget.queue.in")}
-          agoLabel={t("widget.queue.ago")}
-          justNowLabel={t("widget.queue.justNow")}
-          overdueLabel={t("widget.queue.overdue")}
-          notScheduledLabel={t("widget.queue.notScheduled")}
-        />
-        {nextRunText && (
-          <Span className="text-xs tabular-nums text-muted-foreground">
-            {nextRunText}
-          </Span>
-        )}
-      </Div>
-
-      {/* Main content */}
-      <Div className="col-start-2 row-start-1 min-w-0 flex-1">
-        <Div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-          <Span className="min-w-0 break-words text-sm font-semibold">
-            {task.displayName}
-          </Span>
-          <Span
-            className={cn(
-              "hidden min-w-0 break-all rounded px-1.5 py-0.5 font-mono text-xs @xl:inline",
-              "bg-muted text-muted-foreground",
-            )}
-          >
-            {task.routeId}
-          </Span>
-          {task.owner.type === "system" ? (
-            <Span className="px-1.5 py-0.5 rounded text-xs font-medium bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300">
-              {t("widget.queue.owner.system")}
-            </Span>
-          ) : (
-            <Span className="px-1.5 py-0.5 rounded text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300">
-              {t("widget.queue.owner.user")}
-            </Span>
-          )}
-          {task.priority && (
-            <Span
-              className={cn(
-                "text-xs font-medium",
-                PRIORITY_COLORS[task.priority] ?? "text-muted-foreground",
-              )}
-            >
-              {tTasks(task.priority)}
-            </Span>
-          )}
-          {task.hidden && (
-            <Span className="px-1.5 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-400 line-through">
-              {t("widget.queue.hiddenBadge")}
-            </Span>
-          )}
-          {hasFailures && (
-            <Span className="flex items-center gap-0.5 text-xs text-destructive">
-              <AlertTriangle className="h-3 w-3" />
-              {task.consecutiveFailures > 0 ? task.consecutiveFailures : ""}
-            </Span>
-          )}
-        </Div>
-
-        <Span className="text-xs text-muted-foreground">
-          {formatCronScheduleShort(
-            task.schedule,
-            getDefaultTimezone(locale),
-            locale,
-            logger,
-          )}
-        </Span>
-
-        {/* Stats */}
-        <Div className="mt-0.5 hidden flex-wrap items-center gap-3 text-xs text-muted-foreground @md:flex">
-          <Span>
-            {t("widget.queue.lastRun")}
-            {` `}
-            {lastRunText ? (
-              <Span
-                className={cn(
-                  "px-1 py-0.5 rounded",
-                  getStatusColorClass(task.lastExecutionStatus),
-                )}
-              >
-                {lastRunText}
-              </Span>
-            ) : (
-              t("widget.queue.never")
-            )}
-          </Span>
-          {task.lastExecutionStatus && (
-            <Span
-              className={cn(
-                "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium",
-                getStatusColorClass(task.lastExecutionStatus),
-              )}
-            >
-              {tTasks(task.lastExecutionStatus)}
-            </Span>
-          )}
-          {task.averageExecutionTime !== null && (
-            <Span>{formatDuration(task.averageExecutionTime)} avg</Span>
-          )}
-        </Div>
-      </Div>
-
-      {/* Action buttons */}
-      <Div
-        className={cn(
-          "col-start-2 row-start-3 flex shrink-0 items-center gap-1",
-          isTouch
-            ? "opacity-100"
-            : "transition-opacity @md:opacity-0 @md:group-hover:opacity-100 @md:focus-within:opacity-100",
-        )}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-10 w-10 p-0 text-success hover:text-success/80"
-          onClick={() => onRun(task)}
-          title={t("widget.action.run")}
-        >
-          <Play className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-10 w-10 p-0"
-          onClick={() => onHistory(task)}
-          title={t("widget.action.history")}
-        >
-          <Clock className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-10 w-10 p-0"
-          onClick={() => onEdit(task)}
-          title={t("widget.action.edit")}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </Button>
-      </Div>
-    </Div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Bulk action toolbar
-// ---------------------------------------------------------------------------
-
-function BulkToolbar({
-  selectedTasks,
-  totalCount,
-  allSelected,
-  isBulkLoading,
-  onSelectAll,
-  onClearSelection,
-  onBulkEnable,
-  onReviewAction,
-  t,
-}: {
-  selectedTasks: Task[];
-  totalCount: number;
-  allSelected: boolean;
-  isBulkLoading: boolean;
-  onSelectAll: () => void;
-  onClearSelection: () => void;
-  onBulkEnable: () => void;
-  onReviewAction: (action: "disable" | "run" | "delete") => void;
-  t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
-}): React.JSX.Element {
-  const [review, setReview] = useState<"disable" | "run" | "delete" | null>(
-    null,
-  );
-  const selectedCount = selectedTasks.length;
-  const reviewLabel = t(
-    review === "disable"
-      ? "widget.bulk.disable"
-      : review === "run"
-        ? "widget.bulk.runNow"
-        : "widget.bulk.delete",
-  );
-  return (
-    <Div className="flex items-center gap-2 px-3 py-2 border-b bg-primary/5 flex-wrap rounded-md">
-      {/* Checkbox + count */}
-      <Div className="flex items-center gap-2">
-        <Checkbox
-          checked={allSelected}
-          onCheckedChange={allSelected ? onClearSelection : onSelectAll}
-          aria-label={
-            allSelected
-              ? t("widget.bulk.clearSelection")
-              : t("widget.bulk.selectAll")
-          }
-        />
-        <Span className="text-xs font-medium text-primary">
-          {t("widget.bulk.selected").replace("{count}", String(selectedCount))}
-        </Span>
-        <Span className="text-xs text-muted-foreground">/ {totalCount}</Span>
-      </Div>
-
-      <Div className="w-px bg-border self-stretch mx-1" />
-
-      {/* Action buttons */}
-      <Div className="flex items-center gap-1 flex-wrap">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 px-2.5 text-xs gap-1.5"
-          onClick={onBulkEnable}
-          disabled={isBulkLoading}
-        >
-          {t("widget.bulk.enable")}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 px-2.5 text-xs gap-1.5"
-          onClick={() => setReview("disable")}
-          disabled={isBulkLoading}
-        >
-          {t("widget.bulk.disable")}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 px-2.5 text-xs gap-1.5 text-success hover:text-success/80 border-success/30 hover:border-success/50"
-          onClick={() => setReview("run")}
-          disabled={isBulkLoading}
-        >
-          <Play className="h-3 w-3" />
-          {t("widget.bulk.runNow")}
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 px-2.5 text-xs gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/50"
-          disabled={isBulkLoading}
-          onClick={() => setReview("delete")}
-        >
-          <Trash2 className="h-3 w-3" />
-          {t("widget.bulk.delete")}
-        </Button>
-        <AlertDialog
-          open={review !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setReview(null);
-            }
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {review === "delete"
-                  ? t("widget.bulk.confirmDeleteTitle")
-                  : reviewLabel}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {review === "delete"
-                  ? t("widget.bulk.confirmDelete").replace(
-                      "{count}",
-                      String(selectedCount),
-                    )
-                  : t("widget.bulk.selected").replace(
-                      "{count}",
-                      String(selectedCount),
-                    )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <Div className="max-h-40 overflow-y-auto">
-              {selectedTasks.map((task) => (
-                <Div key={task.id} className="text-sm [overflow-wrap:anywhere]">
-                  {task.displayName}
-                </Div>
-              ))}
-            </Div>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("widget.bulk.cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={isBulkLoading}
-                className={
-                  review === "delete"
-                    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    : undefined
-                }
-                onClick={() => {
-                  if (review) {
-                    onReviewAction(review);
-                  }
-                }}
-              >
-                {reviewLabel}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </Div>
-
-      {/* Loading indicator */}
-      {isBulkLoading && (
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground ml-auto" />
-      )}
-
-      {/* Clear selection */}
-      {!isBulkLoading && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-xs text-muted-foreground ml-auto"
-          onClick={onClearSelection}
-        >
-          {t("widget.bulk.clearSelection")}
-        </Button>
-      )}
-    </Div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main widget
-// ---------------------------------------------------------------------------
 
 export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   const children = field.children;
@@ -689,7 +80,6 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   const { push: navigate } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const locale = useWidgetLocale();
-  const { t: tTasks } = tasksScopedTranslation.scopedT(locale);
   const { t: tPagination } = historyTranslation.scopedT(locale);
   const form = useWidgetForm<typeof endpoints.GET>();
   const saveDirectoryHistory = useDirectoryHistory(
@@ -701,7 +91,6 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   const response = useWidgetResponse();
   const hasError = response?.success === false;
   const isLoading = !hasError && (!data || read?.isLoading);
-  const isTouch = useTouchDevice();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
 
@@ -722,6 +111,9 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
   // ── Bulk mutation ─────────────────────────────────────────────────────────
   const bulkMutation = useApiMutation(bulkEndpoints.POST, logger, user);
+  const [submittedNames, setSubmittedNames] = useState(
+    new Map<string, string>(),
+  );
 
   // ── Search from form state ────────────────────────────────────────────────
   const search = form.watch("search") ?? "";
@@ -822,11 +214,9 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         category: categoryValue,
       });
 
-  // All filtering is server-side; tasks from server are already filtered
-  const filteredTasks = tasks;
   const selectedTasks = useMemo(
-    () => filteredTasks.filter((task) => selectedIds.has(task.id)),
-    [filteredTasks, selectedIds],
+    () => tasks.filter((task) => selectedIds.has(task.id)),
+    [tasks, selectedIds],
   );
   const hasFilters = Boolean(
     search.trim() ||
@@ -837,8 +227,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
   // ── Derived selection state ───────────────────────────────────────────────
   const allFilteredSelected =
-    filteredTasks.length > 0 &&
-    filteredTasks.every((task) => selectedIds.has(task.id));
+    tasks.length > 0 && tasks.every((task) => selectedIds.has(task.id));
 
   // ── Bulk selection handlers ───────────────────────────────────────────────
   const handleToggleSelect = useCallback((id: string) => {
@@ -854,8 +243,8 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   }, []);
 
   const handleSelectAll = useCallback(() => {
-    setSelectedIds(new Set(filteredTasks.map((task) => task.id)));
-  }, [filteredTasks]);
+    setSelectedIds(new Set(tasks.map((task) => task.id)));
+  }, [tasks]);
 
   const handleClearSelection = useCallback(() => {
     setSelectedIds(new Set());
@@ -868,6 +257,9 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         return;
       }
       const ids = selectedTasks.map((task) => task.id);
+      setSubmittedNames(
+        new Map(selectedTasks.map((task) => [task.id, task.displayName])),
+      );
       void bulkMutation
         .mutateAsync({ requestData: { ids, action } })
         .then(async (result) => {
@@ -924,25 +316,44 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
     });
   }, [navigate, saveDirectoryHistory]);
 
+  const handleView = useCallback(
+    (task: Task): void => {
+      void (async (): Promise<void> => {
+        const { default: definition } = await import("../[id]/definition");
+        saveDirectoryHistory();
+        navigate(definition.GET, { urlPathParams: { id: task.id } });
+      })();
+    },
+    [navigate, saveDirectoryHistory],
+  );
+
   const handleEdit = useCallback(
     (task: Task): void => {
-      saveDirectoryHistory();
-      navigate(cronTaskIdDefinition.PUT, {
-        urlPathParams: { id: task.id },
-        data: {
-          displayName: task.displayName,
-          description: task.description ?? undefined,
-          schedule: task.schedule,
-          enabled: task.enabled,
-          hidden: task.hidden,
-          priority: task.priority,
-          outputMode: task.outputMode,
-          timeout: task.timeout ?? undefined,
-          retries: task.retries ?? undefined,
-          retryDelay: task.retryDelay ?? undefined,
-        },
-        popNavigationOnSuccess: 1,
-      });
+      void (async (): Promise<void> => {
+        const { default: definition } = await import("../[id]/definition");
+        saveDirectoryHistory();
+        // Keep the saved task input in the dialog state and out of the tools URL.
+        navigate(definition.PUT, {
+          urlPathParams: { id: task.id },
+          data: {
+            displayName: task.displayName,
+            description: task.description,
+            schedule: task.schedule,
+            enabled: task.enabled,
+            hidden: task.hidden,
+            priority: task.priority,
+            outputMode: task.outputMode,
+            timeout: task.timeout ?? undefined,
+            retries: task.retries ?? undefined,
+            retryDelay: task.retryDelay ?? undefined,
+            runOnce: task.runOnce,
+            targetInstance: task.targetInstance,
+            taskInput: task.taskInput,
+          },
+          renderInModal: true,
+          popNavigationOnSuccess: 1,
+        });
+      })();
     },
     [navigate, saveDirectoryHistory],
   );
@@ -1056,22 +467,21 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
               aria-label={t("widget.header.create")}
             >
               <Plus className="h-3.5 w-3.5" />
-              <Span className="hidden sm:inline">
-                {t("widget.header.create")}
-              </Span>
+              {t("widget.header.create")}
             </Button>
           </Div>
         }
       />
 
       {/* ── Bulk toolbar (shown when items are selected) ─────────────── */}
-      {canSelect && selectedTasks.length > 0 && (
+      {!hasError && selectedTasks.length > 0 && (
         <BulkToolbar
-          key={JSON.stringify(selectedTasks.map((task) => task.id))}
+          key={JSON.stringify([...selectedIds].toSorted())}
           selectedTasks={selectedTasks}
-          totalCount={filteredTasks.length}
+          totalCount={tasks.length}
           allSelected={allFilteredSelected}
           isBulkLoading={bulkMutation.isPending}
+          actionsDisabled={!canSelect || bulkMutation.isPending}
           onSelectAll={handleSelectAll}
           onClearSelection={handleClearSelection}
           onBulkEnable={() => executeBulkAction("enable")}
@@ -1095,7 +505,20 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
             succeeded: bulkMutation.data.data.succeeded,
             failed: bulkMutation.data.data.failed,
           })}
-        />
+        >
+          {bulkMutation.data.data.errors.length > 0 && (
+            <Div className="flex flex-col gap-1 text-sm [overflow-wrap:anywhere]">
+              {bulkMutation.data.data.errors.map(({ id, message }) => (
+                <Div key={id}>
+                  <Span className="font-medium">
+                    {submittedNames.get(id) ?? id}
+                  </Span>
+                  <Span className="ml-2">{message}</Span>
+                </Div>
+              ))}
+            </Div>
+          )}
+        </ResultBanner>
       )}
 
       {/* ── Filters row ─────────────────────────────────────────────── */}
@@ -1103,15 +526,19 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         {/* Select-all checkbox */}
         <Checkbox
           checked={allFilteredSelected}
-          disabled={!canSelect}
-          aria-label={t("widget.bulk.selectAll")}
+          disabled={!canSelect || tasks.length === 0 || bulkMutation.isPending}
+          aria-label={t(
+            allFilteredSelected
+              ? "widget.bulk.clearSelection"
+              : "widget.bulk.selectAll",
+          )}
           onCheckedChange={
             allFilteredSelected ? handleClearSelection : handleSelectAll
           }
         />
 
         {/* Search */}
-        <Div className="relative flex-1 min-w-[140px]">
+        <Div className="relative min-w-0 flex-[1_1_calc(100%-2rem)] @xl:flex-[1_1_10rem]">
           <Div className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
             <Search className="h-3.5 w-3.5 text-muted-foreground" />
           </Div>
@@ -1143,7 +570,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           }
         >
           <SelectTrigger
-            className="h-8 w-auto min-w-[100px] text-xs"
+            className="h-8 max-w-full w-auto text-xs"
             aria-label={t("get.fields.hidden.label")}
           >
             <SelectValue />
@@ -1167,7 +594,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           onValueChange={(v) => handlePriorityChange(v === "ALL" ? "" : v)}
         >
           <SelectTrigger
-            className="h-8 w-auto min-w-[110px] text-xs"
+            className="h-8 max-w-full w-auto text-xs"
             aria-label={t("get.fields.priority.label")}
           >
             <SelectValue />
@@ -1190,7 +617,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           onValueChange={(v) => handleCategoryChange(v === "all" ? "" : v)}
         >
           <SelectTrigger
-            className="h-8 w-auto min-w-[110px] text-xs"
+            className="h-8 max-w-full w-auto text-xs"
             aria-label={t("get.fields.category.label")}
           >
             <SelectValue />
@@ -1206,6 +633,16 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
             ))}
           </SelectContent>
         </Select>
+        {hasFilters && (tasks.length > 0 || hasError) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleClearFilters}
+          >
+            {t("widget.empty.clearFilters")}
+          </Button>
+        )}
       </Div>
 
       {hasError && (
@@ -1213,43 +650,30 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           role="alert"
           className="flex flex-col items-center gap-3 px-4 py-10"
         >
-          <ResultBanner
-            variant="danger"
-            title={t("get.errors.internal.title")}
-          />
+          <ResultBanner variant="danger" title={t("errors.fetchQueue")} />
           <Button type="button" variant="outline" onClick={handleRefresh}>
             {t("widget.header.refresh")}
           </Button>
         </Div>
       )}
 
-      {/* ── Loading ──────────────────────────────────────────────────── */}
-      {isLoading && (
-        <Div className="flex flex-col items-center justify-center gap-3 py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <Span className="text-sm text-muted-foreground">
-            {t("widget.loading")}
-          </Span>
-        </Div>
-      )}
+      {isLoading && <LoadingBlock message={t("widget.loading")} />}
 
       {/* ── Queue list ───────────────────────────────────────────────── */}
-      {!hasError && !isLoading && filteredTasks.length > 0 && (
+      {!hasError && !isLoading && tasks.length > 0 && (
         <Div className="mt-3 overflow-hidden rounded-lg border">
-          {filteredTasks.map((task, index) => (
+          {tasks.map((task) => (
             <QueueRow
               key={task.id}
               task={task}
-              position={offset + index + 1}
               selected={selectedIds.has(task.id)}
               selectionDisabled={!canSelect || bulkMutation.isPending}
               onToggleSelect={handleToggleSelect}
+              onView={handleView}
               onEdit={handleEdit}
               onHistory={handleTaskHistory}
               onRun={handleRun}
               t={t}
-              tTasks={tTasks}
-              isTouch={isTouch}
               locale={locale}
               logger={logger}
             />
@@ -1257,38 +681,31 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         </Div>
       )}
 
-      {/* ── Empty state ──────────────────────────────────────────────── */}
-      {!hasError && !isLoading && filteredTasks.length === 0 && (
-        <Div className="flex flex-col items-center justify-center gap-4 py-16 text-center px-4">
-          {!hasFilters ? (
-            <Circle className="h-10 w-10 text-muted-foreground" />
-          ) : (
-            <XCircle className="h-10 w-10 text-muted-foreground" />
+      {!hasError && !isLoading && tasks.length === 0 && (
+        <EmptyBlock
+          size="page"
+          icon={<Clock className="h-5 w-5" />}
+          title={t(
+            hasFilters ? "widget.empty.noMatches" : "widget.empty.noTasks",
           )}
-          <Div className="flex flex-col gap-1">
-            <Span className="font-medium text-sm">
-              {!hasFilters
-                ? t("widget.empty.noTasks")
-                : t("widget.empty.noMatches")}
-            </Span>
-            <Span className="text-xs text-muted-foreground">
-              {!hasFilters
-                ? t("widget.empty.noTasksDesc")
-                : t("widget.empty.noMatchesDesc")}
-            </Span>
-          </Div>
-          {hasFilters && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClearFilters}
-            >
-              <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
-              {t("widget.empty.clearFilters")}
-            </Button>
+          message={t(
+            hasFilters
+              ? "widget.empty.noMatchesDesc"
+              : "widget.empty.noTasksDesc",
           )}
-        </Div>
+          action={
+            hasFilters
+              ? {
+                  label: t("widget.empty.clearFilters"),
+                  onClick: handleClearFilters,
+                  variant: "outline",
+                }
+              : {
+                  label: t("widget.header.tasks"),
+                  onClick: handleNavigateTasks,
+                }
+          }
+        />
       )}
       {!hasError && !isLoading && (offset > 0 || totalTasks > pageSize) && (
         <Div className="flex flex-wrap items-center justify-between gap-2 pt-3">
