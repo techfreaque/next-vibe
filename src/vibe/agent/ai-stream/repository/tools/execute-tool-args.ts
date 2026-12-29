@@ -2335,6 +2335,22 @@ export function renameToolFieldAliases(
     if (changed) {
       result = { ...result, frameReferences: normalizedFrames };
     }
+    const alias = result["inputMediaUrl"];
+    const aliasUrl =
+      typeof alias === "string" ? unwrapQuotedReference(alias) : "";
+    if (
+      schemaFields?.includes("inputMediaUrl") !== true &&
+      aliasUrl.trim() !== "" &&
+      normalizedFrames.some(
+        (frame) =>
+          isRecord(frame) &&
+          frame["url"] === aliasUrl &&
+          frame["role"] === "reference",
+      )
+    ) {
+      // The legacy alias adds nothing when the canonical guide is identical.
+      result = without(result, "inputMediaUrl");
+    }
   }
   const mediaUrl = result["inputMediaUrl"];
   const firstFrame = result["firstFrame"];

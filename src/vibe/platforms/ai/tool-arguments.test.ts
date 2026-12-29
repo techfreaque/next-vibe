@@ -3559,6 +3559,15 @@ describe("model tool arguments", () => {
         `frameReferences with role: "${role}"`,
       );
     }
+    expect(
+      validator.safeParse({
+        prompt: "Offline video fixture",
+        frameReferences: [{ url: "https://example.test/first.png" }],
+        inputMediaUrl: "https://example.test/guide.png",
+      }).error?.message,
+    ).toContain(
+      "Remove inputMediaUrl. Keep each intended asset and its role in frameReferences.",
+    );
   });
 
   it("points a separate source video argument to one reference entry", () => {

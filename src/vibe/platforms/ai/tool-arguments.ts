@@ -932,6 +932,15 @@ export function unknownToolFields(
             hints.push(hint);
           }
         } else if (
+          key === "inputMediaUrl" &&
+          Object.hasOwn(properties, "frameReferences") &&
+          Array.isArray(value["frameReferences"]) &&
+          value["frameReferences"].length > 0
+        ) {
+          hints.push(
+            'Remove inputMediaUrl. Keep each intended asset and its role in frameReferences. If the extra URL is a separate guiding asset, add it there once with role: "reference"',
+          );
+        } else if (
           Object.hasOwn(properties, "frameReferences") &&
           (key === "firstFrame" ||
             key === "lastFrame" ||

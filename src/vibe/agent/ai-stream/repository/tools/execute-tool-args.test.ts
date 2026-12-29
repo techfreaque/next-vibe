@@ -556,10 +556,28 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual(expected);
 
     const explicit = { ...input, frameReferences: [{ url, role: "first" }] };
-    for (const original of [explicit, { ...input, inputMediaUrl: [url] }]) {
+    for (const original of [
+      explicit,
+      { ...input, inputMediaUrl: [url] },
+      {
+        ...input,
+        frameReferences: [{ url: "https://example.com/other.png", role: "reference" }],
+      },
+    ]) {
       const call = { toolName: "generate_video", input: original };
       expect(normalizeExecuteToolArgs(call)).toBe(call);
     }
+    const duplicate = { ...input, frameReferences: expected.frameReferences };
+    expect(
+      normalizeExecuteToolArgs({ toolName: "generate_video", input: duplicate }),
+    ).toEqual({ toolName: "generate_video", input: expected });
+    expect(
+      renameToolFieldAliases(
+        "generate_video",
+        ["prompt", "frameReferences"],
+        { ...duplicate, inputMediaUrl: `"${url}"` },
+      ),
+    ).toEqual(expected);
     const remote = { toolName: "generate_video", input, instanceId: "remote" };
     expect(normalizeExecuteToolArgs(remote)).toBe(remote);
   });
