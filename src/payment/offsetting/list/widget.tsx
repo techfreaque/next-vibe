@@ -227,13 +227,16 @@ export function MutualOffsetListWidget({
         <Div className="flex flex-col gap-6">
           <SectionGroup
             title={t("list.widget.eligibleHeading")}
-            subtitle={t("list.widget.eligibleSubtitle")}
+            subtitle={
+              data.eligibleCounterparties.length > 0
+                ? t("list.widget.eligibleSubtitle")
+                : undefined
+            }
           >
             {data.eligibleCounterparties.length === 0 ? (
-              <EmptyBlock
-                title={t("list.widget.noEligibleTitle")}
-                message={t("list.widget.noEligibleMessage")}
-              />
+              <P className="text-sm text-muted-foreground">
+                {t("list.widget.noEligibleMessage")}
+              </P>
             ) : (
               <Div className="flex flex-col gap-2">
                 {data.eligibleCounterparties.map((candidate) => (
@@ -291,8 +294,13 @@ export function MutualOffsetListWidget({
                   return (
                     <Div key={offset.id} className="flex flex-col gap-2">
                       <ListItem
-                        title={`${offset.offsetNumber} · ${offset.counterpartyName}`}
-                        subtitle={offset.writtenNoticeReference ?? undefined}
+                        title={offset.counterpartyName}
+                        subtitle={[
+                          offset.offsetNumber,
+                          offset.writtenNoticeReference,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                         badges={
                           <StatusPill
                             status={offset.status}
