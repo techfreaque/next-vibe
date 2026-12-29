@@ -42,14 +42,18 @@ import type {
 } from "./definition";
 import type { CortexExecT } from "./i18n";
 import {
-  CWD_MARKER_PREFIX,
-  CWD_MARKER_SUFFIX,
-  extractCwdFromOutput,
   getDefaultSession,
   getOwnedSession,
+  type SessionEntry,
   sessionPool,
   updateSessionCwd,
 } from "./pool";
+import {
+  commandInput,
+  endLine,
+  readResult,
+  SHELL_ID,
+} from "./terminal-protocol";
 
 export class CortexExecRepository {
   private static readonly MAX_OUTPUT_BYTES = cortexEnv.LOCAL_MAX_OUTPUT_BYTES;
@@ -62,6 +66,12 @@ export class CortexExecRepository {
   private static readonly IDLE_TIMEOUT_MS = sshEnv.SSH_IDLE_TIMEOUT_MS;
 
   private static readonly MAX_BUF = 65536;
+
+  /** How long an interrupted command may take to give the terminal back. */
+  private static readonly INTERRUPT_GRACE_MS = 2000;
+
+  /** The exit code of the `timeout` command. */
+  private static readonly TIMED_OUT = 124;
 
   private static readonly UUID_RE =
     /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -361,11 +371,21 @@ export class CortexExecRepository {
     });
   }
 
+  /** The shell is gone: the next command opens a new one. */
+  private static endSession(sessionId: string, exitCode: number | null): void {
+    const session = sessionPool.get(sessionId);
+    if (session) {
+      session.ended = { exitCode };
+      this.cleanupSession(sessionId);
+    }
+  }
+
   private static cleanupSession(sessionId: string): void {
     const session = sessionPool.get(sessionId);
     if (!session) {
       return;
     }
+    session.ended ??= { exitCode: null };
     try {
       clearTimeout(session.idleTimer);
       if (session.kind === "ssh") {
@@ -415,7 +435,11 @@ export class CortexExecRepository {
       // it the shell reads commands from the stdin pipe, which is all the
       // marker protocol below needs.
       const [command, args] = findOnPath("script")
-        ? ["script", ["-q", "-c", shell, "/dev/null"]]
+        ? // `script` itself always ends with 0, so the shell's code is printed.
+          [
+            "script",
+            ["-q", "-c", `${shell}; ${endLine(SHELL_ID)}`, "/dev/null"],
+          ]
         : [shell, []];
       const proc = spawn(command, args, {
         env: {
@@ -445,6 +469,14 @@ export class CortexExecRepository {
         });
         this.cleanupSession(sessionId);
       });
+      // Typing into a shell that just died: "close" below reports it.
+      proc.stdin.on("error", (error) => {
+        logger.debug(t("log.failedLocal"), parseError(error));
+      });
+      proc.on("close", (code) => {
+        const reported = readResult(SHELL_ID, outputBuffer).end;
+        this.endSession(sessionId, reported ? reported.exitCode : code);
+      });
 
       const now = new Date();
       const idleTimer = setTimeout(() => {
@@ -470,12 +502,12 @@ export class CortexExecRepository {
         ownerUserId: userId,
         name: "",
         lastCommandAt: now,
+        ended: null,
+        turn: Promise.resolve(),
       });
 
-      // cd to default mount cwd on startup
-      if (startCwd !== homeDir) {
-        proc.stdin.write(`cd "${startCwd.replaceAll('"', '\\"')}"\n`);
-      }
+      // The shell starts in the folder of this server.
+      proc.stdin.write(`cd "${startCwd.replaceAll('"', '\\"')}"\n`);
 
       logger.info(t("log.openedLocal"), { sessionId, slug: conn.slug });
       return success({ sessionId });
@@ -553,9 +585,8 @@ export class CortexExecRepository {
       this.cleanupSession(sessionId);
     }, this.IDLE_TIMEOUT_MS);
 
-    channel.on("close", () => {
-      clearTimeout(idleTimer);
-      sessionPool.delete(sessionId);
+    channel.on("close", (code?: number | null) => {
+      this.endSession(sessionId, code ?? null);
     });
 
     // Use default mount path as initial cwd if configured
@@ -592,6 +623,8 @@ export class CortexExecRepository {
       ownerUserId: user.id!,
       name: "",
       lastCommandAt: now,
+      ended: null,
+      turn: Promise.resolve(),
     });
 
     // cd to default mount cwd on startup
@@ -623,135 +656,114 @@ export class CortexExecRepository {
       truncated: boolean;
     }>
   > {
+    const gone = fail({
+      message: t("post.errors.notFound.description"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
     const session = sessionPool.get(sessionId);
     if (!session) {
-      return fail({
-        message: t("post.errors.notFound.description"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return gone;
     }
 
-    // Drain pending output
-    session.drainOutput();
-
-    // Build command with CWD tracking
-    const parts: string[] = [];
-    if (workingDir) {
-      parts.push(`cd ${JSON.stringify(workingDir)} 2>/dev/null`);
-    }
-    parts.push(
-      `${command}; __cortex_ec=$?; echo "${CWD_MARKER_PREFIX}$(pwd)${CWD_MARKER_SUFFIX}"; exit $__cortex_ec 2>/dev/null || true`,
+    // The command before this one can have closed the terminal.
+    const run = session.turn.then(() =>
+      session.ended
+        ? gone
+        : this.runCommand(session, command, workingDir, timeoutMs).then(
+            (result) => success(result),
+          ),
     );
-    const fullCommand = parts.join(" && ");
+    session.turn = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return await run;
+  }
 
-    const input = `${fullCommand}\n`;
+  private static async runCommand(
+    session: SessionEntry,
+    command: string,
+    workingDir: string | undefined,
+    timeoutMs: number,
+  ): Promise<{
+    output: string;
+    exitCode: number;
+    cwd: string;
+    truncated: boolean;
+  }> {
+    const id = randomUUID().replaceAll("-", "");
+    session.drainOutput();
+    this.type(session, commandInput(id, command, workingDir));
+    session.lastCommandAt = new Date();
+
+    let printed = "";
+    let searchFrom = 0;
+    const hasEnded = (): boolean => {
+      const endAt = printed.indexOf(`END_${id}:`, searchFrom);
+      if (endAt === -1) {
+        searchFrom = Math.max(0, printed.length - id.length - 5);
+        return false;
+      }
+      return readResult(id, printed).end !== null;
+    };
+    const untilEnd = async (withinMs: number): Promise<void> => {
+      const deadline = Date.now() + withinMs;
+      while (true) {
+        const ended = session.ended !== null;
+        printed += session.drainOutput();
+        if (hasEnded() || ended || Date.now() >= deadline) {
+          return;
+        }
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 50);
+        });
+      }
+    };
+
+    await untilEnd(timeoutMs);
+    let result = readResult(id, printed);
+    let exitCode = result.end?.exitCode ?? session.ended?.exitCode ?? 1;
+    if (!result.end && !session.ended) {
+      const { output } = result;
+      exitCode = this.TIMED_OUT;
+      // Ctrl+C drops the whole line, so the shell is asked for its end again.
+      this.type(session, `\u0003 ${endLine(id)}\n`);
+      await untilEnd(this.INTERRUPT_GRACE_MS);
+      result = { ...readResult(id, printed), output };
+      if (!result.end) {
+        // It ignores the interrupt: the terminal would answer nobody again.
+        this.cleanupSession(session.sessionId);
+      }
+    }
+    if (result.end) {
+      updateSessionCwd(session.sessionId, result.end.cwd);
+    }
+
+    const shown =
+      session.ended && !result.end
+        ? readResult(SHELL_ID, result.output).output
+        : result.output;
+    const { value, truncated } = this.capOutput(
+      shown.replace(this.ANSI_RE, "").replaceAll("\r", "").trim(),
+      this.MAX_OUTPUT_BYTES,
+    );
+    return {
+      output: value,
+      exitCode,
+      cwd: session.cwd,
+      truncated: truncated || result.startMissing,
+    };
+  }
+
+  private static type(session: SessionEntry, input: string): void {
     if (session.kind === "local") {
       session.proc.stdin?.write(input);
     } else {
       session.channel.write(input);
     }
-
-    session.lastCommandAt = new Date();
-
-    // Wait for CWD marker or timeout
-    const start = Date.now();
-    let output = "";
-    let settled = false;
-
-    await new Promise<void>((resolve) => {
-      const check = (): void => {
-        const elapsed = Date.now() - start;
-        output += session.drainOutput();
-
-        if (
-          output.includes(CWD_MARKER_PREFIX) &&
-          output.includes(CWD_MARKER_SUFFIX)
-        ) {
-          settled = true;
-          resolve();
-          return;
-        }
-
-        if (elapsed >= timeoutMs) {
-          resolve();
-          return;
-        }
-
-        setTimeout(check, 100);
-      };
-      setTimeout(check, 50);
-    });
-
-    const { cleanOutput, detectedCwd } = extractCwdFromOutput(output);
-    if (detectedCwd) {
-      updateSessionCwd(sessionId, detectedCwd);
-    }
-
-    // Strip terminal noise
-    const cleaned = this.cleanTerminalOutput(cleanOutput, command);
-
-    const { value: cappedOutput, truncated } = this.capOutput(
-      cleaned,
-      this.MAX_OUTPUT_BYTES,
-    );
-
-    const cwd = detectedCwd ?? session.cwd;
-    const exitCode = settled ? 0 : timeoutMs <= Date.now() - start ? 124 : 0;
-
-    return success({ output: cappedOutput, exitCode, cwd, truncated });
   }
 
-  // ─── Output Cleaning ──────────────────────────────────────────────────────
-
-  private static cleanTerminalOutput(raw: string, command: string): string {
-    // Strip ANSI escape sequences and carriage returns
-    let cleaned = raw.replace(this.ANSI_RE, "").replaceAll("\r", "");
-
-    const lines = cleaned.split("\n");
-    const result: string[] = [];
-    let pastCommand = false;
-
-    for (const line of lines) {
-      // Shell prompt lines (e.g. "[user@host dir]$ ..." or "user@host:dir$ ...")
-      if (/[\w@][\w.-]*[@:].*\$\s/.test(line)) {
-        continue;
-      }
-      // Our injected internals: __cortex_ec, CWD marker, exit wrapper
-      if (
-        line.includes("__cortex_ec") ||
-        line.includes(CWD_MARKER_PREFIX) ||
-        line.includes("exit $__cortex_ec")
-      ) {
-        pastCommand = true;
-        continue;
-      }
-      // Injected cd commands echoed by shell (session init or workingDir prepend)
-      if (/^\s*cd\s+"[^"]*"\s*$/.test(line)) {
-        continue;
-      }
-      // The user command echoed by the shell (appears before output)
-      if (
-        !pastCommand &&
-        line.trimStart().startsWith(command.trimStart().slice(0, 40))
-      ) {
-        pastCommand = true;
-        continue;
-      }
-      result.push(line);
-    }
-
-    // Use result if we identified the command echo, else fall back to all non-prompt lines
-    const output = (
-      pastCommand
-        ? result
-        : lines.filter((l) => !/[\w@][\w.-]*[@:].*\$\s/.test(l))
-    ).join("\n");
-
-    return output
-      .replaceAll(/^\$\s*$/gm, "")
-      .replaceAll(/\n{3,}/g, "\n\n")
-      .trim();
-  }
+  // ─── Output ───────────────────────────────────────────────────────────────
 
   private static capOutput(
     str: string,

@@ -29,6 +29,10 @@ interface SessionMeta {
   name: string;
   /** Timestamp of last command execution */
   lastCommandAt: Date;
+  /** Set once the shell is gone; null code when a signal ended it. */
+  ended: { exitCode: number | null } | null;
+  /** The running command: one terminal runs one after the other. */
+  turn: Promise<void>;
 }
 
 // ─── Entry Types ─────────────────────────────────────────────────────────────
@@ -152,22 +156,4 @@ export function updateSessionCwd(sessionId: string, cwd: string): void {
   if (session) {
     session.cwd = cwd;
   }
-}
-
-/** CWD marker used to detect working directory from command output */
-export const CWD_MARKER_PREFIX = "__CWD__";
-export const CWD_MARKER_SUFFIX = "__CWD__";
-export const CWD_MARKER_REGEX = /__CWD__(.+?)__CWD__\n?/g;
-
-/** Strip CWD markers from output and return the detected cwd (if any) */
-export function extractCwdFromOutput(output: string): {
-  cleanOutput: string;
-  detectedCwd: string | null;
-} {
-  let detectedCwd: string | null = null;
-  const cleanOutput = output.replace(CWD_MARKER_REGEX, (...args: string[]) => {
-    detectedCwd = args[1] ?? null;
-    return "";
-  });
-  return { cleanOutput, detectedCwd };
 }

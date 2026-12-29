@@ -1,0 +1,227 @@
+/**
+ * What a command gives back from a persistent terminal: the local shell of this
+ * computer and a shell behind SSH, which here is a test server in this process
+ * that starts a real bash.
+ */
+
+import "server-only";
+
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import ssh2 from "ssh2";
+
+import { ConnectionCreateRepository } from "@/ssh/connections/create/repository";
+import { sshConnections } from "@/ssh/db";
+import { ExecBackend, SshAuthType } from "@/ssh/enum";
+
+import { ensureLocalConnection } from "../mounts/ssh";
+import execEndpoint, { type CortexExecResponseOutput } from "./definition";
+import { drainSessionPool } from "./pool";
+
+const label = `terminal-test-${crypto.randomUUID().slice(0, 8)}`;
+const shells: ChildProcess[] = [];
+let admin: JwtPrivatePayloadType;
+let server: ssh2.Server;
+
+function startSshServer(): Promise<number> {
+  server = new ssh2.Server(
+    { hostKeys: [ssh2.utils.generateKeyPairSync("ed25519").private] },
+    (client) => {
+      client.on("error", () => undefined);
+      client.on("authentication", (auth) =>
+        auth.method === "password" && auth.password === label
+          ? auth.accept()
+          : auth.reject(["password"]),
+      );
+      client.on("session", (accept) => {
+        const session = accept();
+        session.on("pty", (acceptPty) => acceptPty?.());
+        session.on("shell", (acceptShell) => {
+          const stream = acceptShell();
+          // `-e`: the exit code of the shell, as sshd reports it.
+          const shell = spawn(
+            "script",
+            ["-q", "-e", "-c", "bash --norc", "/dev/null"],
+            { stdio: ["pipe", "pipe", "pipe"] },
+          );
+          shells.push(shell);
+          stream.pipe(shell.stdin);
+          shell.stdout.pipe(stream, { end: false });
+          shell.on("close", (code) => {
+            stream.exit(code ?? 1);
+            stream.end();
+          });
+        });
+      });
+    },
+  );
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      resolve(typeof address === "object" && address ? address.port : 0);
+    });
+  });
+}
+
+async function run(
+  slug: string,
+  command: string,
+  options: { workingDir?: string; timeoutMs?: number } = {},
+): Promise<CortexExecResponseOutput> {
+  const result = await sendTestRequest({
+    toolExecutionContext: undefined,
+    endpoint: execEndpoint.POST,
+    data: { path: `/ssh/${slug}`, command, timeoutMs: 8000, ...options },
+    user: admin,
+  });
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  return result.success
+    ? result.data
+    : {
+        output: "",
+        exitCode: -1,
+        cwd: "",
+        backend: ExecBackend.LOCAL,
+        truncated: false,
+      };
+}
+
+beforeAll(async () => {
+  admin = await resolveTestAdminUser();
+  await ensureLocalConnection(
+    admin.id,
+    admin.roles.includes(UserPermissionRole.ADMIN),
+  );
+  const port = await startSshServer();
+  const encryptedSecret = ConnectionCreateRepository.encryptSecret(label);
+  expect(encryptedSecret).toBeString();
+  await db.insert(sshConnections).values({
+    userId: admin.id,
+    label,
+    host: "127.0.0.1",
+    port,
+    username: "test",
+    authType: SshAuthType.PASSWORD,
+    encryptedSecret: encryptedSecret ?? "",
+  });
+});
+
+afterAll(async () => {
+  drainSessionPool();
+  for (const shell of shells) {
+    shell.kill();
+  }
+  server.close();
+  await db.delete(sshConnections).where(eq(sshConnections.label, label));
+});
+
+describe.each(["local-machine", label])("a terminal on %s", (slug) => {
+  it("waits for the command and gives back only its output", async () => {
+    const first = await run(slug, "sleep 0.5; echo done; echo oops >&2");
+    expect(first).toMatchObject({ exitCode: 0, truncated: false });
+    expect(first.output).toBe("done\noops");
+    expect(first.cwd).toStartWith("/");
+  });
+
+  it("reports the exit code and stays open", async () => {
+    const failed = await run(slug, "MINE=kept; (exit 3)");
+    expect(failed.exitCode).toBe(3);
+    const next = await run(slug, 'echo "$MINE"');
+    expect(next.output).toBe("kept");
+    expect(next.terminalId).toBe(failed.terminalId);
+  });
+
+  it("remembers the folder", async () => {
+    expect((await run(slug, "cd /usr/bin")).cwd).toBe("/usr/bin");
+    expect((await run(slug, "pwd")).output).toBe("/usr/bin");
+    const moved = await run(slug, "pwd", { workingDir: "/tmp" });
+    expect(moved).toMatchObject({ output: "/tmp", cwd: "/tmp", exitCode: 0 });
+    const missing = await run(slug, "echo no", { workingDir: "/not/there" });
+    expect(missing.exitCode).toBe(1);
+    expect(missing.output).not.toContain("no\n");
+    expect(missing.output).toContain("/not/there");
+  });
+
+  it("runs quotes, tabs, long lines and several lines as written", async () => {
+    const long = "x".repeat(6000);
+    const command = `cat <<'EOF'\nit's\t"$HOME" !! \\n ü\nEOF\n# a note\nprintf %s '${long}' | wc -c`;
+    expect((await run(slug, command)).output).toBe(
+      `it's\t"$HOME" !! \\n ü\n6000`,
+    );
+    const broken = await run(slug, "echo 'open");
+    expect(broken.exitCode).not.toBe(0);
+    expect((await run(slug, "echo fine")).output).toBe("fine");
+  });
+
+  it("keeps output that looks like a prompt", async () => {
+    const shown = await run(slug, "echo 'user@host:~$ ls'; echo '$ '");
+    expect(shown.output).toBe("user@host:~$ ls\n$");
+  });
+
+  it("stops a command at its time limit and stays usable", async () => {
+    const slow = await run(slug, "echo begun; sleep 30", { timeoutMs: 600 });
+    expect(slow).toMatchObject({ exitCode: 124, output: "begun" });
+    const next = await run(slug, "echo after");
+    expect(next).toMatchObject({ exitCode: 0, output: "after" });
+    expect(next.terminalId).toBe(slow.terminalId);
+  });
+
+  it("opens a new terminal when a command cannot be stopped", async () => {
+    const deaf = await run(slug, "trap '' INT; sleep 30", { timeoutMs: 600 });
+    expect(deaf.exitCode).toBe(124);
+    const next = await run(slug, "echo after");
+    expect(next.output).toBe("after");
+    expect(next.terminalId).not.toBe(deaf.terminalId);
+  });
+
+  it("gives commands sent together their own output", async () => {
+    const results = await Promise.all(
+      ["a", "b", "c"].map((name) => run(slug, `sleep 0.2; echo ${name}`)),
+    );
+    expect(results.map(({ output }) => output)).toEqual(["a", "b", "c"]);
+  });
+
+  it("reports a command that closes the shell, then opens a new one", async () => {
+    const closed = await run(slug, "echo bye; exit 7");
+    expect(closed.exitCode).toBe(7);
+    // An interactive shell says "exit" when it goes.
+    expect(closed.output).toStartWith("bye");
+    const next = await run(slug, "echo again");
+    expect(next).toMatchObject({ exitCode: 0, output: "again" });
+    expect(next.terminalId).not.toBe(closed.terminalId);
+  });
+});
+
+it("works on a slim image, where the shell has no pseudo terminal", async () => {
+  drainSessionPool();
+  const { PATH, SHELL } = process.env;
+  const bin = mkdtempSync(join(tmpdir(), "terminal-test-"));
+  for (const tool of ["base64", "sleep"]) {
+    symlinkSync(`/usr/bin/${tool}`, join(bin, tool));
+  }
+  process.env["PATH"] = bin;
+  process.env["SHELL"] = "/bin/sh";
+  try {
+    const first = await run("local-machine", "sleep 0.2; echo slim; (exit 4)");
+    expect(first).toMatchObject({ output: "slim", exitCode: 4 });
+    const slow = await run("local-machine", "sleep 3", { timeoutMs: 300 });
+    expect(slow.exitCode).toBe(124);
+    expect((await run("local-machine", "exit 5")).exitCode).toBe(5);
+    expect((await run("local-machine", "echo again")).output).toBe("again");
+  } finally {
+    process.env["PATH"] = PATH;
+    process.env["SHELL"] = SHELL;
+    drainSessionPool();
+    rmSync(bin, { recursive: true });
+  }
+});

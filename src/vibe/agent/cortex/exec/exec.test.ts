@@ -10,8 +10,7 @@
  * through the real LIST endpoint on "/ssh" rather than hardcoding it.
  *
  * The built-in "Local Machine" LOCAL connection is guaranteed by the beforeAll
- * (ensureLocalConnection), so exec runs against a real local shell. Tests assert
- * real exec behavior — no skipping.
+ * (ensureLocalConnection). What commands give back: terminal.test.ts.
  */
 
 import "server-only";
@@ -81,53 +80,6 @@ describe("Cortex Exec E2E", () => {
     drainSessionPool();
   });
 
-  it("runs a simple command on the local connection and reports exit 0", async () => {
-    const path = await resolveLocalPath();
-
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: execEndpoint.POST,
-      data: { path, command: "echo hello-cortex-exec", timeoutMs: 5000 },
-      user,
-    });
-
-    expect(res.success, `exec failed: ${res.success ? "" : res.message}`).toBe(
-      true,
-    );
-    if (!res.success) {
-      return;
-    }
-    expect(res.data.exitCode).toBe(0);
-    expect(res.data.output).toContain("hello-cortex-exec");
-    expect(res.data.backend).toBe("LOCAL");
-    expect(res.data.truncated).toBe(false);
-    expect(typeof res.data.cwd).toBe("string");
-  }, 15_000);
-
-  it("runs a failing command without tearing down the session", async () => {
-    const path = await resolveLocalPath();
-
-    // `false` returns non-zero but stays inside the persistent shell, so the
-    // CWD marker still arrives and the exec settles normally. (`exit N` would
-    // kill the shell and is intentionally avoided.)
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: execEndpoint.POST,
-      data: { path, command: "echo before-false; false", timeoutMs: 5000 },
-      user,
-    });
-    expect(res.success, `exec failed: ${res.success ? "" : res.message}`).toBe(
-      true,
-    );
-    if (!res.success) {
-      return;
-    }
-    expect(res.data.backend).toBe("LOCAL");
-    // Exit code is a numeric value reported by the terminal exec.
-    expect(Number.isInteger(res.data.exitCode)).toBe(true);
-    expect(typeof res.data.output).toBe("string");
-  }, 15_000);
-
   it("rejects a non-/ssh path with BAD_REQUEST", async () => {
     // Exec only accepts /ssh/<connection> paths. A document path fails to parse
     // a connection slug and returns a BAD_REQUEST validation failure.
@@ -189,27 +141,4 @@ describe("Cortex Exec E2E", () => {
       ErrorResponseTypes.BAD_REQUEST.errorCode,
     );
   });
-
-  it("caps a slow command at the requested timeout (best-effort)", async () => {
-    const path = await resolveLocalPath();
-
-    // sleep 5 with a 500ms budget: the CWD marker never arrives in time, so
-    // the exec settles on timeout. Returns success with a (possibly
-    // truncated) partial output rather than throwing.
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: execEndpoint.POST,
-      data: { path, command: "sleep 5", timeoutMs: 500 },
-      user,
-    });
-    expect(res.success, `exec failed: ${res.success ? "" : res.message}`).toBe(
-      true,
-    );
-    if (!res.success) {
-      return;
-    }
-    expect(res.data.backend).toBe("LOCAL");
-    expect(Number.isInteger(res.data.exitCode)).toBe(true);
-    expect(typeof res.data.output).toBe("string");
-  }, 15_000);
 });
