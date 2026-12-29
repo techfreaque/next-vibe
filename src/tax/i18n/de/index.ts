@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
     create: {
       title: "Steuersatz anlegen",
       titleShort: "Steuersatz erstellen",
-      description: "Einen Steuersatz für Ihr Unternehmen hinzufügen",
+      description: "Lege einen Steuersatz für dein Unternehmen an",
       widget: {
         save: "Steuersatz anlegen",
         backToList: "Zurück zu Steuersätzen",
@@ -64,12 +64,12 @@ export const translations: typeof enTranslations = {
       },
       success: {
         title: "Steuersatz angelegt",
-        description: "Der Steuersatz wurde Ihrem Unternehmen hinzugefügt",
+        description: "Der Steuersatz wurde für dein Unternehmen angelegt",
       },
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Bitte prüfen Sie Ihre Eingaben",
+          description: "Prüfe deine Eingaben",
         },
         unauthorized: {
           title: "Nicht autorisiert",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Keine Berechtigung",
-          description: "Sie dürfen keine Steuersätze verwalten",
+          description: "Du darfst keine Steuersätze verwalten",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     list: {
       title: "Steuersätze",
       titleShort: "Steuersätze",
-      description: "Alle konfigurierten Steuersätze Ihres Unternehmens",
+      description: "Alle hinterlegten Steuersätze deines Unternehmens",
       widget: {
         actions: "Aktionen",
         retry: "Erneut versuchen",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Bitte prüfen Sie Ihre Eingaben",
+          description: "Prüfe deine Eingaben",
         },
         unauthorized: {
           title: "Nicht autorisiert",
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Keine Berechtigung",
-          description: "Sie dürfen keine Steuersätze einsehen",
+          description: "Du darfst keine Steuersätze einsehen",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
         subtitle: "{{company}} · {{code}}",
         notFoundTitle: "Diesen Steuersatz gibt es nicht mehr",
         notFoundMessage:
-          "Er wurde gelöscht oder gehört zu einem Unternehmen, auf das Sie keinen Zugriff haben. Wählen Sie einen Satz aus der Liste.",
+          "Er wurde gelöscht oder gehört zu einem Unternehmen, auf das du keinen Zugriff hast. Wähle einen Satz aus der Liste.",
         loadErrorTitle: "Steuersatz konnte nicht geladen werden",
       },
       rateId: {
@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Bitte prüfen Sie Ihre Eingaben",
+          description: "Prüfe deine Eingaben",
         },
         unauthorized: {
           title: "Nicht autorisiert",
@@ -275,7 +275,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Keine Berechtigung",
-          description: "Sie dürfen keine Steuersätze verwalten",
+          description: "Du darfst keine Steuersätze verwalten",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -333,7 +333,7 @@ export const translations: typeof enTranslations = {
       errors: {
         validation: {
           title: "Validierungsfehler",
-          description: "Bitte prüfen Sie Ihre Eingaben",
+          description: "Prüfe deine Eingaben",
         },
         unauthorized: {
           title: "Nicht autorisiert",
@@ -341,7 +341,7 @@ export const translations: typeof enTranslations = {
         },
         forbidden: {
           title: "Keine Berechtigung",
-          description: "Sie dürfen keine Steuersätze verwalten",
+          description: "Du darfst keine Steuersätze verwalten",
         },
         notFound: {
           title: "Nicht gefunden",
@@ -387,7 +387,7 @@ export const translations: typeof enTranslations = {
     title: "Steuern nach Satz",
     titleShort: "Steuern nach Satz",
     description:
-      "Prüfen Sie die erfasste Steuer auf Ausgangsrechnungen, Gutschriften, Eingangsrechnungen und Kassenverkäufen.",
+      "Prüfe die erfasste Steuer auf Ausgangsrechnungen, Gutschriften, Eingangsrechnungen und Kassenverkäufen.",
     widget: {
       retry: "Bericht erneut laden",
       scope:
@@ -401,8 +401,8 @@ export const translations: typeof enTranslations = {
       run: "Bericht erstellen",
       running: "Bericht wird erstellt…",
       scopeHint:
-        "Vergleichen Sie die Steuer auf Verkäufe und Einkäufe nach Steuersatz für ein Unternehmen und einen Zeitraum.",
-      selectCompany: "Wählen Sie das Unternehmen für diesen Bericht.",
+        "Vergleiche die Steuer auf Verkäufe und Einkäufe nach Steuersatz für ein Unternehmen und einen Zeitraum.",
+      selectCompany: "Wähle das Unternehmen für diesen Bericht.",
       subtitle: "{{company}} · {{from}} bis {{to}}",
       errorTitle: "Steuerbericht konnte nicht geladen werden",
       emptyTitle: "Keine besteuerten Belege in diesem Zeitraum",
@@ -469,7 +469,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Zugriff auf Steuerbericht erforderlich",
         description:
-          "Sie haben keine Berechtigung, den Steuerbericht dieses Unternehmens einzusehen.",
+          "Du hast keinen Zugriff auf den Steuerbericht dieses Unternehmens.",
       },
       notFound: {
         title: "Nicht gefunden",

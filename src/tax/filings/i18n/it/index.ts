@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       "Lascia vuoto il campo del file per produrre un KVDPH ordinario dal report. Allega l’XML ufficiale per rettificare o sostituire un invio confermato.",
     attachmentHelp:
       "Allega il PDF o l’XML esatto che intendi inviare e riporta il codice del modulo. Massimo 2 MiB.",
-    choosePeriod: "Scelga il periodo",
+    choosePeriod: "Scegli il periodo",
     firstFiling: "Nessuna, è la prima",
   },
   actions: {

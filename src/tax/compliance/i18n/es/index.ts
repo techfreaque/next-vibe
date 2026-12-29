@@ -20,44 +20,44 @@ export const translations: typeof enTranslations = {
   },
   issues: {
     issuerAddressMissing:
-      "Añada la calle, la ciudad y el código postal de la empresa. Las facturas deben mostrar la dirección completa.",
+      "Añade la calle, la ciudad y el código postal de la empresa. En cada factura debe figurar la dirección completa.",
     issuerRegistrationMissing:
-      "Añada el número de registro de la empresa (IČO). Debe figurar en cada factura.",
+      "Añade el número de registro de la empresa (IČO). Debe figurar en cada factura.",
     issuerRegistrationInvalid:
       "El número de registro (IČO) no es válido. Tiene 8 dígitos, incluido un dígito de control.",
     issuerTaxIdMissing:
-      "Añada el número fiscal (DIČ). Debe figurar en cada factura.",
+      "Añade el número de identificación fiscal (DIČ). Debe figurar en cada factura.",
     issuerTaxIdInvalid:
       "El número fiscal (DIČ) no es válido. Tiene 10 dígitos.",
     issuerVatIdMissing:
-      "Añada el NIF-IVA (IČ DPH). Las empresas sujetas a IVA deben indicarlo en sus facturas.",
+      "Añade el NIF-IVA (IČ DPH). Las empresas sujetas a IVA deben indicarlo en sus facturas.",
     issuerVatIdInvalid:
       "El NIF-IVA (IČ DPH) no es válido. Consta de SK seguido de 10 dígitos.",
     customerVatIdMissing:
-      "Añada el NIF-IVA del cliente a la dirección de facturación. La inversión del sujeto pasivo y las operaciones UE lo exigen.",
+      "Añade el NIF-IVA del cliente a la dirección de facturación. La inversión del sujeto pasivo y las operaciones intracomunitarias lo exigen.",
     customerVatIdInvalid: "El NIF-IVA del cliente no es válido.",
     customerNotForeignEu:
       "Las operaciones intracomunitarias exigen un NIF-IVA del cliente de otro país de la UE.",
     customerNotDomestic:
-      "La inversión del sujeto pasivo nacional exige un NIF-IVA del cliente de su país.",
+      "Para aplicar la inversión del sujeto pasivo en una operación nacional, necesitas un NIF-IVA del cliente de tu país.",
     treatmentNotAllowed:
-      "Este tratamiento de IVA no encaja con el régimen de IVA de la empresa. Elija otro tratamiento o actualice el régimen.",
+      "Este tratamiento de IVA no encaja con el régimen de la empresa. Elige otro tratamiento o actualiza el régimen.",
     treatmentRequiresZeroRate:
-      "La inversión del sujeto pasivo y las operaciones exentas no llevan IVA. Ponga todas las líneas al 0 %.",
+      "La inversión del sujeto pasivo y las operaciones exentas no llevan IVA. Pon todas las líneas al 0 %.",
     rateNotValidOnDate:
-      "El IVA del {{rate}} % no se aplica el {{date}}. Use un tipo vigente en la fecha de la entrega.",
+      "El tipo de IVA del {{rate}} % no se aplica el {{date}}. Usa un tipo vigente en la fecha de la operación.",
     zeroRateWithoutReason:
-      "Una línea tiene IVA del 0 % en una venta nacional. Elija la exención o la inversión del sujeto pasivo que corresponda.",
+      "Una línea tiene IVA del 0 % en una venta nacional. Elige la exención o la inversión del sujeto pasivo que corresponda.",
     issueDeadlinePassed:
       "Emitida {{days}} días después de la entrega. El plazo legal es de {{limit}} días.",
     regimeNotElected:
-      "No hay régimen de IVA registrado. Hasta que elija uno, el ERP trata a la empresa como sujeto pasivo de IVA.",
+      "No hay ningún régimen de IVA registrado. Hasta que elijas uno, el ERP trata a la empresa como sujeto pasivo de IVA.",
     chartTemplateMismatch:
       "El plan de cuentas no procede de la plantilla de este país.",
     taxRatesMissing:
-      "Faltan los tipos impositivos de este país. Añádalos para que los documentos puedan usarlos.",
+      "Faltan los tipos impositivos de este país. Añádelos para poder aplicarlos a los documentos.",
     taxRatesOutdated:
-      "Algunos tipos activos ya no están vigentes. Desactívelos o fije una fecha de fin.",
+      "Algunos tipos activos ya no están vigentes. Desactívalos o indica cuándo dejan de aplicarse.",
     fiscalProviderMissing:
       "Las ventas en efectivo y con tarjeta requieren una caja registradora eKasa certificada. Las ventas TPV siguen bloqueadas hasta conectar una.",
     eInvoicingUpcoming:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     vatThresholdNear:
       "La facturación de este año natural es de {{turnover}}. Por encima de {{threshold}} el alta en el IVA es obligatoria.",
     vatThresholdExceeded:
-      "La facturación de este año natural es de {{turnover}}, por encima del umbral de IVA de {{threshold}}. Dé de alta la empresa en el IVA.",
+      "La facturación de este año natural es de {{turnover}} y supera el umbral de IVA de {{threshold}}. Da de alta a la empresa en el IVA.",
   },
   review: {
     title: "Control de cumplimiento por país",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "La empresa a revisar",
     },
     disclaimer:
-      "Ofrecemos herramientas, no asesoría fiscal. Revise las declaraciones con su asesor fiscal.",
+      "La herramienta sirve para preparar tus declaraciones. Consulta a tu asesor fiscal para revisarlas y recibir asesoramiento.",
     country: "Normas del país",
     regime: "Régimen de IVA",
     findings: "Hallazgos",
@@ -110,21 +110,21 @@ export const translations: typeof enTranslations = {
       vatReturn: "Abrir declaración de IVA",
       fiscal: "Abrir la configuración fiscal del TPV",
     },
-    pickCompany: "Elija una empresa para revisar.",
+    pickCompany: "Elige la empresa que quieres revisar.",
     back: "Volver",
     loading: "Comprobando configuración…",
     errors: {
       validation: {
         title: "Solicitud no válida",
-        description: "Elija una empresa de la que sea miembro.",
+        description: "Elige una empresa de la que seas miembro.",
       },
       unauthorized: {
         title: "Inicio de sesión necesario",
-        description: "Inicie sesión para revisar el cumplimiento.",
+        description: "Inicia sesión para revisar la configuración fiscal.",
       },
       forbidden: {
         title: "Sin acceso",
-        description: "No es miembro de esta empresa.",
+        description: "No eres miembro de esta empresa.",
       },
       notFound: {
         title: "Empresa no encontrada",
@@ -133,24 +133,24 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Conflicto",
         description:
-          "La empresa cambió durante la revisión. Inténtelo de nuevo.",
+          "Los datos de la empresa cambiaron durante la revisión. Inténtalo de nuevo.",
       },
       server: {
         title: "Revisión fallida",
         description:
-          "No se pudo ejecutar el control de cumplimiento. Inténtelo de nuevo.",
+          "No se pudo completar la revisión fiscal. Inténtalo de nuevo.",
       },
       network: {
         title: "Error de red",
-        description: "Compruebe su conexión e inténtelo de nuevo.",
+        description: "Comprueba tu conexión e inténtalo de nuevo.",
       },
       unknown: {
         title: "Error inesperado",
-        description: "Algo salió mal. Inténtelo de nuevo.",
+        description: "Algo salió mal. Inténtalo de nuevo.",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
-        description: "Guarde o descarte primero sus cambios.",
+        description: "Guarda o descarta primero tus cambios.",
       },
     },
     success: {

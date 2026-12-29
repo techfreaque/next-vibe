@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
       "Deja el archivo vacío para preparar un KVDPH ordinario a partir del informe. Adjunta el XML oficial para rectificar o sustituir una presentación confirmada.",
     attachmentHelp:
       "Adjunta el PDF o XML exacto que vas a presentar e introduce el código de formulario que figura en él. Límite de 2 MiB.",
-    choosePeriod: "Elija el período",
+    choosePeriod: "Elige el período",
     firstFiling: "Ninguna, es la primera",
   },
   actions: {

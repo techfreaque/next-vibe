@@ -6,13 +6,12 @@ export const translations: typeof enTranslations = {
     "Verkäufe an Unternehmen in anderen EU-Ländern, eine Zeile je USt-IdNr. des Kunden.",
   company: "Unternehmen",
   coverage:
-    "Gezählt werden nur hier ausgestellte Rechnungen. Andernorts erfasste Verkäufe ergänzen Sie bitte selbst.",
-  chooseCompany: "Wählen Sie ein Unternehmen aus.",
+    "Es zählen nur die hier ausgestellten Rechnungen. Ergänze die Verkäufe, die anderswo erfasst wurden.",
+  chooseCompany: "Wähle ein Unternehmen aus.",
   jurisdiction: "Steuergebiet",
   period: "Meldezeitraum",
-  periodFormat:
-    "Geben Sie einen Monat (2026-10) oder ein Quartal (2026-Q4) an.",
-  issuer: "Ihre USt-IdNr., falls Sie mehrere haben",
+  periodFormat: "Gib einen Monat (2026-10) oder ein Quartal (2026-Q4) an.",
+  issuer: "Deine USt-IdNr., falls du mehrere hast",
   loaded: "Zusammenfassende Meldung geladen",
   back: "Zurück",
   vatReturn: "Umsatzsteuererklärung",
@@ -34,18 +33,18 @@ export const translations: typeof enTranslations = {
   },
   availability: {
     review:
-      "Nach Prüfung der Belege können Sie die slowakische Meldedatei erstellen.",
+      "Sobald du die Belege geprüft hast, kannst du die slowakische Meldedatei erstellen.",
     unresolved:
-      "Klären Sie zuerst die Rechnungen unten, danach lässt sich die XML-Datei erstellen.",
+      "Klär zuerst die offenen Punkte zu den Rechnungen unten. Danach kannst du die XML-Datei erstellen.",
     empty: "Für diesen Zeitraum ist nichts zu melden.",
     roundingReview:
-      "Diese Umsätze ergeben saldiert oder nach Rundung null Euro. Prüfen Sie die Belege vor der manuellen Meldung.",
+      "Diese Umsätze ergeben in der Summe oder nach dem Runden null Euro. Prüfe die Belege, bevor du sie manuell meldest.",
     profile:
-      "Für dieses Land erhalten Sie hier die Zahlen und melden sie selbst auf der Website der Finanzverwaltung. Eine fertige Datei gibt es nicht.",
+      "Für dieses Land findest du hier die Zahlen. Melde sie selbst auf der Website der Finanzverwaltung. Eine fertige Datei gibt es nicht.",
     jurisdiction: "Für das Unternehmen ist kein EU-Steuergebiet eingerichtet.",
     period: "Für diesen Zeitraum ist kein amtliches Formular verfügbar.",
     frequency:
-      "Prüfen Sie Meldehäufigkeit und Umsatzsteuerregistrierung für diesen Zeitraum.",
+      "Prüfe, wie oft du melden musst und welche Umsatzsteuerregistrierung für diesen Zeitraum gilt.",
     open: "Der gewählte Meldezeitraum läuft noch.",
     schema: "Das amtliche slowakische XML-Schema ist nicht verfügbar.",
   },
@@ -55,31 +54,31 @@ export const translations: typeof enTranslations = {
     original:
       "Diese Gutschrift ist nicht eindeutig mit der berichtigten Rechnung verknüpft.",
     issuer:
-      "Ihre USt-IdNr. oder deren Land fehlt auf dieser Rechnung oder beides passt nicht zusammen.",
+      "Auf dieser Rechnung fehlt deine USt-IdNr. oder das zugehörige Land, oder beides passt nicht zusammen.",
     recipient:
       "Die USt-IdNr. des Kunden fehlt oder passt nicht zu einem EU-Verkauf.",
     regime:
       "Die Behandlung widerspricht der am Leistungsdatum geltenden Steuerregelung.",
-    void: "Eine ausgestellte Rechnung wurde storniert. Prüfen Sie die steuerliche Berichtigung.",
+    void: "Eine ausgestellte Rechnung wurde storniert. Prüfe die steuerliche Berichtigung.",
     notice:
       "Ein Beleg über den Zeitpunkt der Mitteilung an den Empfänger fehlt.",
     amount:
       "Der Rechnungsbetrag passt nicht zu den Positionen ohne Umsatzsteuer.",
     currency: "Für diese Rechnung fehlt der Umrechnungskurs in Euro.",
     advance:
-      "Für die Leistung wurde eine Anzahlung erfasst. Prüfen Sie Beträge und Besteuerungszeitpunkte.",
+      "Für die Leistung wurde eine Anzahlung erfasst. Prüfe die Beträge und die Besteuerungszeitpunkte.",
     taxPoint:
       "Der Zeitpunkt der Steuerentstehung ist nicht ausreichend belegt.",
   },
   filing: {
     title: "Slowakische Meldedatei erstellen",
     description:
-      "Erstellen Sie die ursprüngliche SVDPHv20-Meldung aus geprüften Belegen.",
+      "Erstelle die ursprüngliche SVDPHv20-Meldung aus den geprüften Belegen.",
     reference: "Referenz der Abstimmungsunterlagen",
     confirm:
       "Ich habe die Erstmeldung für diese Registrierung und diesen Zeitraum abgestimmt.",
     checklist:
-      "Prüfen Sie USt-Registrierungen zum Leistungszeitpunkt, Liefernachweise, Mitteilungen zu Gutschriften, Anzahlungen und die Meldehäufigkeit. Gleichen Sie auch Vorgänge außerhalb der Fakturierung ab. Verwenden Sie für Konsignationslager, eigene Warenverbringungen, Fiskalvertretung und Berichtigungen das amtliche Formular.",
+      "Prüfe die USt-Registrierungen zum Leistungszeitpunkt, Liefernachweise, Mitteilungen zu Gutschriften, Anzahlungen und die Meldehäufigkeit. Gleiche auch Vorgänge außerhalb der Fakturierung ab. Verwende für Konsignationslager, eigene Warenverbringungen, Fiskalvertretung und Berichtigungen das amtliche Formular.",
     download: "XML herunterladen",
     copy: "XML kopieren",
     copied: "XML kopiert",
@@ -89,19 +88,18 @@ export const translations: typeof enTranslations = {
     prepare: "XML prüfen und erstellen",
   },
   errors: {
-    validation: "Prüfen Sie Meldezeitraum, USt-IdNr. und Nachweise.",
-    unauthorized: "Melden Sie sich an, um die Umsätze einzusehen.",
+    validation: "Prüfe Meldezeitraum, USt-IdNr. und Nachweise.",
+    unauthorized: "Melde dich an, um die Umsätze einzusehen.",
     forbidden:
-      "Sie haben keinen Zugriff auf dieses Unternehmen oder diese Meldung.",
+      "Du hast keinen Zugriff auf dieses Unternehmen oder diese Meldung.",
     notFound: "Unternehmen nicht verfügbar.",
-    conflict: "Die Meldedaten haben sich geändert. Laden Sie den Bericht neu.",
+    conflict: "Die Meldedaten haben sich geändert. Lade den Bericht neu.",
     server: "Die Zusammenfassende Meldung konnte nicht erstellt werden.",
-    network: "Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    network: "Prüfe die Verbindung und versuch es erneut.",
     unknown: "Die Anfrage konnte nicht abgeschlossen werden.",
-    unsaved: "Sie haben ungespeicherte Änderungen.",
+    unsaved: "Du hast ungespeicherte Änderungen.",
     tooMany: "Die Auswahl enthält zu viele Rechnungen.",
-    review:
-      "Bestätigen Sie den Abgleich und geben Sie die Referenz der Unterlagen an.",
+    review: "Bestätige den Abgleich und gib die Referenz der Unterlagen an.",
     xml: "Die amtliche XML-Datei konnte nicht validiert werden. Es wurde keine Datei erstellt.",
   },
 };

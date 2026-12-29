@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     ruleNote: "Regla legal",
   },
   disclaimer:
-    "Calendario de planificación basado en reglas legales estándar. Confirme prórrogas, opciones trimestrales y festivos con su asesor fiscal.",
+    "El calendario se basa en las reglas legales generales. Confirma los festivos, las prórrogas y las opciones de declaración trimestral con tu asesor fiscal.",
   kinds: {
     VAT_RETURN: "Declaración de IVA",
     VAT_CONTROL_STATEMENT: "Declaración de control de IVA",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     back: "Volver",
-    selectCompany: "Seleccione una empresa para ver su calendario fiscal.",
+    selectCompany: "Elige una empresa para ver su calendario fiscal.",
     selectCompanyHint:
       "Los plazos se adaptan al perfil de país y régimen fiscal activo.",
     windowRange: "{{from}} – {{to}}",
@@ -107,17 +107,17 @@ export const translations: typeof enTranslations = {
   errors: {
     unauthorized: {
       title: "No autorizado",
-      description: "Inicie sesión para consultar el calendario fiscal.",
+      description: "Inicia sesión para consultar el calendario fiscal.",
     },
     forbidden: {
       title: "Acceso denegado",
       description:
-        "No tiene permiso para ver el calendario fiscal de esta empresa.",
+        "No tienes permiso para ver el calendario fiscal de esta empresa.",
     },
     validation: {
       title: "Parámetros inválidos",
       description:
-        "Indique una empresa, fecha y horizonte válidos entre 30 y 400 días.",
+        "Indica una empresa y una fecha válidas y elige un plazo de entre 30 y 400 días.",
     },
     notFound: {
       title: "Empresa no encontrada",

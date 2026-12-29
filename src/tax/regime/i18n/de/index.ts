@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Validierungsfehler",
-      description: "Prüfen Sie Land, Umsatzsteuerregelung und Stichtag.",
+      description: "Prüfe Land, Umsatzsteuerregelung und Stichtag.",
     },
     unauthorized: {
       title: "Nicht autorisiert",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
   },
   reviewDescription:
-    "Prüfen Sie, welche Umsatzsteuerregelung am gewählten Tag für dieses Unternehmen gilt.",
+    "Prüfe, welche Umsatzsteuerregelung am gewählten Tag für dieses Unternehmen gilt.",
   view: "Umsatzsteuerregelung prüfen",
   asOf: "Stichtag",
   change: "Steuerregelung ändern",
@@ -56,18 +56,17 @@ export const translations: typeof enTranslations = {
       "Slowakei: nach § 7a registriert (kein Umsatzsteuerzahler)",
   },
   title: "Umsatzsteuerregelung des Unternehmens",
-  description: "Legen Sie fest, wie Belege ab dem Stichtag besteuert werden.",
+  description: "Lege fest, wie du Belege ab dem Stichtag besteuerst.",
   company: "Unternehmen",
   from: "Gültig ab",
   save: "Steuerregelung speichern",
   regime: "Umsatzsteuerregelung",
   saved: "Die Steuerregelung gilt ab dem gewählten Datum.",
-  conflict:
-    "Wählen Sie einen anderen Stichtag oder prüfen Sie die vorhandene Regelung.",
+  conflict: "Wähle einen anderen Stichtag oder prüfe die vorhandene Regelung.",
   foreign:
-    "Klären Sie Leistungen aus dem Ausland mit Ihrer Steuerberatung. Auch für Kleinunternehmer kann die Steuerschuldnerschaft des Leistungsempfängers gelten.",
+    "Klär mit deiner Steuerberatung, wie du Leistungen aus dem Ausland behandelst. Auch Kleinunternehmer können als Leistungsempfänger die Umsatzsteuer schulden.",
   saleConflict:
-    "Die Umsatzsteuer widerspricht der Kleinunternehmerbefreiung. Prüfen Sie die Rechnungspositionen vor der Ausstellung.",
+    "Die Umsatzsteuer widerspricht der Kleinunternehmerbefreiung. Prüfe die Rechnungspositionen, bevor du die Rechnung ausstellst.",
   choose: "Umsatzsteuer-Behandlung wählen",
   back: "Zurück",
   appliesOn: "Umsatzsteuer-Behandlung am {{date}}",
@@ -76,7 +75,7 @@ export const translations: typeof enTranslations = {
   pickCompany: {
     title: "Unternehmen wählen",
     message:
-      "Sehen Sie, welche Umsatzsteuerregeln an einem Stichtag für seine Rechnungen gelten.",
+      "Sieh nach, welche Umsatzsteuerregeln am Stichtag für seine Rechnungen gelten.",
   },
   hints: {
     standard:
@@ -88,8 +87,8 @@ export const translations: typeof enTranslations = {
     slovak:
       "Rechnungen ohne Umsatzsteuer, da das Unternehmen nicht für die Umsatzsteuer registriert ist.",
     slovakSection7:
-      "Inlandsrechnungen ohne Umsatzsteuer. EU-Warenerwerbe über der Schwelle versteuern Sie selbst mit Ihrer SK-USt-IdNr.",
+      "Inlandsrechnungen enthalten keine Umsatzsteuer. EU-Warenerwerbe über der Schwelle versteuerst du selbst mit deiner SK-USt-IdNr.",
     slovakSection7a:
-      "Inlandsrechnungen ohne Umsatzsteuer. Leistungen an EU-Unternehmen laufen im Reverse-Charge mit Ihrer SK-USt-IdNr.",
+      "Inlandsrechnungen enthalten keine Umsatzsteuer. Für Leistungen an EU-Unternehmen gilt Reverse Charge mit deiner SK-USt-IdNr.",
   },
 };

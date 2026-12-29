@@ -20,8 +20,7 @@ export const category: CategoryDefinition = {
       },
       de: {
         title: "Umsatzsteuervoranmeldung",
-        description:
-          "Den Entwurf für einen Meldezeitraum erstellen und prüfen.",
+        description: "Erstelle und prüfe den Entwurf für einen Meldezeitraum.",
       },
       pl: {
         title: "Deklaracja VAT",
@@ -108,12 +107,13 @@ export const category: CategoryDefinition = {
   description: {
     "en-US": "Review your tax regime, rates and VAT summary.",
     "de-DE":
-      "Prüfen Sie Steuerregelung, Steuersätze und Umsatzsteuerübersicht.",
+      "Prüfe deine Steuerregelung, Steuersätze und Umsatzsteuerübersicht.",
     "pl-PL": "Sprawdź sposób rozliczania podatku, stawki i podsumowanie VAT.",
     "fr-FR":
       "Consultez votre régime fiscal, vos taux et votre synthèse de TVA.",
-    "it-IT": "Consulti il regime fiscale, le aliquote e il riepilogo IVA.",
-    "es-ES": "Revise su régimen fiscal, tipos impositivos y resumen de IVA.",
+    "it-IT": "Controlla il tuo regime fiscale, le aliquote e il riepilogo IVA.",
+    "es-ES":
+      "Revisa tu régimen fiscal, los tipos impositivos y el resumen de IVA.",
     "sk-SK": "Skontrolujte daňový režim firmy, sadzby a prehľad DPH.",
     "hi-IN": "अपना टैक्स सिस्टम, दरें और VAT सारांश देखें।",
     "pt-BR": "Consulte seu regime tributário, as alíquotas e o resumo do IVA.",
@@ -146,11 +146,11 @@ export const category: CategoryDefinition = {
         "en-US": "Choose how VAT applies to your documents.",
         "en-GLOBAL": "Choose how VAT applies to your documents.",
         "de-DE":
-          "Festlegen, wie die Umsatzsteuer auf Ihre Belege angewendet wird.",
+          "Lege fest, wie du die Umsatzsteuer auf deine Belege anwendest.",
         "pl-PL": "Wybierz, jak VAT ma działać na dokumentach.",
         "fr-FR": "Choisissez le régime de TVA appliqué à vos documents.",
-        "it-IT": "Scelga come applicare l’IVA ai documenti.",
-        "es-ES": "Elija cómo se aplica el IVA a sus documentos.",
+        "it-IT": "Scegli come applicare l’IVA ai tuoi documenti.",
+        "es-ES": "Elige cómo se aplica el IVA a tus documentos.",
         "sk-SK": "Vyberte, ako sa DPH uplatňuje na vaše doklady.",
         "hi-IN": "चुनें कि आपके दस्तावेज़ों पर VAT कैसे लागू हो।",
         "pt-BR": "Defina como o IVA incide sobre seus documentos.",
@@ -159,11 +159,12 @@ export const category: CategoryDefinition = {
       "tax-rate-list": {
         "en-US": "The tax rates your documents can use.",
         "en-GLOBAL": "The tax rates your documents can use.",
-        "de-DE": "Die Steuersätze, die Ihre Belege verwenden können.",
+        "de-DE": "Diese Steuersätze kannst du auf deinen Belegen verwenden.",
         "pl-PL": "Stawki podatku dostępne w dokumentach.",
         "fr-FR": "Les taux de taxe utilisables dans vos documents.",
         "it-IT": "Le aliquote disponibili per i documenti.",
-        "es-ES": "Los tipos impositivos disponibles para sus documentos.",
+        "es-ES":
+          "Consulta los tipos impositivos que puedes aplicar en tus documentos.",
         "sk-SK": "Sadzby dane, ktoré môžu používať vaše doklady.",
         "hi-IN": "वे टैक्स दरें जो आपके दस्तावेज़ इस्तेमाल कर सकते हैं।",
         "pt-BR": "Alíquotas que você pode aplicar aos seus documentos.",
@@ -206,7 +207,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Check company tax details, VAT regime, rates, and setup gaps for your country.",
         "de-DE":
-          "Unternehmensdaten, Umsatzsteuerregelung, Steuersätze und Einrichtungslücken für Ihr Land prüfen.",
+          "Prüfe die Unternehmensdaten, die Umsatzsteuerregelung, die Steuersätze und was bei der Einrichtung für dein Land noch fehlt.",
         "pl-PL":
           "Sprawdź dane podatkowe firmy, status VAT, stawki i braki konfiguracji dla Twojego kraju.",
         "fr-FR":
@@ -230,7 +231,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
         "de-DE":
-          "Entwurf der Umsatzsteuer-Voranmeldung mit CSV/XML-Export zur Prüfung vor der Übermittlung über Ihr Steuerportal oder Ihre Steuerberatung.",
+          "Erstelle den Entwurf der Umsatzsteuer-Voranmeldung und exportiere ihn als CSV oder XML. Prüfe ihn vor der Abgabe über dein Steuerportal oder deine Steuerberatung.",
         "pl-PL":
           "Robocza deklaracja VAT z eksportem CSV/XML do weryfikacji przed złożeniem w portalu podatkowym lub z księgowym.",
         "fr-FR":

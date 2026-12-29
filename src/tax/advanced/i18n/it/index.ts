@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "Piano degli acconti d'imposta",
     titleShort: "Acconti d'imposta",
     description:
-      "Dall'imposta dell'anno scorso calcola quanto spesso, quanto e entro quando versare gli acconti.",
+      "Consulta importi, frequenza e scadenze degli acconti in base all’imposta dell’anno scorso.",
     success: "Piano calcolato",
     calculate: "Calcola il piano",
     noAdvances:
@@ -78,9 +78,8 @@ export const translations: typeof enTranslations = {
     success: "Pro rata calcolato",
     calculate: "Calcola il pro rata",
     deductMore:
-      "Detragga altri {{amount}} di IVA nell'ultima liquidazione dell'anno.",
-    payBack:
-      "Restituisca {{amount}} di IVA nell'ultima liquidazione dell'anno.",
+      "Detrai altri {{amount}} di IVA nell’ultima liquidazione dell’anno.",
+    payBack: "Versa {{amount}} di IVA nell’ultima liquidazione dell’anno.",
     noChange: "Nessuna rettifica di fine anno.",
   },
   capitalGoods: {
@@ -98,14 +97,14 @@ export const translations: typeof enTranslations = {
       "Il {{year}} è fuori dal periodo di rettifica. Nessuna rettifica per quest'anno.",
     belowMateriality:
       "La rettifica di {{amount}} resta sotto la soglia di irrilevanza e non si registra.",
-    deductMore: "Per il {{year}} detragga altri {{amount}} di IVA.",
-    payBack: "Per il {{year}} restituisca {{amount}} di IVA.",
+    deductMore: "Per il {{year}} detrai altri {{amount}} di IVA.",
+    payBack: "Per il {{year}} versa {{amount}} di IVA.",
     noChange: "Uso invariato. Nessuna rettifica per il {{year}}.",
   },
   draft: {
-    title: "Bozza per il suo commercialista",
+    title: "Bozza per il tuo commercialista",
     notice:
-      "Queste cifre seguono regole in bozza per il suo paese. Le faccia controllare dal commercialista prima di dichiarare o pagare.",
+      "Queste cifre si basano su regole provvisorie per il tuo Paese. Falle controllare dal tuo commercialista prima di presentare la dichiarazione o pagare.",
   },
   errors: {
     assetNotFound: "Il cespite non risulta nel registro di questa azienda.",
@@ -115,15 +114,15 @@ export const translations: typeof enTranslations = {
       "Inserisci l’anno di primo utilizzo o seleziona un cespite.",
     validation: {
       title: "Dati non validi",
-      description: "Controlli i campi e riprovi.",
+      description: "Controlla i campi e riprova.",
     },
     unauthorized: {
       title: "Accesso non effettuato",
-      description: "Acceda per usare i calcoli fiscali.",
+      description: "Accedi per usare i calcoli fiscali.",
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Non ha accesso ai calcoli fiscali di questa azienda.",
+      description: "Non hai accesso ai calcoli fiscali di questa azienda.",
     },
     notFound: {
       title: "Non trovato",
@@ -131,11 +130,11 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "I dati sono cambiati nel frattempo. Ricarichi e riprovi.",
+      description: "I dati sono cambiati nel frattempo. Ricaricali e riprova.",
     },
     network: {
       title: "Errore di rete",
-      description: "Server non raggiungibile. Riprovi.",
+      description: "Server non raggiungibile. Riprova.",
     },
     server: {
       title: "Errore del server",
@@ -147,13 +146,14 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifiche non salvate",
-      description: "Salvi o annulli le modifiche prima di uscire.",
+      description: "Salva o annulla le modifiche prima di uscire.",
     },
     notConfigured:
       "Questi calcoli fiscali non sono ancora configurati per il paese di questa azienda.",
     notConfiguredCurrency:
       "Questi calcoli fiscali valgono solo per aziende che tengono la contabilità in {{currency}}.",
-    noSupplies: "Inserisca operazioni imponibili o esenti maggiori di zero.",
+    noSupplies:
+      "Inserisci operazioni imponibili o esenti di importo superiore a zero.",
     baseYearAfterTaxYear:
       "L'anno di riferimento deve precedere l'anno d'imposta.",
   },
