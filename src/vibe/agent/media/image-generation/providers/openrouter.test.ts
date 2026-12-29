@@ -121,6 +121,54 @@ test("keeps a Meta content-management rejection as a terminal supplier refusal",
   }
 });
 
+test.each([false, true])(
+  "reports the delivered image's request ratio after a ratio rejection: %s",
+  async (rejectRatio) => {
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const submittedRatios: (string | undefined)[] = [];
+    const fetchImpl = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const request: { aspect_ratio?: string } = JSON.parse(String(init?.body));
+        submittedRatios.push(request.aspect_ratio);
+        if (rejectRatio && submittedRatios.length === 1) {
+          return Promise.resolve(
+            Response.json(
+              { error: { code: 400, message: "Invalid aspect_ratio" } },
+              { status: 400, headers: { "cf-ray": "fixture-rejected-edge" } },
+            ),
+          );
+        }
+        return Promise.resolve(
+          Response.json(
+            { data: [{ url: "https://example.com/image.png" }], usage: { cost: 0.035 } },
+            { headers: { "cf-ray": "fixture-delivered-edge" } },
+          ),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      const result = await generateWithOpenRouter({
+        providerModel: "recraft/recraft-v4.1",
+        prompt: "Offline image fixture",
+        aspectRatio: "9:16",
+        inputMediaUrl: "https://example.com/reference.png",
+        logger: createEndpointLogger(false, "en-US"),
+        locale: "en-US",
+        fetchImpl,
+      });
+      expect(submittedRatios).toEqual(rejectRatio ? ["9:16", undefined] : ["9:16"]);
+      expect(result.success && result.data.submittedSize).toBe(
+        rejectRatio ? undefined : "9:16",
+      );
+      expect(result.success && result.data.providerEdgeId).toBe("fixture-delivered-edge");
+    } finally {
+      agentEnv.OPENROUTER_API_KEY = previousKey;
+    }
+  },
+);
+
 describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
   const original = "https://203.0.113.10/share/cat.png";
   const target = "https://203.0.113.11/files/cat.png";

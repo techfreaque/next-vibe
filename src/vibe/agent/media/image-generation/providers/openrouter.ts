@@ -180,6 +180,8 @@ export async function generateWithOpenRouter(params: {
     imageUrl: string;
     upstreamCostUsd?: number;
     providerJobId?: string;
+    providerEdgeId?: string;
+    submittedSize?: string;
     refusal?: { kind: "contentPolicy" | "reference"; message: string };
   }>
 > {
@@ -557,6 +559,8 @@ export async function generateWithOpenRouter(params: {
       imageUrl,
       upstreamCostUsd,
       providerJobId,
+      providerEdgeId: responseReceipt.edgeRequestId,
+      submittedSize: retriedWithoutAspectRatio ? undefined : aspectRatio,
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
