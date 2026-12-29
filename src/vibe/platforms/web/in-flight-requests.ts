@@ -164,20 +164,29 @@ function requestIdleMs(entry: InFlightHttp, now: number): number {
   );
 }
 
+function progressIdleMs(entry: InFlightHttp, now: number): number {
+  return (
+    entry.heartbeat?.progressIdleMs?.(now) ??
+    Math.round(now - (entry.lastProgressAt ?? entry.startedAt))
+  );
+}
+
 /**
  * The request with the oldest owner heartbeat, for the deploy drain.
  */
-export function stalestInFlightRequest():
+export function stalestInFlightRequest(clock: "owner" | "work" = "owner"):
   | (HttpRequest & {
       phase: InFlightHttp["phase"];
       ageMs: number;
       idleMs: number;
+      progressIdleMs: number;
     })
   | undefined {
   const now = performance.now();
+  const idle = clock === "owner" ? requestIdleMs : progressIdleMs;
   let stalest: InFlightHttp | undefined;
   for (const entry of state().values()) {
-    if (!stalest || requestIdleMs(entry, now) > requestIdleMs(stalest, now)) {
+    if (!stalest || idle(entry, now) > idle(stalest, now)) {
       stalest = entry;
     }
   }
@@ -192,6 +201,7 @@ export function stalestInFlightRequest():
     phase,
     ageMs: Math.round(now - startedAt),
     idleMs: requestIdleMs(stalest, now),
+    progressIdleMs: progressIdleMs(stalest, now),
   };
 }
 

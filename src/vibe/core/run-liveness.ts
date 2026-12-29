@@ -5,11 +5,14 @@
  */
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export const RUN_HEARTBEAT_INTERVAL_MS = 60_000;
 export const RUN_HEARTBEAT_EXPIRY_MS = 10 * RUN_HEARTBEAT_INTERVAL_MS;
 
 interface OwnerHeartbeat {
   at: number;
+  progressAt: number;
   registrations: number;
 }
 
@@ -21,6 +24,30 @@ interface HeartbeatState {
 
 declare global {
   var __vibeRunLiveness: HeartbeatState | undefined;
+  var __vibeRunProgress: AsyncLocalStorage<() => void> | undefined;
+}
+
+function progressScope(): AsyncLocalStorage<() => void> {
+  return (globalThis.__vibeRunProgress ??= new AsyncLocalStorage());
+}
+
+/** Attribute work to every enclosing owner (for example a loop and its cron task). */
+export function withRunProgress<T>(progress: () => void, work: () => T): T {
+  const scope = progressScope();
+  const parent = scope.getStore();
+  return scope.run(() => {
+    progress();
+    parent?.();
+  }, work);
+}
+
+export function reportRunProgress(): void {
+  captureRunProgress()();
+}
+
+/** Callbacks invoked outside the run's async chain keep their owner. */
+export function captureRunProgress(): () => void {
+  return progressScope().getStore() ?? (() => undefined);
 }
 
 function state(): HeartbeatState {
@@ -70,6 +97,7 @@ function stopTimerIfIdle(current: HeartbeatState): void {
 export interface RunHeartbeat {
   beat: () => void;
   idleMs: (now: number) => number;
+  progressIdleMs: (now: number) => number;
   release: () => void;
 }
 
@@ -78,8 +106,10 @@ export function registerRunHeartbeat(
   id: string | symbol = Symbol(),
 ): RunHeartbeat {
   const current = state();
+  const registeredAt = performance.now();
   const owner = current.owners.get(id) ?? {
-    at: performance.now(),
+    at: registeredAt,
+    progressAt: registeredAt,
     registrations: 0,
   };
   owner.registrations++;
@@ -91,9 +121,11 @@ export function registerRunHeartbeat(
     beat: (): void => {
       if (!released) {
         owner.at = performance.now();
+        owner.progressAt = owner.at;
       }
     },
     idleMs: (now) => Math.round(now - owner.at),
+    progressIdleMs: (now) => Math.round(now - owner.progressAt),
     release: (): void => {
       if (released) {
         return;

@@ -283,14 +283,16 @@ export class LocalExecutionAsync {
 
       try {
         await fixtureTurnGate(goroutineAbortController.signal);
-        const executed = await LocalExecutionAsync.executeInGoroutine({
-          ctx,
-          input,
-          taskId,
-          startedAt,
-          goroutinetoolExecutionContext,
-          triggeredBy: isWakeUp ? "wakeup" : "detach",
-        });
+        const executed = await RunningTaskRegistry.trackProgress(taskId, () =>
+          LocalExecutionAsync.executeInGoroutine({
+            ctx,
+            input,
+            taskId,
+            startedAt,
+            goroutinetoolExecutionContext,
+            triggeredBy: isWakeUp ? "wakeup" : "detach",
+          }),
+        );
         finalResult = executed.finalResult;
         finalStatus = executed.finalStatus;
         errorMessage = executed.errorMessage;

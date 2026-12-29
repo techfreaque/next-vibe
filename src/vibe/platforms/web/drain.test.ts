@@ -405,7 +405,7 @@ describe("active run tracking", () => {
       const idleOf = (id: string): number[] =>
         [...work.loops, ...work.runs]
           .filter((entry) => entry.id === id)
-          .map((entry) => entry.idleMs);
+          .map((entry) => entry.progressIdleMs);
       expect(idleOf("hung-turn")).toEqual([stallMs, stallMs, stallMs]);
       expect(idleOf("busy-turn")).toEqual([0, 0]);
     } finally {
@@ -540,6 +540,14 @@ it("keeps all owners alive past the drain limit while a local provider is quiet"
       snapshot.runs.find(({ id }) => id === "slow-provider-media")?.idleMs,
     ).toBe(0);
     expect(taskSnapshot?.idleMs).toBe(0);
+    expect(stalestInFlightRequest("work")?.progressIdleMs).toBeGreaterThanOrEqual(
+      16 * 60_000,
+    );
+    expect(
+      snapshot.loops.find(({ id }) => id === "slow-provider-chat")
+        ?.progressIdleMs,
+    ).toBeGreaterThanOrEqual(16 * 60_000);
+    expect(taskSnapshot?.progressIdleMs).toBeGreaterThanOrEqual(16 * 60_000);
 
     completeBody.resolve();
     expect(await body).toBe("provider connected. provider answer");

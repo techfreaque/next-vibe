@@ -919,44 +919,46 @@ export class PulseHealthRepository {
           try {
             // Execute with timeout
             const result = await Promise.race([
-              handler({
-                data,
-                urlPathParams,
-                user: cronUser,
-                locale: userLocale,
-                logger,
-                platform: Platform.CRON,
-                cronTaskId: dbTask.id,
-                toolExecutionContext: {
-                  // Cron tasks never carry the context explicitly — a
-                  // revival adopts the THREAD anchor at stream setup.
-                  rootFolderId: DefaultFolderId.BACKGROUND,
-                  threadId: undefined,
-                  // no user context — UTC (dates not user-facing here)
-                  timezone: "UTC",
-                  aiMessageId: undefined,
-                  currentToolMessageId: undefined,
-                  callerToolCallId: undefined,
-                  pendingToolMessages: undefined,
-                  duplicateToolCallKeys: undefined,
-                  executeClaimCount: undefined,
-                  pendingTimeoutMs: undefined,
-                  leafMessageId: undefined,
-                  skillId: undefined,
-                  favoriteId: undefined,
-                  headless: undefined,
-                  subAgentDepth: 0,
-                  isRevival: undefined,
-                  waitingForRemoteResult: undefined,
-                  voiceEnabled: false,
-                  // Spend / turn / budget accounting is keyed on this
+              RunningTaskRegistry.trackProgress(dbTask.id, () =>
+                handler({
+                  data,
+                  urlPathParams,
+                  user: cronUser,
+                  locale: userLocale,
+                  logger,
+                  platform: Platform.CRON,
                   cronTaskId: dbTask.id,
-                  abortSignal: taskAbortController.signal,
-                  callerCallbackMode: undefined,
-                  escalateToTask: undefined,
-                  onEscalatedTaskCancel: undefined,
-                },
-              }),
+                  toolExecutionContext: {
+                    // Cron tasks never carry the context explicitly — a
+                    // revival adopts the THREAD anchor at stream setup.
+                    rootFolderId: DefaultFolderId.BACKGROUND,
+                    threadId: undefined,
+                    // no user context — UTC (dates not user-facing here)
+                    timezone: "UTC",
+                    aiMessageId: undefined,
+                    currentToolMessageId: undefined,
+                    callerToolCallId: undefined,
+                    pendingToolMessages: undefined,
+                    duplicateToolCallKeys: undefined,
+                    executeClaimCount: undefined,
+                    pendingTimeoutMs: undefined,
+                    leafMessageId: undefined,
+                    skillId: undefined,
+                    favoriteId: undefined,
+                    headless: undefined,
+                    subAgentDepth: 0,
+                    isRevival: undefined,
+                    waitingForRemoteResult: undefined,
+                    voiceEnabled: false,
+                    // Spend / turn / budget accounting is keyed on this
+                    cronTaskId: dbTask.id,
+                    abortSignal: taskAbortController.signal,
+                    callerCallbackMode: undefined,
+                    escalateToTask: undefined,
+                    onEscalatedTaskCancel: undefined,
+                  },
+                }),
+              ),
               new Promise<never>((...[, reject]) => {
                 timeoutHandle = setTimeout(() => {
                   // Abort the run itself: rejecting alone leaves the

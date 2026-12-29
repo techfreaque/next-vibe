@@ -27,8 +27,10 @@ import { openBackgroundCallCount } from "next-vibe/execute-tool/repository/backg
  * to run.
  */
 import {
+  captureRunProgress,
   registerRunHeartbeat,
   type RunHeartbeat,
+  withRunProgress,
 } from "../../../../core/run-liveness";
 
 export type ActiveLoopPhase =
@@ -135,6 +137,7 @@ export interface ActiveAiWork {
     ageMs: number;
     /** Milliseconds since the loop owner's last heartbeat. */
     idleMs: number;
+    progressIdleMs: number;
     creditHoldIds?: readonly string[];
     pendingTools?: readonly string[];
     toolProgress?: ReadonlyArray<{
@@ -153,6 +156,7 @@ export interface ActiveAiWork {
     ageMs: number;
     /** Milliseconds since the run owner's last heartbeat. */
     idleMs: number;
+    progressIdleMs: number;
     /** Milliseconds since its abort signal fired, when it did. */
     abortedForMs?: number;
     where?: readonly string[];
@@ -246,9 +250,12 @@ export async function trackActiveLoop<Result>(
     }
   }
   try {
-    return await execute((phase) => {
-      entry.phase = phase;
-      heartbeat.beat();
+    return await withRunProgress(heartbeat.beat, () => {
+      const progress = captureRunProgress();
+      return execute((phase) => {
+        entry.phase = phase;
+        progress();
+      });
     });
   } finally {
     activeLoops.delete(entry);
@@ -311,10 +318,13 @@ export async function trackActiveRun(
   activeRuns.add(entry);
   const work = new Promise<void>((resolve) => {
     resolve(
-      execute((phase) => {
-        entry.phase = phase;
-        heartbeat.beat();
-      }, heartbeat.beat),
+      withRunProgress(heartbeat.beat, () => {
+        const progress = captureRunProgress();
+        return execute((phase) => {
+          entry.phase = phase;
+          progress();
+        }, progress);
+      }),
     );
   });
   const { signal } = entry;
@@ -467,6 +477,9 @@ export function activeAiWork(): ActiveAiWork {
           idleMs:
             heartbeat?.idleMs(now) ??
             Math.round(now - (lastProgressAt ?? startedAt)),
+          progressIdleMs:
+            heartbeat?.progressIdleMs?.(now) ??
+            Math.round(now - (lastProgressAt ?? startedAt)),
           ...(holds?.length ? { creditHoldIds: [...holds] } : {}),
           ...(tools?.length
             ? { pendingTools: tools.map(({ label }) => label) }
@@ -501,6 +514,9 @@ export function activeAiWork(): ActiveAiWork {
           ageMs: Math.round(now - startedAt),
           idleMs:
             heartbeat?.idleMs(now) ??
+            Math.round(now - (lastProgressAt ?? startedAt)),
+          progressIdleMs:
+            heartbeat?.progressIdleMs?.(now) ??
             Math.round(now - (lastProgressAt ?? startedAt)),
           ...(abortedAt === undefined
             ? {}

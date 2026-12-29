@@ -20,6 +20,7 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import {
   registerRunHeartbeat,
   type RunHeartbeat,
+  withRunProgress,
 } from "../../core/run-liveness";
 import { db } from "../../database";
 import { watchForAccessRevocation } from "../../identity/auth/account-access";
@@ -187,6 +188,11 @@ export class RunningTaskRegistry {
     return entries().has(taskId);
   }
 
+  static trackProgress<T>(taskId: string, work: () => T): T {
+    const heartbeat = entries().get(taskId)?.heartbeat;
+    return heartbeat ? withRunProgress(heartbeat.beat, work) : work();
+  }
+
   /**
    * Runs and phases that were in flight at any point since `sinceMs`: the
    * ones still running (endedAt null) plus the ones that finished after it. The lag
@@ -219,6 +225,7 @@ export class RunningTaskRegistry {
     label: string;
     ageMs: number;
     idleMs: number;
+    progressIdleMs: number;
   }[] {
     const now = Date.now();
     const tick = performance.now();
@@ -227,6 +234,8 @@ export class RunningTaskRegistry {
       label: entry.label,
       ageMs: now - entry.startedAt,
       idleMs: entry.heartbeat?.idleMs(tick) ?? now - entry.startedAt,
+      progressIdleMs:
+        entry.heartbeat?.progressIdleMs?.(tick) ?? now - entry.startedAt,
     })).toSorted((a, b) => b.ageMs - a.ageMs);
   }
 

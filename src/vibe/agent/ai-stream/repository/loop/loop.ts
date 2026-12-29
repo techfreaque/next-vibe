@@ -20,6 +20,7 @@ import {
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { reportRunProgress } from "next-vibe/core/run-liveness";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import {
   isAgentAccessSuspended,
@@ -222,6 +223,7 @@ export class StreamLoop implements StreamLoopState {
       phase,
     ): void => {
       toolProgress.set(toolCallId, { phase, at: performance.now() });
+      reportRunProgress();
     };
     return await trackActiveLoop(
       {

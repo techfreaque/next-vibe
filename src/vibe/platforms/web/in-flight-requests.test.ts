@@ -99,6 +99,7 @@ describe("HTTP drain", () => {
         phase: "handler",
         ageMs: expect.any(Number),
         idleMs: expect.any(Number),
+        progressIdleMs: expect.any(Number),
       });
       expect(oldestInFlightRequest()?.endpoint).toBe("agent/stream");
     } finally {

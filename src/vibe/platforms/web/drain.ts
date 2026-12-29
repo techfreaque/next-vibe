@@ -23,9 +23,9 @@ import "server-only";
  *                    written every second while `request` exists, one per
  *                    process: `next` (the Next.js child: AI loops) and
  *                    `server` (the vibe start process: WS hub, task runner).
- *                    It reports age and owner heartbeat for AI runs, tasks
- *                    and HTTP work. `scripts/ha-drain-policy.py` reads the
- *                    heartbeat to decide whether the deploy keeps waiting.
+ *                    It reports age, owner heartbeat and time since observed
+ *                    progress for AI runs, tasks and HTTP work. The drain
+ *                    policy can distinguish a quiet provider from owner loss.
  *
  *   overruled        written by drain-referee.ts with the content of a request
  *                    that must not stop this node: the peer drains too, or no
@@ -135,6 +135,8 @@ function writeStatus(
       oldestHttpRequest: role === "next" ? oldestInFlightRequest() : undefined,
       stalestHttpRequest:
         role === "next" ? stalestInFlightRequest() : undefined,
+      stalestHttpProgress:
+        role === "next" ? stalestInFlightRequest("work") : undefined,
     }),
   );
   // Atomic replace: the deploy script never reads a half-written file.
