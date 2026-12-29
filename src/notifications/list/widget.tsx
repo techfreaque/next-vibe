@@ -18,17 +18,17 @@ import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
-  useWidgetLogger,
+  useWidgetResponseOnly,
   useWidgetTranslation,
-  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
-import { useState } from "react";
+import type { ReactNode } from "react";
 
-import readDefinitions from "../read/definition";
 import type definition from "./definition";
+import { useMarkNotificationRead } from "./use-mark-read";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -38,8 +38,6 @@ export function NotificationsListContainer({
   field,
 }: CustomWidgetProps): React.JSX.Element {
   const locale = useWidgetLocale();
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
   const t = useWidgetTranslation<typeof definition.GET>();
   const value = useWidgetValue<typeof definition.GET>();
   const interactive = useWidgetIsInteractive();
@@ -48,33 +46,25 @@ export function NotificationsListContainer({
   const unreadCount = value?.unreadCount ?? 0;
   const paginationInfo = value?.paginationInfo;
 
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  const markRead = async (body: {
-    id?: string;
-    all?: boolean;
-  }): Promise<void> => {
-    if (pending) {
-      return;
-    }
-    setPending(true);
-    setError(undefined);
-    try {
-      const result = await apiClient.mutate(
-        readDefinitions.POST,
-        logger,
-        user,
-        body,
-        undefined,
-        locale,
-      );
-      if (!result.success) {
-        setError(result.message);
-      }
-    } finally {
-      setPending(false);
-    }
-  };
+  const { markRead, pending, error } = useMarkNotificationRead();
+
+  const responseOnly = useWidgetResponseOnly();
+  if (responseOnly) {
+    return (
+      <CollectionResult
+        title={t("list.get.titleShort")}
+        description={t("list.get.description")}
+        empty={t("list.get.emptyTitle")}
+        emptyHint={t("list.get.emptyHint")}
+        rows={items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          facts: [item.body, formatSimpleDate(item.createdAt, locale)],
+          meta: item.read ? undefined : t("list.get.unread"),
+        }))}
+      />
+    );
+  }
 
   return (
     <WidgetShell className="gap-4">
@@ -203,5 +193,66 @@ export function NotificationsListContainer({
         />
       )}
     </WidgetShell>
+  );
+}
+
+export function NotificationsListControls({
+  children,
+}: {
+  children: ReactNode;
+}): React.JSX.Element {
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const value = useWidgetValue<typeof definition.GET>();
+  const { markRead, pending, error } = useMarkNotificationRead();
+  const unreadCount = value?.unreadCount ?? 0;
+  const items = new Map(value?.notifications.map((item) => [item.id, item]));
+
+  return (
+    <CollectionButtons
+      allowed={unreadCount > 0}
+      main={{
+        label: t("list.get.markAllRead"),
+        onClick: () => {
+          if (!pending) {
+            void markRead({ all: true });
+          }
+        },
+      }}
+      header={
+        <>
+          {unreadCount > 0 && (
+            <Span className="text-sm text-muted-foreground">
+              {new Intl.NumberFormat(toIntlLocale(locale)).format(unreadCount)}{" "}
+              {t("list.get.unread")}
+            </Span>
+          )}
+          {error && (
+            <Span role="alert" className="text-sm text-destructive">
+              {error}
+            </Span>
+          )}
+        </>
+      }
+      renderCell={(...[column, , { id }]) => {
+        const item = typeof id === "string" ? items.get(id) : undefined;
+        if (column === "createdAt" && item) {
+          return formatSimpleDate(item.createdAt, locale);
+        }
+        if (column === "read" && item) {
+          return t(
+            item.read
+              ? "list.get.response.notifications.read"
+              : "list.get.unread",
+          );
+        }
+        if (column === "title" && item && !item.read) {
+          return <Span className="font-semibold">{item.title}</Span>;
+        }
+        return undefined;
+      }}
+    >
+      {children}
+    </CollectionButtons>
   );
 }

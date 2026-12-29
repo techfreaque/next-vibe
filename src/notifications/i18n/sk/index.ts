@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       emptyHint: "Tu nájdeš dokončené úlohy a pripísané odmeny.",
       markAllRead: "Označiť všetky ako prečítané",
       unread: "Neprečítané",
+      search: "Hľadať v oznámeniach",
+      status: "Stav prečítania",
       response: {
         notifications: {
           id: "ID",
@@ -83,10 +85,13 @@ export const translations: typeof enTranslations = {
         },
         unreadCount: "Neprečítané",
       },
-      paginationInfo: {
-        label: "Stránkovanie",
-      },
     },
+  },
+
+  record: {
+    title: "Oznámenie",
+    description: "Prečítaj si správu a otvor výsledok.",
+    openResult: "Otvoriť výsledok",
   },
 
   unreadCount: {
@@ -153,10 +158,6 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Nenašlo sa",
       description: "Oznámenie sa nenašlo",
-    },
-    server: {
-      title: "Chyba servera",
-      description: "Vyskytla sa interná chyba servera",
     },
     serverError: {
       title: "Chyba servera",

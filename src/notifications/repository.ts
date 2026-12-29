@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -14,10 +14,12 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { publishAccountCollectionChange } from "next-vibe/realtime/core/account-collection-publisher";
 
+import { NotificationRecordRepository } from "./[notificationId]/repository";
 import { NOTIFICATIONS_COLLECTION } from "./constants";
 import { type NotificationMetadata, notifications } from "./db";
 import { NotificationType, type NotificationTypeValue } from "./enum";
 import { type NotificationsT, scopedTranslation } from "./i18n";
+import type definition from "./list/definition";
 import type { NotificationsListGetResponseOutput } from "./list/definition";
 import type { NotificationsReadPostResponseOutput } from "./read/definition";
 import type { NotificationsUnreadCountGetResponseOutput } from "./unread-count/definition";
@@ -145,7 +147,7 @@ export class NotificationsRepository {
   }
 
   static async list(
-    data: { paginationInfo: { page: number; limit: number } },
+    data: typeof definition.GET.types.RequestOutput,
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: NotificationsT,
@@ -157,35 +159,47 @@ export class NotificationsRepository {
       });
     }
     const { page, limit } = data.paginationInfo;
+    const search = data.search
+      ? `%${data.search.replace(/[\\%_]/g, "\\$&")}%`
+      : undefined;
+    const owner = eq(notifications.userId, user.id);
+    const filter = and(
+      search
+        ? or(
+            ilike(notifications.title, search),
+            ilike(notifications.body, search),
+          )
+        : undefined,
+      data.status ? eq(notifications.read, data.status === "read") : undefined,
+    );
     try {
       const rows = await db
-        .select()
+        .select(NotificationRecordRepository.columns)
         .from(notifications)
-        .where(eq(notifications.userId, user.id))
-        .orderBy(notifications.read, desc(notifications.createdAt))
+        .where(and(owner, filter))
+        .orderBy(
+          notifications.read,
+          desc(notifications.createdAt),
+          desc(notifications.id),
+        )
         .limit(limit)
         .offset((page - 1) * limit);
       const [totals] = await db
         .select({
-          total: count(),
-          unread: sql<
-            string | number
-          >`count(*) filter (where ${notifications.read} = false)`,
+          total: filter
+            ? sql<number>`count(*) filter (where ${filter})`.mapWith(Number)
+            : count(),
+          unread:
+            sql<number>`count(*) filter (where ${notifications.read} = false)`.mapWith(
+              Number,
+            ),
         })
         .from(notifications)
-        .where(eq(notifications.userId, user.id));
+        .where(owner);
       const totalCount = totals?.total ?? 0;
       return success({
-        notifications: rows.map((row) => ({
-          id: row.id,
-          type: row.type,
-          title: row.title,
-          body: row.body,
-          link: row.link,
-          read: row.read,
-          createdAt: row.createdAt,
-        })),
-        unreadCount: Number(totals?.unread ?? 0),
+        notifications: rows,
+        unreadCount: totals?.unread ?? 0,
         paginationInfo: {
           totalCount,
           pageCount: Math.max(1, Math.ceil(totalCount / limit)),

@@ -51,8 +51,7 @@ export const category: CategoryDefinition = {
         "en-US": "Everything that finished while you were away, unread first.",
         "en-GLOBAL":
           "Everything that finished while you were away, unread first.",
-        "de-DE":
-          "Alles, was in Ihrer Abwesenheit fertig wurde, Ungelesenes zuerst.",
+        "de-DE": "Sieh, was fertig ist, seit du weg warst. Ungelesenes zuerst.",
         "pl-PL":
           "Wszystko, co zakończyło się pod twoją nieobecność, nieprzeczytane najpierw.",
         "fr-FR":

@@ -67,8 +67,10 @@ export const translations: typeof enTranslations = {
         "Alles, was fertig wurde, während du weg warst. Ungelesenes zuerst.",
       emptyTitle: "Nichts Neues",
       emptyHint: "Erledigte Aufgaben und Verdienste erscheinen hier.",
-      markAllRead: "Alle gelesen",
+      markAllRead: "Alle als gelesen markieren",
       unread: "Ungelesen",
+      search: "Benachrichtigungen suchen",
+      status: "Lesestatus",
       response: {
         notifications: {
           id: "ID",
@@ -81,10 +83,13 @@ export const translations: typeof enTranslations = {
         },
         unreadCount: "Ungelesen",
       },
-      paginationInfo: {
-        label: "Seitenwahl",
-      },
     },
+  },
+
+  record: {
+    title: "Benachrichtigung",
+    description: "Lies die Nachricht und öffne das Ergebnis.",
+    openResult: "Ergebnis öffnen",
   },
 
   unreadCount: {
@@ -151,10 +156,6 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Nicht gefunden",
       description: "Benachrichtigung nicht gefunden",
-    },
-    server: {
-      title: "Serverfehler",
-      description: "Interner Serverfehler aufgetreten",
     },
     serverError: {
       title: "Serverfehler",
