@@ -232,9 +232,31 @@ export const category: CategoryDefinition = {
         },
       ],
     },
+    appMenuCustomerPayments: {
+      icon: "credit-card",
+      order: 2,
+      adminPathPrefixes: ["payment/credit-control"],
+      label: menuLabel({
+        en: "Customer payments",
+        de: "Kundenzahlungen",
+        pl: "Płatności klientów",
+        fr: "Paiements clients",
+        it: "Pagamenti dei clienti",
+        es: "Pagos de clientes",
+        sk: "Platby zákazníkov",
+        hi: "ग्राहकों के भुगतान",
+        pt: "Pagamentos de clientes",
+        id: "Pembayaran pelanggan",
+      }),
+      items: [
+        "credit-control-limits",
+        "credit-control-instalments",
+        "credit-control-late-charges",
+      ],
+    },
     appMenuDirectDebit: {
       icon: "repeat",
-      order: 2,
+      order: 3,
       label: menuLabel({
         en: "Direct debit",
         de: "Lastschrift",
@@ -282,7 +304,7 @@ export const category: CategoryDefinition = {
     },
     appMenuSettings: {
       icon: "settings",
-      order: 3,
+      order: 4,
       label: appMenuWords.settings,
       items: [
         {

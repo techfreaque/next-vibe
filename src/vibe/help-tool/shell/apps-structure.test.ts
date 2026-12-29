@@ -158,6 +158,29 @@ test("every tool sits in exactly one app menu", () => {
   expect(twice).toEqual([]);
 });
 
+test("customer payment tools open in Invoicing from its customer payments menu", () => {
+  const menus: [CountryLanguage, string][] = [
+    ["en-US", "Customer payments"],
+    ["de-DE", "Kundenzahlungen"],
+  ];
+  const routes = [
+    "credit-control-limits",
+    "credit-control-instalments",
+    "credit-control-late-charges",
+  ];
+  for (const [locale, title] of menus) {
+    const apps = adminApps(locale);
+    const invoicing = apps.find(({ key }) => key === "businessDocuments");
+    const revenue = apps.find(({ key }) => key === "payments");
+    const menu = invoicing?.sections.find(({ label }) => label === title);
+    expect(menu?.entries.map(({ route }) => route)).toEqual(routes);
+    for (const route of routes) {
+      expect(invoicing?.routes.has(route)).toBe(true);
+      expect(revenue?.routes.has(route)).toBe(false);
+    }
+  }
+});
+
 test("everyday tasks are one to three clicks from the launcher", () => {
   const apps = adminApps();
   const tasks = {
