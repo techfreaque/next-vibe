@@ -71,7 +71,10 @@ import { resolveLogTarget } from "../../../logger/log-target";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { redactLogLine } from "../../../logger/telemetry-privacy";
 import type { EndpointLogger } from "../../../logger/types";
-import { takeWsActivitySummary } from "../../../realtime/server/activity";
+import {
+  summarizeWsNativeUpgrades,
+  takeWsActivitySummary,
+} from "../../../realtime/server/activity";
 import {
   lastUpstreamResponseAt,
   noteRendererProcess,
@@ -905,6 +908,7 @@ export class ServerStartRepository {
         inFlightRequestsAtRecovery: string;
         largeResponses: string | undefined;
         nativeBodyReads: string | undefined;
+        nativeWsUpgrades: ReturnType<typeof summarizeWsNativeUpgrades>;
         pgResultDecodes: ReturnType<typeof summarizePgResultDecodes>;
       } | null = null;
       setInterval(() => {
@@ -1008,6 +1012,7 @@ export class ServerStartRepository {
               inFlightRequestsAtRecovery: summarizeInFlightRequests(),
               largeResponses: summarizeLargeResponses(startedAt, endedAt),
               nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
+              nativeWsUpgrades: summarizeWsNativeUpgrades(startedAt, endedAt),
               pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
             };
             // Close the sampling window that covered the stall now, so its
@@ -1395,6 +1400,7 @@ export class ServerStartRepository {
             // Multi-MB proxied bodies near the stall (route + bytes, no URL)
             largeResponses: stall?.largeResponses,
             nativeBodyReads: stall?.nativeBodyReads,
+            nativeWsUpgrades: stall?.nativeWsUpgrades,
             largePgDispatches: stall
               ? largePgDispatchesDuring(stall.startedAt, stall.endedAt)
               : undefined,

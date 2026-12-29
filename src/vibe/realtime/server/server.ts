@@ -25,7 +25,7 @@
 // module, which is the point: no bridge, no DB, relay simply off.
 import "../remote-event-bridge/repository";
 
-import type { ServerWebSocket } from "bun";
+import type { Server, ServerWebSocket } from "bun";
 import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
@@ -119,6 +119,7 @@ import {
 import {
   recordWsBroadcast,
   recordWsBroadcastPost,
+  recordWsNativeUpgrade,
   recordWsOpen,
   recordWsSubscribe,
 } from "./activity";
@@ -1549,6 +1550,19 @@ async function postEventStreamFrames(
  */
 export const NEXT_PORT_OFFSET = 100;
 
+function upgradeWebSocket(
+  server: Server<WsConnectionDataWithProxy>,
+  request: Request,
+  options: Parameters<Server<WsConnectionDataWithProxy>["upgrade"]>[1],
+): boolean {
+  const startedAt = Date.now();
+  try {
+    return server.upgrade(request, options);
+  } finally {
+    recordWsNativeUpgrade(startedAt, Date.now());
+  }
+}
+
 interface WebSocketServerOptions {
   /** Main public-facing port */
   port: number;
@@ -1752,7 +1766,7 @@ export function startWebSocketServer(
         if (isCrossSiteStreamRequest(req, url)) {
           return new Response("Forbidden", { status: 403 });
         }
-        const upgraded = bunServer.upgrade(req, {
+        const upgraded = upgradeWebSocket(bunServer, req, {
           data: {
             user: {
               isPublic: true,
@@ -1837,7 +1851,7 @@ export function startWebSocketServer(
           targetUrl,
           subprotocol ? [subprotocol] : undefined,
         );
-        const upgraded = bunServer.upgrade(req, {
+        const upgraded = upgradeWebSocket(bunServer, req, {
           data: {
             user: {
               isPublic: true,
@@ -2225,7 +2239,7 @@ export function startWebSocketServer(
 
         const connectedAt = Date.now();
         const abortedBeforeUpgrade = req.signal.aborted;
-        const upgraded = bunServer.upgrade(req, {
+        const upgraded = upgradeWebSocket(bunServer, req, {
           data: {
             user,
             socketAuthSource,

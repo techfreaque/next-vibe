@@ -2,12 +2,25 @@ import { expect, it } from "bun:test";
 
 import {
   recordWsBroadcast,
+  recordWsNativeUpgrade,
   recordWsRedisDelivery,
   recordWsRedisFrame,
   recordWsRedisPublish,
   recordWsRedisPublishEnqueue,
+  summarizeWsNativeUpgrades,
   takeWsActivitySummary,
 } from "./activity";
+
+it("reports only native upgrade time that overlaps the sampled stall", () => {
+  recordWsNativeUpgrade(1_000, 1_003);
+  recordWsNativeUpgrade(1_008, 1_017);
+  recordWsNativeUpgrade(1_030, 1_037);
+  expect(summarizeWsNativeUpgrades(1_010, 1_035)).toEqual([
+    { durationMs: 9, overlapMs: 7 },
+    { durationMs: 7, overlapMs: 5 },
+  ]);
+  expect(summarizeWsNativeUpgrades(1_017, 1_030)).toBeUndefined();
+});
 
 it("reports Redis parsing and delivery separately and omits channel bindings", () => {
   takeWsActivitySummary();
