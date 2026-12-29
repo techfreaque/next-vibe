@@ -31,7 +31,7 @@ describe("cortex overview", () => {
     user,
     locale,
     logger,
-    platform: Platform.TANSTACK,
+    platform: Platform.NEXT_PAGE,
     toolExecutionContext: rootlessToolExecutionContext(),
   });
   const write = async (path: string, content: string) =>
@@ -76,7 +76,15 @@ describe("cortex overview", () => {
     expect(
       topics.filter(({ total }) => total > 0).map(({ path }) => path),
     ).toEqual(["/memories/context", "/memories/life", "/memories"]);
-    expect(topics[0]?.files[0]).toMatchObject({
+    // The same order as on an empty page, whatever is filled.
+    expect(topics.map(({ path }) => path)).toEqual([
+      "/memories/identity",
+      "/memories/expertise",
+      "/memories/context",
+      "/memories/life",
+      "/memories",
+    ]);
+    expect(topics[2]?.files[0]).toMatchObject({
       path: "/memories/context/preferences.md",
       excerpt: "Answer briefly.",
       pinned: true,

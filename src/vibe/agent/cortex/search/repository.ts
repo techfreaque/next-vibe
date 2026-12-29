@@ -103,6 +103,7 @@ export class CortexSearchRepository {
     query,
     path: rawPath,
     maxResults,
+    wordsOnly = false,
     logger,
     t,
     locale,
@@ -113,6 +114,8 @@ export class CortexSearchRepository {
     query: string;
     path: string;
     maxResults: number;
+    /** Meaning is not compared: that costs credits. */
+    wordsOnly?: boolean;
     logger: EndpointLogger;
     t: CortexSearchT;
     locale: CountryLanguage;
@@ -131,7 +134,7 @@ export class CortexSearchRepository {
     try {
       // Check if any embeddings exist for this user (determines hybrid vs keyword-only)
       const hasEmbeddings =
-        embedsPath(path) && (await checkEmbeddingsExist(userId));
+        !wordsOnly && embedsPath(path) && (await checkEmbeddingsExist(userId));
 
       // Run all searches in parallel
       const [

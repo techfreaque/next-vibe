@@ -81,6 +81,7 @@ export const translations: typeof enTranslations = {
     operation: { content: "Outil" },
     added: { content: "Lignes ajoutées" },
     removed: { content: "Lignes supprimées" },
+    firstChange: { content: "Premiers mots modifiés" },
     size: { content: "Taille" },
     isCurrent: { text: "Version actuelle" },
     content: { content: "Contenu de cette version" },

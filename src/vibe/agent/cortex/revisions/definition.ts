@@ -26,6 +26,7 @@ import { z } from "zod";
 
 import { resolveCortexIcon, shownPath } from "../_shared/roots";
 import { CORTEX_HISTORY_ALIAS } from "../constants";
+import { firstChangeSchema } from "./constants";
 import {
   CortexRevisionOperation,
   CortexRevisionOperationDB,
@@ -161,6 +162,12 @@ const { GET } = createEndpoint({
               label: "response.removed.content" as const,
               schema: z.number().nullable(),
             }),
+            // Null when nothing in the text changed, or it is too big.
+            firstChange: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "response.firstChange.content" as const,
+              schema: firstChangeSchema.nullable(),
+            }),
             size: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "response.size.content" as const,
@@ -240,6 +247,7 @@ const { GET } = createEndpoint({
             previousPath: null,
             added: 1,
             removed: 1,
+            firstChange: { text: "Marta", removed: false },
             size: 42,
             isCurrent: true,
           },
@@ -252,6 +260,7 @@ const { GET } = createEndpoint({
             previousPath: null,
             added: 1,
             removed: 1,
+            firstChange: { text: "Ms Lindner", removed: false },
             size: 41,
             isCurrent: false,
           },

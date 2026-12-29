@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
     operation: { content: "Nástroj" },
     added: { content: "Pridané riadky" },
     removed: { content: "Odstránené riadky" },
+    firstChange: { content: "Prvé zmenené slová" },
     size: { content: "Veľkosť" },
     isCurrent: { text: "Aktuálna verzia" },
     content: { content: "Obsah tejto verzie" },

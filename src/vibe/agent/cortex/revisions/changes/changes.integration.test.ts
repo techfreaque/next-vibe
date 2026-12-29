@@ -408,6 +408,9 @@ describe("undo and trash", () => {
       source: CortexRevisionSource.AI,
       changeId,
     });
+    // The way to the chat it was asked for in. What a person wrote has none.
+    expect(last.get(`${ROOT}/moved.md`)?.from).toMatch(/^\/threads\//);
+    expect(last.get(`${ROOT}/mine.md`)?.from).toBeUndefined();
     expect(last.get(`${ROOT}/origin.md`)?.changeId).toBe(other);
     expect(last.get(`${ROOT}/mine.md`)?.source).toBe(CortexRevisionSource.USER);
     expect(last.has(`${ROOT}/none.md`)).toBe(false);

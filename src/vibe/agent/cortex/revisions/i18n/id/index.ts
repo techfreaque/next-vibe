@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
     operation: { content: "Alat" },
     added: { content: "Baris ditambah" },
     removed: { content: "Baris dihapus" },
+    firstChange: { content: "Kata pertama yang berubah" },
     size: { content: "Ukuran" },
     isCurrent: { text: "Versi sekarang" },
     content: { content: "Isi versi ini" },

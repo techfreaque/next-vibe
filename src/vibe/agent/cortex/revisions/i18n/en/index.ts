@@ -78,6 +78,7 @@ export const translations = {
     operation: { content: "Tool" },
     added: { content: "Lines added" },
     removed: { content: "Lines removed" },
+    firstChange: { content: "First changed words" },
     size: { content: "Size" },
     isCurrent: { text: "Current version" },
     content: { content: "Content of this version" },

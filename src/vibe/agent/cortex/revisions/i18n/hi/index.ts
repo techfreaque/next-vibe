@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
     operation: { content: "टूल" },
     added: { content: "जोड़ी गई लाइनें" },
     removed: { content: "हटाई गई लाइनें" },
+    firstChange: { content: "पहले बदले गए शब्द" },
     size: { content: "साइज़" },
     isCurrent: { text: "मौजूदा वर्ज़न" },
     content: { content: "इस वर्ज़न का कंटेंट" },

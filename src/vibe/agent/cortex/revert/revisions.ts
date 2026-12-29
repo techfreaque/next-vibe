@@ -10,12 +10,13 @@ import { structuredPatch } from "diff";
  * writes either side back. The newest CORTEX_REVISION_LIMITS_PER_FILE per file
  * are kept, never fewer than the change just made.
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { chatMessages, chatThreads } from "../../chat/db";
 import { requestKey } from "../_shared/change-request";
 import {
   CORTEX_DIFF_CONTEXT_LINES,
@@ -30,7 +31,9 @@ import {
   cortexNodeRevisions,
   cortexNodes,
 } from "../db";
+import { DREAM_LOG } from "../dream/paths";
 import { CortexNodeType } from "../enum";
+import { originChat } from "../mounts/threads";
 import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
 import {
   CORTEX_REVISION_LIMITS_PER_FILE,
@@ -337,6 +340,7 @@ export async function lastChanges(
     source: cortexNodeRevisions.source,
     at: cortexNodeRevisions.createdAt,
     changeId: requestKey.as("change_id"),
+    requestId: cortexNodeRevisions.requestId,
   };
   const newest = db
     .select(change)
@@ -352,6 +356,7 @@ export async function lastChanges(
         source: newest.source,
         at: newest.at,
         changeId: newest.changeId,
+        requestId: newest.requestId,
       })
       .from(cortexNodes)
       .innerJoinLateral(newest, sql`true`)
@@ -382,7 +387,62 @@ export async function lastChanges(
         desc(cortexNodeRevisions.id),
       ),
   ]);
-  return new Map(
-    [...stored, ...byPath].map(({ path, ...last }) => [path, last]),
+  const changes = [...stored, ...byPath];
+  const origins = await originsOf(
+    userId,
+    changes.flatMap(({ requestId }) => requestId ?? []),
   );
+  return new Map(
+    changes.map(({ path, requestId, ...last }) => {
+      const from = requestId ? origins.get(requestId) : undefined;
+      // A report does not come from itself.
+      return [path, from && from !== path ? { ...last, from } : last];
+    }),
+  );
+}
+
+/** Where a person can read how a change came about, by its request. */
+async function originsOf(
+  userId: string,
+  requests: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(requests)];
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const [chats, reports] = await Promise.all([
+    db
+      .select({
+        request: chatMessages.id,
+        id: chatThreads.id,
+        title: chatThreads.title,
+        rootFolderId: chatThreads.rootFolderId,
+      })
+      .from(chatMessages)
+      .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
+      .where(
+        and(eq(chatThreads.userId, userId), inArray(chatMessages.id, ids)),
+      ),
+    db
+      .select({
+        request: cortexNodeRevisions.requestId,
+        path: cortexNodes.path,
+      })
+      .from(cortexNodeRevisions)
+      .innerJoin(cortexNodes, eq(cortexNodes.id, cortexNodeRevisions.nodeId))
+      .where(
+        and(
+          eq(cortexNodeRevisions.userId, userId),
+          inArray(cortexNodeRevisions.requestId, ids),
+          eq(cortexNodes.isDeleted, false),
+          like(cortexNodes.path, `${DREAM_LOG}/%`),
+        ),
+      ),
+  ]);
+  return new Map([
+    ...reports.flatMap(({ request, path }) =>
+      request ? [[request, path] as const] : [],
+    ),
+    ...chats.map((chat) => [chat.request, originChat(chat).path] as const),
+  ]);
 }

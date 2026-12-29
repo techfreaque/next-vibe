@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
     operation: { content: "Narzędzie" },
     added: { content: "Dodane linie" },
     removed: { content: "Usunięte linie" },
+    firstChange: { content: "Pierwsze zmienione słowa" },
     size: { content: "Rozmiar" },
     isCurrent: { text: "Aktualna wersja" },
     content: { content: "Treść tej wersji" },

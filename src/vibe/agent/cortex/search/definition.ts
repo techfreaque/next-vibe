@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -112,6 +113,15 @@ const { GET } = createEndpoint({
         description: "get.fields.maxResults.description" as const,
         columns: 6,
         schema: z.coerce.number().int().min(1).max(50).optional().default(20),
+      }),
+
+      // While somebody types: words only, no meaning, and nothing to pay.
+      wordsOnly: requestField(scopedTranslation, {
+        hidden: true,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        schema: z.boolean().optional(),
       }),
 
       // === RESPONSE ===

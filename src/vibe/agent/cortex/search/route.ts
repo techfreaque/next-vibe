@@ -15,6 +15,7 @@ export const { GET, tools } = endpointsHandler({
         query: data.query,
         path: data.path,
         maxResults: data.maxResults,
+        wordsOnly: data.wordsOnly,
         logger,
         t,
         locale,

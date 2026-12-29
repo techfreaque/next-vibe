@@ -111,7 +111,6 @@ export class CortexOverviewRepository {
           }))
           .toSorted(
             (a, b) =>
-              Number(a.total === 0) - Number(b.total === 0) ||
               // Loose memories come after the topics.
               Number(a.path === MEMORIES_PREFIX) -
                 Number(b.path === MEMORIES_PREFIX) ||
