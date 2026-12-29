@@ -335,6 +335,51 @@ test("pulse leaves a live watchdog claim alone and completes a replacement for a
   expect(history[1]?.result).toEqual({ checked: 0, cancelled: 0 });
 });
 
+test("pulse records the first success after an interruption inside the history interval", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const taskId = "pulse-recovery-history-fixture";
+  const taskFilter = eq(cronTasks.id, taskId);
+  const pulse = () =>
+    PulseHealthRepository.executePulse(
+      { force: true, taskNames: [nextTickRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+  await db.insert(cronTasks).values({
+    id: taskId,
+    shortId: taskId,
+    routeId: nextTickRoute,
+    displayName: "Recovery history fixture",
+    category: TaskCategory.TEST,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    lastExecutionStatus: CronTaskStatus.FAILED,
+    consecutiveFailures: 1,
+    historyInterval: 60 * 60_000,
+    lastHistoryLoggedAt: new Date(),
+  });
+  try {
+    const recovered = await pulse();
+    expect(recovered.success && recovered.data.summary.tasksSucceeded).toEqual([
+      taskId,
+    ]);
+    const routine = await pulse();
+    expect(routine.success && routine.data.summary.tasksSucceeded).toEqual([
+      taskId,
+    ]);
+    const history = await db
+      .select({ status: cronTaskExecutions.status })
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, taskId));
+    expect(history).toEqual([{ status: CronTaskStatus.COMPLETED }]);
+  } finally {
+    await db
+      .delete(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, taskId));
+    await db.delete(cronTasks).where(taskFilter);
+  }
+});
+
 test("pulse dry run reports due tasks without recording a pulse", async () => {
   const { PulseHealthRepository } = await import("./repository");
   const taskId = "dry-run-fixture";

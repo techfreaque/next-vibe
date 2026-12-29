@@ -9,12 +9,33 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
+import { CronTaskStatus } from "../enum";
 import type { TasksT } from "../i18n";
 import {
   type CronTaskExecution,
   cronTaskExecutions,
+  type CronTaskRow,
   type NewCronTaskExecution,
 } from "./db";
+
+export function shouldRecordSuccessfulExecution(
+  task: Pick<
+    CronTaskRow,
+    | "consecutiveFailures"
+    | "historyInterval"
+    | "lastExecutionStatus"
+    | "lastHistoryLoggedAt"
+  >,
+): boolean {
+  // Keep the first success after a failure or an abandoned claim in history.
+  return (
+    task.consecutiveFailures > 0 ||
+    task.lastExecutionStatus === CronTaskStatus.RUNNING ||
+    !task.historyInterval ||
+    !task.lastHistoryLoggedAt ||
+    Date.now() - task.lastHistoryLoggedAt.getTime() >= task.historyInterval
+  );
+}
 
 /** Write task history without loading the task management repository. */
 export async function createCronExecution(

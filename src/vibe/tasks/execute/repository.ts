@@ -35,6 +35,7 @@ import { markHttpRefusalReported } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { splitTaskArgs } from "../cron/arg-splitter";
+import { shouldRecordSuccessfulExecution } from "../cron/create-execution";
 import { cronTasks, dbUserIdToOwner } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
 import { publishTaskListChanges } from "../cron/list-invalidation";
@@ -352,10 +353,7 @@ export class TaskExecuteRepository {
         : attemptFailureStatus;
 
       const shouldLogHistory =
-        !typedResult.success ||
-        !task.historyInterval ||
-        !task.lastHistoryLoggedAt ||
-        Date.now() - task.lastHistoryLoggedAt.getTime() >= task.historyInterval;
+        !typedResult.success || shouldRecordSuccessfulExecution(claimed);
 
       if (shouldLogHistory) {
         const execResponse = await CronTasksRepository.createExecution(
@@ -381,7 +379,7 @@ export class TaskExecuteRepository {
         if (attempt === 0 && execResponse.success) {
           firstExecutionId = execResponse.data.id;
         }
-        didLogHistory = true;
+        didLogHistory ||= execResponse.success;
       }
 
       finalDurationMs += attemptDuration;

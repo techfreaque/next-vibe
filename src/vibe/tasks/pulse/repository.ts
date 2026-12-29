@@ -36,7 +36,10 @@ import { isDrainRequested } from "../../platforms/web/drain";
 import { realtimeEnv } from "../../realtime/server/env";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
 import { splitTaskArgs } from "../cron/arg-splitter";
-import { createCronExecution } from "../cron/create-execution";
+import {
+  createCronExecution,
+  shouldRecordSuccessfulExecution,
+} from "../cron/create-execution";
 import {
   cronTaskExecutions,
   type CronTaskRow,
@@ -1060,15 +1063,11 @@ export class PulseHealthRepository {
                   ? CronTaskStatus.CANCELLED
                   : CronTaskStatus.FAILED;
 
-          // History throttle: skip logging successful runs when within historyInterval
           const shouldLogHistory = creditSkip
             ? !wasSkippedBefore
             : !typedResult.success ||
               triggeredBy === STANDBY_TRIGGER ||
-              !dbTask.historyInterval ||
-              !dbTask.lastHistoryLoggedAt ||
-              Date.now() - dbTask.lastHistoryLoggedAt.getTime() >=
-                dbTask.historyInterval;
+              shouldRecordSuccessfulExecution(dbTask);
 
           // Record execution for this attempt (unless throttled)
           if (shouldLogHistory) {
