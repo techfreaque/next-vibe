@@ -22,6 +22,7 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../../../shared/definition-shared";
+import { timeOffMutationOptions } from "../../../shared/refresh";
 import {
   timeOffRequestExample,
   timeOffRequestResponse,
@@ -66,6 +67,7 @@ const { POST } = createEndpoint({
     },
   }),
 
+  options: { mutationOptions: timeOffMutationOptions },
   errorTypes: hrErrorTypes,
 
   successTypes: {
