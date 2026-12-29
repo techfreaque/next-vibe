@@ -10,6 +10,7 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type Imap from "imap";
 import type { Attachment, ParsedMail } from "mailparser";
+import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 
 import { concatBuffersChunked } from "@/messenger/mail-parser/chunked-buffer";
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
@@ -559,22 +560,21 @@ interface FetchedRaw {
   receivedAt: Date;
 }
 
-function fetchRaw(
+async function fetchRaw(
   imap: Imap,
   uids: number[],
   bodies = "",
 ): Promise<FetchedRaw[]> {
-  return new Promise<FetchedRaw[]>((resolve, reject) => {
-    if (uids.length === 0) {
-      resolve([]);
-      return;
-    }
-    const pending: Array<{
-      uid: number;
-      flags: string[];
-      chunks: Buffer[];
-      receivedAt: Date;
-    }> = [];
+  if (uids.length === 0) {
+    return [];
+  }
+  const pending: (Omit<FetchedRaw, "raw"> & { chunks: Buffer[] })[] = [];
+  // Name the IMAP parser window separately from buffer assembly and MIME parsing.
+  const endFetch = beginPhase(
+    bodies === "" ? "mail-imap:fetch-bodies" : "mail-imap:fetch-headers",
+    50,
+  );
+  await new Promise<void>((resolve, reject) => {
     const fetch = imap.fetch(uids, { bodies, markSeen: false });
     fetch.on("message", (msg) => {
       const chunks: Buffer[] = [];
@@ -594,25 +594,13 @@ function fetchRaw(
       });
     });
     fetch.once("error", (err: Error) => reject(err));
-    fetch.once("end", () => {
-      void (async (): Promise<void> => {
-        try {
-          const out: FetchedRaw[] = [];
-          for (const item of pending) {
-            out.push({
-              uid: item.uid,
-              flags: item.flags,
-              raw: await concatBuffersChunked(item.chunks),
-              receivedAt: item.receivedAt,
-            });
-          }
-          resolve(out);
-        } catch (error) {
-          reject(error);
-        }
-      })();
-    });
-  });
+    fetch.once("end", resolve);
+  }).finally(endFetch);
+  const out: FetchedRaw[] = [];
+  for (const { chunks, ...item } of pending) {
+    out.push({ ...item, raw: await concatBuffersChunked(chunks) });
+  }
+  return out;
 }
 
 export function extractParsedAttachments(
