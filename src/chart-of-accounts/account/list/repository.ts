@@ -19,9 +19,19 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { bankFeedMappings } from "@/finance/bank-connections/db";
+import {
+  enableBankingConsentAccounts,
+  enableBankingConsents,
+} from "@/finance/bank-connections/enable-banking/consent/db";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
-import { AccountType, ledgerEntryStatuses, LineType } from "../../enum";
+import {
+  AccountSubtype,
+  AccountType,
+  ledgerEntryStatuses,
+  LineType,
+} from "../../enum";
 import { nextAccountingDay } from "../../shared/journal-validation";
 import { templateAccountLabel } from "../../templates/labels";
 import type {
@@ -32,6 +42,56 @@ import { scopedTranslation } from "./i18n";
 import { orderedAccounts } from "./shared/tree";
 
 export class CoaAccountListRepository {
+  private static async bankNames(
+    accountIds: string[],
+    userId: string,
+    companyIds: string[],
+  ): Promise<Map<string, string>> {
+    if (accountIds.length === 0) {
+      return new Map();
+    }
+    // Bank connection descriptors are visible only to the person who linked them.
+    const linked = await db
+      .select({
+        accountId: bankFeedMappings.accountId,
+        bank: enableBankingConsents.bankName,
+        tail: enableBankingConsentAccounts.ibanTail,
+      })
+      .from(bankFeedMappings)
+      .innerJoin(
+        enableBankingConsentAccounts,
+        eq(enableBankingConsentAccounts.id, bankFeedMappings.consentAccountId),
+      )
+      .innerJoin(
+        enableBankingConsents,
+        and(
+          eq(enableBankingConsents.id, enableBankingConsentAccounts.consentId),
+          eq(enableBankingConsents.companyId, bankFeedMappings.companyId),
+          eq(enableBankingConsents.actorId, bankFeedMappings.actorId),
+        ),
+      )
+      .where(
+        and(
+          inArray(bankFeedMappings.accountId, accountIds),
+          inArray(bankFeedMappings.companyId, companyIds),
+          eq(bankFeedMappings.actorId, userId),
+        ),
+      )
+      .orderBy(
+        enableBankingConsents.bankName,
+        enableBankingConsentAccounts.ibanTail,
+      );
+    const names = new Map<string, Set<string>>();
+    for (const { accountId, bank, tail } of linked) {
+      const labels = names.get(accountId) ?? new Set<string>();
+      labels.add(tail ? `${bank} · •• ${tail}` : bank);
+      names.set(accountId, labels);
+    }
+    return new Map(
+      Array.from(names, ([id, labels]) => [id, [...labels].join(" / ")]),
+    );
+  }
+
   static async listAccounts(
     data: CoaAccountListRequestOutput,
     userId: string,
@@ -164,13 +224,24 @@ export class CoaAccountListRepository {
           : [],
       );
 
+      const bankNames = data.subtypes?.includes(AccountSubtype.BANK)
+        ? await CoaAccountListRepository.bankNames(
+            rows
+              .filter(({ subtype }) => subtype === AccountSubtype.BANK)
+              .map(({ id }) => id),
+            userId,
+            companyIds,
+          )
+        : undefined;
       const accounts = rows.map((r) => {
-        const name = templateAccountLabel(
-          countries.get(r.companyId),
-          r.code,
-          r.name,
-          locale,
-        );
+        const name =
+          bankNames?.get(r.id) ??
+          templateAccountLabel(
+            countries.get(r.companyId),
+            r.code,
+            r.name,
+            locale,
+          );
         return {
           id: r.id,
           code: r.code,

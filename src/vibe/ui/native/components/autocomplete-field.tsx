@@ -61,12 +61,14 @@ export function AutocompleteField({
     }
 
     const filtered: Record<string, AutocompleteOption[]> = {};
+    const lowerSearch = searchValue.toLowerCase();
 
     Object.entries(groupedOptions).forEach(([category, categoryOptions]) => {
       const matchingOptions = categoryOptions.filter(
         (option) =>
-          option.label.toLowerCase().includes(searchValue.toLowerCase()) ||
-          option.value.toLowerCase().includes(searchValue.toLowerCase()),
+          option.label.toLowerCase().includes(lowerSearch) ||
+          option.value.toLowerCase().includes(lowerSearch) ||
+          option.description?.toLowerCase().includes(lowerSearch),
       );
 
       if (matchingOptions.length > 0) {
@@ -209,7 +211,16 @@ export function AutocompleteField({
                             "flex-row items-center justify-between rounded-sm px-2 py-2 active:bg-accent",
                           )}
                         >
-                          <UIText className="text-base">{option.label}</UIText>
+                          <View className="min-w-0 flex-1">
+                            <UIText className="text-base">
+                              {option.label}
+                            </UIText>
+                            {option.description && (
+                              <UIText className="text-xs text-muted-foreground">
+                                {option.description}
+                              </UIText>
+                            )}
+                          </View>
                           {value === option.value && (
                             <Check size={16} className="text-foreground" />
                           )}

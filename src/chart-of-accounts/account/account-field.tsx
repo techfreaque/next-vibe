@@ -1,6 +1,7 @@
 "use client";
 
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   AutocompleteField,
   type AutocompleteOption,
@@ -36,9 +37,39 @@ import {
 
 import { AccountSubtype, AccountType } from "../enum";
 import { scopedTranslation } from "../i18n";
-import accountListDefinition from "./list/definition";
+import accountListDefinition, {
+  type CoaAccountListResponseOutput,
+} from "./list/definition";
 
 type AccountKind = keyof typeof AccountType;
+
+export const paymentAccountSubtypes = [
+  AccountSubtype.BANK,
+  AccountSubtype.CASH,
+];
+
+export function usePostingAccounts(
+  companyId: string | null | undefined,
+  enabled: boolean,
+  subtypes?: (typeof AccountSubtype)[keyof typeof AccountSubtype][],
+): CoaAccountListResponseOutput["accounts"] | undefined {
+  const accounts = useApiQuery({
+    endpoint: accountListDefinition.GET,
+    requestData: {
+      companyId: companyId ?? undefined,
+      postableOnly: true,
+      pageSize: 2000,
+      ...(subtypes && { subtypes }),
+    },
+    options: { enabled: enabled && Boolean(companyId) },
+    logger: useWidgetLogger(),
+    user: useWidgetUser(),
+  }).data?.accounts;
+  return accounts?.filter(
+    (account) =>
+      account.companyId === companyId && account.isActive && account.isPostable,
+  );
+}
 
 /** Accounts as searchable choices under their kind, the usual kinds first. */
 export function accountOptions(
@@ -51,24 +82,29 @@ export function accountOptions(
   }[],
   first: readonly string[],
   t: ReturnType<typeof scopedTranslation.scopedT>["t"],
+  nameFirst: boolean,
 ): AutocompleteOption[] {
   return [
     ...accounts.filter((account) => first.includes(account.type)),
     ...accounts.filter((account) => !first.includes(account.type)),
   ].map((account) => {
     const type = z.enum(AccountType).safeParse(account.type);
+    const hint =
+      account.subtype === AccountSubtype.FINANCIAL_EXPENSE
+        ? t("accountField.financialExpenseHint")
+        : undefined;
     return {
       value: account.id,
-      label: t("accountField.option", {
-        code: account.code,
-        name: account.name,
-      }),
+      label: nameFirst
+        ? toTranslatedKey(account.name)
+        : t("accountField.option", {
+            code: account.code,
+            name: account.name,
+          }),
       category: type.success ? t(type.data) : undefined,
-      // Bank fees belong here, and nobody looks for them under this name.
-      description:
-        account.subtype === AccountSubtype.FINANCIAL_EXPENSE
-          ? t("accountField.financialExpenseHint")
-          : undefined,
+      description: nameFirst
+        ? toTranslatedKey([account.code, hint].filter(Boolean).join(" · "))
+        : hint,
     };
   });
 }
@@ -91,6 +127,7 @@ export function AccountFieldWidget<
   types,
   prefer,
   subtypes,
+  nameFirst = false,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -102,6 +139,8 @@ export function AccountFieldWidget<
   /** Kinds listed first; the others stay below. */
   prefer?: readonly AccountKind[];
   subtypes?: (typeof AccountSubtype)[keyof typeof AccountSubtype][];
+  /** Show the name in the field and the code beneath it in the choices. */
+  nameFirst?: boolean;
 }): JSX.Element {
   const form = useWidgetForm<CreateApiEndpointAny>();
   const isMcp = useIsMcp();
@@ -119,18 +158,7 @@ export function AccountFieldWidget<
     toolCompanyId ??
     activeCompanyId;
   const picks = interactive && !isMcp;
-  const accounts = useApiQuery({
-    endpoint: accountListDefinition.GET,
-    requestData: {
-      companyId: scope,
-      postableOnly: true,
-      pageSize: 2000,
-      ...(subtypes && { subtypes }),
-    },
-    options: { enabled: picks && Boolean(scope) },
-    logger: useWidgetLogger(),
-    user: useWidgetUser(),
-  }).data?.accounts;
+  const accounts = usePostingAccounts(scope, picks, subtypes);
 
   if (!form || !picks) {
     return <EntityPickerFieldWidget fieldName={fieldName} field={field} />;
@@ -140,7 +168,7 @@ export function AccountFieldWidget<
   const usable = (accounts ?? []).filter(
     (account) => !allowed || allowed.includes(account.type),
   );
-  const options = accountOptions(usable, first, accountT);
+  const options = accountOptions(usable, first, accountT, nameFirst);
   const theme = getTheme(field.theme);
   const isRequired = !(field.schema.isOptional() || field.schema.isNullable());
   const cleared = field.schema.isNullable() ? null : undefined;
@@ -182,13 +210,17 @@ export function AccountFieldWidget<
                 options={options}
                 allowCustom={false}
                 disabled={isDisabled || field.disabled}
-                placeholder={accountT(
+                placeholder={
                   chosen && !known && !accounts
-                    ? "accountField.loading"
-                    : isRequired
-                      ? "accountField.choose"
-                      : "accountField.optional",
-                )}
+                    ? accountT("accountField.loading")
+                    : field.placeholder
+                      ? t(field.placeholder)
+                      : accountT(
+                          isRequired
+                            ? "accountField.choose"
+                            : "accountField.optional",
+                        )
+                }
                 searchPlaceholder={accountT("accountField.search")}
                 onBlur={formField.onBlur}
                 onChange={(value) => formField.onChange(value || cleared)}

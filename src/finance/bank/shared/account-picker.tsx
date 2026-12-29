@@ -21,8 +21,34 @@ import { AccountSubtype } from "@/chart-of-accounts/enum";
 
 import { scopedTranslation } from "../i18n";
 import listDefinition from "../list/definition";
-import { resolveAutoBankAccountId } from "./account-picker-logic";
+import {
+  type AutoSelectBankState,
+  resolveAutoBankAccountId,
+} from "./account-picker-logic";
 import type { bankAccountStatusSchema } from "./schemas";
+
+export function useAutoBankAccount(
+  {
+    companyId,
+    accountId,
+    bankAccounts,
+  }: Pick<AutoSelectBankState, "companyId" | "accountId" | "bankAccounts">,
+  onSelect: (id: string) => void,
+): void {
+  const autoSelected = useRef<string | null>(null);
+  useEffect(() => {
+    const next = resolveAutoBankAccountId({
+      companyId,
+      accountId,
+      bankAccounts,
+      autoSelectedCompanyId: autoSelected.current,
+    });
+    if (companyId && next) {
+      autoSelected.current = companyId;
+      onSelect(next);
+    }
+  }, [accountId, bankAccounts, companyId, onSelect]);
+}
 
 export function BankAccountPicker({
   companyId,
@@ -42,8 +68,6 @@ export function BankAccountPicker({
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const { t } = scopedTranslation.scopedT(locale);
-  const autoSelected = useRef<string | null>(null);
-
   const query = useApiQuery({
     endpoint: listDefinition.GET,
     requestData: { companyId, page: 1, statementId: "all" },
@@ -57,26 +81,21 @@ export function BankAccountPicker({
       ? query.data?.accountStatuses
       : undefined);
 
-  useEffect(() => {
-    if (!companyId) {
-      return;
-    }
-    const next = resolveAutoBankAccountId({
+  useAutoBankAccount(
+    {
       companyId,
       accountId,
-      bankAccounts: accounts?.map(({ accountId: id }) => ({
-        id,
-        companyId,
-        isActive: true,
-        subtype: AccountSubtype.BANK,
-      })),
-      autoSelectedCompanyId: autoSelected.current,
-    });
-    if (next) {
-      autoSelected.current = companyId;
-      onSelect(next);
-    }
-  }, [accountId, accounts, companyId, onSelect]);
+      bankAccounts: companyId
+        ? accounts?.map(({ accountId: id }) => ({
+            id,
+            companyId,
+            isActive: true,
+            subtype: AccountSubtype.BANK,
+          }))
+        : undefined,
+    },
+    onSelect,
+  );
 
   const selected = accounts?.find(({ accountId: id }) => id === accountId);
   const label = selected
