@@ -144,7 +144,6 @@ export const translations: typeof enTranslations = {
     description:
       "Tous vos contrats clients et fournisseurs avec leur date de fin, leur date limite de préavis et leur montant.",
     success: "Contrats chargés",
-    show: "Afficher",
     new: "Nouveau contrat",
     open: "Ouvrir",
     empty: "Aucun contrat pour l'instant",
@@ -153,7 +152,8 @@ export const translations: typeof enTranslations = {
     active: "Contrats en vigueur",
     actNow: "À trancher",
     openEnded: "Durée indéterminée",
-    daysLeft: "{{days}} jours",
+    customers: "Avec les clients",
+    suppliers: "Avec les fournisseurs",
   },
   create: {
     title: "Nouveau contrat",
@@ -182,20 +182,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Sans résiliation d'ici là, il est reconduit pour une nouvelle période.",
     endWarning: "Décidez avant l'échéance si vous le renouvelez.",
-    noPrices: "Aucun prix convenu",
     noPricesHint:
       "Ajoutez des prix via Modifier les conditions pour que les factures soient contrôlées.",
-    noMilestones: "Aucun jalon",
     noMilestonesHint:
       "Ajoutez des livrables ou des échéances de paiement pour les suivre.",
-    noDocuments: "Aucune facture rattachée",
     noDocumentsHint:
       "Rattachez les factures clients et fournisseurs de ce contrat pour voir sa marge.",
     overdue: "en retard",
     linkBill: "Rattacher une facture fournisseur",
     total: "Total",
-    event: "Événement",
-    by: "Par",
+    customer: "Client",
+    supplier: "Fournisseur",
+    result: "Résultat",
   },
   status: {
     title: "Signer, renouveler ou résilier",

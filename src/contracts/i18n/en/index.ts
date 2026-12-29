@@ -138,7 +138,6 @@ export const translations = {
     description:
       "Every customer and supplier contract with its end date, notice deadline and value.",
     success: "Contracts loaded",
-    show: "Show",
     new: "New contract",
     open: "Open",
     empty: "No contracts yet",
@@ -147,7 +146,8 @@ export const translations = {
     active: "Active contracts",
     actNow: "Need a decision",
     openEnded: "No end date",
-    daysLeft: "{{days}} days",
+    customers: "With customers",
+    suppliers: "With suppliers",
   },
   create: {
     title: "New contract",
@@ -175,19 +175,17 @@ export const translations = {
     noRenewal: "No",
     autoRenewWarning: "Without notice by then it renews for another term.",
     endWarning: "Decide whether to renew before it ends.",
-    noPrices: "No agreed prices",
     noPricesHint:
       "Add prices under Change terms to have invoices and bills checked against them.",
-    noMilestones: "No milestones",
     noMilestonesHint: "Add deliverables or payment steps to track them.",
-    noDocuments: "No invoices or bills linked",
     noDocumentsHint:
       "Link the invoices and bills of this contract to see its profit.",
     overdue: "overdue",
     linkBill: "Link bill",
     total: "Total",
-    event: "What happened",
-    by: "By",
+    customer: "Customer",
+    supplier: "Supplier",
+    result: "Result",
   },
   status: {
     title: "Sign, renew or terminate",

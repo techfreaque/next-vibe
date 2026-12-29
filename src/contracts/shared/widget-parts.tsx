@@ -1,5 +1,7 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import type { JSX } from "react";
@@ -9,8 +11,6 @@ import {
   type ContractStatusValue,
   DocumentState,
   type DocumentStateValue,
-  ExpiryState,
-  type ExpiryStateValue,
   MilestoneStatus,
   type MilestoneStatusValue,
   PriceDeviation,
@@ -45,20 +45,6 @@ export function statusVariant(status: ContractStatusValue): Variant {
       return "info";
     case ContractStatus.TERMINATED:
       return "danger";
-    default:
-      return "muted";
-  }
-}
-
-export function expiryVariant(state: ExpiryStateValue): Variant {
-  switch (state) {
-    case ExpiryState.ACT_NOW:
-      return "warning";
-    case ExpiryState.NOTICE_PASSED:
-      return "danger";
-    case ExpiryState.RUNNING:
-    case ExpiryState.OPEN_ENDED:
-      return "success";
     default:
       return "muted";
   }
@@ -101,9 +87,12 @@ export function deviationVariant(deviation: PriceDeviationValue): Variant {
   }
 }
 
-/** 0..1 share as a percent with one decimal, or a dash. */
-export function percent(value: number | null): string {
+/** 0..1 share as a percent, or a dash. */
+export function percent(value: number | null, locale: CountryLanguage): string {
   return value === null
     ? "-"
-    : `${(Math.round(value * 1000) / 10).toFixed(1)} %`;
+    : new Intl.NumberFormat(toIntlLocale(locale), {
+        style: "percent",
+        maximumFractionDigits: 1,
+      }).format(value);
 }

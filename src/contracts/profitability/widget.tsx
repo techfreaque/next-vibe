@@ -1,9 +1,9 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { Span } from "next-vibe/ui/components/span";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -12,6 +12,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import { AdminReport } from "next-vibe/unified-ui/widgets/containers/admin-form/report";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -27,15 +28,14 @@ export function ContractProfitabilityWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const c = field.children;
   const [companyId, kind, status] = useWidgetForm<
     typeof definition.GET
   >().watch(["companyId", "kind", "status"]);
   const currency = data?.currency ?? "EUR";
-  const money = (value: number): string =>
-    formatMoney(value, currency, intlLocale);
+  const money = (value: number): string => formatMoney(value, currency, locale);
   const rows = data?.contracts ?? [];
 
   const openOne = (contractId: string): void => {
@@ -55,7 +55,6 @@ export function ContractProfitabilityWidget({
       submit={null}
       filters={
         <>
-          {" "}
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
           <SelectFieldWidget fieldName="kind" field={c.kind} />
           <SelectFieldWidget fieldName="status" field={c.status} />
@@ -84,17 +83,31 @@ export function ContractProfitabilityWidget({
               title: t("list.empty"),
               message: t("profitability.emptyMessage"),
             }}
-            compact={
-              <DetailGrid columns={1}>
-                {rows.map((row) => (
-                  <DetailField
-                    key={row.contractId}
-                    label={`${row.contractNumber}, ${row.partnerName}`}
-                    value={`${money(row.figures.margin)} (${percent(row.figures.marginRate)})`}
-                  />
-                ))}
-              </DetailGrid>
-            }
+            compact={rows.map((row) => (
+              <RecordCompactRow
+                key={row.contractId}
+                title={`${row.contractNumber} ${row.title}`}
+                amount={money(row.figures.margin)}
+                onOpen={(): void => openOne(row.contractId)}
+                details={
+                  <>
+                    {cellPill(
+                      row.status,
+                      t(row.status),
+                      statusVariant(row.status),
+                    )}
+                    <Span>{row.partnerName}</Span>
+                    <Span>
+                      {[
+                        `${t("profitability.revenue")} ${money(row.figures.revenue)}`,
+                        `${t("profitability.cost")} ${money(row.figures.totalCost)}`,
+                        `${t("profitability.margin")} ${percent(row.figures.marginRate, locale)}`,
+                      ].join(" · ")}
+                    </Span>
+                  </>
+                }
+              />
+            ))}
             columns={[
               { id: "number", label: t("fields.contractNumber") },
               { id: "partner", label: t("fields.partner") },
@@ -145,7 +158,7 @@ export function ContractProfitabilityWidget({
                 bills: money(row.figures.billCost),
                 labour: money(row.figures.labourCost),
                 margin: money(row.figures.margin),
-                rate: percent(row.figures.marginRate),
+                rate: percent(row.figures.marginRate, locale),
                 remaining:
                   row.figures.remainingValue === null
                     ? "-"

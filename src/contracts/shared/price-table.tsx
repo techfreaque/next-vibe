@@ -1,8 +1,13 @@
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { RecordTable } from "next-vibe/ui/components/record-table";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import { RecordCompactRow } from "next-vibe/unified-ui/templates/record/compact-row";
 import type { JSX } from "react";
 
 import type { ContractsTranslationKey } from "../i18n";
@@ -13,18 +18,24 @@ import { cellPill, deviationVariant, percent } from "./widget-parts";
 export function PriceDifferenceTable({
   rows,
   t,
-  intlLocale,
-  onOpenContract,
+  locale,
+  onOpen,
   showContract,
 }: {
   rows: readonly PriceDifferenceRow[];
   t: (key: ContractsTranslationKey) => string;
-  intlLocale: string;
-  onOpenContract?: (contractId: string) => void;
+  locale: CountryLanguage;
+  onOpen?: (row: PriceDifferenceRow) => void;
   showContract: boolean;
 }): JSX.Element {
   const price = (value: number | null, currency: string): string =>
-    value === null ? "-" : formatMoney(value, currency, intlLocale);
+    value === null ? "-" : formatMoney(value, currency, locale);
+  const document = (row: PriceDifferenceRow): string =>
+    `${t(row.documentType)} ${row.documentNumber ?? ""}${row.linked ? "" : ` (${t("priceCheck.notLinked")})`}`;
+  const pill = (row: PriceDifferenceRow): JSX.Element =>
+    cellPill(row.deviation, t(row.deviation), deviationVariant(row.deviation));
+  const open = (row: PriceDifferenceRow): (() => void) | undefined =>
+    onOpen && ((): void => onOpen(row));
   return (
     <RecordTable
       label={t("priceCheck.differences")}
@@ -32,17 +43,35 @@ export function PriceDifferenceTable({
         title: t("priceCheck.empty"),
         message: t("priceCheck.emptyMessage"),
       }}
-      compact={
-        <DetailGrid columns={1}>
-          {rows.map((row) => (
-            <DetailField
-              key={row.lineId}
-              label={`${row.documentNumber ?? "-"} · ${row.description}`}
-              value={`${t(row.deviation)} · ${price(row.billedUnitPrice, row.currency)} / ${price(row.agreedUnitPrice, row.currency)}`}
-            />
-          ))}
-        </DetailGrid>
-      }
+      compact={rows.map((row) => (
+        <RecordCompactRow
+          key={`${row.contractId}:${row.lineId}`}
+          title={row.description}
+          amount={price(row.impact, row.currency)}
+          onOpen={open(row)}
+          details={
+            <>
+              {pill(row)}
+              <Span>
+                {[
+                  `${t("priceCheck.agreed")} ${price(row.agreedUnitPrice, row.currency)}`,
+                  `${t("priceCheck.billed")} ${price(row.billedUnitPrice, row.currency)}`,
+                ].join(" · ")}
+              </Span>
+              <Span>
+                {[
+                  document(row),
+                  showContract
+                    ? `${row.contractNumber} ${row.partnerName}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Span>
+            </>
+          }
+        />
+      ))}
       columns={[
         ...(showContract
           ? [{ id: "contract", label: t("fields.contractNumber") }]
@@ -58,22 +87,16 @@ export function PriceDifferenceTable({
       ]}
       rows={rows.map((row) => ({
         id: `${row.contractId}:${row.lineId}`,
-        onOpen: onOpenContract
-          ? (): void => onOpenContract(row.contractId)
-          : undefined,
+        onOpen: open(row),
         cells: {
           contract: `${row.contractNumber} · ${row.partnerName}`,
-          document: `${t(row.documentType)} ${row.documentNumber ?? "-"}${row.linked ? "" : ` (${t("priceCheck.notLinked")})`}`,
-          date: row.documentDate ?? "-",
+          document: document(row),
+          date: row.documentDate ? formatDocDate(row.documentDate, locale) : "",
           item: row.description,
-          deviation: cellPill(
-            row.deviation,
-            t(row.deviation),
-            deviationVariant(row.deviation),
-          ),
+          deviation: pill(row),
           agreed: price(row.agreedUnitPrice, row.currency),
           billed: price(row.billedUnitPrice, row.currency),
-          ratio: percent(row.ratio),
+          ratio: percent(row.ratio, locale),
           impact: price(row.impact, row.currency),
         },
       }))}

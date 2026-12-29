@@ -145,7 +145,6 @@ export const translations: typeof enTranslations = {
     description:
       "Semua kontrak pelanggan dan pemasok beserta tanggal berakhir, batas pemberitahuan pemutusan, dan nilainya.",
     success: "Kontrak dimuat",
-    show: "Tampilkan",
     new: "Kontrak baru",
     open: "Buka",
     empty: "Belum ada kontrak",
@@ -154,7 +153,8 @@ export const translations: typeof enTranslations = {
     active: "Kontrak berlaku",
     actNow: "Perlu keputusan",
     openEnded: "Tanpa batas waktu",
-    daysLeft: "{{days}} hari",
+    customers: "Dengan pelanggan",
+    suppliers: "Dengan pemasok",
   },
   create: {
     title: "Kontrak baru",
@@ -183,20 +183,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Tanpa pemberitahuan pemutusan sebelum tanggal itu, kontrak diperpanjang satu periode lagi.",
     endWarning: "Putuskan sebelum kontrak berakhir apakah akan diperpanjang.",
-    noPrices: "Belum ada harga kesepakatan",
     noPricesHint:
       "Tambahkan harga di Ubah ketentuan agar faktur dan tagihan dicocokkan dengannya.",
-    noMilestones: "Belum ada tahapan",
     noMilestonesHint:
       "Tambahkan hasil kerja atau termin pembayaran untuk memantaunya.",
-    noDocuments: "Belum ada faktur atau tagihan terkait",
     noDocumentsHint:
       "Kaitkan faktur dan tagihan kontrak ini untuk melihat labanya.",
     overdue: "terlambat",
     linkBill: "Kaitkan tagihan",
     total: "Total",
-    event: "Kejadian",
-    by: "Oleh",
+    customer: "Pelanggan",
+    supplier: "Pemasok",
+    result: "Hasil",
   },
   status: {
     title: "Tanda tangani, perpanjang, atau putus",

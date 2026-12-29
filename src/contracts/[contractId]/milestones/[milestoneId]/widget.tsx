@@ -35,7 +35,7 @@ export function MilestoneActionWidget({
       description={t("milestone.description")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "milestone.submit" }}
+          field={{ text: action ?? "milestone.submit" }}
         />
       }
       result={
@@ -52,7 +52,7 @@ export function MilestoneActionWidget({
         ) : undefined
       }
     >
-      <AdminFormSection title={t("milestone.titleShort")}>
+      <AdminFormSection title={action ? t(action) : t("milestone.titleShort")}>
         <SelectFieldWidget fieldName="action" field={c.action} />
         {action === MilestoneAction.INVOICE ? (
           <NumberFieldWidget fieldName="taxRate" field={c.taxRate} />

@@ -143,7 +143,6 @@ export const translations: typeof enTranslations = {
     description:
       "Všetky zmluvy so zákazníkmi a dodávateľmi s koncom platnosti, lehotou na výpoveď a hodnotou.",
     success: "Zmluvy načítané",
-    show: "Zobraziť",
     new: "Nová zmluva",
     open: "Otvoriť",
     empty: "Zatiaľ žiadne zmluvy",
@@ -152,7 +151,8 @@ export const translations: typeof enTranslations = {
     active: "Platné zmluvy",
     actNow: "Čakajú na rozhodnutie",
     openEnded: "Na dobu neurčitú",
-    daysLeft: "{{days}} dní",
+    customers: "So zákazníkmi",
+    suppliers: "S dodávateľmi",
   },
   create: {
     title: "Nová zmluva",
@@ -180,20 +180,18 @@ export const translations: typeof enTranslations = {
     noRenewal: "Nie",
     autoRenewWarning: "Ak ju dovtedy nevypoviete, predĺži sa o ďalšie obdobie.",
     endWarning: "Pred koncom platnosti rozhodnite, či ju predĺžite.",
-    noPrices: "Žiadne dohodnuté ceny",
     noPricesHint:
       "Pridajte ceny cez Zmeniť podmienky a faktúry sa s nimi budú porovnávať.",
-    noMilestones: "Žiadne míľniky",
     noMilestonesHint:
       "Pridajte výstupy alebo splátky, aby ste ich mali pod kontrolou.",
-    noDocuments: "Žiadne prepojené faktúry",
     noDocumentsHint:
       "Prepojte vydané a dodávateľské faktúry tejto zmluvy a uvidíte jej zisk.",
     overdue: "po termíne",
     linkBill: "Prepojiť dodávateľskú faktúru",
     total: "Spolu",
-    event: "Čo sa stalo",
-    by: "Kto",
+    customer: "Zákazník",
+    supplier: "Dodávateľ",
+    result: "Výsledok",
   },
   status: {
     title: "Podpísať, predĺžiť alebo vypovedať",

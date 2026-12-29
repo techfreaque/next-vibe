@@ -1,23 +1,36 @@
 "use client";
 
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { P } from "next-vibe/ui/components/typography";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordFormView,
+  RecordSheet,
+  RecordSheetTitle,
+} from "next-vibe/unified-ui/templates/record/form-view";
+import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
+import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import type { JSX } from "react";
 
 import {
   ContractAction,
+  ContractDocumentType,
   ContractKind,
   ContractStatus,
   ExpiryState,
@@ -25,43 +38,48 @@ import {
   MilestoneStatus,
 } from "../enum";
 import { PriceDifferenceTable } from "../shared/price-table";
-import {
-  cellButton,
-  cellPill,
-  documentVariant,
-  expiryVariant,
-  milestoneVariant,
-  percent,
-  statusVariant,
-} from "../shared/widget-parts";
+import { cellButton, percent } from "../shared/widget-parts";
 import type definition from "./definition";
+import {
+  AgreedPrices,
+  ContractDocuments,
+  ContractHistory,
+  ContractMilestones,
+  ContractSection,
+} from "./sections";
 
+type Response = (typeof definition.GET)["types"]["ResponseOutput"];
 type Action = (typeof ContractAction)[keyof typeof ContractAction];
 type StepAction = (typeof MilestoneAction)[keyof typeof MilestoneAction];
 
+/** One contract: where it stands, what was agreed, what was billed. */
 export function ContractDetailWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
-  const { push } = useWidgetNavigation();
+  const locale = useWidgetLocale();
+  const { push, canGoBack, pop } = useWidgetNavigation();
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = isInteractive && !responseOnly;
+  const recordPage = useRecordPage();
 
   if (!data) {
-    return (
-      <AdminForm title={t("detail.title")}>
-        <Div />
-      </AdminForm>
-    );
+    return <Div />;
   }
   const { contract, prices, milestones, documents, profitability } = data;
   const contractId = contract.id;
   const money = (amount: string | number): string =>
-    formatMoney(amount, contract.currency, intlLocale);
+    formatMoney(amount, contract.currency, locale);
   const companyMoney = (amount: number): string =>
-    formatMoney(amount, profitability.currency, intlLocale);
+    formatMoney(amount, profitability.currency, locale);
+  const day = (date: string | null): string | null =>
+    date && formatDocDate(date, locale);
   const isCustomer = contract.kind === ContractKind.CUSTOMER;
   const running =
     contract.status === ContractStatus.ACTIVE ||
     contract.status === ContractStatus.DRAFT;
+  const canManage = interactive && data.canManage;
+  const canSign = interactive && data.canSign;
 
   const openStatus = (action: Action): void => {
     void (async (): Promise<void> => {
@@ -125,11 +143,52 @@ export function ContractDetailWidget(): JSX.Element {
     })();
   };
 
-  const milestoneButton = (
-    row: (typeof milestones)[number],
-  ): JSX.Element | string => {
-    if (!data.canManage) {
-      return "";
+  const openDocument = (
+    documentType: Response["documents"][number]["documentType"],
+    documentId: string,
+  ): void => {
+    if (documentType === ContractDocumentType.INVOICE) {
+      void import("@/payment/invoice/[invoiceId]/get/definition").then((def) =>
+        push(def.default.GET, { urlPathParams: { invoiceId: documentId } }),
+      );
+      return;
+    }
+    void import("@/payment/bill/[billId]/get/definition").then((def) =>
+      push(def.default.GET, { urlPathParams: { billId: documentId } }),
+    );
+  };
+  const openPartner = (): void => {
+    void import("@/contacts/partner/[partnerId]/get/definition").then((def) =>
+      push(def.default.GET, {
+        urlPathParams: { partnerId: contract.partnerId },
+      }),
+    );
+  };
+  const openProject = (projectId: string): void => {
+    void import("@/projects/project/[projectId]/get/definition").then((def) =>
+      push(def.default.GET, { urlPathParams: { projectId } }),
+    );
+  };
+  const link = (label: string, onClick: () => void): JSX.Element | string =>
+    interactive ? (
+      <Button
+        type="button"
+        variant="link"
+        size="unset"
+        className="h-auto min-w-0 justify-start text-start whitespace-normal"
+        onClick={onClick}
+      >
+        {label}
+      </Button>
+    ) : (
+      label
+    );
+
+  const milestoneAction = (
+    row: Response["milestones"][number],
+  ): JSX.Element | null => {
+    if (!canManage) {
+      return null;
     }
     if (row.status === MilestoneStatus.OPEN) {
       return cellButton(t("enums.milestoneAction.complete"), (): void =>
@@ -143,176 +202,218 @@ export function ContractDetailWidget(): JSX.Element {
           )
         : cellButton(t("detail.linkBill"), (): void => openLink(row.id));
     }
-    return "";
+    if (row.status === MilestoneStatus.CANCELLED) {
+      return cellButton(t("enums.milestoneAction.reopen"), (): void =>
+        openMilestone(row.id, MilestoneAction.REOPEN),
+      );
+    }
+    return null;
+  };
+  /** A billed milestone opens its document. */
+  const milestoneOpen = (
+    row: Response["milestones"][number],
+  ): (() => void) | undefined => {
+    const billed = documents.find((doc) => doc.documentId === row.documentId);
+    return interactive && billed
+      ? (): void => openDocument(billed.documentType, billed.documentId)
+      : undefined;
   };
 
-  return (
-    <AdminForm
-      width="wide"
-      title={`${contract.contractNumber} ${contract.title}`}
-      description={`${contract.partnerName} · ${t(contract.kind)}`}
-      primaryAction={
-        data.canSign && contract.status === ContractStatus.DRAFT ? (
-          <Button
-            size="sm"
-            onClick={(): void => openStatus(ContractAction.ACTIVATE)}
-          >
-            {t("enums.action.activate")}
-          </Button>
-        ) : data.canSign &&
-          contract.endDate &&
-          (contract.status === ContractStatus.ACTIVE ||
-            contract.status === ContractStatus.EXPIRED) ? (
-          <Button
-            size="sm"
-            onClick={(): void => openStatus(ContractAction.RENEW)}
-          >
-            {t("enums.action.renew")}
-          </Button>
-        ) : undefined
-      }
-      secondaryActions={
-        <Div className="flex flex-wrap gap-2">
-          {data.canManage && contract.status !== ContractStatus.TERMINATED ? (
-            <Button size="sm" variant="outline" onClick={openTerms}>
-              {t("terms.titleShort")}
-            </Button>
-          ) : null}
-          {data.canManage && running ? (
-            <Button size="sm" variant="outline" onClick={openAddMilestone}>
-              {t("milestoneAdd.titleShort")}
-            </Button>
-          ) : null}
-          {data.canManage ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openLink()}
-            >
-              {t("documents.titleShort")}
-            </Button>
-          ) : null}
-          {data.canSign && running ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={(): void => openStatus(ContractAction.TERMINATE)}
-            >
-              {t("enums.action.terminate")}
-            </Button>
-          ) : null}
-        </Div>
-      }
-    >
-      {contract.expiry === ExpiryState.ACT_NOW ||
-      contract.expiry === ExpiryState.NOTICE_PASSED ? (
+  const heading = contract.contractNumber;
+  const canRenew =
+    canSign &&
+    contract.endDate !== null &&
+    (contract.status === ContractStatus.ACTIVE ||
+      contract.status === ContractStatus.EXPIRED);
+  const buttons = interactive ? (
+    <>
+      {canSign && contract.status === ContractStatus.DRAFT ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={(): void => openStatus(ContractAction.ACTIVATE)}
+        >
+          {t("enums.action.activate")}
+        </Button>
+      ) : null}
+      {canRenew ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={(): void => openStatus(ContractAction.RENEW)}
+        >
+          {t("enums.action.renew")}
+        </Button>
+      ) : null}
+      {canManage && contract.status !== ContractStatus.TERMINATED ? (
+        <Button type="button" size="sm" variant="outline" onClick={openTerms}>
+          {t("terms.titleShort")}
+        </Button>
+      ) : null}
+      {canSign && running ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={(): void => openStatus(ContractAction.TERMINATE)}
+        >
+          {t("enums.action.terminate")}
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+  const statusbar = (
+    <RecordStatusbar
+      locale={locale}
+      options={[
+        ContractStatus.DRAFT,
+        ContractStatus.ACTIVE,
+        contract.status === ContractStatus.TERMINATED
+          ? ContractStatus.TERMINATED
+          : ContractStatus.EXPIRED,
+      ].map((value) => ({ value, label: t(value) }))}
+      value={contract.status}
+    />
+  );
+  const decide =
+    contract.expiry === ExpiryState.ACT_NOW ||
+    contract.expiry === ExpiryState.NOTICE_PASSED;
+
+  const sheet = (
+    <RecordSheet>
+      <RecordSheetTitle
+        title={contract.title}
+        subtitle={`${t(contract.kind)} · ${contract.contractNumber}`}
+      />
+      {decide ? (
         <ResultBanner
           variant="warning"
           title={t(contract.expiry)}
-          message={
+          message={[
             contract.noticeDeadline
-              ? `${t("fields.noticeDeadline")}: ${contract.noticeDeadline}. ${contract.autoRenew ? t("detail.autoRenewWarning") : t("detail.endWarning")}`
-              : undefined
-          }
+              ? `${t("fields.noticeDeadline")}: ${formatDocDate(contract.noticeDeadline, locale)}.`
+              : null,
+            contract.autoRenew
+              ? t("detail.autoRenewWarning")
+              : t("detail.endWarning"),
+          ]
+            .filter(Boolean)
+            .join(" ")}
         />
       ) : null}
-      <DetailGrid columns={3}>
-        <DetailField
-          label={t("fields.status")}
-          value={cellPill(
-            contract.status,
-            t(contract.status),
-            statusVariant(contract.status),
-          )}
-        />
-        <DetailField
-          label={t("fields.expiry")}
-          value={cellPill(
-            contract.expiry,
-            t(contract.expiry),
-            expiryVariant(contract.expiry),
-          )}
-        />
-        <DetailField
-          label={t("fields.version")}
-          value={String(contract.version)}
-        />
-        <DetailField label={t("fields.startDate")} value={contract.startDate} />
-        <DetailField
-          label={t("fields.endDate")}
-          value={contract.endDate ?? t("list.openEnded")}
-        />
-        <DetailField
-          label={t("fields.noticeDeadline")}
-          value={contract.noticeDeadline ?? "-"}
-        />
-        <DetailField
-          label={t("fields.autoRenew")}
-          value={
-            contract.autoRenew
-              ? t("detail.renewsEvery", { months: contract.renewalMonths ?? 0 })
-              : t("detail.noRenewal")
-          }
-        />
-        <DetailField
-          label={t("fields.totalValue")}
-          value={contract.totalValue ? money(contract.totalValue) : "-"}
-        />
-        <DetailField
-          label={t("fields.tolerance")}
-          value={`${Number(contract.priceTolerancePercent)} %`}
-        />
-        <DetailField
-          label={t("fields.project")}
-          value={contract.projectName ?? "-"}
-        />
-        <DetailField label={t("fields.owner")} value={contract.owner ?? "-"} />
-        <DetailField
-          label={t("detail.signed")}
-          value={
-            contract.signedAt
-              ? `${contract.signedBy ?? ""} · ${contract.signedAt.slice(0, 10)}`
-              : "-"
-          }
-        />
-      </DetailGrid>
       {contract.terminationReason ? (
         <ResultBanner
           variant="warning"
-          title={`${t("enums.status.terminated")} ${contract.terminatedAt?.slice(0, 10) ?? ""}`}
+          title={[t("enums.status.terminated"), day(contract.terminatedAt)]
+            .filter(Boolean)
+            .join(" · ")}
           message={contract.terminationReason}
         />
       ) : null}
-      {contract.terms ? (
-        <ResultBanner
-          variant="info"
-          title={t("fields.terms")}
-          message={contract.terms}
+      <RecordFieldGroups>
+        <RecordFieldGroup
+          title={t("create.who")}
+          fields={[
+            {
+              id: "partner",
+              label: isCustomer ? t("detail.customer") : t("detail.supplier"),
+              value: link(contract.partnerName, openPartner),
+            },
+            {
+              id: "project",
+              label: t("fields.project"),
+              value: contract.projectId
+                ? link(contract.projectName ?? t("fields.project"), () =>
+                    openProject(contract.projectId ?? ""),
+                  )
+                : null,
+            },
+            { id: "owner", label: t("fields.owner"), value: contract.owner },
+            {
+              id: "signed",
+              label: t("detail.signed"),
+              value: [day(contract.signedAt), contract.signedBy]
+                .filter(Boolean)
+                .join(" · "),
+            },
+          ]}
         />
-      ) : null}
-
-      <DetailGrid columns={3}>
-        <DetailField
-          label={t("profitability.revenue")}
-          value={companyMoney(profitability.revenue)}
+        <RecordFieldGroup
+          title={t("create.term")}
+          fields={[
+            {
+              id: "startDate",
+              label: t("fields.startDate"),
+              value: day(contract.startDate),
+            },
+            {
+              id: "endDate",
+              label: t("fields.endDate"),
+              value: day(contract.endDate) ?? t("list.openEnded"),
+            },
+            {
+              id: "noticeDeadline",
+              label: t("fields.noticeDeadline"),
+              value: day(contract.noticeDeadline),
+            },
+            {
+              id: "autoRenew",
+              label: t("fields.autoRenew"),
+              value: contract.autoRenew
+                ? t("detail.renewsEvery", {
+                    months: contract.renewalMonths ?? 0,
+                  })
+                : t("detail.noRenewal"),
+            },
+          ]}
         />
-        <DetailField
-          label={t("profitability.cost")}
-          value={companyMoney(profitability.totalCost)}
+        <RecordFieldGroup
+          title={t("create.money")}
+          fields={[
+            {
+              id: "totalValue",
+              label: t("fields.totalValue"),
+              value: contract.totalValue ? money(contract.totalValue) : null,
+            },
+            {
+              id: "remaining",
+              label: t("profitability.remaining"),
+              value:
+                profitability.remainingValue === null
+                  ? null
+                  : companyMoney(profitability.remainingValue),
+            },
+            {
+              id: "tolerance",
+              label: t("fields.tolerance"),
+              value: Number(contract.priceTolerancePercent),
+            },
+          ]}
         />
-        <DetailField
-          label={t("profitability.margin")}
-          value={`${companyMoney(profitability.margin)} (${percent(profitability.marginRate)})`}
+        <RecordFieldGroup
+          title={t("detail.result")}
+          fields={[
+            {
+              id: "revenue",
+              label: t("profitability.revenue"),
+              value: companyMoney(profitability.revenue),
+            },
+            {
+              id: "cost",
+              label: t("profitability.cost"),
+              value: companyMoney(profitability.totalCost),
+            },
+            {
+              id: "margin",
+              label: t("profitability.margin"),
+              value:
+                profitability.marginRate === null
+                  ? companyMoney(profitability.margin)
+                  : `${companyMoney(profitability.margin)} (${percent(profitability.marginRate, locale)})`,
+            },
+          ]}
         />
-        <DetailField
-          label={t("profitability.remaining")}
-          value={
-            profitability.remainingValue === null
-              ? "-"
-              : companyMoney(profitability.remainingValue)
-          }
-        />
-      </DetailGrid>
+      </RecordFieldGroups>
       {profitability.unconvertedDocuments > 0 ||
       profitability.labourHoursWithoutCost > 0 ? (
         <ResultBanner
@@ -324,165 +425,103 @@ export function ContractDetailWidget(): JSX.Element {
           })}
         />
       ) : null}
-
-      <RecordTable
-        label={t("fields.prices")}
-        empty={{
-          title: t("detail.noPrices"),
-          message: t("detail.noPricesHint"),
-        }}
-        compact={
-          <DetailGrid columns={1}>
-            {prices.map((price) => (
-              <DetailField
-                key={price.id}
-                label={price.description}
-                value={`${money(price.unitPrice)}${price.unit ? ` / ${price.unit}` : ""}`}
-              />
-            ))}
-          </DetailGrid>
+      {contract.terms ? (
+        <ContractSection title={t("fields.terms")}>
+          <P className="text-sm whitespace-pre-wrap">{contract.terms}</P>
+        </ContractSection>
+      ) : null}
+      <ContractSection
+        title={t("fields.milestones")}
+        empty={milestones.length === 0 && t("detail.noMilestonesHint")}
+        action={
+          canManage && running
+            ? cellButton(t("milestoneAdd.titleShort"), openAddMilestone)
+            : undefined
         }
-        columns={[
-          { id: "item", label: t("fields.item") },
-          { id: "unit", label: t("fields.unit") },
-          { id: "price", label: t("fields.unitPrice"), numeric: true },
-        ]}
-        rows={prices.map((price) => ({
-          id: price.id,
-          cells: {
-            item: price.description,
-            unit: price.unit ?? "-",
-            price: money(price.unitPrice),
-          },
-        }))}
-      />
-
-      <RecordTable
-        label={t("fields.milestones")}
-        empty={{
-          title: t("detail.noMilestones"),
-          message: t("detail.noMilestonesHint"),
-        }}
-        compact={
-          <DetailGrid columns={1}>
-            {milestones.map((row) => (
-              <DetailField
-                key={row.id}
-                label={row.title}
-                value={`${t(row.status)} · ${row.dueDate ?? "-"}`}
-              />
-            ))}
-          </DetailGrid>
+      >
+        <ContractMilestones
+          milestones={milestones}
+          currency={contract.currency}
+          action={milestoneAction}
+          onOpen={milestoneOpen}
+        />
+      </ContractSection>
+      <ContractSection
+        title={t("fields.documents")}
+        empty={documents.length === 0 && t("detail.noDocumentsHint")}
+        action={
+          canManage
+            ? cellButton(t("documents.titleShort"), (): void => openLink())
+            : undefined
         }
-        columns={[
-          { id: "title", label: t("fields.milestoneTitle") },
-          { id: "due", label: t("fields.dueDate") },
-          { id: "amount", label: t("fields.amount"), numeric: true },
-          { id: "status", label: t("fields.status") },
-          { id: "document", label: t("priceCheck.document") },
-          { id: "action", label: "" },
-        ]}
-        rows={milestones.map((row) => ({
-          id: row.id,
-          cells: {
-            title: row.title,
-            due: row.overdue
-              ? `${row.dueDate ?? ""} (${t("detail.overdue")})`
-              : (row.dueDate ?? "-"),
-            amount: row.amount ? money(row.amount) : "-",
-            status: cellPill(
-              row.status,
-              t(row.status),
-              milestoneVariant(row.status),
-            ),
-            document: row.documentNumber ?? "-",
-            action: milestoneButton(row),
-          },
-        }))}
-      />
+      >
+        <ContractDocuments
+          documents={documents}
+          onOpen={(row): void => openDocument(row.documentType, row.documentId)}
+        />
+      </ContractSection>
+      <ContractSection
+        title={t("fields.prices")}
+        empty={prices.length === 0 && t("detail.noPricesHint")}
+      >
+        <AgreedPrices prices={prices} currency={contract.currency} />
+      </ContractSection>
+      {prices.length > 0 ? (
+        <ContractSection
+          title={t("priceCheck.differences")}
+          empty={data.priceIssues.length === 0 && t("priceCheck.emptyMessage")}
+        >
+          <PriceDifferenceTable
+            rows={data.priceIssues}
+            t={t}
+            locale={locale}
+            showContract={false}
+            onOpen={
+              interactive
+                ? (row): void => openDocument(row.documentType, row.documentId)
+                : undefined
+            }
+          />
+        </ContractSection>
+      ) : null}
+      <ContractSection title={t("fields.revisions")}>
+        <ContractHistory revisions={data.revisions} />
+      </ContractSection>
+    </RecordSheet>
+  );
 
-      <RecordTable
-        label={t("fields.documents")}
-        empty={{
-          title: t("detail.noDocuments"),
-          message: t("detail.noDocumentsHint"),
-        }}
-        compact={
-          <DetailGrid columns={1}>
-            {documents.map((doc) => (
-              <DetailField
-                key={doc.documentId}
-                label={`${t(doc.documentType)} ${doc.number ?? "-"}`}
-                value={`${t(doc.state)} · ${formatMoney(doc.total, doc.currency, intlLocale)}`}
-              />
-            ))}
-          </DetailGrid>
-        }
-        columns={[
-          { id: "type", label: t("priceCheck.document") },
-          { id: "number", label: t("fields.contractNumber") },
-          { id: "date", label: t("priceCheck.date") },
-          { id: "state", label: t("fields.status") },
-          { id: "total", label: t("detail.total"), numeric: true },
-        ]}
-        rows={documents.map((doc) => ({
-          id: doc.documentId,
-          cells: {
-            type: t(doc.documentType),
-            number: doc.number ?? "-",
-            date: doc.date ?? "-",
-            state: cellPill(
-              doc.state,
-              t(doc.state),
-              documentVariant(doc.state),
-            ),
-            total: formatMoney(doc.total, doc.currency, intlLocale),
-          },
-        }))}
-      />
-
-      <PriceDifferenceTable
-        rows={data.priceIssues}
-        t={t}
-        intlLocale={intlLocale}
-        showContract={false}
-      />
-
-      <RecordTable
-        label={t("fields.revisions")}
-        compact={
-          <DetailGrid columns={1}>
-            {data.revisions.map((revision) => (
-              <DetailField
-                key={`${revision.changedAt}:${revision.event}`}
-                label={revision.changedAt.slice(0, 10)}
-                value={
-                  revision.note
-                    ? `${revision.event}: ${revision.note}`
-                    : revision.event
-                }
-              />
-            ))}
-          </DetailGrid>
-        }
-        columns={[
-          { id: "when", label: t("priceCheck.date") },
-          { id: "event", label: t("detail.event") },
-          { id: "version", label: t("fields.version"), numeric: true },
-          { id: "by", label: t("detail.by") },
-          { id: "note", label: t("fields.note") },
-        ]}
-        rows={data.revisions.map((revision, index) => ({
-          id: `${index}`,
-          cells: {
-            when: revision.changedAt.slice(0, 10),
-            event: revision.event,
-            version: String(revision.version),
-            by: revision.changedBy ?? "-",
-            note: revision.note ?? "",
-          },
-        }))}
-      />
-    </AdminForm>
+  if (recordPage) {
+    return (
+      <RecordFormView
+        locale={locale}
+        title={heading}
+        buttons={buttons}
+        statusbar={statusbar}
+      >
+        {sheet}
+      </RecordFormView>
+    );
+  }
+  return (
+    <WidgetShell layout="page" className="mx-auto w-full max-w-5xl gap-3">
+      {interactive && canGoBack ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => pop()}
+        >
+          {t("list.title")}
+        </Button>
+      ) : null}
+      <Div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
+        {buttons ? (
+          <Div className="flex flex-wrap gap-1.5">{buttons}</Div>
+        ) : null}
+        {statusbar}
+      </Div>
+      {sheet}
+    </WidgetShell>
   );
 }

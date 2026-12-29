@@ -112,7 +112,10 @@ const fields = customWidgetObject({
       type: WidgetType.TEXT,
       label: "fields.kind",
       hidden: true,
-      schema: z.record(z.enum(ContractKindDB), z.number().int().nonnegative()),
+      schema: z.object({
+        customer: z.number().int().nonnegative(),
+        vendor: z.number().int().nonnegative(),
+      }),
     }),
     contracts: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -267,7 +270,6 @@ const { GET } = createEndpoint({
         field: "kind",
         filter: "kind",
         counts: "kindCounts",
-        tabs: true,
       },
       savable: ["kind", "status", "needsAction"],
       presets: [
@@ -275,6 +277,19 @@ const { GET } = createEndpoint({
           id: "needs-action",
           title: "list.actNow",
           request: { needsAction: true },
+          count: "actNow",
+        },
+        {
+          id: "customers",
+          title: "list.customers",
+          request: { kind: ContractKind.CUSTOMER },
+          count: "kindCounts.customer",
+        },
+        {
+          id: "suppliers",
+          title: "list.suppliers",
+          request: { kind: ContractKind.VENDOR },
+          count: "kindCounts.vendor",
         },
       ],
       empty: { title: "list.empty", hint: "list.emptyMessage" },
@@ -302,7 +317,7 @@ const { GET } = createEndpoint({
         canManage: true,
         active: 1,
         actNow: 1,
-        kindCounts: { [ContractKind.CUSTOMER]: 1, [ContractKind.VENDOR]: 0 },
+        kindCounts: { customer: 1, vendor: 0 },
         contracts: [
           {
             id: EXAMPLE_CONTRACT_ID,

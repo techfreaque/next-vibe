@@ -146,7 +146,6 @@ export const translations: typeof enTranslations = {
     description:
       "Alle Kunden- und Lieferantenverträge mit Vertragsende, Kündigungsfrist und Wert.",
     success: "Verträge geladen",
-    show: "Anzeigen",
     new: "Neuer Vertrag",
     open: "Öffnen",
     empty: "Noch keine Verträge",
@@ -155,7 +154,8 @@ export const translations: typeof enTranslations = {
     active: "Aktive Verträge",
     actNow: "Entscheidung fällig",
     openEnded: "Unbefristet",
-    daysLeft: "{{days}} Tage",
+    customers: "Mit Kunden",
+    suppliers: "Mit Lieferanten",
   },
   create: {
     title: "Neuer Vertrag",
@@ -184,20 +184,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Ohne Kündigung bis dahin verlängert er sich um eine weitere Laufzeit.",
     endWarning: "Entscheiden Sie vor Vertragsende, ob Sie verlängern.",
-    noPrices: "Keine vereinbarten Preise",
     noPricesHint:
       "Hinterlegen Sie Preise unter Konditionen ändern, dann werden Rechnungen dagegen geprüft.",
-    noMilestones: "Keine Meilensteine",
     noMilestonesHint:
       "Erfassen Sie Leistungen oder Zahlungsschritte, um sie im Blick zu behalten.",
-    noDocuments: "Keine Belege verknüpft",
     noDocumentsHint:
       "Verknüpfen Sie die Rechnungen und Eingangsrechnungen des Vertrags, um seinen Gewinn zu sehen.",
     overdue: "überfällig",
     linkBill: "Eingangsrechnung verknüpfen",
     total: "Summe",
-    event: "Ereignis",
-    by: "Von",
+    customer: "Kunde",
+    supplier: "Lieferant",
+    result: "Ergebnis",
   },
   status: {
     title: "Unterschreiben, verlängern oder kündigen",

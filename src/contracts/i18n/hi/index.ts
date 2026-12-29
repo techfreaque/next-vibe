@@ -139,7 +139,6 @@ export const translations: typeof enTranslations = {
     description:
       "सभी कस्टमर और सप्लायर कॉन्ट्रैक्ट, उनकी अंतिम तारीख, नोटिस की आखिरी तारीख और वैल्यू के साथ।",
     success: "कॉन्ट्रैक्ट लोड हो गए",
-    show: "दिखाएँ",
     new: "नया कॉन्ट्रैक्ट",
     open: "खोलें",
     empty: "अभी कोई कॉन्ट्रैक्ट नहीं",
@@ -148,7 +147,8 @@ export const translations: typeof enTranslations = {
     active: "चालू कॉन्ट्रैक्ट",
     actNow: "फ़ैसला बाकी",
     openEnded: "कोई अंतिम तारीख नहीं",
-    daysLeft: "{{days}} दिन",
+    customers: "कस्टमर के साथ",
+    suppliers: "सप्लायर के साथ",
   },
   create: {
     title: "नया कॉन्ट्रैक्ट",
@@ -177,17 +177,15 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "तब तक नोटिस नहीं दिया तो यह अगली अवधि के लिए रिन्यू हो जाएगा।",
     endWarning: "खत्म होने से पहले तय करें कि रिन्यू करना है या नहीं।",
-    noPrices: "कोई तय रेट नहीं",
     noPricesHint: "शर्तें बदलें में रेट जोड़ें, फिर इनवॉइस और बिल उनसे मिलाए जाएँगे।",
-    noMilestones: "कोई माइलस्टोन नहीं",
     noMilestonesHint: "डिलीवरेबल या पेमेंट के स्टेप जोड़ें ताकि उन पर नज़र रहे।",
-    noDocuments: "कोई इनवॉइस या बिल नहीं जुड़ा",
     noDocumentsHint: "इस कॉन्ट्रैक्ट के इनवॉइस और बिल जोड़ें, तब इसका मुनाफ़ा दिखेगा।",
     overdue: "देर हो गई",
     linkBill: "बिल जोड़ें",
     total: "कुल",
-    event: "क्या हुआ",
-    by: "किसने",
+    customer: "कस्टमर",
+    supplier: "सप्लायर",
+    result: "नतीजा",
   },
   status: {
     title: "साइन, रिन्यू या खत्म करें",

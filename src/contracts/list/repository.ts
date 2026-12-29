@@ -51,22 +51,20 @@ export class ContractsRepository {
       const all = data.kind
         ? matching.filter(({ kind }) => kind === data.kind)
         : matching;
-      const kindCounts = {
-        [ContractKind.CUSTOMER]: 0,
-        [ContractKind.VENDOR]: 0,
-      };
-      for (const { kind } of matching) {
-        kindCounts[kind] += 1;
-      }
+      const due = (row: (typeof matching)[number]): boolean =>
+        needsAction(row.expiry, row.status);
       return success({
         canManage: company.data.canManage,
-        kindCounts,
+        kindCounts: {
+          customer: matching.filter((row) => row.kind === ContractKind.CUSTOMER)
+            .length,
+          vendor: matching.filter((row) => row.kind === ContractKind.VENDOR)
+            .length,
+        },
         active: all.filter((row) => row.status === ContractStatus.ACTIVE)
           .length,
-        actNow: all.filter((row) => needsAction(row.expiry, row.status)).length,
-        contracts: data.needsAction
-          ? all.filter((row) => needsAction(row.expiry, row.status))
-          : all,
+        actNow: matching.filter(due).length,
+        contracts: data.needsAction ? all.filter(due) : all,
       });
     } catch (error) {
       logger.error("Failed to list contracts", parseError(error));

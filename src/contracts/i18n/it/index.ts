@@ -144,7 +144,6 @@ export const translations: typeof enTranslations = {
     description:
       "Tutti i contratti con clienti e fornitori, con scadenza, termine di disdetta e valore.",
     success: "Contratti caricati",
-    show: "Mostra",
     new: "Nuovo contratto",
     open: "Apri",
     empty: "Ancora nessun contratto",
@@ -153,7 +152,8 @@ export const translations: typeof enTranslations = {
     active: "Contratti in vigore",
     actNow: "Da decidere",
     openEnded: "A tempo indeterminato",
-    daysLeft: "{{days}} giorni",
+    customers: "Con clienti",
+    suppliers: "Con fornitori",
   },
   create: {
     title: "Nuovo contratto",
@@ -182,20 +182,18 @@ export const translations: typeof enTranslations = {
     autoRenewWarning:
       "Se non invii la disdetta entro quella data, si rinnova per un altro periodo.",
     endWarning: "Decidi prima della scadenza se rinnovarlo.",
-    noPrices: "Nessun prezzo concordato",
     noPricesHint:
       "Aggiungi i prezzi da Modifica condizioni per far controllare le fatture.",
-    noMilestones: "Nessuna milestone",
     noMilestonesHint:
       "Aggiungi consegne o rate di pagamento per tenerle sotto controllo.",
-    noDocuments: "Nessuna fattura collegata",
     noDocumentsHint:
       "Collega le fatture attive e passive del contratto per vederne l'utile.",
     overdue: "in ritardo",
     linkBill: "Collega fattura fornitore",
     total: "Totale",
-    event: "Cosa è successo",
-    by: "Da",
+    customer: "Cliente",
+    supplier: "Fornitore",
+    result: "Risultato",
   },
   status: {
     title: "Firma, rinnova o disdici",
