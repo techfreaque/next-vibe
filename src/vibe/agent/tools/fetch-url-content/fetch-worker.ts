@@ -1,12 +1,17 @@
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 
-import type { z } from "zod";
+import { z } from "zod";
 
 import { getVibeDir } from "@/env/paths";
 
 // Keep both parsers off the HTTP thread without running them in parallel.
 let workerQueue = Promise.resolve();
+
+const conversionProgress = z.object({
+  stage: z.enum(["html-cleanup", "markdown-conversion", "markdown-cleanup"]),
+});
+export type HtmlConversionStage = z.infer<typeof conversionProgress>["stage"];
 
 export type FetchWorkerEvidence = {
   outcome:
@@ -18,6 +23,7 @@ export type FetchWorkerEvidence = {
     | "worker-exit";
   queueMs: number;
   workerMs: number | null;
+  conversionStage?: HtmlConversionStage;
   exitCode?: number;
 };
 
@@ -36,6 +42,7 @@ export async function runFetchWorker<T>(
   const enqueuedAt = performance.now();
   return await new Promise((resolve) => {
     let startedAt: number | undefined;
+    let conversionStage: HtmlConversionStage | undefined;
     const onDeadline = (): void =>
       finish(startedAt === undefined ? "queue-deadline" : "worker-deadline");
     const finish = (
@@ -52,6 +59,7 @@ export async function runFetchWorker<T>(
           queueMs: Math.round((startedAt ?? endedAt) - enqueuedAt),
           workerMs:
             startedAt === undefined ? null : Math.round(endedAt - startedAt),
+          ...(conversionStage && { conversionStage }),
           exitCode,
         },
       });
@@ -82,7 +90,12 @@ export async function runFetchWorker<T>(
           release();
         };
         deadline.addEventListener("abort", release, { once: true });
-        worker.once("message", (value: T) => {
+        worker.on("message", (value: T) => {
+          const progress = conversionProgress.safeParse(value);
+          if (progress.success) {
+            conversionStage = progress.data.stage;
+            return;
+          }
           const parsed = schema.safeParse(value);
           if (parsed.success) {
             complete("complete", parsed.data);

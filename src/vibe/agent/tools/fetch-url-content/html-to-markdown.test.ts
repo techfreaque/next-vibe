@@ -81,3 +81,16 @@ it("records when a fetch worker deadline expires before it starts", async () => 
     evidence: { outcome: "queue-deadline", workerMs: null },
   });
 });
+
+it("keeps the last reported conversion stage without treating progress as the result", async () => {
+  const conversion = await runFetchWorker(
+    "html-conversion.worker.ts",
+    ["<p>Article</p>", "https://example.test/"],
+    z.object({ ok: z.literal(true), data: z.string() }),
+    AbortSignal.timeout(10_000),
+  );
+  expect(conversion).toMatchObject({
+    value: { ok: true, data: "Article" },
+    evidence: { outcome: "complete", conversionStage: "markdown-cleanup" },
+  });
+});

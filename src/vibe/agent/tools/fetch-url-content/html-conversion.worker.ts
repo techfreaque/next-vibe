@@ -12,7 +12,11 @@ function convertWorkerInput():
     return { ok: false, error: "Invalid HTML conversion input" };
   }
   try {
-    return { ok: true, data: convertFetchedHtml(...input.data) };
+    const data = convertFetchedHtml(...input.data, (stage) => {
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
+      parentPort?.postMessage({ stage });
+    });
+    return { ok: true, data };
   } catch {
     // Parser failures can contain snippets of the fetched page.
     return { ok: false, error: "Failed to convert fetched HTML to Markdown" };

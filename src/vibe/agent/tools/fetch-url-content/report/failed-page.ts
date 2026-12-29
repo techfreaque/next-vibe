@@ -247,6 +247,8 @@ export async function reportFailedPage({
       toolCallTag,
       failureStage,
       conversionStatus: result.htmlConversionDetail?.status,
+      conversionStage:
+        result.htmlConversionDetail?.workerEvidence?.conversionStage,
       conversionInputChars: result.htmlConversionDetail?.inputChars,
       targetHost: result.urlRejection ? undefined : targetHost,
       firstMode: firstAttempt?.mode,

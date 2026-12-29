@@ -2,6 +2,8 @@ import TurndownService from "turndown";
 
 import { stripInlineImageData } from "#fetch-url-content/inline-image-data";
 
+import type { HtmlConversionStage } from "./fetch-worker";
+
 /** Convert documents against the final fetched URL, including redirects. */
 export function htmlToMarkdown(html: string, sourceUrl: string): string {
   const converter = new TurndownService({
@@ -71,6 +73,15 @@ function cleanMarkdown(markdown: string): string {
     .trim();
 }
 
-export function convertFetchedHtml(html: string, sourceUrl: string): string {
-  return cleanMarkdown(htmlToMarkdown(cleanHtml(html), sourceUrl));
+export function convertFetchedHtml(
+  html: string,
+  sourceUrl: string,
+  reportStage: (stage: HtmlConversionStage) => void,
+): string {
+  reportStage("html-cleanup");
+  const cleanedHtml = cleanHtml(html);
+  reportStage("markdown-conversion");
+  const markdown = htmlToMarkdown(cleanedHtml, sourceUrl);
+  reportStage("markdown-cleanup");
+  return cleanMarkdown(markdown);
 }
