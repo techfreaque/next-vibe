@@ -16,7 +16,7 @@ const { cliResourceManager } = await import("next-vibe/platforms/cli/runtime/deb
 const { createEndpointLogger } = await import("next-vibe/logger/server");
 const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
 const { trackActiveRun } = await import(
-  "next-vibe/agent/ai-stream/repository/loop/active-loops"
+  "next-vibe/agent/ai-stream/repository/run-state/active-loops"
 );
 // The CLI installs one too: without it Ctrl+C would end any process.
 process.on("SIGINT", () => undefined);

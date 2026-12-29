@@ -11,7 +11,7 @@
 import "server-only";
 
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
-import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/loop/active-loops";
+import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/run-state/active-loops";
 import {
   ErrorResponseTypes,
   type ResponseType,

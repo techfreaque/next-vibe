@@ -69,7 +69,7 @@ import cancel from "../../../cancel/definition";
 import { ChatModelId, getChatModelById } from "../../../models";
 import { AbortReason, isStreamAbort } from "../../../repository/run-state/constants";
 import { AbortControllerSetup } from "../../../repository/run-state/stream";
-import { activeAiWork } from "../../../repository/loop/active-loops";
+import { activeAiWork } from "../../../repository/run-state/active-loops";
 import stream from "../../../stream/definition";
 import { pinBalance } from "../../../stream/tests/helpers/balance";
 import * as partsFixture from "../../../testing/claude-code-fixture-store";

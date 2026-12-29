@@ -445,7 +445,7 @@ class CliResourceManager {
    */
   private async finishAiRuns(logger: EndpointLogger): Promise<void> {
     const { activeAiWork, drainActiveLoops, settleActiveRuns } =
-      await import("../../../agent/ai-stream/repository/loop/active-loops");
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
     const { runs } = activeAiWork();
     if (runs.length === 0) {
       return;

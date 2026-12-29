@@ -39,7 +39,7 @@ import {
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId, getChatModelById } from "../../models";
 import { AiStreamRepository } from "../../repository";
-import { activeAiWork } from "../../repository/loop/active-loops";
+import { activeAiWork } from "../../repository/run-state/active-loops";
 import { drainHandoffTaskId } from "../../repository/revival/drain-handoff";
 import * as handoffSignal from "../../repository/revival/drain-handoff-signal";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";

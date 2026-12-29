@@ -1,7 +1,7 @@
 /** Shows a tool call while the model still writes it, before the call exists. */
 import { ChatMessageRole } from "../../../chat/enum";
+import type { StreamLoopParams } from "../loop/state";
 import { buildSseMessageRow } from "../messages/db-writer/sse-row";
-import type { StreamLoopParams } from "./state";
 
 export class ToolInputPreviews {
   constructor(private readonly p: StreamLoopParams) {}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { mediaReferenceFormat } from "../../agent/ai-stream/repository/loop/media-reference-format";
+import { mediaReferenceFormat } from "../../agent/ai-stream/repository/tools/media-reference-format";
 import {
   normalizeExecuteToolArgs,
   renameToolFieldAliases,

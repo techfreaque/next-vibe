@@ -16,13 +16,13 @@ import type { RunMeter } from "../billing/run-meter";
 import { consumerEndLoopStops } from "../loop/end-loop";
 import type { StreamLoopParams, StreamLoopState } from "../loop/state";
 import type { AnswerText } from "../loop/text-parts";
-import type { ToolInputPreviews } from "../loop/tool-input-previews";
 import { AbortReason, StreamAbortError } from "../run-state/constants";
 import {
   claimResultToolCallId,
   type PendingToolData,
 } from "../run-state/stream";
 import { parseToolResultOutput } from "./tool-failure-log";
+import type { ToolInputPreviews } from "./tool-input-previews";
 import { onToolCall, onToolError, onToolResult } from "./tool-parts";
 import { toolValidationIssues } from "./truncated-tool-calls";
 

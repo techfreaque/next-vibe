@@ -45,11 +45,11 @@ import { emitSetupError, emitStreamCreationError } from "./errors/errors";
 import { admitTurn } from "./intake/admit-turn";
 import { endQueuedStart, refuseQueuedStart } from "./intake/queued-start";
 import { type TurnLease } from "./intake/turn-admission";
-import { trackActiveRun } from "./loop/active-loops";
 import {
   IncognitoTurnDeliveryCollector,
   NO_DELIVERY_STORE,
 } from "./messages/incognito-delivery";
+import { trackActiveRun } from "./run-state/active-loops";
 import { AbortReason, isStreamAbort } from "./run-state/constants";
 import {
   clearStreamingState,

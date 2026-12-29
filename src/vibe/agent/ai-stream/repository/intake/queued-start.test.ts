@@ -28,7 +28,7 @@ import {
 } from "../setup/early-stop";
 import { releaseOwnedRun } from "../run-state/run-heartbeat";
 import { AiStreamRepository } from "../index";
-import { settleActiveRuns } from "../loop/active-loops";
+import { settleActiveRuns } from "../run-state/active-loops";
 import { processNextQueuedMessage } from "./queue";
 import { endQueuedStart, refuseQueuedStart, requeueDeadStart } from "./queued-start";
 import { takeNextQueued } from "./turn-admission";

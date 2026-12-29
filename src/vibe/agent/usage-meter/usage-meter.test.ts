@@ -213,7 +213,7 @@ async function replayOwnerBillingTurn(params: {
     await import("../chat/testing/e2e-seed");
   const { CreditRepository } = await import("@/credits/repository");
   const { activeRunCount } =
-    await import("../ai-stream/repository/loop/active-loops");
+    await import("../ai-stream/repository/run-state/active-loops");
   const { seedFixtureThread } =
     await import("../ai-stream/testing/fixture-seed");
   const { fixtures } = await import("../ai-stream/testing/fixtures.db");

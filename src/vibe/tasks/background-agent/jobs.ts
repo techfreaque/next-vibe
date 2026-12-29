@@ -3,7 +3,7 @@ import "server-only";
 import { spawn } from "node:child_process";
 
 import { and, asc, eq, lt, or } from "drizzle-orm";
-import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/loop/active-loops";
+import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/run-state/active-loops";
 import { ownedBackgroundThread } from "next-vibe/agent/ai-stream/run/scheduling/ownership";
 import { STALE_RUN_LOCAL_THRESHOLD_MINUTES } from "next-vibe/agent/ai-stream/stale-runs/constants";
 import { chatThreads } from "next-vibe/agent/chat/db";

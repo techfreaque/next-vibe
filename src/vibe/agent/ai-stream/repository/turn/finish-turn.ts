@@ -10,7 +10,6 @@ import { remoteConnections } from "../../../../remote-connection/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import { queueAfterTurn } from "../intake/queue-action";
 import { passThread } from "../intake/turn-admission";
-import type { ActiveRunPhase } from "../loop/active-loops";
 import { drainHandoffTaskId, parkDrainHandoff } from "../revival/drain-handoff";
 import {
   announceDrainHandoff,
@@ -20,6 +19,7 @@ import {
   emitStreamFinished,
   handleWakeUpRevivalBatch,
 } from "../revival/revival";
+import type { ActiveRunPhase } from "../run-state/active-loops";
 import { AbortReason } from "../run-state/constants";
 import { LocalStreamRuns } from "../run-state/local-stream-runs";
 import {

@@ -3186,7 +3186,7 @@ export class ServerStartRepository {
   /** In-flight AI runs + task attempts held by this (server) process. */
   private static async localBusyCount(): Promise<number> {
     const { activeLoopCount, activeRunCount } =
-      await import("../../../agent/ai-stream/repository/loop/active-loops");
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
     const { RunningTaskRegistry } =
       await import("../../../tasks/watchdog/registry");
     return activeLoopCount() + activeRunCount() + RunningTaskRegistry.size();
@@ -3241,7 +3241,7 @@ export class ServerStartRepository {
       );
     }
     const { activeLoopCount, activeRunCount } =
-      await import("../../../agent/ai-stream/repository/loop/active-loops");
+      await import("../../../agent/ai-stream/repository/run-state/active-loops");
     const { RunningTaskRegistry } =
       await import("../../../tasks/watchdog/registry");
     startDrainWatcher({

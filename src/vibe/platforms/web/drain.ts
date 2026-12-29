@@ -43,7 +43,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
-import { activeAiWork } from "../../agent/ai-stream/repository/loop/active-loops";
+import { activeAiWork } from "../../agent/ai-stream/repository/run-state/active-loops";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import { bodyUploadCount } from "./body-uploads";
 import {

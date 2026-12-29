@@ -43,12 +43,12 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "../../../../execute-tool/constants";
 import { isToolCancellation } from "../../../../execute-tool/tool-cancel";
-import { mediaReferenceFormat } from "../loop/media-reference-format";
 import { AbortReason, isStreamAbort } from "../run-state/constants";
 import {
   describeToolArgStructure,
   normalizeExecuteToolArgs,
 } from "./execute-tool-args";
+import { mediaReferenceFormat } from "./media-reference-format";
 
 export { TOOL_CALL_FAILED };
 

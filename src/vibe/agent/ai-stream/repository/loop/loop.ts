@@ -91,6 +91,11 @@ import {
 import { reportProviderErrorPart } from "../errors/provider-error-part";
 import { settleInterruptedToolMessages } from "../messages/db-writer/tools";
 import {
+  type ActiveLoopPhase,
+  formatPendingToolLabel,
+  trackActiveLoop,
+} from "../run-state/active-loops";
+import {
   AbortReason,
   StreamAbortError,
   StreamErrorType,
@@ -105,16 +110,12 @@ import { extractMediaPrompt, onFilePart } from "../tools/media-parts";
 import { onlyRejectedRenames } from "../tools/rejected-calls";
 import { searchProgressNote } from "../tools/search-progress";
 import { StepToolCalls } from "../tools/step-tool-calls";
+import { ToolInputPreviews } from "../tools/tool-input-previews";
 import {
   answerMissingToolResults,
   findUnansweredToolCalls,
 } from "../tools/tool-pairing";
 import { TruncatedToolCalls } from "../tools/truncated-tool-calls";
-import {
-  type ActiveLoopPhase,
-  formatPendingToolLabel,
-  trackActiveLoop,
-} from "./active-loops";
 import { reportMissingFileLinks } from "./answer-file-links";
 import { advanceChainTip } from "./chain-tip";
 import { ConsumedSteps } from "./consumed-steps";
@@ -150,7 +151,6 @@ import type {
 import { StepBudget } from "./step-budget";
 import { onFinishStep, prepareStep, sanitizeStepMessages } from "./steps";
 import { AnswerText } from "./text-parts";
-import { ToolInputPreviews } from "./tool-input-previews";
 import {
   afterToolStep,
   beforeNextStep,

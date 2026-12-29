@@ -181,7 +181,7 @@ export async function register(): Promise<void> {
     activeLoopCount,
     activeRunCount,
     stopRunsWithoutClaim,
-  } = await import("@/vibe/agent/ai-stream/repository/loop/active-loops");
+  } = await import("@/vibe/agent/ai-stream/repository/run-state/active-loops");
   const { RunningTaskRegistry } =
     await import("@/vibe/tasks/watchdog/registry");
   const { startDrainWatcher } = await import("@/vibe/platforms/web/drain");

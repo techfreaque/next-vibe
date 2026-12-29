@@ -70,7 +70,6 @@ import {
   toolOutputForModel,
 } from "../context/tool-output";
 import { isValidToolResult, sortObjectKeys } from "../loop/helpers";
-import { mediaReferenceFormat } from "../loop/media-reference-format";
 import type { StreamLoopState } from "../loop/state";
 import { AbortReason, isStreamAbort } from "../run-state/constants";
 import type { PendingToolData } from "../run-state/stream";
@@ -87,6 +86,7 @@ import {
   normalizeExecuteToolArgs,
   normalizeWaitingExecuteToolCall,
 } from "./execute-tool-args";
+import { mediaReferenceFormat } from "./media-reference-format";
 import {
   isTurnEndedByUser,
   logToolCallFailure,

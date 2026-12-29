@@ -11,7 +11,7 @@ import { runThroughPgOutages } from "next-vibe/database/query-context";
 
 import { chatThreads } from "../../../chat/db";
 import { syncThreadRows } from "../../../cortex/embeddings/sync-listed";
-import { trackActiveRun } from "../loop/active-loops";
+import { trackActiveRun } from "../run-state/active-loops";
 import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { LocalStreamRuns } from "../run-state/local-stream-runs";
 import { releaseOwnedRun } from "../run-state/run-heartbeat";

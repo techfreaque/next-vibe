@@ -1,5 +1,5 @@
 /**
- * Deploy drain contract (drain.ts + loop/active-loops.ts): the files the
+ * Deploy drain contract (drain.ts + run-state/active-loops.ts): the files the
  * deploy script reads and writes, and the run tracking the wait relies on.
  * Filesystem, timers and a synthetic provider stream: no server, no DB.
  */
@@ -33,7 +33,7 @@ import {
   formatPendingToolLabel,
   trackActiveLoop,
   trackActiveRun,
-} from "../../agent/ai-stream/repository/loop/active-loops";
+} from "../../agent/ai-stream/repository/run-state/active-loops";
 import { beatRunOwners } from "../../core/run-liveness";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import { beginBodyUpload, endBodyUpload } from "./body-uploads";
