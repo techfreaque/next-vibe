@@ -383,9 +383,24 @@ describe("same-model image route failover", () => {
     });
     const result = await generate(seedream, logger);
     expect(!result.success && result.message).toContain(
-      `${model?.name} can't make images right now`,
+      `${model?.name} isn't available here right now.`,
     );
-    expect(!result.success && result.message).toMatch(/Models that can: .+\. Pick one/);
+    // The offer keeps to models of the same content that run here, never itself.
+    const offered =
+      (result.success ? "" : result.message)
+        .match(/Available now: (.+)\. Pick one/)?.[1]
+        ?.split(", ") ?? [];
+    expect(offered.length).toBeGreaterThan(1);
+    expect(offered).not.toContain(model?.name);
+    const servable = models
+      .filterImageGenModels(
+        null,
+        user,
+        await envAvailability.getEnvAvailability(),
+      )
+      .filter(({ content }) => content === model?.content)
+      .map(({ name }) => name);
+    expect(offered.filter((name) => !servable.includes(name))).toEqual([]);
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

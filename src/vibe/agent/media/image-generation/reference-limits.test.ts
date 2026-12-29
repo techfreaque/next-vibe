@@ -242,7 +242,7 @@ describe("reference limits before dispatch", () => {
     },
     {
       model: models.ImageGenModelId.QWEN_EDIT,
-      message: "no provider for it is available",
+      message: "Qwen Edit Uncensored isn't available here right now.",
     },
   ])(
     "offers usable editors when $model is offline",
