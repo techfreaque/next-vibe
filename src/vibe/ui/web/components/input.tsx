@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { useEarlyInput } from "../hooks/use-early-input";
 import type { StyleType } from "../utils/style-type";
 
 // No-op functions to avoid empty function linting errors
@@ -245,19 +246,54 @@ function Input<T extends WebInputType = undefined>({
 }: InputProps<T> & {
   ref?: React.ForwardedRef<InputRefObject>;
 }): React.JSX.Element {
+  const elementRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleChange = (
+    e: Event | React.ChangeEvent<HTMLInputElement>,
+    element: HTMLInputElement,
+  ): void => {
+    const rawValue = element.value;
+    const typedValue = parseInputValue<T>(type, rawValue);
+
+    const changeEvent: InputChangeEvent<T> = {
+      target: {
+        value: typedValue,
+        name: element.name,
+        id: element.id,
+        files: element.files,
+      },
+      currentTarget: {
+        addEventListener: element.addEventListener.bind(element),
+        removeEventListener: element.removeEventListener.bind(element),
+        dispatchEvent: element.dispatchEvent.bind(element),
+        getBoundingClientRect: () => element.getBoundingClientRect(),
+        value: typedValue,
+      },
+      preventDefault: (): void => e.preventDefault(),
+      stopPropagation: (): void => e.stopPropagation(),
+      bubbles: e.bubbles,
+      cancelable: e.cancelable,
+      defaultPrevented: e.defaultPrevented,
+      eventPhase: e.eventPhase,
+      isTrusted: e.isTrusted,
+      timeStamp: e.timeStamp,
+      type: e.type,
+    };
+    onChange?.(changeEvent);
+    onChangeText?.(rawValue);
+  };
+  useEarlyInput(elementRef, handleChange);
+
   return (
     <input
-      ref={
-        ref
-          ? (el): void => {
-              if (typeof ref === "function") {
-                ref(el);
-              } else {
-                ref.current = el;
-              }
-            }
-          : undefined
-      }
+      ref={(el): void => {
+        elementRef.current = el;
+        if (typeof ref === "function") {
+          ref(el);
+        } else if (ref) {
+          ref.current = el;
+        }
+      }}
       type={type}
       inputMode={keyboardType ? keyboardInputModes[keyboardType] : undefined}
       value={
@@ -296,59 +332,7 @@ function Input<T extends WebInputType = undefined>({
         onFileReadError &&
         (() => onFileReadError(new Error("Could not read the selected file")))
       }
-      onChange={(e) => {
-        const rawValue = e.target.value;
-        const typedValue = parseInputValue<T>(type, rawValue);
-
-        const elem =
-          e.currentTarget instanceof HTMLInputElement ? e.currentTarget : null;
-
-        const changeEvent: InputChangeEvent<T> = {
-          target: {
-            value: typedValue,
-            name: e.target.name,
-            id: e.target.id,
-            files: e.target.files,
-          },
-          currentTarget: {
-            addEventListener: elem?.addEventListener.bind(elem) ?? noop,
-            removeEventListener: elem?.removeEventListener.bind(elem) ?? noop,
-            dispatchEvent: elem?.dispatchEvent.bind(elem) ?? noopBool,
-            getBoundingClientRect: (): {
-              left: number;
-              top: number;
-              right: number;
-              bottom: number;
-              width: number;
-              height: number;
-              x: number;
-              y: number;
-            } =>
-              elem?.getBoundingClientRect() ?? {
-                left: 0,
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: 0,
-                height: 0,
-                x: 0,
-                y: 0,
-              },
-            value: typedValue,
-          },
-          preventDefault: (): void => e.preventDefault(),
-          stopPropagation: (): void => e.stopPropagation(),
-          bubbles: e.bubbles,
-          cancelable: e.cancelable,
-          defaultPrevented: e.defaultPrevented,
-          eventPhase: e.eventPhase,
-          isTrusted: e.isTrusted,
-          timeStamp: e.timeStamp,
-          type: e.type,
-        };
-        onChange?.(changeEvent);
-        onChangeText?.(rawValue);
-      }}
+      onChange={(e) => handleChange(e, e.currentTarget)}
       onClick={
         onClick
           ? (e): void => {
