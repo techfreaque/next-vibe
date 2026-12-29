@@ -28,6 +28,10 @@ import { db } from "../../../database";
 import { cronTaskExecutions, cronTasks } from "../../../tasks/cron/db";
 import { STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import {
+  activePhases,
+  finishedRuns,
+} from "../../../tasks/watchdog/phase-tracker";
+import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
 } from "../../operational-outcomes";
@@ -597,9 +601,33 @@ export async function checkScheduledTaskSilence(
       return;
     }
     const minutes = Math.floor(silentMs / 60_000);
+    // The winning node may be standby, so this receipt describes only its own pulses.
+    const localPulsePhases = [
+      ...finishedRuns(),
+      ...Array.from(activePhases().values(), (phase) => ({
+        ...phase,
+        endedAt: null,
+      })),
+    ]
+      .filter(
+        ({ label, startedAt, endedAt }) =>
+          label.startsWith("pulse:") &&
+          startedAt <= now.getTime() &&
+          (endedAt === null || endedAt >= lastStart.getTime()),
+      )
+      .toSorted((a, b) => b.startedAt - a.startedAt)
+      .slice(0, 8)
+      .map(({ label, startedAt, endedAt }) => ({
+        phase: label,
+        startedAt: new Date(startedAt).toISOString(),
+        endedAt: endedAt === null ? null : new Date(endedAt).toISOString(),
+      }));
     logger.error("No scheduled task started for five minutes", {
       lastStart: lastStart.toISOString(),
       minutes,
+      latestTaskStateStart: task?.lastStart?.toISOString() ?? null,
+      latestMainHistoryStart: execution?.lastStart?.toISOString() ?? null,
+      localPulsePhases,
     });
     const locale = getInternalMailLocale();
     const { t } = scopedTranslation.scopedT(locale);

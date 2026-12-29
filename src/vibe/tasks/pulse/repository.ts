@@ -224,7 +224,12 @@ export class PulseHealthRepository {
     }>
   > {
     // Attribute discovery and health bookkeeping to the pulse in the lag probe.
-    const endPulsePhase = RunningTaskRegistry.beginPhase("pulse");
+    const standby = options.overdueMs !== undefined;
+    const drainRequested = !options.force && isDrainRequested();
+    const role = standby ? "standby" : "main";
+    const endPulsePhase = RunningTaskRegistry.beginPhase(
+      `pulse:${role}:${drainRequested ? "draining" : "dispatch"}`,
+    );
     const runs: Promise<void>[] = [];
     const pendingClaims: Array<{ row: CronTaskRow; claimedAt: Date }> = [];
     let activeWorkers = 0;
@@ -233,7 +238,6 @@ export class PulseHealthRepository {
       const startTime = Date.now();
       const pulseId = crypto.randomUUID();
       const now = new Date();
-      const standby = options.overdueMs !== undefined;
       const triggeredBy = standby ? STANDBY_TRIGGER : "pulse";
       const dueAt = new Date(now.getTime() - (options.overdueMs ?? 0));
 
@@ -242,7 +246,6 @@ export class PulseHealthRepository {
       const tasksSucceeded: string[] = [];
       const tasksFailed: string[] = [];
       const tasksSkipped: string[] = [];
-      const drainRequested = !options.force && isDrainRequested();
       if (drainRequested) {
         logger.info("Pulse: node is draining, not claiming new tasks");
       }

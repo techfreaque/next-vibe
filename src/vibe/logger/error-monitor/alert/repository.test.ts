@@ -17,6 +17,7 @@ import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "../../../core/route/response.schema";
+import { finishedRuns } from "../../../tasks/watchdog/phase-tracker";
 import { createLogger } from "../../create-logger";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
@@ -459,6 +460,20 @@ it("reports a silent main node while the standby node runs its tasks", async () 
   const stamp = (minutes: number): string =>
     at(minutes).toISOString().replace("Z", "");
   const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const phases = finishedRuns();
+  const phaseCount = phases.length;
+  phases.push(
+    {
+      label: "pulse:main:dispatch",
+      startedAt: at(-3).getTime(),
+      endedAt: at(-2).getTime(),
+    },
+    {
+      label: "pulse:standby:draining",
+      startedAt: at(3).getTime(),
+      endedAt: at(3.1).getTime(),
+    },
+  );
   try {
     await pg.query("INSERT INTO cron_tasks VALUES (true, $1, 'covered')", [
       stamp(4),
@@ -470,8 +485,26 @@ it("reports a silent main node while the standby node runs its tasks", async () 
     await checkScheduledTaskSilence(logger, at(4.5));
     expect(errors).not.toHaveBeenCalled();
     await checkScheduledTaskSilence(logger, at(5));
-    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors.mock.calls).toEqual([
+      [
+        "No scheduled task started for five minutes",
+        {
+          lastStart: at(0).toISOString(),
+          minutes: 5,
+          latestTaskStateStart: null,
+          latestMainHistoryStart: at(0).toISOString(),
+          localPulsePhases: [
+            {
+              phase: "pulse:standby:draining",
+              startedAt: at(3).toISOString(),
+              endedAt: at(3.1).toISOString(),
+            },
+          ],
+        },
+      ],
+    ]);
   } finally {
+    phases.splice(phaseCount, 2);
     errors.mockRestore();
     await pg.exec(
       "DELETE FROM cron_tasks; DELETE FROM cron_task_executions; DELETE FROM error_log_alert_state",
