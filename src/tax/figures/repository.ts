@@ -145,7 +145,7 @@ async function readVatDue({
   return success({
     vatDue: moneyFigure([{ currency, amount: headline.netDue }], currency, {
       range: { from: new Date(periodFrom), to: end },
-      note: `${period} · ${t(headline.netDue < 0 ? "headline.refund" : "headline.netDue")}`,
+      note: headline.netDue < 0 ? t("headline.refund") : undefined,
       link: {
         tool: VAT_RETURN_ALIAS,
         label: t("title"),
