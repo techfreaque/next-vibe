@@ -440,18 +440,23 @@ class CliResourceManager {
 
   /**
    * An answer this command started may outlive the command's own result: a
-   * message that waited behind an `ai-run` starts here when that run ends. It
-   * dies with this process, so wait for it. Ctrl+C stops it like a deploy does.
+   * message that waited behind an `ai-run` starts here when that run ends, and
+   * a tool call can run on in the background. Both die with this process, so
+   * wait for them. Ctrl+C stops it like a deploy does.
    */
   private async finishAiRuns(logger: EndpointLogger): Promise<void> {
     const { activeAiWork, drainActiveLoops, settleActiveRuns } =
       await import("../../../agent/ai-stream/repository/run-state/active-loops");
+    const { openBackgroundCallCount } =
+      await import("../../../execute-tool/repository/background-calls");
     const { runs } = activeAiWork();
-    if (runs.length === 0) {
+    const backgroundCalls = openBackgroundCallCount();
+    if (runs.length === 0 && backgroundCalls === 0) {
       return;
     }
-    logger.info("[CLI] Another answer is still being written, waiting for it", {
+    logger.info("[CLI] Work is still running, waiting for it", {
       threadIds: runs.map(({ threadId }) => threadId ?? null),
+      backgroundCalls,
     });
     const interrupt = new AbortController();
     const onInterrupt = (): void => interrupt.abort();

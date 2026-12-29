@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -115,6 +115,44 @@ export function headlessCreditCost(
 }
 
 /**
+ * The run's result after its wakeUp calls were answered: the thread's newest
+ * answer, which a follow-up turn wrote. Unchanged when none was written.
+ */
+export async function withFollowUpAnswer(
+  first: HeadlessAiStreamResult,
+  threadId: string,
+): Promise<HeadlessAiStreamResult> {
+  const later = await db
+    .select({ id: chatMessages.id, content: chatMessages.content })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        gt(
+          chatMessages.createdAt,
+          sql`(SELECT m.created_at FROM ${chatMessages} m WHERE m.id = ${first.lastAiMessageId})`,
+        ),
+      ),
+    )
+    .orderBy(desc(chatMessages.createdAt));
+  const [latest] = later;
+  return latest
+    ? {
+        ...first,
+        lastAiMessageId: latest.id,
+        lastAiMessageContent:
+          later.find(({ content }) => stripThinkTags(content ?? ""))?.content ??
+          first.lastAiMessageContent,
+        assistantMessageWritten: true,
+        providerErrorText: null,
+        errorText: null,
+        providerFailureFinishReason: null,
+      }
+    : first;
+}
+
+/**
  * Shape the headless turn result into the ai-run response: read the last
  * assistant message + tokens from the DB (in-memory content for incognito),
  * strip think-tags, fetch thread metadata, and attach the pre-call summary.
@@ -157,7 +195,7 @@ export async function shapeRunResult(params: {
   // Only this run's own visible text can turn a provider failure into a partial answer.
   if (
     providerFailed &&
-    (!stripThinkTags(rawText ?? "").trim() ||
+    (!stripThinkTags(rawText ?? "") ||
       providerErrorKey === "errors.antigravityToolPermissionDenied")
   ) {
     const denialCode = contentFiltered
@@ -201,7 +239,10 @@ export async function shapeRunResult(params: {
       )
       .limit(1);
 
-    rawText = providerFailed ? rawText : (aiMessage?.content ?? rawText);
+    const stored = aiMessage?.content;
+    if (!providerFailed && stored && stripThinkTags(stored)) {
+      rawText = stored;
+    }
     promptTokens = aiMessage?.metadata?.promptTokens ?? null;
     completionTokens = aiMessage?.metadata?.completionTokens ?? null;
   }

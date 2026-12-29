@@ -16,11 +16,12 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/native-agent/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
 import { AbortReason } from "./run-state/constants";
-import type { shapeRunResult } from "./run-result";
+import type { shapeRunResult, withFollowUpAnswer } from "./run-result";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 const pg = new PGlite();
 let shapeResult: typeof shapeRunResult;
+let followUp: typeof withFollowUpAnswer;
 
 const { t } = scopedTranslation.scopedT("en-US");
 const logger = createEndpointLogger(false, "en-US");
@@ -38,7 +39,8 @@ beforeAll(async () => {
     ...originalDatabase,
     db: drizzle(pg),
   }));
-  ({ shapeRunResult: shapeResult } = await import("./run-result"));
+  ({ shapeRunResult: shapeResult, withFollowUpAnswer: followUp } =
+    await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, thread_id text, role text, content text, metadata jsonb, created_at timestamp);
     CREATE TABLE chat_threads (id text, title text, created_at timestamp);
@@ -46,6 +48,13 @@ beforeAll(async () => {
       ('last', 'assistant', 'final answer', '{"creditCost": 2, "promptTokens": 9}'),
       ('fallback', 'user', 'the original prompt', '{}');
     INSERT INTO chat_threads VALUES ('thread', 'fixture', '2026-11-25');
+    INSERT INTO chat_messages (id, thread_id, role, content, metadata, created_at) VALUES
+      ('started', 'woken', 'assistant', 'I started it.', '{}', '2026-11-25 10:00'),
+      ('result', 'woken', 'tool', null, '{}', '2026-11-25 10:01'),
+      ('answer', 'woken', 'assistant', '<think>ok</think>It is saved.', '{}', '2026-11-25 10:02'),
+      ('close', 'woken', 'assistant', '<think>Nothing left.</think>', '{}', '2026-11-25 10:03'),
+      ('quiet', 'silent', 'assistant', 'Done.', '{}', '2026-11-25 10:00'),
+      ('quiet-close', 'silent', 'assistant', '<think>Done already.</think>', '{}', '2026-11-25 10:01');
   `);
 });
 afterAll(async () => {
@@ -412,6 +421,44 @@ it("retains a zero-cost tool-only completion without returning the user's prompt
     success: true,
     data: { text: null, creditCost: 0 },
   });
+});
+
+it("returns the answer of the follow-up turn, not the empty step that closed it", async () => {
+  const woken = await followUp(
+    {
+      ...turn,
+      threadId: "woken",
+      lastAiMessageId: "started",
+      lastAiMessageContent: "I started it.",
+    },
+    "woken",
+  );
+  expect(await result(woken, "append")).toMatchObject({
+    success: true,
+    data: { text: "It is saved.", lastAiMessageId: "close" },
+  });
+
+  // The first turn had answered, the follow-up had nothing to add.
+  const silent = await followUp(
+    {
+      ...turn,
+      threadId: "silent",
+      lastAiMessageId: "quiet",
+      lastAiMessageContent: "Done.",
+    },
+    "silent",
+  );
+  expect(await result(silent, "append")).toMatchObject({
+    success: true,
+    data: { text: "Done.", lastAiMessageId: "quiet-close" },
+  });
+
+  const unanswered = {
+    ...turn,
+    threadId: "silent",
+    lastAiMessageId: "quiet-close",
+  };
+  expect(await followUp(unanswered, "silent")).toBe(unanswered);
 });
 
 it("keeps the continuation ID without returning an older assistant answer", async () => {

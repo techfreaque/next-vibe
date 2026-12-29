@@ -2,6 +2,7 @@ import "server-only";
 
 import { allowProcessExit } from "next-vibe/core/utils/allow-process-exit";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { openBackgroundCallCount } from "next-vibe/execute-tool/repository/background-calls";
 
 /**
  * Active-loop registry — process-local set of in-flight {@link StreamLoop}s,
@@ -531,12 +532,16 @@ function nextPoll(): Promise<void> {
 }
 
 /**
- * Resolve once no AI run of this process is left, also runs that start while
- * waiting. Without a time limit: an answer takes as long as it takes. A command
- * calls it before it exits, `giveUp` is the person's Ctrl+C.
+ * Resolve once no AI run and no background tool call of this process is left,
+ * also those that start while waiting. Without a time limit: an answer takes as
+ * long as it takes. A command calls it before it exits, `giveUp` is the
+ * person's Ctrl+C.
  */
 export async function settleActiveRuns(giveUp: AbortSignal): Promise<void> {
-  while (activeLoops.size + activeRuns.size > 0 && !giveUp.aborted) {
+  while (
+    activeLoops.size + activeRuns.size + openBackgroundCallCount() > 0 &&
+    !giveUp.aborted
+  ) {
     await nextPoll();
   }
 }

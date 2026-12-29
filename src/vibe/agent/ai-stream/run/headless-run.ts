@@ -20,6 +20,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
+import { WakeUpWatch } from "next-vibe/execute-tool/repository/background-calls";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -48,9 +49,10 @@ import type { NativeRunOptions } from "../providers/native-agent/options/schema"
 import { AiStreamRepository } from "../repository";
 import { resolveModelSkill } from "../repository/model-choice/modality-resolver";
 import { isGuestDirectBackgroundRun } from "../repository/request-access";
-import { shapeRunResult } from "../repository/run-result";
+import { shapeRunResult, withFollowUpAnswer } from "../repository/run-result";
 import { AbortReason, isStreamAbort } from "../repository/run-state/constants";
 import type { HeadlessPreCall } from "../repository/setup/headless-intake-phase";
+import type { HeadlessAiStreamResult } from "../repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../stream/definition";
 import type { AiStreamT } from "../stream/i18n";
 import { headlessPlacement } from "./child-placement";
@@ -588,56 +590,68 @@ export class HeadlessRun {
         requestAvailableTools.length === 0 &&
         (requestPinnedTools === null || requestPinnedTools.length === 0);
 
-      const streamResult = await AiStreamRepository.createAiStream({
-        data: syntheticData,
-        inboundRemoteLoad: Boolean(
-          toolExecutionContext.remoteHttpDispatch ||
-          toolExecutionContext.remoteOriginInstanceId ||
-          toolExecutionContext.relayReceiver,
-        ),
-        locale,
-        logger,
-        user,
-        request: undefined,
-        t: aiStreamT,
-        awaitResult: true,
-        headlessIntake: {
-          threadTitle: data.taskTitle,
-          preCalls: headlessPreCalls.length > 0 ? headlessPreCalls : undefined,
-          operationOverride: "send",
-        },
-        isRevival: false,
-        extraInstructions: effectiveInstructions,
-        excludeMemories,
-        favoriteIdOverride: effectiveFavoriteId,
-        subAgentDepth: subAgentDepth + 1,
-        onThreadCreated,
-        parentAbortSignal,
-        onBudgetSettled: (credits) => {
-          toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
-        },
-        nativeOptions,
-        maxToolCalls,
-        availableToolsOverride: requestAvailableTools,
-        pinnedToolsOverride: requestPinnedTools,
-        toolsOverride: isTextOnlyRun ? {} : undefined,
-        // Sub-agent child: link to the spawning thread for provenance + fixture
-        // root walk. The `data.appendThreadId ?? random` id above stays the
-        // child's own identity.
-        parentThreadId: toolExecutionContext.threadId,
-        fixtureScopeId: toolExecutionContext.fixtureScopeId,
-        cronTaskId: toolExecutionContext.cronTaskId,
-        enclosingCall: toolExecutionContext.enclosingCall,
-        conciseThinking: toolExecutionContext.conciseThinking,
-      });
+      // The caller reads one result, so it is the answer after the calls this
+      // run left open with wakeUp, not the turn that only started them.
+      const wakeUps = new WakeUpWatch(syntheticData.threadId);
+      let headlessResult: HeadlessAiStreamResult;
+      try {
+        const streamResult = await AiStreamRepository.createAiStream({
+          data: syntheticData,
+          inboundRemoteLoad: Boolean(
+            toolExecutionContext.remoteHttpDispatch ||
+            toolExecutionContext.remoteOriginInstanceId ||
+            toolExecutionContext.relayReceiver,
+          ),
+          locale,
+          logger,
+          user,
+          request: undefined,
+          t: aiStreamT,
+          awaitResult: true,
+          headlessIntake: {
+            threadTitle: data.taskTitle,
+            preCalls:
+              headlessPreCalls.length > 0 ? headlessPreCalls : undefined,
+            operationOverride: "send",
+          },
+          isRevival: false,
+          extraInstructions: effectiveInstructions,
+          excludeMemories,
+          favoriteIdOverride: effectiveFavoriteId,
+          subAgentDepth: subAgentDepth + 1,
+          onThreadCreated,
+          parentAbortSignal,
+          onBudgetSettled: (credits) => {
+            toolExecutionContext.ownerUsageRun?.addBudgetCredits(credits);
+          },
+          nativeOptions,
+          maxToolCalls,
+          availableToolsOverride: requestAvailableTools,
+          pinnedToolsOverride: requestPinnedTools,
+          toolsOverride: isTextOnlyRun ? {} : undefined,
+          // Sub-agent child: link to the spawning thread for provenance + fixture
+          // root walk. The `data.appendThreadId ?? random` id above stays the
+          // child's own identity.
+          parentThreadId: toolExecutionContext.threadId,
+          fixtureScopeId: toolExecutionContext.fixtureScopeId,
+          cronTaskId: toolExecutionContext.cronTaskId,
+          enclosingCall: toolExecutionContext.enclosingCall,
+          conciseThinking: toolExecutionContext.conciseThinking,
+        });
 
-      if (!streamResult.success) {
-        return streamResult;
+        if (!streamResult.success) {
+          return streamResult;
+        }
+        headlessResult = (await wakeUps.answered(parentAbortSignal))
+          ? await withFollowUpAnswer(streamResult.data, syntheticData.threadId)
+          : streamResult.data;
+      } finally {
+        wakeUps.close();
       }
 
       return shapeRunResult({
         t: aiStreamT,
-        headlessResult: streamResult.data,
+        headlessResult,
         isIncognito,
         headlessThreadMode,
         preCallResults,
