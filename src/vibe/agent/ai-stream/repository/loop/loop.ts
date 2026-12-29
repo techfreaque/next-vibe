@@ -61,10 +61,7 @@ import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i1
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { isDrainRequested } from "next-vibe/platforms/web/drain";
 
-import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
-import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
-import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
@@ -108,26 +105,15 @@ import {
 } from "../../providers/wire/upstream-cost";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
-import { minimumInputCredits } from "../billing/input-cost-gate";
-import { computeOutputCap, type OutputCap } from "../billing/output-cost-cap";
-import {
-  estimatedContextOutputRoom,
-  stepOutputTokenLimit,
-} from "../billing/output-token-limit";
+import { computeOutputCap } from "../billing/output-cost-cap";
 import {
   ProviderRunMeter,
   type RunMeter,
   turnRequestType,
 } from "../billing/run-meter";
-import { estimateStepInputTokens } from "../billing/step-input-estimate";
-import { turnCreditsUsed } from "../billing/turn-meter";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { rememberAnnouncedImageLimit } from "../context/media-limits";
 import { nameStepMedia } from "../context/step-media-names";
-import {
-  minimumOutputTokens,
-  promptFitsContextWindow,
-} from "../context/token-budget";
 import {
   liveExecuteToolOutput,
   toolOutputForModel,
@@ -194,7 +180,6 @@ import { ConsumedSteps } from "./consumed-steps";
 import { consumerEndLoopStops, endLoopVerdict } from "./end-loop";
 import {
   abortReasonAsError,
-  accruedModelCreditsForTask,
   billCompletedSteps,
   complete,
   finalizeAssistant,
@@ -222,6 +207,7 @@ import type {
   StreamLoopParams,
   StreamLoopState,
 } from "./state";
+import { StepBudget } from "./step-budget";
 import type { FinishedCall } from "./step-outcome";
 import {
   onFinishStep,
@@ -243,11 +229,6 @@ import { ToolInputPreviews } from "./tool-input-previews";
 import {
   afterToolStep,
   beforeNextStep,
-  estimatedStepCredits,
-  expectedStepOutputTokens,
-  measuredInputShare,
-  type NextStepBudgetFacts,
-  stepCredits,
   type TurnLimit,
   type TurnStopReason,
 } from "./turn-end";
@@ -394,10 +375,12 @@ export class StreamLoop implements StreamLoopState {
       : p.shownPrice;
     this.route = new TurnRoute(p);
     this.meter = p.createMeter?.(this) ?? new ProviderRunMeter(this);
+    this.budget = new StepBudget(this, this.route, this.meter);
     this.toolInputPreviews = new ToolInputPreviews(p);
   }
 
   private readonly route: TurnRoute;
+  private readonly budget: StepBudget;
   readonly meter: RunMeter;
   private readonly toolInputPreviews: ToolInputPreviews;
 
@@ -463,6 +446,10 @@ export class StreamLoop implements StreamLoopState {
     return true;
   }
 
+  get taskModelAdmission(): StreamLoopState["taskModelAdmission"] {
+    return this.budget.taskModelAdmission;
+  }
+
   get wireBillingModel(): LanguageModel | undefined {
     return this.route.wireModel;
   }
@@ -506,8 +493,6 @@ export class StreamLoop implements StreamLoopState {
   /** The provider's text part started this step (its reasoning is closed). */
   private stepSawText = false;
   private stepFailoverRoute: string | undefined;
-  private taskDispatchStop: StreamAbortError | null = null;
-  taskModelAdmission?: StreamLoopState["taskModelAdmission"];
   private inferenceRefusal: ErrorResponseType | undefined;
 
   /** Messages of the most recent model request (initial, then each
@@ -517,100 +502,6 @@ export class StreamLoop implements StreamLoopState {
   private lastPromptSystem = "";
   private lastProviderHttpError: APICallError | RetryError | null = null;
   private receivedStreamFailureReceipt = false;
-
-  /** Credits left for the next step: turn-start balance minus what this turn
-   *  already spent (tools + compacting are deducted as they run; model steps
-   *  are billed at turn end, so their charge so far is added here). */
-  private remainingCredits(): number {
-    const { ctx, creditBalance } = this.p;
-    return (
-      creditBalance -
-      ctx.dbWriter.totalCreditsDeducted -
-      accruedModelCreditsForTask(this) -
-      this.route.finishedFailoverCredits()
-    );
-  }
-
-  /** Credits this turn has spent so far: tools + compacting (deducted as
-   *  they run) plus the model steps' charge (billed at turn end). */
-  private turnCreditsUsed(): number {
-    return turnCreditsUsed(
-      this.p.ctx,
-      this.p.modelConfig,
-      this.route.finishedFailoverCredits(),
-      accruedModelCreditsForTask(this),
-    );
-  }
-
-  /** Re-read saved per-turn limits so mid-turn Settings changes take effect immediately. */
-  private async refreshLiveTurnLimits(): Promise<void> {
-    const refresh = this.p.refreshTurnLimits;
-    if (!refresh) {
-      return;
-    }
-    try {
-      const latest = await refresh();
-      if (!latest) {
-        return;
-      }
-      if (latest.turnStepLimit !== undefined) {
-        this.p.turnStepLimit = latest.turnStepLimit;
-      }
-      if (latest.turnCreditLimit !== undefined) {
-        this.p.turnCreditLimit = latest.turnCreditLimit;
-      }
-    } catch (error) {
-      this.p.logger.warn("[AI Stream] Failed to refresh turn limits mid-turn", {
-        threadId: this.p.threadId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-
-  private async taskDispatchRefusal(
-    dispatching: boolean,
-    /** Prompt size of the step about to be sent, once it is prepared. */
-    next?: { inputTokens: number; model: ChatModelOption },
-  ): Promise<StreamAbortError | null> {
-    const { ctx, logger, streamAbortController, toolExecutionContext } = this.p;
-    const taskId = toolExecutionContext.cronTaskId;
-    if (!taskId || streamAbortController.signal.aborted) {
-      return null;
-    }
-    const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
-    // Compaction and tool spend is already in the watchdog ledger.
-    const accruedModelCredits = accruedModelCreditsForTask(this);
-    const verdict = await TaskGuard.beforeModelDispatch(
-      {
-        taskId,
-        accruedModelCredits,
-        threadId: this.p.threadId,
-        nextStepMinCredits: next
-          ? minimumInputCredits(next.model, this.p.modelCost, next.inputTokens)
-          : 0,
-      },
-      logger,
-    );
-    if (dispatching && verdict.ok && !streamAbortController.signal.aborted) {
-      this.taskModelAdmission = {
-        completedModelSteps: ctx.tokenStepCount,
-        accruedModelCredits,
-      };
-    }
-    return verdict.ok || streamAbortController.signal.aborted
-      ? null
-      : new StreamAbortError(verdict.abortReason);
-  }
-
-  private async canDispatchFollowup(
-    dispatching: boolean,
-    next?: { inputTokens: number; model: ChatModelOption },
-  ): Promise<boolean> {
-    this.taskDispatchStop = await this.taskDispatchRefusal(dispatching, next);
-    return (
-      !this.taskDispatchStop && !this.p.streamAbortController.signal.aborted
-    );
-  }
 
   /**
    * Count the newest finished steps' searches and fetches (search-progress.ts).
@@ -689,7 +580,7 @@ export class StreamLoop implements StreamLoopState {
           (this.p.turnStepLimit ?? DEFAULT_TURN_STEP_LIMIT) -
           (steps - ctx.turnStepOffset),
         remainingCredits:
-          creditLimit > 0 ? creditLimit - this.turnCreditsUsed() : 0,
+          creditLimit > 0 ? creditLimit - this.budget.creditsUsed() : 0,
       };
     } else {
       this.recordLimitPause(reason, steps);
@@ -713,7 +604,7 @@ export class StreamLoop implements StreamLoopState {
       ctx.reachedTurnCreditLimit === null
     ) {
       const limit = this.p.turnCreditLimit ?? 0;
-      const used = this.turnCreditsUsed();
+      const used = this.budget.creditsUsed();
       ctx.reachedTurnCreditLimit = { limit, used };
       logger.info("[AI Stream] Turn credit limit reached", {
         model: modelConfig.id,
@@ -754,212 +645,6 @@ export class StreamLoop implements StreamLoopState {
     });
   }
 
-  /** Estimated input of a step that sends `messages` (step-input-estimate.ts). */
-  private estimateStepInput(
-    messages: ModelMessage[],
-    systemPrompt: string = this.p.systemPrompt,
-  ): Promise<number> {
-    const { modelConfig, tools } = this.p;
-    return estimateStepInputTokens(messages, systemPrompt, tools, modelConfig);
-  }
-
-  /**
-   * Every step carries the route's full output limit. Balances (paid and
-   * free) only gate admission: a free reply runs to completion, and what its
-   * allowance did not cover is absorbed at settlement as free-tier-overshoot
-   * (owner decision 2026-12-11 and 2026-12-18). A cap derived from the
-   * allowance ends reasoning models before their answer: 5056d7f6bd brought
-   * it back on 2026-12-22 and free replies stopped at 2,360 to 13,366 tokens
-   * with no text. Spend limits belong in the admission gate, not here.
-   */
-  private stepOutputBudget(
-    inputTokens: number,
-    route: ChatModelOption = this.p.modelConfig,
-  ): number | undefined {
-    this.p.ctx.outputBudgetSource = {
-      inputTokensEstimate: inputTokens,
-      routeLimit: route.maxOutputTokens ?? null,
-      contextRoom: estimatedContextOutputRoom(route.contextWindow, inputTokens),
-    };
-    return stepOutputTokenLimit(route, inputTokens);
-  }
-
-  private async refuseOversizedStep(
-    inputTokens: number,
-  ): Promise<ErrorResponseType | undefined> {
-    const { ctx, logger, modelConfig, threadId, user, t } = this.p;
-    const reservedOutputTokens = minimumOutputTokens(
-      modelConfig.maxOutputTokens,
-    );
-    if (
-      promptFitsContextWindow(
-        inputTokens,
-        modelConfig.contextWindow,
-        reservedOutputTokens,
-      )
-    ) {
-      return undefined;
-    }
-    const error = fail({
-      message: t("errors.contextTooLong"),
-      errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
-    });
-    logger.warn(
-      "[AI Stream] Prepared prompt exceeds the route context window",
-      {
-        threadId,
-        model: modelConfig.id,
-        apiProvider: modelConfig.apiProvider,
-        inputTokens,
-        contextWindow: modelConfig.contextWindow,
-        reservedOutputTokens,
-        providerRequestSent: false,
-      },
-    );
-    await ctx.dbWriter.emitErrorMessage({
-      threadId,
-      user,
-      content: error.message,
-      error,
-      errorType: StreamErrorType.STREAM_ERROR,
-      parentId: ctx.lastParentId,
-      sequenceId: ctx.lastSequenceId,
-      causeKey: "errors.contextTooLong",
-    });
-    return error;
-  }
-
-  /** Price a follow-up using the last reported prompt size to correct underestimates. */
-  private async checkNextStepBudget(
-    messages: ModelMessage[],
-    systemPrompt: string,
-    priorPromptEstimate: number,
-    stepNumber: number,
-    budgetModel: ChatModelOption,
-  ): Promise<{ cap: OutputCap; inputTokens: number }> {
-    const { modelConfig, modelCost, ctx, logger } = this.p;
-    const inputTokens =
-      (await this.estimateStepInput(messages, systemPrompt)) +
-      Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
-    const remainingCredits = this.remainingCredits();
-    const cap = computeOutputCap({
-      model: budgetModel,
-      modelCost,
-      remainingCredits,
-      inputTokens,
-    });
-    if (cap.kind === "unaffordable") {
-      ctx.creditBudgetStopped = true;
-      ctx.creditBudgetNextStep = {
-        inputTokens,
-        requiredCredits: cap.requiredCredits,
-        remainingCredits,
-      };
-      logger.info("[AI Stream] Balance cannot pay another step - ending loop", {
-        model: modelConfig.id,
-        threadId: this.p.threadId,
-        steps: stepNumber,
-        remainingCredits,
-        nextInputTokens: inputTokens,
-        requiredCredits: cap.requiredCredits,
-      });
-    }
-    return { cap, inputTokens };
-  }
-
-  /** The model meter at the last budget decision (nextStepBudget). */
-  private lastBudgetReading: { steps: number; modelCredits: number } | null =
-    null;
-
-  /**
-   * Model credits the last finished step was charged: the meter's growth
-   * since the decision before it. null when that decision did not read it
-   * (or the turn's tokens were billed already).
-   */
-  private lastStepModelCredits(stepCount: number): number | null {
-    if (this.p.ctx.tokensBilled) {
-      return null;
-    }
-    const modelCredits = accruedModelCreditsForTask(this);
-    const previous = this.lastBudgetReading;
-    this.lastBudgetReading = { steps: stepCount, modelCredits };
-    if (stepCount === 1) {
-      return modelCredits;
-    }
-    return previous?.steps === stepCount - 1
-      ? modelCredits - previous.modelCredits
-      : null;
-  }
-
-  /** What the next request and an answer after it would cost (turn-end.ts). */
-  private nextStepBudget(
-    steps: Array<StepResult<ToolSet>>,
-    inputTokens: number,
-    previousInputTokens: number,
-    budgetModel: ChatModelOption,
-  ): NextStepBudgetFacts {
-    const { ctx, maxToolCalls, modelCost } = this.p;
-    const outputTokens = expectedStepOutputTokens(
-      budgetModel,
-      steps
-        .slice(ctx.turnStepOffset)
-        .map((step) => step.usage.outputTokens ?? 0),
-    );
-    // The answer after the next step also reads that step's results: assume
-    // they grow the prompt as much as the last step's did.
-    const growth = Math.max(0, inputTokens - previousInputTokens);
-    const answerInputTokens = inputTokens + growth;
-    const measured = this.lastStepModelCredits(steps.length);
-    const creditLimit =
-      maxToolCalls === undefined ? this.p.turnCreditLimit : undefined;
-    const lastUsage = steps.at(-1)?.usage;
-    const readTokens = lastUsage?.inputTokens ?? 0;
-    // The credit limit counts what steps are charged: the prompt the last
-    // step read costs what it cost, only the new tokens the worst case.
-    const share = measuredInputShare(budgetModel, {
-      credits: measured,
-      inputTokens: readTokens,
-      outputTokens: lastUsage?.outputTokens ?? 0,
-    });
-    return {
-      creditLimit:
-        creditLimit !== undefined && creditLimit > 0
-          ? {
-              room: creditLimit - this.turnCreditsUsed(),
-              nextStep: estimatedStepCredits(
-                budgetModel,
-                share,
-                readTokens,
-                inputTokens,
-                outputTokens,
-              ),
-              answerAfter: estimatedStepCredits(
-                budgetModel,
-                share,
-                readTokens,
-                answerInputTokens,
-                outputTokens,
-              ),
-            }
-          : null,
-      // modelCost 0: no wallet pays this turn (the wallet gate is open too).
-      // The wallet gate admits at the worst case, so the balance does too.
-      balance:
-        modelCost === 0
-          ? null
-          : {
-              room: this.remainingCredits(),
-              nextStep: stepCredits(budgetModel, inputTokens, outputTokens),
-              answerAfter: stepCredits(
-                budgetModel,
-                answerInputTokens,
-                outputTokens,
-              ),
-            },
-      answering: ctx.forceAnswerNextStep,
-    };
-  }
-
   /**
    * The SDK invokes stopWhen after recording the step and before requesting
    * the next one. Prepare here so a late budget refusal can finish normally.
@@ -972,7 +657,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     // Preparation can itself dispatch a paid compaction request.
-    if (!(await this.canDispatchFollowup(false))) {
+    if (!(await this.budget.mayDispatch(false))) {
       return null;
     }
     const stepNumber = steps.length;
@@ -986,7 +671,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     // The SDK uses the previous request plus the tool results after toModelOutput.
-    const priorPromptEstimate = await this.estimateStepInput(
+    const priorPromptEstimate = await this.budget.estimateInput(
       [...this.lastPromptMessages],
       this.lastPromptSystem,
     );
@@ -1011,7 +696,7 @@ export class StreamLoop implements StreamLoopState {
         )
       : this.p.modelConfig;
     const project = this.p.systemPromptParams?.projectPromptRefresh;
-    const beforePrep = await this.checkNextStepBudget(
+    const beforePrep = await this.budget.checkNextStep(
       nextMessages,
       // Project changes may remove the previous instructions or excerpts.
       // Charge for the current authorized fragment at final admission below.
@@ -1026,7 +711,7 @@ export class StreamLoop implements StreamLoopState {
     // A step starts only when the room left covers it, and a tool step only
     // when the answer after it still fits (turn-end.ts).
     const budgetDecision = beforeNextStep(
-      this.nextStepBudget(
+      this.budget.nextStepFacts(
         steps,
         beforePrep.inputTokens,
         Math.max(priorPromptEstimate, this.p.ctx.lastStepInputTokens),
@@ -1059,7 +744,7 @@ export class StreamLoop implements StreamLoopState {
         )
       : this.lastPromptSystem;
     let effectiveBudgetModel = budgetModel;
-    let { cap, inputTokens } = await this.checkNextStepBudget(
+    let { cap, inputTokens } = await this.budget.checkNextStep(
       messages,
       systemPrompt,
       priorPromptEstimate,
@@ -1073,7 +758,7 @@ export class StreamLoop implements StreamLoopState {
         this.p.modelConfig,
         this.p.streamAbortController.signal,
       );
-      ({ cap, inputTokens } = await this.checkNextStepBudget(
+      ({ cap, inputTokens } = await this.budget.checkNextStep(
         messages,
         systemPrompt,
         priorPromptEstimate,
@@ -1081,7 +766,7 @@ export class StreamLoop implements StreamLoopState {
         effectiveBudgetModel,
       ));
     }
-    const contextRefusal = await this.refuseOversizedStep(inputTokens);
+    const contextRefusal = await this.budget.refuseOversized(inputTokens);
     if (contextRefusal) {
       this.inferenceRefusal = contextRefusal;
       return null;
@@ -1096,74 +781,23 @@ export class StreamLoop implements StreamLoopState {
       .reserve({ inputTokens, cap, budgetModel: effectiveBudgetModel })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {
-      const { logger, modelConfig, threadId, user } = this.p;
-      if (held.kind === "failed") {
-        if (held.error.inferenceAccess) {
-          this.inferenceRefusal = held.error;
-          await ctx.dbWriter.emitErrorMessage({
-            threadId,
-            user,
-            content: held.error.message,
-            error: held.error,
-            errorType: StreamErrorType.STREAM_ERROR,
-            parentId: ctx.lastParentId,
-            sequenceId: ctx.lastSequenceId,
-          });
-          return null;
-        }
-        const errorType = held.error.errorType.errorKey;
-        // The turn must not end silently: finalize pauses it with Continue.
-        ctx.nextStepUnavailable = true;
-        logger.warn("[AI Stream] Credit hold unavailable - ending loop", {
-          model: modelConfig.id,
-          steps: stepNumber,
-          errorType,
-          ...(errorType !== ErrorResponseTypes.NOT_FOUND.errorKey && {
-            threadId,
-          }),
-        });
-        return null;
-      }
-      const turnRemainingCredits = this.remainingCredits();
-      const remainingCredits = Math.min(
-        turnRemainingCredits,
-        held.availableCredits,
-      );
-      ctx.creditBudgetStopped = true;
-      ctx.creditBudgetNextStep = {
+      this.inferenceRefusal = await this.budget.holdRefused(
+        held,
         inputTokens,
-        requiredCredits: held.requiredCredits,
-        remainingCredits,
-        poolRefusal: {
-          turnRemainingCredits,
-          poolSpendableCredits: held.spendable,
-          poolReservedCredits: held.reserved,
-          poolAvailableCredits: held.availableCredits,
-        },
-      };
-      logger.info(
-        "[AI Stream] Credits held by other requests cannot pay another step - ending loop",
-        {
-          model: modelConfig.id,
-          threadId,
-          steps: stepNumber,
-          remainingCredits,
-          nextInputTokens: inputTokens,
-          requiredCredits: held.requiredCredits,
-        },
+        stepNumber,
       );
       return null;
     }
     // Preparation may have posted new tool or compaction spend.
     if (
-      !(await this.canDispatchFollowup(true, {
+      !(await this.budget.mayDispatch(true, {
         inputTokens,
         model: effectiveBudgetModel,
       }))
     ) {
       return null;
     }
-    const maxOutputTokens = this.stepOutputBudget(inputTokens);
+    const maxOutputTokens = this.budget.outputLimit(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
@@ -1345,9 +979,7 @@ export class StreamLoop implements StreamLoopState {
       ctx,
       threadId,
       user,
-      locale,
       t,
-      dailyLimitMessage,
       streamAbortController,
     } = this.p;
     // Attachment work may finish by observing the parent stop. Settle that
@@ -1369,14 +1001,14 @@ export class StreamLoop implements StreamLoopState {
       ? this.answerUnansweredToolCalls({ messages: cleaned }, cleaned, 0)
           .messages
       : cleaned;
-    let inputTokens = await this.estimateStepInput(messages);
+    let inputTokens = await this.budget.estimateInput(messages);
     const switchedInitialModel = await this.route.widen(
       inputTokens,
       messages,
       false,
     );
     if (switchedInitialModel) {
-      inputTokens = await this.estimateStepInput(messages);
+      inputTokens = await this.budget.estimateInput(messages);
     }
     const languageModel = switchedInitialModel ?? this.route.build();
     const budgetModel = await getOpenUncensoredBudgetModel(
@@ -1384,9 +1016,9 @@ export class StreamLoop implements StreamLoopState {
       this.p.modelConfig,
       this.p.streamAbortController.signal,
     );
-    const remainingCredits = this.remainingCredits();
+    const remainingCredits = this.budget.remainingCredits();
     ctx.estimatedInputTokens = inputTokens;
-    const contextRefusal = await this.refuseOversizedStep(inputTokens);
+    const contextRefusal = await this.budget.refuseOversized(inputTokens);
     if (contextRefusal) {
       return contextRefusal;
     }
@@ -1412,7 +1044,7 @@ export class StreamLoop implements StreamLoopState {
       const turnLimit = this.p.turnCreditLimit;
       const turnCreditsRemaining =
         turnLimit && turnLimit > 0
-          ? Math.max(0, turnLimit - this.turnCreditsUsed())
+          ? Math.max(0, turnLimit - this.budget.creditsUsed())
           : undefined;
       const held = await this.meter.reserve({
         inputTokens,
@@ -1443,142 +1075,15 @@ export class StreamLoop implements StreamLoopState {
       }
     }
     if (cap.kind === "unaffordable") {
-      // Setup may have narrowed the turn's budget to today's allowance. If
-      // the wallet lock rejected this call, that earlier ceiling did not stop it.
-      // The pool HAS the credits; other in-flight requests hold them. Not a
-      // balance problem: "costs 0.2, your balance is 0" misled a user with
-      // 20 credits (prod 2026-11-28/29), for paid and free pools alike.
-      const heldByOtherReply = Boolean(
-        poolRefusal &&
-        poolRefusal.spendable >= cap.requiredCredits &&
-        poolRefusal.reserved > 0,
-      );
-      const isInFlightHold =
-        heldByOtherReply && Boolean(this.p.freeTierReservationId);
-      const limitingMessage = poolRefusal
-        ? heldByOtherReply
-          ? publicCapTranslation
-              .scopedT(locale)
-              .t(
-                isInFlightHold
-                  ? "repository.reservedByRunningReply"
-                  : "repository.heldByRunningReply",
-              )
-          : undefined
-        : dailyLimitMessage;
-      const message =
-        limitingMessage ??
-        t("route.errors.insufficientCredits", {
-          cost: formatCreditPrice(cap.requiredCredits, locale),
-          balance: formatCreditAmount(Math.max(0, spendableCredits), locale),
-        });
-      const error = fail({
-        message,
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        ...(isInFlightHold
-          ? {
-              allowance: {
-                scope: "inFlight" as const,
-                remaining: Math.max(0, spendableCredits),
-                resetsAt: PublicCapRepository.nextReset().toISOString(),
-              },
-            }
-          : {}),
+      return this.budget.startRefused({
+        requiredCredits: cap.requiredCredits,
+        inputTokens,
+        remainingCredits,
+        spendableCredits,
+        poolRefusal,
       });
-      await ctx.dbWriter.emitErrorMessage({
-        threadId,
-        user,
-        content: message,
-        error,
-        errorType: StreamErrorType.STREAM_ERROR,
-        parentId: ctx.lastParentId,
-        sequenceId: ctx.lastSequenceId,
-      });
-      if (poolRefusal && heldByOtherReply) {
-        const holders = poolRefusal.holders.map((holder) => ({
-          ...holder,
-          belongsToThisTurn: ctx.dbWriter.creditHoldIds.includes(holder.holdId),
-        }));
-        const freshConcurrentHolds = holders.filter(
-          (holder) =>
-            !holder.belongsToThisTurn &&
-            holder.lastRefreshAgeMs >= 0 &&
-            holder.lastRefreshAgeMs < CREDIT_HOLD_KEEPALIVE_MS &&
-            holder.expiresInMs > 0,
-        );
-        const freshHeldCredits = freshConcurrentHolds.reduce(
-          (total, holder) => total + holder.amount,
-          0,
-        );
-        // A running reply can keep its hold across many renewals. The latest
-        // refresh and the complete locked snapshot establish concurrency.
-        // Paid wallets too (prod 12-10 QCOIvw_3: a paid user's long GLM run
-        // kept 31 fresh step holds = the whole 133-credit balance; a second
-        // thread was refused correctly). The repository counts fresh holds
-        // over ALL rows, so a sample capped at 24 no longer reads as stale.
-        const allHoldsFresh =
-          poolRefusal.freshHolderCount !== undefined &&
-          poolRefusal.freshHeldCredits !== undefined
-            ? poolRefusal.freshHolderCount === poolRefusal.activeHolderCount &&
-              Math.abs(poolRefusal.freshHeldCredits - poolRefusal.reserved) <
-                1e-6
-            : holders.length === poolRefusal.activeHolderCount &&
-              holders.length === freshConcurrentHolds.length &&
-              Math.abs(freshHeldCredits - poolRefusal.reserved) < 1e-9;
-        const expectedConcurrency =
-          poolRefusal.reservationDecision === "no-hold" &&
-          ctx.dbWriter.creditHoldIds.length === 0 &&
-          allHoldsFresh;
-        const log = expectedConcurrency
-          ? this.p.logger.info.bind(this.p.logger)
-          : this.p.logger.warn.bind(this.p.logger);
-        log(
-          expectedConcurrency
-            ? OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD
-            : "[AI Stream] Request refused - pool credits held by another in-flight reply",
-          {
-            refusalDetail: {
-              model: modelConfig.id,
-              threadId,
-              inputTokens,
-              requiredCredits: cap.requiredCredits,
-              poolSpendableCredits: poolRefusal.spendable,
-              heldCredits: poolRefusal.reserved,
-              availableCredits: poolRefusal.availableCredits,
-              reservationDecision: poolRefusal.reservationDecision,
-              completedModelSteps: ctx.tokenStepCount,
-              turnRemainingCredits: remainingCredits,
-              ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
-              activeHolderCount: poolRefusal.activeHolderCount,
-              freshHolderCount: poolRefusal.freshHolderCount,
-              freshHeldCredits: poolRefusal.freshHeldCredits,
-              freshSampledHeldCredits: freshHeldCredits,
-              holders,
-              freeTier: isInFlightHold,
-            },
-          },
-        );
-      }
-      this.p.logger.info("[AI Stream] Balance refused prepared model request", {
-        // requiredCredits > remainingCredits proves the refusal; the model and
-        // amounts are per occurrence (outside the fingerprint).
-        refusalDetail: {
-          model: modelConfig.id,
-          inputTokens,
-          requiredCredits: cap.requiredCredits,
-          remainingCredits: spendableCredits,
-          gate: poolRefusal ? "pool-reservation" : "turn-budget",
-          turnRemainingCredits: remainingCredits,
-          poolSpendableCredits: poolRefusal?.spendable ?? null,
-          heldElsewhereCredits: poolRefusal?.reserved ?? 0,
-          preparationCredits: ctx.dbWriter.totalCreditsDeducted,
-          threadId,
-        },
-        dailyLimit: !poolRefusal && dailyLimitMessage !== undefined,
-      });
-      return error;
     }
-    const taskRefusal = await this.taskDispatchRefusal(true, {
+    const taskRefusal = await this.budget.dispatchRefusal(true, {
       inputTokens,
       model: modelConfig,
     });
@@ -1603,7 +1108,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.stepOutputBudget(inputTokens),
+      this.budget.outputLimit(inputTokens),
       setPhase,
     );
     return this.inferenceRefusal;
@@ -1819,7 +1324,7 @@ export class StreamLoop implements StreamLoopState {
                 ? null
                 : this.noteTruncatedToolCalls(steps);
               if (maxToolCalls === undefined) {
-                await this.refreshLiveTurnLimits();
+                await this.budget.refreshLimits();
               }
               const creditLimit = this.p.turnCreditLimit;
               const decision = afterToolStep({
@@ -1857,7 +1362,7 @@ export class StreamLoop implements StreamLoopState {
                   maxToolCalls === undefined &&
                   creditLimit !== undefined &&
                   creditLimit > 0
-                    ? { used: this.turnCreditsUsed(), limit: creditLimit }
+                    ? { used: this.budget.creditsUsed(), limit: creditLimit }
                     : null,
                 drainCheckpoint:
                   this.p.canCheckpointForDrain === true &&
@@ -1925,7 +1430,7 @@ export class StreamLoop implements StreamLoopState {
     if (
       primaryPump.sawFinish &&
       !streamAbortController.signal.aborted &&
-      !this.taskDispatchStop &&
+      !this.budget.dispatchStop &&
       primaryRun.stepCount > 0 &&
       primaryLastStep !== null &&
       primaryLastStep.finishReason !== null &&
@@ -1966,13 +1471,14 @@ export class StreamLoop implements StreamLoopState {
       const emptyRoute = this.p.modelConfig;
       const recoveryRoute = await this.route.recoveryRoute(recoveryMessages, {
         estimateInput: () =>
-          this.estimateStepInput(recoveryMessages, this.lastPromptSystem),
-        remainingCredits: () => this.remainingCredits(),
+          this.budget.estimateInput(recoveryMessages, this.lastPromptSystem),
+        remainingCredits: () => this.budget.remainingCredits(),
       });
-      const recoveryBudget = await this.prepareReasoningOnlyRecoveryBudget(
+      const recoveryBudget = await this.budget.prepareAnswerStep(
         recoveryMessages,
         recoveryStepOffset,
         recoveryRoute,
+        { messages: this.lastPromptMessages, system: this.lastPromptSystem },
       );
       if (recoveryBudget !== null) {
         // After the empty step is on its own route's record.
@@ -2043,11 +1549,11 @@ export class StreamLoop implements StreamLoopState {
     setPhase("terminal");
     // A dispatch refusal lets the SDK finish so the pump can consume the
     // completed step before abort cleanup and settlement run.
-    if (this.taskDispatchStop && !streamAbortController.signal.aborted) {
-      streamAbortController.abort(this.taskDispatchStop);
+    if (this.budget.dispatchStop && !streamAbortController.signal.aborted) {
+      streamAbortController.abort(this.budget.dispatchStop);
     }
     if (
-      (!finalSawFinish || this.taskDispatchStop) &&
+      (!finalSawFinish || this.budget.dispatchStop) &&
       streamAbortController.signal.aborted
     ) {
       if (ttsHandler) {
@@ -2291,65 +1797,6 @@ export class StreamLoop implements StreamLoopState {
         : {}),
     });
     return Object.assign(run, { result });
-  }
-
-  private async prepareReasoningOnlyRecoveryBudget(
-    recoveryMessages: ModelMessage[],
-    stepNumber: number,
-    nextRoute: ChatModelOption | undefined,
-  ): Promise<{
-    maxOutputTokens: number | undefined;
-    inputTokens: number;
-  } | null> {
-    if (!(await this.canDispatchFollowup(false))) {
-      return null;
-    }
-    const priorPromptEstimate = await this.estimateStepInput(
-      [...this.lastPromptMessages],
-      this.lastPromptSystem,
-    );
-    const route = nextRoute ?? this.p.modelConfig;
-    const budgetModel =
-      this.route.wireModel && !nextRoute
-        ? await getOpenUncensoredBudgetModel(
-            this.route.wireModel,
-            route,
-            this.p.streamAbortController.signal,
-          )
-        : route;
-    const { cap, inputTokens } = await this.checkNextStepBudget(
-      recoveryMessages,
-      this.lastPromptSystem,
-      priorPromptEstimate,
-      stepNumber,
-      budgetModel,
-    );
-    if (cap.kind === "unaffordable") {
-      return null;
-    }
-    if (!promptFitsContextWindow(inputTokens, route.contextWindow)) {
-      return null;
-    }
-    const held = await this.meter.holds.reserve({
-      inputTokens,
-      cap,
-      budgetModel,
-    });
-    if (held.kind !== "granted") {
-      return null;
-    }
-    if (
-      !(await this.canDispatchFollowup(true, {
-        inputTokens,
-        model: budgetModel,
-      }))
-    ) {
-      return null;
-    }
-    return {
-      maxOutputTokens: this.stepOutputBudget(inputTokens, route),
-      inputTokens,
-    };
   }
 
   private async pumpStreamResult(
