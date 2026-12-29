@@ -34,15 +34,13 @@ export class OutreachDealRepository {
   ): Promise<ResponseType<OutreachDealUpsertResponseOutput>> {
     try {
       const now = new Date();
-      const linkId =
-        data.campaignLinkId === undefined
-          ? undefined
-          : await OutreachContactStore.resolveLinkId(data.campaignLinkId);
-      const linkFound =
-        data.campaignLinkId === undefined ? null : linkId !== null;
-      if (linkFound === false) {
-        logger.info("Outreach deal campaign link not on this instance", {
-          campaignLinkId: data.campaignLinkId ?? null,
+      const linkId = await OutreachContactStore.resolveLinkId(
+        data.campaignLinkId,
+      );
+      if (data.campaignLinkId && linkId === null) {
+        return fail({
+          message: t("errors.campaignLinkNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
 
@@ -184,7 +182,12 @@ export class OutreachDealRepository {
       }
 
       logger.debug("Outreach deal saved", { dealId, created, dealStatus });
-      return success({ dealId, created, dealStatus, linkFound });
+      return success({
+        dealId,
+        created,
+        dealStatus,
+        linkFound: linkId ? true : null,
+      });
     } catch (error) {
       logger.error("Failed to save outreach deal", parseError(error));
       return fail({

@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Atrás",
-        hint: "Una llamada por correo electrónico enviado. El mismo email actualiza el mismo contacto.",
+        hint: "Guarda el contacto y su enlace de campaña. Añade los datos de un correo para dejar constancia de una conversación anterior.",
         touchSection: "Este correo electrónico",
         contactSection: "Contacto",
         submit: "Guardar contacto",
@@ -327,7 +327,7 @@ export const translations: typeof enTranslations = {
           description: "Elige el enlace que se usó para este acuerdo.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Etiqueta de campaña (UTM)",
           description: "Valor de la campaña en el enlace rastreado",
           placeholder: "moemoe-2026-11-14",
         },
@@ -358,8 +358,8 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Atrás",
-        hint: "Las ofertas prometidas o pagadas mueven el contacto al trato.",
-        submit: "Ahorra el trato.",
+        hint: "Elige un enlace de campaña para atribuir las visitas, los registros y los ingresos a este acuerdo.",
+        submit: "Guardar acuerdo",
       },
     },
   },
@@ -422,6 +422,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "camino fuera.tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Este enlace de campaña ya no está disponible. Elige otro.",
     validation: {
       title: "Entrada inválida",
       description: "Revise los campos marcados",

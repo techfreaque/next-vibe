@@ -259,7 +259,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "वापस",
-        hint: "हर भेजे ईमेल के लिए एक कॉल। एक ही ईमेल एक ही संपर्क को अपडेट करता है।",
+        hint: "संपर्क और कैंपेन लिंक सेव करें। किसी पुराने ईमेल का रिकॉर्ड रखने के लिए उसकी जानकारी भरें।",
         touchSection: "यह ईमेल",
         contactSection: "संपर्क",
         submit: "संपर्क सेव करें",
@@ -317,7 +317,7 @@ export const translations: typeof enTranslations = {
           description: "इस समझौते में इस्तेमाल किया गया लिंक चुनें।",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "कैंपेन टैग (UTM)",
           description: "ट्रैक्ड लिंक पर कैंपेन की वैल्यू",
           placeholder: "moemoe-2026-11-14",
         },
@@ -348,7 +348,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "वापस",
-        hint: "पक्की या चुकाई गई डील्स में संपर्क डील स्टेज में चला जाता है।",
+        hint: "इस डील से आए विज़िट, साइनअप और कमाई को ट्रैक करने के लिए कैंपेन लिंक चुनें।",
         submit: "डील सेव करें",
       },
     },
@@ -411,6 +411,7 @@ export const translations: typeof enTranslations = {
     outsideTmp: ".tmp/ के बाहर का पाथ",
   },
   errors: {
+    campaignLinkNotFound: "यह कैंपेन लिंक अब उपलब्ध नहीं है। कोई दूसरा लिंक चुनें।",
     validation: {
       title: "गलत इनपुट",
       description: "हाइलाइट की गई फ़ील्ड जाँचें",

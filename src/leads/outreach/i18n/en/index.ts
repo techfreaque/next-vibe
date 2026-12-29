@@ -256,7 +256,7 @@ export const translations = {
       },
       widget: {
         back: "Back",
-        hint: "One call per email sent. Same email updates the same contact.",
+        hint: "Save the contact and campaign link. Add email details to record a past exchange.",
         touchSection: "This email",
         contactSection: "Contact",
         submit: "Save contact",
@@ -314,7 +314,7 @@ export const translations = {
           description: "Choose the link used for this deal.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Campaign tag (UTM)",
           description: "Campaign value on the tracked link",
           placeholder: "moemoe-2026-11-14",
         },
@@ -345,7 +345,7 @@ export const translations = {
       },
       widget: {
         back: "Back",
-        hint: "Committed or paid deals move the contact to Deal.",
+        hint: "Choose a campaign link to track visits, signups and revenue for this deal.",
         submit: "Save deal",
       },
     },
@@ -408,6 +408,8 @@ export const translations = {
     outsideTmp: "path outside .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "This campaign link is no longer available. Choose another link.",
     validation: {
       title: "Invalid input",
       description: "Check the highlighted fields",

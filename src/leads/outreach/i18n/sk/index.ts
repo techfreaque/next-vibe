@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Späť",
-        hint: "Jedno volanie na odoslaný e-mail. Rovnaká adresa aktualizuje ten istý kontakt.",
+        hint: "Uložte kontakt a jeho odkaz kampane. Vyplnením údajov o e-maile zaznamenáte predchádzajúcu komunikáciu.",
         touchSection: "Tento e-mail",
         contactSection: "Kontakt",
         submit: "Uložiť kontakt",
@@ -326,7 +326,7 @@ export const translations: typeof enTranslations = {
           description: "Vyberte odkaz použitý pri tejto spolupráci.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Značka kampane (UTM)",
           description: "Hodnota parametra utm_campaign v sledovanom odkaze",
           placeholder: "moemoe-2026-11-14",
         },
@@ -358,7 +358,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Späť",
-        hint: "Dohodnuté alebo zaplatené spolupráce presunú kontakt do stavu „Dohoda“.",
+        hint: "Vyberte odkaz kampane, aby sa návštevy, registrácie a tržby priradili k tejto dohode.",
         submit: "Uložiť dohodu",
       },
     },
@@ -422,6 +422,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "cesta mimo .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Tento odkaz kampane už nie je dostupný. Vyberte iný odkaz.",
     validation: {
       title: "Neplatný vstup",
       description: "Skontrolujte zvýraznené polia",

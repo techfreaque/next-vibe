@@ -269,7 +269,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Kembali",
-        hint: "Catat setiap email terkirim dengan satu panggilan. Alamat email yang sama akan memperbarui kontak yang sama.",
+        hint: "Simpan kontak dan tautan kampanyenya. Isi detail email untuk mencatat percakapan sebelumnya.",
         touchSection: "Email ini",
         contactSection: "Kontak",
         submit: "Simpan kontak",
@@ -331,7 +331,7 @@ export const translations: typeof enTranslations = {
           description: "Pilih tautan yang digunakan untuk kesepakatan ini.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Tag kampanye (UTM)",
           description: "Nilai kampanye pada tautan terlacak",
           placeholder: "moemoe-2026-11-14",
         },
@@ -364,7 +364,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Kembali",
-        hint: "Kesepakatan yang disetujui atau dibayar mengubah status kontak menjadi Sepakat.",
+        hint: "Pilih tautan kampanye untuk melacak kunjungan, pendaftaran, dan pendapatan dari kerja sama ini.",
         submit: "Simpan kesepakatan",
       },
     },
@@ -428,6 +428,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "jalur di luar .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Tautan kampanye ini sudah tidak tersedia. Pilih tautan lain.",
     validation: {
       title: "Isian tidak valid",
       description: "Periksa kolom yang ditandai",

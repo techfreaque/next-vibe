@@ -105,6 +105,7 @@ export class OutreachCrmRepository {
               notes: outreachContacts.notes,
               refCode: outreachContacts.refCode,
               channel: outreachContacts.channel,
+              campaignLinkId: outreachContacts.campaignLinkId,
             })
             .from(outreachContacts)
             .where(where)

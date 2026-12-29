@@ -258,7 +258,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Wstecz",
-        hint: "Jedno wywołanie na wysłany e-mail. Ten sam adres to ten sam kontakt.",
+        hint: "Zapisz kontakt i jego link kampanii. Dodaj szczegóły e-maila, aby odnotować wcześniejszą korespondencję.",
         touchSection: "Ten e-mail",
         contactSection: "Kontakt",
         submit: "Zapisz kontakt",
@@ -317,7 +317,7 @@ export const translations: typeof enTranslations = {
           description: "Wybierz link użyty w tej współpracy.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Tag kampanii (UTM)",
           description: "Wartość kampanii w linku śledzącym",
           placeholder: "moemoe-2026-11-14",
         },
@@ -348,8 +348,8 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Wstecz",
-        hint: "Potwierdzony lub opłacony deal przenosi kontakt na etap Deal.",
-        submit: "Zapisz deal",
+        hint: "Wybierz link kampanii, aby przypisać wizyty, rejestracje i przychody do tej współpracy.",
+        submit: "Zapisz współpracę",
       },
     },
   },
@@ -412,6 +412,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "ścieżka poza .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Ten link kampanii jest już niedostępny. Wybierz inny link.",
     validation: {
       title: "Błędne dane",
       description: "Sprawdź zaznaczone pola",

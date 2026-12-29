@@ -58,7 +58,7 @@ const { POST } = createEndpoint({
           import("next-vibe/unified-ui/hooks/store"),
           import("../crm/definition"),
         ]);
-        await apiClient.refetchEndpoint(crm.default.GET, data.logger);
+        await apiClient.refetchEndpointVariants(crm.default.GET, data.logger);
       },
     },
   },
@@ -167,7 +167,7 @@ const { POST } = createEndpoint({
         label: "deal.post.fields.campaignLinkId.label",
         description: "deal.post.fields.campaignLinkId.description",
         columns: 6,
-        schema: z.uuid().optional(),
+        schema: z.uuid().nullable().optional(),
       }),
       liveAt: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

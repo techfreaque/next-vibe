@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Retour",
-        hint: "Un appel par e-mail envoyé. Le même e-mail met à jour le même contact.",
+        hint: "Enregistrez le contact et son lien de campagne. Renseignez les détails de l’e-mail pour garder une trace d’un échange passé.",
         touchSection: "Cet e-mail",
         contactSection: "Contact",
         submit: "Enregistrer le contact",
@@ -323,7 +323,7 @@ export const translations: typeof enTranslations = {
           description: "Choisissez le lien utilisé pour cet accord.",
         },
         utmCampaign: {
-          label: "utm_campaign",
+          label: "Identifiant de campagne (UTM)",
           description: "Valeur de campagne du lien suivi",
           placeholder: "moemoe-2026-11-14",
         },
@@ -355,8 +355,8 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         back: "Retour",
-        hint: "Un accord engagé ou payé fait passer le contact au statut Accord.",
-        submit: "Enregistrer l'accord",
+        hint: "Choisissez un lien de campagne pour associer les visites, les inscriptions et le chiffre d’affaires à cet accord.",
+        submit: "Enregistrer l’accord",
       },
     },
   },
@@ -419,6 +419,8 @@ export const translations: typeof enTranslations = {
     outsideTmp: "chemin hors de .tmp/",
   },
   errors: {
+    campaignLinkNotFound:
+      "Ce lien de campagne n’est plus disponible. Choisissez un autre lien.",
     validation: {
       title: "Saisie invalide",
       description: "Vérifiez les champs signalés",
