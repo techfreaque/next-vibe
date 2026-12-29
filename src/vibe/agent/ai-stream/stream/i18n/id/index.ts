@@ -617,9 +617,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Filter konten penyedia memblokir respons ini. Coba model lain.",
     contentFilteredByHost:
-      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Model-model ini berjalan di host lain dan bisa menanganinya: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} menjalankan {{model}} dan menolak permintaan ini berdasarkan aturan kontennya sendiri. Kami sendiri tidak memfilter apa pun. Coba lagi, ubah kalimat permintaan, atau pilih model lain.",
+      "{{host}}, penyedia yang menjalankan {{model}}, menolak permintaan ini berdasarkan kebijakan kontennya.",
+    contentFilteredByHostFree:
+      "{{host}}, penyedia yang menjalankan {{model}}, menolak permintaan ini berdasarkan kebijakan kontennya. Tidak ada kredit yang dipotong untuk giliran ini.",
     contextTooLong:
       "Pesan melebihi kapasitas konteks model ini. Persingkat pesan, mulai obrolan baru, atau pilih model dengan kapasitas konteks yang lebih besar.",
     providerRequestTextFirewall: "Firewall penyedia memblokir teks permintaan.",

@@ -601,9 +601,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Odpoveď zablokoval filter obsahu poskytovateľa. Skús iný model.",
     contentFilteredByHost:
-      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Tieto modely bežia u iných poskytovateľov a požiadavku zvládnu: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} prevádzkuje {{model}} a túto požiadavku odmietol podľa vlastných pravidiel pre obsah. My nič nefiltrujeme. Skús to znova, preformuluj požiadavku alebo vyber iný model.",
+      "{{host}}, poskytovateľ modelu {{model}}, odmietol túto požiadavku podľa svojich pravidiel pre obsah.",
+    contentFilteredByHostFree:
+      "{{host}}, poskytovateľ modelu {{model}}, odmietol túto požiadavku podľa svojich pravidiel pre obsah. Za tento ťah vám neboli odpočítané žiadne kredity.",
     contextTooLong:
       "Správa s históriou presahuje kontextové okno modelu. Skráť správu, otvor nový čet alebo vyber model s väčším kontextovým oknom.",
     providerRequestTextFirewall:

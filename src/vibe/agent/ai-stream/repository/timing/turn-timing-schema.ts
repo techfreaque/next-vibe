@@ -361,6 +361,15 @@ export const providerFailureDetailSchema = z.object({
   type: failureToken.optional(),
   /** Sanitized, never request text. */
   message: z.string().max(240).optional(),
+  /** The configured route of the refused request. */
+  providerRoute: z
+    .object({
+      model: z.string().min(1).max(200),
+      apiProvider: z.string().min(1).max(80),
+      providerModel: z.string().min(1).max(200),
+    })
+    .optional()
+    .catch(undefined),
   /** The provider's id of the refused request: finds its error row. */
   requestId: z
     .string()

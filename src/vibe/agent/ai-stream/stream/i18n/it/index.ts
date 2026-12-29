@@ -611,9 +611,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Questa risposta è stata bloccata dal filtro dei contenuti del fornitore. Prova un modello diverso.",
     contentFilteredByHost:
-      "{{host}} ospita {{model}} e ha rifiutato questa richiesta in base alle proprie regole sui contenuti. Noi non filtriamo nulla. Questi modelli girano su altri provider e possono gestirla: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} ospita {{model}} e ha rifiutato questa richiesta in base alle proprie regole sui contenuti. Noi non filtriamo nulla. Riprova, riformula la richiesta o scegli un altro modello.",
+      "{{host}}, il fornitore di {{model}}, ha rifiutato la richiesta in base alle sue regole sui contenuti.",
+    contentFilteredByHostFree:
+      "{{host}}, il fornitore di {{model}}, ha rifiutato la richiesta in base alle sue regole sui contenuti. Per questo turno non ti sono stati addebitati crediti.",
     contextTooLong:
       "Troppo lungo per la finestra di contesto di questo modello. Accorcia il messaggio, avvia una nuova chat o scegli un modello con una finestra di contesto più ampia.",
     providerRequestTextFirewall:

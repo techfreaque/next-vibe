@@ -2563,6 +2563,7 @@ export class AiStreamRepository {
         );
         ctx.onCleanup(unsubscribeWakeUp);
 
+        let streamLoop: StreamLoop | undefined;
         try {
           // Pre-stream compaction replaces everything before a newly inserted
           // user message. A continuation has no such row, so preserve its user
@@ -3337,7 +3338,7 @@ export class AiStreamRepository {
             );
           }
 
-          const refusal = await new StreamLoop({
+          streamLoop = new StreamLoop({
             provider: streamProvider,
             nativeSession,
             modelConfig,
@@ -3414,7 +3415,8 @@ export class AiStreamRepository {
               providerModel: provider.chat(modelConfig.providerModel),
               t: aiStreamT,
             },
-          }).run();
+          });
+          const refusal = await streamLoop.run();
 
           if (refusal) {
             preparedRequest.refusal = refusal;
@@ -3473,8 +3475,8 @@ export class AiStreamRepository {
               providerError:
                 ctx.lastProviderErrorText ?? ctx.providerFailureFinishReason,
               model: data.model,
-              apiProvider: modelConfig.apiProvider,
-              providerModel: modelConfig.providerModel,
+              apiProvider: streamLoop.p.modelConfig.apiProvider,
+              providerModel: streamLoop.p.modelConfig.providerModel,
               isIncognito,
               parentThreadId: parentThreadId ?? null,
               streamFailureEvidence: {
@@ -3531,7 +3533,7 @@ export class AiStreamRepository {
                   : (z.json().safeParse(error).data ?? parseError(error)),
               ctx,
               model: data.model,
-              modelConfig,
+              modelConfig: streamLoop?.p.modelConfig ?? modelConfig,
               threadId: threadResultThreadId,
               user,
               logger,
@@ -3551,7 +3553,7 @@ export class AiStreamRepository {
           timing.log(
             logger,
             data.model,
-            modelConfig.apiProvider,
+            (streamLoop?.p.modelConfig ?? modelConfig).apiProvider,
             toolExecutionContext.streamRunId,
           );
           // Compaction, tool steps and finalization all charge this run's writer.

@@ -434,7 +434,7 @@ describe("turn completion (models without tools)", () => {
 
     expect(billed()).toBe(0);
     expect(errorContents()).toEqual([
-      expect.stringContaining("under its own content rules. We filter nothing ourselves."),
+      expect.stringContaining("refused this request under its content policy."),
     ]);
     expect(absorbedCharges()).toEqual([
       expect.objectContaining({
@@ -2521,7 +2521,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(turn.ctx.providerJobIds).toEqual([]);
     expect(turn.absorbedCharges()).toEqual([]);
     expect(turn.errorContents()).toContainEqual(
-      expect.stringContaining("under its own content rules. We filter nothing ourselves."),
+      expect.stringContaining("refused this request under its content policy."),
     );
   });
 

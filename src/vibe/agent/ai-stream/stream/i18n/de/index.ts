@@ -573,9 +573,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Diese Antwort wurde vom Inhaltsfilter des Anbieters blockiert. Versuche ein anderes Modell.",
     contentFilteredByHost:
-      "{{host}} betreibt {{model}} und hat diese Anfrage nach eigenen Inhaltsregeln abgelehnt. Wir selbst filtern nichts. Diese Modelle laufen bei anderen Anbietern und übernehmen die Anfrage: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} betreibt {{model}} und hat diese Anfrage nach eigenen Inhaltsregeln abgelehnt. Wir selbst filtern nichts. Versuch es noch einmal, formuliere die Anfrage um oder wähle ein anderes Modell.",
+      "{{host}}, der Anbieter von {{model}}, hat diese Anfrage aufgrund seiner Inhaltsrichtlinien abgelehnt.",
+    contentFilteredByHostFree:
+      "{{host}}, der Anbieter von {{model}}, hat diese Anfrage aufgrund seiner Inhaltsrichtlinien abgelehnt. Für diese Anfrage wurden keine Credits abgebucht.",
     contextTooLong:
       "Zu lang für das Kontextfenster dieses Modells. Kürze deine Nachricht, starte einen neuen Chat oder wähle ein Modell mit größerem Kontextfenster.",
     providerRequestTextFirewall:

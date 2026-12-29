@@ -33,7 +33,6 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatMessages, type MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import {
@@ -444,7 +443,8 @@ export class StreamErrorCatchHandler {
     error: Error | JSONValue;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
-    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel"> &
+      Partial<Pick<ChatModelOption, "id">>;
     threadId: string;
     user: JwtPayloadType;
     logger: EndpointLogger;
@@ -1360,7 +1360,8 @@ export class StreamErrorHandler {
   static async handleStreamError(params: {
     error: Error | JSONValue;
     model: ChatModelId;
-    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel"> &
+      Partial<Pick<ChatModelOption, "id">>;
     /** The upstream error part that preceded the failure (if any) */
     providerErrorText: string | null;
     /** The provider's own code, type and sanitized message for the refusal */
@@ -1587,9 +1588,13 @@ export class StreamErrorHandler {
             : translationKey === "errors.contentFiltered"
               ? hostContentRefusalMessage(
                   t,
-                  { id: model, apiProvider: modelConfig.apiProvider },
-                  user,
-                  await getEnvAvailability(),
+                  {
+                    id: modelConfig.id ?? model,
+                    apiProvider: modelConfig.apiProvider,
+                  },
+                  unbilledContentRefusal &&
+                    dbWriter.totalCreditsCharged === 0 &&
+                    !dbWriter.billingFailed,
                 )
               : databaseError
                 ? t("errors.answerNotSaved", {
@@ -1722,6 +1727,9 @@ export class StreamErrorHandler {
     const failure =
       params.providerFailure ??
       (refusalStatus ? { upstreamStatus: refusalStatus } : undefined);
+    const refusal = unbilledContentRefusal
+      ? failure
+      : publicFailureReason(failure);
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
@@ -1745,7 +1753,17 @@ export class StreamErrorHandler {
         : translationKey,
       // The provider wrapper's error row knows no run: the message keeps the
       // reason and the request id that finds that row.
-      refusal: unbilledContentRefusal ? failure : publicFailureReason(failure),
+      refusal:
+        translationKey === "errors.contentFiltered"
+          ? {
+              ...refusal,
+              providerRoute: {
+                model: modelConfig.id ?? model,
+                apiProvider: modelConfig.apiProvider,
+                providerModel: modelConfig.providerModel,
+              },
+            }
+          : refusal,
     });
   }
 }

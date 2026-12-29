@@ -607,9 +607,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "Cette réponse a été bloquée par le filtre de contenu du fournisseur. Essayez un autre modèle.",
     contentFilteredByHost:
-      "{{host}} héberge {{model}} et a refusé cette demande selon ses propres règles de contenu. Nous ne filtrons rien de notre côté. Ces modèles tournent chez d'autres hébergeurs et peuvent la traiter : {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} héberge {{model}} et a refusé cette demande selon ses propres règles de contenu. Nous ne filtrons rien de notre côté. Réessayez, reformulez la demande ou choisissez un autre modèle.",
+      "{{host}}, le fournisseur de {{model}}, a refusé cette demande en vertu de ses règles de contenu.",
+    contentFilteredByHostFree:
+      "{{host}}, le fournisseur de {{model}}, a refusé cette demande en vertu de ses règles de contenu. Aucun crédit ne vous a été facturé pour ce tour.",
     contextTooLong:
       "Trop long pour la fenêtre de contexte de ce modèle. Raccourcissez votre message, lancez un nouveau chat ou choisissez un modèle avec une fenêtre de contexte plus grande.",
     providerRequestTextFirewall:

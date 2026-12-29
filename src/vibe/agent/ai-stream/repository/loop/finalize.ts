@@ -24,7 +24,6 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 import { formatCreditAmount } from "@/products/credit-money";
 
-import { getEnvAvailability } from "../../../availability/env-availability";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import {
   repairGarbledStorageThreadIdsInText,
@@ -1010,9 +1009,11 @@ export async function complete(
       explicitUpstreamHttpStatus(providerErrorText),
       state.p.timing?.latestProviderFailure(),
     );
+  const refused =
+    finishReason === "content-filter" ||
+    (providerFailed && providerKey === "errors.contentFiltered");
   const preserveAnswer =
-    state.p.ctx.sdkEndLoop.hasCompletedAnswer() &&
-    (providerFailed || finishReason === "content-filter");
+    state.p.ctx.sdkEndLoop.hasCompletedAnswer() && (providerFailed || refused);
   const activeProviderRequestId = state.p.ctx.activeProviderRequestId;
   // Empty steps can be absent from the billed request list. The aggregate
   // response can then refer to the earlier step that produced the tool call.
@@ -1091,6 +1092,7 @@ export async function complete(
     state.p.ctx.providerFailureFinishReason = finishReason;
   }
 
+  let nativeFilterReason: string | null = null;
   if (finishReason === "content-filter") {
     // ONE row per refusal: it carries the finish reasons, the provider's
     // request id and the empty-stream fields, so the empty-stream branch
@@ -1129,7 +1131,7 @@ export async function complete(
       !lastStep?.metered &&
       !lastStep?.toolCallCount &&
       reasoningTokens === 0;
-    const nativeFinishReason =
+    nativeFilterReason =
       filterRawFinishReason &&
       /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
         ? filterRawFinishReason
@@ -1149,7 +1151,7 @@ export async function complete(
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
         finishReason,
-        providerNativeFinishReason: nativeFinishReason,
+        providerNativeFinishReason: nativeFilterReason,
         providerRequestIds: state.p.ctx.providerJobIds.join(","),
         providerStepEvidence,
         terminalFilterEvidence: {
@@ -1184,30 +1186,6 @@ export async function complete(
         reasoningTokens,
       },
     );
-    if (!preserveAnswer) {
-      const { ctx, user, t } = state.p;
-      const refusalText = hostContentRefusalMessage(
-        t,
-        { id: modelConfig.id, apiProvider: modelConfig.apiProvider },
-        user,
-        await getEnvAvailability(),
-      );
-      await ctx.dbWriter.emitErrorMessage({
-        threadId,
-        errorType: StreamErrorType.CONTENT_FILTERED,
-        error: fail({
-          message: refusalText,
-          errorType: ErrorResponseTypes.CONTENT_REFUSED,
-        }),
-        content: refusalText,
-        parentId: ctx.lastParentId,
-        sequenceId: ctx.lastSequenceId,
-        user,
-        refusal:
-          state.p.timing?.latestProviderFailure() ??
-          (nativeFinishReason ? { type: nativeFinishReason } : undefined),
-      });
-    }
   }
 
   // ── Stream completion: finalize message, flush TTS, deduct credits, cleanup.
@@ -1323,7 +1301,6 @@ export async function complete(
   // limit ended was no fault, and Gab states a price for a refusal. A
   // scheduled run may end without prose ("nothing new today"): it is free only
   // when the provider failed or refused. All others keep their price.
-  const refused = finishReason === "content-filter";
   const endedNormally =
     !providerFailed &&
     (finishReason === "stop" || finishReason === "tool-calls");
@@ -1383,6 +1360,38 @@ export async function complete(
     waived,
   );
   const walletCreditCost = toLedgerCredits(charged + chargedFailover);
+  if (refused && !preserveAnswer) {
+    const refusalText = hostContentRefusalMessage(
+      t,
+      modelConfig,
+      walletCreditCost === 0 &&
+        ctx.dbWriter.totalCreditsCharged === 0 &&
+        !ctx.dbWriter.billingFailed,
+    );
+    await ctx.dbWriter.emitErrorMessage({
+      threadId,
+      errorType: StreamErrorType.CONTENT_FILTERED,
+      error: fail({
+        message: refusalText,
+        errorType: ErrorResponseTypes.CONTENT_REFUSED,
+      }),
+      content: refusalText,
+      parentId: ctx.lastParentId,
+      sequenceId: ctx.lastSequenceId,
+      user,
+      refusal: {
+        ...publicFailureReason(
+          state.p.timing?.latestProviderFailure() ??
+            (nativeFilterReason ? { type: nativeFilterReason } : undefined),
+        ),
+        providerRoute: {
+          model: modelConfig.id,
+          apiProvider: modelConfig.apiProvider,
+          providerModel: modelConfig.providerModel,
+        },
+      },
+    });
+  }
   // Explain the charge on turns that ended without an answer.
   const emptyAnswerKey =
     walletCreditCost > 0
@@ -1440,9 +1449,7 @@ export async function complete(
     // Output itself is never capped by the balance (see
     // StreamLoop.stepOutputBudget).
     const budgetCut =
-      !providerFailed &&
-      finishReason !== "content-filter" &&
-      (ctx.creditBudgetStopped || balanceAnswer);
+      !providerFailed && !refused && (ctx.creditBudgetStopped || balanceAnswer);
     if (budgetCut) {
       logger.info("[AI Stream] Turn cut short by the remaining balance", {
         // Class: where the budget cut and whether an answer survived. The
@@ -1494,7 +1501,7 @@ export async function complete(
       pausedAt === null &&
       !preserveAnswer &&
       ((isEmptyAnswer && !checkpointedToolStep) || providerFailed) &&
-      finishReason !== "content-filter"
+      !refused
     ) {
       // The turn created a message but never answered (reasoning-only, or
       // tool calls with no reply): without this the user sees a
@@ -1618,8 +1625,7 @@ export async function complete(
     // finishReason "error" means the provider's error part was already logged
     // (with its cause); "content-filter" is the provider refusing the prompt.
     // Neither is a bug of ours - only an unexplained empty stream is an error.
-    const explained =
-      finishReason === "error" || finishReason === "content-filter";
+    const explained = finishReason === "error" || refused;
     const emptyKey = providerFailed
       ? (providerKey ?? "errors.streamError")
       : ctx.creditBudgetStopped
@@ -1653,17 +1659,11 @@ export async function complete(
       streamFailureEvidence: {
         ...toolLoopFailureEvidence,
         errorMessageId:
-          preserveAnswer ||
-          pausedAt !== null ||
-          checkpointedToolStep ||
-          finishReason === "content-filter"
+          preserveAnswer || pausedAt !== null || checkpointedToolStep || refused
             ? null
             : errorMessageId,
         presentedErrorKey:
-          preserveAnswer ||
-          pausedAt !== null ||
-          checkpointedToolStep ||
-          finishReason === "content-filter"
+          preserveAnswer || pausedAt !== null || checkpointedToolStep || refused
             ? null
             : emptyKey,
         nativeFinishReason:
@@ -1723,7 +1723,7 @@ export async function complete(
     // A content filter already emitted its specific error above. All other
     // empty streams need a visible explanation, including balance caps.
     if (
-      finishReason !== "content-filter" &&
+      !refused &&
       !preserveAnswer &&
       pausedAt === null &&
       !checkpointedToolStep

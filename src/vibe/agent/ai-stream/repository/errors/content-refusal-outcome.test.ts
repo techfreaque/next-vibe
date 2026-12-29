@@ -153,7 +153,10 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       // T-204: a refusal was stored as status 500 of an external service.
       expect(emitted?.error.errorType).toEqual(ErrorResponseTypes.CONTENT_REFUSED);
       // A refused turn has no debit: its reason is kept on the error message.
-      expect(emitted?.refusal).toEqual(REFUSAL);
+      expect(emitted?.refusal).toMatchObject({
+        ...REFUSAL,
+        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
+      });
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
       // One thread's refusal holds the route for that thread only; others
@@ -173,6 +176,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(emitted?.refusal).toEqual({
         code: REFUSAL.code,
         type: REFUSAL.type,
+        providerRoute: { model: ChatModelId.CLAUDE_SONNET_5_5, ...route },
       });
       expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }

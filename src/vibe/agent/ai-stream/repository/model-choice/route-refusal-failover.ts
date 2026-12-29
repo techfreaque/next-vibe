@@ -25,10 +25,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import {
-  type AgentEnvAvailability,
-  getEnvAvailability,
-} from "../../../availability/env-availability";
+import { getEnvAvailability } from "../../../availability/env-availability";
 import { endedProviderRoute } from "../../../availability/route-availability";
 import type { Modality } from "../../../models/enum";
 import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
@@ -55,7 +52,6 @@ import {
 import { endedRouteCode } from "../../providers/routing/ended-route-code";
 import { isQuotaRouteShort } from "../../providers/routing/quota-routes";
 import {
-  activeProviderAccountHold,
   activeProviderFamilyHold,
   activeProviderModelHold,
   familyHoldDisplayName,
@@ -82,7 +78,6 @@ import { promptOwesNoAnswer } from "../loop/helpers";
 import { isStreamAbort } from "../run-state/constants";
 import type { TurnTiming } from "../timing/turn-timing";
 import { ProviderFactory } from "./infra";
-import { suggestChatModels } from "./suggest-models";
 
 type RouteProvider = ReturnType<typeof ProviderFactory.getProviderForModel>;
 
@@ -780,45 +775,21 @@ export function activeModelHoldForModel(
   return undefined;
 }
 
-/**
- * What the user reads when the host running `refused` turned the request
- * down under its own content rules and no other route of the model took it:
- * the host by name, that we filter nothing, and the models on other hosts
- * that can take it (never a silent switch: Max 2026-12-18). Prod 2026-12-20
- * gpapbgzermPl1Dhp: NanoGPT refused DealignAI Qwen4 (its only route) and the
- * user read only "blocked by the provider's content filter".
- */
+/** Attribute the refusal to the serving route and report a confirmed zero debit. */
 export function hostContentRefusalMessage(
   t: AiStreamT,
   refused: { id: ChatModelId; apiProvider: ApiProvider },
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
+  uncharged: boolean,
 ): ReturnType<AiStreamT> {
-  const route =
-    chatModelOptionsPool.find(
-      (option) =>
-        option.id === refused.id && option.apiProvider === refused.apiProvider,
-    ) ?? getChatModelById(refused.id);
-  const alternatives = suggestChatModels({
-    current: route,
-    user,
-    availability,
-    qualifies: (option) =>
-      option.apiProvider !== refused.apiProvider &&
-      !activeProviderAccountHold(option.apiProvider) &&
-      !activeProviderFamilyHold(option.apiProvider, option.providerModel) &&
-      !activeProviderModelHold(option.apiProvider, option.providerModel),
-  });
-  const params = {
-    host: apiProviderDisplayNames[refused.apiProvider],
-    model: route.name,
-  };
-  return alternatives.length > 0
-    ? t("errors.contentFilteredByHost", {
-        ...params,
-        models: alternatives.map((option) => option.name).join(", "),
-      })
-    : t("errors.contentFilteredByHostRetry", params);
+  return t(
+    uncharged
+      ? "errors.contentFilteredByHostFree"
+      : "errors.contentFilteredByHost",
+    {
+      host: apiProviderDisplayNames[refused.apiProvider],
+      model: getChatModelById(refused.id).name,
+    },
+  );
 }
 
 /** What the user reads when the provider reported the model down. */

@@ -620,9 +620,9 @@ export const translations: typeof enTranslations = {
     contentFiltered:
       "O filtro de conteúdo do provedor bloqueou a resposta. Tente outro modelo.",
     contentFilteredByHost:
-      "{{host}} hospeda {{model}} e recusou este pedido pelas próprias regras de conteúdo. Nós não filtramos nada. Estes modelos rodam em outros provedores e podem atendê-lo: {{models}}.",
-    contentFilteredByHostRetry:
-      "{{host}} hospeda {{model}} e recusou este pedido pelas próprias regras de conteúdo. Nós não filtramos nada. Tente de novo, reformule o pedido ou escolha outro modelo.",
+      "{{host}}, provedor do modelo {{model}}, recusou esta solicitação por causa da sua política de conteúdo.",
+    contentFilteredByHostFree:
+      "{{host}}, provedor do modelo {{model}}, recusou esta solicitação por causa da sua política de conteúdo. Nenhum crédito foi cobrado por este turno.",
     contextTooLong:
       "A mensagem não cabe na janela de contexto deste modelo. Encurte a mensagem, abra um novo chat ou escolha um modelo com uma janela maior.",
     providerRequestTextFirewall:
