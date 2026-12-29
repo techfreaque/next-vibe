@@ -49,18 +49,9 @@ export const translations = {
       description: "Accounting periods retrieved",
     },
     widget: {
-      back: "Back",
-      loadFailed: "Could not load accounting periods",
-      retry: "Try again",
-      loading: "Loading periods…",
       empty: "No accounting periods yet",
       emptyHint:
         "Open a period before posting journal entries or closing a month.",
-      emptyFiltered: "No periods match this filter",
-      emptyFilteredHint:
-        "Reset the status or company filter to see all periods.",
-      clearFilters: "Show all periods",
-      allStatuses: "All",
       createButton: "Create Period",
     },
   },

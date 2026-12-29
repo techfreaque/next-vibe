@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Períodos de contabilidad recuperados",
     },
     widget: {
-      back: "Volver",
-      loadFailed: "No se pudieron cargar los periodos contables",
-      retry: "Reintentar",
-      loading: "Cargando períodos…",
       empty: "Todavía no hay períodos contables",
       emptyHint:
         "Abre un período antes de contabilizar asientos o cerrar un mes.",
-      emptyFiltered: "Ningún período coincide con este filtro",
-      emptyFilteredHint:
-        "Restablece el filtro de estado o empresa para ver todos los períodos.",
-      clearFilters: "Mostrar todos los períodos",
-      allStatuses: "Todos",
       createButton: "Crear período",
     },
   },

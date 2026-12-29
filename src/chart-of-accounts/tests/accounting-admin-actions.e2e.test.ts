@@ -1,3 +1,4 @@
+import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -271,7 +272,10 @@ describe("Accounting administration on Atlas", () => {
       });
 
       const periodView = page.locator("#admin-tool-coa-period-list");
-      const periodRow = periodView.getByRole("button", { name: periodName });
+      const { t: collection } = collectionTranslation.scopedT(locale);
+      const periodRow = periodView.getByRole("button", {
+        name: collection("openNamed", { name: periodName }),
+      }).filter({ visible: true }).first();
       await goto(`/tools/coa-period-list?${company}`, locale);
       await periodRow.waitFor();
       await saveAdminReviewScreenshots(page, "coa-period-list", locale);

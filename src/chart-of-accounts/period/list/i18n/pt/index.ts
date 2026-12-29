@@ -60,18 +60,9 @@ export const translations: typeof enTranslations = {
       description: "Períodos contábeis consultados",
     },
     widget: {
-      back: "Voltar",
-      loadFailed: "Não foi possível carregar os períodos contábeis",
-      retry: "Tentar de novo",
-      loading: "Carregando períodos…",
       empty: "Ainda não há períodos contábeis",
       emptyHint:
         "Abra um período antes de contabilizar lançamentos ou fechar o mês.",
-      emptyFiltered: "Nenhum período corresponde a esse filtro",
-      emptyFilteredHint:
-        "Limpe o filtro de status ou de empresa para ver todos os períodos.",
-      clearFilters: "Mostrar todos os períodos",
-      allStatuses: "Todos",
       createButton: "Criar período",
     },
   },
