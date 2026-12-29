@@ -161,40 +161,36 @@ export const translations: typeof enTranslations = {
       titleShort: "Empfehlungsprogramm",
       description:
         "Deine Empfehlungen, Anmeldungen und Provisionen im Überblick.",
-      form: {
-        title: "Ihre Empfehlungsstatistiken",
-        description: "Ihre Empfehlungsleistungsmetriken anzeigen",
-      },
+      period: "Zeitraum",
     },
     success: {
       title: "Statistiken abgerufen",
-      description: "Ihre Empfehlungsstatistiken erfolgreich abgerufen",
+      description: "Deine Empfehlungsstatistiken wurden geladen",
     },
     widget: {
       emptyAdminMessage:
-        "In der Übersicht sehen Sie die Aktivitäten des gesamten Programms.",
-      loading: "Empfehlungsstatistik wird geladen",
-      loadError: "Empfehlungsstatistik konnte nicht geladen werden",
-      retry: "Erneut versuchen",
+        "In der Übersicht siehst du die Aktivitäten des gesamten Programms.",
       emptyTitle: "Noch keine Empfehlungsaktivität",
       openCodes: "Empfehlungscodes öffnen",
       revenueCoverage:
         "Ursprüngliche Kaufbeträge für {{measured}} von {{total}} Käufen erfasst.",
-      revenueUnavailable: "Nicht verfügbar",
-      walletUnits: "{{amount}} Credits",
-      adminNotice:
-        "Diese Zahlen betreffen Ihre Empfehlungen. Die Übersicht zeigt das gesamte Programm.",
       openOverview: "Empfehlungsübersicht öffnen",
       emptyMessage:
-        "Teilen Sie einen Empfehlungscode, um Anmeldungen und Provisionen zu erfassen.",
+        "Teile einen Empfehlungscode, um Anmeldungen und Provisionen zu erfassen.",
+    },
+    figures: {
+      title: "Empfehlungszahlen",
+      description:
+        "Deine Anmeldungen, Kaufwerte, Provisionen und dein Guthaben als Zahlen für Übersichten.",
+      only: "Nur diese Zahlen",
     },
     fields: {
       totalSignups: "Anmeldungen gesamt",
       totalSignupsDescription:
-        "Anzahl der Nutzer, die sich mit Ihrem Empfehlungscode angemeldet haben",
+        "Nutzer, die sich mit deinem Empfehlungscode angemeldet haben",
       totalRevenue: "Erfasster Kaufwert",
       totalRevenueDescription:
-        "Ursprüngliche Kaufbeträge in USD, auf denen Ihre Provisionen beruhen.",
+        "Kaufbeträge in USD, auf denen deine Provisionen beruhen.",
       totalEarned: "Gesamt verdient",
       totalEarnedDescription:
         "Verdiente Credits einschließlich der Credits in der Rückerstattungsfrist.",

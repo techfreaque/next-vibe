@@ -157,11 +157,8 @@ export const translations = {
     get: {
       title: "Referral Statistics",
       titleShort: "Referral program",
-      description: "Get your referral program statistics",
-      form: {
-        title: "Your Referral Stats",
-        description: "View your referral performance metrics",
-      },
+      description: "Your signups, purchases and commissions",
+      period: "Period",
     },
     success: {
       title: "Stats Retrieved",
@@ -170,20 +167,19 @@ export const translations = {
     widget: {
       emptyAdminMessage:
         "Open the overview to see activity across the entire program.",
-      loading: "Loading referral statistics",
-      loadError: "Referral statistics could not load",
-      retry: "Try again",
       emptyTitle: "No referral activity yet",
       openCodes: "Open referral codes",
       revenueCoverage:
         "Original purchase amounts recorded for {{measured}} of {{total}} purchases.",
-      revenueUnavailable: "Unavailable",
-      walletUnits: "{{amount}} credits",
-      adminNotice:
-        "These figures cover your referrals. Open the overview for program totals.",
       openOverview: "Open Referral Overview",
       emptyMessage:
         "Share a referral code to start tracking signups and commissions.",
+    },
+    figures: {
+      title: "Referral figures",
+      description:
+        "Your signups, purchase value, commissions and balance, as numbers for dashboards.",
+      only: "Only these figures",
     },
     fields: {
       totalSignups: "Total Signups",

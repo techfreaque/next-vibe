@@ -161,10 +161,7 @@ export const translations: typeof enTranslations = {
       title: "Estadísticas de referidos",
       titleShort: "Programa de referidos",
       description: "Obtenga sus estadísticas del programa de remisión",
-      form: {
-        title: "Tus estadísticas de referidos",
-        description: "Vea sus métricas de rendimiento de referencia",
-      },
+      period: "Periodo",
     },
     success: {
       title: "Stats Retrieved",
@@ -173,20 +170,19 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Consulta el resumen para ver la actividad de todo el programa.",
-      loading: "Cargando estadísticas de referidos",
-      loadError: "No se pudieron cargar las estadísticas de referidos",
-      retry: "Reintentar",
       emptyTitle: "Aún no hay actividad de referidos",
       openCodes: "Abrir códigos de referidos",
       revenueCoverage:
         "Importe original registrado en {{measured}} de {{total}} compras.",
-      revenueUnavailable: "No disponible",
-      walletUnits: "{{amount}} créditos",
-      adminNotice:
-        "Estas cifras corresponden a tus referidos. Consulta el resumen para ver todo el programa.",
       openOverview: "Abrir resumen de referidos",
       emptyMessage:
         "Comparte un código para empezar a registrar altas y comisiones.",
+    },
+    figures: {
+      title: "Cifras de referidos",
+      description:
+        "Tus registros, compras, comisiones y saldo, como cifras para los paneles.",
+      only: "Solo estas cifras",
     },
     fields: {
       totalSignups: "Total de registros",

@@ -159,10 +159,7 @@ export const translations: typeof enTranslations = {
       title: "Statystyki poleceń",
       titleShort: "Program poleceń",
       description: "Pobierz statystyki swojego programu poleceń",
-      form: {
-        title: "Twoje statystyki poleceń",
-        description: "Wyświetl metryki wydajności swoich poleceń",
-      },
+      period: "Okres",
     },
     success: {
       title: "Statystyki pobrane",
@@ -171,19 +168,18 @@ export const translations: typeof enTranslations = {
     widget: {
       emptyAdminMessage:
         "Otwórz przegląd, aby zobaczyć aktywność w całym programie.",
-      loading: "Wczytywanie statystyk poleceń",
-      loadError: "Nie udało się wczytać statystyk poleceń",
-      retry: "Spróbuj ponownie",
       emptyTitle: "Brak aktywności w poleceniach",
       openCodes: "Otwórz kody polecające",
       revenueCoverage:
         "Pierwotna kwota zapisana dla {{measured}} z {{total}} zakupów.",
-      revenueUnavailable: "Brak danych",
-      walletUnits: "Kredyty: {{amount}}",
-      adminNotice:
-        "Te dane dotyczą Twoich poleceń. Przegląd zawiera wyniki całego programu.",
       openOverview: "Otwórz przegląd poleceń",
       emptyMessage: "Udostępnij kod, aby śledzić rejestracje i prowizje.",
+    },
+    figures: {
+      title: "Liczby poleceń",
+      description:
+        "Twoje rejestracje, zakupy, prowizje i saldo jako liczby do pulpitów.",
+      only: "Tylko te liczby",
     },
     fields: {
       totalSignups: "Łączne rejestracje",

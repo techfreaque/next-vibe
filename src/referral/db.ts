@@ -105,6 +105,9 @@ export const userReferrals = pgTable("user_referrals", {
  * Referral Earnings Table
  * Per-transaction payouts per level
  */
+/** What a commission is written in: earned credits. Rows from before may differ. */
+export const REFERRAL_EARNING_CURRENCY = "CREDITS";
+
 export const referralEarnings = pgTable(
   "referral_earnings",
   {
