@@ -2082,11 +2082,13 @@ it.each([true, false])(
       }
       // The first host's failure keeps its error row, recovered or not.
       expect(error).toHaveBeenCalledWith(
-        "[Compacting] Host failed the summary, next host asked",
-        expect.any(Error),
+        expect.stringContaining(
+          "[Route failover] Provider broke off an answer",
+        ),
         expect.objectContaining({
           apiProvider: ApiProvider.NANO_GPT,
           recovered: nextServes,
+          source: "compaction",
         }),
       );
     } finally {
