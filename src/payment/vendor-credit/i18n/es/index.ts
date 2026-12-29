@@ -284,9 +284,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       fromBill: "Desde una factura de proveedor",
-      free: "Sin factura vinculada (descuento o rebaja de precio)",
+      free: "Conceptos adicionales",
       billLines: "Líneas de la factura",
       creditQuantity: "Cantidad abonada",
+      quantityLimit:
+        "Introduce {{quantity}} o menos, según la cantidad de la factura.",
       left: "Pendiente",
       addLine: "Añadir línea",
       removeLine: "Quitar",
@@ -440,9 +442,10 @@ export const translations: typeof enTranslations = {
       supplierAction: "¿Qué hizo el proveedor?",
       billSettled:
         "Esta factura ya está pagada. Si te han devuelto el dinero, registra aquí el reembolso.",
-      moneyReturned: "Devolvió el dinero",
+      moneyReturned: "Registrar devolución",
       creditApplied: "Descontó el abono de una factura",
       openBill: "Abrir factura de proveedor",
+      viewCost: "Ver el coste real de la factura",
       openJournal: "Abrir asiento contable",
       supplier: "Proveedor",
       document: "Nota de crédito",

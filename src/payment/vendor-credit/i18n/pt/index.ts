@@ -278,9 +278,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       fromBill: "A partir de uma fatura",
-      free: "Crédito avulso (bonificação, redução de preço)",
+      free: "Itens adicionais",
       billLines: "Itens da fatura",
       creditQuantity: "Quantidade creditada",
+      quantityLimit:
+        "Introduz no máximo {{quantity}}, a quantidade indicada na fatura.",
       left: "Resta",
       addLine: "Adicionar item",
       removeLine: "Remover",
@@ -433,9 +435,10 @@ export const translations: typeof enTranslations = {
       supplierAction: "O que fez o fornecedor?",
       billSettled:
         "Esta fatura já foi paga. Se o dinheiro voltou para sua conta, registre o reembolso aqui.",
-      moneyReturned: "Devolveu o dinheiro",
+      moneyReturned: "Registar reembolso",
       creditApplied: "Descontou o valor numa fatura",
       openBill: "Abrir fatura",
+      viewCost: "Ver o custo real da fatura",
       openJournal: "Abrir lançamento",
       supplier: "Fornecedor",
       document: "Nota de crédito",

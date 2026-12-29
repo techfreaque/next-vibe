@@ -276,9 +276,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       fromBill: "Dari tagihan",
-      free: "Kredit bebas (rabat, potongan harga)",
+      free: "Item tambahan",
       billLines: "Baris tagihan",
       creditQuantity: "Jumlah yang dikreditkan",
+      quantityLimit:
+        "Masukkan paling banyak {{quantity}}, sesuai jumlah pada tagihan.",
       left: "Sisa",
       addLine: "Tambah baris",
       removeLine: "Hapus",
@@ -429,9 +431,10 @@ export const translations: typeof enTranslations = {
       supplierAction: "Apa yang dilakukan pemasok?",
       billSettled:
         "Tagihan ini sudah lunas. Kalau uangnya sudah masuk kembali ke rekeningmu, catat pengembaliannya di sini.",
-      moneyReturned: "Mengembalikan uang",
+      moneyReturned: "Catat pengembalian dana",
       creditApplied: "Memotong jumlah tagihan",
       openBill: "Buka tagihan",
+      viewCost: "Lihat biaya tagihan sebenarnya",
       openJournal: "Buka jurnal",
       supplier: "Pemasok",
       document: "Nota kredit",

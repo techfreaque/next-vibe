@@ -282,9 +282,11 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       fromBill: "À partir d'une facture",
-      free: "Avoir libre (remise, réduction de prix)",
+      free: "Articles supplémentaires",
       billLines: "Lignes de la facture",
       creditQuantity: "Quantité créditée",
+      quantityLimit:
+        "Saisis au plus {{quantity}}, la quantité figurant sur la facture.",
       left: "Restant",
       addLine: "Ajouter une ligne",
       removeLine: "Supprimer",
@@ -436,9 +438,10 @@ export const translations: typeof enTranslations = {
       supplierAction: "Qu’a fait le fournisseur ?",
       billSettled:
         "Cette facture est payée. Si tu as reçu l’argent sur ton compte, enregistre le remboursement ici.",
-      moneyReturned: "Il a remboursé la somme",
+      moneyReturned: "Enregistrer le remboursement",
       creditApplied: "Il l’a déduite d’une facture",
       openBill: "Ouvrir la facture",
+      viewCost: "Voir le coût réel de la facture",
       openJournal: "Ouvrir l'écriture",
       supplier: "Fournisseur",
       document: "Avoir",

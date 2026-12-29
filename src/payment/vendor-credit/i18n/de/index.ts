@@ -9,11 +9,11 @@ export const translations: typeof enTranslations = {
   enums: {
     status: {
       draft: "Entwurf",
-      posted: "Gebucht",
+      posted: "Bestätigt",
       voided: "Storniert",
     },
     allocationKind: {
-      bill: "Mit Rechnung verrechnet",
+      bill: "Von einer Rechnung abgezogen",
       refund: "Erstattung",
     },
   },
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     originalBillId: {
       label: "Gutgeschriebene Rechnung",
       description:
-        "Die Eingangsrechnung, die diese Gutschrift korrigiert. Die Positionen werden daraus übernommen.",
+        "Wähle die Rechnung, für die du die Gutschrift bekommen hast.",
       placeholder: "Rechnung wählen",
     },
     vendorId: {
@@ -137,17 +137,17 @@ export const translations: typeof enTranslations = {
       label: "Umsatzsteuer-Identifikationsnummer des Lieferanten",
       description:
         "Die Umsatzsteuer-Identifikationsnummer des Lieferanten, falls angegeben.",
-      placeholder: "DE123456789",
+      placeholder: "",
     },
     creditNoteNumber: {
       label: "Gutschriftsnummer",
-      description: "Die eigene Nummer des Lieferanten auf der Gutschrift.",
+      description:
+        "Die Nummer, die dein Lieferant auf die Gutschrift geschrieben hat.",
       placeholder: "GS-2026-014",
     },
     issueDate: {
       label: "Ausstellungsdatum",
-      description:
-        "Das Datum auf der Gutschrift. Gebucht wird mit diesem Datum.",
+      description: "Übernimm das Datum von der Gutschrift.",
     },
     currency: {
       label: "Währung",
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     },
     taxRate: {
       label: "Umsatzsteuersatz",
-      description: "Als Dezimalzahl, 0,19 für 19 %.",
+      description: "Für 19 % gib 19 ein.",
     },
     lineId: {
       label: "Position",
@@ -259,11 +259,11 @@ export const translations: typeof enTranslations = {
     subtotal: "Netto",
     taxAmount: "Umsatzsteuer",
     total: "Gesamt",
-    remaining: "Verbleibendes Guthaben",
+    remaining: "Noch übrig",
     allocated: "Verrechnet",
     reason: "Grund",
-    originalBillOpen: "Auf dieser Rechnung noch offen",
-    openAfterPosting: "Nach dem Buchen noch offen",
+    originalBillOpen: "Auf dieser Rechnung noch zu zahlen",
+    openAfterPosting: "Danach noch zu zahlen",
     originalBillNumber: "Gutgeschriebene Rechnung",
     journalEntryNumber: "Buchung",
     canWrite: "Bearbeitbar",
@@ -280,17 +280,18 @@ export const translations: typeof enTranslations = {
   create: {
     title: "Neue Lieferantengutschrift",
     titleShort: "Neue Gutschrift",
-    description:
-      "Gutschrift eines Lieferanten erfassen: zu einer Rechnung oder als freien Bonus.",
+    description: "Erfasse, welchen Betrag dir dein Lieferant gutschreibt.",
     success: {
       title: "Gutschrift als Entwurf gespeichert",
-      description: "Prüfe die Positionen, bevor du die Gutschrift buchst.",
+      description: "Prüfe den Betrag und bestätige dann die Gutschrift.",
     },
     widget: {
       fromBill: "Zu einer Rechnung",
-      free: "Freie Gutschrift (Bonus, Preisminderung)",
+      free: "Zusätzliche Positionen",
       billLines: "Rechnungspositionen",
-      creditQuantity: "Gutgeschriebene Menge",
+      creditQuantity: "Erstattete Menge",
+      quantityLimit:
+        "Trag höchstens {{quantity}} ein. So viel steht auf der Rechnung.",
       left: "Offen",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
@@ -345,8 +346,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Gutschrift buchen",
-    titleShort: "Buchen",
+    title: "Gutschrift bestätigen",
+    titleShort: "Gutschrift bestätigen",
     description:
       "Buche die Gutschrift, damit deine Kosten und die abziehbare Umsatzsteuer stimmen.",
     success: {
@@ -357,10 +358,10 @@ export const translations: typeof enTranslations = {
       consequence:
         "Beim Buchen wird die Gutschrift vom offenen Betrag der zugehörigen Rechnung abgezogen. Bleibt Guthaben übrig, kannst du eine Rückzahlung erfassen oder es für eine andere offene Rechnung verwenden.",
       paidConsequence:
-        "Diese Rechnung ist beglichen. Nach dem Buchen kannst du eine Rückzahlung erfassen oder die Gutschrift für eine andere offene Rechnung verwenden.",
+        "Diese Rechnung ist bezahlt. Bestätige die Gutschrift. Sobald das Geld da ist, kannst du die Rückzahlung erfassen.",
       stockHint:
         "Eine Gutschrift ändert den Lagerbestand nicht. Erfasse zurückgeschickte Ware als Lagerbewegung.",
-      submit: "Buchen",
+      submit: "Gutschrift bestätigen",
     },
   },
   allocate: {
@@ -379,11 +380,11 @@ export const translations: typeof enTranslations = {
     },
   },
   refund: {
-    title: "Erstattung des Lieferanten erfassen",
+    title: "Rückzahlung des Lieferanten erfassen",
     titleShort: "Erstattung",
     description: "Der Lieferant hat dir das restliche Guthaben ausgezahlt.",
     success: {
-      title: "Erstattung gebucht",
+      title: "Rückzahlung erfasst",
       description: "Die Rückzahlung ist auf dem gewählten Konto erfasst.",
     },
     widget: {
@@ -391,7 +392,7 @@ export const translations: typeof enTranslations = {
       chooseAccount: "Bankkonto oder Kasse wählen",
       consequence:
         "Die Rückzahlung verringert dein Guthaben beim Lieferanten um denselben Betrag.",
-      submit: "Erstattung buchen",
+      submit: "Rückzahlung speichern",
     },
   },
   void: {
@@ -436,18 +437,19 @@ export const translations: typeof enTranslations = {
     widget: {
       select: "Öffnen",
       back: "Zurück",
-      post: "Buchen",
+      post: "Gutschrift bestätigen",
       edit: "Bearbeiten",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
       void: "Stornieren",
       reverse: "Aufheben",
-      supplierAction: "Was hat der Lieferant gemacht?",
+      supplierAction: "Was machst du mit der Gutschrift?",
       billSettled:
         "Diese Rechnung ist bezahlt. Wenn das Geld wieder auf deinem Konto ist, erfasse hier die Erstattung.",
-      moneyReturned: "Geld zurückgezahlt",
-      creditApplied: "Von einer Rechnung abgezogen",
+      moneyReturned: "Rückzahlung erfassen",
+      creditApplied: "Für eine andere Rechnung verwenden",
       openBill: "Rechnung öffnen",
+      viewCost: "Kosten der Rechnung ansehen",
       openJournal: "Buchung öffnen",
       supplier: "Lieferant",
       document: "Gutschrift",

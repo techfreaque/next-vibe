@@ -273,9 +273,11 @@ export const translations = {
     },
     widget: {
       fromBill: "From a bill",
-      free: "Free credit (rebate, price reduction)",
+      free: "Additional items",
       billLines: "Bill lines",
-      creditQuantity: "Credited quantity",
+      creditQuantity: "Quantity credited",
+      quantityLimit:
+        "Enter {{quantity}} or less, up to the quantity on the bill.",
       left: "Left",
       addLine: "Add line",
       removeLine: "Remove",
@@ -425,9 +427,10 @@ export const translations = {
       supplierAction: "What did the supplier do?",
       billSettled:
         "There is nothing left to pay on this bill. If the money is back in your account, record the refund here.",
-      moneyReturned: "They sent money back",
+      moneyReturned: "Record refund",
       creditApplied: "They took it off a bill",
       openBill: "Open bill",
+      viewCost: "See actual bill cost",
       openJournal: "Open entry",
       supplier: "Supplier",
       document: "Credit note",

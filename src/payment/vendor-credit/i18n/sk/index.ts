@@ -276,9 +276,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       fromBill: "K faktúre",
-      free: "Samostatný dobropis (bonus, zľava z ceny)",
+      free: "Ďalšie položky",
       billLines: "Položky faktúry",
       creditQuantity: "Dobropisované množstvo",
+      quantityLimit: "Zadaj najviac {{quantity}}, teda množstvo z faktúry.",
       left: "Zostáva",
       addLine: "Pridať položku",
       removeLine: "Odstrániť",
@@ -428,9 +429,10 @@ export const translations: typeof enTranslations = {
       supplierAction: "Čo urobil dodávateľ?",
       billSettled:
         "Táto faktúra už je zaplatená. Ak ti peniaze prišli späť na účet, zaznamenaj tu vrátenie platby.",
-      moneyReturned: "Vrátil peniaze",
+      moneyReturned: "Zaznamenať vrátenie peňazí",
       creditApplied: "Odpočítal sumu z faktúry",
       openBill: "Otvoriť faktúru",
+      viewCost: "Zobraziť skutočné náklady faktúry",
       openJournal: "Otvoriť zápis",
       supplier: "Dodávateľ",
       document: "Dobropis",

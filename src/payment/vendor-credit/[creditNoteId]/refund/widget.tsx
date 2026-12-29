@@ -20,7 +20,7 @@ import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
 import { billDateToday } from "@/payment/bill/create/dates";
 
 import { useVendorCredit, VendorCreditActionPage } from "../../action-page";
-import { VendorCreditStatus } from "../../enum";
+import { VendorCreditAllocationKind, VendorCreditStatus } from "../../enum";
 import type definition from "./definition";
 
 export function VendorCreditRefundWidget({
@@ -34,6 +34,12 @@ export function VendorCreditRefundWidget({
   const creditNoteId = form?.watch("creditNoteId") ?? "";
   const { note: current } = useVendorCredit(creditNoteId);
   const companyId = current?.companyId;
+  const refundRecorded =
+    current?.remaining === 0 &&
+    current.allocations.some(
+      ({ kind, reversedAt }) =>
+        kind === VendorCreditAllocationKind.REFUND && reversedAt === null,
+    );
   const canRefund =
     data?.note === undefined &&
     current?.canWrite === true &&
@@ -84,7 +90,7 @@ export function VendorCreditRefundWidget({
           disabled={!accounts?.some(({ id }) => id === accountId)}
         />
       }
-      done={data?.note !== undefined}
+      done={data?.note !== undefined || refundRecorded}
       doneTitle={t("refund.success.title")}
       doneMessage={t("refund.success.description")}
     >

@@ -403,6 +403,42 @@ export function VendorCreditGetWidget({
           </Div>
         </Div>
       )}
+      {interactive && (note.originalBillId || note.journalEntryId) ? (
+        <Div className="flex flex-wrap gap-2">
+          {note.originalBillId && (
+            <Button
+              type="button"
+              variant={
+                liveRefunds.length > 0 && note.remaining === 0
+                  ? "default"
+                  : "outline"
+              }
+              size="sm"
+              onClick={() =>
+                note.originalBillId && openBill(note.originalBillId)
+              }
+            >
+              {t(
+                liveRefunds.length > 0
+                  ? "get.widget.viewCost"
+                  : "get.widget.openBill",
+              )}
+            </Button>
+          )}
+          {note.journalEntryId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                note.journalEntryId && openJournal(note.journalEntryId)
+              }
+            >
+              {t("get.widget.openJournal")}
+            </Button>
+          )}
+        </Div>
+      ) : null}
       <RecordFieldGroups>
         <RecordFieldGroup
           title={t("get.widget.supplier")}
@@ -491,42 +527,9 @@ export function VendorCreditGetWidget({
                       ]
                     : []),
                 ]),
-            {
-              id: "entry",
-              label: t("response.journalEntryNumber"),
-              value: note.journalEntryNumber,
-            },
           ]}
         />
       </RecordFieldGroups>
-      {interactive && (note.originalBillId || note.journalEntryId) ? (
-        <Div className="flex flex-wrap gap-2">
-          {note.originalBillId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                note.originalBillId && openBill(note.originalBillId)
-              }
-            >
-              {t("get.widget.openBill")}
-            </Button>
-          )}
-          {note.journalEntryId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                note.journalEntryId && openJournal(note.journalEntryId)
-              }
-            >
-              {t("get.widget.openJournal")}
-            </Button>
-          )}
-        </Div>
-      ) : null}
       <Tabs defaultValue="lines">
         <TabsList>
           <TabsTrigger value="lines">

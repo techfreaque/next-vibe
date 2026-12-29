@@ -56,7 +56,10 @@ import { billDateToday } from "@/payment/bill/create/dates";
 import { creditLinesForAmount } from "@/payment/credit-note/create/amount-lines";
 import { scopedTranslation as customerCreditCopy } from "@/payment/credit-note/create/i18n";
 import { BillStatus } from "@/payment/enum";
-import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
+import {
+  calculateSettledTaxLine,
+  LINE_SETTLEMENT_V1,
+} from "@/tax/line-settlement";
 
 import type definition from "./definition";
 
@@ -66,17 +69,6 @@ type Line = NonNullable<
 
 const CREDIT_MODES = ["amount", "items", "full"] as const;
 type CreditMode = (typeof CREDIT_MODES)[number];
-
-/** Gross of a line as the server settles it (net and VAT rounded to cents). */
-function lineGross(
-  quantity: number,
-  unitPrice: number,
-  taxRate: number,
-): number {
-  const net = Math.round(quantity * unitPrice * 100) / 100;
-  const vat = Math.round(net * taxRate * 100) / 100;
-  return Math.round((net + vat) * 100) / 100;
-}
 
 export function VendorCreditCreateWidget({
   field,
@@ -218,14 +210,25 @@ export function VendorCreditCreateWidget({
     formatMoney(amount, noteCurrency, locale);
   const billGross = (bill?.lines ?? []).reduce(
     (sum, line) =>
-      sum + lineGross(billQuantity(line.id), line.unitPrice, line.taxRate),
+      sum +
+      calculateSettledTaxLine({
+        quantity: billQuantity(line.id),
+        unitPrice: line.unitPrice,
+        taxRate: line.taxRate,
+      }).lineTotal,
     0,
   );
-  const total = freeLines.reduce(
+  const rawTotal = freeLines.reduce(
     (sum, line) =>
-      sum + lineGross(line.quantity, line.unitPrice ?? 0, line.taxRate ?? 0),
+      sum +
+      calculateSettledTaxLine({
+        quantity: line.quantity,
+        unitPrice: line.unitPrice ?? 0,
+        taxRate: line.taxRate ?? 0,
+      }).lineTotal,
     billGross,
   );
+  const total = Math.round(rawTotal * 100) / 100;
   const creditable = bill
     ? Math.max(0, Math.round((bill.total - bill.amountCredited) * 100) / 100)
     : 0;
@@ -248,22 +251,30 @@ export function VendorCreditCreateWidget({
         : [],
     );
   };
+  const billCreditable =
+    !bill ||
+    bill.status === BillStatus.APPROVED ||
+    bill.status === BillStatus.PAID;
   const shownTotal = mode === "full" ? creditable : total;
   // No lines means the whole bill: only the chosen "full" may send that.
+  const exceedsLineQuantity = bill?.lines.some(
+    (line) => billQuantity(line.id) > line.quantity,
+  );
   const ready =
-    mode === undefined ||
-    mode === "full" ||
-    (lines.length > 0 && total <= creditable);
+    !interactive ||
+    billId === "" ||
+    (bill !== undefined &&
+      billCreditable &&
+      (mode === "full"
+        ? creditable > 0
+        : !exceedsLineQuantity && total > 0 && total <= creditable));
   const overLimit =
     mode !== undefined && mode !== "full" && total > creditable ? (
       <Span className="text-sm text-destructive" role="alert">
         {tCredit("post.widget.amountLimit", { amount: money(creditable) })}
       </Span>
     ) : undefined;
-  const billCreditable =
-    !bill ||
-    bill.status === BillStatus.APPROVED ||
-    bill.status === BillStatus.PAID;
+
   const supplierMissing =
     form.formState.isSubmitted && billId === "" && !supplierName;
   const pickSupplier = (choice: PickedCustomer): void => {
@@ -304,7 +315,12 @@ export function VendorCreditCreateWidget({
         />
         <EntityPickerFieldWidget
           fieldName="originalBillId"
-          field={field.children.originalBillId}
+          field={{
+            ...field.children.originalBillId,
+            description: bill
+              ? undefined
+              : field.children.originalBillId.description,
+          }}
           listData={companyList}
           showPrefilled
           selectedLabel={
@@ -340,12 +356,19 @@ export function VendorCreditCreateWidget({
           ))}
         <TextFieldWidget
           fieldName="creditNoteNumber"
-          field={withValue(field.children.creditNoteNumber, undefined, null)}
+          field={{
+            ...withValue(field.children.creditNoteNumber, undefined, null),
+            description: undefined,
+          }}
         />
         <DateFieldWidget
           fieldName="issueDate"
           utcCalendarDay
-          field={withValue(field.children.issueDate, undefined, null)}
+          localizedDate
+          field={{
+            ...withValue(field.children.issueDate, undefined, null),
+            description: undefined,
+          }}
         />
       </AdminFormSection>
 
@@ -354,12 +377,6 @@ export function VendorCreditCreateWidget({
       ) : null}
       {bill && mode ? (
         <Div className="flex flex-col gap-4">
-          <Span className="font-medium">
-            {tCredit("post.widget.amountLabel", {
-              label: tCredit("post.widget.available"),
-              amount: money(creditable),
-            })}
-          </Span>
           <Div className="flex flex-wrap gap-2">
             {CREDIT_MODES.filter(
               (option) => option !== "full" || bill.amountCredited === 0,
@@ -392,7 +409,6 @@ export function VendorCreditCreateWidget({
                 locale={locale}
                 presentation="money"
                 currency={noteCurrency}
-                suffix={noteCurrency}
                 disabled={disabled}
                 aria-invalid={total > creditable}
                 onChange={(value) => creditAmount(value)}
@@ -400,7 +416,10 @@ export function VendorCreditCreateWidget({
               />
               {overLimit ?? (
                 <Span className="text-sm text-muted-foreground">
-                  {tCredit("post.widget.amountHint")}
+                  {tCredit("post.widget.amountLabel", {
+                    label: tCredit("post.widget.available"),
+                    amount: money(creditable),
+                  })}
                 </Span>
               )}
             </Div>
@@ -418,9 +437,9 @@ export function VendorCreditCreateWidget({
             return (
               <Div
                 key={billLine.id}
-                className="grid grid-cols-2 items-center gap-3 border-b pb-3 last:border-b-0 last:pb-0 @2xl:grid-cols-[minmax(0,3fr)_minmax(0,1.6fr)_minmax(0,1fr)]"
+                className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-x-3 gap-y-1 border-b pb-3 last:border-b-0 last:pb-0 @2xl:grid-cols-[minmax(0,3fr)_minmax(6rem,1fr)_minmax(5rem,1fr)]"
               >
-                <Div className="col-span-2 flex min-w-0 flex-col @2xl:col-span-1">
+                <Div className="flex min-w-0 flex-col">
                   <Span className="[overflow-wrap:anywhere]">
                     {billLine.description}
                   </Span>
@@ -428,8 +447,8 @@ export function VendorCreditCreateWidget({
                     {`${formatQuantity(billLine.quantity, locale)} × ${money(billLine.unitPrice)}`}
                   </Span>
                 </Div>
-                <Div className="flex min-w-0 items-center gap-2">
-                  <Span className="shrink-0 text-sm text-muted-foreground">
+                <Div className="flex w-full max-w-36 min-w-0 flex-col gap-1">
+                  <Span className="text-sm text-muted-foreground">
                     {t("create.widget.creditQuantity")}
                   </Span>
                   <DecimalInput
@@ -445,16 +464,22 @@ export function VendorCreditCreateWidget({
                     onClear={() => setBillQuantity(billLine.id, 0)}
                   />
                 </Div>
-                <Span className="text-right font-medium tabular-nums">
-                  {credit > 0
-                    ? money(
-                        lineGross(credit, billLine.unitPrice, billLine.taxRate),
-                      )
-                    : ""}
-                </Span>
+                {credit > 0 && !tooMany && (
+                  <Span className="col-start-2 text-right text-sm font-medium tabular-nums @2xl:col-start-auto @2xl:pb-2">
+                    {money(
+                      calculateSettledTaxLine({
+                        quantity: credit,
+                        unitPrice: billLine.unitPrice,
+                        taxRate: billLine.taxRate,
+                      }).lineTotal,
+                    )}
+                  </Span>
+                )}
                 {tooMany ? (
                   <Span className="col-span-2 text-sm text-destructive @2xl:col-span-3">
-                    {t("errors.lineLimit")}
+                    {t("create.widget.quantityLimit", {
+                      quantity: formatQuantity(billLine.quantity, locale),
+                    })}
                   </Span>
                 ) : null}
               </Div>
@@ -463,9 +488,10 @@ export function VendorCreditCreateWidget({
         </AdminFormSection>
       ) : null}
 
-      {mode === undefined || mode === "items" ? (
-        <AdminFormSection
+      {billId === "" || mode === "items" ? (
+        <AdminFormMore
           title={t(bill ? "create.widget.free" : "fields.lines.label")}
+          expanded={!bill || freeLines.length > 0}
         >
           <DocumentDraftLines
             locale={locale}
@@ -485,11 +511,11 @@ export function VendorCreditCreateWidget({
               empty: "",
             }}
             rows={freeLines.map((line, index) => {
-              const gross = lineGross(
-                line.quantity,
-                line.unitPrice ?? 0,
-                line.taxRate ?? 0,
-              );
+              const gross = calculateSettledTaxLine({
+                quantity: line.quantity,
+                unitPrice: line.unitPrice ?? 0,
+                taxRate: line.taxRate ?? 0,
+              }).lineTotal;
               const taxControl = (
                 <DocumentVatPicker
                   rates={vatRates}
@@ -537,9 +563,10 @@ export function VendorCreditCreateWidget({
               fieldName="accountId"
               field={{ ...field.children.accountId, schema: z.uuid() }}
               prefer={["EXPENSE"]}
+              presentation="cost"
             />
           ) : null}
-        </AdminFormSection>
+        </AdminFormMore>
       ) : null}
       {shownTotal > 0 ? (
         <Div className="flex items-baseline justify-end gap-3 border-t pt-3">
@@ -552,10 +579,18 @@ export function VendorCreditCreateWidget({
         </Div>
       ) : null}
       {mode === "items" ? overLimit : null}
-      <TextareaFieldWidget
-        fieldName="reason"
-        field={withValue(field.children.reason, undefined, null)}
-      />
+      <AdminFormMore
+        title={t("fields.reason.label")}
+        expanded={Boolean(form.watch("reason") || form.formState.errors.reason)}
+      >
+        <TextareaFieldWidget
+          fieldName="reason"
+          field={{
+            ...withValue(field.children.reason, undefined, null),
+            label: undefined,
+          }}
+        />
+      </AdminFormMore>
       {billId === "" ? (
         <AdminFormMore title={t("create.widget.more")}>
           <CurrencySelectFieldWidget

@@ -87,13 +87,18 @@ export function VendorCreditActionPage({
   const { t } = scopedTranslation.scopedT(locale);
   const { note, loading } = useVendorCredit(creditNoteId);
 
+  const openNote = (): void => {
+    if (creditNoteId) {
+      navigation.replace(getDefinition.GET, {
+        urlPathParams: { creditNoteId },
+      });
+    }
+  };
   const backToNote = (): void => {
     if (navigation.canGoBack) {
       navigation.pop();
-      return;
-    }
-    if (creditNoteId) {
-      navigation.push(getDefinition.GET, { urlPathParams: { creditNoteId } });
+    } else {
+      openNote();
     }
   };
   const status = note ? vendorCreditStatus(note.status, t) : null;
@@ -104,11 +109,6 @@ export function VendorCreditActionPage({
   return (
     <AdminForm
       title={title}
-      description={
-        note
-          ? [note.creditNoteNumber, note.supplierName].join(" · ")
-          : undefined
-      }
       backButton={
         <Button
           type="button"
@@ -123,8 +123,8 @@ export function VendorCreditActionPage({
       }
       primaryAction={
         done || !isAllowed ? (
-          <Button type="button" onClick={backToNote}>
-            {t("get.widget.select")}
+          <Button type="button" onClick={openNote}>
+            {t("create.widget.openNote")}
           </Button>
         ) : (
           primaryAction
@@ -133,9 +133,11 @@ export function VendorCreditActionPage({
     >
       {!note && loading ? <LoadingBlock /> : null}
       {note && status ? (
-        <Div className="grid gap-4 rounded-sm border bg-card p-4 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <Div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Span className="font-semibold">{note.creditNoteNumber}</Span>
+        <Div className="grid grid-cols-2 gap-3 rounded-sm border bg-card p-3 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <Div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @md:col-span-1">
+            <Span className="font-semibold [overflow-wrap:anywhere]">
+              {note.creditNoteNumber}
+            </Span>
             <StatusPill
               status={note.status}
               label={status.label}
