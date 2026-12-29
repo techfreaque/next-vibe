@@ -112,15 +112,26 @@ export function buildMarginGuardMail(
           ],
           rows: below
             .toSorted((left, right) => targetGap(right) - targetGap(left))
-            .map((finding) => [
-              `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${modelNames.get(finding.key) ?? finding.key}`,
-              `${percent.format(finding.netMargin)} / ${target}${finding.paidUsage ? ` · ${mailT("status.widget.margin.paidPct")}` : ""}`,
-              usd.format(finding.cashUsd),
-              usd.format(finding.revenueUsd),
-              usd.format(finding.absorbedCashUsd),
-              finding.jobs === null ? "" : number.format(finding.jobs),
-              mailT(`alertMail.marginCauses.${marginBreachCause(finding)}`),
-            ]),
+            .map((finding) => {
+              const cause = marginBreachCause(finding);
+              const causeLabel = mailT(`alertMail.marginCauses.${cause}`);
+              const carried = finding.shownPriceCarriedCashUsd ?? 0;
+              const shownPrice =
+                carried > 0
+                  ? `${mailT("alertMail.marginCauses.shownPrice")} ${usd.format(carried)}`
+                  : "";
+              return [
+                `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${modelNames.get(finding.key) ?? finding.key}`,
+                `${percent.format(finding.netMargin)} / ${target}${finding.paidUsage ? ` · ${mailT("status.widget.margin.paidPct")}` : ""}`,
+                usd.format(finding.cashUsd),
+                usd.format(finding.revenueUsd),
+                usd.format(finding.absorbedCashUsd),
+                finding.jobs === null ? "" : number.format(finding.jobs),
+                cause === "shownPrice"
+                  ? shownPrice
+                  : [causeLabel, shownPrice].filter(Boolean).join(" · "),
+              ];
+            }),
         },
       ],
       action: { title: "", text: mailT("alertMail.verify") },

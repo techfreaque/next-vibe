@@ -105,7 +105,12 @@ export interface ModelWindowTotals {
   ownerUsageRecords?: number;
   credits: number;
   /** Paid debit and its share of recorded supplier cost, excluding refusals at cost. */
-  paidUsage?: { credits: number; ledgerCostUsd: number; jobs: number };
+  paidUsage?: {
+    credits: number;
+    ledgerCostUsd: number;
+    jobs: number;
+    shownPriceCarriedUsd?: number;
+  };
   /** Cash per recorded cost USD (the provider's funding fee). */
   costCashFactor: number;
   /** Rows charged at provider cost by design, kept out of the fields above. */
@@ -122,6 +127,8 @@ export interface MarginFinding {
   ledgerCashUsd: number;
   /** Part of cashUsd from absorbed attempts. */
   absorbedCashUsd: number;
+  /** Portion of ledgerCashUsd carried above the shown price. */
+  shownPriceCarriedCashUsd?: number;
   /** Excess tracked receipts within the measured wallet debit. */
   unsettledCashUsd?: number;
   revenueUsd: number;
@@ -194,6 +201,8 @@ export function evaluateMargins(input: {
       checked.push({
         scope: "model",
         paidUsage: true,
+        shownPriceCarriedCashUsd:
+          (paid.shownPriceCarriedUsd ?? 0) * model.costCashFactor,
         key,
         cashUsd,
         ledgerCashUsd: cashUsd,
@@ -235,10 +244,22 @@ export function evaluateMargins(input: {
 /** Identify where the recorded costs first exhausted the margin headroom. */
 export function marginBreachCause(
   finding: MarginFinding,
-): "paidPrice" | "ledgerMargin" | "absorbed" | "unsettled" | "unexplained" {
+):
+  | "paidPrice"
+  | "shownPrice"
+  | "ledgerMargin"
+  | "absorbed"
+  | "unsettled"
+  | "unexplained" {
   const ceiling = finding.revenueUsd * (1 - TARGET_NET_MARGIN);
   if (finding.ledgerCashUsd > ceiling) {
-    return finding.paidUsage ? "paidPrice" : "ledgerMargin";
+    if (!finding.paidUsage) {
+      return "ledgerMargin";
+    }
+    const carried = finding.shownPriceCarriedCashUsd ?? 0;
+    return carried > 0 && finding.ledgerCashUsd - carried <= ceiling
+      ? "shownPrice"
+      : "paidPrice";
   }
   const withAbsorbed = finding.ledgerCashUsd + finding.absorbedCashUsd;
   if (withAbsorbed > ceiling) {
@@ -257,9 +278,12 @@ export function formatFinding(finding: MarginFinding): string {
     finding.absorbedCashUsd > 0
       ? ` incl. absorbed $${finding.absorbedCashUsd.toFixed(2)}`
       : "";
+  const carried = finding.shownPriceCarriedCashUsd ?? 0;
+  const shownPrice =
+    carried > 0 ? `, $${carried.toFixed(2)} carried above shown price` : "";
   const label = finding.scope === "provider" ? "Provider" : "Model";
   const basis = finding.paidUsage ? " (paid usage)" : "";
-  return `${label} ${finding.key}${basis}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs})`;
+  return `${label} ${finding.key}${basis}: ${(finding.netMargin * 100).toFixed(1)}% net (cash $${finding.cashUsd.toFixed(2)}${absorbed} vs net revenue $${finding.revenueUsd.toFixed(2)}${jobs}${shownPrice})`;
 }
 
 /**

@@ -218,6 +218,7 @@ export class FinanceMarginGuardRepository {
         jobs: sql<string>`count(distinct ${jobKey})`,
         paidCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${paidUsage}), 0)`,
         paidCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${paidUsage}), 0)`,
+        paidShownPriceCarriedUsd: sql<string>`coalesce(sum((${creditTransactions.metadata}->>'shownPriceCarriedUsd')::numeric) filter (where ${paidUsage}), 0)`,
         paidJobs: sql<string>`count(distinct ${jobKey}) filter (where ${paidUsage})`,
         atCostCredits: sql<string>`coalesce(sum(-${creditTransactions.amount}) filter (where ${atCost}), 0)`,
         atCostUsd: sql<string>`coalesce(sum(${rowCost}) filter (where ${atCost}), 0)`,
@@ -258,6 +259,7 @@ export class FinanceMarginGuardRepository {
         credits: Number(row.paidCredits),
         ledgerCostUsd: Number(row.paidCostUsd),
         jobs: Number(row.paidJobs),
+        shownPriceCarriedUsd: Number(row.paidShownPriceCarriedUsd),
       },
       atCostCredits: Number(row.atCostCredits),
       atCostUsd: Number(row.atCostUsd),
@@ -462,6 +464,9 @@ export class FinanceMarginGuardRepository {
         model.paidUsage.credits += paid.credits;
         model.paidUsage.ledgerCostUsd += paid.ledgerCostUsd;
         model.paidUsage.jobs += paid.jobs;
+        model.paidUsage.shownPriceCarriedUsd =
+          (model.paidUsage.shownPriceCarriedUsd ?? 0) +
+          (paid.shownPriceCarriedUsd ?? 0);
       }
       if (!operatingMargin) {
         continue;

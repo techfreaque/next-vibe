@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Z toho spotreba vlastníka",
     marginCause: "Dôvod nedosiahnutia cieľovej marže",
     marginCauses: {
+      shownPrice: "Náklady nad zobrazenou cenou",
       paidPrice: "Cena platenej spotreby nepokrýva cieľovú maržu",
       ledgerMargin: "Zaúčtovaná spotreba pod cieľovou maržou",
       absorbed: "Neúspešné alebo neúčtované požiadavky",

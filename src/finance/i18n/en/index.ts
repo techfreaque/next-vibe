@@ -21,6 +21,7 @@ export const translations = {
     ownerUsageIncluded: "Of which owner usage",
     marginCause: "What pushed margin below target",
     marginCauses: {
+      shownPrice: "Cost above the shown price",
       paidPrice: "Paid price below target",
       ledgerMargin: "Booked usage below target",
       absorbed: "Failed or uncharged requests",

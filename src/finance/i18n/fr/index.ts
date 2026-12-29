@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Dont utilisation du propriétaire",
     marginCause: "Pourquoi la marge est sous l’objectif",
     marginCauses: {
+      shownPrice: "Coût supérieur au prix affiché",
       paidPrice: "Le prix de l’usage payant ne couvre pas la marge cible",
       ledgerMargin: "Usage comptabilisé sous la marge cible",
       absorbed: "Requêtes échouées ou non facturées",

@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "Termasuk pemakaian pemilik",
     marginCause: "Penyebab margin di bawah target",
     marginCauses: {
+      shownPrice: "Biaya di atas harga yang ditampilkan",
       paidPrice: "Harga pemakaian berbayar belum memenuhi target margin",
       ledgerMargin: "Margin pemakaian tercatat di bawah target",
       absorbed: "Permintaan gagal atau tidak ditagih",

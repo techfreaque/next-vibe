@@ -77,22 +77,26 @@ describe("margin guard repository", () => {
             fundingType: CreditFundingType.SUBSCRIPTION,
             credits: paidCredits,
             cost: 0.1,
+            shownPriceCarriedUsd: 0.05,
           },
           {
             fundingType: CreditFundingType.FREE_ALLOWANCE,
             credits: 40,
             cost: 0.2,
+            shownPriceCarriedUsd: 0.15,
           },
           {
             fundingType: CreditFundingType.ADMIN_GRANT,
             credits: 200,
             cost: 0.5,
+            shownPriceCarriedUsd: 0,
           },
         ].map(
           ({
             fundingType,
             credits,
             cost,
+            shownPriceCarriedUsd,
           }): typeof creditTransactions.$inferInsert => ({
             walletId,
             type: CreditTransactionType.USAGE,
@@ -105,6 +109,7 @@ describe("margin guard repository", () => {
               cost: credits,
               apiProvider: ApiProvider.NANO_GPT,
               upstreamCostUsd: cost,
+              shownPriceCarriedUsd,
               fallbackCostUsd: 0,
               upstreamProvider: null,
               billingBasis: "upstream_cost",
@@ -127,7 +132,7 @@ describe("margin guard repository", () => {
           "claude-opus-5.5 (nano-gpt) (paid usage)",
         );
         expect(result.data.belowTarget).toContain(
-          `cash $0.10 vs net revenue $${netRevenue}, 1 jobs`,
+          `cash $0.10 vs net revenue $${netRevenue}, 1 jobs, $0.05 carried above shown price`,
         );
       }
     } finally {

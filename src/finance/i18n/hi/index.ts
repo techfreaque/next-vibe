@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "इसमें खाते के मालिक का उपयोग",
     marginCause: "मार्जिन लक्ष्य से नीचे क्यों गया",
     marginCauses: {
+      shownPrice: "दिखाई गई कीमत से अधिक लागत",
       paidPrice: "सशुल्क उपयोग की कीमत से लक्षित मार्जिन नहीं मिलता",
       ledgerMargin: "दर्ज उपयोग का मार्जिन लक्ष्य से कम",
       absorbed: "विफल अनुरोध या ऐसे अनुरोध जिनका शुल्क नहीं लिया गया",

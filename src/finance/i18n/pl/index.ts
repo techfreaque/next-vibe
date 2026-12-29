@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
     ownerUsageIncluded: "W tym użycie właściciela",
     marginCause: "Przyczyna spadku poniżej celu",
     marginCauses: {
+      shownPrice: "Koszt powyżej wyświetlonej ceny",
       paidPrice: "Cena płatnego użycia nie zapewnia docelowej marży",
       ledgerMargin: "Zaksięgowane użycie poniżej docelowej marży",
       absorbed: "Nieudane lub nienaliczone żądania",
