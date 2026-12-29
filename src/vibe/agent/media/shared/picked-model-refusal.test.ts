@@ -10,7 +10,12 @@ import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
-import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { validateData } from "next-vibe/core/core-utils/validation";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  JwtPayloadType,
+  JWTPublicPayloadType,
+} from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -21,6 +26,7 @@ import imageDefinition from "../image-generation/definition";
 import { scopedTranslation as imageI18n } from "../image-generation/i18n";
 import {
   getImageGenModelById,
+  imageGenModelDefinitions,
   ImageGenModelId,
 } from "../image-generation/models";
 import { ImageGenerationRepository } from "../image-generation/repository";
@@ -37,6 +43,11 @@ import { MusicGenerationRepository } from "../music-generation/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import { sttModelDefinitions, SttModelId } from "../speech-to-text/models";
 import { SpeechToTextRepository } from "../speech-to-text/repository";
+import speechDefinition from "../text-to-speech/definition";
+import { scopedTranslation as speechI18n } from "../text-to-speech/i18n";
+import { ttsModelDefinitions, TtsModelId } from "../text-to-speech/models";
+import { TextToSpeechRepository } from "../text-to-speech/repository";
+import { unavailableModelMessage } from "../../models/unavailable-model-message";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../video-generation/constants";
 import videoDefinition from "../video-generation/definition";
 import { scopedTranslation as videoI18n } from "../video-generation/i18n";
@@ -182,10 +193,7 @@ describe("a picked model that cannot run is refused by name", () => {
     );
     expect(result.success).toBe(false);
     expect(result.success ? "" : result.message).toBe(
-      t("post.errors.pickedModelUnavailable", {
-        model: option.name,
-        models: "",
-      }),
+      `${option.name} isn't available here right now. Nothing else is available for this right now either.`,
     );
     expect(balance).not.toHaveBeenCalled();
   });
@@ -211,10 +219,7 @@ describe("a picked model that cannot run is refused by name", () => {
       Platform.NEXT_API,
     );
     expect(result.success ? "" : result.message).toBe(
-      t("post.errors.pickedModelUnavailable", {
-        model: option.name,
-        models: "",
-      }),
+      `${option.name} isn't available here right now. Nothing else is available for this right now either.`,
     );
     expect(balance).not.toHaveBeenCalled();
   });
@@ -240,10 +245,7 @@ describe("a picked model that cannot run is refused by name", () => {
       Platform.NEXT_API,
     );
     expect(result.success ? "" : result.message).toBe(
-      t("post.errors.pickedModelUnavailable", {
-        model: option.name,
-        models: "",
-      }),
+      `${option.name} isn't available here right now. Nothing else is available for this right now either.`,
     );
     expect(balance).not.toHaveBeenCalled();
   });
@@ -266,5 +268,123 @@ describe("a picked model that cannot run is refused by name", () => {
     expect(result.success ? "" : result.message).toContain(
       sttModelDefinitions[SttModelId.WHISPER_LARGE_V3].name,
     );
+  });
+
+  it("speech names the picked voice", async () => {
+    isolate();
+    const id = TtsModelId.OPENAI_NOVA;
+    const { t } = speechI18n.scopedT("en-US");
+    const result = await TextToSpeechRepository.convertTextToSpeech(
+      speechDefinition.POST.requestSchema.parse({ text: "Hello", voiceId: id }),
+      user,
+      "en-US",
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(result.success ? "" : result.message).toBe(
+      `${ttsModelDefinitions[id].name} isn't available here right now. Nothing else is available for this right now either.`,
+    );
+  });
+});
+
+describe("a model that is switched off", () => {
+  const id = ImageGenModelId.FLUX_2_KLEIN_4B;
+  const run = async (caller: JwtPayloadType): Promise<string> => {
+    const balance = isolate();
+    spyOn(env, "getEnvAvailability").mockResolvedValue({
+      ...nothing,
+      openRouter: true,
+    });
+    const { t } = imageI18n.scopedT("en-US");
+    const result = await ImageGenerationRepository.generateImage(
+      imageDefinition.POST.requestSchema.parse({
+        prompt: "A lighthouse at dusk",
+        model: id,
+      }),
+      caller,
+      "en-US",
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+      Platform.NEXT_API,
+    );
+    expect(balance).not.toHaveBeenCalled();
+    return result.success ? "" : result.message;
+  };
+
+  it("is named with the ones that run here, without a reason for a user", async () => {
+    expect(getImageGenModelById(id)).toBeUndefined();
+    const message = await run(user);
+    expect(message).toMatch(
+      /^FLUX\.2 Klein 4B isn't available here right now\. Available now: .+\. Pick one and try again\.$/,
+    );
+    expect(message).not.toMatch(/admin|provider|key|set up/i);
+  });
+
+  it("tells an admin why", async () => {
+    expect(
+      await run({
+        isPublic: false,
+        id: "00000000-0000-4000-8000-0000000000ab",
+        leadId: user.leadId,
+        roles: [UserPermissionRole.ADMIN],
+      }),
+    ).toEndWith(
+      "Only admins see this: The model is switched off in the model list.",
+    );
+  });
+});
+
+it("tells an admin which provider is not set up", () => {
+  const id = ImageGenModelId.SEEDREAM_4_5;
+  const message = unavailableModelMessage({
+    locale: "en-US",
+    user: {
+      isPublic: false,
+      id: "00000000-0000-4000-8000-0000000000ab",
+      leadId: user.leadId,
+      roles: [UserPermissionRole.ADMIN],
+    },
+    modelId: id,
+    model: imageGenModelDefinitions[id],
+    offered: [],
+    availability: nothing,
+  });
+  expect(message).toContain("Not set up on this server: ");
+  expect(message).toContain("OpenRouter");
+});
+
+describe("a model that does not exist", () => {
+  it.each([
+    ["image", imageDefinition.POST, { prompt: "A lighthouse" }, "model"],
+    ["video", videoDefinition.POST, { prompt: "A lighthouse" }, "model"],
+    ["music", musicDefinition.POST, { prompt: "A lighthouse" }, "model"],
+    ["speech", speechDefinition.POST, { text: "A lighthouse" }, "voiceId"],
+  ] as const)("%s says so instead of listing every option", (...args) => {
+    const [, endpoint, input, field] = args;
+    const refuse = (value: string, locale: CountryLanguage): string => {
+      const result = validateData(
+        { ...input, [field]: value },
+        endpoint.requestSchema,
+        logger,
+        Platform.NEXT_API,
+        "media",
+        locale,
+        endpoint,
+      );
+      return result.success ? "" : result.message;
+    };
+    const message = refuse("no-such-model-9", "en-US");
+    expect(message).toContain("no-such-model-9 doesn't exist here.");
+    expect(message).not.toContain("expected one of");
+    expect(refuse("no-such-model-9", "de-DE")).toContain(
+      "no-such-model-9 gibt es hier nicht.",
+    );
+    // Free text in the field is never repeated.
+    expect(refuse("my private words", "en-US")).toContain(
+      "This model doesn't exist.",
+    );
+    expect(refuse("my private words", "en-US")).not.toContain("private");
   });
 });

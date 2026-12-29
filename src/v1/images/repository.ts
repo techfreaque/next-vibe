@@ -26,7 +26,7 @@ import { scopedTranslation as imageScopedTranslation } from "next-vibe/agent/med
 import type { ImageGenModelOption } from "next-vibe/agent/media/image-generation/models";
 import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
-import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
+import { retiredModelMessage } from "next-vibe/agent/models/unavailable-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";

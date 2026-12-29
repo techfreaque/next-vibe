@@ -42,13 +42,12 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../../models/media-refusal";
-import {
-  ApiProvider,
-  isModelProviderAvailable,
-  servableModelNames,
-} from "../../models/models";
+import { ApiProvider, isModelProviderAvailable } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
-import { retiredModelMessage } from "../../models/retired-model-message";
+import {
+  retiredModelMessage,
+  unavailableModelMessage,
+} from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
@@ -120,6 +119,7 @@ import {
   type VideoFrameNeeds,
   videoFrameNeeds,
   videoGenModelCapabilities,
+  videoGenModelDefinitions,
   type VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
@@ -496,10 +496,18 @@ export class VideoGenerationRepository {
 
     if (!catalogModel) {
       const retirement = getVideoModelRetirement(data.model);
+      const availability = await getEnvAvailability();
       return fail({
         message: retirement
           ? retiredModelMessage(locale, retirement)
-          : t("post.errors.not_found.title"),
+          : unavailableModelMessage({
+              locale,
+              user,
+              modelId: data.model,
+              model: videoGenModelDefinitions[data.model],
+              offered: filterVideoGenModels(null, user, availability),
+              availability,
+            }),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
@@ -522,12 +530,13 @@ export class VideoGenerationRepository {
       ).find((route) => route.id === catalogModel.id);
       if (!sameModelRoute) {
         return fail({
-          message: t("post.errors.pickedModelUnavailable", {
-            model: catalogModel.name,
-            models: servableModelNames(
-              filterVideoGenModels(null, user, runAvailability),
-              catalogModel.id,
-            ),
+          message: unavailableModelMessage({
+            locale,
+            user,
+            modelId: catalogModel.id,
+            model: videoGenModelDefinitions[catalogModel.id],
+            offered: filterVideoGenModels(null, user, runAvailability),
+            availability: runAvailability,
           }),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });

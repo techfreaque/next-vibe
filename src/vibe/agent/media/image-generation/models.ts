@@ -2392,14 +2392,22 @@ export function getImageModelRetirement(
   if (successorId === modelId || getImageGenModelById(modelId)) {
     return undefined;
   }
-  const id: string = modelId;
-  const model =
-    Object.entries(imageGenModelDefinitions).find(([key]) => key === id)?.[1] ??
-    (isChatModelId(id) ? chatModelDefinitions[id] : undefined);
+  const model = getImageGenModelDefinition(modelId);
   const successor = getImageGenModelById(successorId);
   return model && successor
     ? { model: model.name, successor: successor.name }
     : undefined;
+}
+
+/** Also for ids that are switched off and for pictures made by a chat model. */
+export function getImageGenModelDefinition(
+  modelId: ImageGenModelId,
+): ModelDefinition | undefined {
+  const id: string = modelId;
+  return (
+    Object.entries(imageGenModelDefinitions).find(([key]) => key === id)?.[1] ??
+    (isChatModelId(id) ? chatModelDefinitions[id] : undefined)
+  );
 }
 
 // ============================================================

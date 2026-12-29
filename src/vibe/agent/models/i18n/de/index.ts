@@ -3,6 +3,18 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "Das Gratisangebot für {{model}} ist abgelaufen.",
   retiredModel:
     "{{model}} wurde eingestellt. Wähle {{successor}}, um fortzufahren.",
+  unavailableModel: {
+    unknown: "{{model}} gibt es hier nicht. {{next}}",
+    unknownUnnamed: "Dieses Modell gibt es nicht. {{next}}",
+    notOffered: "{{model}} ist hier gerade nicht verfügbar. {{next}}",
+    pick: "Verfügbar sind: {{models}}. Wähle eines davon und versuch es noch einmal.",
+    none: "Auch sonst steht dafür gerade nichts zur Verfügung.",
+    forAdmin: "{{message}} Nur für Admins sichtbar: {{reason}}",
+    switchedOff: "Das Modell ist in der Modellliste abgeschaltet.",
+    providersMissing: "Auf diesem Server nicht eingerichtet: {{providers}}.",
+    providersDown:
+      "Die Anbieter sind eingerichtet, aber gerade nicht erreichbar.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} kann die Generierung ablehnen und den Versuch trotzdem berechnen. Bei einer Ablehnung kostet der Versuch etwa {{credits}} Credits.",

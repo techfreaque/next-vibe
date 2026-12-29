@@ -61,7 +61,10 @@ import {
   servableModelNames,
 } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
-import { retiredModelMessage } from "../../models/retired-model-message";
+import {
+  retiredModelMessage,
+  unavailableModelMessage,
+} from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ContentLevel, ModelSelectionType } from "../../skills/enum";
@@ -135,6 +138,7 @@ import { type ImageDimensions, readImageDimensions } from "./image-dimensions";
 import {
   filterImageGenModels,
   getImageGenModelById,
+  getImageGenModelDefinition,
   getImageGenRoutes,
   getImageModelRetirement,
   type ImageGenModelId,
@@ -523,7 +527,10 @@ export class ImageGenerationRepository {
     const modelConfig = data.model
       ? getImageGenModelById(data.model)
       : undefined;
-    if (!data.model || !modelConfig) {
+    const definition = data.model
+      ? getImageGenModelDefinition(data.model)
+      : undefined;
+    if (!data.model || !definition || !modelConfig) {
       const retirement = data.model && getImageModelRetirement(data.model);
       if (retirement) {
         return fail({
@@ -531,9 +538,20 @@ export class ImageGenerationRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      const environment = await getEnvAvailability();
       return withRouteFailureSource(
         fail({
-          message: t("post.errors.not_found.title"),
+          message:
+            data.model && definition
+              ? unavailableModelMessage({
+                  locale,
+                  user,
+                  modelId: data.model,
+                  model: definition,
+                  offered: filterImageGenModels(null, user, environment),
+                  availability: environment,
+                })
+              : t("post.errors.not_found.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",
@@ -637,15 +655,16 @@ export class ImageGenerationRepository {
     // before any price or balance step, with the models that can.
     if (!isModelProviderAvailable(imageModel, environment)) {
       return fail({
-        message: t("post.errors.pickedModelUnavailable", {
-          model: modelConfig.name,
-          models: servableModelNames(
-            filterImageGenModels(null, user, environment).filter(
-              (candidate) =>
-                !data.inputMediaUrl || candidate.inputs.includes("image"),
-            ),
-            modelConfig.id,
+        message: unavailableModelMessage({
+          locale,
+          user,
+          modelId: modelConfig.id,
+          model: definition,
+          offered: filterImageGenModels(null, user, environment).filter(
+            (candidate) =>
+              !data.inputMediaUrl || candidate.inputs.includes("image"),
           ),
+          availability: environment,
         }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
@@ -1272,21 +1291,22 @@ export class ImageGenerationRepository {
           return generationResult;
         }
         if (isProviderModelUnderMaintenance(generationResult.message)) {
-          const models = servableModelNames(
-            filterImageGenModels(null, user, environment).filter(
-              (candidate) =>
-                candidate.content === modelConfig.content &&
-                (!inputMediaUrl || candidate.inputs.includes("image")),
-            ),
-            modelConfig.id,
+          const offered = filterImageGenModels(null, user, environment).filter(
+            (candidate) =>
+              candidate.content === modelConfig.content &&
+              (!inputMediaUrl || candidate.inputs.includes("image")),
           );
-          if (models) {
+          if (servableModelNames(offered, modelConfig.id)) {
             const attempt = providerAttempts.at(-1);
             return withRouteFailureSource(
               fail({
-                message: t("post.errors.pickedModelUnavailable", {
-                  model: modelConfig.name,
-                  models,
+                message: unavailableModelMessage({
+                  locale,
+                  user,
+                  modelId: modelConfig.id,
+                  model: definition,
+                  offered,
+                  availability: environment,
                 }),
                 errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
               }),

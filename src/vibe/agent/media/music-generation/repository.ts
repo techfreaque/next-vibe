@@ -31,6 +31,7 @@ import {
   servableModelNames,
 } from "../../models/models";
 import { formatPromptChars } from "../../models/prompt-limits";
+import { unavailableModelMessage } from "../../models/unavailable-model-message";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { ModelSelectionType } from "../../skills/enum";
 import {
@@ -67,6 +68,7 @@ import type { MusicGenerationT } from "./i18n";
 import {
   filterMusicGenModels,
   getMusicGenModelById,
+  musicGenModelDefinitions,
   type MusicGenModelSelection,
   musicModelTakesReference,
 } from "./models";
@@ -138,20 +140,27 @@ export class MusicGenerationRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
+    const { getEnvAvailability } =
+      await import("../../availability/env-availability");
+    const environment = await getEnvAvailability();
+    const unavailable = unavailableModelMessage({
+      locale,
+      user,
+      modelId: data.model,
+      model: musicGenModelDefinitions[data.model],
+      offered: filterMusicGenModels(null, user, environment),
+      availability: environment,
+    });
     const catalogModel = getMusicGenModelById(data.model);
-
     if (!catalogModel) {
       return fail({
-        message: t("post.errors.not_found.description"),
+        message: unavailable,
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
     // The picked model on a route that can run for this user (its catalog
     // route, else another route of the SAME model). None: refuse by name
     // before any consent, price or provider step, with the models that can.
-    const { getEnvAvailability } =
-      await import("../../availability/env-availability");
-    const environment = await getEnvAvailability();
     const audioModel = isModelProviderAvailable(catalogModel, environment)
       ? catalogModel
       : filterMusicGenModels(
@@ -164,13 +173,7 @@ export class MusicGenerationRepository {
         ).find((route) => route.id === catalogModel.id);
     if (!audioModel) {
       return fail({
-        message: t("post.errors.pickedModelUnavailable", {
-          model: catalogModel.name,
-          models: servableModelNames(
-            filterMusicGenModels(null, user, environment),
-            catalogModel.id,
-          ),
-        }),
+        message: unavailable,
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }

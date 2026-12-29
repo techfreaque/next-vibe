@@ -4,6 +4,18 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "Penawaran gratis untuk {{model}} telah berakhir.",
   retiredModel:
     "{{model}} sudah dihentikan. Pilih {{successor}} untuk melanjutkan.",
+  unavailableModel: {
+    unknown: "{{model}} tidak ada di sini. {{next}}",
+    unknownUnnamed: "Model ini tidak ada. {{next}}",
+    notOffered: "{{model}} sedang tidak tersedia di sini. {{next}}",
+    pick: "Yang tersedia sekarang: {{models}}. Pilih salah satu dan coba lagi.",
+    none: "Saat ini juga tidak ada pilihan lain untuk ini.",
+    forAdmin: "{{message}} Hanya admin yang melihat ini: {{reason}}",
+    switchedOff: "Model ini dinonaktifkan di daftar model.",
+    providersMissing: "Belum disiapkan di server ini: {{providers}}.",
+    providersDown:
+      "Penyedianya sudah disiapkan, tetapi sedang tidak bisa dihubungi.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} dapat menolak pembuatan konten dan tetap menagih biaya percobaan. Percobaan yang ditolak dikenai biaya sekitar {{credits}} kredit.",

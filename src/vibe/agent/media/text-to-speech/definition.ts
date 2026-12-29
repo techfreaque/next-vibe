@@ -20,10 +20,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { unknownModelErrorMap } from "../../models/unavailable-model-message";
 import { ttsLanguageSchema } from "../shared/speech-language";
 import { DEFAULT_TTS_VOICE_ID, TEXT_TO_SPEECH_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
-import { TtsModelId, TtsModelIdOptions } from "./models";
+import { TtsModelId, TtsModelIdOptions, ttsModelOptions } from "./models";
 
 const TextToSpeechContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TextToSpeechContainer })),
@@ -35,6 +36,7 @@ const TextToSpeechContainer = lazyWidget(() =>
  */
 const { POST } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: unknownModelErrorMap("voiceId", ttsModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "text-to-speech"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],

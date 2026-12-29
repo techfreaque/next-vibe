@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { getModelPrice, isModelOptionImageBased } from "../../models/models";
+import { unknownModelErrorMap } from "../../models/unavailable-model-message";
 import { IMAGE_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
@@ -37,6 +38,7 @@ import {
   getImageGenModelById,
   ImageGenModelId,
   ImageGenModelIdOptions,
+  imageGenModelOptions,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
 import { IMAGE_PROMPT_MAX_CHARS } from "./prompt-limits";
@@ -51,6 +53,7 @@ const ImageGenerationContainer = lazyWidget(() =>
  */
 const { POST } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: unknownModelErrorMap("model", imageGenModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "image-generation"],
   aliases: [IMAGE_GEN_ALIAS],

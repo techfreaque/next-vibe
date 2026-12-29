@@ -4,11 +4,10 @@
  * and replay on later runs. Re-record only the affected request/response pair.
  *
  * Voices need OPENAI_API_KEY, EDEN_AI_API_KEY or ELEVENLABS_API_KEY (or a
- * system inference provider). Without one the page must say exactly that —
- * the speaking test asserts whichever the server under test can do.
+ * system inference provider). Without one the page must name the voice it
+ * cannot run: the speaking test asserts whichever the server can do.
  */
 
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
@@ -17,14 +16,12 @@ import { getEnvAvailability } from "../../availability/env-availability";
 import { ModelSelectionType } from "../../skills/enum";
 import { DEFAULT_TTS_VOICE_ID } from "./constants";
 import textToSpeechEndpoints from "./definition";
-import { scopedTranslation } from "./i18n";
-import { getBestTtsModel } from "./models";
+import { getBestTtsModel, ttsModelDefinitions } from "./models";
 
 const endpoint = textToSpeechEndpoints.POST;
 
 describe("E2E: text to speech", () => {
   const e2e = useE2E("vibe/agent/text-to-speech", { fixtures: true });
-  const { t } = scopedTranslation.scopedT(defaultLocale);
 
   e2e.it(
     "speaks the text, or says which provider key is missing",
@@ -57,11 +54,11 @@ describe("E2E: text to speech", () => {
         return;
       }
 
-      // No voice provider on this server: a clear setup message, not "Not Found"
+      // No voice provider on this server: the voice by name, not "Not Found"
       expect(result.response.success).toBe(false);
       await form.alert.waitFor({ state: "visible" });
       expect(await form.alert.textContent()).toContain(
-        t("post.errors.noTtsProviderConfigured"),
+        ttsModelDefinitions[DEFAULT_TTS_VOICE_ID].name,
       );
     },
   );

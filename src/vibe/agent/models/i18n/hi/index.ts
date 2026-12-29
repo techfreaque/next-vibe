@@ -3,6 +3,17 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   freeOfferEnded: "{{model}} का मुफ़्त ऑफ़र समाप्त हो गया है।",
   retiredModel: "{{model}} अब उपलब्ध नहीं है। जारी रखने के लिए {{successor}} चुनें।",
+  unavailableModel: {
+    unknown: "{{model}} यहाँ मौजूद नहीं है। {{next}}",
+    unknownUnnamed: "यह मॉडल मौजूद नहीं है। {{next}}",
+    notOffered: "{{model}} यहाँ अभी उपलब्ध नहीं है। {{next}}",
+    pick: "अभी उपलब्ध: {{models}}। इनमें से एक चुनें और फिर से कोशिश करें।",
+    none: "इसके लिए अभी कोई और विकल्प भी उपलब्ध नहीं है।",
+    forAdmin: "{{message}} यह सिर्फ़ एडमिन को दिखता है: {{reason}}",
+    switchedOff: "यह मॉडल, मॉडल सूची में बंद है।",
+    providersMissing: "इस सर्वर पर सेट अप नहीं है: {{providers}}।",
+    providersDown: "इसके प्रोवाइडर सेट अप हैं, लेकिन अभी जवाब नहीं दे रहे।",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} जनरेशन से इनकार करने पर भी कोशिश का शुल्क ले सकता है। ऐसी कोशिश में करीब {{credits}} क्रेडिट लगते हैं।",

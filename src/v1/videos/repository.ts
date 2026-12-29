@@ -16,7 +16,7 @@ import {
   videoClipCredits,
 } from "next-vibe/agent/media/video-generation/models";
 import { VideoGenerationRepository } from "next-vibe/agent/media/video-generation/repository";
-import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
+import { retiredModelMessage } from "next-vibe/agent/models/unavailable-model-message";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {

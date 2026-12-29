@@ -4,6 +4,19 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "L’offre gratuite de {{model}} a pris fin.",
   retiredModel:
     "{{model}} a été retiré. Choisissez {{successor}} pour continuer.",
+  unavailableModel: {
+    unknown: "{{model}} n'existe pas ici. {{next}}",
+    unknownUnnamed: "Ce modèle n'existe pas. {{next}}",
+    notOffered: "{{model}} n'est pas disponible ici pour le moment. {{next}}",
+    pick: "Disponibles maintenant : {{models}}. Choisissez-en un et réessayez.",
+    none: "Rien d'autre n'est disponible pour cela en ce moment.",
+    forAdmin:
+      "{{message}} Visible uniquement par les administrateurs : {{reason}}",
+    switchedOff: "Le modèle est désactivé dans la liste des modèles.",
+    providersMissing: "Non configuré sur ce serveur : {{providers}}.",
+    providersDown:
+      "Ses fournisseurs sont configurés, mais ne répondent pas pour le moment.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} peut refuser la génération et facturer quand même la tentative. En cas de refus, elle coûte environ {{credits}} crédits.",

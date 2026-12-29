@@ -4,6 +4,18 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "L’offerta gratuita per {{model}} è terminata.",
   retiredModel:
     "{{model}} è stato ritirato. Scegli {{successor}} per continuare.",
+  unavailableModel: {
+    unknown: "{{model}} qui non esiste. {{next}}",
+    unknownUnnamed: "Questo modello non esiste. {{next}}",
+    notOffered: "{{model}} al momento non è disponibile qui. {{next}}",
+    pick: "Disponibili ora: {{models}}. Scegline uno e riprova.",
+    none: "Al momento non c'è nemmeno un'alternativa.",
+    forAdmin: "{{message}} Visibile solo agli admin: {{reason}}",
+    switchedOff: "Il modello è disattivato nell'elenco dei modelli.",
+    providersMissing: "Non configurato su questo server: {{providers}}.",
+    providersDown:
+      "I fornitori sono configurati, ma al momento non rispondono.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} può rifiutare la generazione e addebitare comunque il tentativo. In caso di rifiuto, il costo è di circa {{credits}} crediti.",

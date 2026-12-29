@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { mediaUrlSchema } from "../../chat/storage/storage-url";
 import { getModelPrice } from "../../models/models";
+import { unknownModelErrorMap } from "../../models/unavailable-model-message";
 import { MUSIC_GEN_ALIAS } from "./constants";
 import {
   DEFAULT_MUSIC_DURATION,
@@ -35,6 +36,7 @@ import {
   getMusicGenModelById,
   MusicGenModelId,
   MusicGenModelIdOptions,
+  musicGenModelOptions,
 } from "./models";
 import { MUSIC_PROMPT_MAX_CHARS } from "./prompt-limits";
 
@@ -48,6 +50,7 @@ const MusicGenerationContainer = lazyWidget(() =>
  */
 const { POST } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: unknownModelErrorMap("model", musicGenModelOptions),
   method: Methods.POST,
   path: ["vibe", "agent", "music-generation"],
   aliases: [MUSIC_GEN_ALIAS],

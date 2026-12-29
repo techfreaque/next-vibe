@@ -3,6 +3,17 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "Darmowa oferta na model {{model}} dobiegła końca.",
   retiredModel:
     "Model {{model}} został wycofany. Wybierz {{successor}}, aby kontynuować.",
+  unavailableModel: {
+    unknown: "{{model}} tutaj nie istnieje. {{next}}",
+    unknownUnnamed: "Ten model nie istnieje. {{next}}",
+    notOffered: "{{model}} jest tu teraz niedostępny. {{next}}",
+    pick: "Dostępne teraz: {{models}}. Wybierz jeden i spróbuj ponownie.",
+    none: "Teraz nie ma też niczego innego do tego zadania.",
+    forAdmin: "{{message}} Widzą to tylko administratorzy: {{reason}}",
+    switchedOff: "Model jest wyłączony na liście modeli.",
+    providersMissing: "Nieskonfigurowane na tym serwerze: {{providers}}.",
+    providersDown: "Dostawcy są skonfigurowani, ale teraz nie odpowiadają.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} może odmówić wygenerowania materiału i mimo to naliczyć opłatę. Taka próba kosztuje około {{credits}} kredytów.",

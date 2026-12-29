@@ -1,6 +1,17 @@
 export const translations = {
   freeOfferEnded: "The free offer for {{model}} has ended.",
   retiredModel: "{{model}} has been retired. Choose {{successor}} to continue.",
+  unavailableModel: {
+    unknown: "{{model}} doesn't exist here. {{next}}",
+    unknownUnnamed: "This model doesn't exist. {{next}}",
+    notOffered: "{{model}} isn't available here right now. {{next}}",
+    pick: "Available now: {{models}}. Pick one and try again.",
+    none: "Nothing else is available for this right now either.",
+    forAdmin: "{{message}} Only admins see this: {{reason}}",
+    switchedOff: "The model is switched off in the model list.",
+    providersMissing: "Not set up on this server: {{providers}}.",
+    providersDown: "Its providers are set up but not reachable right now.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} may refuse a generation and still bill the attempt. A refusal costs about {{credits}} credits.",

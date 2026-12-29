@@ -4,6 +4,17 @@ export const translations: typeof enTranslations = {
   freeOfferEnded: "Bezplatná ponuka pre model {{model}} sa skončila.",
   retiredModel:
     "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber {{successor}}.",
+  unavailableModel: {
+    unknown: "{{model}} tu neexistuje. {{next}}",
+    unknownUnnamed: "Tento model neexistuje. {{next}}",
+    notOffered: "{{model}} tu teraz nie je k dispozícii. {{next}}",
+    pick: "Teraz k dispozícii: {{models}}. Vyber jeden a skús to znova.",
+    none: "Na toto teraz nie je k dispozícii ani nič iné.",
+    forAdmin: "{{message}} Vidia to iba správcovia: {{reason}}",
+    switchedOff: "Model je v zozname modelov vypnutý.",
+    providersMissing: "Na tomto serveri nie je nastavené: {{providers}}.",
+    providersDown: "Poskytovatelia sú nastavení, ale teraz neodpovedajú.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} môže generovanie odmietnuť a pokus aj tak spoplatniť. Odmietnutý pokus stojí približne {{credits}} kreditov.",

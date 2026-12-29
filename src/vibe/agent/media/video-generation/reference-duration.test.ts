@@ -9,7 +9,7 @@ import { getRouteHandler } from "@/generated/routes/handlers";
 
 import * as envAvailability from "../../availability/env-availability";
 import { ApiProvider, roundMediaCost, routeRetailCredits } from "../../models/models";
-import { retiredModelMessage } from "../../models/retired-model-message";
+import { retiredModelMessage } from "../../models/unavailable-model-message";
 import * as media from "../shared/media-generation";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import definition from "./definition";

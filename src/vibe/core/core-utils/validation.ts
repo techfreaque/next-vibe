@@ -126,6 +126,8 @@ export function validateData<TSchema extends z.ZodType>(
             ? t("validation.invalidEmail")
             : zodLocaleError(issue);
 
+  const endpointErrorMap = endpoint?.requestErrorMap?.(locale);
+
   try {
     // reportInput puts the offending value on each issue, so the log says WHAT
     // was rejected (e.g. which model id) - summarizeIssueForLog redacts it.
@@ -133,7 +135,7 @@ export function validateData<TSchema extends z.ZodType>(
       reportInput: true,
       // Each request uses its locale defaults. Schema-defined messages retain
       // precedence.
-      error: endpoint?.requestErrorMap?.(locale) ?? localeZodError,
+      error: (issue) => endpointErrorMap?.(issue) ?? localeZodError?.(issue),
     });
 
     if (!result.success) {

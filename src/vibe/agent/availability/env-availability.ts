@@ -13,6 +13,7 @@ import {
   activeProviderModelHolds,
 } from "../ai-stream/providers/routing/route-stall-breaker";
 import { agentPublicFlags, resolveWalletProviderApiKey } from "../env";
+import { agentAvailabilityStore } from "./env-availability-state";
 import type { EndedRoute, HeldRoute } from "./route-availability";
 
 export interface AgentEnvAvailability {
@@ -120,6 +121,12 @@ export const envAvailability: AgentEnvAvailability = (() => {
     unbottledForce: false,
   };
 })();
+
+// Modules that also run in the browser read it from the store. A page render
+// replaces it with the live state.
+if (agentAvailabilityStore.getState().availability === null) {
+  agentAvailabilityStore.setState({ availability: envAvailability });
+}
 
 export const PROVIDER_SETUP_INSTRUCTIONS = {
   openRouter: {

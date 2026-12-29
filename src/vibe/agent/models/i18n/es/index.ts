@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   freeOfferEnded: "La oferta gratuita de {{model}} ha terminado.",
   retiredModel: "{{model}} se ha retirado. Elige {{successor}} para continuar.",
+  unavailableModel: {
+    unknown: "{{model}} no existe aquí. {{next}}",
+    unknownUnnamed: "Este modelo no existe. {{next}}",
+    notOffered: "{{model}} no está disponible aquí ahora mismo. {{next}}",
+    pick: "Disponibles ahora: {{models}}. Elige uno y vuelve a intentarlo.",
+    none: "Ahora mismo tampoco hay otra opción para esto.",
+    forAdmin: "{{message}} Solo lo ven los administradores: {{reason}}",
+    switchedOff: "El modelo está desactivado en la lista de modelos.",
+    providersMissing: "Sin configurar en este servidor: {{providers}}.",
+    providersDown:
+      "Sus proveedores están configurados, pero ahora mismo no responden.",
+  },
   mediaRefusal: {
     warning:
       "{{provider}} puede rechazar la generación y cobrar el intento aun así. Si la rechaza, el intento cuesta unos {{credits}} créditos.",

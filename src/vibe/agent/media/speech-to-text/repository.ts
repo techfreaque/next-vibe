@@ -54,11 +54,8 @@ import {
   parseEdenAiCost,
 } from "../../models/eden-ai";
 import { recordUndeliveredEdenReceipt } from "../../models/eden-ai-receipts";
-import {
-  ApiProvider,
-  servableModelNames,
-  sttCreditsPerMinute,
-} from "../../models/models";
+import { ApiProvider, sttCreditsPerMinute } from "../../models/models";
+import { unavailableModelMessage } from "../../models/unavailable-model-message";
 import { ModelSelectionType } from "../../skills/enum";
 import {
   MediaStudioRepository,
@@ -725,12 +722,13 @@ export class SpeechToTextRepository {
           sttModelId: resolution.modelId,
         });
         return fail({
-          message: t("post.errors.pickedModelUnavailable", {
-            model: sttModelDefinitions[resolution.modelId].name,
-            models: servableModelNames(
-              filterSttModels(null, user, availability),
-              resolution.modelId,
-            ),
+          message: unavailableModelMessage({
+            locale,
+            user,
+            modelId: resolution.modelId,
+            model: sttModelDefinitions[resolution.modelId],
+            offered: filterSttModels(null, user, availability),
+            availability,
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
