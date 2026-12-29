@@ -180,6 +180,56 @@ it("re-attaches to the run's nearest surviving message after a mid-run delete", 
   });
 });
 
+it("keeps the answer on its branch when a mid-stream summary is deleted", async () => {
+  info.mockClear();
+  warn.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun();
+  const summaryId = crypto.randomUUID();
+  const otherBranchId = crypto.randomUUID();
+  const answerId = crypto.randomUUID();
+  const common = { threadId, userId: undefined, model, skill: "default" };
+  await ctx.dbWriter.emitCompactingMessageCreated({
+    ...common,
+    messageId: summaryId,
+    parentId: userMessageId,
+    sequenceId: crypto.randomUUID(),
+    messagesToCompact: [],
+    createdAt: new Date(),
+    containsMediaReferences: false,
+  });
+  await pg.query(
+    "INSERT INTO chat_messages (id, thread_id, role, created_at) VALUES ($1, $2, 'user', now() + interval '1 minute')",
+    [otherBranchId, threadId],
+  );
+  await db.delete(chatMessages).where(eq(chatMessages.id, summaryId));
+
+  await ctx.dbWriter.emitMessageCreated({
+    ...common,
+    messageId: answerId,
+    parentId: summaryId,
+    content: "answer",
+    sequenceId: ctx.sequenceId,
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, answerId));
+  expect(row?.parentId).toBe(userMessageId);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+    expect.objectContaining({
+      requestedParentId: summaryId,
+      resolvedParentId: userMessageId,
+      fallback: "run-ancestor",
+      parentEvidence: expect.objectContaining({
+        parentWrittenThisRun: "compaction",
+        parentLandedThisRun: true,
+      }),
+    }),
+  );
+});
+
 it("keeps the warning for a parent id the run never wrote", async () => {
   info.mockClear();
   warn.mockClear();

@@ -164,9 +164,12 @@ export interface ParentWriteEvidence {
     | "assistant"
     | "placeholder"
     | "tool"
+    | "compaction"
+    | "queued-user"
+    | "deferred-tool"
     | null;
-  /** true = this run's insert of the parent succeeded; false = it failed;
-   *  null = not written by this run's writer (turn parent, unknown id). */
+  /** true = this run confirmed the parent write; false = the write failed;
+   *  null = this run did not observe a write for that ID. */
   parentLandedThisRun: boolean | null;
   /** The run's own chain above the parent, nearest first. */
   runAncestorIds: string[];

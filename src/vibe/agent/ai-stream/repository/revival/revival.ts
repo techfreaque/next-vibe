@@ -40,6 +40,7 @@ import {
   toolOutputForModel,
 } from "../context/tool-output";
 import { walkToLeafMessage } from "../context/tree-walk";
+import { noteRunMessageWrite } from "../messages/db-writer/shared";
 import { buildSseMessageRow } from "../messages/db-writer/sse-row";
 import { type ToolExecutionContextImpl } from "../run-state/stream";
 import {
@@ -187,7 +188,7 @@ export async function injectPendingWakeUpResults(params: {
 
   for (const payload of payloads) {
     // 1. Persist the deferred TOOL message at the live chain tip.
-    const { deferredId } = await insertDeferredWakeUpMessage(
+    const { deferredId, parentId } = await insertDeferredWakeUpMessage(
       threadId,
       payload,
       logger,
@@ -198,6 +199,12 @@ export async function injectPendingWakeUpResults(params: {
     // Advance the live chain: the next assistant message (the model's
     // acknowledgement) must parent under the deferred result — same pattern
     // as queued-message injection.
+    noteRunMessageWrite(ctx.dbWriter, deferredId, {
+      kind: "deferred-tool",
+      parentId,
+      landed: true,
+    });
+    ctx.dbWriter.landedWrites++;
     ctx.currentParentId = deferredId;
     ctx.lastParentId = deferredId;
     ctx.sequenceId = batchSequenceId;
@@ -288,7 +295,11 @@ export async function insertDeferredWakeUpMessage(
   user: JwtPayloadType,
   sharedSequenceId?: string,
   resolvedRelayContext?: ResolvedRelayContext,
-): Promise<{ deferredId: string; deferredSequenceId: string }> {
+): Promise<{
+  deferredId: string;
+  deferredSequenceId: string;
+  parentId: string | null;
+}> {
   const {
     toolMessageId,
     authorId,
@@ -349,7 +360,7 @@ export async function insertDeferredWakeUpMessage(
     .limit(1);
   const rootFolderId = threadRow?.rootFolderId;
   if (!rootFolderId) {
-    return { deferredId, deferredSequenceId };
+    return { deferredId, deferredSequenceId, parentId: chainParentId };
   }
   const wsEmit = createMessagesEmitter(logger, user, {
     threadId,
@@ -387,7 +398,7 @@ export async function insertDeferredWakeUpMessage(
     chainParentId,
   });
 
-  return { deferredId, deferredSequenceId };
+  return { deferredId, deferredSequenceId, parentId: chainParentId };
 }
 
 /**

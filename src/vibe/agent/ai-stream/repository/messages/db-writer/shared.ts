@@ -166,7 +166,7 @@ export interface RunMessageWrite {
 
 /** Record a write of this run (landed: whether the insert succeeded). */
 export function noteRunMessageWrite(
-  w: DbWriterState,
+  w: Pick<DbWriterState, "runMessages">,
   messageId: string,
   write: RunMessageWrite,
 ): void {

@@ -31,6 +31,10 @@ import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { noteRepeatedToolResults } from "../context/repeated-tool-result";
 import { estimateRequestInputTokens } from "../context/request-input";
 import { truncateToContextWindow } from "../context/token-budget";
+import {
+  type DbWriterState,
+  noteRunMessageWrite,
+} from "../messages/db-writer/shared";
 import { buildSseMessageRow } from "../messages/db-writer/sse-row";
 import { injectPendingWakeUpResults } from "../revival/revival";
 import {
@@ -609,7 +613,7 @@ export interface QueuedInjectState {
       | "sequenceId"
       | "queueInjectedInStream"
     > & {
-      dbWriter: {
+      dbWriter: Pick<DbWriterState, "runMessages"> & {
         wsEmit: (
           event: "message-created",
           data: {
@@ -800,6 +804,11 @@ export async function injectQueuedMessage(
   // next assistant response is a child of it, not a sibling.
   // The consumer finished the previous step before this preparation
   // (consumed-steps.ts): nothing overwrites the tip before the next step.
+  noteRunMessageWrite(ctx.dbWriter, queuedEntry.id, {
+    kind: "queued-user",
+    parentId: dequeueParentId,
+    landed: true,
+  });
   advanceChainTip(ctx, queuedEntry.id);
   // Reset sequenceId so ai2 gets a new sequence, separate from
   // ai1+tool. Without this, ai1/tool/ai2 share one sequenceId and

@@ -25,7 +25,7 @@ import {
   deductAndEmitCredits,
   type DeductAndEmitCreditsParams,
 } from "./credits";
-import type { DbWriterState } from "./shared";
+import { type DbWriterState, noteRunMessageWrite } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
 /**
@@ -124,6 +124,12 @@ export async function emitCompactingMessageCreated(
       },
       createdAt,
     });
+    noteRunMessageWrite(w, messageId, {
+      kind: "compaction",
+      parentId,
+      landed: true,
+    });
+    w.landedWrites++;
     // Roll any queued messages forward to this new frontier
     w.engine.advanceQueuedMessages(threadId, messageId);
   }
