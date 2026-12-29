@@ -17,7 +17,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
-import stringWidth from "string-width";
 import { z } from "zod";
 
 import { GENERATED_DIR, getApiDir, getVibeDir } from "@/env/paths";
@@ -408,10 +407,6 @@ class RemoteCapabilitiesGenerator {
 
         // Serialize fields - JSON.stringify drops render/function refs,
         // then walk the result and resolve all translatable string values.
-        // Avoid calling WidgetDataSchema.safeParse here: invoking z.lazy on
-        // the shared WidgetDataSchema singleton caches a cyclic reference on
-        // its def, which breaks subsequent JSON.stringify calls on endpoints
-        // whose definitions embed WidgetDataSchema.
         const parsedFields = z
           .custom<Record<string, WidgetData>>(
             (val) =>
@@ -511,22 +506,10 @@ class RemoteCapabilitiesGenerator {
   private static renderCapabilitiesFile(
     capabilities: RemoteToolCapability[],
   ): string {
-    const raw = JSON.stringify(capabilities, null, 2);
-    // Match the formatter's 80-column limit, including the key, trailing
-    // comma, and display width of translated labels.
-    const collapsed = raw.replaceAll(
-      /^( *"[^"]+": )\[(?:\n\s+(?:"[^"]*"|true|false|null|-?\d+(?:\.\d+)?|{}),?\s*)+\n\s*\](,?)/gm,
-      (match, prefix: string, comma: string) => {
-        const inner = match.slice(prefix.length + 1, comma ? -2 : -1).trim();
-        const items = inner
-          .split(/,\s*\n\s*/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        const inlined = `${prefix}[${items.join(", ")}]${comma}`;
-        return stringWidth(inlined) <= 80 ? inlined : match;
-      },
-    );
-    return `${collapsed}\n`;
+    // One line per tool: small, and a change shows up as the tool it belongs to.
+    return `[\n${capabilities
+      .map((capability) => JSON.stringify(capability))
+      .join(",\n")}\n]\n`;
   }
 
   private static renderVersionFile(version: string): string {
