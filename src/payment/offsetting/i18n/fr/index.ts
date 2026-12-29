@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     invalidReversalDate:
       "La date de contrepassation doit être égale ou postérieure à la date de compensation.",
     documentUnavailable:
-      "Un ou plusieurs documents sélectionnés ne sont plus ouverts.",
+      "Un ou plusieurs documents sélectionnés ne peuvent plus être compensés.",
     controlAccountMissing:
       "Des comptes collectifs clients (AR) et fournisseurs (AP) actifs sont requis.",
     controlAccountInvalid:
@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
         "Des factures qu'ils ne vous ont pas réglées et d'autres que vous leur devez, dans la même devise.",
       noEligibleTitle: "Rien à compenser",
       noEligibleMessage:
-        "Une entreprise apparaît ici dès qu'elle vous doit une facture et que vous lui en devez une dans la même devise.",
+        "Une entreprise apparaît ici lorsque vous avez chacun une facture impayée envers l’autre, dans la même devise.",
       openReceivables: "On vous doit",
       openPayables: "Vous devez",
       createFromCounterparty: "Compenser",

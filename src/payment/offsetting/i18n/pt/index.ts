@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
         "Faturas suas ainda não recebidas e faturas deles ainda não pagas, na mesma moeda.",
       noEligibleTitle: "Nada a compensar",
       noEligibleMessage:
-        "Uma empresa aparece aqui quando ela lhe deve uma fatura e você deve outra a ela na mesma moeda.",
+        "A empresa aparece aqui quando vocês têm faturas a pagar um ao outro na mesma moeda.",
       openReceivables: "Devem a você",
       openPayables: "Você deve",
       createFromCounterparty: "Compensar",

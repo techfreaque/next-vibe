@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     invalidReversalDate:
       "Tanggal pembalikan harus sama dengan atau setelah tanggal kompensasi.",
     documentUnavailable:
-      "Satu atau lebih dokumen yang dipilih tidak lagi terbuka.",
+      "Satu atau beberapa dokumen yang dipilih tidak lagi dapat dikompensasikan.",
     controlAccountMissing:
       "Akun kontrol piutang (AR) dan utang (AP) yang aktif diperlukan.",
     controlAccountInvalid:
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       documentNumber: "Dokumen",
       side: "Termasuk",
       allocatedFormatted: "Dihapus",
-      openBeforeCents: "Terbuka sebelum (sen)",
+      openBeforeCents: "Sisa tagihan sebelum kompensasi (sen)",
       openBeforeFormatted: "Belum dibayar sebelumnya",
       receivableOpenCents: "AR terbuka (sen)",
       payableOpenCents: "AP terbuka (sen)",
@@ -269,7 +269,7 @@ export const translations: typeof enTranslations = {
       back: "Kembali",
       selectCandidate: "Saling hapus dengan siapa?",
       selectCandidateHint:
-        "Pilih mitra untuk mengisi otomatis faktur AR dan tagihan AP terbuka.",
+        "Pilih mitra usaha untuk memuat faktur yang belum mereka bayar dan tagihan yang belum kamu bayar.",
       receivablesSection: "Piutang Anda",
       payablesSection: "Utang Anda",
       openLabel: "Belum dibayar: {{amount}}",
@@ -295,7 +295,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Selesai",
       description:
-        "Jurnal buku besar dan saldo terbuka AR/AP diperbarui secara atomik.",
+        "Entri buku besar dan saldo piutang serta utang telah diperbarui.",
     },
     fields: {
       offsetId: {

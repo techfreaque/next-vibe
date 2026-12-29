@@ -293,7 +293,7 @@ export const translations: typeof enTranslations = {
     title: "Zaksięguj lub cofnij kompensatę",
     titleShort: "Zaksięguj lub cofnij",
     description:
-      "Zaksięgowanie oznacza wybrane kwoty po obu stronach jako zapłacone. Cofnięcie otwiera je ponownie.",
+      "Po zaksięgowaniu wybrane kwoty po obu stronach są rozliczone. Cofnięcie kompensaty przywraca je do zapłaty.",
     success: {
       title: "Gotowe",
       description: "Zapisy KG i otwarte salda AR/AP zostały zaktualizowane.",

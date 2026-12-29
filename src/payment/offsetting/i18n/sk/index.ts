@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
         "Neuhradené faktúry od vás a neuhradené faktúry pre vás v rovnakej mene.",
       noEligibleTitle: "Nie je čo započítať",
       noEligibleMessage:
-        "Firma sa tu zobrazí, keď vám dlhuje faktúru a vy dlhujete faktúru jej v rovnakej mene.",
+        "Firma sa tu zobrazí, keď si navzájom dlhujete úhradu faktúr v rovnakej mene.",
       openReceivables: "Dlhujú vám",
       openPayables: "Dlhujete im",
       createFromCounterparty: "Započítať",
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
     title: "Zaúčtovať alebo vrátiť zápočet",
     titleShort: "Zaúčtovať alebo vrátiť",
     description:
-      "Zaúčtovaním sa vybrané sumy na oboch stranách označia ako uhradené. Vrátením sa znova otvoria.",
+      "Zaúčtovaním sa vybrané sumy na oboch stranách uhradia. Po stornovaní budú opäť splatné.",
     success: {
       title: "Hotovo",
       description:

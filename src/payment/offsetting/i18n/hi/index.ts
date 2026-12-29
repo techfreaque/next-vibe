@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
       documentNumber: "दस्तावेज़",
       side: "किस तरफ़",
       allocatedFormatted: "समायोजित",
-      openBeforeCents: "पहले खुला (सेंट)",
+      openBeforeCents: "समायोजन से पहले बकाया (सेंट)",
       openBeforeFormatted: "पहले बकाया",
       receivableOpenCents: "खुला AR (सेंट)",
       payableOpenCents: "खुला AP (सेंट)",
