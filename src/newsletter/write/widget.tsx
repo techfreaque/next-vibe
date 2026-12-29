@@ -1,5 +1,7 @@
 "use client";
 
+import { coreClientEnv } from "next-vibe/core/env-client";
+import { Environment } from "next-vibe/env/env-util";
 import {
   Alert,
   AlertDescription,
@@ -22,6 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import type definition from "./definition";
+import { useNewsletterDraft } from "./use-draft";
 
 export function WriteNewsletterWidget({
   field,
@@ -31,6 +34,14 @@ export function WriteNewsletterWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
   const navigate = useRelatedEntityNavigation();
+  const draftSaved = useNewsletterDraft();
+  const localTest = coreClientEnv.NODE_ENV !== Environment.PRODUCTION;
+  const openRecipients = (): void => {
+    navigate(
+      () => import("../recipients/definition").then((m) => m.default.GET),
+      { renderInModal: true },
+    );
+  };
 
   return (
     <WidgetShell>
@@ -46,29 +57,21 @@ export function WriteNewsletterWidget({
               {t(result.captured ? "capturedTitle" : "complete")}
             </AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
-              <P className="break-all">
+              <P className="[overflow-wrap:anywhere]">
                 {t(result.captured ? "captured" : "sent", {
                   email: result.recipient,
                   subject: result.sentSubject,
                 })}
               </P>
               <P>{t("next")}</P>
-              <Button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    () =>
-                      import("../recipients/definition").then(
-                        (m) => m.default.GET,
-                      ),
-                    { renderInModal: true },
-                  )
-                }
-              >
+              <Button type="button" onClick={openRecipients}>
                 {t("recipients")}
               </Button>
             </AlertDescription>
           </Alert>
+        )}
+        {localTest && !result && (
+          <P className="text-sm text-muted-foreground">{t("localOnly")}</P>
         )}
         <FormAlertWidget field={{}} />
         <TextFieldWidget fieldName="subject" field={field.children.subject} />
@@ -81,6 +84,14 @@ export function WriteNewsletterWidget({
               variant: result ? "outline" : "primary",
             }}
           />
+          {!result && (
+            <Button type="button" variant="outline" onClick={openRecipients}>
+              {t("recipients")}
+            </Button>
+          )}
+        </Div>
+        <Div aria-live="polite" className="text-sm text-muted-foreground">
+          {draftSaved && t("draftSaved")}
         </Div>
       </Div>
     </WidgetShell>

@@ -22,5 +22,8 @@ export const translations: typeof enTranslations = {
   capturedLabel: "Tersimpan di peladen ini",
   failed: "Uji coba gagal dikirim. Coba lagi.",
   missingAddress: "Verifikasi alamat email akunmu sebelum mengirim uji coba.",
+  localOnly:
+    "Uji coba tetap di lingkungan pengujian ini. Tidak ada email yang dikirim keluar.",
+  draftSaved: "Draf tersimpan di tab ini.",
   testSubject: "Uji coba: {{subject}}",
 };

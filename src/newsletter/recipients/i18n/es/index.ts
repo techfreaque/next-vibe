@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Destinatarios del boletín",
   description:
-    "Estas direcciones están verificadas y tienen permiso para recibir boletines.",
+    "Esta es la lista común de la plataforma. Contiene las direcciones verificadas que aceptaron recibir el boletín.",
   search: "Buscar por correo electrónico",
   loading: "Cargando destinatarios…",
   total: "Direcciones con permiso: {{total}}",

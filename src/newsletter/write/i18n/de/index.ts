@@ -24,5 +24,8 @@ export const translations: typeof enTranslations = {
   failed: "Die Probe konnte nicht verschickt werden. Versuch es erneut.",
   missingAddress:
     "Bestätige die E-Mail-Adresse deines Kontos, bevor du eine Probe verschickst.",
+  localOnly:
+    "Deine Probe bleibt in dieser Testumgebung. Es geht keine E-Mail nach draußen.",
+  draftSaved: "Dein Entwurf ist in diesem Fenster gespeichert.",
   testSubject: "Probe: {{subject}}",
 };

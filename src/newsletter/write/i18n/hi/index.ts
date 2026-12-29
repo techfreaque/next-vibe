@@ -22,5 +22,7 @@ export const translations: typeof enTranslations = {
   capturedLabel: "इसी सर्वर पर सहेजा गया",
   failed: "परीक्षण नहीं भेजा जा सका। फिर से कोशिश करें।",
   missingAddress: "परीक्षण भेजने से पहले अपने खाते का ईमेल पता सत्यापित करें।",
+  localOnly: "परीक्षण इसी परीक्षण परिवेश में रहेगा। कोई ईमेल बाहर नहीं जाएगा।",
+  draftSaved: "मसौदा इस टैब में सहेजा गया।",
   testSubject: "परीक्षण: {{subject}}",
 };

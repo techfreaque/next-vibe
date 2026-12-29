@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Empfänger des Rundbriefs",
   description:
-    "Diese Adressen sind bestätigt und haben zugestimmt, Rundbriefe zu bekommen.",
+    "Das ist die gemeinsame Rundbriefliste der Plattform. Sie enthält bestätigte E-Mail-Adressen mit Zustimmung zum Rundbrief.",
   search: "Nach E-Mail-Adresse suchen",
   loading: "Deine Empfänger werden geladen …",
   total: "{{total}} Adressen mit Zustimmung",

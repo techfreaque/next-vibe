@@ -22,5 +22,8 @@ export const translations: typeof enTranslations = {
   capturedLabel: "Uložené na tomto serveri",
   failed: "Skúšku sa nepodarilo odoslať. Skús to znova.",
   missingAddress: "Pred odoslaním skúšky over e-mailovú adresu svojho účtu.",
+  localOnly:
+    "Skúška ostane v testovacom prostredí. Žiaden e-mail z neho neodíde.",
+  draftSaved: "Koncept je uložený na tejto karte.",
   testSubject: "Skúška: {{subject}}",
 };

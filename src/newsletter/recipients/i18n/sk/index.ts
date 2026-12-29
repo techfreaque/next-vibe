@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Príjemcovia newslettera",
-  description: "Tieto adresy sú overené a ich majitelia súhlasili s odberom.",
+  description:
+    "Toto je spoločný zoznam platformy. Obsahuje overené adresy, ktoré súhlasili s odberom.",
   search: "Hľadať podľa e-mailovej adresy",
   loading: "Načítavajú sa príjemcovia…",
   total: "Adresy so súhlasom: {{total}}",

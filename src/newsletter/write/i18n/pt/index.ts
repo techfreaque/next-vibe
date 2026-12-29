@@ -22,5 +22,7 @@ export const translations: typeof enTranslations = {
   capturedLabel: "Salvo neste servidor",
   failed: "Não foi possível enviar o teste. Tente de novo.",
   missingAddress: "Confirme o endereço da sua conta antes de enviar um teste.",
+  localOnly: "O teste fica neste ambiente de testes. Nenhum e-mail sai daqui.",
+  draftSaved: "Rascunho salvo nesta aba.",
   testSubject: "Teste: {{subject}}",
 };

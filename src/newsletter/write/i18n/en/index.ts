@@ -21,5 +21,8 @@ export const translations = {
   failed: "The test could not be sent. Try again.",
   missingAddress:
     "Your account needs a confirmed email address before you can send a test.",
+  localOnly:
+    "Your test stays in this test environment. No email will leave it.",
+  draftSaved: "Draft saved in this tab.",
   testSubject: "Test: {{subject}}",
 };

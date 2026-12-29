@@ -1,7 +1,7 @@
 export const translations = {
   title: "Newsletter recipients",
   description:
-    "These addresses are confirmed and have agreed to receive newsletters.",
+    "This is the platform’s shared mailing list. It contains verified addresses that agreed to receive newsletters.",
   search: "Search by email address",
   loading: "Loading recipients…",
   total: "{{total}} eligible addresses",

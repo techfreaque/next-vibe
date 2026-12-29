@@ -23,5 +23,8 @@ export const translations: typeof enTranslations = {
   failed: "Non è stato possibile inviare la prova. Riprova.",
   missingAddress:
     "Conferma l’indirizzo del tuo account prima di inviare una prova.",
+  localOnly:
+    "La prova resta in questo ambiente di test. Non partirà nessuna email.",
+  draftSaved: "Bozza salvata in questa scheda.",
   testSubject: "Prova: {{subject}}",
 };

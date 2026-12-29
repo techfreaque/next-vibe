@@ -22,5 +22,8 @@ export const translations: typeof enTranslations = {
   capturedLabel: "Enregistré sur ce serveur",
   failed: "L’envoi de l’essai a échoué. Réessaie.",
   missingAddress: "Confirme l’adresse de ton compte avant d’envoyer un essai.",
+  localOnly:
+    "Ton essai reste dans cet environnement de test. Aucun e-mail n’en sortira.",
+  draftSaved: "Brouillon enregistré dans cet onglet.",
   testSubject: "Essai : {{subject}}",
 };

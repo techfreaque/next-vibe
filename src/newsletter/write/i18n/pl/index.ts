@@ -22,5 +22,8 @@ export const translations: typeof enTranslations = {
   capturedLabel: "Zapisano lokalnie",
   failed: "Nie udało się wysłać próby. Spróbuj ponownie.",
   missingAddress: "Potwierdź adres e-mail konta, zanim wyślesz próbę.",
+  localOnly:
+    "Próba zostanie w środowisku testowym. Żaden e-mail z niego nie wyjdzie.",
+  draftSaved: "Szkic zapisany w tej karcie.",
   testSubject: "Próba: {{subject}}",
 };

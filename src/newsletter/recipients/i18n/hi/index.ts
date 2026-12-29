@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "समाचार पत्र के प्राप्तकर्ता",
   description:
-    "इन ईमेल पतों की पुष्टि हो चुकी है और इनके मालिकों ने समाचार पत्र पाने की सहमति दी है।",
+    "यह प्लेटफ़ॉर्म की साझा सूची है। इसमें सत्यापित पते हैं जिन्होंने समाचार पत्र पाने की सहमति दी है।",
   search: "ईमेल पते से खोजें",
   loading: "प्राप्तकर्ता लोड हो रहे हैं…",
   total: "सहमति वाले पते: {{total}}",

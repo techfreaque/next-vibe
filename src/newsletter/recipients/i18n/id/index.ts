@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Penerima buletin",
   description:
-    "Alamat ini telah diverifikasi dan pemiliknya setuju menerima buletin.",
+    "Ini daftar pelanggan bersama di platform. Daftar ini berisi alamat terverifikasi yang setuju menerima buletin.",
   search: "Cari alamat email",
   loading: "Memuat penerima…",
   total: "Alamat yang menyetujui: {{total}}",
