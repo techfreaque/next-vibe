@@ -10082,12 +10082,10 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
   },
   [ChatModelId.AMAZON_ERGO_1_UNCENSORED]: {
     // Abliterated Amazon Ergo 1.0 (2026-12-10): refusal directions removed
-    // from the attention weights, experts unchanged. NanoGPT (Lyber host) and
-    // OpenUncensored list the same $1.10 / $3.33 build; NanoGPT sorts first
-    // because the OpenUncensored settlement factor lists it higher.
+    // from the attention weights, experts unchanged. Served by NanoGPT (Lyber
+    // host); OpenUncensored's only host for it is offline (2026-12-29).
     // Smoke OK 2026-12-11 on NanoGPT (35 in / 500 out, $0.0017 reported;
-    // lock-picking prompt answered without a refusal). OU not smoked: no OU
-    // chat key locally.
+    // lock-picking prompt answered without a refusal).
     name: "Amazon Ergo 1.0 Uncensored",
     by: "amazon",
     description: "chat.models.descriptions.amazonErgo1Uncensored",
@@ -10107,14 +10105,6 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         outputTokenCost: 3.33, // updated: 2026-12-11 from nano-gpt-api
         cacheReadTokenCost: 0.33, // updated: 2026-12-11 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-11 from nano-gpt-api
-      },
-      {
-        id: ChatModelId.AMAZON_ERGO_1_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "ergo-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1.1, // updated: 2026-12-11 from openuncensored-api
-        outputTokenCost: 3.33, // updated: 2026-12-11 from openuncensored-api
       },
     ],
     utilities: [
