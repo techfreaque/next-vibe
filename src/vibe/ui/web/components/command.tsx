@@ -30,8 +30,38 @@ export function Command({
   shouldFilter,
   id,
 }: CommandProps): React.JSX.Element {
+  const root = React.useRef<React.ComponentRef<typeof CommandPrimitive>>(null);
+  const shownItems = React.useRef("");
+  const [active, setActive] = React.useState("");
+  const loadsItems = shouldFilter === false;
+
+  // cmdk picks a row when the search text changes, not when rows arrive later:
+  // without this, Enter does nothing in every list that searches on the server.
+  React.useEffect(() => {
+    const list = root.current;
+    if (!loadsItems || !list) {
+      return undefined;
+    }
+    const highlightFirst = (): void => {
+      const values = [
+        ...list.querySelectorAll('[cmdk-item]:not([aria-disabled="true"])'),
+      ].map((item) => item.getAttribute("data-value") ?? "");
+      const items = values.join("\n");
+      if (items !== shownItems.current) {
+        shownItems.current = items;
+        setActive(values[0] ?? "");
+      }
+    };
+    highlightFirst();
+    const rows = new MutationObserver(highlightFirst);
+    rows.observe(list, { childList: true, subtree: true });
+    return (): void => rows.disconnect();
+  }, [loadsItems]);
+
   return (
     <CommandPrimitive
+      ref={root}
+      {...(loadsItems ? { value: active, onValueChange: setActive } : {})}
       className={cn(
         "flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground",
         className,
