@@ -8,6 +8,7 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENT_BASE64_LENGTH =
   Math.ceil(MAX_ATTACHMENT_BYTES / 3) * 4;
+export const MAX_FOLDER_LENGTH = 100;
 export const MAX_FILENAME_LENGTH = 200;
 export const MAX_NOTE_LENGTH = 1000;
 export const MAX_TAGS = 10;

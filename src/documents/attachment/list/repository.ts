@@ -138,6 +138,9 @@ export class AttachmentListRepository {
         data.recordId
           ? eq(recordAttachments.recordId, data.recordId)
           : undefined,
+        data.folder
+          ? sql`lower(${recordAttachments.folder}) = lower(${data.folder})`
+          : undefined,
         data.tag
           ? sql`${recordAttachments.tags} @> ${JSON.stringify([data.tag])}::jsonb`
           : undefined,
@@ -149,6 +152,7 @@ export class AttachmentListRepository {
         base.push(
           or(
             ilike(recordAttachments.filename, pattern),
+            ilike(recordAttachments.folder, pattern),
             ilike(recordAttachments.note, pattern),
             ...AttachmentRecordTypeDB.map((type) =>
               recordResolvers[type].matchesLabel(db, company, type, pattern),
@@ -179,6 +183,7 @@ export class AttachmentListRepository {
         .select({
           id: recordAttachments.id,
           filename: recordAttachments.filename,
+          folder: recordAttachments.folder,
           mimeType: recordAttachments.mimeType,
           length: recordAttachments.length,
           recordType: recordAttachments.recordType,

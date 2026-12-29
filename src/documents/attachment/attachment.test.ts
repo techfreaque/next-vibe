@@ -97,11 +97,13 @@ beforeAll(async () => {
   for (const ddl of readTestMigrations()) {
     if (/\bCREATE\s+TABLE\s+"record_attachments"\s*\(/iu.test(ddl)) {
       migrations.unshift(ddl);
-    } else if (/record_attachments_live_sha_uq/u.test(ddl)) {
+    } else if (
+      /record_attachments_live_sha_uq|ALTER TABLE "record_attachments" ADD COLUMN "folder"/u.test(ddl)
+    ) {
       migrations.push(ddl);
     }
   }
-  expect(migrations).toHaveLength(2);
+  expect(migrations).toHaveLength(3);
   for (const migration of migrations) {
     for (const statement of migration.split("--> statement-breakpoint")) {
       await pg.exec(statement);
@@ -341,7 +343,7 @@ test("AI and MCP callers get metadata and a note, never the bytes", async () => 
   }
 });
 
-test("refuses the same file twice on one record with the existing id", async () => {
+test("refuses the same file twice on one record with the existing name", async () => {
   const f = await fixture();
   const input = uploadInput(
     f.companyId,
@@ -351,7 +353,9 @@ test("refuses the same file twice on one record with the existing id", async () 
   const first = await read(await upload(input), uploaded);
   const again = await upload({ ...input, filename: "renamed.pdf" });
   expect(again.status).toBe(409);
-  expect(JSON.stringify(await again.json())).toContain(first.id);
+  const conflict = JSON.stringify(await again.json());
+  expect(conflict).toContain(input.filename);
+  expect(conflict).not.toContain(first.id);
   // The same bytes on another record are fine.
   await read(
     await upload(

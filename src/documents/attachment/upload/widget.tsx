@@ -1,9 +1,12 @@
 "use client";
 
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
@@ -12,6 +15,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -20,11 +24,12 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useId, useRef, useState } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 
 import {
   AttachmentRecordType,
@@ -40,6 +45,8 @@ import {
   formatFileSize,
   MAX_ATTACHMENT_BYTES,
 } from "../shared/limits";
+import { AttachmentRecordLink } from "../shared/record-link";
+import { ShareAttachmentButton } from "../shared/share-attachment";
 import { useFileReader } from "../shared/use-file-reader";
 import type definition from "./definition";
 
@@ -51,12 +58,14 @@ export function AttachmentUploadWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
+  const response = useWidgetResponse();
   const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const inputId = useId();
   const [fileInputVersion, setFileInputVersion] = useState(0);
+  const [selectedName, setSelectedName] = useState<string>();
   const [dismissedUploadId, setDismissedUploadId] = useState<string>();
   const saved =
     result?.id && result.id !== dismissedUploadId ? result : undefined;
@@ -67,20 +76,27 @@ export function AttachmentUploadWidget({
   // app, the owner chooses the kind of record and then the record by name.
   const [companyGiven] = useState(Boolean(companyId));
   const [recordGiven] = useState(Boolean(recordType && recordId));
-  const chosenType = useRef(recordType);
   useEffect(() => {
-    if (recordGiven || chosenType.current === recordType) {
-      return;
+    if (!form || recordGiven) {
+      return undefined;
     }
-    chosenType.current = recordType;
-    form?.setValue("recordId", undefined, { shouldDirty: true });
-  }, [form, recordGiven, recordType]);
+    let previousType: typeof recordType | undefined =
+      form.getValues("recordType");
+    const changes = form.watch((values, { name }) => {
+      if (name === "recordType" && values.recordType !== previousType) {
+        previousType = values.recordType;
+        form.setValue("recordId", undefined, { shouldDirty: true });
+      }
+    });
+    return (): void => changes.unsubscribe();
+  }, [form, recordGiven]);
 
   const {
     pick,
     pending,
     problem: fileError,
   } = useFileReader((file) => {
+    setSelectedName(file?.filename);
     form?.setValue("contentBase64", file?.contentBase64 ?? "", {
       shouldDirty: true,
     });
@@ -88,10 +104,17 @@ export function AttachmentUploadWidget({
     form?.setValue("mimeType", file?.mimeType ?? "", { shouldDirty: true });
   });
 
-  const submitText = isCompanyFileType(recordType)
-    ? "list.widget.upload"
-    : "upload.widget.submit";
-
+  const extension = selectedName?.slice(selectedName.lastIndexOf("."));
+  const changedExtension = Boolean(
+    filename &&
+    extension &&
+    !filename.trim().toLowerCase().endsWith(extension.toLowerCase()),
+  );
+  const fieldError =
+    response?.success === false &&
+    response.errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey
+      ? response.message
+      : undefined;
   const hasDestination = Boolean(
     companyId && (isCompanyFileType(recordType) || recordId),
   );
@@ -110,27 +133,50 @@ export function AttachmentUploadWidget({
     );
   }
 
-  return (
-    <WidgetShell layout="compact">
-      <P className="text-sm text-muted-foreground">
-        {t("upload.widget.hint", {
-          size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
-        })}
-      </P>
-      <FormAlertWidget field={{}} />
-
-      {interactive && !supportsTextFileDownload ? (
-        <P className="text-muted-foreground">{t("download.widget.webOnly")}</P>
-      ) : null}
-      {interactive && saved ? (
-        <Div className="flex flex-col gap-3">
-          <P>
-            {t("upload.widget.attached", { filename: saved.savedFilename })}
-          </P>
+  if (interactive && saved) {
+    return (
+      <WidgetShell layout="compact">
+        <Div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+          <Div aria-live="polite" className="flex flex-col gap-1">
+            <P className="m-0 text-lg font-semibold wrap-anywhere">
+              {t("filing.saved", { filename: saved.savedFilename })}
+            </P>
+            <Span className="text-sm text-muted-foreground">
+              {[
+                saved.savedFolder
+                  ? t("filing.inFolder", { folder: saved.savedFolder })
+                  : t("filing.withoutFolder"),
+                t(saved.savedRecordType),
+              ].join(" · ")}
+            </Span>
+            {!isCompanyFileType(saved.savedRecordType) &&
+              saved.savedRecordLabel && (
+                <AttachmentRecordLink
+                  recordId={saved.savedRecordId}
+                  recordType={saved.savedRecordType}
+                  label={saved.savedRecordLabel}
+                />
+              )}
+          </Div>
           <Div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              className="whitespace-normal"
+              onClick={() => {
+                if (navigation.canGoBack) {
+                  navigation.pop();
+                  return;
+                }
+                void import("../list/definition").then(({ default: list }) =>
+                  navigation.push(list.GET, { data: { companyId } }),
+                );
+              }}
+            >
+              {t("filing.back")}
+            </Button>
+            <ShareAttachmentButton attachmentId={saved.id} />
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => {
                 void import("../[attachmentId]/download/definition").then(
                   ({ default: download }) =>
@@ -140,11 +186,11 @@ export function AttachmentUploadWidget({
                 );
               }}
             >
-              {t("list.widget.download")}
+              {t("filing.open")}
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => {
                 setDismissedUploadId(saved.id);
                 pick(undefined);
@@ -157,94 +203,147 @@ export function AttachmentUploadWidget({
             </Button>
           </Div>
         </Div>
-      ) : null}
-      {interactive && supportsTextFileDownload && !saved && (
-        <Div className="flex flex-col gap-3">
-          {!companyGiven && (
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={field.children.companyId}
-            />
-          )}
-          {!recordGiven && (
-            <SelectFieldWidget
-              fieldName="recordType"
-              field={{
-                ...field.children.recordType,
-                label: "upload.widget.destination",
-                options: AttachmentRecordTypeOptions.filter(
-                  (option) =>
-                    isCompanyFileType(option.value) ||
-                    isPickableRecordType(option.value),
-                ),
-              }}
-            />
-          )}
-          {recordType === AttachmentRecordType.PRIVATE_COMPANY && (
-            <P className="text-sm text-muted-foreground">
-              {t("upload.widget.privateFileHint")}
-            </P>
-          )}
-          {!recordGiven && isPickableRecordType(recordType) && (
-            <EntityPickerFieldWidget
-              key={recordType}
-              fieldName="recordId"
-              field={attachmentRecordPickers[recordType]}
-              listData={companyId ? { companyId } : undefined}
-            />
-          )}
-          {!recordGiven && !recordType && (
-            <P className="text-sm text-muted-foreground">
-              {t("upload.widget.chooseTypeHint")}
-            </P>
-          )}
-          {!recordGiven &&
-            recordType &&
-            !isCompanyFileType(recordType) &&
-            !isPickableRecordType(recordType) && (
-              <UuidFieldWidget
-                fieldName="recordId"
-                field={field.children.recordId}
+      </WidgetShell>
+    );
+  }
+
+  return (
+    <WidgetShell layout="compact">
+      <Div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+        {!fieldError && <FormAlertWidget field={{}} />}
+        {interactive && !supportsTextFileDownload ? (
+          <P className="text-muted-foreground">
+            {t("download.widget.webOnly")}
+          </P>
+        ) : null}
+        {interactive && supportsTextFileDownload && (
+          <>
+            {!companyGiven && (
+              <EntityPickerFieldWidget
+                fieldName="companyId"
+                field={field.children.companyId}
               />
             )}
-          <Div className="flex flex-col gap-1.5">
-            <Label htmlFor={inputId}>{t("upload.widget.pick")}</Label>
-            <FileBox
-              key={fileInputVersion}
-              id={inputId}
-              accept={ATTACHMENT_ACCEPT}
-              onFiles={([file]) => pick(file)}
-            />
-            {pending && (
-              <Span className="text-sm text-muted-foreground">
-                {t("upload.widget.reading")}
+            <Div className="flex flex-col gap-1.5">
+              <Label htmlFor={inputId}>{t("fields.contentBase64.label")}</Label>
+              <FileBox
+                key={fileInputVersion}
+                id={inputId}
+                accept={ATTACHMENT_ACCEPT}
+                aria-describedby={`${inputId}-help`}
+                aria-invalid={Boolean(fileError || fieldError)}
+                onFiles={([file]) => pick(file)}
+              />
+              <Span
+                id={`${inputId}-help`}
+                className="text-sm text-muted-foreground"
+              >
+                {t("upload.widget.hint", {
+                  size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
+                })}
               </Span>
+              {pending && (
+                <Span
+                  aria-live="polite"
+                  className="text-sm text-muted-foreground"
+                >
+                  {t("upload.widget.reading")}
+                </Span>
+              )}
+              {fileError || fieldError ? (
+                <Span role="alert" className="text-sm text-destructive">
+                  {fileError === "tooLarge"
+                    ? t("errors.tooLarge", {
+                        size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
+                      })
+                    : fileError === "unreadable"
+                      ? t("errors.invalidContent")
+                      : fieldError}
+                </Span>
+              ) : null}
+            </Div>
+            {selectedName && (
+              <Div className="flex flex-col gap-1">
+                <TextFieldWidget
+                  fieldName="filename"
+                  field={field.children.filename}
+                />
+                {changedExtension && (
+                  <Span role="alert" className="text-sm text-destructive">
+                    {t("filing.keepExtension")}
+                  </Span>
+                )}
+              </Div>
             )}
-            {fileError && (
-              <Span className="text-sm text-destructive">
-                {fileError === "tooLarge"
-                  ? t("errors.tooLarge", {
-                      size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
-                    })
-                  : t("errors.invalidContent")}
-              </Span>
+            <TextFieldWidget fieldName="folder" field={field.children.folder} />
+            {!recordGiven && (
+              <Details className="rounded-md border px-3 py-2">
+                <Summary className="cursor-pointer text-sm font-medium">
+                  {t("filing.linkRecord")}
+                </Summary>
+                <Div className="flex flex-col gap-2 pt-3">
+                  <SelectFieldWidget
+                    fieldName="recordType"
+                    field={{
+                      ...field.children.recordType,
+                      label: "upload.widget.destination",
+                      options: AttachmentRecordTypeOptions.filter(
+                        (option) =>
+                          isCompanyFileType(option.value) ||
+                          isPickableRecordType(option.value),
+                      ),
+                    }}
+                  />
+                  {recordType === AttachmentRecordType.PRIVATE_COMPANY && (
+                    <P className="text-sm text-muted-foreground">
+                      {t("upload.widget.privateFileHint")}
+                    </P>
+                  )}
+                  {isPickableRecordType(recordType) && (
+                    <EntityPickerFieldWidget
+                      key={recordType}
+                      fieldName="recordId"
+                      field={attachmentRecordPickers[recordType]}
+                      listData={companyId ? { companyId } : undefined}
+                    />
+                  )}
+                  {recordType &&
+                    !isCompanyFileType(recordType) &&
+                    !isPickableRecordType(recordType) && (
+                      <UuidFieldWidget
+                        fieldName="recordId"
+                        field={field.children.recordId}
+                      />
+                    )}
+                </Div>
+              </Details>
             )}
-          </Div>
-          <TextareaFieldWidget fieldName="note" field={field.children.note} />
-          <TagsFieldWidget fieldName="tags" field={field.children.tags} />
-          <Div className="flex justify-end gap-2">
-            {!pending && filename && hasDestination ? (
+            <Details className="rounded-md border px-3 py-2">
+              <Summary className="cursor-pointer text-sm font-medium">
+                {t("filing.extras")}
+              </Summary>
+              <Div className="flex flex-col gap-3 pt-3">
+                <TextareaFieldWidget
+                  fieldName="note"
+                  field={field.children.note}
+                />
+                <TagsFieldWidget fieldName="tags" field={field.children.tags} />
+              </Div>
+            </Details>
+            <Div className="flex justify-end">
               <SubmitButtonWidget<typeof definition.POST>
-                field={{ text: submitText }}
+                disabled={
+                  pending ||
+                  !filename?.trim() ||
+                  changedExtension ||
+                  !hasDestination
+                }
+                field={{ text: "filing.save" }}
               />
-            ) : (
-              <Button type="button" disabled>
-                {t(submitText)}
-              </Button>
-            )}
-          </Div>
-        </Div>
-      )}
+            </Div>
+          </>
+        )}
+      </Div>
     </WidgetShell>
   );
 }

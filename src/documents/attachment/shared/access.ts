@@ -190,6 +190,7 @@ export async function findAttachment(
       recordType: recordAttachments.recordType,
       recordId: recordAttachments.recordId,
       filename: recordAttachments.filename,
+      folder: recordAttachments.folder,
       mimeType: recordAttachments.mimeType,
       length: recordAttachments.length,
       sha256: recordAttachments.sha256,

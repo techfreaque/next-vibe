@@ -42,6 +42,7 @@ import {
   attachmentAllowedRoles,
   attachmentErrorTypes,
   EXAMPLE_RECORD_TYPE,
+  folderField,
 } from "../shared/definition-shared";
 import { ATTACHMENT_PAGE_SIZE } from "../shared/limits";
 import { ATTACHMENTS_ALIAS } from "./constants";
@@ -95,6 +96,7 @@ const fields = customWidgetObject({
       placeholder: "fields.search.placeholder" as const,
       schema: z.string().trim().max(160).optional(),
     }),
+    folder: folderField,
     tag: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,
@@ -191,6 +193,11 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "response.filename" as const,
             schema: z.string(),
+          }),
+          folder: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "filing.folder" as const,
+            schema: z.string().nullable(),
           }),
           mimeType: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -321,10 +328,17 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "filename",
       presentation: {
-        priority: ["recordLabel", "createdAt", "recordType", "length"],
+        priority: [
+          "folder",
+          "recordLabel",
+          "createdAt",
+          "recordType",
+          "length",
+        ],
       },
       columns: [
         "filename",
+        "folder",
         "recordType",
         "recordLabel",
         "length",
@@ -332,7 +346,7 @@ const { GET } = createEndpoint({
         "createdAt",
         "note",
       ],
-      filters: ["search", "recordType", "tag"],
+      filters: ["search", "folder", "recordType", "tag"],
       paging: {
         kind: "page",
         page: "page",
@@ -406,6 +420,7 @@ const { GET } = createEndpoint({
           {
             id: ATTACHMENT_EXAMPLE_IDS.attachment,
             filename: "signed-order.pdf",
+            folder: null,
             mimeType: "application/pdf",
             length: 48213,
             recordType: EXAMPLE_RECORD_TYPE,

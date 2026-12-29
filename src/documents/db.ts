@@ -40,6 +40,7 @@ export const recordAttachments = pgTable(
     /** Id of the record; soft reference, validated against the company on upload. */
     recordId: uuid("record_id").notNull(),
     filename: text("filename").notNull(),
+    folder: text("folder"),
     mimeType: text("mime_type").notNull(),
     length: integer("length").notNull(),
     sha256: text("sha256").notNull(),

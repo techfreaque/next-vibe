@@ -21,6 +21,24 @@ export const translations = {
       vendorCredit: "Supplier credit note",
     },
   },
+  filing: {
+    folder: "Folder",
+    folderHelp: "Use an existing folder name or enter a new one.",
+    withoutFolder: "No folder",
+    inFolder: "In “{{folder}}”",
+    save: "Save file",
+    saved: "“{{filename}}” is saved.",
+    back: "Back to documents",
+    linkRecord: "Link to a customer or another record",
+    extras: "Notes and keywords",
+    share: "Copy link for a colleague",
+    copied: "Link copied",
+    afterCopy:
+      "Paste it into a message to a colleague who already has access to this file.",
+    copyError: "Try copying the link again.",
+    keepExtension: "Keep the original file extension.",
+    open: "File details",
+  },
   errors: {
     recordRequired: "Choose a record to attach the file to.",
     validation: {
@@ -63,8 +81,7 @@ export const translations = {
     badType:
       "Allowed: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT and ODS. The content must match the file extension.",
     invalidContent: "The file content could not be read.",
-    duplicate:
-      "This exact file is already attached as {{filename}} (file id {{id}}).",
+    duplicate: "This exact file is already attached as {{filename}}.",
     evidence:
       "This file is retained as accounting evidence and cannot be deleted. Upload a newer version instead.",
     recordClosed:

@@ -8,23 +8,41 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
-      company: "Allgemeine Unternehmensdatei",
-      privateCompany: "Private Firmendatei",
+      company: "Für die Firma",
+      privateCompany: "Nur für die Firmenleitung",
       invoice: "Rechnung",
       estimate: "Angebot",
-      bill: "Eingangsrechnung",
+      bill: "Rechnung vom Lieferanten",
       salesOrder: "Auftrag",
       purchaseOrder: "Bestellung",
-      journalEntry: "Buchungssatz",
+      journalEntry: "Eintrag in der Buchhaltung",
       product: "Produkt",
-      contact: "Kontakt",
-      bankStatementLine: "Kontoauszugsposition",
-      expenseReport: "Spesenabrechnung",
-      vendorCredit: "Lieferantengutschrift",
+      contact: "Kunde oder anderer Kontakt",
+      bankStatementLine: "Zahlung auf dem Kontoauszug",
+      expenseReport: "Auslagen zur Erstattung",
+      vendorCredit: "Gutschrift vom Lieferanten",
     },
   },
+  filing: {
+    folder: "Ordner",
+    folderHelp: "Gib den Namen eines vorhandenen oder neuen Ordners ein.",
+    withoutFolder: "Ohne Ordner",
+    inFolder: "Im Ordner „{{folder}}“",
+    save: "Datei speichern",
+    saved: "„{{filename}}“ ist gespeichert.",
+    back: "Zurück zu den Dokumenten",
+    linkRecord: "Mit einem Kunden oder Vorgang verknüpfen",
+    extras: "Notiz und Schlagwörter",
+    share: "Dateiadresse für Kollegen kopieren",
+    copied: "Dateiadresse kopiert",
+    afterCopy:
+      "Schick die Adresse an Kollegen, die diese Datei bereits öffnen dürfen.",
+    copyError: "Versuch noch einmal, die Dateiadresse zu kopieren.",
+    keepExtension: "Lass die ursprüngliche Dateiendung stehen.",
+    open: "Datei ansehen",
+  },
   errors: {
-    recordRequired: "Wähl den Datensatz, zu dem die Datei gehört.",
+    recordRequired: "Wähl aus, womit du die Datei verknüpfen möchtest.",
     validation: {
       title: "Dateiangaben prüfen",
       description: "Einige Felder fehlen oder haben das falsche Format.",
@@ -40,11 +58,11 @@ export const translations: typeof enTranslations = {
     notFound: {
       title: "Nicht gefunden",
       description:
-        "Diese Datei oder dieser Datensatz existiert in der Firma nicht.",
+        "Die Datei oder der verknüpfte Eintrag ist in dieser Firma nicht verfügbar.",
     },
     conflict: {
       title: "Bereits angehängt",
-      description: "Genau diese Datei hängt schon an diesem Datensatz.",
+      description: "Diese Datei liegt dort bereits.",
     },
     server: {
       title: "Speichern fehlgeschlagen",
@@ -67,15 +85,14 @@ export const translations: typeof enTranslations = {
     badType:
       "Erlaubt sind PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT und ODS. Der Inhalt muss zur Dateiendung passen.",
     invalidContent: "Der Dateiinhalt ist nicht lesbar.",
-    duplicate:
-      "Genau diese Datei ist bereits als {{filename}} angehängt (Datei-ID {{id}}).",
+    duplicate: "Genau diese Datei ist bereits als {{filename}} angehängt.",
     evidence:
       "Diese Datei unterliegt als Beleg der Aufbewahrungspflicht und kann nicht gelöscht werden. Lade stattdessen eine neuere Fassung hoch.",
     recordClosed:
-      "Diese Spesenabrechnung ist gebucht, bezahlt oder storniert. Neue Dateien sind nicht mehr möglich.",
+      "Diese Auslagen zur Erstattung ist gebucht, bezahlt oder storniert. Neue Dateien sind nicht mehr möglich.",
     deleteRole:
       "Nur wer die Datei hochgeladen hat, Inhaber oder Admins können sie löschen.",
-    includeDeleted: "Gelöschte Dateien sehen nur Inhaber und Admins.",
+    includeDeleted: "Gelöschte Dateien sehen nur Inhaber und Verwalter.",
   },
   fields: {
     companyId: {
@@ -83,13 +100,13 @@ export const translations: typeof enTranslations = {
       description: "Die Firma, der die Datei gehört.",
     },
     recordType: {
-      label: "Belegart",
-      description: "Zu welcher Art Datensatz die Datei gehört.",
+      label: "Gehört zu",
+      description: "Wähle, wozu die Datei gehört.",
     },
     recordId: {
-      label: "Datensatz",
+      label: "Verknüpfung",
       description:
-        "ID der Rechnung, des Auftrags, des Buchungssatzes, des Produkts oder des Kontakts.",
+        "ID der Rechnung, des Auftrags, des Eintrag in der Buchhaltunges, des Produkts oder des Kontakts.",
     },
     filename: {
       label: "Dateiname",
@@ -120,12 +137,12 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Suche",
       description:
-        "Dateien nach Dateiname, Notiz, Name oder Nummer des verknüpften Eintrags suchen.",
-      placeholder: "Dateien durchsuchen",
+        "Suche nach Dateiname, Ordner, Notiz oder einem verknüpften Eintrag.",
+      placeholder: "Nach Dateiname oder Ordner suchen",
     },
     includeDeleted: {
       label: "Gelöschte anzeigen",
-      description: "Gelöschte Dateien einbeziehen (Inhaber und Admins).",
+      description: "Gelöschte Dateien einbeziehen (Inhaber und Verwalter).",
     },
     page: { label: "Seite", description: "Seitennummer." },
     pageSize: { label: "Pro Seite", description: "Dateien pro Seite." },
@@ -144,9 +161,9 @@ export const translations: typeof enTranslations = {
     filename: "Dateiname",
     mimeType: "Typ",
     length: "Größe",
-    recordType: "Belegart",
+    recordType: "Gehört zu",
     recordId: "Datensatz-ID",
-    recordLabel: "Datensatz",
+    recordLabel: "Verknüpft mit",
     note: "Notiz",
     tags: "Schlagwörter",
     uploadedBy: "Hochgeladen von",
@@ -160,50 +177,51 @@ export const translations: typeof enTranslations = {
     isEvidence: "Buchungsbeleg",
   },
   upload: {
-    title: "Datei hochladen",
+    title: "Datei ablegen",
     description:
-      "Lade eine Unternehmensdatei hoch oder häng sie an einen Datensatz an.",
+      "Lege eine Datei in einem Ordner ab oder verknüpfe sie mit einem Kunden oder Vorgang.",
     success: {
-      title: "Datei angehängt",
-      description: "Die Datei ist am Datensatz gespeichert.",
+      title: "Datei gespeichert",
+      description: "Deine Datei ist abgelegt.",
     },
     widget: {
-      destination: "Datei zuordnen",
+      destination: "Wohin gehört die Datei?",
       privateFileHint:
-        "Nur Inhaber und Admins der Firma können diese Datei öffnen.",
+        "Nur Inhaber und Verwalter der Firma können diese Datei öffnen.",
       chooseTypeHint:
-        "Lade eine allgemeine Unternehmensdatei hoch oder wähl den zugehörigen Datensatz.",
+        "Lege eine Datei ab. Du kannst sie mit einem Kunden oder Vorgang verknüpfen.",
       pick: "Datei auswählen",
       reading: "Datei wird gelesen...",
       submit: "Anhängen",
       attached: "{{filename}} angehängt",
-      another: "Weitere Datei anhängen",
-      hint: "PDF, Bilder, Office-Dateien, XML, TXT oder CSV. Maximal {{size}}.",
+      another: "Weitere Datei ablegen",
+      hint: "Bis {{size}}. Zum Beispiel PDF, Bilder oder Tabellen.",
     },
   },
   list: {
     title: "Dokumente",
     titleShort: "Dokumente",
-    description: "Dateien des Unternehmens und Anhänge zu seinen Datensätzen.",
+    description:
+      "Lege deine Dateien ab und finde sie über ihren Namen oder Ordner.",
     success: {
       title: "Dateien geladen",
       description: "Die Dateiliste ist aktuell.",
     },
     widget: {
-      upload: "Datei hochladen",
+      upload: "Datei ablegen",
       empty: "Noch keine Dateien.",
       emptyHint:
-        "Lade eine allgemeine Unternehmensdatei hoch oder wähl den zugehörigen Datensatz.",
-      emptyRecord: "An diesem Datensatz hängen noch keine Dateien.",
+        "Lege eine Datei ab. Du kannst sie mit einem Kunden oder Vorgang verknüpfen.",
+      emptyRecord: "Hier sind noch keine Dateien abgelegt.",
       count: "{{count}} Dateien",
       countOne: "1 Datei",
       presetRecent: "Zuletzt hochgeladen",
       presetInvoices: "Rechnungen",
-      presetBills: "Eingangsrechnungen",
+      presetBills: "Rechnungen von Lieferanten",
       presetOrders: "Aufträge",
-      presetEntries: "Buchungssätze",
+      presetEntries: "Einträge in der Buchhaltung",
       download: "Herunterladen",
-      openRecord: "Datensatz öffnen",
+      openRecord: "Verknüpfung öffnen",
       delete: "Löschen",
       deleted: "Gelöscht",
       evidence: "Beleg",
@@ -219,7 +237,7 @@ export const translations: typeof enTranslations = {
       emptyFiltered: "Keine Dateien passen zu diesen Filtern.",
       clearFilters: "Filter zurücksetzen",
       colFile: "Datei",
-      colRecord: "Datensatz",
+      colRecord: "Verknüpft mit",
       colSize: "Größe",
       colUploaded: "Hochgeladen",
     },
@@ -229,7 +247,7 @@ export const translations: typeof enTranslations = {
     description: "Eine angehängte Datei mit Name und Typ abrufen.",
     success: {
       title: "Datei bereit",
-      description: "Die Datei steht zum Download bereit.",
+      description: "Du kannst die Datei ansehen oder herunterladen.",
     },
     agentNote:
       "Der Dateiinhalt wird nicht an KI- oder MCP-Aufrufer übertragen. Öffne den Datensatz in der Web-App, um die Datei herunterzuladen oder anzusehen.",
@@ -249,17 +267,17 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Datei löschen",
     description:
-      "Entfernt eine Datei von einem Datensatz. Dateien an gebuchten Vorgängen bleiben als Beleg erhalten.",
+      "Entferne eine Datei. Belege, die du aufbewahren musst, bleiben erhalten.",
     success: {
       title: "Datei gelöscht",
       description:
-        "Die Datei ist am Datensatz ausgeblendet und bleibt im Änderungsprotokoll erhalten.",
+        "Die Datei verschwindet aus der normalen Liste. Die Löschung bleibt im Protokoll stehen.",
     },
     widget: {
       confirm: "Datei löschen",
       done: "{{filename}} gelöscht",
       warning:
-        "Die Datei verschwindet vom Datensatz. Inhaber und Admins finden sie weiterhin unter den gelöschten Dateien.",
+        "Die Datei verschwindet aus der Liste. Die Firmenleitung findet sie unter den gelöschten Dateien.",
     },
   },
 };

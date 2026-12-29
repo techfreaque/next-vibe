@@ -23,6 +23,24 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Nota kredit pemasok",
     },
   },
+  filing: {
+    folder: "Folder",
+    folderHelp: "Ketik nama folder yang sudah ada atau nama folder baru.",
+    withoutFolder: "Tanpa folder",
+    inFolder: "Di folder “{{folder}}”",
+    save: "Simpan berkas",
+    saved: "Berkas “{{filename}}” sudah tersimpan.",
+    back: "Kembali ke dokumen",
+    linkRecord: "Tautkan ke pelanggan atau catatan lain",
+    extras: "Catatan dan kata kunci",
+    share: "Salin tautan untuk rekan kerja",
+    copied: "Tautan disalin",
+    afterCopy:
+      "Tempel tautan di pesan untuk rekan yang sudah punya akses ke berkas ini.",
+    copyError: "Coba salin tautan sekali lagi.",
+    keepExtension: "Pertahankan ekstensi asli berkas.",
+    open: "Lihat berkas",
+  },
   errors: {
     recordRequired: "Pilih data yang akan dilampiri file.",
     validation: {
@@ -65,8 +83,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Format yang diizinkan: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT, dan ODS. Isi file harus sesuai dengan ekstensinya.",
     invalidContent: "Isi file tidak dapat dibaca.",
-    duplicate:
-      "File yang sama persis sudah dilampirkan sebagai {{filename}} (ID file {{id}}).",
+    duplicate: "File yang sama persis sudah dilampirkan sebagai {{filename}}.",
     evidence:
       "File ini disimpan sebagai bukti transaksi dan tidak dapat dihapus. Unggah versi yang lebih baru sebagai gantinya.",
     recordClosed:

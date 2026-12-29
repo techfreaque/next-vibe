@@ -23,6 +23,23 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Korekta od dostawcy",
     },
   },
+  filing: {
+    folder: "Folder",
+    folderHelp: "Wpisz nazwę istniejącego lub nowego folderu.",
+    withoutFolder: "Bez folderu",
+    inFolder: "W folderze „{{folder}}”",
+    save: "Zapisz plik",
+    saved: "Plik „{{filename}}” został zapisany.",
+    back: "Wróć do dokumentów",
+    linkRecord: "Powiąż z klientem lub innym wpisem",
+    extras: "Notatka i słowa kluczowe",
+    share: "Skopiuj odnośnik dla współpracownika",
+    copied: "Odnośnik skopiowany",
+    afterCopy: "Wklej go do wiadomości do osoby, która ma już dostęp do pliku.",
+    copyError: "Spróbuj skopiować odnośnik ponownie.",
+    keepExtension: "Zachowaj oryginalne rozszerzenie pliku.",
+    open: "Zobacz plik",
+  },
   errors: {
     recordRequired: "Wybierz pozycję, do której chcesz dołączyć plik.",
     validation: {
@@ -65,8 +82,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Dozwolone formaty: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT i ODS. Zawartość musi pasować do rozszerzenia pliku.",
     invalidContent: "Nie da się odczytać zawartości pliku.",
-    duplicate:
-      "Dokładnie ten plik jest już załączony jako {{filename}} (ID pliku {{id}}).",
+    duplicate: "Dokładnie ten plik jest już załączony jako {{filename}}.",
     evidence:
       "Ten plik jest przechowywany jako dowód księgowy i nie można go usunąć. Zamiast tego wgraj nowszą wersję.",
     recordClosed:

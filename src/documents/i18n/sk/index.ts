@@ -23,6 +23,23 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Dobropis od dodávateľa",
     },
   },
+  filing: {
+    folder: "Priečinok",
+    folderHelp: "Zadaj názov existujúceho alebo nového priečinka.",
+    withoutFolder: "Bez priečinka",
+    inFolder: "V priečinku „{{folder}}“",
+    save: "Uložiť súbor",
+    saved: "Súbor „{{filename}}“ sa uložil.",
+    back: "Späť na dokumenty",
+    linkRecord: "Prepojiť so zákazníkom alebo iným záznamom",
+    extras: "Poznámka a kľúčové slová",
+    share: "Skopírovať odkaz pre kolegu",
+    copied: "Odkaz je skopírovaný",
+    afterCopy: "Vlož ho do správy kolegovi, ktorý už má k súboru prístup.",
+    copyError: "Skús odkaz skopírovať znova.",
+    keepExtension: "Ponechaj pôvodnú príponu súboru.",
+    open: "Zobraziť súbor",
+  },
   errors: {
     recordRequired: "Vyberte záznam, ku ktorému chcete priložiť súbor.",
     validation: {
@@ -65,8 +82,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Povolené formáty: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT a ODS. Obsah musí zodpovedať prípone súboru.",
     invalidContent: "Obsah súboru sa nedá prečítať.",
-    duplicate:
-      "Presne tento súbor je už priložený ako {{filename}} (ID súboru {{id}}).",
+    duplicate: "Presne tento súbor je už priložený ako {{filename}}.",
     evidence:
       "Tento súbor sa uchováva ako účtovný doklad a nedá sa vymazať. Nahrajte radšej novšiu verziu.",
     recordClosed:

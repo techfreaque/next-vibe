@@ -20,6 +20,7 @@ import {
   AttachmentRecordTypeOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { MAX_FOLDER_LENGTH } from "./limits";
 
 export const attachmentAllowedRoles = [
   UserRole.ADMIN,
@@ -77,6 +78,14 @@ export const companyIdField = requestField(scopedTranslation, {
   description: "fields.companyId.description" as const,
   schema: z.uuid(),
   includeInCacheKey: true,
+});
+
+export const folderField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TEXT,
+  label: "filing.folder" as const,
+  description: "filing.folderHelp" as const,
+  schema: z.string().trim().max(MAX_FOLDER_LENGTH).optional(),
 });
 
 export const recordTypeSchema = z.enum(AttachmentRecordTypeDB);

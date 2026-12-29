@@ -23,6 +23,24 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Avoir fournisseur",
     },
   },
+  filing: {
+    folder: "Dossier",
+    folderHelp: "Saisis le nom d’un dossier existant ou d’un nouveau dossier.",
+    withoutFolder: "Sans dossier",
+    inFolder: "Dans le dossier « {{folder}} »",
+    save: "Enregistrer le fichier",
+    saved: "Le fichier « {{filename}} » est enregistré.",
+    back: "Revenir aux documents",
+    linkRecord: "Associer à un client ou à un autre élément",
+    extras: "Note et mots-clés",
+    share: "Copier le lien pour un collègue",
+    copied: "Lien copié",
+    afterCopy:
+      "Colle-le dans un message à un collègue qui a déjà accès à ce fichier.",
+    copyError: "Réessaie de copier le lien.",
+    keepExtension: "Garde l’extension d’origine du fichier.",
+    open: "Voir le fichier",
+  },
   errors: {
     recordRequired: "Sélectionnez la fiche à laquelle joindre le fichier.",
     validation: {
@@ -66,8 +84,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Formats acceptés : PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT et ODS. Le contenu doit correspondre à l'extension du fichier.",
     invalidContent: "Impossible de lire le contenu du fichier.",
-    duplicate:
-      "Ce fichier est déjà joint sous le nom {{filename}} (identifiant {{id}}).",
+    duplicate: "Ce fichier est déjà joint sous le nom {{filename}}.",
     evidence:
       "Ce fichier est conservé comme pièce justificative et ne peut pas être supprimé. Joignez plutôt une version plus récente.",
     recordClosed:

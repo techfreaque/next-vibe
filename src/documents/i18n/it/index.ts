@@ -23,6 +23,24 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Nota di credito fornitore",
     },
   },
+  filing: {
+    folder: "Cartella",
+    folderHelp: "Scrivi il nome di una cartella esistente o nuova.",
+    withoutFolder: "Senza cartella",
+    inFolder: "Nella cartella «{{folder}}»",
+    save: "Salva file",
+    saved: "Il file «{{filename}}» è stato salvato.",
+    back: "Torna ai documenti",
+    linkRecord: "Collega a un cliente o a un’altra voce",
+    extras: "Nota e parole chiave",
+    share: "Copia il collegamento per un collega",
+    copied: "Collegamento copiato",
+    afterCopy:
+      "Incollalo in un messaggio a un collega che ha già accesso al file.",
+    copyError: "Riprova a copiare il collegamento.",
+    keepExtension: "Mantieni l’estensione originale del file.",
+    open: "Visualizza il file",
+  },
   errors: {
     recordRequired: "Scegli a quale scheda allegare il file.",
     validation: {
@@ -65,7 +83,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Formati ammessi: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT e ODS. Il contenuto deve corrispondere all'estensione del file.",
     invalidContent: "Impossibile leggere il contenuto del file.",
-    duplicate: "Questo file è già allegato come {{filename}} (ID file {{id}}).",
+    duplicate: "Questo file è già allegato come {{filename}}.",
     evidence:
       "Questo file è conservato come documento giustificativo e non si può eliminare. Carichi invece una versione aggiornata.",
     recordClosed:

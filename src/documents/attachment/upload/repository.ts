@@ -94,7 +94,10 @@ export class AttachmentUploadRepository {
         });
       }
       const resolver = recordResolvers[data.recordType];
-      if (!(await resolver.exists(db, data.companyId, recordId))) {
+      const target = (
+        await resolver.describe(db, data.companyId, [recordId])
+      ).get(recordId);
+      if (!target) {
         return notFound(locale);
       }
       const record = await recordAccess(
@@ -117,7 +120,6 @@ export class AttachmentUploadRepository {
       }
       const [existing] = await db
         .select({
-          id: recordAttachments.id,
           filename: recordAttachments.filename,
         })
         .from(recordAttachments)
@@ -135,11 +137,11 @@ export class AttachmentUploadRepository {
         return fail({
           message: t("errors.duplicate", {
             filename: existing.filename,
-            id: existing.id,
           }),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+      const folder = data.folder?.trim() || null;
       const id = crypto.randomUUID();
       const createdAt = new Date();
       // A concurrent upload of the same bytes loses on the unique index.
@@ -151,6 +153,7 @@ export class AttachmentUploadRepository {
           recordType: data.recordType,
           recordId,
           filename: data.filename,
+          folder,
           mimeType: upload.mimeType,
           length: upload.bytes.length,
           sha256: upload.sha256,
@@ -165,7 +168,6 @@ export class AttachmentUploadRepository {
       if (!inserted) {
         const [winner] = await db
           .select({
-            id: recordAttachments.id,
             filename: recordAttachments.filename,
           })
           .from(recordAttachments)
@@ -182,7 +184,6 @@ export class AttachmentUploadRepository {
         return fail({
           message: t("errors.duplicate", {
             filename: winner?.filename ?? data.filename,
-            id: winner?.id ?? "",
           }),
           errorType: ErrorResponseTypes.CONFLICT,
         });
@@ -190,10 +191,12 @@ export class AttachmentUploadRepository {
       return success({
         id,
         savedFilename: data.filename,
+        savedFolder: folder,
         savedMimeType: upload.mimeType,
         length: upload.bytes.length,
         sha256: upload.sha256,
         savedRecordType: data.recordType,
+        savedRecordLabel: target.label,
         savedRecordId: recordId,
         createdAt,
       });

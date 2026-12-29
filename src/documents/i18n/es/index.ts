@@ -23,6 +23,24 @@ export const translations: typeof enTranslations = {
       vendorCredit: "Abono de proveedor",
     },
   },
+  filing: {
+    folder: "Carpeta",
+    folderHelp: "Escribe el nombre de una carpeta existente o nueva.",
+    withoutFolder: "Sin carpeta",
+    inFolder: "En la carpeta «{{folder}}»",
+    save: "Guardar archivo",
+    saved: "Se ha guardado «{{filename}}».",
+    back: "Volver a documentos",
+    linkRecord: "Vincular con un cliente u otro registro",
+    extras: "Nota y palabras clave",
+    share: "Copiar enlace para un compañero",
+    copied: "Enlace copiado",
+    afterCopy:
+      "Pégalo en un mensaje a un compañero que ya tenga acceso al archivo.",
+    copyError: "Vuelve a intentar copiar el enlace.",
+    keepExtension: "Conserva la extensión original del archivo.",
+    open: "Ver archivo",
+  },
   errors: {
     recordRequired: "Elige el registro al que quieres adjuntar el archivo.",
     validation: {
@@ -66,8 +84,7 @@ export const translations: typeof enTranslations = {
     badType:
       "Formatos admitidos: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT y ODS. El contenido debe coincidir con la extensión del archivo.",
     invalidContent: "No se pudo leer el contenido del archivo.",
-    duplicate:
-      "Este mismo archivo ya está adjunto como {{filename}} (ID de archivo {{id}}).",
+    duplicate: "Este mismo archivo ya está adjunto como {{filename}}.",
     evidence:
       "Este archivo se conserva como justificante contable y no se puede eliminar. Suba una versión más reciente en su lugar.",
     recordClosed:

@@ -149,6 +149,9 @@ describe("documents workflow", () => {
             recordType: target.recordType,
             recordId: target.recordId,
             filename: `${target.label}.pdf`,
+            folder: target.recordType === AttachmentRecordType.CONTACT
+              ? " Kundenunterlagen "
+              : undefined,
             mimeType: "application/pdf",
             contentBase64: pdf(target.label),
           },
@@ -188,6 +191,34 @@ describe("documents workflow", () => {
       );
       expect(labels[AttachmentRecordType.SALES_ORDER]).toMatch(/\S/);
       expect(labels[AttachmentRecordType.INVOICE]).toBe("INV-DOC-0001");
+
+      const foundInFolder = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listDefinition.GET,
+        data: {
+          companyId,
+          folder: "kundenunterlagen",
+          search: "contract",
+          page: 1,
+          pageSize: 25,
+        },
+        user: admin,
+      });
+      expect(foundInFolder.success && foundInFolder.data.total).toBe(1);
+      expect(
+        foundInFolder.success && foundInFolder.data.attachments[0],
+      ).toMatchObject({
+        id: ids[0],
+        folder: "Kundenunterlagen",
+        recordLabel: "Paperclip Supplies GmbH",
+      });
+      const opened = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: downloadDefinition.GET,
+        urlPathParams: { attachmentId: ids[0] ?? "" },
+        user: admin,
+      });
+      expect(opened.success && opened.data.folder).toBe("Kundenunterlagen");
 
       const foundByInvoiceNumber = await sendTestRequest({
         toolExecutionContext: undefined,

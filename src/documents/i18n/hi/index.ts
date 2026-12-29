@@ -23,6 +23,23 @@ export const translations: typeof enTranslations = {
       vendorCredit: "सप्लायर क्रेडिट नोट",
     },
   },
+  filing: {
+    folder: "फ़ोल्डर",
+    folderHelp: "किसी मौजूदा या नए फ़ोल्डर का नाम लिखें।",
+    withoutFolder: "बिना फ़ोल्डर के",
+    inFolder: "“{{folder}}” फ़ोल्डर में",
+    save: "फ़ाइल सहेजें",
+    saved: "“{{filename}}” सहेजी गई।",
+    back: "दस्तावेज़ों पर लौटें",
+    linkRecord: "ग्राहक या किसी अन्य रिकॉर्ड से जोड़ें",
+    extras: "नोट और खोज-शब्द",
+    share: "सहकर्मी के लिए लिंक कॉपी करें",
+    copied: "लिंक कॉपी हो गया",
+    afterCopy: "इसे ऐसे सहकर्मी को संदेश में भेजें जिसे फ़ाइल खोलने की अनुमति पहले से है।",
+    copyError: "लिंक फिर से कॉपी करें।",
+    keepExtension: "फ़ाइल के नाम का मूल एक्सटेंशन रहने दें।",
+    open: "फ़ाइल देखें",
+  },
   errors: {
     recordRequired: "वह रिकॉर्ड चुनें जिसमें फ़ाइल जोड़नी है।",
     validation: {
@@ -65,7 +82,7 @@ export const translations: typeof enTranslations = {
     badType:
       "ये फ़ॉर्मेट चलते हैं: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT और ODS। फ़ाइल का कंटेंट उसके एक्सटेंशन से मेल खाना चाहिए।",
     invalidContent: "फ़ाइल का कंटेंट पढ़ा नहीं जा सका।",
-    duplicate: "यही फ़ाइल पहले से {{filename}} नाम से अटैच है (फ़ाइल ID {{id}})।",
+    duplicate: "यही फ़ाइल पहले से {{filename}} नाम से अटैच है।",
     evidence:
       "यह फ़ाइल अकाउंटिंग सबूत के तौर पर रखी जाती है, इसलिए डिलीट नहीं हो सकती। इसकी जगह नया वर्ज़न अपलोड करें।",
     recordClosed:

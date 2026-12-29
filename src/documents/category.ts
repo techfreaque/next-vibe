@@ -34,7 +34,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL":
       "Find every signed order, delivery note, contract and receipt attached to your records.",
     "de-DE":
-      "Jeder unterschriebene Auftrag, Lieferschein, Vertrag und Beleg zu deinen Vorgängen an einem Ort.",
+      "Lege deine Dateien ab und finde sie später über ihren Namen wieder.",
     "pl-PL":
       "Wszystkie podpisane zamówienia, WZ-ki, umowy i dowody księgowe przypięte do Twoich dokumentów.",
     "fr-FR":
@@ -65,7 +65,7 @@ export const category: CategoryDefinition = {
       [ATTACHMENTS_ALIAS]: {
         "en-US": "All files by record type, uploader and date.",
         "en-GLOBAL": "All files by record type, uploader and date.",
-        "de-DE": "Alle Dateien nach Belegart, Hochlader und Datum.",
+        "de-DE": "Finde deine Dateien nach Name, Ordner oder Zuordnung.",
         "pl-PL": "Wszystkie pliki według rodzaju dokumentu, autora i daty.",
         "fr-FR": "Tous les fichiers par type de pièce, auteur et date.",
         "it-IT": "Tutti i file per tipo di documento, autore e data.",
@@ -120,7 +120,7 @@ export const category: CategoryDefinition = {
           alias: "document-archive",
           label: menuLabel({
             en: "Originals archive",
-            de: "Belegarchiv",
+            de: "Originalbelege",
             pl: "Archiwum oryginałów",
             fr: "Archive des originaux",
             it: "Archivio originali",

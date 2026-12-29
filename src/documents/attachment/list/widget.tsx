@@ -19,6 +19,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponse,
   useWidgetResponseOnly,
@@ -54,6 +55,8 @@ export function AttachmentCollectionControls({
   const navigation = useWidgetNavigation();
   const companyId = data?.selectedCompanyId;
   const form = useWidgetForm<typeof definition.GET>();
+  const onSubmit = useWidgetOnSubmit();
+  const folder = form.watch("folder");
   const saveDirectoryHistory = useDirectoryHistory(
     ATTACHMENTS_ALIAS,
     form.getValues,
@@ -72,6 +75,7 @@ export function AttachmentCollectionControls({
                   return navigation.push(endpoint.POST, {
                     data: {
                       companyId,
+                      folder,
                       recordType: AttachmentRecordType.COMPANY,
                     },
                   });
@@ -82,6 +86,23 @@ export function AttachmentCollectionControls({
         ) : undefined
       }
       renderCell={(column, value, row) => {
+        if (column === "folder" && typeof value === "string" && interactive) {
+          return (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto min-w-0 max-w-full justify-start whitespace-normal p-0 text-start wrap-anywhere"
+              onClick={(event) => {
+                event?.stopPropagation();
+                form.setValue("folder", value, { shouldDirty: true });
+                form.setValue("page", 1, { shouldDirty: true });
+                onSubmit?.();
+              }}
+            >
+              {value}
+            </Button>
+          );
+        }
         if (column === "length" && typeof value === "number") {
           return (
             <Span className="tabular-nums">
@@ -121,13 +142,13 @@ export function AttachmentListWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
-  const [recordType, recordId, search, tag] = form
-    ? form.watch(["recordType", "recordId", "search", "tag"])
-    : [undefined, undefined, undefined, undefined];
+  const [recordType, recordId, search, tag, folder] = form
+    ? form.watch(["recordType", "recordId", "search", "tag", "folder"])
+    : [undefined, undefined, undefined, undefined, undefined];
   const recordMode = Boolean(recordId);
   const companyId = data?.selectedCompanyId ?? form?.watch("companyId");
   const filtered = Boolean(
-    (!recordMode && recordType) || search?.trim() || tag?.trim(),
+    (!recordMode && recordType) || search?.trim() || tag?.trim() || folder,
   );
 
   // On a record: attach to that record. In the Documents app: upload and
@@ -141,7 +162,7 @@ export function AttachmentListWidget(): JSX.Element {
         data:
           recordMode && recordType && recordId
             ? { companyId, recordType, recordId }
-            : { companyId, recordType: AttachmentRecordType.COMPANY },
+            : { companyId, folder, recordType: AttachmentRecordType.COMPANY },
         renderInModal: true,
         popNavigationOnSuccess: 1,
       }),
@@ -180,6 +201,11 @@ export function AttachmentListWidget(): JSX.Element {
       ) : (
         <Span className="font-semibold [overflow-wrap:anywhere]">
           {file.filename}
+        </Span>
+      )}
+      {file.folder && (
+        <Span className="text-sm text-muted-foreground wrap-anywhere">
+          {t("filing.inFolder", { folder: file.folder })}
         </Span>
       )}
       {file.note ? (
@@ -408,6 +434,9 @@ export function AttachmentListWidget(): JSX.Element {
                         shouldDirty: true,
                       });
                       form?.setValue("tag", undefined, { shouldDirty: true });
+                      form?.setValue("folder", undefined, {
+                        shouldDirty: true,
+                      });
                     },
                   }
                 : interactive && data.canWrite

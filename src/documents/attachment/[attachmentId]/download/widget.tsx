@@ -40,6 +40,7 @@ import {
   PREVIEWABLE_PDF_TYPE,
 } from "../../shared/limits";
 import { AttachmentRecordLink } from "../../shared/record-link";
+import { ShareAttachmentButton } from "../../shared/share-attachment";
 import type definition from "./definition";
 
 const TEXT_PREVIEW_BYTES = 48 * 1024;
@@ -139,11 +140,12 @@ export function AttachmentDownloadWidget(): JSX.Element {
         actions={
           content && (
             <Div className="flex flex-wrap gap-1">
+              <ShareAttachmentButton attachmentId={file.id} primary />
               {isPdf && (
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => openPdf(content, logger)}
                 >
                   {t("download.widget.openPdf")}
@@ -152,6 +154,7 @@ export function AttachmentDownloadWidget(): JSX.Element {
               <Button
                 type="button"
                 size="sm"
+                variant="outline"
                 onClick={() =>
                   downloadBinaryFile(
                     file.filename,
@@ -167,6 +170,11 @@ export function AttachmentDownloadWidget(): JSX.Element {
           )
         }
       />
+      {file.folder && (
+        <Span className="text-sm text-muted-foreground wrap-anywhere">
+          {t("filing.inFolder", { folder: file.folder })}
+        </Span>
+      )}
       {file.recordLabel && (
         <Div className="flex flex-wrap items-baseline gap-2 text-sm">
           <Span className="text-muted-foreground">{t(file.recordType)}</Span>

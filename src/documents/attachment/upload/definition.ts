@@ -33,6 +33,7 @@ import {
   EXAMPLE_PDF_BASE64,
   EXAMPLE_PDF_SHA256,
   EXAMPLE_RECORD_TYPE,
+  folderField,
   recordIdField,
   recordTypeField,
 } from "../shared/definition-shared";
@@ -107,6 +108,7 @@ const { POST } = createEndpoint({
         maxSize: MAX_ATTACHMENT_BYTES,
         schema: z.string().min(1).max(MAX_ATTACHMENT_BASE64_LENGTH),
       }),
+      folder: folderField,
       note: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
@@ -135,6 +137,11 @@ const { POST } = createEndpoint({
         label: "response.filename" as const,
         schema: z.string(),
       }),
+      savedFolder: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "filing.folder" as const,
+        schema: z.string().nullable(),
+      }),
       savedMimeType: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.mimeType" as const,
@@ -156,6 +163,11 @@ const { POST } = createEndpoint({
         label: "response.recordType" as const,
         enumOptions: AttachmentRecordTypeOptions,
         schema: z.enum(AttachmentRecordTypeDB),
+      }),
+      savedRecordLabel: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.recordLabel" as const,
+        schema: z.string(),
       }),
       savedRecordId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -195,11 +207,13 @@ const { POST } = createEndpoint({
       default: {
         id: ATTACHMENT_EXAMPLE_IDS.attachment,
         savedFilename: "signed-order.pdf",
+        savedFolder: null,
         savedMimeType: "application/pdf",
         length: 15,
         sha256: EXAMPLE_PDF_SHA256,
         savedRecordType: EXAMPLE_RECORD_TYPE,
         savedRecordId: ATTACHMENT_EXAMPLE_IDS.record,
+        savedRecordLabel: "SO-2026-0001",
         createdAt: new Date("2026-12-07T10:00:00.000Z"),
       },
     },

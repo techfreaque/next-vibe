@@ -68,6 +68,15 @@ function attachmentRecordAction(
             }),
         );
       };
+    case AttachmentRecordType.CONTACT:
+      return () => {
+        void import("@/contacts/partner/[partnerId]/get/definition").then(
+          ({ default: contact }) =>
+            navigation.push(contact.GET, {
+              urlPathParams: { partnerId: recordId },
+            }),
+        );
+      };
     case AttachmentRecordType.PRIVATE_COMPANY:
     case AttachmentRecordType.COMPANY:
       return () => {

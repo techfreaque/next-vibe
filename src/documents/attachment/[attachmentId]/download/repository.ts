@@ -95,6 +95,7 @@ export class AttachmentDownloadRepository {
         id: attachment.id,
         companyId: attachment.companyId,
         filename: attachment.filename,
+        folder: attachment.folder,
         mimeType: attachment.mimeType,
         length: attachment.length,
         sha256: attachment.sha256,
