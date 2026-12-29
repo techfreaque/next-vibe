@@ -270,10 +270,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Tidak diukur",
     title: "Statistik email",
     total: "Total",
     sent: "Terkirim",
-    delivered: "Diterima",
+    delivered: "Pengiriman terkonfirmasi",
     opened: "Dibuka",
     clicked: "Diklik",
     bounced: "Terpental",

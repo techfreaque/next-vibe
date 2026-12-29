@@ -1156,7 +1156,11 @@ export class SmtpRepository {
     params: SmtpSendParams,
     account: Pick<SmtpAccountShape, "fromEmail" | "fromName">,
   ): SendMailOptions & {
-    dsn?: { ret: "HDRS"; envid: string; notify: Array<"FAILURE" | "DELAY"> };
+    dsn?: {
+      ret: "HDRS";
+      envid: string;
+      notify: Array<"FAILURE" | "DELAY" | "SUCCESS">;
+    };
   } {
     const resolvedSenderName = account.fromName ?? params.senderName;
     const deliveryReportMessageId =
@@ -1165,6 +1169,14 @@ export class SmtpRepository {
       !params.ccEmail &&
       !params.accountOverride
         ? `<delivery-${randomUUID()}@${account.fromEmail.split("@").at(-1)}>`
+        : undefined);
+    const reportId = deliveryReportMessageId?.slice(1, -1);
+    // Keep an envelope-only token in the DSN so a visible Message-ID cannot
+    // be used to fabricate delivery. RFC 3461 caps ENVID at 100 characters.
+    const receiptId =
+      params.deliveryReportEnvelopeId ??
+      (reportId && reportId.length <= 67
+        ? `${reportId}~${randomUUID().replaceAll("-", "")}`
         : undefined);
     const preparedLogo = prepareSmtpEmailLogo(params.html);
     const mergedAttachments = [
@@ -1191,10 +1203,10 @@ export class SmtpRepository {
         messageId: deliveryReportMessageId,
         dsn: {
           ret: "HDRS",
-          envid:
-            params.deliveryReportEnvelopeId ??
-            deliveryReportMessageId.slice(1, -1),
-          notify: ["FAILURE", "DELAY"],
+          envid: receiptId ?? deliveryReportMessageId.slice(1, -1),
+          notify: receiptId
+            ? ["FAILURE", "DELAY", "SUCCESS"]
+            : ["FAILURE", "DELAY"],
         },
       }),
     };
@@ -1398,7 +1410,9 @@ export class SmtpRepository {
         accountId: account.id,
         inReplyTo: params.reply?.messageId,
         bodyText: params.reply ? params.text : undefined,
-        envelopeId: params.deliveryReportEnvelopeId,
+        envelopeId: mailOptions.dsn?.notify.includes("SUCCESS")
+          ? mailOptions.dsn.envid
+          : undefined,
         campaignType: params.selectionCriteria?.campaignType,
         emailJourneyVariant: params.selectionCriteria?.emailJourneyVariant,
         emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
@@ -1440,6 +1454,7 @@ export class SmtpRepository {
               bodyText: params.text,
               bodyHtml: params.html,
             },
+            record.envelopeId,
           ))
         ) {
           return fail({

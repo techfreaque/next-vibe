@@ -761,6 +761,83 @@ export async function recordOutgoingDeliveryFailures(
   return marked;
 }
 
+export async function recordOutgoingDeliverySuccess(
+  report: DeliveryReport,
+  receivedAt: Date,
+  mailboxAddress: string,
+  logger: EndpointLogger,
+): Promise<number> {
+  const { delivery, messageId, envelopeMessageId, reportedAt, sender } = report;
+  const mailbox = normalizeRecipientAddress(mailboxAddress);
+  if (!delivery || (sender && normalizeRecipientAddress(sender) !== mailbox)) {
+    return 0;
+  }
+  const ids = [messageId, envelopeMessageId].flatMap((id) =>
+    id ? [id, id.slice(1, -1)] : [],
+  );
+  const lastPossibleSubmission = new Date(receivedAt.getTime() + 999);
+  const deliveredAt =
+    reportedAt && reportedAt < receivedAt ? reportedAt : receivedAt;
+  let marked = 0;
+  for (const recipient of delivery.recipients) {
+    const match = and(
+      eq(emails.channel, MessageChannel.EMAIL),
+      isNull(emails.uid),
+      eq(caseFoldedEmailSql(emails.senderEmail), mailbox),
+      eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
+      ids.length ? inArray(emails.messageId, ids) : isNotNull(emails.messageId),
+      sql`${emails.metadata}->>'smtpEnvelopeId' = ${delivery.envelopeId}`,
+    );
+    const candidates = await db
+      .select({ id: emails.id })
+      .from(emails)
+      .where(match)
+      .limit(2);
+    if (candidates.length > 1) {
+      logger.error("Outgoing delivery report matches multiple messages", {
+        outcome: "delivered",
+      });
+      continue;
+    }
+    const [candidate] = candidates;
+    if (!candidate) {
+      continue;
+    }
+    const updated = await db
+      .update(emails)
+      .set({
+        status: MessageStatus.DELIVERED,
+        deliveredAt,
+        sentAt: sql`coalesce(${emails.sentAt}, ${emails.updatedAt})`,
+        deliveryTimeMs: sql`greatest(0, extract(epoch from (${deliveredAt.toISOString()}::timestamp - coalesce(${emails.sentAt}, ${emails.updatedAt}))) * 1000)::int`,
+        metadata: sql`(coalesce(${emails.metadata}::jsonb, '{}'::jsonb) - 'smtpDeliveryDelayed')::json`,
+      })
+      .where(
+        and(
+          eq(emails.id, candidate.id),
+          match,
+          isNull(emails.deliveredAt),
+          isNull(emails.bouncedAt),
+          or(
+            and(
+              eq(emails.status, MessageStatus.SENT),
+              lte(emails.sentAt, lastPossibleSubmission),
+            ),
+            and(
+              isNull(emails.sentAt),
+              eq(emails.status, MessageStatus.PENDING),
+              sql`${emails.metadata}->>'recoverableKey' is not null`,
+              lte(emails.updatedAt, lastPossibleSubmission),
+            ),
+          ),
+        ),
+      )
+      .returning({ id: emails.id });
+    marked += updated.length;
+  }
+  return marked;
+}
+
 export async function syncSignupBounces(
   logger: EndpointLogger,
   t: SignupT,
@@ -840,12 +917,19 @@ export async function syncSignupBounces(
               mailbox.address,
               logger,
             );
-            marked += challenges + messages + lifecycle;
+            const delivered = await recordOutgoingDeliverySuccess(
+              report,
+              receivedAt,
+              mailbox.address,
+              logger,
+            );
+            marked += challenges + messages + lifecycle + delivered;
             // SMTP can deliver a DSN before the originating write commits.
             if (
               !challenges &&
               !messages &&
               !lifecycle &&
+              !delivered &&
               now - receivedAt.getTime() < 2 * MINUTE
             ) {
               return null;

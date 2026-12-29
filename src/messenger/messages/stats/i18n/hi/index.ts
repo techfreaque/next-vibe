@@ -269,10 +269,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "मापा नहीं गया",
     title: "ईमेल आँकड़े",
     total: "कुल",
     sent: "भेजे गए",
-    delivered: "पहुँच गया",
+    delivered: "डिलीवरी की पुष्टि",
     opened: "खोले गए",
     clicked: "क्लिक किए गए",
     bounced: "बाउंस हुए",

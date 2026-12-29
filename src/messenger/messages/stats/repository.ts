@@ -28,8 +28,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { ActivityType, UserAssociation } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { EngagementLevel } from "@/leads/tracking/enum";
-
 import { emails } from "../db";
 import {
   mapMessageStatusFilter,
@@ -40,7 +38,6 @@ import {
   RetryRange,
 } from "../enum";
 import type {
-  EmailStatsByEngagement,
   EmailStatsByProvider,
   EmailStatsByRetryCount,
   EmailStatsByStatus,
@@ -63,9 +60,39 @@ import type { StatsT } from "./i18n";
  */
 const messageClicked = sql`(${emails.clickedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.CLICKED})`;
 const messageOpened = sql`(${emails.openedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.OPENED} OR ${messageClicked})`;
-const messageDelivered = sql`(${emails.deliveredAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.DELIVERED} OR ${messageOpened})`;
+const messageDelivered = isNotNull(emails.deliveredAt);
 export const messageBounced = sql`(${emails.bouncedAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.BOUNCED})`;
-export const messageSent = sql`(${emails.sentAt} IS NOT NULL OR ${emails.status} = ${MessageStatus.SENT} OR ${messageDelivered} OR ${messageBounced})`;
+export const messageSent = sql`(${emails.sentAt} IS NOT NULL OR ${emails.status} in (${MessageStatus.SENT}, ${MessageStatus.DELIVERED}) OR ${messageDelivered} OR ${messageOpened} OR ${messageBounced})`;
+
+const deliveryCounts = {
+  deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
+  unconfirmedEmails: sql<number>`count(*) filter (
+    where ${messageSent} and not (${messageDelivered} or ${messageBounced}
+      or ${emails.status} = ${MessageStatus.FAILED})
+  )::int`,
+};
+
+function deliveryMetrics(counts: {
+  sentEmails: number;
+  deliveredEmails: number;
+  unconfirmedEmails: number;
+}): { deliveredEmails: number | null; deliveryRate: number | null } {
+  const hasCompleteOutcomes =
+    counts.sentEmails > 0 && counts.unconfirmedEmails === 0;
+  return {
+    deliveredEmails:
+      counts.deliveredEmails > 0 || hasCompleteOutcomes
+        ? counts.deliveredEmails
+        : null,
+    deliveryRate: hasCompleteOutcomes
+      ? counts.deliveredEmails / counts.sentEmails
+      : null,
+  };
+}
+
+function measuredRate(numerator: number, denominator: number): number | null {
+  return denominator > 0 ? numerator / denominator : null;
+}
 
 export class EmailStatsRepository {
   /**
@@ -199,9 +226,9 @@ export class EmailStatsRepository {
   ): Promise<{
     totalEmails: number;
     sentEmails: number;
-    deliveredEmails: number;
-    openedEmails: number;
-    clickedEmails: number;
+    deliveredEmails: number | null;
+    openedEmails: number | null;
+    clickedEmails: number | null;
     bouncedEmails: number;
     failedEmails: number;
     draftEmails: number;
@@ -214,12 +241,12 @@ export class EmailStatsRepository {
     averageRetryCount: number;
     maxRetryCount: number;
     averageProcessingTime: number;
-    averageDeliveryTime: number;
-    deliveryRate: number;
-    openRate: number;
-    clickRate: number;
-    bounceRate: number;
-    failureRate: number;
+    averageDeliveryTime: number | null;
+    deliveryRate: number | null;
+    openRate: number | null;
+    clickRate: number | null;
+    bounceRate: number | null;
+    failureRate: number | null;
     emailsByProvider: Record<string, number>;
     emailsByTemplate: Record<string, number>;
     emailsByStatus: Record<string, number>;
@@ -229,9 +256,7 @@ export class EmailStatsRepository {
       .select({
         totalEmails: sql<number>`count(*)::int`,
         sentEmails: sql<number>`coalesce(sum(case when ${messageSent} then 1 else 0 end), 0)::int`,
-        deliveredEmails: sql<number>`coalesce(sum(case when ${messageDelivered} then 1 else 0 end), 0)::int`,
-        openedEmails: sql<number>`coalesce(sum(case when ${messageOpened} then 1 else 0 end), 0)::int`,
-        clickedEmails: sql<number>`coalesce(sum(case when ${messageClicked} then 1 else 0 end), 0)::int`,
+        ...deliveryCounts,
         bouncedEmails: sql<number>`coalesce(sum(case when ${messageBounced} then 1 else 0 end), 0)::int`,
         failedEmails: sql<number>`coalesce(sum(case when ${emails.status} = ${MessageStatus.FAILED} then 1 else 0 end), 0)::int`,
         draftEmails: sql<number>`coalesce(sum(case when ${emails.isDraft} = true then 1 else 0 end), 0)::int`,
@@ -241,7 +266,9 @@ export class EmailStatsRepository {
         averageRetryCount: sql<number>`coalesce(avg(${emails.retryCount}::int), 0)::float`,
         maxRetryCount: sql<number>`coalesce(max(${emails.retryCount}::int), 0)::int`,
         averageProcessingTime: sql<number>`coalesce(avg(${emails.processingTimeMs}), 0)::float`,
-        averageDeliveryTime: sql<number>`coalesce(avg(${emails.deliveryTimeMs}), 0)::float`,
+        averageDeliveryTime: sql<
+          number | null
+        >`avg(${emails.deliveryTimeMs})::float`,
       })
       .from(emails)
       .where(whereClause);
@@ -251,8 +278,6 @@ export class EmailStatsRepository {
       totalEmails: basicStats?.totalEmails ?? 0,
       sentEmails: basicStats?.sentEmails ?? 0,
       deliveredEmails: basicStats?.deliveredEmails ?? 0,
-      openedEmails: basicStats?.openedEmails ?? 0,
-      clickedEmails: basicStats?.clickedEmails ?? 0,
       bouncedEmails: basicStats?.bouncedEmails ?? 0,
       failedEmails: basicStats?.failedEmails ?? 0,
       draftEmails: basicStats?.draftEmails ?? 0,
@@ -262,30 +287,8 @@ export class EmailStatsRepository {
       averageRetryCount: basicStats?.averageRetryCount ?? 0,
       maxRetryCount: basicStats?.maxRetryCount ?? 0,
       averageProcessingTime: basicStats?.averageProcessingTime ?? 0,
-      averageDeliveryTime: basicStats?.averageDeliveryTime ?? 0,
+      averageDeliveryTime: basicStats?.averageDeliveryTime ?? null,
     };
-
-    // Calculate rates
-    const deliveryRate =
-      safeBasicStats.sentEmails > 0
-        ? safeBasicStats.deliveredEmails / safeBasicStats.sentEmails
-        : 0;
-    const openRate =
-      safeBasicStats.deliveredEmails > 0
-        ? safeBasicStats.openedEmails / safeBasicStats.deliveredEmails
-        : 0;
-    const clickRate =
-      safeBasicStats.openedEmails > 0
-        ? safeBasicStats.clickedEmails / safeBasicStats.openedEmails
-        : 0;
-    const bounceRate =
-      safeBasicStats.sentEmails > 0
-        ? safeBasicStats.bouncedEmails / safeBasicStats.sentEmails
-        : 0;
-    const failureRate =
-      safeBasicStats.totalEmails > 0
-        ? safeBasicStats.failedEmails / safeBasicStats.totalEmails
-        : 0;
 
     // Get actual record-based stats from database
     const providerStatsResults = await db
@@ -344,11 +347,22 @@ export class EmailStatsRepository {
 
     return {
       ...safeBasicStats,
-      deliveryRate,
-      openRate,
-      clickRate,
-      bounceRate,
-      failureRate,
+      ...deliveryMetrics({
+        ...safeBasicStats,
+        unconfirmedEmails: basicStats?.unconfirmedEmails ?? 0,
+      }),
+      openedEmails: null,
+      clickedEmails: null,
+      openRate: null,
+      clickRate: null,
+      bounceRate: measuredRate(
+        safeBasicStats.bouncedEmails,
+        safeBasicStats.sentEmails,
+      ),
+      failureRate: measuredRate(
+        safeBasicStats.failedEmails,
+        safeBasicStats.totalEmails,
+      ),
       emailsByProvider,
       emailsByTemplate,
       emailsByStatus,
@@ -367,14 +381,13 @@ export class EmailStatsRepository {
    * Helper function to transform historical results to chart data
    */
   private static transformToHistoricalData<K extends string>(
-    results: Array<{ period: string } & Record<K, number>>,
+    results: Array<{ period: string } & Record<K, number | null>>,
     field: K,
   ): HistoricalDataPointType[] {
-    return results.map((item) => ({
-      date: new Date(item.period),
-      value: item[field] || 0,
-      label: undefined,
-    }));
+    return results.flatMap((item) => {
+      const value = item[field];
+      return value === null ? [] : [{ date: new Date(item.period), value }];
+    });
   }
 
   /**
@@ -418,21 +431,28 @@ export class EmailStatsRepository {
         period: sql<string>`date_trunc('${sql.raw(timePeriod)}', ${emails.createdAt})::text`,
         totalEmails: sql<number>`count(*)::int`,
         sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
+        ...deliveryCounts,
         bouncedEmails: sql<number>`count(*) filter (where ${messageBounced})::int`,
         failedEmails: sql<number>`count(*) filter (where ${emails.status} = ${MessageStatus.FAILED})::int`,
         draftEmailsHistorical: sql<number>`count(*) filter (where ${emails.isDraft} = true)::int`,
         emailsWithErrors: sql<number>`count(*) filter (where ${emails.error} is not null)::int`,
         averageRetryCount: sql<number>`coalesce(avg(${emails.retryCount}::int), 0)::float`,
         averageProcessingTime: sql<number>`coalesce(avg(${emails.processingTimeMs}), 0)::float`,
-        averageDeliveryTime: sql<number>`coalesce(avg(${emails.deliveryTimeMs}), 0)::float`,
+        averageDeliveryTime: sql<
+          number | null
+        >`avg(${emails.deliveryTimeMs})::float`,
       })
       .from(emails)
       .where(whereClause)
       .groupBy(sql`date_trunc('${sql.raw(timePeriod)}', ${emails.createdAt})`)
       .orderBy(sql`date_trunc('${sql.raw(timePeriod)}', ${emails.createdAt})`);
+
+    const deliveryHistory = historicalResults.map((item) => ({
+      period: item.period,
+      ...deliveryMetrics(item),
+      bounceRate: measuredRate(item.bouncedEmails, item.sentEmails),
+      failureRate: measuredRate(item.failedEmails, item.totalEmails),
+    }));
 
     return {
       series: [
@@ -457,28 +477,10 @@ export class EmailStatsRepository {
         {
           name: t("get.response.metrics.deliveredEmails"),
           data: EmailStatsRepository.transformToHistoricalData(
-            historicalResults,
+            deliveryHistory,
             "deliveredEmails",
           ),
           color: "#059669",
-          type: SharedChartType.LINE,
-        },
-        {
-          name: t("get.response.metrics.openedEmails"),
-          data: EmailStatsRepository.transformToHistoricalData(
-            historicalResults,
-            "openedEmails",
-          ),
-          color: "#0891b2",
-          type: SharedChartType.LINE,
-        },
-        {
-          name: t("get.response.metrics.clickedEmails"),
-          data: EmailStatsRepository.transformToHistoricalData(
-            historicalResults,
-            "clickedEmails",
-          ),
-          color: "#7c3aed",
           type: SharedChartType.LINE,
         },
         {
@@ -501,60 +503,28 @@ export class EmailStatsRepository {
         },
         {
           name: t("get.response.metrics.deliveryRate"),
-          data: historicalResults.map((item): HistoricalDataPointType => ({
-            date: new Date(item.period),
-            value:
-              item.sentEmails > 0 ? item.deliveredEmails / item.sentEmails : 0,
-            label: undefined,
-          })),
+          data: EmailStatsRepository.transformToHistoricalData(
+            deliveryHistory,
+            "deliveryRate",
+          ),
           color: "#059669",
           type: SharedChartType.LINE,
         },
         {
-          name: t("get.response.metrics.openRate"),
-          data: historicalResults.map((item): HistoricalDataPointType => ({
-            date: new Date(item.period),
-            value:
-              item.deliveredEmails > 0
-                ? item.openedEmails / item.deliveredEmails
-                : 0,
-            label: undefined,
-          })),
-          color: "#0891b2",
-          type: SharedChartType.LINE,
-        },
-        {
-          name: t("get.response.metrics.clickRate"),
-          data: historicalResults.map((item): HistoricalDataPointType => ({
-            date: new Date(item.period),
-            value:
-              item.openedEmails > 0
-                ? item.clickedEmails / item.openedEmails
-                : 0,
-            label: undefined,
-          })),
-          color: "#7c3aed",
-          type: SharedChartType.LINE,
-        },
-        {
           name: t("get.response.metrics.bounceRate"),
-          data: historicalResults.map((item): HistoricalDataPointType => ({
-            date: new Date(item.period),
-            value:
-              item.sentEmails > 0 ? item.bouncedEmails / item.sentEmails : 0,
-            label: undefined,
-          })),
+          data: EmailStatsRepository.transformToHistoricalData(
+            deliveryHistory,
+            "bounceRate",
+          ),
           color: "#dc2626",
           type: SharedChartType.LINE,
         },
         {
           name: t("get.response.metrics.failureRate"),
-          data: historicalResults.map((item): HistoricalDataPointType => ({
-            date: new Date(item.period),
-            value:
-              item.totalEmails > 0 ? item.failedEmails / item.totalEmails : 0,
-            label: undefined,
-          })),
+          data: EmailStatsRepository.transformToHistoricalData(
+            deliveryHistory,
+            "failureRate",
+          ),
           color: "#b91c1c",
           type: SharedChartType.LINE,
         },
@@ -655,15 +625,11 @@ export class EmailStatsRepository {
       },
     }));
 
-    // Get provider distribution with engagement metrics
+    // Get provider distribution
     const providerStats = await db
       .select({
         provider: emails.accountId,
         count: count(),
-        sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
@@ -673,12 +639,6 @@ export class EmailStatsRepository {
       provider: item.provider || "unknown",
       count: item.count,
       percentage: totalEmails > 0 ? item.count / totalEmails : 0,
-      deliveryRate:
-        item.sentEmails > 0 ? item.deliveredEmails / item.sentEmails : 0,
-      openRate:
-        item.deliveredEmails > 0 ? item.openedEmails / item.deliveredEmails : 0,
-      clickRate:
-        item.openedEmails > 0 ? item.clickedEmails / item.openedEmails : 0,
       historicalData: {
         name: t("get.response.metrics.provider_historical"),
         data: [{ date: new Date().toISOString(), value: item.count }],
@@ -687,14 +647,11 @@ export class EmailStatsRepository {
       },
     }));
 
-    // Get template distribution with engagement metrics
+    // Get template distribution
     const templateStats = await db
       .select({
         templateName: emails.templateName,
         count: count(),
-        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
       })
       .from(emails)
       .where(whereClause)
@@ -706,51 +663,6 @@ export class EmailStatsRepository {
         template: item.templateName!,
         count: item.count,
       }));
-
-    // Get engagement level data based on actual email interactions
-    const highEngagementCount = await db
-      .select({ count: count() })
-      .from(emails)
-      .where(
-        and(
-          whereClause,
-          or(
-            eq(emails.status, MessageStatus.CLICKED),
-            eq(emails.status, MessageStatus.OPENED),
-          ),
-        ),
-      );
-
-    const lowEngagementCount = await db
-      .select({ count: count() })
-      .from(emails)
-      .where(
-        and(
-          whereClause,
-          eq(emails.status, MessageStatus.DELIVERED),
-          isNull(emails.openedAt),
-        ),
-      );
-
-    const engagementData = [
-      {
-        level: EngagementLevel.HIGH,
-        count: highEngagementCount[0]?.count || 0,
-        color: "#10b981",
-      },
-      {
-        level: EngagementLevel.LOW,
-        count: lowEngagementCount[0]?.count || 0,
-        color: "#ef4444",
-      },
-    ];
-
-    const byEngagement: EmailStatsByEngagement[] = engagementData.map(
-      (item) => ({
-        engagement: item.level,
-        count: item.count,
-      }),
-    );
 
     // Get retry count data based on actual retry counts
     const noRetriesCount = await db
@@ -849,7 +761,7 @@ export class EmailStatsRepository {
       byType,
       byProvider,
       byTemplate,
-      byEngagement,
+      byEngagement: [],
       byRetryCount,
       byUserAssociation,
     };
@@ -900,36 +812,21 @@ export class EmailStatsRepository {
     const templateStats = await db
       .select({
         templateName: emails.templateName,
-        templateId: emails.templateName, // Use templateName as ID since no separate ID field
-        totalEmails: count(),
         sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
+        ...deliveryCounts,
       })
       .from(emails)
       .where(whereClause)
       .groupBy(emails.templateName)
-      .having(sql`count(*) > 0`)
-      .orderBy(sql`count(*) filter (where ${messageOpened}) DESC`);
+      .orderBy(sql`count(*) filter (where ${messageSent}) DESC`);
 
     return templateStats
       .filter((item) => item.templateName)
-      .map((item) => ({
-        template: item.templateName!,
-        sent: item.sentEmails,
-        delivered: item.deliveredEmails,
-        opened: item.openedEmails,
-        clicked: item.clickedEmails,
-        deliveryRate:
-          item.sentEmails > 0 ? item.deliveredEmails / item.sentEmails : 0,
-        openRate:
-          item.deliveredEmails > 0
-            ? item.openedEmails / item.deliveredEmails
-            : 0,
-        clickRate:
-          item.openedEmails > 0 ? item.clickedEmails / item.openedEmails : 0,
-      }));
+      .map((item) =>
+        EmailStatsRepository.deliverySummary(item, {
+          template: item.templateName!,
+        }),
+      );
   }
 
   /**
@@ -941,30 +838,37 @@ export class EmailStatsRepository {
     const providerStats = await db
       .select({
         provider: emails.accountId,
-        totalEmails: count(),
         sentEmails: sql<number>`count(*) filter (where ${messageSent})::int`,
-        deliveredEmails: sql<number>`count(*) filter (where ${messageDelivered})::int`,
-        openedEmails: sql<number>`count(*) filter (where ${messageOpened})::int`,
-        clickedEmails: sql<number>`count(*) filter (where ${messageClicked})::int`,
+        ...deliveryCounts,
       })
       .from(emails)
       .where(whereClause)
       .groupBy(emails.accountId)
-      .having(sql`count(*) > 0`)
       .orderBy(sql`count(*) filter (where ${messageDelivered}) DESC`);
 
-    return providerStats.map((item) => ({
-      provider: item.provider || "unknown",
+    return providerStats.map((item) =>
+      EmailStatsRepository.deliverySummary(item, {
+        provider: item.provider || "unknown",
+      }),
+    );
+  }
+
+  private static deliverySummary<
+    T extends { template: string } | { provider: string },
+  >(
+    item: Parameters<typeof deliveryMetrics>[0],
+    key: T,
+  ): T & Omit<EmailStatsTopPerformingTemplate, "template"> {
+    const delivery = deliveryMetrics(item);
+    return {
+      ...key,
       sent: item.sentEmails,
-      delivered: item.deliveredEmails,
-      opened: item.openedEmails,
-      clicked: item.clickedEmails,
-      deliveryRate:
-        item.sentEmails > 0 ? item.deliveredEmails / item.sentEmails : 0,
-      openRate:
-        item.deliveredEmails > 0 ? item.openedEmails / item.deliveredEmails : 0,
-      clickRate:
-        item.openedEmails > 0 ? item.clickedEmails / item.openedEmails : 0,
-    }));
+      delivered: delivery.deliveredEmails,
+      opened: null,
+      clicked: null,
+      deliveryRate: delivery.deliveryRate,
+      openRate: null,
+      clickRate: null,
+    };
   }
 }

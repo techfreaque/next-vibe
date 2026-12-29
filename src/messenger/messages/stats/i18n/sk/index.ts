@@ -269,10 +269,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Nemerané",
     title: "Štatistiky e-mailov",
     total: "Spolu",
     sent: "Odoslané",
-    delivered: "Doručené",
+    delivered: "Potvrdené doručenie",
     opened: "Otvorené",
     clicked: "S kliknutím na odkaz",
     bounced: "Vrátené",

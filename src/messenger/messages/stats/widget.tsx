@@ -70,6 +70,28 @@ import {
   TimePeriodOptions,
 } from "./enum";
 
+function MailRate({
+  label,
+  value,
+  variant,
+  notMeasured,
+}: {
+  label: string;
+  value: number | null;
+  variant: React.ComponentProps<typeof ProgressBlock>["variant"];
+  notMeasured: string;
+}): React.JSX.Element {
+  if (value === null) {
+    return (
+      <Div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <Span>{label}</Span>
+        <Span className="font-medium">{notMeasured}</Span>
+      </Div>
+    );
+  }
+  return <ProgressBlock label={label} value={value * 100} variant={variant} />;
+}
+
 export function EmailStatsContainer(): React.JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -80,6 +102,7 @@ export function EmailStatsContainer(): React.JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const isLoading = data === null || data === undefined;
+  const notMeasured = t("widget.notMeasured");
 
   const timePeriod: typeof TimePeriodValue =
     form.watch("timePeriod") ?? TimePeriod.month;
@@ -438,18 +461,18 @@ export function EmailStatsContainer(): React.JSX.Element {
             />
             <MetricCard
               label={t("widget.delivered")}
-              value={data.deliveredEmails}
-              variant="success"
+              value={data.deliveredEmails ?? notMeasured}
+              variant={data.deliveredEmails === null ? "muted" : "success"}
             />
             <MetricCard
               label={t("widget.opened")}
-              value={data.openedEmails}
-              variant="info"
+              value={data.openedEmails ?? notMeasured}
+              variant="muted"
             />
             <MetricCard
               label={t("widget.clicked")}
-              value={data.clickedEmails}
-              variant="info"
+              value={data.clickedEmails ?? notMeasured}
+              variant="muted"
             />
             <MetricCard
               label={t("widget.bounced")}
@@ -471,29 +494,34 @@ export function EmailStatsContainer(): React.JSX.Element {
           {/* Engagement rates */}
           <SectionGroup title={t("widget.engagementRates")}>
             <Div className="flex flex-col gap-3">
-              <ProgressBlock
+              <MailRate
                 label={t("widget.deliveryRate")}
-                value={Math.round(data.deliveryRate * 100)}
+                value={data.deliveryRate}
+                notMeasured={notMeasured}
                 variant="success"
               />
-              <ProgressBlock
+              <MailRate
                 label={t("widget.openRate")}
-                value={Math.round(data.openRate * 100)}
+                value={data.openRate}
+                notMeasured={notMeasured}
                 variant="default"
               />
-              <ProgressBlock
+              <MailRate
                 label={t("widget.clickRate")}
-                value={Math.round(data.clickRate * 100)}
+                value={data.clickRate}
+                notMeasured={notMeasured}
                 variant="default"
               />
-              <ProgressBlock
+              <MailRate
                 label={t("widget.bounceRate")}
-                value={Math.round(data.bounceRate * 100)}
+                value={data.bounceRate}
+                notMeasured={notMeasured}
                 variant="warning"
               />
-              <ProgressBlock
+              <MailRate
                 label={t("widget.failureRate")}
-                value={Math.round(data.failureRate * 100)}
+                value={data.failureRate}
+                notMeasured={notMeasured}
                 variant="danger"
               />
             </Div>
@@ -546,9 +574,9 @@ export function EmailStatsContainer(): React.JSX.Element {
             <MetricCard
               label={t("widget.avgDeliveryMs")}
               value={
-                data.averageDeliveryTime > 0
-                  ? `${Math.round(data.averageDeliveryTime)}ms`
-                  : "\u2014"
+                data.averageDeliveryTime === null
+                  ? notMeasured
+                  : `${Math.round(data.averageDeliveryTime)}ms`
               }
             />
           </MetricGrid>

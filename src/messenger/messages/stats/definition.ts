@@ -213,17 +213,17 @@ const { GET } = createEndpoint({
       deliveredEmails: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.deliveredEmails",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       openedEmails: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.openedEmails",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       clickedEmails: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.clickedEmails",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       bouncedEmails: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -245,27 +245,27 @@ const { GET } = createEndpoint({
       deliveryRate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.deliveryRate",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       openRate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.openRate",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       clickRate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.clickRate",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       bounceRate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.bounceRate",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
       failureRate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.failureRate",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
 
       // Provider/template/status/type metrics
@@ -343,7 +343,7 @@ const { GET } = createEndpoint({
       averageDeliveryTime: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.averageDeliveryTime",
-        schema: z.coerce.number(),
+        schema: z.coerce.number().nullable(),
       }),
 
       // Historical data - complex nested structure
@@ -571,32 +571,32 @@ const { GET } = createEndpoint({
             delivered: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.delivered",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             opened: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.opened",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             clicked: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.clicked",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             deliveryRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.deliveryRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             openRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.openRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             clickRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingTemplates.clickRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
           },
         }),
@@ -621,32 +621,32 @@ const { GET } = createEndpoint({
             delivered: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.delivered",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             opened: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.opened",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             clicked: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.clicked",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             deliveryRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.deliveryRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             openRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.openRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
             clickRate: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "get.response.topPerformingProviders.clickRate",
-              schema: z.number(),
+              schema: z.number().nullable(),
             }),
           },
         }),
@@ -711,14 +711,14 @@ const { GET } = createEndpoint({
         totalEmails: 1000,
         sentEmails: 950,
         deliveredEmails: 900,
-        openedEmails: 450,
-        clickedEmails: 120,
+        openedEmails: null,
+        clickedEmails: null,
         bouncedEmails: 50,
         failedEmails: 50,
         draftEmails: 20,
         deliveryRate: 0.95,
-        openRate: 0.5,
-        clickRate: 0.27,
+        openRate: null,
+        clickRate: null,
         bounceRate: 0.05,
         failureRate: 0.05,
         emailsByProvider: {},

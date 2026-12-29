@@ -54,8 +54,8 @@ const COUNT: SenseUnit = { kind: "count" };
 const SHARE: SenseUnit = { kind: "ratio" };
 
 /**
- * No deliveries, opens or clicks: nothing records them for these mails, and a
- * share of 0 % would read as a problem.
+ * Delivery receipts can cover only part of the outbound mail. Keep these
+ * figures to counts that apply across the whole period.
  */
 const counts = {
   sent: sql<number>`count(*) filter (where ${messageSent})::int`,

@@ -95,7 +95,8 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE emails (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
       message_id text, channel text, uid int, sent_at timestamp, delivered_at timestamp, bounced_at timestamp,
-      status text, error text, template_id text, metadata json, updated_at timestamp DEFAULT now()
+      status text, error text, template_id text, metadata json, updated_at timestamp DEFAULT now(),
+      delivery_time_ms int
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,
@@ -1648,6 +1649,77 @@ it("keeps a relay delay separate from a terminal 4.4.1 on the same dispatch", as
       )
     ).rows,
   ).toEqual([]);
+});
+
+it("records only a matching final delivery receipt and applies it once", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { MessageStatus } = await import("@/messenger/messages/enum");
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliverySuccess } = await import("./bounces/repository");
+  const recipient = "receipt@example.com";
+  const sender = "sender@example.com";
+  const messageId = "delivery-confirmed@example.com";
+  const envelopeId = `${messageId}~0123456789abcdef0123456789abcdef`;
+  const receivedAt = new Date("2026-11-18T22:25:00Z");
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at, status, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      recipient,
+      sender,
+      `<${messageId}>`,
+      MessageChannel.EMAIL,
+      new Date("2026-11-18T22:23:00Z"),
+      MessageStatus.SENT,
+      { smtpEnvelopeId: envelopeId, smtpDeliveryDelayed: true },
+    ],
+  );
+  const parse = (action: string, address = recipient, reportEnvelopeId = envelopeId) =>
+    parseDeliveryReport(Buffer.from([
+      "From: Mail Delivery System <mailer-daemon@example.com>",
+      "Date: Wed, 18 Nov 2026 22:24:00 +0000",
+      'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+      "",
+      "--dsn",
+      "Content-Type: text/plain",
+      "",
+      "Delivery report",
+      "--dsn",
+      "Content-Type: message/delivery-status",
+      "",
+      "Reporting-MTA: dns; example.com",
+      `Original-Envelope-Id: ${reportEnvelopeId}`,
+      "",
+      `Final-Recipient: rfc822; ${address}`,
+      `Action: ${action}`,
+      "Status: 2.0.0",
+      "--dsn--",
+      "",
+    ].join("\r\n")));
+  const logger = createEndpointLogger(false, defaultLocale);
+  const apply = async (result: ReturnType<typeof parse>): Promise<number> => {
+    const report = await result;
+    return report ? recordOutgoingDeliverySuccess(report, receivedAt, sender, logger) : 0;
+  };
+
+  expect(await parse("relayed")).toBeNull();
+  expect((await parse("delivered"))?.envelopeMessageId).toBe(`<${messageId}>`);
+  expect(await apply(parse("delivered", "unmatched@example.com"))).toBe(0);
+  expect(await apply(parse("delivered", recipient, messageId))).toBe(0);
+  expect(await apply(parse("delivered"))).toBe(1);
+  expect(await apply(parse("delivered"))).toBe(0);
+  const { rows } = await pg.query(
+    "SELECT status, delivered_at, delivery_time_ms, metadata FROM emails WHERE recipient_email = $1",
+    [recipient],
+  );
+  expect(rows).toEqual([
+    {
+      status: MessageStatus.DELIVERED,
+      delivered_at: new Date("2026-11-18T22:24:00Z"),
+      delivery_time_ms: 60_000,
+      metadata: { smtpEnvelopeId: envelopeId },
+    },
+  ]);
 });
 
 it("keeps an explicit sender block on the dispatch without adding recipient suppression", async () => {

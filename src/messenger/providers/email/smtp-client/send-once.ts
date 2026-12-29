@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { v5 as uuidv5 } from "uuid";
@@ -206,6 +206,7 @@ export async function beginRecoverableSubmission(
     | "bodyText"
     | "bodyHtml"
   >,
+  envelopeId?: string,
 ): Promise<boolean> {
   const [claimed] = await db
     .update(emails)
@@ -214,6 +215,9 @@ export async function beginRecoverableSubmission(
       messageId,
       status: MessageStatus.PENDING,
       updatedAt: new Date(),
+      ...(envelopeId && {
+        metadata: sql`(coalesce(${emails.metadata}::jsonb, '{}'::jsonb) || jsonb_build_object('smtpEnvelopeId', ${envelopeId}::text))::json`,
+      }),
     })
     .where(
       and(

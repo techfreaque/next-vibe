@@ -268,10 +268,11 @@ export const translations = {
     },
   },
   widget: {
+    notMeasured: "Not measured",
     title: "Email Statistics",
     total: "Total",
     sent: "Sent",
-    delivered: "Delivered",
+    delivered: "Confirmed delivery",
     opened: "Opened",
     clicked: "Clicked",
     bounced: "Bounced",

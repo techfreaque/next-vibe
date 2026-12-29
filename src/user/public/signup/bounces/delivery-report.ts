@@ -28,6 +28,7 @@ export interface FailedRecipient {
 
 export interface DeliveryReport {
   failures: FailedRecipient[];
+  delivery?: { envelopeId: string; recipients: string[] };
   complaint?: true;
   messageId?: string;
   envelopeMessageId?: string;
@@ -155,6 +156,27 @@ function policyEvidence(diagnostic: string): FailedRecipient["policy"] {
   return status ? { status } : undefined;
 }
 
+function reportRecipient(fields: Map<string, string>): string | undefined {
+  return (
+    recipientAddress(fields.get("original-recipient") ?? "") ??
+    recipientAddress(fields.get("final-recipient") ?? "")
+  );
+}
+
+function deliveredRecipients(status: string): string[] {
+  return status.split(/\r?\n[ \t]*\r?\n/).flatMap((block) => {
+    const fields = readHeaders(block);
+    if (
+      fields.get("action")?.toLowerCase() !== "delivered" ||
+      !/^2\.\d{1,3}\.\d{1,3}$/.test(fields.get("status") ?? "")
+    ) {
+      return [];
+    }
+    const recipient = reportRecipient(fields);
+    return recipient ? [recipient] : [];
+  });
+}
+
 function structuredFailures(status: string): FailedRecipient[] {
   const failures: FailedRecipient[] = [];
   for (const block of status.split(/\r?\n[ \t]*\r?\n/)) {
@@ -165,9 +187,7 @@ function structuredFailures(status: string): FailedRecipient[] {
     if (!delayed && action !== "failed" && (action || !code.startsWith("5."))) {
       continue;
     }
-    const recipient =
-      recipientAddress(fields.get("original-recipient") ?? "") ??
-      recipientAddress(fields.get("final-recipient") ?? "");
+    const recipient = reportRecipient(fields);
     if (recipient) {
       const remoteDiagnostic = fields.get("diagnostic-code") ?? "";
       const diagnostic = `${code} ${remoteDiagnostic}`;
@@ -318,7 +338,23 @@ export async function parseDeliveryReport(
   const failures = status.length
     ? status.flatMap(structuredFailures)
     : textFailures(text, failedRecipients);
-  if (!failures.length) {
+  const reportFields = status.map((part) =>
+    readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]),
+  );
+  const envelopeIds = [
+    ...new Set(
+      reportFields
+        .map((fields) => fields.get("original-envelope-id"))
+        .filter((id) => id !== undefined),
+    ),
+  ];
+  const [deliveryEnvelopeId] = envelopeIds;
+  const confirmed = standardReport ? status.flatMap(deliveredRecipients) : [];
+  const delivery =
+    envelopeIds.length === 1 && deliveryEnvelopeId && confirmed.length > 0
+      ? { envelopeId: deliveryEnvelopeId, recipients: [...new Set(confirmed)] }
+      : undefined;
+  if (!failures.length && !delivery) {
     return null;
   }
 
@@ -346,9 +382,6 @@ export async function parseDeliveryReport(
           originalPart.content.toString("utf8").split(/\r?\n\r?\n/, 1)[0],
         ).get("x-original-transport-message-id")
       : undefined;
-  const reportFields = status.map((part) =>
-    readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]),
-  );
   const messageId = [
     preservedMessageId,
     original?.messageId,
@@ -368,12 +401,13 @@ export async function parseDeliveryReport(
   )?.[0];
   const envelopeMessageId = reportFields
     .map((fields) => fields.get("original-envelope-id"))
-    .map(originalMessageId)
+    .map((id) => originalMessageId(id?.replace(/~[a-f\d]{32}$/i, "")))
     .find((id) => id && /^<(?:delivery|lifecycle)-/.test(id));
   const dateHeader = root.get("date");
   const reportTimestamp = dateHeader ? Date.parse(dateHeader) : Number.NaN;
   return {
     failures,
+    ...(delivery && { delivery }),
     messageId,
     ...(envelopeMessageId && { envelopeMessageId }),
     ...(reportingMta && { reportingMta }),

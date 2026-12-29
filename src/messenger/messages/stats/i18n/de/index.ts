@@ -271,10 +271,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    notMeasured: "Nicht gemessen",
     title: "E-Mail-Statistiken",
     total: "Gesamt",
     sent: "Gesendet",
-    delivered: "Zugestellt",
+    delivered: "Bestätigte Zustellung",
     opened: "Geöffnet",
     clicked: "Geklickt",
     bounced: "Zurückgewiesen",
