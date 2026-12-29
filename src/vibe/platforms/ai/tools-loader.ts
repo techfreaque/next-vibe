@@ -150,6 +150,7 @@ import {
   CallbackMode,
   CallbackModeDB,
   type CallbackModeValue,
+  describeCallbackModes,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "../../help-tool/constants";
@@ -1458,25 +1459,6 @@ type PendingToolEntry =
   >
     ? Entry
     : never;
-
-const CALLBACK_MODE_TEXT: Record<CallbackModeValue, string> = {
-  [CallbackMode.WAIT]: "'wait' - wait synchronously for the result.",
-  [CallbackMode.DETACH]:
-    "'detach' - fire-and-forget, returns {taskId}, use await-task later.",
-  [CallbackMode.WAKE_UP]:
-    "'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task.",
-  [CallbackMode.END_LOOP]:
-    "'endLoop' - ends your turn with this call: you never see the result and cannot write anything after it.",
-  [CallbackMode.APPROVE]:
-    "'approve' - requires user confirmation before executing.",
-};
-
-/** callbackMode as the model reads it: only the modes it may use here. */
-function describeCallbackModes(modes: readonly CallbackModeValue[]): string {
-  const hasAsyncModes =
-    modes.includes(CallbackMode.DETACH) || modes.includes(CallbackMode.WAKE_UP);
-  return `OMIT for normal tool calls - result is returned synchronously, loop continues. ${hasAsyncModes ? "Only set when you need async:" : "Optional control modes (async modes are unavailable in this conversation):"} ${modes.map((mode) => CALLBACK_MODE_TEXT[mode]).join(" ")}`;
-}
 
 /** Modes a native tool takes; it runs synchronously without one. */
 const allCallbackModes: readonly CallbackModeValue[] = [

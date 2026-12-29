@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Tryb wywołania zwrotnego",
           description:
-            '"wait": wykonaj od razu i zwróć wynik (domyślnie). "detach": uruchom w tle i od razu zwróć {taskId}, wynik w razie potrzeby odbierz później przez await-task. "wakeUp": uruchom w tle, gotowy wynik sam trafi do wątku; NIE wywołuj await-task. "endLoop": wykonaj narzędzie i zakończ nim swoją turę. Nigdy nie zobaczysz wyniku i nic już po nim nie napiszesz, więc użytkownik nie dostanie o nim żadnej odpowiedzi. Tylko do ostatniego wywołania po gotowej odpowiedzi, na przykład do zmiany nazwy wątku. Pomiń callbackMode, gdy użytkownik czeka na coś z wyniku. "approve": przed wykonaniem poproś użytkownika o zgodę.',
+            '"wait": wykonaj od razu i zwróć wynik (domyślnie). "detach": uruchom w tle i od razu zwróć {taskId}, wynik w razie potrzeby odbierz później przez await-task. "wakeUp": uruchom w tle, gotowy wynik sam trafi do wątku; NIE wywołuj await-task. "endLoop": wykonaj narzędzie i zakończ nim swoją turę. Nigdy nie zobaczysz wyniku i nic już po nim nie napiszesz, więc użytkownik nie dostanie o nim żadnej odpowiedzi. Tylko do ostatniego wywołania po gotowej odpowiedzi. Pomiń callbackMode, gdy użytkownik czeka na coś z wyniku. "approve": przed wykonaniem poproś użytkownika o zgodę.',
         },
       },
       response: {

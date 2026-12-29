@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Mode callback",
           description:
-            '"wait": jalankan secara sinkron dan kembalikan hasil langsung (bawaan). "detach": jalankan di latar belakang dan langsung kembalikan {taskId}, gunakan await-task nanti bila perlu. "wakeUp": jalankan di latar belakang dan hasil otomatis dimasukkan ke utas saat selesai, JANGAN panggil await-task. "endLoop": jalankan alat lalu akhiri giliran Anda. Anda tidak akan melihat hasilnya dan tidak bisa menulis apa pun setelahnya, jadi pengguna tidak mendapat jawaban tentang hasil itu. Pakai hanya untuk panggilan terakhir setelah jawaban Anda selesai, misalnya mengganti nama utas. Jangan isi callbackMode jika pengguna menunggu sesuatu dari hasilnya. "approve": minta konfirmasi pengguna sebelum menjalankan.',
+            '"wait": jalankan secara sinkron dan kembalikan hasil langsung (bawaan). "detach": jalankan di latar belakang dan langsung kembalikan {taskId}, gunakan await-task nanti bila perlu. "wakeUp": jalankan di latar belakang dan hasil otomatis dimasukkan ke utas saat selesai, JANGAN panggil await-task. "endLoop": jalankan alat lalu akhiri giliran Anda. Anda tidak akan melihat hasilnya dan tidak bisa menulis apa pun setelahnya, jadi pengguna tidak mendapat jawaban tentang hasil itu. Pakai hanya untuk panggilan terakhir setelah jawaban Anda selesai. Jangan isi callbackMode jika pengguna menunggu sesuatu dari hasilnya. "approve": minta konfirmasi pengguna sebelum menjalankan.',
         },
       },
       response: {

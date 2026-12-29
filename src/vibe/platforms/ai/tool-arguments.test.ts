@@ -41,9 +41,13 @@ import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../agent/media/video-gener
 import { VideoGenModelId } from "../../agent/media/video-generation/models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/media/view-image/constants";
 import { WEB_SEARCH_ALIAS } from "../../agent/tools/web-search/constants";
-import { CallbackModeDB } from "../../execute-tool/constants";
+import {
+  CallbackModeDB,
+  describeCallbackModes,
+} from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
 import { Platform } from "../platforms";
+import { scopedTranslation as aiTranslation } from "./i18n";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   matchEnumKeyValues,
@@ -1183,6 +1187,14 @@ describe("model tool arguments", () => {
         "arguments",
       ),
     ).toEqual([]);
+  });
+
+  it("describes the callback modes with the shared text in the field help too", () => {
+    expect<string>(
+      aiTranslation.scopedT("en-US").t(
+        "executeTool.post.fields.callbackMode.description",
+      ),
+    ).toBe(describeCallbackModes(CallbackModeDB));
   });
 
   it("advertises the dispatch envelope and available callback modes", async () => {

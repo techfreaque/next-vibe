@@ -30,7 +30,7 @@ export const translations = {
         callbackMode: {
           label: "Callback Mode",
           description:
-            '"wait": execute synchronously, return result inline (default). "detach": fire-and-forget, returns {taskId} immediately - use await-task later if needed. "wakeUp": fire-and-forget, result is automatically injected into the thread when ready - do NOT call await-task. "endLoop": run the tool and end your turn with it. You never see the result and cannot write anything after it, so the user gets no reply about it. Use it only for a last call after your finished answer, such as the thread rename. Omit callbackMode whenever the user waits for something from the result. "approve": require user confirmation before executing.',
+            "OMIT for normal tool calls - result is returned synchronously, loop continues. Only set when you need async: 'wait' - wait synchronously for the result. 'detach' - fire-and-forget, returns {taskId}, use await-task later. 'wakeUp' - fire-and-forget, result auto-injected when ready, do NOT call await-task. 'endLoop' - ends your turn with this call: you never see the result and cannot write anything after it. 'approve' - requires user confirmation before executing.",
         },
       },
       response: {

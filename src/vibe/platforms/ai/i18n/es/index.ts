@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Modo de llamada",
           description:
-            '"wait": ejecuta al momento y devuelve el resultado directamente (predeterminado). "detach": inicia en segundo plano y devuelve {taskId} de inmediato; usa await-task después si lo necesitas. "wakeUp": inicia en segundo plano y el resultado entra solo en el hilo cuando está listo; NO llames a await-task. "endLoop": ejecuta la herramienta y termina tu turno con ella. Nunca ves el resultado y no puedes escribir nada después, así que el usuario se queda sin respuesta. Úsalo solo para una última llamada después de tu respuesta completa, por ejemplo para renombrar el hilo. Omite callbackMode siempre que el usuario espere algo del resultado. "approve": pide la confirmación del usuario antes de ejecutar.',
+            '"wait": ejecuta al momento y devuelve el resultado directamente (predeterminado). "detach": inicia en segundo plano y devuelve {taskId} de inmediato; usa await-task después si lo necesitas. "wakeUp": inicia en segundo plano y el resultado entra solo en el hilo cuando está listo; NO llames a await-task. "endLoop": ejecuta la herramienta y termina tu turno con ella. Nunca ves el resultado y no puedes escribir nada después, así que el usuario se queda sin respuesta. Úsalo solo para una última llamada después de tu respuesta completa. Omite callbackMode siempre que el usuario espere algo del resultado. "approve": pide la confirmación del usuario antes de ejecutar.',
         },
       },
       response: {

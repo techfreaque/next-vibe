@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
         callbackMode: {
           label: "Modalità di callback",
           description:
-            '"wait": esegue subito e restituisce direttamente il risultato (predefinito). "detach": avvia in background e restituisce subito {taskId}; se serve, usa await-task più tardi. "wakeUp": avvia in background e il risultato entra da solo nel thread appena è pronto; NON chiamare await-task. "endLoop": esegue lo strumento e chiude con quello il tuo turno. Non vedi mai il risultato e dopo non puoi più scrivere nulla, quindi l\'utente resta senza risposta. Usalo solo per un\'ultima chiamata dopo la risposta completa, per esempio per rinominare il thread. Ometti callbackMode ogni volta che l\'utente aspetta qualcosa dal risultato. "approve": chiede conferma all\'utente prima di eseguire.',
+            '"wait": esegue subito e restituisce direttamente il risultato (predefinito). "detach": avvia in background e restituisce subito {taskId}; se serve, usa await-task più tardi. "wakeUp": avvia in background e il risultato entra da solo nel thread appena è pronto; NON chiamare await-task. "endLoop": esegue lo strumento e chiude con quello il tuo turno. Non vedi mai il risultato e dopo non puoi più scrivere nulla, quindi l\'utente resta senza risposta. Usalo solo per un\'ultima chiamata dopo la risposta completa. Ometti callbackMode ogni volta che l\'utente aspetta qualcosa dal risultato. "approve": chiede conferma all\'utente prima di eseguire.',
         },
       },
       response: {
