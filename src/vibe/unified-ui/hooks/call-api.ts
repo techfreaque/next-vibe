@@ -533,8 +533,9 @@ interface CallDiagnostics {
   thrown?: Error;
   /** The failure was already logged with full detail at its origin. */
   alreadyLogged?: boolean;
-  /** Non-JSON GET failure held until its retry settles (prod nunLuzzjIudEUUL0). */
+  /** Non-JSON response held until its retry settles. */
   deferredNonJsonDetails?: Record<string, LoggerMetadata>;
+  unattributedWebVitalsNotFound?: boolean;
   /**
    * The non-JSON answer was a foreign proxy's 504 page (never reached our
    * edge): for a read that is no HTTP response from us.
@@ -1708,7 +1709,8 @@ function reportApiFailure(
   const unconfirmedWebVitals =
     endpointPath === "analytics/web-vitals" &&
     endpoint.method === Methods.POST &&
-    isUnattributedEmptyJsonResponse(receiptEvidence);
+    (diag.unattributedWebVitalsNotFound === true ||
+      isUnattributedEmptyJsonResponse(receiptEvidence));
   // A browser can omit request-start timing for a send the edge received.
   const unconfirmedStreamDispatch =
     endpointPath === "vibe/agent/ai-stream/stream" &&
@@ -3060,7 +3062,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryOf === undefined &&
       !signal?.aborted &&
       isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
-    // A browser can return an empty 200 without any receipt from the app.
+    // An empty 200 or an unmarked plain-text 404 can arrive without app receipt.
     // Vitals are append-only samples, so send the small batch once more even
     // while hidden. Keep the original error with the retry result.
     const retryableWebVitalsReceipt =
@@ -3068,7 +3070,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.keepalive === true &&
       retryOf === undefined &&
       !signal?.aborted &&
-      isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
+      (diag.unattributedWebVitalsNotFound === true ||
+        isUnattributedEmptyJsonResponse(getResponseReceipt(diag)));
     const canRetryTransport =
       retryableReadFailure ||
       retryableTelemetryFailure ||
@@ -4005,6 +4008,27 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       }
       const deferRetryableGetNonJson =
         endpoint.method === Methods.GET && diag.unexpectedHttpError;
+      const unattributedWebVitalsNotFound =
+        isWebVitalsPost &&
+        platform.isBrowser &&
+        urlOrigin === getCurrentOrigin() &&
+        response.status === 404 &&
+        response.type === "basic" &&
+        !response.redirected &&
+        nonJsonDetails.responseUrl === "requested-path" &&
+        /^text\/plain(?:;|$)/i.test(contentType ?? "") &&
+        !body.networkFilter &&
+        !hasVibeCors &&
+        !haUpstreamObserved &&
+        servedBy === null &&
+        responseRequestId === null &&
+        edgeRequestId === null &&
+        edgeTimingNode === null &&
+        proxyTimingStage === null &&
+        !nonJsonDetails.fetchTimingCandidate.workerStartObserved &&
+        !nonJsonDetails.fetchTimingCandidate.edgeRequestId &&
+        !nonJsonDetails.fetchTimingCandidate.edgeTimingNode &&
+        !nonJsonDetails.fetchTimingCandidate.proxyTimingStage;
       if (isNetworkPortalIntercept) {
         logger.info(
           OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
@@ -4050,11 +4074,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       ) {
         logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, nonJsonDetails);
         diag.alreadyLogged = true;
-      } else if (deferRetryableGetNonJson) {
-        // Hold the error until callApi's built-in GET retry settles: if the
-        // retry answers 200 JSON, reportApiFailure logs HTTP_RETRY instead of
-        // an eager error on a recovered transient gateway page (prod nunLuzzjIudEUUL0).
+      } else if (deferRetryableGetNonJson || unattributedWebVitalsNotFound) {
         diag.deferredNonJsonDetails = nonJsonDetails;
+        if (unattributedWebVitalsNotFound) {
+          diag.unattributedWebVitalsNotFound = true;
+        }
         diag.foreignProxyGatewayTimeout =
           !body.networkFilter &&
           isForeignProxyGatewayTimeoutResponse({

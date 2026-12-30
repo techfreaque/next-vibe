@@ -5266,6 +5266,79 @@ describe("request id propagation", () => {
     }
   });
 
+  it.each([false, true])("resends a plain-text web vitals 404 only without an edge receipt (edge receipt: %s)", async (edgeReceipt) => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/fr-FR/story",
+    );
+    const origin = new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin;
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      origin,
+    );
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const rows: LogRow[] = [];
+    const before = sentHeaders.length;
+    const response = new Response("Not found", {
+      status: 404,
+      headers: {
+        "content-type": "text/plain",
+        ...(edgeReceipt && { "server-timing": 'vibe-edge;desc="s2"' }),
+      },
+    });
+    Object.defineProperties(response, {
+      type: { value: "basic" },
+      url: { value: `${origin}/api/fr-FR/analytics/web-vitals` },
+    });
+    queuedResponses.push(response, recordedResponse());
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "fr-FR",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+      expect(result.success).toBe(!edgeReceipt);
+      expect(sentHeaders.length - before).toBe(edgeReceipt ? 1 : 2);
+      if (!edgeReceipt) {
+        expect(sentBodies[before]).toBe(sentBodies[before + 1]);
+      }
+      const errors = rows.filter((row) => row.level === "error");
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({
+        message: "callApi: non-JSON response",
+        metadata: expect.arrayContaining([
+          expect.objectContaining({
+            status: 404,
+            responseUrl: "requested-path",
+            ...(edgeReceipt
+              ? { edgeTimingNode: "s2" }
+              : { retryOutcome: "succeeded" }),
+          }),
+        ]),
+      });
+    } finally {
+      visibility.mockRestore();
+      online.mockRestore();
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      queuedResponses.length = 0;
+    }
+  });
+
   it.each([true, false])("resends an unattributed empty web vitals receipt while hidden and keeps the failed receipt (retry succeeds: %s)", async (recovered) => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
