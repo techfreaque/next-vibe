@@ -6,13 +6,12 @@
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import { SENSE_TABLE_PAGE_SIZE } from "next-vibe/dataflow/views/table/schema";
 import {
   AnalyticsToolbar,
   BreakdownTable,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
 } from "next-vibe/ui/components/analytics";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -52,12 +51,14 @@ import {
   ANALYTICS_BUCKET_KEY,
   AnalyticsRange,
 } from "next-vibe/unified-ui/analytics/enum";
-import {
-  formatAnalyticsValue,
-  formatBucketLabel,
-} from "next-vibe/unified-ui/analytics/format";
+import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import { scopedTranslation as chartTranslation } from "next-vibe/unified-ui/analytics/i18n";
-import { toDayKey } from "next-vibe/unified-ui/analytics/window";
+import {
+  bucketKey,
+  resolveAnalyticsWindow,
+  serializeWindow,
+  toDayKey,
+} from "next-vibe/unified-ui/analytics/window";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   type BridgeStep,
@@ -75,7 +76,7 @@ import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout
 import { scopedTranslation as analyticsTemplateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { type JSX, useId, useState } from "react";
 
-import { FunnelReach, LeadDimension, TrafficFilter } from "../enum";
+import { LeadDimension, TrafficFilter } from "../enum";
 import {
   DIMENSION_LABEL,
   type LeadDrillFilters,
@@ -95,11 +96,13 @@ import {
   useLeadDrill,
 } from "../widget-parts";
 import {
+  acquisitionVisits,
   computeTrafficConversionBridge,
   evaluateAcquisitionSignals,
   rankSourceContributions,
   windowLengthDays,
 } from "./analysis";
+import { ACQUISITION_REPORT_ALIAS } from "./constants";
 import definition, {
   type AcquisitionReportRequestOutput,
   type AcquisitionReportResponseOutput,
@@ -355,13 +358,6 @@ export function AcquisitionReportWidget(): JSX.Element {
   const inWindow: LeadDrillFilters = period
     ? { createdFrom: period.from, createdTo: period.to }
     : {};
-  const stepInWindow = (
-    reached: (typeof FunnelReach)[keyof typeof FunnelReach],
-  ): LeadDrillFilters =>
-    period
-      ? { reached, reachedFrom: period.from, reachedTo: period.to }
-      : { reached };
-
   const chips = segmentChips(filters, st, removeFilter);
   const segmentToggle = (
     <Button
@@ -448,25 +444,14 @@ export function AcquisitionReportWidget(): JSX.Element {
     );
   }
 
-  const { kpis, trend, coverage, todayPace, attributionCoverage } = value;
-  const humanVisitMetric = value.sense?.metrics.find(
-    ({ key }) => key === "humanVisits",
-  );
-  const series = (key: string): number[] =>
-    trend.series.find((entry) => entry.key === key)?.values ?? [];
+  const { kpis, coverage, todayPace, attributionCoverage } = value;
   const leadsTotal =
     kpis.humanLeads.value + kpis.botLeads.value + kpis.unknownLeads.value;
-  const botShare = leadsTotal > 0 ? kpis.botLeads.value / leadsTotal : 0;
 
   const metricLabel = {
-    visits: t("widget.humanVisits"),
-    visitors: st("leadAnalytics.metrics.visitors"),
     leads: st("leadAnalytics.metrics.leads"),
-    humanLeads: st("leadAnalytics.metrics.humanLeads"),
-    botLeads: st("leadAnalytics.metrics.botLeads"),
     botShare: st("leadAnalytics.metrics.botShare"),
     signups: st("leadAnalytics.metrics.signups"),
-    firstChats: st("leadAnalytics.metrics.firstChats"),
     payers: t("widget.firstPayments"),
   };
 
@@ -533,38 +518,13 @@ export function AcquisitionReportWidget(): JSX.Element {
     kpis.firstChats.value > 0 ||
     kpis.payers.value > 0;
 
-  const visitCoverage = humanVisitMetric
-    ? value.sense?.context.coverage[humanVisitMetric.id]
-    : undefined;
+  const { comparableVisits } = acquisitionVisits(value);
   const priorVisits = kpis.humanVisits.previous;
-  const comparableVisits = Boolean(
-    visitCoverage?.state === "ready" &&
-    coverage.visitsSince &&
-    value.window.previousFrom &&
-    coverage.visitsSince <= value.window.previousFrom,
-  );
-  const visitsAvailable =
-    visitCoverage === undefined ||
-    visitCoverage.state === "ready" ||
-    visitCoverage.state === "partial";
-  // Automated waves stay in the signup count and get a line of their own.
-  // Rates compare people with people.
-  const automatedSignups = kpis.automatedSignups.value;
   const hasAutomatedSignups =
-    automatedSignups > 0 || (kpis.automatedSignups.previous ?? 0) > 0;
+    kpis.automatedSignups.value > 0 ||
+    (kpis.automatedSignups.previous ?? 0) > 0;
   const visitSignups = kpis.visitSignups?.value;
   const priorVisitSignups = kpis.visitSignups?.previous;
-  const currentConversionRate =
-    visitsAvailable && kpis.humanVisits.value > 0 && visitSignups !== undefined
-      ? visitSignups / kpis.humanVisits.value
-      : null;
-  const priorConversionRate =
-    comparableVisits &&
-    typeof priorVisits === "number" &&
-    priorVisits > 0 &&
-    typeof priorVisitSignups === "number"
-      ? priorVisitSignups / priorVisits
-      : null;
 
   const signedCount = new Intl.NumberFormat(stableIntlLocale(locale), {
     signDisplay: "exceptZero",
@@ -857,97 +817,47 @@ export function AcquisitionReportWidget(): JSX.Element {
     },
   );
 
-  // 4 drillable KPI tiles (clean 2x2 on 390px, 4-up row on 1440px)
-  const summary = (
-    <KpiGrid columns={hasAutomatedSignups ? 5 : 4}>
-      <KpiTile
-        wrapLabel
-        label={metricLabel.visits}
-        value={visitsAvailable ? kpis.humanVisits.value : null}
-        previous={comparableVisits ? priorVisits : undefined}
-        hint={t("widget.botsExcludedChip", {
-          count: formatCount(kpis.botVisits.value),
-        })}
-        sparkline={series("humanVisits")}
-        sparklineWideOnly
-        locale={locale}
-        onClick={() =>
-          drill({
-            ...filters,
-            traffic: TrafficFilter.HUMANS,
-            ...stepInWindow(FunnelReach.VISITED),
-          })
-        }
-      />
-      <KpiTile
-        wrapLabel
-        label={metricLabel.signups}
-        value={kpis.signups.value}
-        previous={kpis.signups.previous}
-        sparkline={series("signups")}
-        sparklineWideOnly
-        locale={locale}
-        onClick={
-          dashboard
-            ? evidenceEnabled
-              ? (): void => openEvidence({ metric: "signups" })
-              : undefined
-            : (): void =>
-                drill({ ...filters, ...stepInWindow(FunnelReach.SIGNED_UP) })
-        }
-      />
-      {hasAutomatedSignups ? (
-        <KpiTile
-          wrapLabel
-          label={t("widget.automatedSignups")}
-          value={automatedSignups}
-          previous={kpis.automatedSignups.previous}
-          invertDelta
-          hint={t("widget.automatedSignupsHint")}
-          locale={locale}
-        />
-      ) : null}
-      <KpiTile
-        wrapLabel
-        label={metricLabel.payers}
-        value={kpis.payers.value}
-        previous={kpis.payers.previous}
-        tone="positive"
-        sparkline={series("payers")}
-        sparklineWideOnly
-        locale={locale}
-        onClick={
-          dashboard
-            ? evidenceEnabled
-              ? (): void => openEvidence({ metric: "payers" })
-              : undefined
-            : (): void =>
-                drill({ ...filters, ...stepInWindow(FunnelReach.PAID) })
-        }
-      />
-      <KpiTile
-        wrapLabel
-        label={t("widget.visitorToSignup")}
-        value={currentConversionRate}
-        previous={priorConversionRate}
-        format="percent"
-        hint={
-          currentConversionRate === null
-            ? t("widget.visitorToSignupNoVisits")
-            : t("widget.visitorToSignupHint")
-        }
-        locale={locale}
-        onClick={
-          dashboard
-            ? evidenceEnabled
-              ? (): void => openEvidence({ metric: "signups" })
-              : undefined
-            : (): void =>
-                drill({ ...filters, ...stepInWindow(FunnelReach.SIGNED_UP) })
-        }
-      />
-    </KpiGrid>
-  );
+  const openBlockEvidence = (link: SenseLink): boolean => {
+    if (link.tool !== ACQUISITION_REPORT_ALIAS) {
+      return false;
+    }
+    const selected = definition.GET.requestSchema.safeParse(link.data);
+    if (!selected.success || !selected.data.evidence?.metric) {
+      return false;
+    }
+    if (isLoading) {
+      return true;
+    }
+    const { data } = selected;
+    const selectedPeriod = serializeWindow(resolveAnalyticsWindow(data));
+    const bucketStart = link.data?.bucketStart;
+    const bucket =
+      typeof bucketStart === "string"
+        ? bucketKey(new Date(bucketStart), selectedPeriod.bucket)
+        : data.evidence?.bucket;
+    setEvidenceSelection({
+      target: { metric: selected.data.evidence.metric, bucket },
+      report: {
+        ...value,
+        window: selectedPeriod,
+        dimensionUsed: data.dimension ?? value.dimensionUsed,
+      },
+      applied: pickSegmentFilters(data),
+    });
+    return true;
+  };
+
+  const summary = value.view ? (
+    <SenseDashboardWidget
+      inline
+      onOpenLink={openBlockEvidence}
+      visibleBlock={(block) =>
+        block.id !== "acquisitionAutomatedSignups" ||
+        !!block.period ||
+        hasAutomatedSignups
+      }
+    />
+  ) : undefined;
 
   // Coverage & bots-excluded chips inside the answer strip
   const coverageStrip = (
@@ -1273,94 +1183,9 @@ export function AcquisitionReportWidget(): JSX.Element {
     />
   );
 
-  const signupSeries = series("signups");
-  const peakSignupIndex = signupSeries.reduce(
-    (bestIndex, count, index) =>
-      count > (signupSeries[bestIndex] ?? 0) ? index : bestIndex,
-    0,
-  );
-  const peakSignupCount = signupSeries[peakSignupIndex] ?? 0;
-  const peakSignupBucket =
-    peakSignupCount > 0 ? trend.buckets[peakSignupIndex] : undefined;
-
-  const dailyTrendChart = (
-    <TimeSeriesChart
-      title={t("widget.conversionsTitle")}
-      subtitle={t("widget.conversionsSubtitle")}
-      buckets={trend.buckets}
-      bucket={value.window.bucket}
-      variant="line"
-      locale={locale}
-      height={190}
-      actions={
-        peakSignupBucket ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 rounded-full px-2.5 text-xs tabular-nums"
-            disabled={dashboard && !evidenceEnabled}
-            onClick={() => {
-              if (dashboard) {
-                openEvidence({ metric: "signups", bucket: peakSignupBucket });
-                return;
-              }
-              const days = bucketDays(peakSignupBucket, value.window.bucket);
-              drill({
-                ...filters,
-                reached: FunnelReach.SIGNED_UP,
-                reachedFrom: days.from,
-                reachedTo: days.to,
-              });
-            }}
-          >
-            {t("widget.peakDayChip", {
-              date: formatBucketLabel(
-                peakSignupBucket,
-                value.window.bucket,
-                locale,
-              ),
-              count: formatCount(peakSignupCount),
-            })}
-          </Button>
-        ) : undefined
-      }
-      series={[
-        {
-          key: "signups",
-          label: metricLabel.signups,
-          values: signupSeries,
-          color: 2,
-        },
-        {
-          key: "payers",
-          label: metricLabel.payers,
-          values: series("payers"),
-          color: 5,
-        },
-      ]}
-      onBucketClick={
-        dashboard
-          ? evidenceEnabled
-            ? (bucket: string): void =>
-                openEvidence({ metric: "signups", bucket })
-            : undefined
-          : (bucketKey: string): void => {
-              const days = bucketDays(bucketKey, value.window.bucket);
-              drill({
-                ...filters,
-                reached: FunnelReach.SIGNED_UP,
-                reachedFrom: days.from,
-                reachedTo: days.to,
-              });
-            }
-      }
-    />
-  );
-
   const body = (
     <>
-      {dashboard && evidenceSelection && evidenceWindow && (
+      {evidenceSelection && evidenceWindow && (
         <AcquisitionEvidence
           {...evidenceSelection}
           title={
@@ -1412,7 +1237,6 @@ export function AcquisitionReportWidget(): JSX.Element {
 
       {(!dashboard || hasActivity) && (
         <>
-          {dailyTrendChart}
           <Div className="flex min-w-0 flex-col gap-2">
             {breakdownSelector}
             {dashboard ? (
@@ -1512,147 +1336,6 @@ export function AcquisitionReportWidget(): JSX.Element {
             ) : (
               sourceDetails
             )}
-          </Div>
-
-          <KpiGrid columns={3}>
-            <KpiTile
-              label={metricLabel.humanLeads}
-              value={kpis.humanLeads.value}
-              previous={kpis.humanLeads.previous}
-              hint={
-                kpis.unknownLeads.value > 0
-                  ? t("widget.unknownLeadsHint", {
-                      count: formatAnalyticsValue(kpis.unknownLeads.value, {
-                        locale,
-                      }),
-                    })
-                  : undefined
-              }
-              sparkline={series("humanLeads")}
-              locale={locale}
-              onClick={() =>
-                drill({
-                  ...filters,
-                  ...inWindow,
-                  traffic: TrafficFilter.HUMANS,
-                })
-              }
-            />
-            <KpiTile
-              label={metricLabel.botLeads}
-              value={kpis.botLeads.value}
-              previous={kpis.botLeads.previous}
-              invertDelta
-              tone={botShare > 0.5 ? "warning" : undefined}
-              hint={t("widget.botShareHint", {
-                percent: formatAnalyticsValue(botShare, {
-                  format: "percent",
-                  locale,
-                }),
-              })}
-              sparkline={series("botLeads")}
-              locale={locale}
-              onClick={() =>
-                drill({ ...filters, ...inWindow, traffic: TrafficFilter.BOTS })
-              }
-            />
-            <KpiTile
-              label={metricLabel.firstChats}
-              value={kpis.firstChats.value}
-              previous={kpis.firstChats.previous}
-              sparkline={series("firstChats")}
-              locale={locale}
-              onClick={() =>
-                drill({ ...filters, ...stepInWindow(FunnelReach.FIRST_CHAT) })
-              }
-            />
-          </KpiGrid>
-
-          <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
-            <TimeSeriesChart
-              title={t("widget.leadsTitle")}
-              subtitle={t("widget.leadsSubtitle")}
-              buckets={trend.buckets}
-              bucket={value.window.bucket}
-              variant="bar"
-              locale={locale}
-              height={200}
-              series={[
-                {
-                  key: "humanLeads",
-                  label: metricLabel.humanLeads,
-                  values: series("humanLeads"),
-                  color: 1,
-                },
-              ]}
-              onBucketClick={(bucketKey) => {
-                const days = bucketDays(bucketKey, value.window.bucket);
-                drill({
-                  ...filters,
-                  traffic: TrafficFilter.HUMANS,
-                  createdFrom: days.from,
-                  createdTo: days.to,
-                });
-              }}
-            />
-            <TimeSeriesChart
-              title={t("widget.visitsTitle")}
-              subtitle={t("widget.visitsSubtitle")}
-              buckets={trend.buckets}
-              bucket={value.window.bucket}
-              variant="line"
-              locale={locale}
-              height={180}
-              series={[
-                {
-                  key: "humanVisits",
-                  label: metricLabel.visits,
-                  values: series("humanVisits"),
-                  color: 1,
-                },
-                {
-                  key: "botVisits",
-                  label: t("widget.botVisits"),
-                  values: series("botVisits"),
-                  color: "muted",
-                },
-              ]}
-              onBucketClick={(bucketKey) => {
-                const days = bucketDays(bucketKey, value.window.bucket);
-                drill({
-                  ...filters,
-                  reached: FunnelReach.VISITED,
-                  reachedFrom: days.from,
-                  reachedTo: days.to,
-                });
-              }}
-            />
-            <TimeSeriesChart
-              title={t("widget.botsTitle")}
-              subtitle={t("widget.botsSubtitle")}
-              buckets={trend.buckets}
-              bucket={value.window.bucket}
-              variant="bar"
-              locale={locale}
-              height={180}
-              series={[
-                {
-                  key: "botLeads",
-                  label: metricLabel.botLeads,
-                  values: series("botLeads"),
-                  color: "muted",
-                },
-              ]}
-              onBucketClick={(bucketKey) => {
-                const days = bucketDays(bucketKey, value.window.bucket);
-                drill({
-                  ...filters,
-                  traffic: TrafficFilter.BOTS,
-                  createdFrom: days.from,
-                  createdTo: days.to,
-                });
-              }}
-            />
           </Div>
 
           <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">

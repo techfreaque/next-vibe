@@ -21,6 +21,7 @@ import {
 import { z } from "zod";
 
 import abuseDefinition from "../abuse/definition";
+import acquisitionDefinition from "../acquisition/definition";
 import { leadSegmentFields } from "../filters";
 import { landingPageFilters } from "../landing-pages/definition";
 import { FUNNEL_FIGURES_ALIAS } from "./constants";
@@ -49,6 +50,48 @@ const { GET } = createEndpoint({
       ...analyticsSourceFields,
       ...landingPageFilters,
       ...leadSegmentFields,
+      acquisitionDimension: acquisitionDefinition.GET.fields.children.dimension,
+      acquisitionComparison: acquisitionDefinition.GET.fields.children.compare,
+      acquisitionVisits: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.humanVisits",
+      }),
+      acquisitionSignups: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.signupCount",
+      }),
+      acquisitionAutomatedSignups: senseFigureField(
+        scopedTranslation,
+        "scalar",
+        {
+          label: "acquisition.automatedSignups",
+        },
+      ),
+      acquisitionPayers: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.firstPayments",
+      }),
+      acquisitionVisitRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.visitorToSignup",
+      }),
+      acquisitionHumanLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.leadsTitle",
+      }),
+      acquisitionBotLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.botsTitle",
+      }),
+      acquisitionFirstChats: senseFigureField(scopedTranslation, "scalar", {
+        label: "acquisition.firstChatCount",
+      }),
+      acquisitionConversions: senseFigureField(scopedTranslation, "series", {
+        label: "acquisition.conversionsTitle",
+      }),
+      acquisitionLeadTrend: senseFigureField(scopedTranslation, "series", {
+        label: "acquisition.leadsTitle",
+      }),
+      acquisitionVisitTrend: senseFigureField(scopedTranslation, "series", {
+        label: "acquisition.visitsTitle",
+      }),
+      acquisitionBotTrend: senseFigureField(scopedTranslation, "series", {
+        label: "acquisition.botsTitle",
+      }),
       abuseGroupBy: abuseDefinition.GET.fields.children.groupBy,
       abuseMinLeads: abuseDefinition.GET.fields.children.minLeads,
       onLandingReport: requestField(scopedTranslation, {

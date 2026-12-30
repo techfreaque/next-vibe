@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import {
   senseComparisonModeSchema,
   senseMetricContextSchema,
@@ -147,6 +148,11 @@ const exampleResponse = {
   coverage: { visitsSince: "2026-11-07", journeysSince: "2026-08-29" },
 };
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -174,6 +180,8 @@ const { GET } = createEndpoint({
     render: AcquisitionReportWidget,
     children: {
       ...analyticsWindowFields,
+      ...dashboardControls,
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
       range: {
         ...analyticsWindowFields.range,
         schema: z.enum(AnalyticsRange).default(AnalyticsRange.LAST_7_DAYS),

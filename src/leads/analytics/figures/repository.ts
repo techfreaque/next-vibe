@@ -9,9 +9,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
 import { sharedFigures } from "next-vibe/dataflow/dashboard/shared-read";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { ABUSE_FIGURES, abuseFigures } from "./abuse";
+import { ACQUISITION_FIGURES, acquisitionFigures } from "./acquisition";
 import type {
   LeadFiguresRequestOutput,
   LeadFiguresResponseOutput,
@@ -26,19 +29,27 @@ export class LeadFiguresRepository {
       data,
       logger,
       locale,
+      user,
+      platform,
     }: {
       data: LeadFiguresRequestOutput;
       logger: EndpointLogger;
       locale: CountryLanguage;
-    }) => LeadFiguresRepository.load(data, logger, locale),
+      user: JwtPayloadType;
+      platform: Platform;
+    }) => LeadFiguresRepository.load(data, logger, locale, { user, platform }),
   );
 
   private static async load(
     data: LeadFiguresRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    actor: { user: JwtPayloadType; platform: Platform },
   ): Promise<ResponseType<LeadFiguresResponseOutput>> {
-    const [funnels, landingPages, abuse] = await Promise.all([
+    const [acquisition, funnels, landingPages, abuse] = await Promise.all([
+      wantsFigure(data.figures, ...ACQUISITION_FIGURES)
+        ? acquisitionFigures(data, logger, locale, actor)
+        : success({}),
       wantsFigure(data.figures, "leadFunnel", "signupFunnel")
         ? funnelFigures(data, logger, locale)
         : success({}),
@@ -56,6 +67,9 @@ export class LeadFiguresRepository {
         ? abuseFigures(data, logger, locale)
         : success({}),
     ]);
+    if (!acquisition.success) {
+      return acquisition;
+    }
     if (!funnels.success) {
       return funnels;
     }
@@ -65,6 +79,11 @@ export class LeadFiguresRepository {
     if (!abuse.success) {
       return abuse;
     }
-    return success({ ...funnels.data, ...landingPages.data, ...abuse.data });
+    return success({
+      ...acquisition.data,
+      ...funnels.data,
+      ...landingPages.data,
+      ...abuse.data,
+    });
   }
 }

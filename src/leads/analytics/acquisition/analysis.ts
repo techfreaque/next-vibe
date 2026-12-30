@@ -6,6 +6,8 @@ import {
   utcDay,
 } from "next-vibe/unified-ui/analytics/window";
 
+import type { AcquisitionReportResponseOutput } from "./definition";
+
 const DAY_MS = 86_400_000;
 
 /**
@@ -308,4 +310,55 @@ export function evaluateAcquisitionSignals({
   }
 
   return { rulesChecked: ACQUISITION_RULES_CHECKED, signals };
+}
+
+function signupRate(
+  visits: number | null,
+  signups?: number | null,
+): number | null {
+  return visits !== null &&
+    visits > 0 &&
+    signups !== null &&
+    signups !== undefined
+    ? signups / visits
+    : null;
+}
+
+/** Visits and their conversion rate use the same coverage on the report and blocks. */
+export function acquisitionVisits({
+  sense,
+  coverage,
+  window: period,
+  kpis,
+}: AcquisitionReportResponseOutput): {
+  currentVisits: number | null;
+  previousVisits: number | null;
+  currentRate: number | null;
+  previousRate: number | null;
+  comparableVisits: boolean;
+} {
+  const descriptor = sense?.metrics.find(({ key }) => key === "humanVisits");
+  const visitCoverage = descriptor
+    ? sense?.context.coverage[descriptor.id]
+    : undefined;
+  const comparableVisits = Boolean(
+    visitCoverage?.state === "ready" &&
+    coverage.visitsSince &&
+    period.previousFrom &&
+    coverage.visitsSince <= period.previousFrom,
+  );
+  const currentVisits =
+    !visitCoverage ||
+    visitCoverage.state === "ready" ||
+    visitCoverage.state === "partial"
+      ? kpis.humanVisits.value
+      : null;
+  const previousVisits = comparableVisits ? kpis.humanVisits.previous : null;
+  return {
+    currentVisits,
+    previousVisits,
+    comparableVisits,
+    currentRate: signupRate(currentVisits, kpis.visitSignups?.value),
+    previousRate: signupRate(previousVisits, kpis.visitSignups?.previous),
+  };
 }

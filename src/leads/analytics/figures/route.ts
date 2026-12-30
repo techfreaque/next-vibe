@@ -10,7 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     dbPool: "long-running",
-    handler: ({ data, logger, locale }) =>
-      LeadFiguresRepository.read({ data, logger, locale }),
+    handler: ({ data, logger, locale, user, platform }) =>
+      LeadFiguresRepository.read({ data, logger, locale, user, platform }),
   },
 });

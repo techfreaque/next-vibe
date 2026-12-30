@@ -7,6 +7,7 @@ import "server-only";
  * signups, first chats, first payments) for leads matching the segment.
  */
 import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -16,6 +17,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
 import { readSenseMetric } from "next-vibe/dataflow/views/query/metric";
 import {
   senseBucketInterval,
@@ -29,10 +32,14 @@ import {
   type SenseTableResult,
   type SenseTableRow,
 } from "next-vibe/dataflow/views/table/schema";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type {
   BreakdownRow,
   Kpi,
@@ -41,6 +48,7 @@ import type {
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import {
   fillBuckets,
+  nextBucket,
   serializeWindow,
   toDayKey,
   utcDay,
@@ -90,6 +98,7 @@ import type {
 } from "./definition";
 import definition from "./definition";
 import type { AcquisitionReportT } from "./i18n";
+import { acquisitionDashboard } from "./layout";
 import { acquisitionMetrics, acquisitionSourceDescriptor } from "./metrics";
 
 type LeadDimensionValue = (typeof LeadDimension)[keyof typeof LeadDimension];
@@ -1261,6 +1270,62 @@ export async function resolveLeadWindow(
 }
 
 export class AcquisitionReportRepository {
+  static async openDashboard(
+    data: AcquisitionReportRequestOutput,
+    t: AcquisitionReportT,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    platform: Platform,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AcquisitionReportResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const request =
+      preset && !data.evidence && !data.table
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: toDayKey(preset.from),
+            to: toDayKey(new Date(preset.to.getTime() - 1)),
+          }
+        : data;
+    const report = await AcquisitionReportRepository.getReport(
+      request,
+      t,
+      logger,
+      { user, platform },
+    );
+    if (!report.success || data.evidence || data.table) {
+      return report;
+    }
+    const { window: reportPeriod } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: acquisitionDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportPeriod.from),
+        to: nextBucket(new Date(reportPeriod.to), "day"),
+      },
+      defaultSourceParams: reportPeriod.previousFrom
+        ? undefined
+        : { compare: false },
+      sourceParams: {
+        ...pickSegmentFilters(request),
+        acquisitionDimension: report.data.dimensionUsed,
+        ...(request.compare ? { acquisitionComparison: request.compare } : {}),
+        ...(request.granularity ? { granularity: request.granularity } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: AcquisitionReportRequestOutput,
     t: AcquisitionReportT,
