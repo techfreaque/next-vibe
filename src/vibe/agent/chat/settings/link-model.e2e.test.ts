@@ -181,7 +181,85 @@ describe("chat link with a question and a model", () => {
     TEST_TIMEOUT_MS,
   );
 
+  e2e.it(
+    "shows the linked model to a guest on every visit and keeps it after they log in",
+    async ({ page, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
+      const picker = (name: string): ReturnType<Page["locator"]> =>
+        page
+          .locator(getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR))
+          .filter({ hasText: name })
+          .first();
+      await suppressOnboarding(context);
+
+      // First visit, link without a locale.
+      await page.goto(`${baseUrl}${LINK.replace(`/${defaultLocale}`, "")}`);
+      await expectLinkedModel(page, "Uncensored");
+      await shot(page, "guest-desktop");
+      await page.reload();
+      await picker(LINKED_NAME).waitFor({ timeout: 60_000 });
+
+      // A returning guest opens a link to another model than the default, then
+      // this one again.
+      const other = getChatModelById(ChatModelId.GPT_6_1_TERRA);
+      const chat = `${baseUrl}/${defaultLocale}/threads/incognito/new`;
+      await page.goto(`${chat}?model=${other.id}`);
+      await picker(other.name).waitFor({ timeout: 60_000 });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${baseUrl}${LINK}`);
+      await expectLinkedModel(page, "Uncensored");
+      await shot(page, "guest-phone");
+
+      const account = await createE2EUser(uniqueEmail("link-login"));
+      cleanup(() => deleteE2EUser(account));
+      await signInAs({ context, baseUrl, loginAs }, account);
+      await page.goto(`${baseUrl}/${defaultLocale}/threads/private/new`);
+      await picker(LINKED_NAME).waitFor({ timeout: 60_000 });
+      await shot(page, "after-login-phone");
+      await page.reload();
+      await picker(LINKED_NAME).waitFor({ timeout: 60_000 });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   for (const visitor of ["guest", "new account"] as const) {
+    e2e.it(
+      `keeps the linked model through the first setup of a ${visitor}`,
+      async ({ page, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
+        if (visitor === "new account") {
+          const account = await createE2EUser(uniqueEmail("link-setup"));
+          cleanup(() => deleteE2EUser(account));
+          await signInAs({ context, baseUrl, loginAs }, account);
+        }
+        // Held back, the 18+ dialog cannot cover the setup.
+        const setupDone = Promise.withResolvers<void>();
+        await context.route(
+          (url) => url.pathname.endsWith("/models/uncensored-consent"),
+          async (route) => {
+            await setupDone.promise;
+            await route.continue();
+          },
+        );
+        await page.goto(`${baseUrl}${LINK}`);
+        await page
+          .locator(getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR))
+          .filter({ hasText: LINKED_NAME })
+          .first()
+          .waitFor({ timeout: 60_000 });
+        if (visitor === "guest") {
+          await page.getByTestId("selector-signin-continue").click();
+        }
+        await page.getByTestId("selector-setup-start").click();
+        await page
+          .getByTestId("selector-setup")
+          .waitFor({ state: "detached", timeout: 30_000 });
+        setupDone.resolve();
+        await page.reload();
+        await expectLinkedModel(page, "Uncensored");
+        await shot(page, `setup-${visitor.replace(" ", "-")}`);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
     e2e.it(
       `keeps the question through the 18+ consent of a ${visitor}`,
       async ({ page, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
@@ -195,8 +273,12 @@ describe("chat link with a question and a model", () => {
         await page.goto(`${baseUrl}${LINK}`);
         await expectLinkedModel(page, "Uncensored");
         expect(sends).toEqual([]);
-        await sendQuestion(page);
+        // The link opens the dialog by itself. Closed, a send asks again.
         const agree = page.getByTestId("uncensored-consent-agree");
+        await agree.waitFor({ timeout: 30_000 });
+        await page.keyboard.press("Escape");
+        await agree.waitFor({ state: "detached" });
+        await sendQuestion(page);
         await agree.waitFor({ timeout: 30_000 });
         await shot(page, `consent-${visitor.replace(" ", "-")}`);
         expect(sends).toEqual([]);
