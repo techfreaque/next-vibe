@@ -17,25 +17,6 @@ export const salesDashboard: DashboardDefault = {
   dashboard: SALES_DASHBOARD_ALIAS,
   sources: [SALES_FIGURES_ALIAS, PAYMENT_FIGURES_ALIAS],
   blocks: [
-    {
-      id: "invoice-notice",
-      source: sales("ordersToInvoice"),
-      display: "alert",
-      width: 12,
-      steps: [anyWaiting],
-    },
-    {
-      id: "drafts",
-      source: sales("draftOrderList"),
-      display: "list",
-      width: 6,
-    },
-    {
-      id: "to-invoice",
-      source: sales("orderToInvoiceList"),
-      display: "list",
-      width: 6,
-    },
     { id: "quotes", source: sales("openQuotes"), display: "tile", width: 3 },
     {
       id: "ship",
@@ -57,6 +38,25 @@ export const salesDashboard: DashboardDefault = {
       display: "tile",
       width: 3,
       period: "this-month",
+    },
+    {
+      id: "invoice-notice",
+      source: sales("ordersToInvoice"),
+      display: "alert",
+      width: 12,
+      steps: [anyWaiting],
+    },
+    {
+      id: "drafts",
+      source: sales("draftOrderList"),
+      display: "list",
+      width: 6,
+    },
+    {
+      id: "to-invoice",
+      source: sales("orderToInvoiceList"),
+      display: "list",
+      width: 6,
     },
     { id: "quoted", source: sales("quotedAmount"), display: "tile", width: 6 },
     {

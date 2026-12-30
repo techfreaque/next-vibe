@@ -100,16 +100,16 @@ function TrailSteps({
       steps={steps.map((step) => ({
         id: step.id,
         kind: t(step.kind),
-        // A draft has no number yet: its date tells it apart.
         name:
-          step.name ||
-          (step.date ? formatDocDate(step.date, locale) : t(step.kind)),
+          step.kind === SaleStepKind.DEAL && step.name
+            ? step.name
+            : step.date
+              ? formatDocDate(step.date, locale)
+              : t(step.kind),
         detail:
           step.amount !== null && step.currency
             ? formatMoney(step.amount, step.currency, locale)
-            : step.date && step.kind !== SaleStepKind.DEAL
-              ? formatDocDate(step.date, locale)
-              : undefined,
+            : undefined,
         status: step.status
           ? { label: t(step.status), variant: VARIANTS[step.status] }
           : undefined,
