@@ -9639,6 +9639,7 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          savedPhone: "+49 30 555 0102",
           partner: {
             id: "00000000-0000-4000-8000-000000000010",
             companyId: "00000000-0000-4000-8000-000000000001",
