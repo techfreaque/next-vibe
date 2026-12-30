@@ -24,7 +24,7 @@ RUN bun --no-env-file -e 'for (const role of ["admin", "customer", "public"]) { 
 # and edge compilers keep the cache mount.
 ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
 RUN --mount=type=cache,target=/app/.next-prod/cache,id=next-vibe-pod-next-cache-v2,sharing=locked \
-    RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=16384 VIBE_BUILD_PLACEHOLDER_ENV=true \
+    RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=16384 VIBE_OMIT_IMAGE_ROUTE_TRACES=1 VIBE_BUILD_PLACEHOLDER_ENV=true \
     bun src/vibe/platforms/cli/vibe-runtime.ts build --generate=false --package=false --migrate=false --seed=false --db-setup=false --webpack=true && \
     test -s .next-prod/BUILD_ID
 # Save only the JavaScript that the runtime env patcher can overwrite, and list
