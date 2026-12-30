@@ -5,16 +5,24 @@ import { count, eq } from "drizzle-orm";
 
 import { sshConnections } from "@/ssh/db";
 
+import { promptToolFilter } from "../agent/ai-stream/system-prompt/tool-availability";
 import type {
   RemoteInstancesContext,
   SystemPromptFragment,
   SystemPromptServerParams,
 } from "../agent/ai-stream/system-prompt/types";
 import { getEnvAvailability } from "../agent/availability/env-availability";
+import {
+  CORTEX_EXEC_ALIAS,
+  CORTEX_LIST_ALIAS,
+  CORTEX_READ_ALIAS,
+  CORTEX_TERMINALS_ALIAS,
+} from "../agent/cortex/constants";
 import { getAvailableChatModelCount } from "../agent/models/all-models";
 import { coreClientEnv as envClient } from "../core/env-client";
 import { db } from "../database";
 import { VibeMode } from "../env/env-util";
+import { TOOL_HELP_ALIAS } from "../help-tool/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { remoteConnections } from "./db";
 import { RemoteConnectionRepository } from "./repository";
@@ -105,6 +113,11 @@ export const systemContextFragment: SystemPromptFragment = {
       );
     }
 
+    // What follows routes and delegates work, which takes tools.
+    if (params.toolsDisabled) {
+      return lines.join("\n");
+    }
+
     const hasKnownInstances = knownInstanceIds && knownInstanceIds.length > 0;
 
     if (!isLocalMode && !isDev) {
@@ -155,7 +168,10 @@ export const remoteInstancesFragment: SystemPromptFragment = {
   priority: 850,
   build: async (params) => {
     const connections = params.remoteInstancesContext?.remoteConnections ?? [];
-    if (connections.length === 0) {
+    if (
+      connections.length === 0 ||
+      !(await promptToolFilter(params))(TOOL_HELP_ALIAS)
+    ) {
       return null;
     }
 
@@ -183,6 +199,22 @@ export const sshConnectionsFragment: SystemPromptFragment = {
     }
 
     const { sshConnectionCount } = ctx;
+    const mayCall = await promptToolFilter(params);
+    const guidance = [
+      mayCall(CORTEX_EXEC_ALIAS) &&
+        `**Execute commands:** \`${CORTEX_EXEC_ALIAS}(path="/ssh/<machine>", command="...")\` — persistent terminal with tracked cwd.`,
+      mayCall(CORTEX_LIST_ALIAS) &&
+        `**Browse files:** \`${CORTEX_LIST_ALIAS}(path="/ssh/<machine>/")\` — remote filesystem.`,
+      mayCall(CORTEX_READ_ALIAS) &&
+        `**Read files:** \`${CORTEX_READ_ALIAS}(path="/ssh/<machine>/etc/hosts")\` — over SFTP.`,
+      mayCall(CORTEX_TERMINALS_ALIAS) &&
+        `**Active terminals:** \`${CORTEX_TERMINALS_ALIAS}\` — list all terminals with cwd. Sessions persist between calls.`,
+      mayCall(CORTEX_LIST_ALIAS) &&
+        `**Connections:** \`${CORTEX_LIST_ALIAS}(path="/ssh")\` — all machines. Remote instances appear alongside SSH connections.`,
+    ].filter(Boolean);
+    if (guidance.length === 0) {
+      return null;
+    }
 
     if (sshConnectionCount === 0) {
       return `## SSH
@@ -196,9 +228,6 @@ Note: for dev workflow (code execution, codebase changes on a remote machine), t
 
 ${sshConnectionCount} machine${sshConnectionCount === 1 ? "" : "s"} configured (SSH connections + remote instances).
 
-**Execute commands:** \`cortex-exec(path="/ssh/<machine>", command="...")\` — persistent terminal with tracked cwd.
-**Browse files:** \`cortex-list(path="/ssh/<machine>/")\` — remote filesystem. \`cortex-read(path="/ssh/<machine>/etc/hosts")\` — read file via SFTP.
-**Active terminals:** \`cortex-terminals\` — list all terminals with cwd. Sessions persist between calls.
-**Connections:** \`cortex-list(path="/ssh")\` — all machines. Remote instances appear alongside SSH connections.`;
+${guidance.join("\n")}`;
   },
 };

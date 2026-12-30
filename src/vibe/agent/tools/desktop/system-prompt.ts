@@ -1,10 +1,12 @@
 /* eslint-disable i18next/no-literal-string */
 import "server-only";
 
+import { promptToolFilter } from "next-vibe/agent/ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "next-vibe/agent/ai-stream/system-prompt/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { listMonitors } from "./shared/repository";
+import { DESKTOP_SCREENSHOT_ALIAS } from "./take-screenshot/constants";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -58,7 +60,10 @@ export const desktopFragment: SystemPromptFragment = {
       !params.user.isPublic &&
       params.user.roles.includes(UserPermissionRole.ADMIN);
 
-    if (!isAdmin) {
+    if (
+      !isAdmin ||
+      !(await promptToolFilter(params))(DESKTOP_SCREENSHOT_ALIAS)
+    ) {
       return null;
     }
 
