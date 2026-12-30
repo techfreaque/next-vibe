@@ -24,7 +24,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { ceilLedgerCredits } from "@/credits/precision";
@@ -702,14 +702,30 @@ export async function runCompactingLLM(
       nextStatus: nextOutcome.status,
     },
   };
-  if (isProviderFailureLogged(error)) {
-    params.logger.info(message, { ...evidence, providerFailureLogged: true });
-  } else if (error) {
-    params.logger.error(message, error, evidence);
+  if (error) {
+    logCompactingFailure(params.logger, message, error, evidence);
   } else {
     params.logger.error(message, evidence);
   }
   return nextOutcome;
+}
+
+/** Keep compaction evidence on a provider failure the wrapper already logged. */
+export function logCompactingFailure(
+  logger: EndpointLogger,
+  message: string,
+  error: Error,
+  evidence?: Record<string, LoggerMetadata>,
+): void {
+  if (isProviderFailureLogged(error)) {
+    logger.info(message, {
+      ...evidence,
+      providerFailureLogged: true,
+      errorName: error.name,
+    });
+  } else {
+    logger.error(message, error, evidence);
+  }
 }
 
 /** Another host of the same model that may still write this summary. */

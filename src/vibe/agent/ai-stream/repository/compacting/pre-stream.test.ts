@@ -2,6 +2,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
@@ -18,9 +19,11 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
+import { PROVIDER_FAILURE_LOGGED_HEADER } from "../../providers/wire/provider-failure-receipt";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { AbortReason, StreamAbortError } from "../run-state/constants";
 import { ToolExecutionContextImpl } from "../run-state/stream";
+import * as core from "./core";
 import { CompactingHandler } from "./pre-stream";
 
 function createAbortedModel(
@@ -195,11 +198,14 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
     });
   }
 
-  it("keeps a warning when a non-user parent abort interrupts summarization", async () => {
+  it.each(["parent interruption", "recorded provider refusal", "unrecorded provider refusal"] as const)(
+    "reports a %s in pre-turn compaction",
+    async (scenario) => {
     const locale = "en-US";
     const logger = createEndpointLogger(false, locale);
     const infoSpy = spyOn(logger, "info").mockImplementation(() => undefined);
     const warnSpy = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
 
     const ctx = new ToolExecutionContextImpl({
       sequenceId: crypto.randomUUID(),
@@ -233,6 +239,36 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
     if (!model) {
       throw new Error("GLM_5_3_UNCENSORED fixture missing");
     }
+    const providerFailureLogged = scenario === "recorded provider refusal";
+    const providerError = new APICallError({
+      message: "Unable to verify request policy.",
+      url: "https://provider.example/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 403,
+      responseHeaders: {
+        "x-request-id": "compacting-policy-fixture",
+        ...(providerFailureLogged && { [PROVIDER_FAILURE_LOGGED_HEADER]: "1" }),
+      },
+    });
+    const evidence = {
+      model: model.id,
+      apiProvider: model.apiProvider,
+      providerModel: model.providerModel,
+      upstreamStatus: 403,
+      providerRequestId: "compacting-policy-fixture",
+      upstreamConnectionCodes: [],
+      upstreamDisconnectCode: null,
+      summaryChars: 0,
+      summaryRetries: 0,
+      summaryShape: null,
+    };
+    const run = scenario === "parent interruption"
+      ? undefined
+      : spyOn(core, "runCompactingLLM").mockResolvedValue({
+          status: "stream-error",
+          error: providerError,
+          evidence,
+        });
 
     try {
       const result = await CompactingHandler.executeCompacting({
@@ -293,21 +329,38 @@ describe("CompactingHandler.executeCompacting outer-stream interruption", () => 
 
       expect(result.success).toBe(false);
       expect(emitFailed).toHaveBeenCalledTimes(1);
-      expect(warnSpy).toHaveBeenCalledWith(
-        "[Compacting] Parent stream interrupted summarization",
-        expect.objectContaining({
-          abortReason: AbortReason.SERVER_SHUTDOWN,
-        }),
-      );
-      expect(infoSpy).not.toHaveBeenCalledWith(
-        OperationalOutcome.COMPACTING_USER_CANCELLED,
-        expect.anything(),
-      );
+      if (scenario === "parent interruption") {
+        expect(warnSpy).toHaveBeenCalledWith(
+          "[Compacting] Parent stream interrupted summarization",
+          expect.objectContaining({ abortReason: AbortReason.SERVER_SHUTDOWN }),
+        );
+        expect(infoSpy).not.toHaveBeenCalledWith(
+          OperationalOutcome.COMPACTING_USER_CANCELLED,
+          expect.anything(),
+        );
+      } else {
+        expect(result).toMatchObject({ failureCause: "stream-error" });
+        if (providerFailureLogged) {
+          expect(infoSpy).toHaveBeenCalledWith(
+            "[Compacting] Stream error",
+            expect.objectContaining({ ...evidence, providerFailureLogged: true }),
+          );
+          expect(errorSpy).not.toHaveBeenCalled();
+        } else {
+          expect(errorSpy).toHaveBeenCalledWith(
+            "[Compacting] Stream error",
+            providerError,
+            evidence,
+          );
+        }
+      }
     } finally {
+      run?.mockRestore();
       emitCreated.mockRestore();
       emitFailed.mockRestore();
       infoSpy.mockRestore();
       warnSpy.mockRestore();
+      errorSpy.mockRestore();
     }
   });
 });

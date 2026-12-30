@@ -37,6 +37,7 @@ import {
 } from "./background-summary";
 import {
   buildCompactingInstructions,
+  logCompactingFailure,
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
@@ -287,7 +288,12 @@ export class CompactingHandler {
       }
       case "stream-error": {
         const errorObj = outcome.error;
-        logger.error("[Compacting] Stream error", errorObj, outcome.evidence);
+        logCompactingFailure(
+          logger,
+          "[Compacting] Stream error",
+          errorObj,
+          outcome.evidence,
+        );
 
         await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,
@@ -324,7 +330,8 @@ export class CompactingHandler {
       }
       case "exception": {
         const errorObj = outcome.error;
-        logger.error(
+        logCompactingFailure(
+          logger,
           "[Compacting] Failed to compact history",
           errorObj,
           outcome.evidence,
