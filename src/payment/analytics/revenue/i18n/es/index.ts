@@ -95,6 +95,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Comisiones originales retenidas",
+    originalAmount: "Importe original",
+    blendedRate: "Tipo de cambio medio a USD",
+    scheduledChurn: "Bajas incluidas las programadas",
+    retainedAfter30Days: "Siguen activos tras 30 días",
     checkoutConversion: {
       title: "Conversión de pagos de Whop por dispositivo",
       hint: "Se cuenta el primer pago abierto en Whop por comprador y día UTC. Se considera pagado si Whop confirma el pago en un plazo de {{hours}} horas. El intervalo elegido y el anterior incluyen todas las compras de Whop.",

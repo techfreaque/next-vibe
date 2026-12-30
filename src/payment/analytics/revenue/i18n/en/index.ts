@@ -90,6 +90,11 @@ export const translations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Original fees retained",
+    originalAmount: "Original amount",
+    blendedRate: "Blended USD rate",
+    scheduledChurn: "Churn including scheduled cancellations",
+    retainedAfter30Days: "Retained after 30 days",
     checkoutConversion: {
       title: "Whop checkout conversion by device",
       hint: "First Whop checkout per buyer per UTC day. Paid means Whop confirmed payment within {{hours}} hours. The selected dates and preceding period cover all Whop purchases.",

@@ -8,7 +8,10 @@
 
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,6 +20,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type { BreakdownRow, Kpi } from "next-vibe/unified-ui/analytics/schema";
@@ -65,7 +70,8 @@ import {
   type RevenueReportResponseOutput,
 } from "./definition";
 import { RevenueKind } from "./enum";
-import type { RevenueReportT } from "./i18n";
+import { type RevenueReportT, scopedTranslation } from "./i18n";
+import { revenueDashboard } from "./layout";
 
 type NumLike = string | number | null;
 
@@ -377,7 +383,71 @@ function snapshotLine(
   };
 }
 
+declare global {
+  var __vibeRevenueDashboardReport:
+    | AsyncLocalStorage<RevenueReportResponseOutput>
+    | undefined;
+}
+
+function dashboardReport(): AsyncLocalStorage<RevenueReportResponseOutput> {
+  globalThis.__vibeRevenueDashboardReport ??= new AsyncLocalStorage();
+  return globalThis.__vibeRevenueDashboardReport;
+}
+
 export class RevenueReportRepository {
+  /** The source shares the report already loaded for the inherited period. */
+  static dashboardReport(): RevenueReportResponseOutput | undefined {
+    return dashboardReport().getStore();
+  }
+
+  static async openDashboard(
+    data: RevenueReportRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<RevenueReportResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const report = await this.getReport(data, logger, t);
+    if (!report.success || data.evidence || data.movement) {
+      return report;
+    }
+    const { from, to } = report.data.window;
+    const { kind, provider, currency, plan, granularity, includeInternal } =
+      data;
+    const end = new Date(`${to}T00:00:00.000Z`);
+    end.setUTCDate(end.getUTCDate() + 1);
+    const dashboard = await dashboardReport().run(report.data, () =>
+      SenseDashboardRepository.open({
+        shipped: revenueDashboard,
+        title: t("get.title"),
+        actor: { user, locale },
+        companyId: null,
+        canShare: false,
+        editing: data.editing,
+        period: data.period,
+        defaultRange: { from: new Date(`${from}T00:00:00.000Z`), to: end },
+        sourceParams: {
+          reportView: true,
+          kind,
+          granularity,
+          includeInternal,
+          ...(provider ? { provider } : {}),
+          ...(currency ? { currency } : {}),
+          ...(plan ? { plan } : {}),
+        },
+        defaultSourceParams: {
+          reportRange: data.range,
+          reportFrom: data.from,
+          reportTo: data.to,
+        },
+        logger,
+      }),
+    );
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: RevenueReportRequestOutput,
     logger: EndpointLogger,

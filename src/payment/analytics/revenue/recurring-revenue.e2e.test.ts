@@ -127,12 +127,16 @@ describe("Monthly revenue movements on Atlas", () => {
     const tile = main.getByRole("button").filter({ hasText: String(t("widget.kpi.mrrUsd")) }).first();
     await gotoReady(`/tools/revenue-report?${query}`, () => tile.waitFor(), locale);
     await tile.click();
-    await main.getByRole("heading", { name: String(t("widget.whyMrrTitle")) }).waitFor();
-    await main.getByRole("button").filter({ hasText: String(t("widget.recurring.scheduled")) }).click();
-    await main.getByRole("heading", { name: String(t("widget.recurring.details", { count: "1" })) }).waitFor();
+    const bridge = main.locator('[data-sense-block="mrrBridge"]');
+    await bridge.getByRole("heading", { name: String(t("widget.whyMrrTitle")) }).waitFor();
+    await bridge.getByText(String(t("widget.recurring.scheduled")), { exact: true })
+      .filter({ visible: true }).first().click();
+    const evidence = page.getByRole("dialog");
+    await evidence.getByRole("heading", { name: String(t("widget.recurring.details", { count: "1" })) }).waitFor();
     if (process.env["RECURRING_REVENUE_SCREENSHOTS"] === "1") {
       await saveAdminViewMatrix(page, "mrr-truth-1227", "scheduled-plans");
-      const churn = main.getByRole("heading", { name: String(t("widget.recurring.cohorts")) });
+      await page.keyboard.press("Escape");
+      const churn = main.locator('[data-sense-block="retentionCohorts"]');
       await saveAdminViewMatrix(page, "mrr-truth-1227", "churn-and-retention", () => churn.scrollIntoViewIfNeeded());
     }
   }, 120_000);

@@ -94,6 +94,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Einbehaltene ursprüngliche Gebühren",
+    originalAmount: "Ursprünglicher Betrag",
+    blendedRate: "Gewichteter USD-Kurs",
+    scheduledChurn: "Abwanderung einschließlich vorgemerkter Kündigungen",
+    retainedAfter30Days: "Nach 30 Tagen noch aktiv",
     checkoutConversion: {
       title: "Whop-Zahlungsabschluss nach Gerät",
       hint: "Pro Käufer und UTC-Tag zählt der erste Whop-Checkout. Als bezahlt gilt, was Whop innerhalb von {{hours}} Stunden bestätigt hat. Der gewählte Zeitraum und der vorherige Zeitraum umfassen alle Whop-Käufe.",

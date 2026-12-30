@@ -8,42 +8,21 @@ import {
   type CountryLanguage,
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
-import {
-  stableIntlLocale,
-  toIntlLocale,
-} from "next-vibe/core/i18n/core/language-utils";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
-  BreakdownTable,
-  type BreakdownTableRow,
-  KpiGrid,
-  KpiTile,
-  TimeSeriesChart,
-  type TimeSeriesChartProps,
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "next-vibe/ui/components/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
-import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   formatDocDate,
@@ -68,14 +47,7 @@ import {
   type AnalyticsGranularityValue,
   AnalyticsRange,
 } from "next-vibe/unified-ui/analytics/enum";
-import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
-import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import {
-  DashboardPaceCard,
-  DashboardSignalGrid,
-  type DashboardSignalItem,
-} from "next-vibe/unified-ui/templates/dashboard/blocks";
 import { useDashboardTemplate } from "next-vibe/unified-ui/templates/dashboard/context";
 import {
   AnalyticsEvidenceRows,
@@ -85,91 +57,28 @@ import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout
 import { scopedTranslation as statesTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useId, useMemo, useState } from "react";
+import { z } from "zod";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { reportDay, reportPeriodRange } from "@/finance/report-period";
-import { ProductIds, productsRepository } from "@/products/repository-client";
-import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 import {
-  CancellationReason,
-  CancellationTrigger,
   SubscriptionPlan,
   type SubscriptionPlanValue,
 } from "@/subscription/enum";
-import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
-import {
-  PaymentProvider,
-  type PaymentProviderValue,
-  PaymentStatus,
-  type PaymentStatusValue,
-} from "../../enum";
-import { CHECKOUT_CONVERSION_HOURS, rollingRevenueDays } from "./constants";
+import { PaymentProvider, type PaymentProviderValue } from "../../enum";
+import { lostMovement, revenueLabel } from "../figures/tables";
+import { REVENUE_REPORT_ALIAS, rollingRevenueDays } from "./constants";
 import definitions, {
   type RevenueReportRequestOutput,
   type RevenueReportResponseOutput,
 } from "./definition";
 import { RevenueKind, type RevenueKindValue } from "./enum";
 import type { RevenueReportT } from "./i18n";
+import { revenueDetailBlocks, revenueMrrBlocks } from "./layout";
+import { collectionCategoryLabels, collectionLines } from "./settlement-lines";
 
 const REPORT_CURRENCY = "USD";
-const MIN_CHURN_SAMPLE = 20;
-const DAY_MS = 86_400_000;
-
-const collectionCategoryLabels = {
-  gross: "widget.kpi.grossRevenueUsd",
-  customer: "widget.costs.otherRefunds",
-  protective: "widget.costs.protectiveRefunds",
-  alert: "widget.costs.alertRefunds",
-  processing_fee: "widget.costs.processingFees",
-  refund_fee: "widget.costs.refundFees",
-  dispute_fee: "widget.costs.disputeFees",
-  chargeback: "widget.costs.chargebacks",
-} as const;
-
-const collectionLines = [
-  { label: collectionCategoryLabels.gross, amount: "grossUsd", direction: 1 },
-  {
-    label: collectionCategoryLabels.customer,
-    amount: "otherRefundsUsd",
-    count: "customerRefundCount",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.protective,
-    amount: "protectiveRefundsUsd",
-    count: "protectiveRefundCount",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.alert,
-    amount: "alertRefundsUsd",
-    count: "alertRefundCount",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.chargeback,
-    amount: "chargebacksUsd",
-    count: "chargebackCount",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.processing_fee,
-    amount: "processingFeesUsd",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.refund_fee,
-    amount: "refundFeesUsd",
-    direction: -1,
-  },
-  {
-    label: collectionCategoryLabels.dispute_fee,
-    amount: "disputeFeesUsd",
-    direction: -1,
-  },
-  { label: "widget.costs.afterFees", amount: "afterFeesUsd", direction: 1 },
-] as const;
 
 type RevenueEvidenceMetric = NonNullable<
   RevenueReportRequestOutput["evidence"]
@@ -405,22 +314,101 @@ function RevenueEvidence({
   );
 }
 
-type RevenueChart =
-  | "collections"
-  | "kind"
-  | "processor"
-  | "mrr"
-  | "flow"
-  | "churn";
+function RevenueMovementEvidence({
+  movement,
+  period,
+  applied,
+  onClose,
+}: {
+  movement: string;
+  period: RevenueReportResponseOutput["window"];
+  applied: RevenueReportResponseOutput["appliedFilters"];
+  onClose: () => void;
+}): JSX.Element {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const key = JSON.stringify([
+    "revenue-movement",
+    user.id,
+    period,
+    applied,
+    movement,
+  ]);
+  const { read } = useEndpoint(
+    definitions,
+    {
+      read: {
+        formOptions: {
+          persistForm: false,
+          persistenceKey: key,
+          autoSubmit: false,
+        },
+        queryOptions: { queryKey: key, gcTime: 0 },
+        initialState: {
+          range: AnalyticsRange.CUSTOM,
+          from: period.from,
+          to: period.to,
+          kind: applied.kind,
+          provider: applied.provider ?? undefined,
+          currency: applied.currency ?? undefined,
+          plan: applied.plan ?? undefined,
+          includeInternal: applied.includeInternal,
+          movement,
+        },
+      },
+    },
+    logger,
+    user,
+  );
+  const report = read?.response?.success ? read.response.data : undefined;
+  const rows =
+    report?.mrrBridge?.lines.find(({ id }) => id === movement)?.subscriptions ??
+    (report
+      ? lostMovement(report)
+          .flatMap(({ subscriptions }) => subscriptions)
+          .filter(({ reason }) => `reason:${reason}` === movement)
+      : []);
+  return (
+    <AnalyticsEvidenceSheet
+      title={t("widget.recurring.details", { count: String(rows.length) })}
+      scope={formatRevenueWindow(period.from, period.to, locale)}
+      onClose={onClose}
+    >
+      {read?.isFetching && <LoadingBlock message={t("widget.loadingReport")} />}
+      {read?.isError && (
+        <ResultBanner
+          variant="warning"
+          title={t("get.errors.server.title")}
+          message={t("get.errors.server.description")}
+        >
+          <Button type="button" onClick={() => void read.refetch()}>
+            {t("analytics.chart.refresh")}
+          </Button>
+        </ResultBanner>
+      )}
+      {rows.map((entry, index) => (
+        <Div
+          key={`${entry.subscriptionId}:${entry.at}:${index}`}
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-sm"
+        >
+          <Span>
+            {`${revenueLabel(entry.plan, t)} · ${revenueLabel(entry.provider, t)} · ${entry.subscriptionId.slice(0, 8)}`}
+          </Span>
+          <Span>
+            {`${formatDocDate(entry.at.slice(0, 10), locale)} · ${formatMoney(entry.amountUsd, REPORT_CURRENCY, locale)}`}
+          </Span>
+        </Div>
+      ))}
+    </AnalyticsEvidenceSheet>
+  );
+}
 
 interface RevenuePeriodDrill {
-  chart: RevenueChart;
   from: string;
   to: string;
-  previous: Pick<
-    (typeof definitions.GET)["types"]["RequestOutput"],
-    "range" | "from" | "to"
-  >;
+  previous: Pick<RevenueReportRequestOutput, "range" | "from" | "to">;
 }
 
 function formatRevenueWindow(
@@ -438,32 +426,7 @@ function formatRevenueWindow(
   });
 }
 
-function bucketEnd(start: string, bucket: "day" | "week" | "month"): string {
-  const date = new Date(`${start}T00:00:00.000Z`);
-  if (bucket === "day") {
-    return start;
-  }
-  if (bucket === "week") {
-    return new Date(date.getTime() + 6 * DAY_MS).toISOString().slice(0, 10);
-  }
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1) - DAY_MS,
-  )
-    .toISOString()
-    .slice(0, 10);
-}
-
 const ALL = "all" as const;
-
-const STATUS_VARIANT: Record<typeof PaymentStatusValue, StatusPillVariant> = {
-  [PaymentStatus.PENDING]: "warning",
-  [PaymentStatus.PROCESSING]: "info",
-  [PaymentStatus.SUCCEEDED]: "success",
-  [PaymentStatus.FAILED]: "danger",
-  [PaymentStatus.CANCELED]: "muted",
-  [PaymentStatus.REFUNDED]: "muted",
-  [PaymentStatus.EXPIRED]: "muted",
-};
 
 const KINDS = [
   RevenueKind.ALL,
@@ -471,11 +434,6 @@ const KINDS = [
   RevenueKind.NEW_SUBSCRIPTION,
   RevenueKind.RENEWAL,
 ] as const;
-
-const PLANS: readonly string[] = Object.values(SubscriptionPlan);
-const PROVIDERS: readonly string[] = Object.values(PaymentProvider);
-const CANCELLATION_REASONS: readonly (typeof CancellationReason)[keyof typeof CancellationReason][] =
-  Object.values(CancellationReason);
 
 function asPlan(key: string | null): typeof SubscriptionPlanValue | undefined {
   return Object.values(SubscriptionPlan).find((plan) => plan === key);
@@ -487,11 +445,19 @@ function asProvider(
   return Object.values(PaymentProvider).find((p) => p === key);
 }
 
-function asCancellationReason(
-  key: string,
-): (typeof CancellationReason)[keyof typeof CancellationReason] | undefined {
-  return CANCELLATION_REASONS.find((reason) => reason === key);
-}
+const reportLinkData = z.object({
+  range: z.enum(AnalyticsRange).optional(),
+  granularity: z.enum(AnalyticsGranularity).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  drill: z.string().optional(),
+  movement: z.string().optional(),
+  evidence: definitions.GET.fields.children.evidence.schema,
+  kind: z.enum(RevenueKind).optional(),
+  provider: z.enum(PaymentProvider).optional(),
+  currency: z.enum(CurrenciesArr).optional(),
+  plan: z.enum(SubscriptionPlan).optional(),
+});
 
 export function RevenueReportWidget({
   field: { children },
@@ -499,9 +465,7 @@ export function RevenueReportWidget({
   field: typeof definitions.GET.fields;
 }): JSX.Element {
   const locale = useWidgetLocale();
-  const intlLocale = toIntlLocale(locale);
   const t = useWidgetTranslation<typeof definitions.GET>();
-  const { t: subT } = subscriptionTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definitions.GET>();
   const onSubmit = useWidgetOnSubmit();
   const value = useWidgetValue<typeof definitions.GET>();
@@ -517,8 +481,11 @@ export function RevenueReportWidget({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [mrrOpen, setMrrOpen] = useState(false);
-  const [mrrDetail, setMrrDetail] = useState<string>();
-  const [churnSamplesOpen, setChurnSamplesOpen] = useState(false);
+  const [mrrDetail, setMrrDetail] = useState<{
+    movement: string;
+    period: RevenueReportResponseOutput["window"];
+    applied: RevenueReportResponseOutput["appliedFilters"];
+  }>();
   const [periodDrill, setPeriodDrill] = useState<RevenuePeriodDrill>();
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
@@ -617,82 +584,10 @@ export function RevenueReportWidget({
       ? periodDrill
       : undefined;
 
-  const drillBucket = (chart: RevenueChart, start: string): void => {
-    if (!value) {
-      return;
-    }
-    const { from, to, bucket } = value.window;
-    const end = bucketEnd(start, bucket);
-    const fromDay = start < from ? from : start;
-    const toDay = end > to ? to : end;
-    setPeriodDrill({
-      chart,
-      from: fromDay,
-      to: toDay,
-      previous: activePeriod?.previous ?? {
-        range: form.getValues("range"),
-        from: form.getValues("from"),
-        to: form.getValues("to"),
-      },
-    });
-    form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
-    form.setValue("from", fromDay, { shouldDirty: true });
-    form.setValue("to", toDay, { shouldDirty: true });
-    submit();
-  };
-
-  const chartPeriod = (
-    chart: RevenueChart,
-  ): TimeSeriesChartProps["activePeriod"] => {
-    if (activePeriod?.chart !== chart) {
-      return undefined;
-    }
-    return {
-      label: formatRevenueWindow(activePeriod.from, activePeriod.to, locale),
-      onRestore: () => {
-        const { range, from, to } = activePeriod.previous;
-        setPeriodDrill(undefined);
-        form.setValue("range", range, { shouldDirty: true });
-        form.setValue("from", from, { shouldDirty: true });
-        form.setValue("to", to, { shouldDirty: true });
-        submit();
-      },
-    };
-  };
-
-  const openProcessor = (
-    data: {
-      status?: typeof PaymentStatus.FAILED;
-      provider?: typeof PaymentProviderValue;
-      transactionId?: string;
-    } = {},
-  ): void =>
+  const openProcessor = (transactionId: string): void =>
     navigate(
       async () => (await import("../../processor/definition")).default.GET,
-      {
-        data: data.transactionId
-          ? data
-          : {
-              ...data,
-              provider: data.provider ?? provider,
-              currency,
-              from: value?.window.from,
-              to: value?.window.to,
-            },
-      },
-    );
-
-  const openSubscriptions = (
-    status:
-      | typeof SubscriptionStatusAdminFilter.ACTIVE
-      | typeof SubscriptionStatusAdminFilter.CANCELED,
-  ): void =>
-    navigate(
-      async () =>
-        (await import("@/subscription/admin/list/definition")).default.GET,
-      {
-        data: { searchFilters: { status: [status] } },
-      },
+      { data: { transactionId } },
     );
 
   const filters: AnalyticsFilterChip[] = [];
@@ -747,34 +642,82 @@ export function RevenueReportWidget({
 
   const kpis = value?.kpis;
   const win = value?.window;
-  const openEvidence = (metric: RevenueEvidenceMetric): void => {
-    if (win && value?.appliedFilters) {
-      setEvidence({ metric, window: win, applied: value.appliedFilters });
+  const openBlockLink = (link: SenseLink): boolean => {
+    if (link.tool !== REVENUE_REPORT_ALIAS || !value) {
+      return false;
     }
+    const state = reportLinkData.safeParse(link.data);
+    if (!state.success) {
+      return false;
+    }
+    const input = state.data;
+    const window = {
+      ...value.window,
+      from: input.from ?? value.window.from,
+      to: input.to ?? value.window.to,
+    };
+    if (input.evidence) {
+      setEvidence({
+        metric: input.evidence.metric,
+        window,
+        applied: value.appliedFilters,
+      });
+    } else if (input.movement) {
+      setMrrOpen(true);
+      if (input.movement !== "all") {
+        setMrrDetail({
+          movement: input.movement,
+          period: window,
+          applied: value.appliedFilters,
+        });
+      }
+    } else if (input.drill && input.from && input.to) {
+      setPeriodDrill({
+        from: input.from,
+        to: input.to,
+        previous: activePeriod?.previous ?? {
+          range: form.getValues("range"),
+          from: form.getValues("from"),
+          to: form.getValues("to"),
+        },
+      });
+      form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
+      form.setValue("from", input.from, { shouldDirty: true });
+      form.setValue("to", input.to, { shouldDirty: true });
+      submit();
+    } else {
+      if (input.range) {
+        form.setValue("range", input.range, { shouldDirty: true });
+      }
+      if (input.from && input.to) {
+        form.setValue("from", input.from, { shouldDirty: true });
+        form.setValue("to", input.to, { shouldDirty: true });
+      }
+      if (input.kind) {
+        form.setValue("kind", input.kind, { shouldDirty: true });
+      }
+      if (input.plan) {
+        form.setValue("plan", input.plan, { shouldDirty: true });
+      }
+      if (input.provider) {
+        form.setValue("provider", input.provider, { shouldDirty: true });
+      }
+      if (input.currency) {
+        form.setValue("currency", input.currency, { shouldDirty: true });
+      }
+      if (input.granularity) {
+        form.setValue("granularity", input.granularity, { shouldDirty: true });
+      }
+      setPeriodDrill(undefined);
+      submit();
+    }
+    return true;
   };
   const [reportOpenedOn] = useState(() => reportDay(new Date()));
-  const collections = value?.collectionsTrend;
-  const grossSeries = collections?.series.find(
-    (series) => series.key === "grossRevenueUsd",
-  )?.values;
-  const refundsSeries = collections?.series.find(
-    (series) => series.key === "refundsUsd",
-  )?.values;
-  const netSeries = collections?.series.find(
-    (series) => series.key === "netRevenueUsd",
-  )?.values;
   const hasCollections =
     !!value?.processorCosts?.length ||
     (!!kpis &&
       (kpis.grossRevenueUsd.value !== 0 || kpis.refundsUsd.value !== 0));
-
-  const showToday = (): void => {
-    const today = reportDay(new Date());
-    form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
-    form.setValue("from", today, { shouldDirty: true });
-    form.setValue("to", today, { shouldDirty: true });
-    setGranularity(AnalyticsGranularity.DAY);
-  };
 
   const csvExport = useMemo(
     () => (value ? buildRevenueCsv(value, t) : null),
@@ -783,15 +726,6 @@ export function RevenueReportWidget({
 
   const formatUsd = (amount: number): string =>
     formatMoney(amount, REPORT_CURRENCY, locale);
-  const formatCount = (n: number): string =>
-    formatAnalyticsValue(n, { locale });
-  const formatSignedUsd = (amount: number): string =>
-    amount > 0
-      ? `+${formatUsd(amount)}`
-      : amount < 0
-        ? `-${formatUsd(Math.abs(amount))}`
-        : formatUsd(0);
-
   // Non-tautological answer sentence (never "$0.00, compared with $0.00.")
   const answerSentence = ((): string | undefined => {
     if (!kpis || !win) {
@@ -833,695 +767,6 @@ export function RevenueReportWidget({
     });
   })();
 
-  const keyLabel = (key: string | null): string => {
-    if (key === null) {
-      return t("analytics.chart.none");
-    }
-    if (PLANS.includes(key) || PROVIDERS.includes(key)) {
-      return t(asPlan(key) ?? asProvider(key) ?? PaymentProvider.STRIPE);
-    }
-    switch (key) {
-      case "credit_pack":
-        return t("widget.label.creditPack", {
-          credits: new Intl.NumberFormat(intlLocale).format(
-            productsRepository.getProduct(
-              ProductIds.CREDIT_PACK,
-              locale,
-              "one_time",
-            ).credits,
-          ),
-        });
-      case "credit_pack_large":
-        return t("widget.label.creditPackLarge");
-      case "pack":
-        return t("widget.extra.packUnknown");
-      case "newSubscription":
-        return t("widget.label.newSubscription");
-      case "renewal":
-        return t("widget.label.renewal");
-      default:
-        return key;
-    }
-  };
-
-  const moneyColumns = [
-    {
-      key: "revenueUsd",
-      label: t("widget.kpi.grossRevenueUsd"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-    },
-    { key: "payments", label: t("widget.extra.paid"), format: "number" },
-    {
-      key: "customers",
-      label: t("widget.column.customers"),
-      format: "number",
-    },
-    {
-      key: "failed",
-      label: t("widget.column.failed"),
-      format: "number",
-      secondary: true,
-    },
-    {
-      key: "refundsUsd",
-      label: t("widget.column.refundsUsd"),
-      format: "currency",
-      currency: REPORT_CURRENCY,
-      secondary: true,
-    },
-  ] as const;
-
-  const rowsFor = (
-    rows: readonly BreakdownRow[],
-    onPick: (key: string) => void,
-    sublabel?: (row: BreakdownRow) => string | undefined,
-  ): BreakdownTableRow[] =>
-    rows.map((row) => ({
-      id: row.key ?? "none",
-      label: keyLabel(row.key),
-      sublabel: sublabel?.(row),
-      values: row.metrics,
-      onClick:
-        isInteractive && row.key !== null
-          ? (): void => onPick(row.key ?? "")
-          : undefined,
-    }));
-
-  const currencySublabel = (row: BreakdownRow): string | undefined => {
-    const code = CurrenciesArr.find((c) => c === row.key);
-    if (!code || code === REPORT_CURRENCY) {
-      return undefined;
-    }
-    const native = formatMoney(row.metrics.amount ?? 0, code, intlLocale);
-    const rate = value?.fxRates.find((r) => r.currency === code);
-    return rate
-      ? `${native} · ${t("widget.label.rate", {
-          currency: rate.currency,
-          rate: String(rate.usdRate),
-        })}`
-      : native;
-  };
-
-  const kindLabel = (paymentKind: typeof RevenueKindValue): string =>
-    paymentKind === RevenueKind.PACK
-      ? t("widget.extra.kindPack")
-      : paymentKind === RevenueKind.RENEWAL
-        ? t("widget.extra.kindRenewal")
-        : t("widget.extra.kindNew");
-
-  const statusMarker = (status: typeof PaymentStatusValue): JSX.Element => (
-    <StatusPill
-      status={status}
-      label={t(status)}
-      variant={STATUS_VARIANT[status]}
-    />
-  );
-
-  const recentRows: BreakdownTableRow[] = (value?.recentPayments ?? []).map(
-    (payment) => {
-      const date = new Date(payment.createdAt).toLocaleDateString(intlLocale, {
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      });
-      const collected =
-        payment.status === PaymentStatus.SUCCEEDED ||
-        payment.status === PaymentStatus.REFUNDED;
-      const native = formatMoney(payment.amount, payment.currency, intlLocale);
-      const parts: string[] = [kindLabel(payment.kind)];
-      if (payment.plan) {
-        parts.push(keyLabel(payment.plan));
-      }
-      parts.push(t(payment.provider));
-      if (!collected && !isInteractive) {
-        parts.unshift(t(payment.status));
-      }
-      if (payment.currency !== REPORT_CURRENCY || !collected) {
-        parts.push(native);
-      }
-      parts.push(date);
-      return {
-        id: payment.id,
-        label:
-          payment.email ?? payment.userId ?? t("widget.costs.deletedCustomer"),
-        sublabel: parts.join(" · "),
-        marker: statusMarker(payment.status),
-        values: { usd: collected ? payment.usd : null },
-        onClick: isInteractive
-          ? (): void => openProcessor({ transactionId: payment.id })
-          : undefined,
-      };
-    },
-  );
-
-  // Subscription tiles ignore payment-only filters (kind, currency): mute them then.
-  const paymentOnlyFilter =
-    kind === RevenueKind.NEW_SUBSCRIPTION || kind === RevenueKind.RENEWAL;
-  const subTone = paymentOnlyFilter ? "muted" : undefined;
-  const subHint = (hint: string): string =>
-    paymentOnlyFilter ? `${hint} · ${t("widget.extra.filterIgnored")}` : hint;
-  const mrrSeries =
-    value?.mrrTrend.series.find((s) => s.key === "mrrUsd")?.values ?? [];
-  const activeSeries =
-    value?.mrrTrend.series.find((s) => s.key === "activeSubscriptions")
-      ?.values ?? [];
-  const kindTotal = (key: string): number =>
-    (
-      value?.revenueByKind.series.find((series) => series.key === key)
-        ?.values ?? []
-    ).reduce((sum, v) => sum + v, 0);
-  const packRevenue = kindTotal("pack");
-  const subscriptionRevenue =
-    kindTotal("newSubscription") + kindTotal("renewal");
-
-  // A shortcut to the same collections restricted to today.
-  const paceCard = value?.todayPace ? (
-    <DashboardPaceCard
-      label={t("widget.todayPaceLabel", {
-        day: formatDocDate(value.todayPace.day, locale),
-        time: value.todayPace.asOfUtc,
-      })}
-      headline={t("widget.todayPaceHeadline", {
-        net: formatUsd(value.todayPace.netUsd),
-        count: formatCount(value.todayPace.paymentCount),
-      })}
-      detail={t("widget.todayPaceDetail", {
-        gross: formatUsd(value.todayPace.grossUsd),
-        refunds: formatUsd(value.todayPace.refundsUsd),
-        protective: formatUsd(
-          value.todayPace.processorTotal.protectiveRefundsUsd,
-        ),
-      })}
-      action={
-        isInteractive ? (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="h-auto p-0 text-xs"
-            onClick={showToday}
-          >
-            {t("widget.todayPaceOpen")}
-            <ChevronRight className="ml-0.5 size-3.5" aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
-    />
-  ) : undefined;
-
-  // MRR Movement Bridge + Cancellation Reasons + Needs you here rail
-  const mrrBridge = value?.mrrBridge;
-  const churnValues =
-    value?.mrrTrend.series.find(({ key }) => key === "churnRate")?.values ?? [];
-  const churnPoints =
-    value?.mrrTrend.buckets.map((bucket, index) => ({
-      bucket,
-      rate: churnValues[index] ?? 0,
-      sample: mrrBridge?.churnSamples[index] ?? 0,
-    })) ?? [];
-  const plottedChurn = churnPoints.filter(
-    ({ sample }) => sample >= MIN_CHURN_SAMPLE,
-  );
-  const reasonLabel = (reason: string): string => {
-    const key =
-      asCancellationReason(reason) ??
-      Object.values(CancellationTrigger).find((trigger) => trigger === reason);
-    if (reason === CancellationTrigger.CUSTOMER_REQUEST) {
-      return t("widget.recurring.customerNoReason");
-    }
-    if (key) {
-      return subT(key);
-    }
-    if (reason === "refunded") {
-      return t("widget.recurring.refunded");
-    }
-    if (reason === "expired") {
-      return t("widget.recurring.expired");
-    }
-    return t("widget.cancellationUnspecified");
-  };
-  const lostLines =
-    mrrBridge?.lines.filter(
-      ({ id }) =>
-        id === "left" || id === "paymentFailed" || id === "protective",
-    ) ?? [];
-  const cancellationReasons = value?.cancellationReasons ?? [];
-  const rows =
-    mrrBridge?.lines.find(({ id }) => id === mrrDetail)?.subscriptions ??
-    lostLines
-      .flatMap(({ subscriptions }) => subscriptions)
-      .filter(({ reason }) => `reason:${reason}` === mrrDetail);
-  const percent = (numerator: number, denominator: number): string =>
-    formatAnalyticsValue(denominator ? numerator / denominator : null, {
-      format: "percent",
-      locale,
-    });
-
-  // "Needs you here" attention items derived strictly from returned metrics
-  const attentionItems: DashboardSignalItem[] = kpis
-    ? (() => {
-        const items: DashboardSignalItem[] = [];
-        if (kpis.disputes.value > 0) {
-          items.push({
-            id: "disputes",
-            tone: "negative",
-            category: t("widget.kpi.disputes"),
-            title: t("widget.attentionDisputesTitle", {
-              count: formatCount(kpis.disputes.value),
-            }),
-            detail: t("widget.attentionDisputesDetail"),
-            rule: t("widget.attentionDisputesRule"),
-            actionLabel: t("widget.attentionDisputesAction"),
-            onAction: isInteractive ? (): void => openProcessor() : undefined,
-          });
-        }
-        const graceCount = value?.graceSubscriptions ?? 0;
-        if (kpis.failedPayments.value > 0 || graceCount > 0) {
-          items.push({
-            id: "failed-payments",
-            tone: "warning",
-            category: t("widget.kpi.failedPayments"),
-            title:
-              graceCount > 0
-                ? t("widget.attentionFailedWithGraceTitle", {
-                    failed: formatCount(kpis.failedPayments.value),
-                    grace: formatCount(graceCount),
-                  })
-                : t("widget.attentionFailedTitle", {
-                    failed: formatCount(kpis.failedPayments.value),
-                  }),
-            detail: t("widget.attentionFailedDetail"),
-            rule: t("widget.attentionFailedRule"),
-            actionLabel: t("widget.attentionFailedAction"),
-            onAction: isInteractive
-              ? (): void => openProcessor({ status: PaymentStatus.FAILED })
-              : undefined,
-          });
-        }
-        const refundCohort = value?.refundCohort;
-        const refundRate = refundCohort?.paid
-          ? refundCohort.refunded / refundCohort.paid
-          : 0;
-        if (refundCohort && refundRate >= 0.05) {
-          items.push({
-            id: "refunds",
-            tone: "warning",
-            category: t("widget.kpi.refundsUsd"),
-            title: t("widget.recurring.refundCohort", {
-              count: formatCount(refundCohort.refunded),
-              base: formatCount(refundCohort.paid),
-            }),
-            rule: t("widget.recurring.refundCohortRule", {
-              rate: percent(0.05, 1),
-            }),
-            detail: t("widget.recurring.refundCohortRate", {
-              rate: formatAnalyticsValue(refundRate, {
-                format: "percent",
-                locale,
-              }),
-            }),
-          });
-        }
-        if (kpis.churnedSubscriptions.value > 0) {
-          items.push({
-            id: "churn",
-            tone: "info",
-            category: t("widget.kpi.churnedSubscriptions"),
-            title: t("widget.attentionChurnTitle", {
-              count: formatCount(kpis.churnedSubscriptions.value),
-            }),
-            detail: t("widget.attentionChurnDetail"),
-            rule: t("widget.attentionChurnRule"),
-            actionLabel: t("widget.attentionChurnAction"),
-            onAction: isInteractive
-              ? (): void =>
-                  openSubscriptions(SubscriptionStatusAdminFilter.CANCELED)
-              : undefined,
-          });
-        }
-        return items;
-      })()
-    : [];
-
-  const processorTotal = value?.processorTotal;
-  const previousProcessorTotal = value?.previousProcessorTotal;
-  const totalFees = (costs: typeof processorTotal): number =>
-    (costs?.processingFeesUsd ?? 0) +
-    (costs?.refundFeesUsd ?? 0) +
-    (costs?.disputeFeesUsd ?? 0);
-  const settlementColumns = processorTotal
-    ? [
-        {
-          id: "current",
-          label: t("widget.costs.currentPeriod"),
-          costs: processorTotal,
-        },
-        ...(previousProcessorTotal
-          ? [
-              {
-                id: "prior",
-                label: t("widget.costs.priorPeriod"),
-                costs: previousProcessorTotal,
-              },
-            ]
-          : []),
-        ...[
-          ...new Set([
-            ...(value?.processorCosts ?? []).map((costs) => costs.provider),
-            ...(value?.previousProcessorCosts ?? []).map(
-              (costs) => costs.provider,
-            ),
-          ]),
-        ].map((id) => ({
-          id,
-          label: keyLabel(id),
-          costs: value?.processorCosts?.find((costs) => costs.provider === id),
-        })),
-      ]
-    : [];
-  const settlement = processorTotal && (
-    <Div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-      <Div className="border-b px-4 py-3">
-        <H2 className="text-sm font-semibold">{t("widget.costs.title")}</H2>
-        <P className="mt-1 text-xs text-muted-foreground">
-          {t("widget.costs.subtitle")}
-        </P>
-      </Div>
-      <Table scrollLabel={t("widget.costs.title")}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("widget.costs.movement")}</TableHead>
-            {settlementColumns.map(({ id, label }) => (
-              <TableHead key={id} className="whitespace-nowrap text-right">
-                {isInteractive && asProvider(id) && !provider ? (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    onClick={() => setProvider(asProvider(id))}
-                  >
-                    {label}
-                  </Button>
-                ) : (
-                  label
-                )}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {collectionLines.map((line) => (
-            <TableRow
-              key={line.amount}
-              className={
-                line.amount === "afterFeesUsd"
-                  ? "border-t bg-muted/40 font-semibold"
-                  : undefined
-              }
-            >
-              <TableHead className="h-auto min-w-36 whitespace-normal py-2 text-foreground">
-                {t(line.label)}
-              </TableHead>
-              {settlementColumns.map(({ id, costs }) => {
-                const amount = costs?.[line.amount] ?? 0;
-                const count =
-                  "count" in line ? (costs?.[line.count] ?? 0) : undefined;
-                const retained =
-                  line.amount === "protectiveRefundsUsd"
-                    ? (costs?.protectiveFeesUsd ?? 0)
-                    : 0;
-                return (
-                  <TableCell
-                    key={id}
-                    className={cn(
-                      "whitespace-nowrap py-2 text-right tabular-nums",
-                      amount * line.direction < 0 && "text-destructive",
-                    )}
-                  >
-                    {formatUsd(amount === 0 ? 0 : amount * line.direction)}
-                    {count !== undefined && count > 0 && (
-                      <Span className="block text-xs font-normal text-muted-foreground">
-                        {t("widget.costs.eventCount", {
-                          count: formatCount(count),
-                        })}
-                      </Span>
-                    )}
-                    {retained > 0 && (
-                      <Span className="block text-xs font-normal text-muted-foreground">
-                        {t("widget.costs.retainedFees", {
-                          amount: formatUsd(retained),
-                        })}
-                      </Span>
-                    )}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <P className="border-t px-4 py-3 text-xs text-muted-foreground">
-        {t("widget.costs.footer")}
-      </P>
-    </Div>
-  );
-
-  const whyAndAttention =
-    kpis && win && value ? (
-      <Div
-        className={cn(
-          "grid min-w-0 gap-4",
-          (mrrOpen || !isInteractive) &&
-            "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]",
-        )}
-      >
-        {(mrrOpen || !isInteractive) && (
-          <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
-            <Div className="space-y-0.5">
-              <H2 className="text-sm font-semibold">
-                {t("widget.whyMrrTitle")}
-              </H2>
-              <Span className="block text-xs text-muted-foreground">
-                {t("widget.whyMrrSubtitle")}
-              </Span>
-            </Div>
-            {mrrBridge && (
-              <>
-                <Div className="divide-y rounded-lg border">
-                  {mrrBridge.lines.map((line) => {
-                    const { id, subscriptions, amountUsd } = line;
-                    const count = subscriptions.length;
-                    const loss =
-                      id === "left" ||
-                      id === "paymentFailed" ||
-                      id === "protective" ||
-                      id === "contraction";
-                    const gained =
-                      id === "new" ||
-                      id === "reactivated" ||
-                      id === "expansion";
-                    const label = t(`widget.recurring.${id}`);
-                    if (
-                      !count &&
-                      !["opening", "closing", "scheduled", "staying"].includes(
-                        id,
-                      )
-                    ) {
-                      return null;
-                    }
-                    const content = (
-                      <>
-                        <Span className="min-w-0 flex-1 text-left">
-                          {`${label} · ${id === "new" || id === "reactivated" || id === "transferIn" ? "+" : loss && id !== "contraction" ? "-" : ""}${formatCount(count)}`}
-                          {id === "scheduled" && mrrBridge.lastScheduledEnd && (
-                            <Span className="block text-xs text-muted-foreground">
-                              {t("widget.recurring.endsBy", {
-                                date: formatDocDate(
-                                  mrrBridge.lastScheduledEnd.slice(0, 10),
-                                  locale,
-                                ),
-                              })}
-                            </Span>
-                          )}
-                        </Span>
-                        <Span className="shrink-0 tabular-nums">
-                          {gained || loss
-                            ? formatSignedUsd(loss ? -amountUsd : amountUsd)
-                            : formatUsd(amountUsd)}
-                        </Span>
-                      </>
-                    );
-                    return isInteractive && count > 0 ? (
-                      <Button
-                        key={id}
-                        variant="ghost"
-                        className="h-auto min-h-10 w-full justify-between gap-2 whitespace-normal px-3 py-2"
-                        aria-expanded={mrrDetail === id}
-                        onClick={() =>
-                          setMrrDetail(mrrDetail === id ? undefined : id)
-                        }
-                      >
-                        {content}
-                      </Button>
-                    ) : (
-                      <Div
-                        key={id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
-                      >
-                        {content}
-                      </Div>
-                    );
-                  })}
-                </Div>
-                <P className="text-xs text-muted-foreground">
-                  {t("widget.recurring.basis")}
-                </P>
-                <Div className="space-y-2 border-t pt-3">
-                  <H2 className="text-sm font-semibold">
-                    {t("widget.cancellationsTitle")}
-                  </H2>
-                  {cancellationReasons.length ? (
-                    cancellationReasons.map((item) => {
-                      const id = `reason:${item.reason}`;
-                      const summary = `${reasonLabel(item.reason)} · ${formatCount(item.count)} · ${formatUsd(item.lostMrrUsd)}`;
-                      return isInteractive ? (
-                        <Button
-                          key={id}
-                          variant="ghost"
-                          className="h-auto w-full justify-start whitespace-normal text-left"
-                          aria-expanded={mrrDetail === id}
-                          onClick={() =>
-                            setMrrDetail(mrrDetail === id ? undefined : id)
-                          }
-                        >
-                          {summary}
-                        </Button>
-                      ) : (
-                        <P key={id} className="text-sm">
-                          {summary}
-                        </P>
-                      );
-                    })
-                  ) : (
-                    <P className="text-xs text-muted-foreground">
-                      {t("widget.cancellationsEmpty")}
-                    </P>
-                  )}
-                </Div>
-                {mrrDetail && rows.length > 0 && (
-                  <Div className="space-y-2 border-t pt-3">
-                    <H2 className="text-sm font-semibold">
-                      {t("widget.recurring.details", {
-                        count: formatCount(rows.length),
-                      })}
-                    </H2>
-                    <Div className="max-h-72 overflow-auto">
-                      {rows.map((entry, index) => (
-                        <Div
-                          key={`${entry.subscriptionId}:${entry.at}:${index}`}
-                          className="flex flex-wrap items-baseline justify-between gap-x-3 border-b py-2 text-xs"
-                        >
-                          <Span>
-                            {`${keyLabel(entry.plan)} · ${keyLabel(entry.provider)} · ${entry.subscriptionId.slice(0, 8)}`}
-                          </Span>
-                          <Span>
-                            {`${formatDocDate(entry.at.slice(0, 10), locale)} · ${formatUsd(entry.amountUsd)}`}
-                          </Span>
-                        </Div>
-                      ))}
-                    </Div>
-                  </Div>
-                )}
-                <Div className="space-y-2 border-t pt-3">
-                  <H2 className="text-sm font-semibold">
-                    {t("widget.extra.churnChart")}
-                  </H2>
-                  <P className="text-sm">
-                    {t("widget.recurring.churnObserved", {
-                      rate: percent(mrrBridge.churn.left, mrrBridge.churn.base),
-                      count: formatCount(mrrBridge.churn.left),
-                      base: formatCount(mrrBridge.churn.base),
-                    })}
-                  </P>
-                  <P className="text-sm">
-                    {t("widget.recurring.churnScheduled", {
-                      rate: percent(
-                        mrrBridge.churn.includingScheduled,
-                        mrrBridge.churn.base,
-                      ),
-                      count: formatCount(mrrBridge.churn.includingScheduled),
-                      base: formatCount(mrrBridge.churn.base),
-                    })}
-                  </P>
-                  <P className="text-xs text-muted-foreground">
-                    {t("widget.extra.churnNote")}
-                  </P>
-                  {mrrBridge.churn.base < MIN_CHURN_SAMPLE && (
-                    <P className="text-xs text-muted-foreground">
-                      {t("widget.recurring.smallSample")}
-                    </P>
-                  )}
-                </Div>
-                <Div className="space-y-2 border-t pt-3">
-                  <H2 className="text-sm font-semibold">
-                    {t("widget.recurring.cohorts")}
-                  </H2>
-                  {mrrBridge.cohorts.map(({ week, joined, retained }) => (
-                    <Div
-                      key={week}
-                      className="flex flex-wrap justify-between gap-x-2 text-xs"
-                    >
-                      <Span>{formatDocDate(week, locale)}</Span>
-                      <Span>
-                        {retained === null
-                          ? t("widget.recurring.cohortPending", {
-                              base: formatCount(joined),
-                            })
-                          : t("widget.recurring.cohortRetained", {
-                              count: formatCount(retained),
-                              base: formatCount(joined),
-                            })}
-                        {joined < MIN_CHURN_SAMPLE &&
-                          ` · ${t("widget.recurring.smallSample")}`}
-                      </Span>
-                    </Div>
-                  ))}
-                </Div>
-                <Div className="space-y-2 border-t pt-3">
-                  <H2 className="text-sm font-semibold">
-                    {t("widget.recurring.renewals")}
-                  </H2>
-                  {mrrBridge.renewals.map(({ days, due, scheduled }) => (
-                    <P key={days} className="text-xs">
-                      {t("widget.recurring.renewalCounts", {
-                        days: formatCount(days),
-                        count: formatCount(due),
-                        scheduled: formatCount(scheduled),
-                      })}
-                    </P>
-                  ))}
-                </Div>
-              </>
-            )}
-          </Div>
-        )}
-        <DashboardSignalGrid
-          title={t("widget.needsYouTitle")}
-          subtitle={
-            attentionItems.length > 0
-              ? t("widget.needsYouSubtitle", {
-                  count: formatCount(attentionItems.length),
-                })
-              : undefined
-          }
-          signals={attentionItems}
-          emptyTitle={t("widget.needsYouEmptyTitle")}
-          emptyDetail={t("widget.needsYouEmptyDetail")}
-          columns="stack"
-        />
-      </Div>
-    ) : undefined;
-
   return (
     <DashboardLayout
       title={t("widget.operatingTitle")}
@@ -1532,7 +777,6 @@ export function RevenueReportWidget({
           ? t("widget.todayInProgress")
           : undefined
       }
-      pace={paceCard}
       backButton={
         isInteractive && <NavigateButtonWidget field={children.backButton} />
       }
@@ -1807,151 +1051,6 @@ export function RevenueReportWidget({
           )}
         </Div>
       }
-      measures={
-        kpis &&
-        win &&
-        value && (
-          <KpiGrid columns={6}>
-            <KpiTile
-              wrapLabel
-              label={t("widget.kpi.grossRevenueUsd")}
-              value={kpis.grossRevenueUsd.value}
-              previous={kpis.grossRevenueUsd.previous}
-              onClick={
-                dashboard && isInteractive && !isLoading
-                  ? () => openEvidence("gross")
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              hint={t("widget.extra.grossHint", {
-                subs: formatAnalyticsValue(subscriptionRevenue, {
-                  format: "currency",
-                  currency: REPORT_CURRENCY,
-                  locale,
-                }),
-                packs: formatAnalyticsValue(packRevenue, {
-                  format: "currency",
-                  currency: REPORT_CURRENCY,
-                  locale,
-                }),
-              })}
-              locale={locale}
-              sparkline={
-                grossSeries ??
-                value.revenueByKind.series.reduce<number[]>(
-                  (sum, s) => s.values.map((v, i) => v + (sum[i] ?? 0)),
-                  [],
-                )
-              }
-            />
-            <KpiTile
-              wrapLabel
-              label={t("widget.kpi.refundsUsd")}
-              value={kpis.refundsUsd.value}
-              previous={kpis.refundsUsd.previous}
-              sparkline={refundsSeries}
-              onClick={
-                dashboard && isInteractive && !isLoading
-                  ? () => openEvidence("refunds")
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              invertDelta
-              tone={kpis.refundsUsd.value > 0 ? "warning" : undefined}
-              hint={t("widget.hint.refundsUsd")}
-              locale={locale}
-            />
-            <KpiTile
-              wrapLabel
-              label={t("widget.costs.totalFees")}
-              value={totalFees(processorTotal)}
-              previous={
-                previousProcessorTotal
-                  ? totalFees(previousProcessorTotal)
-                  : null
-              }
-              onClick={
-                dashboard && isInteractive && !isLoading
-                  ? () => openEvidence("fees")
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              invertDelta
-              tone={totalFees(processorTotal) > 0 ? "warning" : undefined}
-              hint={t("widget.costs.disputeFeeAmount", {
-                amount: formatUsd(processorTotal?.disputeFeesUsd ?? 0),
-              })}
-              locale={locale}
-            />
-            <KpiTile
-              wrapLabel
-              label={t("widget.costs.alertRefunds")}
-              value={processorTotal?.alertRefundsUsd ?? 0}
-              previous={previousProcessorTotal?.alertRefundsUsd ?? null}
-              onClick={
-                dashboard && isInteractive && !isLoading
-                  ? () => openEvidence("alerts")
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              invertDelta
-              tone={
-                (processorTotal?.alertRefundCount ?? 0) > 0
-                  ? "warning"
-                  : undefined
-              }
-              hint={t("widget.costs.eventCount", {
-                count: formatCount(processorTotal?.alertRefundCount ?? 0),
-              })}
-              locale={locale}
-            />
-            <KpiTile
-              wrapLabel
-              label={t("widget.kpi.netRevenueUsd")}
-              value={kpis.netRevenueUsd.value}
-              sparkline={netSeries}
-              previous={kpis.netRevenueUsd.previous}
-              onClick={
-                dashboard && isInteractive && !isLoading
-                  ? () => openEvidence("net")
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              hint={t("widget.extra.netHint")}
-              locale={locale}
-            />
-            <KpiTile
-              wrapLabel
-              label={t("widget.kpi.mrrUsd")}
-              value={kpis.mrrUsd.value}
-              previous={kpis.mrrUsd.previous}
-              onClick={
-                isInteractive && !isLoading
-                  ? () => setMrrOpen((open) => !open)
-                  : undefined
-              }
-              format="currency"
-              currency={REPORT_CURRENCY}
-              hint={subHint(t("widget.extra.mrrHint"))}
-              tone={subTone}
-              locale={locale}
-              sparkline={mrrSeries}
-            />
-          </KpiGrid>
-        )
-      }
-      why={
-        <Div className="flex min-w-0 flex-col gap-4">
-          {mrrOpen && whyAndAttention}
-          {settlement}
-          {!mrrOpen && whyAndAttention}
-        </Div>
-      }
     >
       {kpis && win && value && (
         <>
@@ -1986,7 +1085,7 @@ export function RevenueReportWidget({
               onClose={() => setEvidence(undefined)}
               onOpen={(id) => {
                 setEvidence(undefined);
-                openProcessor({ transactionId: id });
+                openProcessor(id);
               }}
             />
           )}
@@ -2027,510 +1126,80 @@ export function RevenueReportWidget({
               )}
             </ResultBanner>
           )}
-          {value.checkoutConversion && (
-            <Div
-              className="flex flex-col gap-3 rounded-lg border bg-card p-4"
-              data-testid="checkout-conversion"
-            >
-              <H2 className="text-sm font-semibold">
-                {t("widget.checkoutConversion.title")}
-              </H2>
-              <P className="text-xs text-muted-foreground">
-                {t("widget.checkoutConversion.hint", {
-                  hours: formatCount(CHECKOUT_CONVERSION_HOURS),
-                })}
-              </P>
-              <Div className="grid grid-cols-3 gap-2 text-xs">
-                <Span className="font-medium">
-                  {t("widget.checkoutConversion.device")}
-                </Span>
-                <Span className="font-medium">
-                  {formatRevenueWindow(win.from, win.to, locale)}
-                </Span>
-                <Span className="font-medium">
-                  {win.previousFrom && win.previousTo
-                    ? formatRevenueWindow(
-                        win.previousFrom,
-                        win.previousTo,
-                        locale,
-                      )
-                    : t("widget.checkoutConversion.noComparison")}
-                </Span>
-                {value.checkoutConversion.map(
-                  ({ device, current, previous }) => (
-                    <Div
-                      key={device}
-                      className="col-span-3 grid grid-cols-3 gap-2 border-t pt-2 tabular-nums"
-                    >
-                      <Span>
-                        {t(`widget.checkoutConversion.devices.${device}`)}
-                      </Span>
-                      <Div className="flex flex-col">
-                        <Span>{percent(current.paid, current.opened)}</Span>
-                        <Span className="text-muted-foreground">
-                          {t("widget.checkoutConversion.counts", {
-                            paid: formatCount(current.paid),
-                            opened: formatCount(current.opened),
-                          })}
-                        </Span>
-                      </Div>
-                      {previous && (
-                        <Div className="flex flex-col">
-                          <Span>{percent(previous.paid, previous.opened)}</Span>
-                          <Span className="text-muted-foreground">
-                            {t("widget.checkoutConversion.counts", {
-                              paid: formatCount(previous.paid),
-                              opened: formatCount(previous.opened),
-                            })}
-                          </Span>
-                        </Div>
-                      )}
-                    </Div>
-                  ),
+          {activePeriod && (
+            <Div className="flex flex-wrap items-center gap-2 text-sm">
+              <Span>
+                {formatRevenueWindow(
+                  activePeriod.from,
+                  activePeriod.to,
+                  locale,
                 )}
-              </Div>
+              </Span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const { range, from, to } = activePeriod.previous;
+                  setPeriodDrill(undefined);
+                  form.setValue("range", range, { shouldDirty: true });
+                  form.setValue("from", from, { shouldDirty: true });
+                  form.setValue("to", to, { shouldDirty: true });
+                  submit();
+                }}
+              >
+                {t("analytics.chart.restoreRange")}
+              </Button>
             </Div>
           )}
-          {collections &&
-            grossSeries &&
-            refundsSeries &&
-            netSeries &&
-            hasCollections && (
-              <TimeSeriesChart
-                title={t("widget.collectionsTrend")}
-                subtitle={t("widget.collectionsTrendHint")}
-                legendNote={
-                  processorTotal
-                    ? [
-                        `${t("widget.costs.totalFees")} ${formatUsd(0 - totalFees(processorTotal))}`,
-                        `${t("widget.costs.chargebacks")} ${formatUsd(0 - processorTotal.chargebacksUsd)}`,
-                      ].join(" · ")
-                    : undefined
-                }
-                buckets={collections.buckets}
-                bucket={win.bucket}
-                series={[
-                  {
-                    key: "gross",
-                    label: t("widget.kpi.grossRevenueUsd"),
-                    values: grossSeries,
-                    total: kpis?.grossRevenueUsd.value,
-                  },
-                  {
-                    key: "refunds",
-                    label: t("widget.kpi.refundsUsd"),
-                    values: refundsSeries.map((amount) => 0 - amount),
-                    total: kpis ? 0 - kpis.refundsUsd.value : undefined,
-                    color: "negative",
-                  },
-                  {
-                    key: "net",
-                    label: t("widget.kpi.netRevenueUsd"),
-                    values: netSeries,
-                    total: kpis?.netRevenueUsd.value,
-                  },
-                ]}
-                variant="bar"
-                format="currency"
-                currency={REPORT_CURRENCY}
-                locale={locale}
-                activePeriod={chartPeriod("collections")}
-                onBucketClick={
-                  isInteractive
-                    ? (start) => drillBucket("collections", start)
-                    : undefined
-                }
-              />
-            )}
-          {isInteractive && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-start"
-              aria-expanded={detailsOpen}
-              onClick={() => setDetailsOpen((open) => !open)}
-            >
-              {t(detailsOpen ? "widget.hideMetrics" : "widget.showMetrics")}
-            </Button>
-          )}
-          {(!isInteractive || detailsOpen) && (
-            <KpiGrid columns={4}>
-              <KpiTile
-                label={t("widget.kpi.payingCustomers")}
-                value={kpis.payingCustomers.value}
-                previous={kpis.payingCustomers.previous}
-                format="number"
-                hint={t("widget.hint.payingCustomers")}
-                locale={locale}
-              />
-              <KpiTile
-                label={t("widget.kpi.activeSubscriptions")}
-                value={kpis.activeSubscriptions.value}
-                previous={kpis.activeSubscriptions.previous}
-                format="number"
-                hint={subHint(t("widget.hint.activeSubscriptions"))}
-                tone={subTone}
-                sparkline={activeSeries}
-                locale={locale}
-                onClick={
-                  isInteractive
-                    ? () =>
-                        openSubscriptions(SubscriptionStatusAdminFilter.ACTIVE)
-                    : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.newSubscriptions")}
-                value={kpis.newSubscriptions.value}
-                previous={kpis.newSubscriptions.previous}
-                format="number"
-                hint={subHint(t("widget.hint.newSubscriptions"))}
-                tone={subTone}
-                locale={locale}
-                onClick={
-                  isInteractive
-                    ? () => setKind(RevenueKind.NEW_SUBSCRIPTION)
-                    : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.churnedSubscriptions")}
-                value={kpis.churnedSubscriptions.value}
-                previous={kpis.churnedSubscriptions.previous}
-                format="number"
-                invertDelta
-                tone={
-                  subTone ??
-                  (kpis.churnedSubscriptions.value > 0 ? "warning" : undefined)
-                }
-                hint={subHint(t("widget.extra.churnNote"))}
-                locale={locale}
-                onClick={
-                  isInteractive
-                    ? () =>
-                        openSubscriptions(
-                          SubscriptionStatusAdminFilter.CANCELED,
-                        )
-                    : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.renewals")}
-                value={kpis.renewals.value}
-                previous={kpis.renewals.previous}
-                format="number"
-                hint={t("widget.hint.renewals")}
-                locale={locale}
-                onClick={
-                  isInteractive ? () => setKind(RevenueKind.RENEWAL) : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.packPurchases")}
-                value={kpis.packPurchases.value}
-                previous={kpis.packPurchases.previous}
-                format="number"
-                hint={t("widget.hint.packPurchases")}
-                locale={locale}
-                onClick={
-                  isInteractive ? () => setKind(RevenueKind.PACK) : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.failedPayments")}
-                wrapLabel
-                value={kpis.failedPayments.value}
-                previous={kpis.failedPayments.previous}
-                format="number"
-                invertDelta
-                tone={kpis.failedPayments.value > 0 ? "warning" : undefined}
-                hint={t("widget.hint.failedPayments")}
-                locale={locale}
-                onClick={
-                  isInteractive
-                    ? () => openProcessor({ status: PaymentStatus.FAILED })
-                    : undefined
-                }
-              />
-              <KpiTile
-                label={t("widget.kpi.disputes")}
-                value={kpis.disputes.value}
-                previous={kpis.disputes.previous}
-                format="number"
-                invertDelta
-                tone={kpis.disputes.value > 0 ? "negative" : undefined}
-                hint={t("widget.hint.disputes")}
-                locale={locale}
-              />
-            </KpiGrid>
-          )}
-
-          <Div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <TimeSeriesChart
-              title={t("widget.chart.kind")}
-              buckets={value.revenueByKind.buckets}
-              bucket={win.bucket}
-              series={value.revenueByKind.series.map((s, index) => ({
-                key: s.key,
-                label:
-                  s.key === "pack"
-                    ? t("widget.series.pack")
-                    : s.key === "renewal"
-                      ? t("widget.series.renewal")
-                      : t("widget.extra.firstPayments"),
-                values: s.values,
-                color: index === 0 ? 4 : index === 1 ? 1 : 2,
-              }))}
-              variant="stacked-bar"
-              format="currency"
-              currency={REPORT_CURRENCY}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
-              activePeriod={chartPeriod("kind")}
-              onBucketClick={
-                isInteractive
-                  ? (start) => drillBucket("kind", start)
-                  : undefined
+          {value.view && (
+            <SenseDashboardWidget
+              inline
+              filters={<></>}
+              onOpenLink={openBlockLink}
+              visibleBlock={(block) =>
+                (block.id !== "today" || !!value.todayPace) &&
+                (block.id !== "checkoutConversion" ||
+                  !!value.checkoutConversion) &&
+                (value.view?.origin !== "default" ||
+                  !isInteractive ||
+                  ((!revenueDetailBlocks.has(block.id) || detailsOpen) &&
+                    (!revenueMrrBlocks.has(block.id) || mrrOpen)))
               }
-            />
-            <TimeSeriesChart
-              title={t("widget.chart.processor")}
-              buckets={value.revenueByProcessor.buckets}
-              bucket={win.bucket}
-              series={value.revenueByProcessor.series.map((s) => ({
-                key: s.key,
-                label: keyLabel(s.key),
-                values: s.values,
-              }))}
-              variant="stacked-bar"
-              format="currency"
-              currency={REPORT_CURRENCY}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
-              activePeriod={chartPeriod("processor")}
-              onBucketClick={
-                isInteractive
-                  ? (start) => drillBucket("processor", start)
-                  : undefined
-              }
-            />
-          </Div>
-
-          <Div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <TimeSeriesChart
-              title={t("widget.extra.mrrChart")}
-              subtitle={t("widget.extra.mrrNote")}
-              buckets={value.mrrTrend.buckets}
-              bucket={win.bucket}
-              series={[
-                {
-                  key: "mrrUsd",
-                  label: t("widget.extra.seriesMrr"),
-                  values: mrrSeries,
-                  color: 1,
-                  aggregate: "last",
-                },
-              ]}
-              variant="area"
-              format="currency"
-              currency={REPORT_CURRENCY}
-              locale={locale}
-              height={200}
-              emptyLabel={t("widget.empty")}
-              activePeriod={chartPeriod("mrr")}
-              onBucketClick={
-                isInteractive ? (start) => drillBucket("mrr", start) : undefined
-              }
-            />
-            <TimeSeriesChart
-              title={t("widget.chart.flow")}
-              buckets={value.subscriptionFlow.buckets}
-              bucket={win.bucket}
-              series={value.subscriptionFlow.series.map((s) => ({
-                key: s.key,
-                label:
-                  s.key === "new"
-                    ? t("widget.series.new")
-                    : t("widget.series.churned"),
-                values: s.values,
-                color: s.key === "new" ? "positive" : "negative",
-              }))}
-              variant="bar"
-              format="number"
-              locale={locale}
-              height={200}
-              emptyLabel={t("widget.empty")}
-              activePeriod={chartPeriod("flow")}
-              onBucketClick={
-                isInteractive
-                  ? (start) => drillBucket("flow", start)
-                  : undefined
-              }
-            />
-          </Div>
-
-          <Div className="min-w-0">
-            {plottedChurn.length > 1 ? (
-              <TimeSeriesChart
-                title={t("widget.extra.churnChart")}
-                subtitle={t("widget.extra.churnNote")}
-                buckets={plottedChurn.map(({ bucket }) => bucket)}
-                bucket={win.bucket}
-                series={[
-                  {
-                    key: "churnRate",
-                    label: t("widget.extra.churnChart"),
-                    values: plottedChurn.map(({ rate }) => rate),
-                    color: "negative",
-                    aggregate: "last",
-                  },
-                ]}
-                variant="line"
-                format="percent"
-                locale={locale}
-                height={160}
-                emptyLabel={t("widget.empty")}
-                activePeriod={chartPeriod("churn")}
-                onBucketClick={
-                  isInteractive
-                    ? (start) => drillBucket("churn", start)
-                    : undefined
-                }
-              />
-            ) : (
-              <P className="text-sm text-muted-foreground">
-                {t("widget.recurring.smallSample")}
-              </P>
-            )}
-            {isInteractive && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={churnSamplesOpen}
-                onClick={() => setChurnSamplesOpen(!churnSamplesOpen)}
-              >
-                {t("widget.recurring.sampleSizes")}
-              </Button>
-            )}
-            {(churnSamplesOpen || !isInteractive) && (
-              <Div className="max-h-56 space-y-1 overflow-auto p-2 text-xs">
-                {churnPoints.map(({ bucket, rate, sample }) => (
-                  <Div key={bucket} className="flex justify-between gap-2">
-                    <Span>{formatDocDate(bucket, locale)}</Span>
-                    <Span>
-                      {t("widget.recurring.sample", {
-                        rate:
-                          sample >= MIN_CHURN_SAMPLE
-                            ? percent(rate, 1)
-                            : t("widget.recurring.smallSample"),
-                        base: formatCount(sample),
-                      })}
-                    </Span>
+              footer={
+                isInteractive && value.view.origin === "default" ? (
+                  <Div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={detailsOpen}
+                      onClick={() => setDetailsOpen(!detailsOpen)}
+                    >
+                      {t(
+                        detailsOpen
+                          ? "widget.hideMetrics"
+                          : "widget.showMetrics",
+                      )}
+                    </Button>
+                    {!mrrOpen && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setMrrOpen(true)}
+                      >
+                        {t("widget.whyMrrTitle")}
+                      </Button>
+                    )}
                   </Div>
-                ))}
-              </Div>
-            )}
-          </Div>
-
-          <BreakdownTable
-            title={t("widget.breakdown.byPlan")}
-            subtitle={
-              isInteractive ? t("widget.breakdown.drillHint") : undefined
-            }
-            dimensionLabel={t("widget.breakdown.plan")}
-            columns={moneyColumns}
-            rows={rowsFor(value.byPlan, (key) => {
-              const pickedPlan = asPlan(key);
-              if (pickedPlan) {
-                setPlan(pickedPlan);
-              } else if (key === "renewal") {
-                setKind(RevenueKind.RENEWAL);
-              } else if (key === "newSubscription") {
-                setKind(RevenueKind.NEW_SUBSCRIPTION);
-              } else {
-                setKind(RevenueKind.PACK);
+                ) : undefined
               }
-            })}
-            locale={locale}
-            limit={8}
-            emptyLabel={t("widget.empty")}
-          />
-          <Div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <BreakdownTable
-              title={t("widget.breakdown.byProcessor")}
-              subtitle={
-                isInteractive ? t("widget.breakdown.drillHint") : undefined
-              }
-              dimensionLabel={t("widget.breakdown.processor")}
-              columns={moneyColumns}
-              rows={rowsFor(value.byProcessor, (key) =>
-                setProvider(asProvider(key)),
-              )}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
             />
-            <BreakdownTable
-              title={t("widget.breakdown.byCurrency")}
-              subtitle={
-                isInteractive ? t("widget.breakdown.drillHint") : undefined
-              }
-              dimensionLabel={t("widget.breakdown.currency")}
-              columns={[
-                {
-                  key: "revenueUsd",
-                  label: t("widget.kpi.grossRevenueUsd"),
-                  format: "currency",
-                  currency: REPORT_CURRENCY,
-                },
-                {
-                  key: "refundsUsd",
-                  label: t("widget.column.refundsUsd"),
-                  format: "currency",
-                  currency: REPORT_CURRENCY,
-                },
-              ]}
-              rows={rowsFor(
-                value.byCurrency,
-                (key) => setCurrency(CurrenciesArr.find((c) => c === key)),
-                currencySublabel,
-              )}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
+          )}
+          {mrrDetail && (
+            <RevenueMovementEvidence
+              {...mrrDetail}
+              onClose={() => setMrrDetail(undefined)}
             />
-          </Div>
-          <BreakdownTable
-            title={t("widget.breakdown.recent")}
-            subtitle={
-              isInteractive ? t("widget.breakdown.recentHint") : undefined
-            }
-            dimensionLabel={t("widget.breakdown.payment")}
-            columns={[
-              {
-                key: "usd",
-                label: t("widget.column.usd"),
-                format: "currency",
-                currency: REPORT_CURRENCY,
-              },
-            ]}
-            rows={recentRows}
-            showShare={false}
-            actions={
-              isInteractive ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => openProcessor()}
-                >
-                  {t("widget.extra.openAll")}
-                </Button>
-              ) : undefined
-            }
-            locale={locale}
-            limit={10}
-            emptyLabel={t("widget.empty")}
-          />
+          )}
         </>
       )}
       {!value && isLoading && (

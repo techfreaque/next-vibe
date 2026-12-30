@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -183,6 +184,56 @@ const checkoutCountSchema = z.object({
   paid: z.int().nonnegative(),
 });
 
+export const revenueFilterFields = {
+  kind: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.kind.label" as const,
+    description: "get.fields.kind.description" as const,
+    options: RevenueKindOptions,
+    columns: 3,
+    schema: z.enum(RevenueKind).default(RevenueKind.ALL),
+  }),
+  provider: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.provider.label" as const,
+    description: "get.fields.provider.description" as const,
+    options: PaymentProviderOptions,
+    columns: 3,
+    schema: z.enum(PaymentProvider).optional(),
+  }),
+  currency: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "get.fields.currency.label" as const,
+    description: "get.fields.currency.description" as const,
+    columns: 3,
+    schema: z.enum(CurrenciesArr).optional(),
+  }),
+  plan: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "get.fields.plan.label" as const,
+    description: "get.fields.plan.description" as const,
+    options: SubscriptionPlanOptions,
+    columns: 3,
+    schema: z.enum(SubscriptionPlan).optional(),
+  }),
+  includeInternal: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.BOOLEAN,
+    label: "get.fields.includeInternal.label" as const,
+    description: "get.fields.includeInternal.description" as const,
+    columns: 3,
+    schema: z.boolean().default(false),
+  }),
+};
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "analytics.range.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -212,6 +263,8 @@ const { GET } = createEndpoint({
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
       }),
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
       ...reportAnalyticsWindowFields,
       from: {
         ...reportAnalyticsWindowFields.from,
@@ -221,50 +274,13 @@ const { GET } = createEndpoint({
         ...reportAnalyticsWindowFields.to,
         schema: z.iso.date().default(() => rollingRevenueDays(30).to),
       },
-      kind: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.kind.label" as const,
-        description: "get.fields.kind.description" as const,
-        options: RevenueKindOptions,
-        columns: 3,
-        schema: z.enum(RevenueKind).default(RevenueKind.ALL),
-      }),
-      provider: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.provider.label" as const,
-        description: "get.fields.provider.description" as const,
-        options: PaymentProviderOptions,
-        columns: 3,
-        schema: z.enum(PaymentProvider).optional(),
-      }),
-      currency: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "get.fields.currency.label" as const,
-        description: "get.fields.currency.description" as const,
-        columns: 3,
-        schema: z.enum(CurrenciesArr).optional(),
-      }),
-      plan: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "get.fields.plan.label" as const,
-        description: "get.fields.plan.description" as const,
-        options: SubscriptionPlanOptions,
-        columns: 3,
-        schema: z.enum(SubscriptionPlan).optional(),
-      }),
-      includeInternal: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "get.fields.includeInternal.label" as const,
-        description: "get.fields.includeInternal.description" as const,
-        columns: 3,
-        schema: z.boolean().default(false),
-      }),
+      ...revenueFilterFields,
 
+      movement: {
+        ...dashboard.editing,
+        fieldType: FieldDataType.TEXT,
+        schema: z.string().max(120).optional(),
+      },
       evidence: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

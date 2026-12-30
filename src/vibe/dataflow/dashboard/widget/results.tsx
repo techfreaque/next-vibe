@@ -268,8 +268,27 @@ function SeriesChart({
   const to = result.range
     ? Math.min(Date.parse(result.range.to), today)
     : Math.max(...times) + 1;
+  // A deliberately hidden bucket is omitted when none of its series is visible.
+  const hidden = new Set(
+    result.lines.flatMap(({ points }) =>
+      points
+        .filter(({ state }) => state === "hidden")
+        .map(({ at }) => bucketKey(new Date(at), bucket)),
+    ),
+  );
+  for (const { points } of result.lines) {
+    for (const { at, state } of points) {
+      if (state !== "hidden") {
+        hidden.delete(bucketKey(new Date(at), bucket));
+      }
+    }
+  }
   const buckets =
-    times.length > 0 ? listBuckets(new Date(from), new Date(to), bucket) : [];
+    times.length > 0
+      ? listBuckets(new Date(from), new Date(to), bucket).filter(
+          (key) => !hidden.has(key),
+        )
+      : [];
   const { link, pointLink } = result;
   const chart = (unit: string | undefined): JSX.Element => {
     const shown = lines.filter((line) => unitKey(line.unit) === unit);

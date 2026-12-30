@@ -92,6 +92,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "रखे गए मूल शुल्क",
+    originalAmount: "मूल राशि",
+    blendedRate: "औसत USD दर",
+    scheduledChurn: "तय रद्दीकरण समेत सदस्यता छोड़ने की दर",
+    retainedAfter30Days: "30 दिनों बाद भी सक्रिय",
     checkoutConversion: {
       title: "डिवाइस के हिसाब से Whop चेकआउट की सफलता",
       hint: "हर खरीदार के लिए हर UTC दिन का पहला Whop चेकआउट गिना जाता है। भुगतान तभी गिना जाता है जब Whop {{hours}} घंटे के भीतर उसकी पुष्टि करे। चुनी गई और पिछली अवधि में Whop की सभी खरीदारी शामिल हैं।",

@@ -95,6 +95,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Taxas originais retidas",
+    originalAmount: "Valor original",
+    blendedRate: "Taxa média em USD",
+    scheduledChurn: "Cancelamentos incluindo os agendados",
+    retainedAfter30Days: "Ainda ativos após 30 dias",
     checkoutConversion: {
       title: "Conversão de pagamentos Whop por dispositivo",
       hint: "Conta o primeiro checkout da Whop por comprador a cada dia UTC. O pagamento conta quando a Whop o confirma em até {{hours}} horas. O período selecionado e o anterior incluem todas as compras pela Whop.",

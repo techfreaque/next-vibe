@@ -92,6 +92,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Biaya awal yang ditahan",
+    originalAmount: "Jumlah awal",
+    blendedRate: "Kurs rata-rata ke USD",
+    scheduledChurn: "Tingkat berhenti termasuk pembatalan terjadwal",
+    retainedAfter30Days: "Masih aktif setelah 30 hari",
     checkoutConversion: {
       title: "Konversi pembayaran Whop menurut perangkat",
       hint: "Yang dihitung adalah checkout Whop pertama setiap pembeli per hari UTC. Pembayaran dihitung jika Whop mengonfirmasinya dalam {{hours}} jam. Periode yang dipilih dan periode sebelumnya mencakup semua pembelian melalui Whop.",

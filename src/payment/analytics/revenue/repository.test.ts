@@ -25,6 +25,8 @@ import {
   utcTs,
 } from "../money-sql";
 import { getMoneyOverview } from "../overview";
+import figures from "../figures/definition";
+import { RevenueFiguresRepository } from "../figures/repository";
 import { rollingRevenueDays } from "./constants";
 import definitions, { type RevenueReportResponseOutput } from "./definition";
 import { RevenueKind } from "./enum";
@@ -60,6 +62,35 @@ describe("revenue report", () => {
     });
     const parsed = definitions.GET.requestSchema.parse({});
     expect(parsed.to).toBe(rollingRevenueDays(30).to);
+  });
+
+  it("keeps the filtered Sense amounts, settlement and chart equal to Revenue", async () => {
+    const input = {
+      range: AnalyticsRange.LAST_30_DAYS,
+      provider: PaymentProvider.WHOP,
+      currency: "EUR",
+      granularity: AnalyticsGranularity.WEEK,
+    };
+    const legacy = await report(input);
+    const data = figures.GET.requestSchema.parse({
+      ...input,
+      range: undefined,
+      reportRange: input.range,
+      figures: ["grossRevenueUsd", "netRevenueUsd", "refundsUsd", "settlement", "byCurrency", "revenueByProcessor"],
+    });
+    const answer = await RevenueFiguresRepository.read({ data, logger, locale: defaultLocale });
+    if (!answer.success) {
+      return expect.unreachable(answer.message);
+    }
+    const source = figures.GET.responseSchema.parse(answer.data);
+    for (const key of ["grossRevenueUsd", "netRevenueUsd", "refundsUsd"] as const) {
+      expect(source[key]?.current.value).toBe(legacy.kpis[key].value);
+      expect(source[key]?.baseline?.value ?? null).toBe(legacy.kpis[key].previous);
+    }
+    expect(source.settlement?.rows.find(({ key }) => key === "afterFeesUsd")?.cells.current).toBe(legacy.processorTotal?.afterFeesUsd);
+    expect(source.byCurrency?.rows.map(({ cells }) => cells.amount)).toEqual(legacy.byCurrency.map(({ metrics }) => metrics.amount));
+    expect(source.revenueByProcessor?.lines.flatMap(({ points }) => points.map(({ value }) => value)))
+      .toEqual(legacy.revenueByProcessor.series.flatMap(({ values }) => values));
   });
 
   it("counts customers whose receipts remain after account deletion", async () => {

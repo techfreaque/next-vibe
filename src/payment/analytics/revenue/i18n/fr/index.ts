@@ -96,6 +96,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Frais initiaux conservés",
+    originalAmount: "Montant d’origine",
+    blendedRate: "Taux moyen en USD",
+    scheduledChurn: "Départs avec résiliations programmées",
+    retainedAfter30Days: "Toujours actifs après 30 jours",
     checkoutConversion: {
       title: "Conversion des paiements Whop par appareil",
       hint: "Seul le premier passage en caisse Whop par acheteur et par jour UTC compte. Un paiement est comptabilisé si Whop le confirme sous {{hours}} heures. La période sélectionnée et la précédente couvrent tous les achats Whop.",

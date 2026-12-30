@@ -94,6 +94,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Zatrzymane pierwotne opłaty",
+    originalAmount: "Kwota pierwotna",
+    blendedRate: "Średni kurs do USD",
+    scheduledChurn: "Rezygnacje z uwzględnieniem zaplanowanych",
+    retainedAfter30Days: "Aktywni po 30 dniach",
     checkoutConversion: {
       title: "Konwersja płatności Whop według urządzenia",
       hint: "Liczy się pierwsza otwarta płatność Whop danego kupującego w danym dniu UTC. Płatność uznaje się za opłaconą, gdy Whop potwierdzi ją w ciągu {{hours}} godz. Wybrany i poprzedni okres obejmują wszystkie zakupy Whop.",

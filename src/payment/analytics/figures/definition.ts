@@ -12,9 +12,15 @@ import {
 } from "next-vibe/core/definition/enums";
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { objectField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
+import { z } from "zod";
 
+import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
+
+import { revenueFilterFields } from "../revenue/definition";
 import { scopedTranslation } from "../revenue/i18n";
 import { REVENUE_FIGURES_ALIAS } from "./constants";
 
@@ -39,6 +45,30 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      ...revenueFilterFields,
+      reportView: {
+        ...dashboardFields(scopedTranslation, {
+          period: "analytics.range.label",
+        }).editing,
+      },
+      reportRange: {
+        ...reportAnalyticsWindowFields.range,
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.enum(AnalyticsRange).optional(),
+      },
+      reportFrom: {
+        ...reportAnalyticsWindowFields.from,
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.iso.date().optional(),
+      },
+      reportTo: {
+        ...reportAnalyticsWindowFields.to,
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.iso.date().optional(),
+      },
       grossRevenueUsd: senseFigureField(scopedTranslation, "scalar", {
         label: "widget.kpi.grossRevenueUsd",
         description: "widget.hint.grossRevenueUsd",
@@ -98,6 +128,66 @@ const { GET } = createEndpoint({
       }),
       mrrOverTime: senseFigureField(scopedTranslation, "series", {
         label: "widget.extra.mrrChart",
+      }),
+      totalFees: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.costs.totalFees",
+      }),
+      alertRefunds: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.costs.alertRefunds",
+      }),
+      collectionsTrend: senseFigureField(scopedTranslation, "series", {
+        label: "widget.collectionsTrend",
+      }),
+      revenueByProcessor: senseFigureField(scopedTranslation, "series", {
+        label: "widget.chart.processor",
+      }),
+      byPlan: senseFigureField(scopedTranslation, "records", {
+        label: "widget.breakdown.byPlan",
+      }),
+      byProcessor: senseFigureField(scopedTranslation, "records", {
+        label: "widget.breakdown.byProcessor",
+      }),
+      byCurrency: senseFigureField(scopedTranslation, "records", {
+        label: "widget.breakdown.byCurrency",
+      }),
+      recentPayments: senseFigureField(scopedTranslation, "records", {
+        label: "widget.breakdown.recent",
+      }),
+      settlement: senseFigureField(scopedTranslation, "records", {
+        label: "widget.costs.title",
+      }),
+      checkoutConversion: senseFigureField(scopedTranslation, "records", {
+        label: "widget.checkoutConversion.title",
+      }),
+      churnRate: senseFigureField(scopedTranslation, "series", {
+        label: "widget.extra.churnChart",
+      }),
+      churnSamples: senseFigureField(scopedTranslation, "records", {
+        label: "widget.recurring.sampleSizes",
+      }),
+      mrrBridge: senseFigureField(scopedTranslation, "records", {
+        label: "widget.whyMrrTitle",
+      }),
+      cancellationReasons: senseFigureField(scopedTranslation, "records", {
+        label: "widget.cancellationsTitle",
+      }),
+      retentionCohorts: senseFigureField(scopedTranslation, "cohort", {
+        label: "widget.recurring.cohorts",
+      }),
+      upcomingRenewals: senseFigureField(scopedTranslation, "records", {
+        label: "widget.recurring.renewals",
+      }),
+      observedChurn: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.extra.churnChart",
+      }),
+      scheduledChurn: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.scheduledChurn",
+      }),
+      attention: senseFigureField(scopedTranslation, "status", {
+        label: "widget.needsYouTitle",
+      }),
+      today: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.today",
       }),
     },
   }),

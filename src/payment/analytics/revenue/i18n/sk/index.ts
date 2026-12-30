@@ -93,6 +93,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    retainedOriginalFees: "Ponechané pôvodné poplatky",
+    originalAmount: "Pôvodná suma",
+    blendedRate: "Priemerný kurz na USD",
+    scheduledChurn: "Odchody vrátane plánovaných zrušení",
+    retainedAfter30Days: "Aktívni po 30 dňoch",
     checkoutConversion: {
       title: "Miera dokončenia platieb Whop podľa zariadenia",
       hint: "Počíta sa prvá otvorená platba Whop na kupujúceho za deň podľa UTC. Platba sa počíta ako zaplatená, ak ju Whop potvrdí do {{hours}} hodín. Vybrané aj predchádzajúce obdobie zahŕňajú všetky nákupy cez Whop.",
