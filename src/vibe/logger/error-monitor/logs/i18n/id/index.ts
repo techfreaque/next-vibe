@@ -4,6 +4,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   monitorOpsMail: {
+    dailyTasksMissed: "Tugas harian yang belum selesai ({{count}})",
     nextStep:
       "Buka log galat dan mulai dari kelompok yang memengaruhi permintaan terbanyak. Cari penyebab yang sama sebelum menutup kelompok.",
     subject:

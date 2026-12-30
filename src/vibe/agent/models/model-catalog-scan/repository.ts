@@ -48,8 +48,6 @@ import {
   OBSERVED_COST_MAX_ROWS,
   OBSERVED_COST_WINDOW_DAYS,
   PRICE_RISE_USE_DAYS,
-  SCAN_INTERVAL_DAYS,
-  SCAN_INTERVAL_GRACE_HOURS,
   SOURCE_TIMEOUT_MS,
 } from "./constants";
 import { type ModelCatalogScan, modelCatalogScans } from "./db";
@@ -379,12 +377,11 @@ export class ModelCatalogScanRepository {
         .limit(EARLIER_SCANS_COMPARED);
       const previous = earlier.at(0);
 
-      const minAgeMs =
-        SCAN_INTERVAL_DAYS * DAY_MS - SCAN_INTERVAL_GRACE_HOURS * HOUR_MS;
       if (
         previous &&
         !data.force &&
-        now.getTime() - previous.createdAt.getTime() < minAgeMs
+        Math.floor(now.getTime() / DAY_MS) ===
+          Math.floor(previous.createdAt.getTime() / DAY_MS)
       ) {
         logger.debug("Model catalog scan skipped, recent scan exists", {
           scanId: previous.id,

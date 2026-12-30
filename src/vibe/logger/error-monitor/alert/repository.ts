@@ -214,7 +214,7 @@ export async function checkErrorLogAlert(
 }
 
 export async function sendOperationalAlert(
-  alertId: string,
+  alertId: string | null,
   now: Date,
   subject: string,
   body: string,
@@ -268,7 +268,7 @@ export async function sendOperationalAlert(
 
   // Retry a missing SMTP setup only when neither send reached SMTP.
   // A partial or ambiguous delivery keeps the shared cooldown.
-  if (missingAccounts === ALERT_RECIPIENTS.length) {
+  if (alertId !== null && missingAccounts === ALERT_RECIPIENTS.length) {
     await db
       .delete(errorLogAlertState)
       .where(

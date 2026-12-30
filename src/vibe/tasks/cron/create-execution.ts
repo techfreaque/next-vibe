@@ -9,6 +9,7 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
+import { dailyCronExpression } from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
 import type { TasksT } from "../i18n";
 import {
@@ -25,15 +26,17 @@ export function shouldRecordSuccessfulExecution(
     | "historyInterval"
     | "lastExecutionStatus"
     | "lastHistoryLoggedAt"
+    | "schedule"
   >,
 ): boolean {
-  // Keep the first success after a failure or an abandoned claim in history.
+  // Daily completion checks need a receipt even if today's run was earlier than yesterday's.
   return (
     task.consecutiveFailures > 0 ||
     task.lastExecutionStatus === CronTaskStatus.RUNNING ||
     !task.historyInterval ||
     !task.lastHistoryLoggedAt ||
-    Date.now() - task.lastHistoryLoggedAt.getTime() >= task.historyInterval
+    Date.now() - task.lastHistoryLoggedAt.getTime() >= task.historyInterval ||
+    dailyCronExpression(task.schedule) !== null
   );
 }
 

@@ -39,8 +39,6 @@ const modelCatalogScanTask = createCronTask(definitions.POST, tools.POST, {
   hidden: true,
   priority: CronTaskPriority.LOW,
   timeout: TASK_TIMEOUTS.MEDIUM,
-  // Skipped days are not news; only real scans matter.
-  historyInterval: 24 * 60 * 60 * 1000,
   taskInput: { force: false, sendEmail: true },
 });
 

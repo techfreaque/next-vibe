@@ -13,6 +13,42 @@ import { parseError } from "../core/utils/parse-error";
 import type { EndpointLogger } from "../logger/types";
 import { scopedTranslation } from "./i18n";
 
+/** A schedule with one fire on every calendar day. */
+export function dailyCronExpression(
+  schedule: string,
+  timezone = "UTC",
+): ReturnType<typeof cronParser.parse> | null {
+  try {
+    const expression = cronParser.parse(schedule, { tz: timezone });
+    const fields = expression.fields;
+    const { dayOfMonth, dayOfWeek } = fields;
+    const allMonthDays =
+      dayOfMonth.values.filter((value) => typeof value === "number").length ===
+      31;
+    const weekDays = dayOfWeek.values.filter(
+      (value) => typeof value === "number",
+    );
+    const allWeekDays =
+      !dayOfWeek.nthDay &&
+      new Set(weekDays.map((value) => value % 7)).size === 7;
+    // Cron ORs the two day fields when both are restricted.
+    const everyDay = dayOfMonth.isWildcard
+      ? allWeekDays
+      : dayOfWeek.isWildcard
+        ? allMonthDays
+        : allMonthDays || allWeekDays;
+    return fields.second.values.length === 1 &&
+      fields.minute.values.length === 1 &&
+      fields.hour.values.length === 1 &&
+      fields.month.values.length === 12 &&
+      everyDay
+      ? expression
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Convert a cron expression to human-readable text
  * Uses cron-parser to analyze the schedule and generate descriptive text

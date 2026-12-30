@@ -7,7 +7,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cronTaskExecutions, type CronTaskRow, cronTasks } from "../cron/db";
-import { calculateNextExecutionTime } from "../cron-formatter";
+import {
+  calculateNextExecutionTime,
+  dailyCronExpression,
+} from "../cron-formatter";
 import { CronTaskStatus } from "../enum";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "./constants";
 import { backgroundAgentDeliveries, backgroundAgentMains } from "./db";
@@ -89,6 +92,8 @@ export async function enqueueBackgroundSchedule(
       .onConflictDoNothing()
       .returning({ id: backgroundAgentDeliveries.id });
 
+    const recordHistory =
+      delivery || dailyCronExpression(row.schedule) !== null;
     await tx
       .update(cronTasks)
       .set({
@@ -97,32 +102,31 @@ export async function enqueueBackgroundSchedule(
         lastExecutionStatus: CronTaskStatus.COMPLETED,
         lastExecutionDuration: 0,
         consecutiveFailures: 0,
+        ...(recordHistory ? { lastHistoryLoggedAt: now } : {}),
         ...(delivery
           ? {
-              lastHistoryLoggedAt: now,
               executionCount: sql`${cronTasks.executionCount} + 1`,
               successCount: sql`${cronTasks.successCount} + 1`,
             }
           : {}),
       })
       .where(eq(cronTasks.id, row.id));
-    if (!delivery) {
-      return "coalesced";
+    if (recordHistory) {
+      await tx.insert(cronTaskExecutions).values({
+        executionId: delivery?.id ?? crypto.randomUUID(),
+        taskId: row.id,
+        taskName: row.routeId,
+        status: CronTaskStatus.COMPLETED,
+        priority: row.priority,
+        config: { threadId },
+        result: delivery ? { deliveryId: delivery.id } : { coalesced: true },
+        startedAt: now,
+        completedAt: now,
+        durationMs: 0,
+        executedByInstance: instanceId,
+        triggeredBy: "pulse",
+      });
     }
-    await tx.insert(cronTaskExecutions).values({
-      executionId: delivery.id,
-      taskId: row.id,
-      taskName: row.routeId,
-      status: CronTaskStatus.COMPLETED,
-      priority: row.priority,
-      config: { threadId },
-      result: { deliveryId: delivery.id },
-      startedAt: now,
-      completedAt: now,
-      durationMs: 0,
-      executedByInstance: instanceId,
-      triggeredBy: "pulse",
-    });
-    return "enqueued";
+    return delivery ? "enqueued" : "coalesced";
   });
 }

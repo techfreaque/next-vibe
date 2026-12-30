@@ -5,17 +5,11 @@ export const MODEL_CATALOG_SCAN_CRON_ID = "model-catalog-scan";
 /** Daily at 06:40 UTC. */
 export const MODEL_CATALOG_SCAN_CRON_SCHEDULE = "40 6 * * *";
 
-/** Daily: a price that rose or a discount that ended costs us from that hour. */
-export const SCAN_INTERVAL_DAYS = 1;
-
 /**
  * How many earlier scans (two months) are searched for one that saw a
  * provider's list, to tell a model that just left it from a known one.
  */
 export const EARLIER_SCANS_COMPARED = 60;
-
-/** Grace so a scan that ran a few minutes late yesterday does not slip a day. */
-export const SCAN_INTERVAL_GRACE_HOURS = 2;
 
 /** First scan ever: report upstream models created in this window. */
 export const FIRST_SCAN_LOOKBACK_DAYS = 30;

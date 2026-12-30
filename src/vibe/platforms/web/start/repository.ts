@@ -3261,11 +3261,13 @@ export class ServerStartRepository {
     ) {
       const { checkScheduledTaskSilence } =
         await import("../../../logger/error-monitor/alert/repository");
+      const { checkDailyTaskCompletion } =
+        await import("../../../logger/error-monitor/alert/daily-completion");
       allowProcessExit(
-        setInterval(
-          () => void checkScheduledTaskSilence(logger),
-          TASK_SILENCE_CHECK_MS,
-        ),
+        setInterval(() => {
+          void checkScheduledTaskSilence(logger);
+          void checkDailyTaskCompletion(logger);
+        }, TASK_SILENCE_CHECK_MS),
       );
     }
     const { activeLoopCount, activeRunCount } =

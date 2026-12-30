@@ -131,6 +131,7 @@ const MID_STREAM_COMPACTING_FAILED =
   "[MidStreamCompacting] Summary failed - continuing with the original context";
 const TASK_BUDGET_BREACH = "[TaskWatchdog] budget: ";
 const TASK_DURATION_BREACH = "[TaskWatchdog] timeout: ";
+export const DAILY_TASK_MISSED = "Daily scheduled task did not complete";
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
 /**
@@ -2276,6 +2277,25 @@ export function fingerprintFromEvidence(
   metadata: readonly LoggerMetadata[],
   occurrence?: Readonly<Record<string, EvidenceValue>> | null,
 ): string | undefined {
+  if (message.startsWith(DAILY_TASK_MISSED)) {
+    const fields = fingerprintFields(metadata);
+    const taskId = fingerprintField(fields.get("taskId"));
+    const scheduledAt = fingerprintField(fields.get("scheduledAt"));
+    if (typeof taskId === "string" && typeof scheduledAt === "string") {
+      return createHash("sha256")
+        .update(
+          JSON.stringify([
+            "evidence",
+            DAILY_TASK_MISSED,
+            level,
+            taskId,
+            scheduledAt.slice(0, 10),
+          ]),
+        )
+        .digest("base64url")
+        .slice(0, 16);
+    }
+  }
   if (message.startsWith(TASK_DURATION_BREACH)) {
     const fields = fingerprintFields(metadata);
     const taskName = fingerprintField(fields.get("taskName"));

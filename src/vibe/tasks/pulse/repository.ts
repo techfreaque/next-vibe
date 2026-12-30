@@ -53,7 +53,7 @@ import { publishTaskListChanges } from "../cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
 import { translateTaskName } from "../cron/task-names";
-import { isCronTaskDue } from "../cron-formatter";
+import { dailyCronExpression, isCronTaskDue } from "../cron-formatter";
 import {
   CronTaskStatus,
   type CronTaskStatusValue,
@@ -1070,7 +1070,7 @@ export class PulseHealthRepository {
                   : CronTaskStatus.FAILED;
 
           const shouldLogHistory = creditSkip
-            ? !wasSkippedBefore
+            ? !wasSkippedBefore || dailyCronExpression(dbTask.schedule) !== null
             : !typedResult.success ||
               triggeredBy === STANDBY_TRIGGER ||
               shouldRecordSuccessfulExecution(dbTask);
@@ -1123,9 +1123,7 @@ export class PulseHealthRepository {
           const logMessage = finalMessage;
 
           if (creditSkip) {
-            // Never retried, never counted as a failure. Logged once per
-            // empty-wallet streak; the next due run after a top-up
-            // simply succeeds.
+            // Daily runs need a history receipt even during an empty-wallet streak.
             skippedForCredits = true;
             const creditSkipMessage = `Pulse: task "${resolvedTaskName}" skipped - insufficient credits or budget cap reached`;
             const creditSkipDetails = {
