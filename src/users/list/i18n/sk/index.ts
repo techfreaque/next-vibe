@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
     },
     kpi: {
       verified: "Overený e-mail",
-      active: "Aktívni za 30 dní",
+      active: "Aktívni za posledných 30 dní",
       revenueHint: "Zaplatené po prepočte na americké doláre",
     },
     quick: {

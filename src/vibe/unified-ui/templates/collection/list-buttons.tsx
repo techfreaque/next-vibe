@@ -25,16 +25,17 @@ export function CollectionButtons({
   ...slots
 }: Omit<CollectionSlotsProps, "buttons" | "emptyAction"> & {
   allowed: boolean | undefined;
-  main: ListButton;
+  main?: ListButton;
   more?: readonly ListButton[];
   menuLocale?: CountryLanguage;
   children: ReactNode;
 }): JSX.Element {
-  const mainButton = allowed ? (
-    <Button type="button" size="sm" onClick={main.onClick}>
-      {main.label}
-    </Button>
-  ) : null;
+  const mainButton =
+    allowed && main ? (
+      <Button type="button" size="sm" onClick={main.onClick}>
+        {main.label}
+      </Button>
+    ) : null;
   const others = more.filter(({ everybody }) => allowed || everybody);
   const menu = menuLocale && (
     <ControlPanelActionsMenu
@@ -77,7 +78,9 @@ export function CollectionButtons({
           menu || toolbarLeading
         )
       }
-      emptyAction={mainButton || others.length > 0 ? buttons : null}
+      emptyAction={
+        mainButton || (!menuLocale && others.length > 0) ? buttons : null
+      }
     >
       {children}
     </CollectionSlots>

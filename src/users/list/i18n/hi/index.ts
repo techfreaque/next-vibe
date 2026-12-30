@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
     },
     kpi: {
       verified: "ईमेल वेरिफ़ाइड",
-      active: "30 दिन में सक्रिय",
+      active: "पिछले 30 दिनों में सक्रिय",
       revenueHint: "भुगतान, अमेरिकी डॉलर में बदला गया",
     },
     quick: {

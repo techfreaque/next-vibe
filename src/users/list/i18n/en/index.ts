@@ -282,7 +282,7 @@ export const translations = {
     },
     kpi: {
       verified: "Email verified",
-      active: "Active 30d",
+      active: "Active in the last 30 days",
       revenueHint: "Paid, converted to US dollars",
     },
     quick: {

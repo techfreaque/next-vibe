@@ -477,12 +477,12 @@ const { GET } = createEndpoint({
       create: false,
       empty: { title: "widget.empty.none", hint: "widget.empty.filteredHint" },
       controls: UsersListControls,
-      open: resourceViewRef(fields, "users", userRecord.GET, {
-        urlPathParams: { id: "id" },
+      open: resourceViewRef(fields, "users", accountView.GET, {
+        data: { userId: "id" },
       }),
       related: [
-        resourceViewRef(fields, "users", accountView.GET, {
-          data: { userId: "id" },
+        resourceViewRef(fields, "users", userRecord.GET, {
+          urlPathParams: { id: "id" },
         }),
       ],
       actions: [

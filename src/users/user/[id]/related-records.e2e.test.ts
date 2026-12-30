@@ -11,9 +11,11 @@ import { describe, expect } from "vitest";
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import receipt from "@/payment/processor/[transactionId]/definition";
 import { ProductIds } from "@/products/repository-client";
 
 import profile from "../../view/definition";
+import { scopedTranslation as viewTranslation } from "../../view/i18n";
 import { scopedTranslation } from "./i18n";
 
 describe("Customer record related payments", () => {
@@ -43,6 +45,7 @@ describe("Customer record related payments", () => {
     );
     await authAtlas(fixtures, await resolveTestAdminUser());
     const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+    const viewT = viewTranslation.scopedT(E2E_LOCALE).t;
     for (const { user, paymentId, productId, email } of records) {
       await gotoReady(`/tools/user-view?arg.id=${user.id}`, async () => {
         await waitForToolsShell(page);
@@ -61,6 +64,16 @@ describe("Customer record related payments", () => {
         expect(response.data.payments[0]?.purchaseKind).toBe("pack");
       }
       await page.waitForURL((url) => url.searchParams.get("arg.userId") === user.id);
+      if (!productId) {
+        await page.getByText(viewT("billing.packSizeUnavailable"), { exact: true }).waitFor();
+      }
+      const payment = await capture(receipt.GET, () =>
+        page.getByText(viewT("billing.inspect"), { exact: true }).click(),
+      );
+      expect(payment.response).toMatchObject({
+        success: true,
+        data: { id: paymentId, userId: user.id },
+      });
     }
   });
 });

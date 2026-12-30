@@ -554,16 +554,17 @@ export function UsersListControls({
       allowed={Boolean(data)}
       menuLocale={locale}
       searchResultsFirst
-      main={
-        companyId
-          ? {
-              label: companyAccess.label,
-              onClick: () => companyAccess.open(companyId),
-            }
-          : newUser
-      }
+      wrapPresetTabs
       more={[
-        ...(companyId ? [newUser] : []),
+        newUser,
+        ...(companyId
+          ? [
+              {
+                label: companyAccess.label,
+                onClick: () => companyAccess.open(companyId),
+              },
+            ]
+          : []),
         {
           label: t("widget.actions.stats"),
           onClick: () => {
@@ -770,12 +771,10 @@ export function UsersListWidget(): React.JSX.Element {
                   }
                   openRelated(
                     () =>
-                      import("../user/[id]/definition").then(
-                        ({ default: record }) => record.GET,
+                      import("../view/definition").then(
+                        ({ default: view }) => view.GET,
                       ),
-                    {
-                      urlPathParams: { id: row.id },
-                    },
+                    { data: { userId: row.id, tab: "billing" } },
                   );
                 }
               : undefined,

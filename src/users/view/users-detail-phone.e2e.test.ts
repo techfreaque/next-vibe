@@ -75,7 +75,8 @@ describe("User detail on a phone", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const url = new URL(`/${locale}/tools/users-view`, baseUrl);
-        url.searchParams.set("userId", userId);
+        url.searchParams.set("arg.userId", userId);
+        url.searchParams.set("arg.tab", "overview");
         await page.setViewportSize({ width: 390, height: 844 });
         let response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",

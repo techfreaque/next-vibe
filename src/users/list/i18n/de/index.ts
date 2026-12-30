@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
     },
     kpi: {
       verified: "E-Mail bestätigt",
-      active: "Aktiv 30 T.",
+      active: "In den letzten 30 Tagen aktiv",
       revenueHint: "Bezahlt, in US-Dollar umgerechnet",
     },
     quick: {

@@ -169,10 +169,12 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} skills personnalisés",
   },
   billing: {
-    packSizeUnavailable: "Le nombre de crédits n’a pas été enregistré",
-    paymentsTitle: "Derniers paiements",
-    inspect: "Ouvrir la transaction",
-    inspectNamed: "Ouvrir la transaction de {{amount}} du {{date}}",
+    paymentData: "Informations sur le paiement",
+    packSizeUnavailable: "Forfait non enregistré",
+    more: "En savoir plus sur les paiements",
+    paymentsTitle: "Achats et paiements",
+    inspect: "Voir le paiement",
+    inspectNamed: "Voir le paiement de {{amount}} du {{date}}",
     refund: "Examiner le remboursement",
     refundNamed:
       "Examiner le remboursement de {{amount}} pour la transaction du {{date}}",
@@ -211,6 +213,7 @@ export const translations: typeof enTranslations = {
     loading: "Chargement de l'utilisateur...",
     never: "Jamais",
     actions: {
+      manageAccount: "Gérer le compte",
       retry: "Réessayer",
       more: "Plus",
       browse: "Tous les utilisateurs",

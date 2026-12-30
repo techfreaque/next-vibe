@@ -112,6 +112,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { Fragment, useCallback, useId, useMemo, useState } from "react";
 
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
+import { PersonAccess } from "@/companies/[companyId]/members/list/person-access";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
@@ -411,6 +413,7 @@ export function UserViewContainer({
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
+  const company = useWorkspaceCompany()?.active;
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const { user, endpointMutations } = useWidgetContext();
@@ -423,12 +426,17 @@ export function UserViewContainer({
   const data = useWidgetValue<typeof definition.GET>();
   const children = field.children;
 
+  const requestedTab = form?.watch("tab");
   const [activeTab, setActiveTab] = useState<UserViewTab>(
-    () => form?.getValues("tab") ?? "overview",
+    () => requestedTab ?? "billing",
   );
   const [copyIdSuccess, setCopyIdSuccess] = useState(false);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const mobileActionsId = useId();
+  const accountActionsLabel =
+    activeTab === "billing"
+      ? t("widget.actions.manageAccount")
+      : t("widget.actions.more");
 
   const userId = data?.basicInfo?.id;
 
@@ -729,6 +737,29 @@ export function UserViewContainer({
   };
 
   const moreActions = [
+    ...(activeTab === "billing"
+      ? [
+          {
+            key: "credit",
+            label: t("widget.actions.addCredits"),
+            icon: Coins,
+            run: handleAddCredits,
+          },
+        ]
+      : []),
+    {
+      key: "record",
+      label: t("tabs.overview"),
+      icon: User,
+      run: (): void =>
+        openRelated(
+          () =>
+            import("../user/[id]/definition").then(
+              ({ default: record }) => record.GET,
+            ),
+          { urlPathParams: { id: basicInfo.id } },
+        ),
+    },
     {
       key: "edit",
       label: t("widget.actions.edit"),
@@ -824,14 +855,14 @@ export function UserViewContainer({
             onClick={() => setMobileActionsOpen((open) => !open)}
           >
             <MoreHorizontal className="size-4" aria-hidden="true" />
-            {t("widget.actions.more")}
+            {accountActionsLabel}
           </Button>
           <Div className="hidden @lg:block">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="outline" size="sm">
                   <MoreHorizontal className="size-4" aria-hidden="true" />
-                  {t("widget.actions.more")}
+                  {accountActionsLabel}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -856,22 +887,23 @@ export function UserViewContainer({
               </DropdownMenuContent>
             </DropdownMenu>
           </Div>
-          <Button
-            type="button"
-            size="sm"
-            variant={activeTab === "billing" ? "outline" : "default"}
-            onClick={() => void handleAddCredits()}
-            className="gap-1"
-          >
-            <Coins className="size-4" />
-            {t("widget.actions.addCredits")}
-          </Button>
+          {activeTab !== "billing" && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleAddCredits()}
+              className="gap-1"
+            >
+              <Coins className="size-4" />
+              {t("widget.actions.addCredits")}
+            </Button>
+          )}
         </>
       }
     >
       <Section
         id={mobileActionsId}
-        aria-label={t("widget.actions.more")}
+        ariaLabel={accountActionsLabel}
         className={
           mobileActionsOpen
             ? "flex flex-col rounded-lg border bg-card p-1 @lg:hidden"
@@ -896,65 +928,67 @@ export function UserViewContainer({
           ))}
       </Section>
 
-      <Div className="flex min-w-0 items-center gap-3">
-        <Div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">
-          {name
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((word) => word[0])
-            .join("")
-            .toUpperCase()}
-        </Div>
-        <Div className="flex min-w-0 flex-1 flex-col gap-1">
-          {basicInfo.publicName && basicInfo.publicName !== name && (
-            <Span className="truncate text-sm text-muted-foreground">
-              {basicInfo.publicName}
-            </Span>
-          )}
-          {/* Roles with inline management */}
-          <Div className="flex items-center gap-1.5 flex-wrap pt-1">
-            {roles.map((roleItem) => (
-              <Span
-                key={roleItem.role}
-                className="inline-flex items-center gap-1 rounded-full bg-muted pl-2.5 pr-1 py-0.5 text-xs font-medium"
-              >
-                {roleLabel(roleItem.role, locale)}
-                {UserPermissionRoleOptions.map((o) => o.value)
-                  .filter((value) => value === roleItem.role)
-                  .map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-4 w-4 p-0 rounded-full hover:text-destructive"
-                      onClick={() => void handleRemoveRole(value)}
-                      title={t("roles.remove")}
-                      aria-label={t("roles.removeNamed", {
-                        role: roleLabel(roleItem.role, locale),
-                      })}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  ))}
+      {activeTab !== "billing" && (
+        <Div className="flex min-w-0 items-center gap-3">
+          <Div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">
+            {name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join("")
+              .toUpperCase()}
+          </Div>
+          <Div className="flex min-w-0 flex-1 flex-col gap-1">
+            {basicInfo.publicName && basicInfo.publicName !== name && (
+              <Span className="truncate text-sm text-muted-foreground">
+                {basicInfo.publicName}
               </Span>
-            ))}
-            {canAddRole && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 gap-1 text-xs"
-                onClick={() => void handleAddRole()}
-              >
-                <Plus className="h-3 w-3" />
-                {t("roles.add")}
-              </Button>
             )}
+            {/* Roles with inline management */}
+            <Div className="flex items-center gap-1.5 flex-wrap pt-1">
+              {roles.map((roleItem) => (
+                <Span
+                  key={roleItem.role}
+                  className="inline-flex items-center gap-1 rounded-full bg-muted pl-2.5 pr-1 py-0.5 text-xs font-medium"
+                >
+                  {roleLabel(roleItem.role, locale)}
+                  {UserPermissionRoleOptions.map((o) => o.value)
+                    .filter((value) => value === roleItem.role)
+                    .map((value) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-4 w-4 p-0 rounded-full hover:text-destructive"
+                        onClick={() => void handleRemoveRole(value)}
+                        title={t("roles.remove")}
+                        aria-label={t("roles.removeNamed", {
+                          role: roleLabel(roleItem.role, locale),
+                        })}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    ))}
+                </Span>
+              ))}
+              {canAddRole && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 gap-1 text-xs"
+                  onClick={() => void handleAddRole()}
+                >
+                  <Plus className="h-3 w-3" />
+                  {t("roles.add")}
+                </Button>
+              )}
+            </Div>
           </Div>
         </Div>
-      </Div>
+      )}
 
       <UserDeleteDialog
         userId={basicInfo.id}
@@ -978,10 +1012,33 @@ export function UserViewContainer({
         </Div>
       )}
 
-      {activeTab !== "billing" && accountSummary}
+      {activeTab === "billing" ? (
+        <Div className="grid min-w-0 items-start gap-4 @lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">
+          {company && interactive && !responseOnly && (
+            <Div
+              className={requestedTab === "billing" ? "order-2" : "@lg:order-2"}
+            >
+              <PersonAccess
+                key={`${company.id}:${basicInfo.id}`}
+                company={company}
+                person={basicInfo}
+              />
+            </Div>
+          )}
+          <BillingTab data={data} t={t} locale={locale} />
+        </Div>
+      ) : (
+        accountSummary
+      )}
 
       <Tabs value={activeTab} onValueChange={selectSection}>
-        <Div className="flex min-w-0 flex-col gap-1 @lg:hidden">
+        <Div
+          className={
+            activeTab === "billing"
+              ? "flex min-w-0 flex-col gap-1 @lg:max-w-xs"
+              : "flex min-w-0 flex-col gap-1 @lg:hidden"
+          }
+        >
           <Span className="text-xs font-medium text-muted-foreground">
             {t("tabs.section")}
           </Span>
@@ -999,37 +1056,35 @@ export function UserViewContainer({
             </SelectContent>
           </Select>
         </Div>
-        <Div className="hidden max-w-full min-w-0 overflow-x-auto border-b [scrollbar-width:thin] @lg:block">
-          <TabsList
-            aria-label={t("get.title")}
-            className="h-auto w-max min-w-full justify-start gap-1 rounded-none border-0 bg-transparent p-0"
-          >
-            {tabs.map((tab) => (
-              <TabsTrigger
-                key={tab.id}
-                value={tab.id}
-                className="min-h-11 shrink-0 snap-start gap-1.5 rounded-b-none border-b-2 border-transparent px-3 text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none @lg:min-h-9"
-              >
-                {tab.label}
-                {tab.count !== undefined && tab.count > 0 && (
-                  <Span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
-                    {formatNumber(tab.count, locale)}
-                  </Span>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Div>
+        {activeTab !== "billing" && (
+          <Div className="hidden max-w-full min-w-0 overflow-x-auto border-b [scrollbar-width:thin] @lg:block">
+            <TabsList
+              aria-label={t("get.title")}
+              className="h-auto w-max min-w-full justify-start gap-1 rounded-none border-0 bg-transparent p-0"
+            >
+              {tabs.map((tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="min-h-11 shrink-0 snap-start gap-1.5 rounded-b-none border-b-2 border-transparent px-3 text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none @lg:min-h-9"
+                >
+                  {tab.label}
+                  {tab.count !== undefined && tab.count > 0 && (
+                    <Span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
+                      {formatNumber(tab.count, locale)}
+                    </Span>
+                  )}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Div>
+        )}
         <TabsContent value={activeTab} className="mt-4 min-w-0">
           {activeTab === "overview" && (
             <Div className="flex flex-col gap-4">
               <OverviewTab data={data} t={t} locale={locale} />
               {interactive && userId && <PublicBanPanel accountId={userId} />}
             </Div>
-          )}
-
-          {activeTab === "billing" && (
-            <BillingTab data={data} t={t} locale={locale} />
           )}
 
           {activeTab === "credits" && creditsEndpointOptions && (
@@ -1096,7 +1151,15 @@ export function UserViewContainer({
           )}
         </TabsContent>
       </Tabs>
-      {activeTab === "billing" && accountSummary}
+      {activeTab === "billing" && (
+        <SectionGroup
+          title={t("tabs.overview")}
+          collapsible
+          defaultOpen={false}
+        >
+          {accountSummary}
+        </SectionGroup>
+      )}
     </AdminRecordDetail>
   );
 }
@@ -1390,12 +1453,7 @@ function BillingTab({
           </DialogContent>
         </Dialog>
       )}
-      <SectionGroup
-        title={t("billing.paymentsTitle")}
-        subtitle={
-          basicInfo.privateName || basicInfo.publicName || basicInfo.email
-        }
-      >
+      <SectionGroup title={t("billing.paymentsTitle")}>
         {payments.length === 0 ? (
           <Div className="flex min-w-0 items-center gap-3 rounded-md bg-muted/35 px-3 py-4 text-sm text-foreground">
             <DollarSign
@@ -1423,6 +1481,8 @@ function BillingTab({
                 <ListItem
                   key={payment.id}
                   title={purchase ?? amount}
+                  wrapTitle
+                  wrapSubtitle
                   subtitle={purchase ? `${amount} · ${date}` : date}
                   badges={
                     <StatusPill
@@ -1438,7 +1498,7 @@ function BillingTab({
                   meta={
                     <>
                       {payment.purchaseKind === "pack" && (
-                        <Span>
+                        <Span className="w-full">
                           {payment.packCredits
                             ? t("widget.creditAmount", {
                                 count: formatNumber(
@@ -1449,32 +1509,38 @@ function BillingTab({
                             : t("billing.packSizeUnavailable")}
                         </Span>
                       )}
-                      <Span>
-                        {isValidEnumValue(PaymentProvider, payment.provider)
-                          ? tPayment(payment.provider)
-                          : payment.provider}
-                      </Span>
-                      <Span>
-                        {isValidEnumValue(CheckoutMode, payment.mode)
-                          ? tPayment(payment.mode)
-                          : payment.mode}
-                      </Span>
-                      {payment.currency.toUpperCase() !== "USD" && (
-                        <Span>{formatUsd(payment.amountUsd, locale)}</Span>
-                      )}
-                      {payment.cryptoRefundReview && (
-                        <Span className="text-warning">
-                          {tCryptoCancel("refundReview")}
+                      <SectionGroup
+                        title={t("billing.paymentData")}
+                        collapsible
+                        defaultOpen={false}
+                      >
+                        <Span>
+                          {isValidEnumValue(PaymentProvider, payment.provider)
+                            ? tPayment(payment.provider)
+                            : payment.provider}
                         </Span>
-                      )}
-                      {assessment && <Span>{assessment}</Span>}
-                      {cardSignals.length > 0 && (
-                        <Div className="flex flex-wrap gap-x-4 gap-y-1 text-warning">
-                          {cardSignals.map((signal) => (
-                            <Span key={signal}>{signal}</Span>
-                          ))}
-                        </Div>
-                      )}
+                        <Span>
+                          {isValidEnumValue(CheckoutMode, payment.mode)
+                            ? tPayment(payment.mode)
+                            : payment.mode}
+                        </Span>
+                        {payment.currency.toUpperCase() !== "USD" && (
+                          <Span>{formatUsd(payment.amountUsd, locale)}</Span>
+                        )}
+                        {payment.cryptoRefundReview && (
+                          <Span className="text-warning">
+                            {tCryptoCancel("refundReview")}
+                          </Span>
+                        )}
+                        {assessment && <Span>{assessment}</Span>}
+                        {cardSignals.length > 0 && (
+                          <Div className="flex flex-wrap gap-x-4 gap-y-1 text-warning">
+                            {cardSignals.map((signal) => (
+                              <Span key={signal}>{signal}</Span>
+                            ))}
+                          </Div>
+                        )}
+                      </SectionGroup>
                       {isInteractive && (
                         <Div className="flex flex-wrap gap-2">
                           <Button
@@ -1489,14 +1555,12 @@ function BillingTab({
                             onClick={() =>
                               openRelated(
                                 () =>
-                                  import("@/payment/processor/definition").then(
+                                  import("@/payment/processor/[transactionId]/definition").then(
                                     (m) => m.default.GET,
                                   ),
                                 {
-                                  data: {
-                                    userId: basicInfo.id,
-                                    transactionId: payment.id,
-                                  },
+                                  urlPathParams: { transactionId: payment.id },
+                                  data: { customerId: basicInfo.id },
                                 },
                               )
                             }
@@ -1552,144 +1616,148 @@ function BillingTab({
         )}
       </SectionGroup>
 
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("kpi.paid")}
-          value={formatUsd(paymentStats.totalPaidUsd, locale)}
-          variant="success"
-        />
-        <MetricCard
-          label={t("kpi.refunded")}
-          value={formatUsd(paymentStats.totalRefundedUsd, locale)}
-          variant={paymentStats.totalRefundedUsd > 0 ? "danger" : "muted"}
-        />
-        <MetricCard
-          label={t("billing.succeeded")}
-          value={formatNumber(paymentStats.successfulPayments, locale)}
-          description={t("billing.ofAttempts", {
-            count: formatNumber(paymentStats.totalPayments, locale),
-          })}
-        />
-        <MetricCard
-          label={t("billing.failedPending")}
-          value={`${formatNumber(paymentStats.failedPayments, locale)} / ${formatNumber(paymentStats.pendingPayments, locale)}`}
-          variant={paymentStats.failedPayments > 0 ? "warning" : "muted"}
-        />
-      </MetricGrid>
+      <SectionGroup title={t("billing.more")} collapsible defaultOpen={false}>
+        <MetricGrid columns={4}>
+          <MetricCard
+            label={t("kpi.paid")}
+            value={formatUsd(paymentStats.totalPaidUsd, locale)}
+            variant="success"
+          />
+          <MetricCard
+            label={t("kpi.refunded")}
+            value={formatUsd(paymentStats.totalRefundedUsd, locale)}
+            variant={paymentStats.totalRefundedUsd > 0 ? "danger" : "muted"}
+          />
+          <MetricCard
+            label={t("billing.succeeded")}
+            value={formatNumber(paymentStats.successfulPayments, locale)}
+            description={t("billing.ofAttempts", {
+              count: formatNumber(paymentStats.totalPayments, locale),
+            })}
+          />
+          <MetricCard
+            label={t("billing.failedPending")}
+            value={`${formatNumber(paymentStats.failedPayments, locale)} / ${formatNumber(paymentStats.pendingPayments, locale)}`}
+            variant={paymentStats.failedPayments > 0 ? "warning" : "muted"}
+          />
+        </MetricGrid>
 
-      {purchaseSignals.length > 0 && (
-        <SectionGroup title={tRisk("title")}>
-          <Div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-warning">
-            {purchaseSignals.map((signal) => (
-              <Span key={signal}>{signal}</Span>
-            ))}
-          </Div>
-        </SectionGroup>
-      )}
+        {purchaseSignals.length > 0 && (
+          <SectionGroup title={tRisk("title")}>
+            <Div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-warning">
+              {purchaseSignals.map((signal) => (
+                <Span key={signal}>{signal}</Span>
+              ))}
+            </Div>
+          </SectionGroup>
+        )}
 
-      <SectionGroup title={t("billing.subscriptionsTitle")}>
-        {subscriptions.length === 0 ? (
-          <EmptyBlock title={t("payment.none")} className="py-3" />
-        ) : (
-          <Div className="flex flex-col gap-2">
-            {isInteractive && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start h-auto min-h-9 whitespace-normal"
-                onClick={() =>
-                  openRelated(
-                    () =>
-                      import("@/subscription/admin/list/definition").then(
-                        (m) => m.default.GET,
-                      ),
-                    {
-                      data: { userId: basicInfo.id },
-                    },
-                  )
-                }
-              >
-                {t("billing.openSubscriptions")}
-              </Button>
-            )}
-            {subscriptions.map((subscription) => {
-              const provider = isValidEnumValue(
-                PaymentProvider,
-                subscription.provider,
-              )
-                ? tPayment(subscription.provider)
-                : subscription.provider;
-              const interval = billingIntervalLabel(
-                subscription.billingInterval,
-                locale,
-              );
-              const cancellation = subscriptionCancellation(
-                subscription,
-                locale,
-                t,
-              );
-              return (
-                <ListItem
-                  key={subscription.id}
-                  title={
-                    isValidEnumValue(SubscriptionPlan, subscription.planId)
-                      ? subscriptionPlanLabel(subscription.planId, locale)
-                      : t("payment.subscription")
+        <SectionGroup title={t("billing.subscriptionsTitle")}>
+          {subscriptions.length === 0 ? (
+            <EmptyBlock title={t("payment.none")} className="py-3" />
+          ) : (
+            <Div className="flex flex-col gap-2">
+              {isInteractive && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start h-auto min-h-9 whitespace-normal"
+                  onClick={() =>
+                    openRelated(
+                      () =>
+                        import("@/subscription/admin/list/definition").then(
+                          (m) => m.default.GET,
+                        ),
+                      {
+                        data: { userId: basicInfo.id },
+                      },
+                    )
                   }
-                  subtitle={[interval, provider].filter(Boolean).join(" · ")}
-                  badges={
-                    <StatusPill
-                      status={subscription.status}
-                      label={subscriptionStatusLabel(
-                        subscription.status,
-                        locale,
-                      )}
-                      variant={subscriptionStatusVariant(subscription.status)}
-                    />
-                  }
-                  meta={
-                    <>
-                      <Span>
-                        {t("billing.startedOn", {
-                          date: formatDay(subscription.createdAt, locale),
-                        })}
-                      </Span>
-                      {!cancellation && subscription.currentPeriodEnd && (
+                >
+                  {t("billing.openSubscriptions")}
+                </Button>
+              )}
+              {subscriptions.map((subscription) => {
+                const provider = isValidEnumValue(
+                  PaymentProvider,
+                  subscription.provider,
+                )
+                  ? tPayment(subscription.provider)
+                  : subscription.provider;
+                const interval = billingIntervalLabel(
+                  subscription.billingInterval,
+                  locale,
+                );
+                const cancellation = subscriptionCancellation(
+                  subscription,
+                  locale,
+                  t,
+                );
+                return (
+                  <ListItem
+                    key={subscription.id}
+                    title={
+                      isValidEnumValue(SubscriptionPlan, subscription.planId)
+                        ? subscriptionPlanLabel(subscription.planId, locale)
+                        : t("payment.subscription")
+                    }
+                    subtitle={[interval, provider].filter(Boolean).join(" · ")}
+                    badges={
+                      <StatusPill
+                        status={subscription.status}
+                        label={subscriptionStatusLabel(
+                          subscription.status,
+                          locale,
+                        )}
+                        variant={subscriptionStatusVariant(subscription.status)}
+                      />
+                    }
+                    meta={
+                      <>
                         <Span>
-                          {t("billing.periodEndsOn", {
-                            date: formatDay(
-                              subscription.currentPeriodEnd,
-                              locale,
-                            ),
+                          {t("billing.startedOn", {
+                            date: formatDay(subscription.createdAt, locale),
                           })}
                         </Span>
-                      )}
-                      {cancellation?.timing && (
-                        <Span
-                          className={
-                            cancellation.scheduled ? "text-warning" : undefined
-                          }
-                        >
-                          {cancellation.timing}
-                        </Span>
-                      )}
-                      {cancellation && <Span>{cancellation.reason}</Span>}
-                    </>
-                  }
-                />
-              );
-            })}
-          </Div>
-        )}
-        {churnExperience && churnExperience.length > 0 && (
-          <Div className="mt-3 flex flex-col gap-1">
-            <Span className="text-sm font-medium">
-              {t("billing.churnExperienceTitle")}
-            </Span>
-            <Pre>{churnExperience.join("\n")}</Pre>
-          </Div>
-        )}
+                        {!cancellation && subscription.currentPeriodEnd && (
+                          <Span>
+                            {t("billing.periodEndsOn", {
+                              date: formatDay(
+                                subscription.currentPeriodEnd,
+                                locale,
+                              ),
+                            })}
+                          </Span>
+                        )}
+                        {cancellation?.timing && (
+                          <Span
+                            className={
+                              cancellation.scheduled
+                                ? "text-warning"
+                                : undefined
+                            }
+                          >
+                            {cancellation.timing}
+                          </Span>
+                        )}
+                        {cancellation && <Span>{cancellation.reason}</Span>}
+                      </>
+                    }
+                  />
+                );
+              })}
+            </Div>
+          )}
+          {churnExperience && churnExperience.length > 0 && (
+            <Div className="mt-3 flex flex-col gap-1">
+              <Span className="text-sm font-medium">
+                {t("billing.churnExperienceTitle")}
+              </Span>
+              <Pre>{churnExperience.join("\n")}</Pre>
+            </Div>
+          )}
+        </SectionGroup>
       </SectionGroup>
     </Div>
   );
