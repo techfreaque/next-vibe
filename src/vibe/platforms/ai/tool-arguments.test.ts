@@ -3149,6 +3149,29 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
+  // Prod 2026-12-28..30: the prompt sent models to "the models tool" without
+  // its fields, and nine calls put modelType into tool-help (63yZ97QX).
+  it("lists the fields of a tool the prompt names in plain words", async () => {
+    const locale = defaultLocale;
+    const { systemPrompt } = await loadTools({
+      requestedTools: ["execute-tool"],
+      mayCallNamedTool: () => true,
+      locale,
+      logger: createEndpointLogger(false, locale),
+      systemPrompt:
+        "For an edit, look up compatible image models with the models tool (modelType=image). Use the right tool.",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+    });
+    expect(systemPrompt).toContain("Also callable now");
+    expect(systemPrompt).toContain("models(query?: string, modelType?: ");
+  });
+
   it("rejects a reference on text-only image models in both tool forms", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

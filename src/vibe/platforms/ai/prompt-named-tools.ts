@@ -25,8 +25,9 @@ import { MODEL_LIST_ALIAS } from "../../agent/models/list/constants";
 import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
 import { toolSchemaSummary } from "./tool-arguments";
 
-/** `tool-name`, `tool-name(...)` or an example call with its toolName. */
-const NAMED_TOOL = /(?:`|"toolName":\s*")([a-z][\w-]{2,60})(?=[`("])/g;
+/** `tool-name`, `tool-name(...)`, an example call with its toolName, or "the tool-name tool". */
+const NAMED_TOOL =
+  /(?:`|"toolName":\s*")([a-z][\w-]{2,60})(?=[`("])|\bthe ([a-z][\w-]{2,60}) tool\b/g;
 
 /**
  * The tools a system prompt tells the model about, by preferred name, each
@@ -38,7 +39,8 @@ const NAMED_TOOL = /(?:`|"toolName":\s*")([a-z][\w-]{2,60})(?=[`("])/g;
  */
 export function toolsNamedInPrompt(prompt: string): Map<string, string> {
   const named = new Map<string, string>();
-  for (const [, name] of prompt.matchAll(NAMED_TOOL)) {
+  for (const [, quoted, spoken] of prompt.matchAll(NAMED_TOOL)) {
+    const name = quoted ?? spoken;
     if (!name || getFullPath(name) === null) {
       continue;
     }
