@@ -3,7 +3,11 @@ import { describe, expect, it } from "bun:test";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import { buildTurnSegments } from "./details-display";
-import { getStreamProgressTarget, getTurnIndicator } from "./stream-progress";
+import {
+  findOpenApprovalId,
+  getStreamProgressTarget,
+  getTurnIndicator,
+} from "./stream-progress";
 
 const user = {
   id: "question",
@@ -255,5 +259,35 @@ describe("one indicator while an answer runs", () => {
     expect(shown([answer("a", "File."), returned], [], false)).toEqual([
       "line",
     ]);
+  });
+});
+
+describe("approval card that holds the view", () => {
+  const card = {
+    ...tool,
+    id: "card",
+    metadata: {
+      toolCall: { ...tool.metadata.toolCall, waitingForConfirmation: true },
+    },
+  };
+
+  it("is the first open one of the current turn", () => {
+    expect(
+      findOpenApprovalId([user, assistant, card, { ...card, id: "second" }]),
+    ).toBe("card");
+    expect(findOpenApprovalId([user, assistant, tool])).toBeUndefined();
+  });
+
+  it("lets go once the person writes on without answering it", () => {
+    const next = { ...user, id: "next" };
+    expect(findOpenApprovalId([user, card, next])).toBeUndefined();
+    expect(
+      findOpenApprovalId([user, card, next, { ...card, id: "newer" }]),
+    ).toBe("newer");
+  });
+
+  it("holds while a written message still waits in the queue", () => {
+    const queued = { ...user, id: "queued", metadata: { isQueued: true } };
+    expect(findOpenApprovalId([user, card, queued])).toBe("card");
   });
 });

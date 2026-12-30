@@ -88,6 +88,23 @@ export function getStreamProgressTarget(
     : null;
 }
 
+/**
+ * The approval card the chat waits at. Only one of the current turn holds the
+ * view: a card the person wrote past stays answerable, but following it would
+ * throw every later message back up to it (T-266).
+ */
+export function findOpenApprovalId(
+  messages: readonly ProgressMessage[],
+): string | undefined {
+  const turnStart = messages.findLastIndex(
+    ({ role, metadata }) =>
+      role === ChatMessageRole.USER && !metadata?.isQueued,
+  );
+  return messages
+    .slice(turnStart + 1)
+    .find(({ metadata }) => metadata?.toolCall?.waitingForConfirmation)?.id;
+}
+
 interface TurnIndicator {
   /** The turn's newest steps row is still working and says so itself. */
   stepsRunning: boolean;

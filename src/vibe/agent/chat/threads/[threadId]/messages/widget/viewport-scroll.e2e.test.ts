@@ -30,6 +30,9 @@ const phone = { width: 390, height: 844 };
 const withKeyboard = { width: phone.width, height: 505 };
 const finalParagraph = "End of the synthetic history.";
 const messageCount = 675;
+/** An approval nobody answered, screens above the end: the chat went on without it. */
+const abandonedCallIndex = 649;
+const renderedCount = messageCount + 1;
 
 function readScroll(scroller: Locator): Promise<{
   top: number;
@@ -111,13 +114,17 @@ for (const engine of ["Chromium", "WebKit"]) {
           crypto.randomUUID(),
         );
         const leafId = ids.at(-1) ?? "";
-        const rows = ids.map((id, index) => {
+        const abandonedCallId = crypto.randomUUID();
+        const conversation = ids.map((id, index) => {
           const isAssistant = index % 2 !== 0;
           const timestamp = new Date(Date.parse(at) + index).toISOString();
           return {
             ...message,
             id,
-            parentId: ids[index - 1] ?? null,
+            parentId:
+              index === abandonedCallIndex + 1
+                ? abandonedCallId
+                : (ids[index - 1] ?? null),
             role: isAssistant ? ChatMessageRole.ASSISTANT : ChatMessageRole.USER,
             isAI: isAssistant,
             content:
@@ -126,6 +133,29 @@ for (const engine of ["Chromium", "WebKit"]) {
             updatedAt: timestamp,
           };
         });
+        const askedAt = conversation[abandonedCallIndex]?.createdAt ?? at;
+        const rows = [
+          ...conversation,
+          {
+            ...message,
+            id: abandonedCallId,
+            parentId: ids[abandonedCallIndex] ?? null,
+            role: ChatMessageRole.TOOL,
+            isAI: true,
+            content: null,
+            metadata: {
+              toolCall: {
+                toolCallId: "abandoned-call",
+                toolName: "web-search",
+                args: { query: "synthetic" },
+                requiresConfirmation: true,
+                waitingForConfirmation: true,
+              },
+            },
+            createdAt: askedAt,
+            updatedAt: askedAt,
+          },
+        ];
         await context.addInitScript(
           (entries) => {
             for (const [key, value] of Object.entries(entries)) {
@@ -237,6 +267,7 @@ for (const engine of ["Chromium", "WebKit"]) {
         await page.getByTestId("selector-setup-start").tap();
         await page.locator("[data-favorite-row]").first().waitFor();
         await page.keyboard.press("Escape");
+        expect((await readScroll(scroller)).distance).toBeLessThan(3);
         const oldestButton = scroller.getByRole("button", {
           name: scopedTranslation.scopedT(E2E_LOCALE).t("showOlderMessages"),
           exact: true,
@@ -245,13 +276,13 @@ for (const engine of ["Chromium", "WebKit"]) {
         // Load every page through the same control a reader uses.
         for (
           let loaded = await renderedMessages.count();
-          loaded < messageCount;
+          loaded < renderedCount;
           loaded = await renderedMessages.count()
         ) {
           await oldestButton.click();
           await renderedMessages.nth(loaded).waitFor({ state: "attached" });
         }
-        expect(await renderedMessages.count()).toBe(messageCount);
+        expect(await renderedMessages.count()).toBe(renderedCount);
         const scrollToBottom = (): Promise<void> =>
           scroller.evaluate((element) => {
             element.scrollTop = element.scrollHeight;

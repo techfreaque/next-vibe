@@ -96,7 +96,7 @@ import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
 import { normalizeMessage } from "./normalize-message";
-import { getStreamProgressTarget } from "./stream-progress";
+import { findOpenApprovalId, getStreamProgressTarget } from "./stream-progress";
 import { buildThreadSegments } from "./threaded-view/thread-tree";
 import { ThreadedSegment } from "./threaded-view/view";
 interface ChatMessagesProps {
@@ -788,9 +788,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   // waits for the user: then the head of its card, which names the tool and
   // holds both buttons, has to stay in view and clear of the bars that float
   // over the messages.
-  const waitingMessageId = realPath.find(
-    (message) => message.metadata?.toolCall?.waitingForConfirmation,
-  )?.id;
+  const waitingMessageId = findOpenApprovalId(realPath);
   const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
   const restingScrollTop = useCallback(
     (container: DivRefObject): number => {
