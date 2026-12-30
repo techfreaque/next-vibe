@@ -171,9 +171,8 @@ export const translations: typeof enTranslations = {
     },
     outOfCredits: {
       subject: "Tvoje chaty bez cenzúry majú pauzu do {{resetDate}}",
-      preview: "Nie filter. Len prázdny zostatok.",
-      intro:
-        "Tvoje modely bez cenzúry stíchli, a nie kvôli filtru. Došli ti kredity.",
+      preview: "V ten deň dostaneš nové kredity zadarmo.",
+      intro: "Tvoje kredity zadarmo na tento mesiac sa minuli.",
       body: "Kredity zadarmo sa doplnia {{resetDate}}. Pod {{outOfCreditsThreshold}} kreditmi bežia už len najlacnejšie modely. Tvoje vlákna zostávajú presne tam, kde si ich nechal.",
       cta: "Pozrieť moje kredity",
       plansLink: "Plány od {{planPriceMin}} mesačne",

@@ -171,9 +171,8 @@ export const translations: typeof enTranslations = {
     },
     outOfCredits: {
       subject: "Chat tanpa sensormu berhenti sampai {{resetDate}}",
-      preview: "Bukan filter. Cuma saldo kosong.",
-      intro:
-        "Model tanpa sensormu diam, dan bukan karena filter. Kreditmu habis.",
+      preview: "Di tanggal itu kamu dapat kredit gratis baru.",
+      intro: "Kredit gratismu untuk bulan ini sudah habis.",
       body: "Kredit gratis terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Thread-mu tetap persis di tempat kamu meninggalkannya.",
       cta: "Lihat kreditku",
       plansLink: "Paket mulai {{planPriceMin}} per bulan",

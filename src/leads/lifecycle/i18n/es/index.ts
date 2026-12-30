@@ -176,9 +176,8 @@ export const translations: typeof enTranslations = {
     },
     outOfCredits: {
       subject: "Tus chats sin censura están en pausa hasta el {{resetDate}}",
-      preview: "No es un filtro. Solo un saldo vacío.",
-      intro:
-        "Tus modelos sin censura se han callado, y no por un filtro. Te has quedado sin créditos.",
+      preview: "Ese día recibes nuevos créditos gratis.",
+      intro: "Has gastado tus créditos gratis de este mes.",
       body: "Los créditos gratis se recargan el {{resetDate}}. Por debajo de {{outOfCreditsThreshold}} créditos solo funcionan los modelos más baratos. Tus hilos se quedan justo donde los dejaste.",
       cta: "Ver mis créditos",
       plansLink: "Planes desde {{planPriceMin}} al mes",

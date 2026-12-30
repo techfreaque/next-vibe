@@ -173,9 +173,8 @@ export const translations: typeof enTranslations = {
     },
     outOfCredits: {
       subject: "Deine unzensierten Chats pausieren bis zum {{resetDate}}",
-      preview: "Kein Filter, nur ein leeres Guthaben.",
-      intro:
-        "Deine unzensierten Modelle antworten gerade nicht. Das liegt an keinem Filter, sondern daran, dass deine Credits aufgebraucht sind.",
+      preview: "Dann bekommst du neue Gratis-Credits.",
+      intro: "Deine Gratis-Credits für diesen Monat sind aufgebraucht.",
       body: "Am {{resetDate}} bekommst du neue Gratis-Credits. Unter {{outOfCreditsThreshold}} Credits laufen nur noch die günstigsten Modelle. Deine Chats bleiben genau da, wo du sie gelassen hast.",
       cta: "Meine Credits ansehen",
       plansLink: "Abos ab {{planPriceMin}} im Monat",

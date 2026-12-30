@@ -4,6 +4,9 @@
  * facts (refill date, models added since the last chat).
  */
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { describe, expect, it } from "vitest";
 
@@ -383,4 +386,29 @@ describe("lapsed win-back personalization from usage metadata", () => {
     );
     expect(quiet.body).toBe("");
   });
+});
+
+// Max, 2026-12-30: our mails never say "filter", in any language. The word is
+// uncensored, and an empty balance needs no comparison.
+const FILTER_WORD = /filt|saring|[mp]enyaring|फ\u093c?िल्टर/i;
+
+it("no lifecycle or newsletter text says filter, in all ten languages", () => {
+  const root = join(import.meta.dirname, "../..");
+  const files = ["leads/lifecycle", "newsletter"].flatMap((area) =>
+    readdirSync(join(root, area), { recursive: true, encoding: "utf8" })
+      .filter((file) => /(^|\/)i18n\/[a-z]{2}\/index\.ts$/.test(file))
+      .map((file) => join(area, file)),
+  );
+  const lifecycle = files.filter((file) =>
+    file.startsWith("leads/lifecycle/i18n/"),
+  );
+  expect(lifecycle).toHaveLength(LOCALES.length);
+  const found = files.flatMap((file) =>
+    readFileSync(join(root, file), "utf8")
+      .normalize("NFC")
+      .split("\n")
+      .filter((line) => FILTER_WORD.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+  expect(found).toEqual([]);
 });

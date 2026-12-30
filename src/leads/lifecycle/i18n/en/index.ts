@@ -169,9 +169,8 @@ export const translations = {
     },
     outOfCredits: {
       subject: "Your uncensored chats are on pause until {{resetDate}}",
-      preview: "Not a filter. Just an empty balance.",
-      intro:
-        "Your uncensored models aren't answering right now. That's not a filter. Your credits are used up.",
+      preview: "That's when you get new free credits.",
+      intro: "Your free credits for this month are used up.",
       body: "You get new free credits on {{resetDate}}. Below {{outOfCreditsThreshold}} credits, only the cheapest models still run. Your chats stay exactly where you left them.",
       cta: "See my credits",
       plansLink: "Plans from {{planPriceMin}} a month",

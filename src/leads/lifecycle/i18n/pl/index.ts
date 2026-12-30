@@ -171,9 +171,8 @@ export const translations: typeof enTranslations = {
     },
     outOfCredits: {
       subject: "Twoje czaty bez cenzury mają przerwę do {{resetDate}}",
-      preview: "To nie filtr. Po prostu puste saldo.",
-      intro:
-        "Twoje modele bez cenzury zamilkły, i to nie przez filtr. Skończyły Ci się kredyty.",
+      preview: "Tego dnia dostaniesz nowe darmowe kredyty.",
+      intro: "Twoje darmowe kredyty na ten miesiąc się skończyły.",
       body: "Darmowe kredyty odnowią się {{resetDate}}. Poniżej {{outOfCreditsThreshold}} kredytów działają tylko najtańsze modele. Twoje wątki zostają dokładnie tam, gdzie je zostawiłeś.",
       cta: "Zobacz moje kredyty",
       plansLink: "Plany od {{planPriceMin}} miesięcznie",
