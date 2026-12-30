@@ -450,25 +450,11 @@ class EnvGeneratorRepository {
       })
       .join("\n");
 
-    // Generate schema merge chain for server - check full single line length first
-    const singleLineServerChain = aliasedModules
-      .map((m, i) =>
-        i === 0 ? m.localSchemaName : `.merge(${m.localSchemaName})`,
-      )
-      .join("");
-    const fullServerDeclaration = `export const envSchema = ${singleLineServerChain}`;
-
-    let serverSchemaChain: string;
-    if (fullServerDeclaration.length > 80 && aliasedModules.length > 1) {
-      // Use multiline format with newlines before each merge
-      serverSchemaChain = aliasedModules
-        .map((m, i) =>
-          i === 0 ? m.localSchemaName : `\n  .merge(${m.localSchemaName})`,
-        )
-        .join("");
-    } else {
-      serverSchemaChain = singleLineServerChain;
-    }
+    // One spread per module: a chain of `.merge()` nests a type per module and
+    // passes TypeScript's depth limit at about 50 of them.
+    const schemaShapes = aliasedModules
+      .map((m) => `  ...${m.localSchemaName}.shape,`)
+      .join("\n");
 
     // eslint-disable-next-line i18next/no-literal-string
     return `${header}
@@ -478,7 +464,7 @@ import "server-only";
 import type { EnvExample, EnvRecord } from "${getRelativeImportPath(DEFINE_ENV_MODULE, outputFile)}";
 import { envValidationLogger } from "${getRelativeImportPath(ENV_LOGGER_MODULE, outputFile)}";
 import { validateEnv } from "${getRelativeImportPath(ENV_UTIL_MODULE, outputFile)}";
-import type { z } from "zod";
+import { z } from "zod";
 
 // Import env modules
 ${imports.join("\n")}
@@ -502,8 +488,10 @@ export const envModules: Record<
 ${moduleEntries}
 };
 
-// Combined schema using merge
-export const envSchema = ${serverSchemaChain || "z.object({})"};
+// Combined schema of all modules
+export const envSchema = z.object({
+${schemaShapes}
+});
 
 export type Env = z.infer<typeof envSchema>;
 
