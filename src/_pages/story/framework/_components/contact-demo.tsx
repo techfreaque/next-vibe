@@ -5,7 +5,8 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
-import { type JSX, type ReactNode, useSyncExternalStore } from "react";
+import { getElementById } from "next-vibe/ui/lib/dom";
+import { type JSX, type ReactNode, useId, useSyncExternalStore } from "react";
 
 const desktopQuery = "(min-width: 48rem)";
 
@@ -25,10 +26,6 @@ function showForm(): boolean {
   );
 }
 
-function showServerForm(): boolean {
-  return true;
-}
-
 export function ContactDemo({
   children,
   label,
@@ -36,11 +33,18 @@ export function ContactDemo({
   children: ReactNode;
   label: string;
 }): JSX.Element {
-  const desktop = useSyncExternalStore(subscribe, showForm, showServerForm);
+  const id = useId();
+  const open = useSyncExternalStore(
+    subscribe,
+    showForm,
+    // The browser can toggle the server-rendered disclosure before React attaches.
+    () => getElementById(id)?.hasAttribute("open") ?? true,
+  );
 
   return (
     <Details
-      open={desktop}
+      id={id}
+      open={open}
       className="group min-w-0 max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card max-md:shadow-xs [&_summary::-webkit-details-marker]:hidden"
     >
       <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium md:hidden">

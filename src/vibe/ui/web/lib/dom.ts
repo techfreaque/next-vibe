@@ -85,7 +85,7 @@ export function getCurrentScript(): HTMLScriptElement | null {
 }
 
 export function getElementById(id: string): HTMLElement | null {
-  return document.getElementById(id);
+  return globalThis.document?.getElementById(id) ?? null;
 }
 
 export function querySelector<T extends Element = Element>(
