@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
@@ -8,7 +8,11 @@ import {
   paymentAccountingOffers,
   paymentAccountingPostings,
 } from "@/payment/accounting/db";
-import { paymentInvoices, paymentTransactions } from "@/payment/db";
+import {
+  paymentInvoices,
+  paymentTransactions,
+  paymentWebhooks,
+} from "@/payment/db";
 import {
   CheckoutMode,
   InvoiceStatus,
@@ -21,6 +25,11 @@ import {
   type RecurringListStatusValue,
   RecurringStatus,
 } from "@/payment/invoice/recurring/enum";
+import {
+  WHOP_PAID_EVIDENCE_EVENTS,
+  WHOP_PAYMENT_PREFIX,
+  whopPaymentData,
+} from "@/payment/risk/provider-evidence";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
@@ -70,6 +79,7 @@ export function latestSubscriptionCharge(client: BillingReader) {
       at: paymentTransactions.createdAt,
       metadata: paymentTransactions.metadata,
       providerInvoiceId: paymentTransactions.providerInvoiceId,
+      providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
       providerSessionId: paymentTransactions.providerSessionId,
       estimated: sql<boolean>`not ${exactSubscription}`.as("estimated"),
     })
@@ -98,15 +108,54 @@ export function latestSubscriptionCharge(client: BillingReader) {
     .as("subscription_charge");
 }
 
+const whopBuyerMoney = sql`coalesce(
+  nullif(${whopPaymentData}->'payment_totals'->'presentment_total', 'null'::jsonb),
+  nullif(${whopPaymentData}->'presentment_total', 'null'::jsonb),
+  nullif(${whopPaymentData}->'total', 'null'::jsonb)
+)`;
+
 /** Provider billing rows are a read model. The invoice runner owns manual schedules. */
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Drizzle infers the shared subquery column types.
 export function subscriptionBillingRows(
   client: BillingReader,
   companyId: string,
   now: Date,
-  search?: string,
+  options?: { search?: string; amountBasis?: "buyer" },
 ) {
   const charge = latestSubscriptionCharge(client);
+  const buyerReceipt = client
+    .select({
+      money: whopBuyerMoney.as("buyerReceiptMoney"),
+      currency: sql<string | null>`${whopPaymentData}->>'currency'`.as(
+        "buyerReceiptCurrency",
+      ),
+    })
+    .from(paymentWebhooks)
+    .where(
+      options?.amountBasis !== "buyer"
+        ? sql`false`
+        : and(
+            eq(subscriptions.provider, PaymentProvider.WHOP),
+            eq(
+              paymentWebhooks.providerEventId,
+              sql`${WHOP_PAYMENT_PREFIX} || ${charge.providerPaymentIntentId}`,
+            ),
+            eq(paymentWebhooks.processed, true),
+            inArray(paymentWebhooks.eventType, WHOP_PAID_EVIDENCE_EVENTS),
+            sql`${whopPaymentData}->>'id' = ${charge.providerPaymentIntentId}`,
+          ),
+    )
+    .limit(1)
+    .as("subscription_buyer_receipt");
+  const buyerAmount = sql`case
+    when jsonb_typeof(${buyerReceipt.money}) = 'object' then ${buyerReceipt.money}->>'amount'
+    else ${buyerReceipt.money} #>> '{}' end`;
+  const buyerCurrency = sql`upper(coalesce(
+    ${buyerReceipt.money}->>'currency', ${buyerReceipt.currency}, ${charge.currency}
+  ))`;
+  const hasBuyerMoney = sql`${buyerAmount} ~ '^[0-9]{1,14}([.][0-9]{1,2})?$'
+    and (${buyerReceipt.money}->>'decimals' is null or ${buyerReceipt.money}->>'decimals' = '2')
+    and ${buyerCurrency} ~ '^[A-Z]{3}$'`;
   const posting = client
     .select({
       companyId: paymentAccountingPostings.companyId,
@@ -220,8 +269,16 @@ export function subscriptionBillingRows(
         then coalesce(${subscriptions.cancelAt}, ${subscriptions.currentPeriodEnd})::date::text end`.as(
         "endDate",
       ),
-      currency: sql<string | null>`${charge.currency}`.as("currency"),
-      total: sql<number | null>`${charge.amount}`.mapWith(Number).as("total"),
+      currency: sql<
+        string | null
+      >`case when ${hasBuyerMoney} then ${buyerCurrency}
+        else ${charge.currency} end`.as("currency"),
+      total: sql<
+        number | null
+      >`case when ${hasBuyerMoney} then (${buyerAmount})::numeric
+        else ${charge.amount} end`
+        .mapWith(Number)
+        .as("total"),
       status: sql<RecurringListStatusValue>`case
         when ${status} in (${SubscriptionStatus.PAST_DUE}, ${SubscriptionStatus.UNPAID})
         then ${RecurringStatus.OVERDUE}
@@ -245,6 +302,7 @@ export function subscriptionBillingRows(
     .from(subscriptions)
     .leftJoin(users, eq(users.id, subscriptions.userId))
     .leftJoinLateral(charge, sql`true`)
+    .leftJoinLateral(buyerReceipt, sql`true`)
     .leftJoinLateral(posting, sql`true`)
     .leftJoin(
       bookedInvoice,
@@ -274,7 +332,7 @@ export function subscriptionBillingRows(
       coalesce(${posting.companyId}, ${providerInvoice.companyId}, ${checkoutInvoice.companyId}, ${mappedIssuer.companyId}) = ${companyId}::uuid
       and ${subscriptions.status} not in (${SubscriptionStatus.INCOMPLETE}, ${SubscriptionStatus.INCOMPLETE_EXPIRED})
     `,
-        accountSearchSql(users, search),
+        accountSearchSql(users, options?.search),
       ),
     );
 }

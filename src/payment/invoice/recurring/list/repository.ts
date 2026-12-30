@@ -130,7 +130,10 @@ export class RecurringListRepository {
         user.roles.includes(UserRole.ADMIN)
           ? unionAll(
               ownRows,
-              subscriptionBillingRows(db, companyId, now, data.search),
+              subscriptionBillingRows(db, companyId, now, {
+                search: data.search,
+                amountBasis: "buyer",
+              }),
             )
           : ownRows
       ).as("recurring_billing");

@@ -22,6 +22,7 @@ import {
   paymentInvoiceLines,
   paymentInvoices,
   paymentTransactions,
+  paymentWebhooks,
   recurringInvoiceSchedules,
 } from "@/payment/db";
 import {
@@ -35,6 +36,7 @@ import {
   deleteSalesFixture,
   type SalesFixture,
 } from "@/sales/tests/fixture";
+import { subscriptionBillingRows } from "@/subscription/admin/list/billing";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
@@ -337,6 +339,10 @@ describe("Recurring invoices", () => {
         invoiceId: crypto.randomUUID(),
         paymentId: crypto.randomUUID(),
       }));
+      const buyerPayments = plans.filter((plan) =>
+        plan.provider === PaymentProvider.WHOP && plan.status === SubscriptionStatus.ACTIVE);
+      const buyerPaymentIds = new Set(buyerPayments.map(({ paymentId }) => paymentId));
+      const eventIds = buyerPayments.map(({ paymentId }) => `whop_payment_${paymentId}`);
       const userIds = plans.map(({ userId }) => userId);
       const memberId = crypto.randomUUID();
       let scheduleId: string | undefined;
@@ -390,6 +396,7 @@ describe("Recurring invoices", () => {
                 ? plan.subscriptionId
                 : plan.paymentId,
             providerInvoiceId: plan.invoiceId,
+            providerPaymentIntentId: plan.paymentId,
             mode:
               plan.provider === PaymentProvider.NOWPAYMENTS
                 ? CheckoutMode.PAYMENT
@@ -412,7 +419,19 @@ describe("Recurring invoices", () => {
           })),
         );
 
+        await db.insert(paymentWebhooks).values(buyerPayments.map(({ paymentId }) => ({
+          providerEventId: `whop_payment_${paymentId}`,
+          eventType: "invoice.paid",
+          processed: true,
+          data: { data: { id: paymentId, payment_totals: {
+            presentment_total: { amount: "15.00", currency: "usd", decimals: 2 },
+          } } },
+        })));
         const query = { companyId: company.companyId, search: label };
+        const forecasts = await subscriptionBillingRows(db, company.companyId, new Date(), {
+        });
+        expect(forecasts).toEqual(expect.arrayContaining(buyerPayments.map((plan) =>
+          expect.objectContaining({ id: plan.subscriptionId, total: 12, currency: "EUR" }))));
         const page = (pageNumber: number) =>
           sendTestRequest({
             endpoint: recurringList.GET,
@@ -433,8 +452,8 @@ describe("Recurring invoices", () => {
             dueSoon: 3,
             overdue: 1,
             monthly: expect.arrayContaining([
-              { currency: "EUR", amount: 309.5 },
-              { currency: "USD", amount: 10 },
+              { currency: "EUR", amount: 297.5 },
+              { currency: "USD", amount: 25 },
             ]),
           });
         }
@@ -450,8 +469,8 @@ describe("Recurring invoices", () => {
                   userId: plan.userId,
                   source: plan.provider,
                   invoiceId: plan.invoiceId,
-                  total: Number(plan.amount),
-                  currency: plan.currency,
+                  total: buyerPaymentIds.has(plan.paymentId) ? 15 : Number(plan.amount),
+                  currency: buyerPaymentIds.has(plan.paymentId) ? "USD" : plan.currency,
                 }),
             ),
           ]),
@@ -495,6 +514,7 @@ describe("Recurring invoices", () => {
           await toggle(scheduleId, false);
         }
         await deleteSalesFixture(foreign.companyId);
+        await db.delete(paymentWebhooks).where(inArray(paymentWebhooks.providerEventId, eventIds));
         await db.delete(paymentInvoices).where(inArray(
           paymentInvoices.id,
           plans.map(({ invoiceId }) => invoiceId),
