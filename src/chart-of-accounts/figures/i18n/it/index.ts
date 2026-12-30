@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
         amount: "Importo",
       },
       payablesByAge: {
+        approved: "Approvate e non pagate",
+        received: "Da approvare",
+        disputed: "Contestazioni",
         label: "Fatture fornitori per scadenza",
         description: "Fatture approvate da pagare, per giorni di ritardo",
       },

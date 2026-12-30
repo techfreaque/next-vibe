@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
         amount: "Valor",
       },
       payablesByAge: {
+        approved: "Aprovadas e não pagas",
+        received: "Aguardando aprovação",
+        disputed: "Em contestação",
         label: "Contas a pagar por atraso",
         description: "Contas aprovadas de fornecedores, por dias de atraso",
       },

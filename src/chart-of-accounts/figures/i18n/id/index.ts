@@ -76,6 +76,9 @@ export const translations: typeof enTranslations = {
         amount: "Jumlah",
       },
       payablesByAge: {
+        approved: "Disetujui dan belum dibayar",
+        received: "Menunggu persetujuan",
+        disputed: "Dalam sengketa",
         label: "Tagihan belum dibayar menurut umur",
         description:
           "Tagihan pemasok yang disetujui, menurut hari keterlambatan",

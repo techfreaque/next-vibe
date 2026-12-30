@@ -71,6 +71,9 @@ export const translations = {
         amount: "Amount",
       },
       payablesByAge: {
+        approved: "Approved and unpaid",
+        received: "Awaiting approval",
+        disputed: "Disputed",
         label: "Unpaid bills by age",
         description: "Approved supplier bills, by days overdue",
       },

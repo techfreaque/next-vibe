@@ -323,6 +323,15 @@ const { GET } = createEndpoint({
         label: "get.figures.receivablesByAge.label",
         description: "get.figures.receivablesByAge.description",
       }),
+      approvedPayables: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.payablesByAge.approved",
+      }),
+      receivedPayables: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.payablesByAge.received",
+      }),
+      disputedPayables: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.payablesByAge.disputed",
+      }),
       payablesByAge: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.payablesByAge.label",
         description: "get.figures.payablesByAge.description",

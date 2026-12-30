@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
         amount: "रकम",
       },
       payablesByAge: {
+        approved: "मंज़ूर और अनचुकाए",
+        received: "मंज़ूरी का इंतज़ार",
+        disputed: "विवादित",
         label: "देरी के अनुसार बकाया बिल",
         description: "सप्लायर के मंज़ूर बिल, देरी के दिनों के अनुसार",
       },

@@ -12,6 +12,6 @@ export const { GET, tools } = endpointsHandler({
     email: undefined,
     dbPool: "long-running",
     handler: ({ data, logger, user, locale }) =>
-      PayablesAgingRepository.getPayablesAging(data, logger, user.id, locale),
+      PayablesAgingRepository.openDashboard(data, logger, user, locale),
   },
 });

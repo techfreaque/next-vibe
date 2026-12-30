@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
         amount: "Betrag",
       },
       payablesByAge: {
+        approved: "Freigegeben und unbezahlt",
+        received: "Freigabe ausstehend",
+        disputed: "Strittig",
         label: "Offene Eingangsrechnungen nach Alter",
         description: "Freigegebene Eingangsrechnungen, nach Tagen überfällig",
       },

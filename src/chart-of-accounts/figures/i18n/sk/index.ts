@@ -75,6 +75,9 @@ export const translations: typeof enTranslations = {
         amount: "Suma",
       },
       payablesByAge: {
+        approved: "Schválené a neuhradené",
+        received: "Čakajú na schválenie",
+        disputed: "Sporné",
         label: "Nezaplatené faktúry dodávateľov",
         description: "Schválené faktúry dodávateľov, podľa dní po splatnosti",
       },

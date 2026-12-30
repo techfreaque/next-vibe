@@ -78,6 +78,9 @@ export const translations: typeof enTranslations = {
         amount: "Montant",
       },
       payablesByAge: {
+        approved: "Validées et impayées",
+        received: "En attente de validation",
+        disputed: "Contestées",
         label: "Factures fournisseurs par ancienneté",
         description: "Factures approuvées non payées, par jours de retard",
       },

@@ -9,12 +9,20 @@ import {
 import {
   moneyColumns,
   moneyFigure,
+  moneyUnit,
+  numberColumn,
+  textColumn,
 } from "next-vibe/dataflow/dashboard/figures";
-import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
+import type {
+  SenseLink,
+  SenseResult,
+} from "next-vibe/dataflow/views/contracts/schema";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import { scopedTranslation as receivablesTranslation } from "../i18n";
 import type { PayablesAgingResponse } from "../reports/payables-aging/definition";
 import { scopedTranslation as payablesTranslation } from "../reports/payables-aging/i18n";
+import { agingBuckets } from "../reports/payables-aging/model";
 import { PayablesAgingRepository } from "../reports/payables-aging/repository";
 import { ReceivablesAgingRepository } from "../reports/receivables-aging/repository";
 import { nextAccountingDay } from "../shared/journal-validation";
@@ -34,7 +42,15 @@ export const openItemReaders: readonly FigureReader[] = [
     figures: ["receivablesByAge", "receivablesAgingTotal"],
     read: readReceivablesByAge,
   },
-  { figures: ["payablesByAge"], read: readPayablesByAge },
+  {
+    figures: [
+      "payablesByAge",
+      "approvedPayables",
+      "receivedPayables",
+      "disputedPayables",
+    ],
+    read: readPayablesByAge,
+  },
 ];
 
 type AgeTotals = PayablesAgingResponse["approved"]["totals"];
@@ -148,9 +164,10 @@ async function readReceivablesByAge(
 }
 
 async function readPayablesByAge(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, user, logger, locale, t } = scope;
+  const { companyId, user, logger, locale, aging } = scope;
+  const asOf = agingSnapshot(scope);
   const report = await PayablesAgingRepository.getPayablesAging(
-    { companyId },
+    { companyId, currency: aging?.currency, agingDate: aging?.date, asOf },
     logger,
     user.id,
     locale,
@@ -158,18 +175,132 @@ async function readPayablesByAge(scope: Scope): Promise<ResponseType<Figures>> {
   if (!report.success) {
     return report;
   }
-  const { approved, reportCurrency } = report.data;
-  const euros = (age: keyof AgeTotals): number => approved.totals[age] / 100;
+  const { approved, received, disputed, reportCurrency, reportDate } =
+    report.data;
+  const currency = reportCurrency ?? scope.currency;
+  const amount = (age: keyof AgeTotals): number => approved.totals[age] / 100;
+  const { t } = payablesTranslation.scopedT(locale);
+  const link = {
+    tool: "coa-payables-aging",
+    label: t("title"),
+    data: {
+      companyId,
+      currency,
+      ...(aging?.date ? { agingDate: aging.date } : {}),
+      ...(asOf ? { asOf } : {}),
+    },
+  };
+  const day = new Date(reportDate);
+  const range = aging?.usePeriod
+    ? { from: day, to: nextAccountingDay(day) }
+    : undefined;
   return success({
-    payablesByAge: byAge(
+    payablesByAge: {
+      ...byAge(
+        scope,
+        currency,
+        Object.fromEntries(AGES.map((age) => [age, amount(age)])),
+        link,
+      ),
+      ...(range ? { range: interval(range) } : {}),
+    },
+    approvedPayables: payablesTable(
       scope,
-      reportCurrency ?? scope.currency,
-      Object.fromEntries(AGES.map((age) => [age, euros(age)])),
-      {
-        tool: "coa-payables-aging",
-        label: t("get.figures.payablesByAge.label"),
-        data: { companyId },
-      },
+      "approved",
+      approved,
+      currency,
+      range,
     ),
+    receivedPayables: payablesTable(
+      scope,
+      "received",
+      received,
+      currency,
+      range,
+    ),
+    ...(disputed.suppliers.length
+      ? {
+          disputedPayables: payablesTable(
+            scope,
+            "disputed",
+            disputed,
+            currency,
+            range,
+          ),
+        }
+      : {}),
   });
+}
+
+function payablesTable(
+  { locale }: Scope,
+  kind: "approved" | "received" | "disputed",
+  section: PayablesAgingResponse["approved"],
+  currency: string,
+  range: { from: Date; to: Date } | undefined,
+): Extract<SenseResult, { kind: "records" }> | undefined {
+  if (section.suppliers.length > 1000) {
+    return undefined;
+  }
+  const { t } = payablesTranslation.scopedT(locale);
+  const unit = moneyUnit(currency);
+  const totalColumns = [...agingBuckets, "total"] as const;
+  const amounts = (totals: AgeTotals): Record<string, number> =>
+    Object.fromEntries(totalColumns.map((key) => [key, totals[key] / 100]));
+  const evidenceColumns = [
+    textColumn("bill", t("columns.billNumber")),
+    textColumn("due", t("columns.dueDate")),
+    numberColumn("amount", t("columns.total"), unit),
+  ];
+  return {
+    kind: "records",
+    columns: [
+      textColumn("supplier", t("columns.supplier")),
+      ...totalColumns.map((key) =>
+        numberColumn(key, t(`columns.${key}`), unit),
+      ),
+    ],
+    rows: section.suppliers.map((supplier) => {
+      const name = supplier.supplier || t("widget.unknownSupplier");
+      return {
+        key: supplier.key,
+        cells: {
+          supplier: supplier.supplierVat
+            ? `${name} · ${supplier.supplierVat}`
+            : name,
+          ...amounts(supplier.totals),
+        },
+        tone: kind === "disputed" ? "critical" : undefined,
+        detail: {
+          label: t("widget.details", { supplier: name }),
+          columns: evidenceColumns,
+          rows: supplier.bills.map((bill) => ({
+            key: bill.id,
+            cells: {
+              bill:
+                bill.billNumber ||
+                t("widget.datedBill", {
+                  date: formatDocDate(bill.billDate, locale),
+                }),
+              due: bill.dueDate
+                ? t("widget.due", { date: formatDocDate(bill.dueDate, locale) })
+                : t("columns.undated"),
+              amount: bill.amountCents / 100,
+            },
+            link: {
+              tool: "payment-bill-get",
+              urlPathParams: { billId: bill.id },
+            },
+          })),
+        },
+      };
+    }),
+    footer: { supplier: t("columns.total"), ...amounts(section.totals) },
+    filteredTotal: section.suppliers.length,
+    nextCursor: null,
+    ...(range ? { range: interval(range) } : {}),
+    ...(section.suppliers.length === 0
+      ? { note: `${t(`${kind}.empty`)}. ${t(`${kind}.emptyDescription`)}` }
+      : {}),
+  };
 }

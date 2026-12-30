@@ -4,6 +4,7 @@ import {
   type CountryLanguage,
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -113,7 +114,7 @@ function PayablesSection({
     <Span className="font-semibold">{t("columns.total")}</Span>
   );
   return (
-    <SectionGroup title={heading} subtitle={money(section.totals.total)}>
+    <SectionGroup title={heading}>
       {section.suppliers.length === 0 ? (
         <EmptyBlock
           title={t(`${kind}.empty`)}
@@ -418,28 +419,29 @@ export function PayablesAgingWidget(): JSX.Element {
           <P className="text-sm text-muted-foreground">
             {t("widget.asOf", { date: formatDocDate(data.reportDate, locale) })}
           </P>
-          <PayablesSection
-            kind="approved"
-            section={data.approved}
-            t={t}
-            currency={reportCurrency}
-            locale={locale}
-            canOpen={showInputs}
-            onOpen={openBill}
-          />
-          <PayablesSection
-            kind="received"
-            section={data.received}
-            t={t}
-            currency={reportCurrency}
-            locale={locale}
-            canOpen={showInputs}
-            onOpen={openBill}
-          />
-          {data.disputed.suppliers.length > 0 && (
+          {data.view && (
+            <SenseDashboardWidget
+              inline
+              visibleBlock={({ id, source }) =>
+                source.tool !== "accounting-figures" ||
+                ![
+                  "approvedPayables",
+                  "receivedPayables",
+                  "disputedPayables",
+                ].includes(source.figure) ||
+                Boolean(
+                  data.view?.blocks.some(
+                    (block) =>
+                      block.id === id && (block.result || block.problem),
+                  ),
+                )
+              }
+            />
+          )}
+          {(!data.view || data.approved.suppliers.length > 1000) && (
             <PayablesSection
-              kind="disputed"
-              section={data.disputed}
+              kind="approved"
+              section={data.approved}
               t={t}
               currency={reportCurrency}
               locale={locale}
@@ -447,6 +449,29 @@ export function PayablesAgingWidget(): JSX.Element {
               onOpen={openBill}
             />
           )}
+          {(!data.view || data.received.suppliers.length > 1000) && (
+            <PayablesSection
+              kind="received"
+              section={data.received}
+              t={t}
+              currency={reportCurrency}
+              locale={locale}
+              canOpen={showInputs}
+              onOpen={openBill}
+            />
+          )}
+          {data.disputed.suppliers.length > 0 &&
+            (!data.view || data.disputed.suppliers.length > 1000) && (
+              <PayablesSection
+                kind="disputed"
+                section={data.disputed}
+                t={t}
+                currency={reportCurrency}
+                locale={locale}
+                canOpen={showInputs}
+                onOpen={openBill}
+              />
+            )}
         </>
       ) : data && !reportCompanyId ? (
         <EmptyBlock title={t("company.choose")} message={t("company.empty")} />

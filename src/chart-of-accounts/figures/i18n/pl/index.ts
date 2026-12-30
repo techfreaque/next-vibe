@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
         amount: "Kwota",
       },
       payablesByAge: {
+        approved: "Zatwierdzone i niezapłacone",
+        received: "Do zatwierdzenia",
+        disputed: "Sporne",
         label: "Niezapłacone rachunki według wieku",
         description: "Zatwierdzone faktury dostawców, według dni po terminie",
       },

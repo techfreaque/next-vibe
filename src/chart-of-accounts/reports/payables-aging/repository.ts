@@ -11,6 +11,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { journalEntries } from "@/chart-of-accounts/db";
@@ -25,8 +27,10 @@ import { BillStatus } from "@/payment/enum";
 import { vendorCreditNotes } from "@/payment/vendor-credit/db";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
+import { nextAccountingDay } from "../../shared/journal-validation";
 import type { PayablesAgingRequest, PayablesAgingResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { payablesAgingDashboard } from "./layout";
 import { type AgingBucket, billAgingBucket } from "./model";
 
 type Section = PayablesAgingResponse["approved"];
@@ -60,6 +64,45 @@ function bookedBefore(
 }
 
 export class PayablesAgingRepository {
+  static async openDashboard(
+    data: PayablesAgingRequest,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PayablesAgingResponse>> {
+    const report = await this.getPayablesAging(data, logger, user.id, locale);
+    if (
+      !report.success ||
+      !report.data.reportCompanyId ||
+      !report.data.reportCurrency
+    ) {
+      return report;
+    }
+    const from = new Date(report.data.reportDate);
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: payablesAgingDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      actor: { user, locale },
+      companyId: report.data.reportCompanyId,
+      canShare: false,
+      defaultRange: { from, to: nextAccountingDay(from) },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        agingCurrency: report.data.reportCurrency,
+        agingUsePeriod: true,
+      },
+      defaultSourceParams: {
+        agingDate: report.data.reportDate,
+        ...(data.asOf ? { agingAsOf: data.asOf } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getPayablesAging(
     data: PayablesAgingRequest,
     logger: EndpointLogger,

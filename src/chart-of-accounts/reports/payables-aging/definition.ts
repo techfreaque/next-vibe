@@ -7,6 +7,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -21,6 +22,7 @@ import { z } from "zod";
 import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import { scopedTranslation } from "./i18n";
+import { PAYABLES_AGING_ALIAS } from "./layout";
 
 const PayablesAgingWidget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -145,11 +147,15 @@ const emptyTotals = {
   total: 0,
 };
 
+const { view, ...dashboard } = dashboardFields(scopedTranslation, {
+  period: "agingDate.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "payables-aging"],
-  aliases: ["coa-payables-aging"],
+  aliases: [PAYABLES_AGING_ALIAS],
   allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN],
   title: "title",
@@ -169,6 +175,8 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: PayablesAgingWidget,
     children: {
+      ...dashboard,
+      view: { ...view, schema: view.schema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
