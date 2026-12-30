@@ -253,10 +253,12 @@ export function MailConversation({
       <WidgetHeader title={message.subject || t("widget.noSubject")} />
       <Div className="flex flex-col gap-1">
         <Span className="font-medium wrap-anywhere">
-          {`${t("messages.from.label")}: ${message.senderName || message.from}`}
+          {message.outgoing
+            ? `${t("messages.to.label")}: ${message.to}`
+            : `${t("messages.from.label")}: ${message.senderName || message.from}`}
         </Span>
         <Span className="text-sm text-muted-foreground wrap-anywhere">
-          {message.senderName
+          {!message.outgoing && message.senderName
             ? message.from
             : formatTimestamp(message.date, locale)}
         </Span>

@@ -487,10 +487,16 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
             if (!parsedSaved.success) {
               return;
             }
-            const restoredData = mergeWithDefaults(
-              parsedSaved.data,
-              mergedDefaultValues,
-            );
+            const restoredData = persistFields
+              ? applyQueryFormInitialState(
+                  mergedDefaultValues,
+                  Object.fromEntries(
+                    Object.entries(parsedSaved.data).filter(([field]) =>
+                      persistFields.includes(field),
+                    ),
+                  ),
+                )
+              : mergeWithDefaults(parsedSaved.data, mergedDefaultValues);
             const explicitState =
               persistFields && initialState
                 ? Object.fromEntries(

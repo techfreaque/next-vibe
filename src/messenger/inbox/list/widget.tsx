@@ -256,9 +256,11 @@ export function InboxWidget({
                     selected={message.messageId === selected?.messageId}
                     title={message.subject || t("widget.noSubject")}
                     subtitle={
-                      message.customer?.name ??
-                      message.senderName ??
-                      message.from
+                      message.outgoing
+                        ? `${t("messages.to.label")} ${message.to}`
+                        : (message.customer?.name ??
+                          message.senderName ??
+                          message.from)
                     }
                     meta={[
                       message.accountName,
