@@ -7,10 +7,11 @@
 import "server-only";
 
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 import { imagePushEnv } from "./env";
 import { type HaDeployConfig, haScriptCommand } from "./ha-config";
@@ -248,13 +249,15 @@ export async function readRunningNode(
 }
 
 /**
- * Reads both nodes with HEAD's `ha-rollback-app.sh --inspect`, piped over
- * SSH: nothing is copied to or changed on a box.
+ * Reads both nodes with the `ha-rollback-app.sh --inspect` of `root`, a
+ * checkout or an export of one, piped over SSH: nothing is copied to or
+ * changed on a box.
  */
 export async function inspectPair(
   config: HaDeployConfig,
-  scriptsDir: string,
+  root: string,
 ): Promise<PairInspection> {
+  const script = await readFile(join(root, ROLLBACK_SCRIPT));
   const inspect = async (
     node: HaNode,
     target: string | undefined,
@@ -270,7 +273,7 @@ export async function inspectPair(
         config[node],
         `script=$(cat); bash -c "$script" ${ROLLBACK_SCRIPT} --inspect < /dev/null`,
       ),
-      createReadStream(join(scriptsDir, ROLLBACK_SCRIPT)),
+      Readable.from([script]),
       password,
       true,
     );

@@ -517,10 +517,7 @@ export async function runRelease(
       // the desired revision. Inspect both drain views before repairing a journal.
       const verifyingJournal = request.mode === "verify" && journal;
       const serving = verifyingJournal
-        ? servingReleaseMatches(
-            revision,
-            await inspectPair(config, join(root, "scripts")),
-          )
+        ? servingReleaseMatches(revision, await inspectPair(config, root))
         : true;
       const confirmed = await readNodes();
       if (
