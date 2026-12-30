@@ -277,7 +277,7 @@ export const templateMetadataMap: Record<
       abuse: "",
       highPaymentRisk: false,
       adminUserUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&lang=en-GLOBAL",
       adminBillingUrl: "",
       referrerSource: "utm_source=chatgpt",
     },
@@ -319,7 +319,7 @@ export const templateMetadataMap: Record<
       abuse: "",
       highPaymentRisk: false,
       adminUserUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&lang=en-GLOBAL",
       adminBillingUrl: "",
       referrerSource: "utm_source=chatgpt",
     },
@@ -361,9 +361,9 @@ export const templateMetadataMap: Record<
       abuse: "",
       highPaymentRisk: false,
       adminUserUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&lang=en-GLOBAL",
       adminBillingUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&arg.tab=billing",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&arg.tab=billing&lang=en-GLOBAL",
     },
   },
   "contact-form": {
@@ -419,9 +419,9 @@ export const templateMetadataMap: Record<
       abuse: "",
       highPaymentRisk: false,
       adminUserUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&lang=en-GLOBAL",
       adminBillingUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&arg.tab=billing",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&arg.tab=billing&lang=en-GLOBAL",
     },
   },
   "credits-credit-pack-user": {
@@ -1000,7 +1000,7 @@ export const templateMetadataMap: Record<
       abuse: "",
       highPaymentRisk: false,
       adminUserUrl:
-        "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
+        "https://unbottled.ai/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47&lang=en-GLOBAL",
       adminBillingUrl: "",
       referrerSource: "utm_source=chatgpt",
     },
