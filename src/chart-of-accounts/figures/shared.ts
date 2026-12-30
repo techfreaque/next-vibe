@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CompanyMemberRoleValue } from "@/companies/enum";
 
+import type { DimensionType } from "../dimensions/enum";
 import type { RatioPeriodKindValue } from "../reports/ratio-history/enum";
 import type {
   AccountingFiguresRequestOutput,
@@ -45,6 +46,12 @@ export interface Scope {
     asOf?: string;
     usePeriod?: boolean;
     includeCurrent?: boolean;
+  };
+  dimensions?: {
+    type?: DimensionType;
+    currency?: string;
+    detail?: boolean;
+    exactRange?: boolean;
   };
   recordsPage?: number;
   cashDeskId?: string;

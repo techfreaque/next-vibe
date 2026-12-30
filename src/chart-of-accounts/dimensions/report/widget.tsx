@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -12,20 +13,9 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import {
-  formatDocDate,
-  formatMoney,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -44,11 +34,11 @@ import { type JSX, useMemo } from "react";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
+import { AccountingRecordsPager } from "../../figures/records-pager";
 import {
   ReportCompanyPicker,
   ReportReadState,
 } from "../../reports/balance-sheet/report-controls";
-import { reportAmountClass } from "../../reports/report-amount-class";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import { DIMENSION_TYPES, type DimensionType } from "../enum";
 import { buildDimensionReportCsv } from "../model";
@@ -58,18 +48,6 @@ const ALL_TYPES = "__all__";
 
 function isDimensionType(value: string): value is DimensionType {
   return DIMENSION_TYPES.some((item) => item === value);
-}
-
-function signedClass(value: number, emphasize = false): string {
-  if (Math.abs(value) < 0.005) {
-    return "tabular-nums text-muted-foreground";
-  }
-  if (!emphasize) {
-    return reportAmountClass(value);
-  }
-  return value > 0
-    ? "tabular-nums text-success"
-    : "tabular-nums text-destructive";
 }
 
 interface DimensionReportWidgetProps {
@@ -102,33 +80,10 @@ export function DimensionReportWidget({
     Boolean(data?.reportCompanyId) &&
     (!showInputs ||
       ((!companyId || data?.reportCompanyId === companyId) &&
+        (dimensionType ?? null) === data?.dimensionTypeFilter &&
         (!from || from === formatAccountingDateInput(data?.fromResponse)) &&
         (!to || to === formatAccountingDateInput(data?.toResponse)) &&
         (!requestedCurrency || data?.reportCurrency === requestedCurrency)));
-
-  const formatAmount = (value: number): string =>
-    formatMoney(value, data?.reportCurrency, locale);
-
-  const handleAccountDrill = (accountId: string): (() => void) => {
-    return (): void => {
-      void (async (): Promise<void> => {
-        const def =
-          await import("@/chart-of-accounts/ledger/[accountId]/definition");
-        const startDay = formatAccountingDateInput(data?.fromResponse) ?? from;
-        const endDay = formatAccountingDateInput(data?.toResponse) ?? to;
-        navigation.push(def.default.GET, {
-          urlPathParams: { accountId },
-          data:
-            startDay && endDay
-              ? {
-                  dateFrom: new Date(`${startDay}T00:00:00.000Z`),
-                  dateTo: new Date(`${endDay}T00:00:00.000Z`),
-                }
-              : undefined,
-        });
-      })();
-    };
-  };
 
   const handleOpenManage = (): void => {
     void import("../manage/definition").then((mod) =>
@@ -330,209 +285,22 @@ export function DimensionReportWidget({
             />
           </Div>
 
-          <Div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
-            <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-              <Span className="text-xs text-muted-foreground">
-                {t("fields.totalRevenue")}
-              </Span>
-              <Span
-                className={`text-base font-semibold ${signedClass(data.totalRevenue)}`}
-              >
-                {formatAmount(data.totalRevenue)}
-              </Span>
-            </Div>
-            <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-              <Span className="text-xs text-muted-foreground">
-                {t("fields.totalExpenses")}
-              </Span>
-              <Span
-                className={`text-base font-semibold ${signedClass(data.totalExpenses)}`}
-              >
-                {formatAmount(data.totalExpenses)}
-              </Span>
-            </Div>
-            <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-              <Span className="text-xs text-muted-foreground">
-                {t("fields.netProfit")}
-              </Span>
-              <Span
-                className={`text-base font-semibold ${signedClass(data.netProfit, true)}`}
-              >
-                {formatAmount(data.netProfit)}
-              </Span>
-            </Div>
-          </Div>
-
-          <Div className="rounded-md border overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("widget.colCode")}</TableHead>
-                  <TableHead>{t("widget.colName")}</TableHead>
-                  <TableHead>{t("widget.colType")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colRevenue")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colExpenses")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colNetResult")}
-                  </TableHead>
-                  <TableHead className="hidden text-right @md:table-cell">
-                    {t("widget.colShare")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.dimensions.map((dim) => (
-                  <TableRow key={dim.dimensionId}>
-                    <TableCell className="font-mono text-xs font-medium">
-                      {dim.code}
-                    </TableCell>
-                    <TableCell className="font-medium">{dim.name}</TableCell>
-                    <TableCell>
-                      <StatusPill
-                        status={dim.dimensionType}
-                        variant="info"
-                        label={t(`dimensionType.${dim.dimensionType}`)}
-                      />
-                    </TableCell>
-                    <TableCell
-                      className={`text-right ${signedClass(dim.revenue)}`}
-                    >
-                      {formatAmount(dim.revenue)}
-                    </TableCell>
-                    <TableCell
-                      className={`text-right ${signedClass(dim.expenses)}`}
-                    >
-                      {formatAmount(dim.expenses)}
-                    </TableCell>
-                    <TableCell
-                      className={`text-right font-medium ${signedClass(dim.netResult, true)}`}
-                    >
-                      {formatAmount(dim.netResult)}
-                    </TableCell>
-                    <TableCell className="hidden text-right text-xs text-muted-foreground tabular-nums @md:table-cell">
-                      {dim.shareOfExpensesPercent !== null
-                        ? `${dim.shareOfExpensesPercent.toFixed(1)}%`
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                <TableRow className="bg-muted/15">
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    —
-                  </TableCell>
-                  <TableCell className="italic text-muted-foreground">
-                    {t("widget.unallocatedBucket")}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell
-                    className={`text-right ${signedClass(data.unallocated.revenue)}`}
-                  >
-                    {formatAmount(data.unallocated.revenue)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right ${signedClass(data.unallocated.expenses)}`}
-                  >
-                    {formatAmount(data.unallocated.expenses)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-medium ${signedClass(data.unallocated.netResult, true)}`}
-                  >
-                    {formatAmount(data.unallocated.netResult)}
-                  </TableCell>
-                  <TableCell className="hidden text-right text-xs text-muted-foreground tabular-nums @md:table-cell">
-                    {data.unallocated.shareOfExpensesPercent !== null
-                      ? `${data.unallocated.shareOfExpensesPercent.toFixed(1)}%`
-                      : "—"}
-                  </TableCell>
-                </TableRow>
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell colSpan={3}>{t("widget.companyTotal")}</TableCell>
-                  <TableCell
-                    className={`text-right ${signedClass(data.totalRevenue)}`}
-                  >
-                    {formatAmount(data.totalRevenue)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right ${signedClass(data.totalExpenses)}`}
-                  >
-                    {formatAmount(data.totalExpenses)}
-                  </TableCell>
-                  <TableCell
-                    className={`text-right ${signedClass(data.netProfit, true)}`}
-                  >
-                    {formatAmount(data.netProfit)}
-                  </TableCell>
-                  <TableCell className="hidden text-right text-xs tabular-nums @md:table-cell">
-                    100.0%
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </Div>
-
-          {(data.dimensions.some((dim) => dim.accounts.length > 0) ||
-            data.unallocated.accounts.length > 0) && (
-            <Div className="flex flex-col gap-3">
-              <Span className="text-xs text-muted-foreground">
-                {t("widget.drillHint")}
-              </Span>
-              {data.dimensions
-                .filter((dim) => dim.accounts.length > 0)
-                .map((dim) => (
-                  <Div
-                    key={`acct-${dim.dimensionId}`}
-                    className="rounded-md border overflow-hidden"
-                  >
-                    <Div className="px-4 py-2 bg-muted/40 border-b flex items-center justify-between">
-                      <Span className="text-xs font-semibold">
-                        {`${dim.code} — ${dim.name}`}
-                      </Span>
-                      <Span
-                        className={`text-xs font-semibold ${signedClass(dim.netResult, true)}`}
-                      >
-                        {formatAmount(dim.netResult)}
-                      </Span>
-                    </Div>
-                    <Table>
-                      <TableBody>
-                        {dim.accounts.map((acct) => (
-                          <TableRow
-                            key={`${dim.dimensionId}-${acct.accountId}`}
-                          >
-                            <TableCell className="py-1.5 w-24 font-mono text-xs text-muted-foreground">
-                              {acct.code}
-                            </TableCell>
-                            <TableCell className="py-1.5">
-                              {interactive ? (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={handleAccountDrill(acct.accountId)}
-                                  className="h-auto p-0 font-normal hover:underline cursor-pointer"
-                                >
-                                  {acct.name}
-                                </Button>
-                              ) : (
-                                <Span>{acct.name}</Span>
-                              )}
-                            </TableCell>
-                            <TableCell
-                              className={`py-1.5 text-right font-medium ${reportAmountClass(acct.amount)}`}
-                            >
-                              {formatAmount(acct.amount)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </Div>
-                ))}
-            </Div>
+          {data.view && (
+            <SenseDashboardWidget
+              inline
+              footer={
+                showInputs ? (
+                  <AccountingRecordsPager
+                    view={data.view}
+                    figures={["resultByDimension"]}
+                    page={form.watch("recordsPage") ?? 1}
+                    onPage={(page) =>
+                      form.setValue("recordsPage", page, { shouldDirty: true })
+                    }
+                  />
+                ) : undefined
+              }
+            />
           )}
         </Div>
       ) : (

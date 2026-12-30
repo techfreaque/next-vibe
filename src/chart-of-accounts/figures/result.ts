@@ -36,10 +36,12 @@ import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
 import { scopedTranslation as dimensionsTranslation } from "../dimensions/i18n";
+import { dimensionResults } from "../dimensions/report/figures";
 import { DimensionReportRepository } from "../dimensions/report/repository";
 import { AccountType } from "../enum";
 import { scopedTranslation as equityTranslation } from "../reports/equity-changes/i18n";
 import { EquityChangesRepository } from "../reports/equity-changes/repository";
+import { nextAccountingDay } from "../shared/journal-validation";
 import { labelTemplateAccounts } from "../templates/labels";
 import { debitMovement, postedLines } from "./ledger";
 import {
@@ -50,6 +52,7 @@ import {
   type Groups,
   groupsFigure,
   interval,
+  isoDay,
   linkDays,
   rangeOr,
   reportDates,
@@ -340,17 +343,48 @@ async function readResultForecast({
 }
 
 async function readDimensions(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, now, user, logger, locale, t } = scope;
+  const {
+    companyId,
+    now,
+    user,
+    logger,
+    locale,
+    t,
+    dimensions: filters,
+  } = scope;
   const range = rangeOr(scope, "this-year");
-  const days = reportDates(range, now);
+  const days = filters?.exactRange
+    ? { from: range.from, to: new Date(range.to.getTime() - 1) }
+    : reportDates(range, now);
   const report = await DimensionReportRepository.getReport(
-    { companyId, ...days },
+    {
+      companyId,
+      ...days,
+      currency: filters?.currency,
+      dimensionType: filters?.type,
+    },
     user.id,
     logger,
     locale,
   );
   if (!report.success) {
     return report;
+  }
+  if (filters?.detail) {
+    const from = new Date(report.data.fromResponse);
+    const to = new Date(report.data.toResponse);
+    return success({
+      resultByDimension: dimensionResults(
+        report.data,
+        locale,
+        scope.recordsPage ?? 1,
+        { from, to: nextAccountingDay(to) },
+        {
+          from: isoDay(from),
+          to: isoDay(to),
+        },
+      ),
+    });
   }
   const { dimensions, unallocated, reportCurrency } = report.data;
   const row = (

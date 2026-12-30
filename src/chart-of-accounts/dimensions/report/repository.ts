@@ -10,6 +10,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
@@ -37,8 +39,47 @@ import type {
   DimensionReportRequest,
   DimensionReportResponse,
 } from "./definition";
+import { dimensionsDashboard } from "./layout";
 
 export class DimensionReportRepository {
+  static async openDashboard(
+    data: DimensionReportRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<DimensionReportResponse>> {
+    const report = await this.getReport(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: dimensionsDashboard,
+      title: scopedTranslation.scopedT(locale).t("report.title"),
+      actor: { user, locale },
+      companyId: report.data.reportCompanyId,
+      canShare: false,
+      defaultRange: {
+        from: new Date(report.data.fromResponse),
+        to: nextAccountingDay(new Date(report.data.toResponse)),
+      },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        dimensionReportDetail: true,
+        ...(data.recordsPage ? { recordsPage: data.recordsPage } : {}),
+        dimensionReportCurrency: report.data.reportCurrency,
+        ...(data.dimensionType
+          ? { dimensionReportType: data.dimensionType }
+          : {}),
+      },
+      defaultSourceParams: { dimensionReportExactRange: true },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: DimensionReportRequest,
     userId: string,

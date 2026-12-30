@@ -6,6 +6,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -18,6 +19,7 @@ import { z } from "zod";
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { DIMENSION_TYPES } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { DIMENSIONS_REPORT_ALIAS } from "./layout";
 
 const DimensionReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DimensionReportWidget })),
@@ -62,11 +64,15 @@ const unallocatedBucketSchema = z.object({
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 
+const { view, ...dashboard } = dashboardFields(scopedTranslation, {
+  period: "fields.from",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "dimensions", "report"],
-  aliases: ["coa-dimensions-report"],
+  aliases: [DIMENSIONS_REPORT_ALIAS],
   ui: { kind: "report", scope: "company", job: "close-month" },
   allowedRoles: [
     UserRole.ADMIN,
@@ -90,6 +96,16 @@ const { GET } = createEndpoint({
     render: DimensionReportWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      recordsPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "report.title",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
+      view: { ...view, schema: view.schema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

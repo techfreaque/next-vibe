@@ -22,6 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { DIMENSION_TYPES } from "../dimensions/enum";
 import { periodKindSchema } from "../reports/ratio-history/definition-shared";
 import { accountingAllowedRoles } from "../shared/allowed-roles";
 import { ACCOUNTING_FIGURES_ALIAS } from "./constants";
@@ -89,6 +90,33 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "get.figures.receivablesByAge.label",
+        schema: z.boolean().optional(),
+      }),
+      dimensionReportType: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.resultByDimension.name",
+        schema: z.enum(DIMENSION_TYPES).optional(),
+      }),
+      dimensionReportCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.resultByDimension.label",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      dimensionReportDetail: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.figures.resultByDimension.label",
+        schema: z.boolean().optional(),
+      }),
+      dimensionReportExactRange: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
         schema: z.boolean().optional(),
       }),
       recordsPage: requestField(scopedTranslation, {

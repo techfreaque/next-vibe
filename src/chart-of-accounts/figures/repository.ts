@@ -89,6 +89,12 @@ export class AccountingFiguresRepository {
           usePeriod: data.agingUsePeriod,
           includeCurrent: data.receivablesIncludeCurrent,
         },
+        dimensions: {
+          type: data.dimensionReportType,
+          currency: data.dimensionReportCurrency,
+          detail: data.dimensionReportDetail,
+          exactRange: data.dimensionReportExactRange,
+        },
         recordsPage: data.recordsPage,
         cashDeskId: data.cashDeskId,
         forecastAsOfDate: data.forecastAsOfDate,
