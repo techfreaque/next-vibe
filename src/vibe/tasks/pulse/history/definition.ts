@@ -12,6 +12,12 @@ import {
   Methods,
   WidgetType,
 } from "../../../core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "../../../dataflow/dashboard/fields";
+import { dashboardViewSchema } from "../../../dataflow/dashboard/schema";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -23,6 +29,10 @@ import {
 import { PulseExecutionStatusDB, PulseHealthStatusDB } from "../../enum";
 import { PULSE_HISTORY_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.fields.startDate.label",
+});
 
 const PulseHistoryContainer = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -51,6 +61,34 @@ export const { GET } = createEndpoint({
     render: PulseHistoryContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.fields.startDate.label",
+        figures: "get.response.summary.title",
+      }),
+      historyDates: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.startDate.label",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      historyTotal: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.summary.total",
+      }),
+      historySuccessful: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.summary.successful",
+      }),
+      historyFailed: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.summary.failed",
+      }),
+      historySuccessRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.summary.successRate",
+      }),
+      historyAverageDuration: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.summary.avgDuration",
+      }),
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
       }),

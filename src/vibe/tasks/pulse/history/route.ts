@@ -10,7 +10,7 @@ import { PulseHistoryRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ data, locale, logger, t }) =>
-      PulseHistoryRepository.getHistory(data, logger, t, locale),
+    handler: ({ data, user, locale, logger, t }) =>
+      PulseHistoryRepository.open(data, { user, locale }, logger, t),
   },
 });

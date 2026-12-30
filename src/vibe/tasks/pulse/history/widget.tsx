@@ -8,7 +8,6 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Activity } from "next-vibe/ui/components/icons/Activity";
 import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
-import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
@@ -16,8 +15,6 @@ import { ChevronUp } from "next-vibe/ui/components/icons/ChevronUp";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
-import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
-import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -25,6 +22,7 @@ import React, { useCallback, useMemo, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "../../../dataflow/dashboard/widget/dashboard";
 import { cn } from "../../../unified-ui/_shared/cn";
 import {
   useWidgetContext,
@@ -104,35 +102,6 @@ function getStatusClass(status: string): string {
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
-
-function SummaryCard({
-  label,
-  value,
-  icon,
-  variant,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ReactNode;
-  variant?: "success" | "danger" | "default";
-}): React.JSX.Element {
-  const valueClass =
-    variant === "success"
-      ? "text-xl font-bold tabular-nums text-success"
-      : variant === "danger"
-        ? "text-xl font-bold tabular-nums text-destructive"
-        : "text-xl font-bold tabular-nums";
-
-  return (
-    <Div className="flex flex-col gap-1 rounded-lg border bg-card p-3">
-      <Div className="flex items-center gap-1.5">
-        {icon}
-        <Span className="text-xs text-muted-foreground">{label}</Span>
-      </Div>
-      <Span className={valueClass}>{String(value)}</Span>
-    </Div>
-  );
-}
 
 function StatusChip({
   label,
@@ -354,7 +323,6 @@ export function PulseHistoryContainer({
   const offset = form.watch("offset") ?? 0;
 
   const data = useWidgetValue<typeof endpoints.GET>();
-  const summary = data?.summary;
   const totalCount = data?.totalCount ?? 0;
   const isLoading = endpointMutations?.read?.isLoading;
 
@@ -482,45 +450,7 @@ export function PulseHistoryContainer({
         }
       />
 
-      {/* ── Summary bar ── */}
-      {summary && (
-        <Div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <SummaryCard
-            label={t("widget.summary.total")}
-            value={summary.totalExecutions}
-            icon={<Activity className="h-3.5 w-3.5 text-muted-foreground" />}
-          />
-          <SummaryCard
-            label={t("widget.summary.successful")}
-            value={summary.successfulExecutions}
-            icon={<CheckCircle className="h-3.5 w-3.5 text-success" />}
-            variant="success"
-          />
-          <SummaryCard
-            label={t("widget.summary.failed")}
-            value={summary.failedExecutions}
-            icon={<XCircle className="h-3.5 w-3.5 text-destructive" />}
-            variant="danger"
-          />
-          <SummaryCard
-            label={t("widget.summary.successRate")}
-            value={new Intl.NumberFormat(toIntlLocale(locale), {
-              style: "percent",
-              maximumFractionDigits: 1,
-            }).format(summary.successRate / 100)}
-            icon={<TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />}
-          />
-          <SummaryCard
-            label={t("widget.summary.avgDuration")}
-            value={
-              summary.averageDuration === null
-                ? "–"
-                : formatDuration(summary.averageDuration, locale)
-            }
-            icon={<Clock className="h-3.5 w-3.5 text-muted-foreground" />}
-          />
-        </Div>
-      )}
+      {data?.view && <SenseDashboardWidget inline />}
 
       {/* ── Filters ── */}
       <Div className="flex flex-col gap-2 border-b pb-3">
