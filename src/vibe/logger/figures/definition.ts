@@ -81,6 +81,9 @@ const { GET } = createEndpoint({
       recentUnresolved: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.recentUnresolved",
       }),
+      operationsAttention: senseFigureField(scopedTranslation, "status", {
+        label: "attention",
+      }),
       failingTasks: senseFigureField(scopedTranslation, "scalar", {
         label: "tasks",
       }),

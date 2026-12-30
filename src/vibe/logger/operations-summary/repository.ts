@@ -6,10 +6,17 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getUnhealthyConnectionCount } from "../../remote-connection/health-summary";
 import { getFailingTaskCount } from "../../tasks/cron/health-summary";
 import { errorLogs } from "../error-monitor/db";
+import type {
+  OperationsSummaryRequest,
+  OperationsSummaryResponse,
+} from "./definition";
+import { operationsDashboard } from "./layout";
 import { type OperationsSummary, summarizeOperations } from "./summary";
 
 /** Unresolved error classes, warnings excluded. */
@@ -41,4 +48,33 @@ export async function getOperationsSummary(): Promise<
       connections: availableCount(connections),
     }),
   });
+}
+
+export async function openOperationsDashboard(
+  data: OperationsSummaryRequest,
+  actor: SenseActor,
+  logger: EndpointLogger,
+  title: string,
+): Promise<ResponseType<OperationsSummaryResponse>> {
+  const { SenseDashboardRepository } =
+    await import("next-vibe/dataflow/dashboard/repository");
+  const [report, dashboard] = await Promise.all([
+    getOperationsSummary(),
+    SenseDashboardRepository.open({
+      shipped: operationsDashboard,
+      title,
+      actor,
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    }),
+  ]);
+  if (!report.success) {
+    return report;
+  }
+  return dashboard.success
+    ? success({ ...report.data, ...dashboard.data })
+    : dashboard;
 }

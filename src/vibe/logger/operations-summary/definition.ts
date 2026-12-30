@@ -4,19 +4,18 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 
 import { scopedTranslation } from "./i18n";
+import { OPERATIONS_SUMMARY_ALIAS } from "./layout";
 import { operationSummarySchema } from "./summary";
 
-const render = lazyWidget(() =>
-  import("./widget").then(({ OperationsSummaryWidget }) => ({
-    default: OperationsSummaryWidget,
-  })),
-);
 const unavailable = {
   title: "unavailable",
   description: "unavailable",
@@ -26,7 +25,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "logger", "operations-summary"],
-  aliases: ["operations-summary"],
+  aliases: [OPERATIONS_SUMMARY_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",
@@ -35,9 +34,10 @@ const { GET } = createEndpoint({
   icon: "activity",
   tags: ["title"],
   fields: customWidgetObject({
-    render,
-    usage: { response: true },
+    render: SenseDashboardWidgetLazy,
+    usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "snapshot" }),
       summary: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -58,8 +58,21 @@ const { GET } = createEndpoint({
   },
   successTypes: { title: "title", description: "description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
+        view: {
+          dashboard: OPERATIONS_SUMMARY_ALIAS,
+          title: "Operations overview",
+          companyId: null,
+          origin: "default",
+          canShare: true,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         summary: {
           from: "2026-11-25",
           to: "2026-11-25",
@@ -72,5 +85,8 @@ const { GET } = createEndpoint({
     },
   },
 });
+
+export type OperationsSummaryRequest = typeof GET.types.RequestOutput;
+export type OperationsSummaryResponse = typeof GET.types.ResponseOutput;
 
 export default { GET };

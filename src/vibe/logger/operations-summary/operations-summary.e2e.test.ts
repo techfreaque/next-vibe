@@ -12,7 +12,7 @@ import { describe, expect } from "vitest";
 import { errorLogs } from "../error-monitor/db";
 import endpoint from "./definition";
 import { scopedTranslation } from "./i18n";
-import { summarizeOperations } from "./summary";
+import { operationsAttentionFigure, summarizeOperations } from "./summary";
 
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 
@@ -20,7 +20,7 @@ async function openWorkspace({
   gotoReady,
   page,
 }: Pick<E2EFixtures, "gotoReady" | "page">): Promise<void> {
-  await gotoReady("/tools?cat=serviceHealth", () =>
+  await gotoReady("/tools/operations-summary", () =>
     page.getByText(String(t("attention")), { exact: true }).or(page.getByText(String(t("clear")), { exact: true })).last().waitFor(),
   );
 }
@@ -56,6 +56,11 @@ describe("E2E: Operations workspace", () => {
     }
     const errorAlerts = loaded.response.data.summary.attention.filter(({ label }) => label === "errorAlert");
     expect(errorAlerts[0]?.count ?? 0).toBeGreaterThan(0);
+    expect(loaded.response.data.view?.blocks.map(({ id }) => id)).toEqual([
+      "openErrors", "failingTasks", "unhealthyConnections", "operationsAttention",
+    ]);
+    const result = loaded.response.data.view?.blocks.find(({ id }) => id === "openErrors")?.result;
+    expect(result?.kind === "scalar" ? result.current.value : null).toBe(loaded.response.data.summary.kpis[0]?.value);
     await page.getByText(String(t("attention")), { exact: true }).last().waitFor();
     await captureFixture(page, "default");
 
@@ -66,7 +71,7 @@ describe("E2E: Operations workspace", () => {
     ];
     for (const { label, alias } of drilldowns) {
       const target = page.getByText(String(label), { exact: true }).last();
-      await gotoReady("/tools?cat=serviceHealth", () => target.waitFor());
+      await gotoReady("/tools/operations-summary", () => target.waitFor());
       await target.click();
       await page.locator(`#admin-tool-${alias}`).waitFor();
     }
@@ -78,7 +83,18 @@ describe("E2E: Operations workspace", () => {
     await loginAs(await resolveTestAdminUser());
     const empty = summarizeOperations("2026-11-25", { errors: 0, tasks: 0, connections: 0 });
     await page.route(/\/api\/[^/]+\/vibe\/logger\/operations-summary(?:\?|$)/, (route) =>
-      route.fulfill({ json: { success: true, data: { summary: empty } } }),
+      route.fulfill({ json: { success: true, data: {
+        summary: empty,
+        view: {
+          dashboard: "operations-summary", title: t("title"), companyId: null,
+          origin: "default", canShare: true, period: null, range: null,
+          actions: [], links: [],
+          blocks: [{
+            id: "operationsAttention", source: { tool: "operations-figures", figure: "operationsAttention" },
+            heading: t("attention"), display: "list", width: 12, result: operationsAttentionFigure(empty, E2E_LOCALE),
+          }],
+        },
+      } } }),
     );
     await openWorkspace({ gotoReady, page });
     await page.getByText(String(t("clear")), { exact: true }).waitFor();

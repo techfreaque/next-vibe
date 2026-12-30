@@ -30,7 +30,11 @@ import { getErrorOccurrencesKpi } from "../error-monitor/overview";
 import { readErrorActivityCounts } from "../error-monitor/statistics";
 import { scopedTranslation } from "../operations-summary/i18n";
 import { countOpenErrors } from "../operations-summary/repository";
-import { openErrors } from "../operations-summary/summary";
+import {
+  openErrors,
+  operationsAttentionFigure,
+  summarizeOperations,
+} from "../operations-summary/summary";
 import type { EndpointLogger } from "../types";
 import type {
   OperationsFiguresRequestOutput,
@@ -40,13 +44,37 @@ import { readErrorFigures } from "./error-logs";
 
 /** Without a range: what is wrong now, whatever period is shown. */
 function now(
-  count: number | undefined,
+  count: number | null | undefined,
   tool: string,
   extras: Parameters<typeof countFigure>[1] = {},
 ): ReturnType<typeof countFigure> | undefined {
   return count === undefined
     ? undefined
-    : countFigure(count, { better: "lower", link: { tool }, ...extras });
+    : {
+        ...countFigure(count ?? 0, {
+          better: "lower",
+          link: { tool },
+          ...extras,
+        }),
+        ...(count === null
+          ? { current: { value: null, state: "missing" as const } }
+          : {}),
+      };
+}
+
+async function readHealthCount(
+  read: () => Promise<number>,
+  logger: EndpointLogger,
+): Promise<number | null> {
+  try {
+    return await read();
+  } catch (error) {
+    logger.error("Operations health count failed", {
+      source: read.name,
+      error: parseError(error),
+    });
+    return null;
+  }
 }
 
 export class OperationsFiguresRepository {
@@ -75,15 +103,20 @@ export class OperationsFiguresRepository {
         wants("affectedLeads") ||
         wants("trend") ||
         wants("byEndpoint");
+      const attention = wants("operationsAttention");
       const [errors, occurrences, tasks, connections, logs, activity] =
         await Promise.all([
-          wants("openErrors") ? countOpenErrors() : undefined,
+          wants("openErrors") || attention
+            ? readHealthCount(countOpenErrors, logger)
+            : undefined,
           wants("occurrences") && !hasLogFigures
             ? getErrorOccurrencesKpi(win)
             : undefined,
-          wants("failingTasks") ? getFailingTaskCount() : undefined,
-          wants("unhealthyConnections")
-            ? getUnhealthyConnectionCount()
+          wants("failingTasks") || attention
+            ? readHealthCount(getFailingTaskCount, logger)
+            : undefined,
+          wants("unhealthyConnections") || attention
+            ? readHealthCount(getUnhealthyConnectionCount, logger)
             : undefined,
           hasLogFigures ? readErrorFigures(data, locale, logger) : undefined,
           (wants("unresolved") && !hasLogFigures) || wants("recentUnresolved")
@@ -95,10 +128,14 @@ export class OperationsFiguresRepository {
       }
       return success({
         ...logs?.data,
-        openErrors: now(errors, openErrors.alias, {
-          note: t("figures.withoutWarnings"),
-          link: { tool: openErrors.alias, data: openErrors.args },
-        }),
+        openErrors: now(
+          wants("openErrors") ? errors : undefined,
+          openErrors.alias,
+          {
+            note: t("figures.withoutWarnings"),
+            link: { tool: openErrors.alias, data: openErrors.args },
+          },
+        ),
         occurrences:
           logs?.data.occurrences ??
           (occurrences &&
@@ -125,8 +162,24 @@ export class OperationsFiguresRepository {
         recentUnresolved: wants("recentUnresolved")
           ? now(activity?.recent, ERROR_LOGS_ALIAS)
           : undefined,
-        failingTasks: now(tasks, "task-health"),
-        unhealthyConnections: now(connections, "remote-connections"),
+        failingTasks: now(
+          wants("failingTasks") ? tasks : undefined,
+          "task-health",
+        ),
+        unhealthyConnections: now(
+          wants("unhealthyConnections") ? connections : undefined,
+          "remote-connections",
+        ),
+        operationsAttention: attention
+          ? operationsAttentionFigure(
+              summarizeOperations(new Date().toISOString().slice(0, 10), {
+                errors: errors ?? null,
+                tasks: tasks ?? null,
+                connections: connections ?? null,
+              }),
+              locale,
+            )
+          : undefined,
       });
     } catch (error) {
       logger.error("Operations figures failed", parseError(error));
