@@ -556,4 +556,76 @@ describe("account collection snapshots", () => {
       }
     }
   });
+
+  it("does not read a record again that this page deletes", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { queryClient } = await import("./store");
+    const { useEndpointSubscription } =
+      await import("./use-endpoint-subscription");
+    const { forgetRecordDeleted, markRecordDeleted, recordAddress } =
+      await import("./deleted-records");
+    const { default: favorite } =
+      await import("../../agent/skills/favorites/[id]/definition");
+    const params = { id: "hermes-cheap" };
+    const address = recordAddress(favorite.DELETE.path, params);
+    const response = { success: true, data: {} };
+    const queryFn = mock(() => Promise.resolve(response));
+    queryClient.setQueryData(["open-favorite"], response);
+    const stop = new QueryObserver(queryClient, {
+      queryKey: ["open-favorite"],
+      queryFn,
+      staleTime: Infinity,
+    }).subscribe(() => undefined);
+
+    function Subscriber(): null {
+      useEndpointSubscription(
+        favorite.GET,
+        false,
+        params,
+        undefined,
+        logger,
+        "open-favorite",
+        user,
+        "en-US",
+        true,
+        undefined,
+        "favorites",
+      );
+      return null;
+    }
+    const announce = async (): Promise<number> => {
+      queryFn.mockClear();
+      await act(async () => {
+        for (const listener of collectionListeners) {
+          listener();
+        }
+      });
+      return queryFn.mock.calls.length;
+    };
+
+    const open = async (): Promise<() => Promise<void>> => {
+      const root = createRoot(dom.window.document.createElement("div"));
+      await act(async () => root.render(<Subscriber />));
+      return () => act(async () => root.unmount());
+    };
+    let close = await open();
+    try {
+      expect(await announce()).toBe(1);
+      markRecordDeleted(address);
+      expect(await announce()).toBe(0);
+      // The server refused the delete.
+      forgetRecordDeleted(address);
+      expect(await announce()).toBe(1);
+      // Deleted, added again under the same address and opened.
+      markRecordDeleted(address);
+      await close();
+      close = await open();
+      expect(await announce()).toBe(1);
+    } finally {
+      await close();
+      stop();
+      queryClient.removeQueries({ queryKey: ["open-favorite"], exact: true });
+    }
+  });
 });

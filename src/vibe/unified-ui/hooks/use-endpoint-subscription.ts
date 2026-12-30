@@ -100,6 +100,11 @@ import {
   enqueueCacheWrite,
   flushCacheWrites,
 } from "./coalesced-cache-writes";
+import {
+  forgetRecordDeleted,
+  isRecordDeleted,
+  recordAddress,
+} from "./deleted-records";
 import type { EndpointSubscriptionSource } from "./endpoint-types";
 import {
   deltaOffset,
@@ -408,6 +413,12 @@ export function useEndpointSubscription(
       registerEventStreamTransport((url) => createEventStreamSocket(url)),
     [],
   );
+
+  // A slug can be used again after its record was deleted.
+  const openedRecord = endpoint
+    ? recordAddress(endpoint.path, resolvedUrlPathParams)
+    : undefined;
+  useEffect(() => forgetRecordDeleted(openedRecord), [openedRecord]);
 
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);
@@ -1117,7 +1128,11 @@ export function useEndpointSubscription(
         subscribeToChannel(
           collectionChannel,
           ACCOUNT_COLLECTION_CHANGED,
-          () => resync({ freshReadRequired: true }),
+          () => {
+            if (!isRecordDeleted(openedRecord)) {
+              resync({ freshReadRequired: true });
+            }
+          },
           resync,
           locale,
           logger,
@@ -1207,5 +1222,6 @@ export function useEndpointSubscription(
     leadCollection,
     leadId,
     resourceCollection,
+    openedRecord,
   ]);
 }

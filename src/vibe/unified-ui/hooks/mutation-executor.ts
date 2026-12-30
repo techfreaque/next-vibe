@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
-import { EndpointErrorTypes } from "../../core/definition/enums";
+import { EndpointErrorTypes, Methods } from "../../core/definition/enums";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type {
   ErrorResponseType,
@@ -16,6 +16,11 @@ import {
 } from "../../logger/chunk-reload";
 import type { EndpointLogger } from "../../logger/types";
 import type { callApi as CallApiFn } from "./call-api";
+import {
+  forgetRecordDeleted,
+  markRecordDeleted,
+  recordAddress,
+} from "./deleted-records";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import type { UnsentWriteRetry } from "./unsent-write-retry";
 
@@ -180,11 +185,16 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
 
   let phase: "load-client" | "call-api" | "on-error" | "on-success" =
     "load-client";
+  const deletedRecord =
+    endpoint.method === Methods.DELETE
+      ? recordAddress(endpoint.path, pathParams)
+      : undefined;
   let requestId: string | undefined;
   let priorErrorKey: string | undefined;
   try {
     const callApi = await loadCallApi();
     phase = "call-api";
+    markRecordDeleted(deletedRecord);
     const response = await callApi(
       endpoint,
       logger,
@@ -207,6 +217,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
     );
 
     if (!response.success) {
+      forgetRecordDeleted(deletedRecord);
       priorErrorKey = response.errorType.errorKey;
       if (options.onError) {
         phase = "on-error";
@@ -238,6 +249,9 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
 
     return response;
   } catch (error) {
+    if (phase === "call-api") {
+      forgetRecordDeleted(deletedRecord);
+    }
     const parsedError = parseError(error);
     const errorResponse = buildMutationExceptionResponse(
       endpoint,

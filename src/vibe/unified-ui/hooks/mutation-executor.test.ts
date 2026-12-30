@@ -2,6 +2,8 @@ import { describe, expect, it, mock, spyOn } from "bun:test";
 
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
 
+import favoriteDefinition from "../../agent/skills/favorites/[id]/definition";
+
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
 import type {
   ErrorResponseType,
@@ -12,6 +14,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { isRecordDeleted, recordAddress } from "./deleted-records";
 import { executeMutation, settleMutationResult } from "./mutation-executor";
 
 // oxlint-disable-next-line restricted/restricted-syntax -- test fixture text
@@ -169,3 +172,43 @@ it("reports a caught browser chunk failure to recovery without replaying the mut
     }
   }
 });
+
+it.each([
+  { answer: success({ success: true }), deleted: true },
+  { answer: notFound, deleted: false },
+])(
+  "knows a record as deleted from before the DELETE is sent (kept: $deleted)",
+  async ({ answer, deleted }) => {
+    const pathParams = { id: `favorite-${String(deleted)}` };
+    const address = recordAddress(favoriteDefinition.DELETE.path, pathParams);
+    let whileSending = false;
+    void mock.module("./call-api", () => ({
+      callApi: () => {
+        whileSending = isRecordDeleted(address);
+        return Promise.resolve(answer);
+      },
+    }));
+    await executeMutation({
+      endpoint: favoriteDefinition.DELETE,
+      logger: {
+        isDebugEnabled: false,
+        error: () => undefined,
+        warn: () => undefined,
+        info: () => undefined,
+        debug: () => undefined,
+        vibe: () => undefined,
+      },
+      requestData: undefined,
+      pathParams,
+      locale: "en-GLOBAL",
+      user: {
+        isPublic: false,
+        id: "00000000-0000-4000-8000-000000000001",
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+    });
+    expect(whileSending).toBe(true);
+    expect(isRecordDeleted(address)).toBe(deleted);
+  },
+);
