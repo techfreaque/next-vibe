@@ -69,6 +69,7 @@ export function MemberInviteWidget({
 
   return (
     <AdminForm
+      width="compact"
       title={t("post.title")}
       description={email ? undefined : t("post.description")}
       backButton={backButton}

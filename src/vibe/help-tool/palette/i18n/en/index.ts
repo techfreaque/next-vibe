@@ -39,7 +39,7 @@ export const translations = {
   creditsDescription: "Available credits on your account.",
   creditsNumber: "{{count}} credits available",
   whoCan: "Who can",
-  alsoAs: "Also as",
+  alsoAs: "Other ways to open",
   job: "Area",
   recordActions: "Actions on this record",
   openProfile: "Open profile",

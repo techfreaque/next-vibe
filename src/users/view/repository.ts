@@ -42,7 +42,12 @@ import { userRoles, users } from "next-vibe/identity/user/db";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
+import {
+  creditPacks,
+  creditPaymentGrants,
+  creditTransactions,
+  creditWallets,
+} from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { readIncognitoUsage } from "@/credits/incognito-usage";
 import {
@@ -497,6 +502,10 @@ export class UserViewRepository {
         productId: sql<
           string | null
         >`${paymentTransactions.metadata}->>'productId'`,
+        orderedCredits: sql<
+          string | null
+        >`${paymentTransactions.metadata}->>'totalCredits'`,
+        grantedCredits: creditPaymentGrants.credits,
         planId: sql<
           string | null
         >`coalesce(${paymentTransactions.metadata}->>'planId', ${paymentTransactions.metadata}->>'subscriptionPlanId')`,
@@ -507,6 +516,10 @@ export class UserViewRepository {
         riskLevel: paymentRiskAssessments.level,
       })
       .from(paymentTransactions)
+      .leftJoin(
+        creditPaymentGrants,
+        eq(creditPaymentGrants.paymentTransactionId, paymentTransactions.id),
+      )
       .leftJoin(
         paymentRiskAssessments,
         eq(paymentRiskAssessments.paymentTransactionId, paymentTransactions.id),
@@ -531,37 +544,48 @@ export class UserViewRepository {
         ),
       ),
     );
-    return rows.map((r) => ({
-      id: r.id,
-      createdAt: r.createdAt,
-      amount: Number(r.amount),
-      currency: r.currency,
-      amountUsd: roundMoney(r.amountUsd),
-      status: r.status,
-      provider: r.provider,
-      mode: r.mode,
-      productId: Object.values(ProductIds).find((id) => id === r.productId),
-      planId: SubscriptionPlanDB.find((id) => id === r.planId),
-      purchaseKind: r.mode === CheckoutMode.SETUP ? undefined : r.purchaseKind,
-      refundEligible: canStartStripeRefund(r),
-      cancelCryptoEligible:
-        r.provider === PaymentProvider.NOWPAYMENTS &&
-        r.status === PaymentStatus.PENDING &&
-        Boolean(r.providerSessionId),
-      cryptoRefundReview: r.failureCode === NOWPAYMENTS_REFUND_REVIEW_CODE,
-      cardRisk:
-        r.provider === PaymentProvider.WHOP && r.providerPaymentIntentId
-          ? cardRisk(
-              evidence.get(r.providerPaymentIntentId),
-              countries,
-              checkoutCountries.get(r.providerPaymentIntentId),
-            )
-          : undefined,
-      riskAssessment:
-        r.riskScore !== null && r.riskLevel !== null
-          ? { score: r.riskScore, level: r.riskLevel }
-          : undefined,
-    }));
+    return rows.map((r) => {
+      const packCredits = Number(r.orderedCredits ?? r.grantedCredits);
+      return {
+        id: r.id,
+        createdAt: r.createdAt,
+        amount: Number(r.amount),
+        currency: r.currency,
+        amountUsd: roundMoney(r.amountUsd),
+        status: r.status,
+        provider: r.provider,
+        mode: r.mode,
+        productId: Object.values(ProductIds).find((id) => id === r.productId),
+        packCredits:
+          r.mode !== CheckoutMode.SETUP &&
+          r.purchaseKind === "pack" &&
+          Number.isFinite(packCredits) &&
+          packCredits > 0
+            ? packCredits
+            : undefined,
+        planId: SubscriptionPlanDB.find((id) => id === r.planId),
+        purchaseKind:
+          r.mode === CheckoutMode.SETUP ? undefined : r.purchaseKind,
+        refundEligible: canStartStripeRefund(r),
+        cancelCryptoEligible:
+          r.provider === PaymentProvider.NOWPAYMENTS &&
+          r.status === PaymentStatus.PENDING &&
+          Boolean(r.providerSessionId),
+        cryptoRefundReview: r.failureCode === NOWPAYMENTS_REFUND_REVIEW_CODE,
+        cardRisk:
+          r.provider === PaymentProvider.WHOP && r.providerPaymentIntentId
+            ? cardRisk(
+                evidence.get(r.providerPaymentIntentId),
+                countries,
+                checkoutCountries.get(r.providerPaymentIntentId),
+              )
+            : undefined,
+        riskAssessment:
+          r.riskScore !== null && r.riskLevel !== null
+            ? { score: r.riskScore, level: r.riskLevel }
+            : undefined,
+      };
+    });
   }
 
   private static async getPurchaseRisk(

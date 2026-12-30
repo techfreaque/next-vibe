@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   creditsDescription: "Créditos disponibles en tu cuenta.",
   creditsNumber: "{{count}} créditos disponibles",
   whoCan: "Quién puede",
-  alsoAs: "También en",
+  alsoAs: "Otras formas de abrir",
   job: "Área",
   recordActions: "Acciones en este registro",
   openProfile: "Abrir perfil",

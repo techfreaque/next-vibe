@@ -61,7 +61,7 @@ export const translations = {
     banned: "Banned",
     inactive: "Inactive",
     verified: "Verified",
-    unverified: "Unverified",
+    unverified: "Email not confirmed",
   },
   fields: {
     userId: "User ID",
@@ -164,6 +164,7 @@ export const translations = {
     skillsHint: "{{count}} custom skills",
   },
   billing: {
+    packSizeUnavailable: "This purchase has no recorded credit quantity",
     paymentsTitle: "Recent payments",
     inspect: "Open transaction",
     inspectNamed: "Open transaction for {{amount}} on {{date}}",

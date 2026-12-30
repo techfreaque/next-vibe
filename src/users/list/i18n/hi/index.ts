@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     audience: {
       directory: "डायरेक्टरी",
       all: "सब",
-      humans: "सिर्फ़ इंसान",
+      humans: "परीक्षण और प्रबंधक खातों के बिना",
     },
     channelType: {
       campaign: "कैंपेन",
@@ -248,7 +248,7 @@ export const translations: typeof enTranslations = {
       inactive: "निष्क्रिय",
       banned: "बैन",
       verified: "ईमेल वेरिफ़ाइड",
-      unverified: "ईमेल अनवेरिफ़ाइड",
+      unverified: "ईमेल की पुष्टि नहीं हुई",
     },
     payer: {
       any: "पेड या फ़्री",
@@ -284,10 +284,10 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "ईमेल वेरिफ़ाइड",
       active: "30 दिन में सक्रिय",
-      revenueHint: "सफल पेमेंट, USD",
+      revenueHint: "भुगतान, अमेरिकी डॉलर में बदला गया",
     },
     quick: {
-      freeBurn: "फ़्री बर्न {{min}}+ ({{count}})",
+      freeBurn: "बिना भुगतान {{min}} या ज़्यादा क्रेडिट इस्तेमाल किए ({{count}})",
       banned: "बैन ({{count}})",
       paying: "पेइंग ({{count}})",
       free: "कभी पेड नहीं",
@@ -309,10 +309,10 @@ export const translations: typeof enTranslations = {
       active: "{{when}} सक्रिय",
     },
     flags: {
-      freeBurn: "फ़्री बर्न",
+      freeBurn: "मुफ़्त क्रेडिट इस्तेमाल किए",
       admin: "एडमिन",
       banned: "बैन",
-      unverified: "अनवेरिफ़ाइड",
+      unverified: "ईमेल की पुष्टि नहीं हुई",
     },
     empty: {
       none: "अभी कोई यूज़र नहीं",

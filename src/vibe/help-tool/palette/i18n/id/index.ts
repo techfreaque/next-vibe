@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
   creditsDescription: "Kredit yang tersedia di akun Anda.",
   creditsNumber: "{{count}} kredit tersedia",
   whoCan: "Siapa yang dapat",
-  alsoAs: "Juga sebagai",
+  alsoAs: "Cara lain untuk membuka",
   job: "Area",
   recordActions: "Tindakan pada catatan ini",
   openProfile: "Buka profil",

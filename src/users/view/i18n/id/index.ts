@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     banned: "Diblokir",
     inactive: "Tidak aktif",
     verified: "Terverifikasi",
-    unverified: "Belum terverifikasi",
+    unverified: "Email belum dikonfirmasi",
   },
   fields: {
     userId: "ID pengguna",
@@ -166,6 +166,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} skill kustom",
   },
   billing: {
+    packSizeUnavailable: "Jumlah kredit pembelian ini tidak tercatat",
     paymentsTitle: "Pembayaran terbaru",
     inspect: "Buka transaksi",
     inspectNamed: "Buka transaksi senilai {{amount}} pada {{date}}",

@@ -60,8 +60,8 @@ export function AdminForm({
    * button cannot save the same thing twice.
    */
   saved?: boolean;
-  /** `form` keeps inputs at a readable width; `wide` uses the page width. */
-  width?: "form" | "wide";
+  /** Compact forms keep short inputs together on the tools page. */
+  width?: "form" | "compact" | "wide";
   className?: string;
   children: ReactNode;
 }): JSX.Element {
@@ -98,6 +98,7 @@ export function AdminForm({
       className={cn(
         // In /tools the page frame sets the one sheet width for every form.
         !inTools && width === "form" && "mx-auto max-w-3xl",
+        width === "compact" && "mx-auto w-full max-w-2xl",
         className,
       )}
     >

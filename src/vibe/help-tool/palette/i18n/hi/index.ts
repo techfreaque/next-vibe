@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   creditsDescription: "आपके खाते में उपलब्ध क्रेडिट।",
   creditsNumber: "{{count}} क्रेडिट उपलब्ध",
   whoCan: "किसे अनुमति है",
-  alsoAs: "यहाँ भी उपलब्ध",
+  alsoAs: "खोलने के दूसरे तरीके",
   job: "क्षेत्र",
   recordActions: "इस रिकॉर्ड पर कार्रवाइयाँ",
   openProfile: "प्रोफ़ाइल खोलें",

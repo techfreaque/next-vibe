@@ -54,6 +54,7 @@ export function UpdateMemberRoleWidget({
 
   return (
     <AdminForm
+      width="compact"
       title={t("updateRole.patch.widget.title")}
       description={memberLabel ?? t("updateRole.patch.description")}
       backButton={backButton}

@@ -82,8 +82,7 @@ export const translations: typeof enTranslations = {
       },
       audience: {
         label: "Zielgruppe",
-        description:
-          "„Nur Menschen“ blendet Administratoren und Testadressen aus (example.com, .invalid, .test)",
+        description: "Blendet Testadressen und Verwaltungskonten aus",
         placeholder: "Alle",
       },
       channel: {
@@ -119,7 +118,7 @@ export const translations: typeof enTranslations = {
       spentMin: {
         label: "Mindestens verbraucht",
         description:
-          "Verbrauchte Guthabenpunkte insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratis-Credits verbrauchen.",
+          "Verbrauchte Guthabenpunkte insgesamt. Kombiniere diesen Filter mit „Nie bezahlt“, um Nutzer zu finden, die Gratispunkte verbrauchen.",
       },
       paidFrom: {
         label: "Bezahlt ab",
@@ -197,7 +196,7 @@ export const translations: typeof enTranslations = {
     audience: {
       directory: "Verzeichnis",
       all: "Alle",
-      humans: "Nur Menschen",
+      humans: "Ohne Testkonten",
     },
     channelType: {
       campaign: "Kampagne",
@@ -250,7 +249,7 @@ export const translations: typeof enTranslations = {
       inactive: "Inaktiv",
       banned: "Gesperrt",
       verified: "E-Mail verifiziert",
-      unverified: "E-Mail unverifiziert",
+      unverified: "E-Mail nicht bestätigt",
     },
     payer: {
       any: "Zahlend oder gratis",
@@ -287,10 +286,10 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "E-Mail bestätigt",
       active: "Aktiv 30 T.",
-      revenueHint: "Bezahlt in US-Dollar",
+      revenueHint: "Bezahlt, in US-Dollar umgerechnet",
     },
     quick: {
-      freeBurn: "Gratis-Verbrauch {{min}}+ ({{count}})",
+      freeBurn: "Ab {{min}} Punkten ohne Zahlung ({{count}})",
       banned: "Gesperrt ({{count}})",
       paying: "Zahlend ({{count}})",
       free: "Nie bezahlt",
@@ -312,10 +311,10 @@ export const translations: typeof enTranslations = {
       active: "aktiv {{when}}",
     },
     flags: {
-      freeBurn: "Gratis-Verbrauch",
+      freeBurn: "Gratispunkte verbraucht",
       admin: "Admin",
       banned: "Gesperrt",
-      unverified: "Unverifiziert",
+      unverified: "E-Mail nicht bestätigt",
     },
     empty: {
       none: "Noch keine Nutzer",

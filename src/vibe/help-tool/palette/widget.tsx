@@ -31,6 +31,7 @@ import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input, type InputKeyboardEvent } from "next-vibe/ui/components/input";
 import { Li } from "next-vibe/ui/components/li";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { H3 } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
@@ -1034,7 +1035,7 @@ function PaletteContents({
                   ))}
                 </Ul>
               )}
-              {(previewWhoCan || selected.category || previewSurfaces) && (
+              {(previewWhoCan || selected.category) && (
                 <Div className="space-y-1.5 border-t pt-3 text-xs">
                   {previewWhoCan && (
                     <Div className="flex items-baseline justify-between gap-3">
@@ -1056,23 +1057,29 @@ function PaletteContents({
                       </Span>
                     </Div>
                   )}
-                  {previewSurfaces && (
-                    <Div className="flex items-baseline justify-between gap-3">
-                      <Span className="shrink-0 text-muted-foreground">
-                        {t("alsoAs")}
-                      </Span>
-                      <Span className="min-w-0 truncate text-end font-medium text-foreground">
-                        {previewSurfaces}
-                      </Span>
-                    </Div>
-                  )}
                 </Div>
               )}
-              {selectedEntry?.cliCommand && (
-                <Div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-xs text-muted-foreground">
-                  <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-                  <Span className="min-w-0 truncate">{`vibe ${formatCliHint(selectedEntry.cliCommand)}`}</Span>
-                </Div>
+              {(previewSurfaces || selectedEntry?.cliCommand) && (
+                <SectionGroup
+                  title={t("alsoAs")}
+                  collapsible
+                  defaultOpen={false}
+                >
+                  {previewSurfaces && (
+                    <Div className="text-xs text-muted-foreground">
+                      {previewSurfaces}
+                    </Div>
+                  )}
+                  {selectedEntry?.cliCommand && (
+                    <Div className="mt-2 flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-xs text-muted-foreground">
+                      <Terminal
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <Span className="min-w-0 truncate">{`vibe ${formatCliHint(selectedEntry.cliCommand)}`}</Span>
+                    </Div>
+                  )}
+                </SectionGroup>
               )}
             </Div>
             {previewActions.length > 0 && (

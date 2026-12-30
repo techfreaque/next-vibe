@@ -194,7 +194,7 @@ export const translations = {
     audience: {
       directory: "Directory",
       all: "Everyone",
-      humans: "Humans only",
+      humans: "Hide test and admin accounts",
     },
     channelType: {
       campaign: "Campaign",
@@ -247,7 +247,7 @@ export const translations = {
       inactive: "Inactive",
       banned: "Banned",
       verified: "Email verified",
-      unverified: "Email unverified",
+      unverified: "Email not confirmed",
     },
     payer: {
       any: "Paid or free",
@@ -283,10 +283,10 @@ export const translations = {
     kpi: {
       verified: "Email verified",
       active: "Active 30d",
-      revenueHint: "Succeeded payments, USD",
+      revenueHint: "Paid, converted to US dollars",
     },
     quick: {
-      freeBurn: "Free burn {{min}}+ ({{count}})",
+      freeBurn: "{{min}}+ credits used without paying ({{count}})",
       banned: "Banned ({{count}})",
       paying: "Paying ({{count}})",
       free: "Never paid",
@@ -308,10 +308,10 @@ export const translations = {
       active: "active {{when}}",
     },
     flags: {
-      freeBurn: "Free burn",
+      freeBurn: "Used free credits",
       admin: "admin",
       banned: "Banned",
-      unverified: "Unverified",
+      unverified: "Email not confirmed",
     },
     empty: {
       none: "No users yet",

@@ -51,6 +51,7 @@ export function RemoveMemberWidget(): JSX.Element {
 
   return (
     <AdminForm
+      width="compact"
       title={t("removeMember.post.widget.confirmTitle")}
       description={
         removedId ? undefined : t("removeMember.post.widget.confirmDescription")

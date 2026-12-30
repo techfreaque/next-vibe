@@ -1437,6 +1437,18 @@ function BillingTab({
                   }
                   meta={
                     <>
+                      {payment.purchaseKind === "pack" && (
+                        <Span>
+                          {payment.packCredits
+                            ? t("widget.creditAmount", {
+                                count: formatNumber(
+                                  payment.packCredits,
+                                  locale,
+                                ),
+                              })
+                            : t("billing.packSizeUnavailable")}
+                        </Span>
+                      )}
                       <Span>
                         {isValidEnumValue(PaymentProvider, payment.provider)
                           ? tPayment(payment.provider)

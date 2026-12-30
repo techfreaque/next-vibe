@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
     audience: {
       directory: "Adresár",
       all: "Všetci",
-      humans: "Iba ľudia",
+      humans: "Bez skúšobných účtov a správcov",
     },
     channelType: {
       campaign: "Kampaň",
@@ -254,7 +254,7 @@ export const translations: typeof enTranslations = {
       inactive: "Neaktívny",
       banned: "Zablokovaný",
       verified: "Overený e-mail",
-      unverified: "Neoverený e-mail",
+      unverified: "E-mail nie je potvrdený",
     },
     payer: {
       any: "Platiace a bezplatné účty",
@@ -291,10 +291,10 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "Overený e-mail",
       active: "Aktívni za 30 dní",
-      revenueHint: "Úspešné platby v USD",
+      revenueHint: "Zaplatené po prepočte na americké doláre",
     },
     quick: {
-      freeBurn: "Aspoň {{min}} minutých kreditov bez platby ({{count}})",
+      freeBurn: "Od {{min}} kreditov použitých bez platenia ({{count}})",
       banned: "Zablokovaní ({{count}})",
       paying: "Platiaci ({{count}})",
       free: "Bez platby",
@@ -316,10 +316,10 @@ export const translations: typeof enTranslations = {
       active: "posledná aktivita {{when}}",
     },
     flags: {
-      freeBurn: "Čerpanie bez platby",
+      freeBurn: "Použité bezplatné kredity",
       admin: "správca",
       banned: "Zablokovaný",
-      unverified: "Neoverený",
+      unverified: "E-mail nie je potvrdený",
     },
     empty: {
       none: "Zatiaľ žiadni používatelia",

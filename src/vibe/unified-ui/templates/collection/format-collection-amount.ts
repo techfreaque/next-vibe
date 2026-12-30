@@ -7,6 +7,7 @@ import type { CollectionAmount } from "./model";
 export function formatCollectionAmount(
   { amount, currency }: CollectionAmount,
   locale: CountryLanguage,
+  currencyDisplay: "code" | "symbol" = "code",
 ): string {
   const [whole = "0", rawFraction = ""] = amount.split(".");
   const fraction =
@@ -23,7 +24,7 @@ export function formatCollectionAmount(
   const formatter = new Intl.NumberFormat(intlLocale, {
     style: "currency",
     currency,
-    currencyDisplay: "code",
+    currencyDisplay,
     minimumFractionDigits: precision,
     maximumFractionDigits: precision,
   });

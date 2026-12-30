@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     banned: "Zablokovaný",
     inactive: "Neaktívny",
     verified: "Overený",
-    unverified: "Neoverený",
+    unverified: "E-mail nie je potvrdený",
   },
   fields: {
     userId: "ID používateľa",
@@ -166,6 +166,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "Počet vlastných zručností: {{count}}",
   },
   billing: {
+    packSizeUnavailable: "Počet kúpených kreditov nie je zaznamenaný",
     paymentsTitle: "Posledné platby",
     inspect: "Otvoriť transakciu",
     inspectNamed: "Otvoriť transakciu na {{amount}} z {{date}}",

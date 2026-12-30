@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     banned: "Banni",
     inactive: "Inactif",
     verified: "Vérifié",
-    unverified: "Non vérifié",
+    unverified: "Adresse e-mail non confirmée",
   },
   fields: {
     userId: "ID utilisateur",
@@ -169,6 +169,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} skills personnalisés",
   },
   billing: {
+    packSizeUnavailable: "Le nombre de crédits n’a pas été enregistré",
     paymentsTitle: "Derniers paiements",
     inspect: "Ouvrir la transaction",
     inspectNamed: "Ouvrir la transaction de {{amount}} du {{date}}",

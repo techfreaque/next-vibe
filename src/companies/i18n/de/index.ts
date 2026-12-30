@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     companyMembers: "Unternehmensmitglieder",
   },
   accountantAccess:
-    "Mit „Nur Bücher ansehen“ kann die Person Buchungen und Berichte ansehen. Mit „Buchhalter“ kann sie außerdem Einnahmen und Ausgaben erfassen und Verkauf und Lager öffnen.",
+    "Mit „Nur Bücher ansehen“ kann die Person sehen, welches Geld eingeht und ausgegeben wird, und die Übersichten dazu lesen. Mit „Buchhalter“ kann sie außerdem Einnahmen und Ausgaben erfassen und Verkauf und Lager öffnen.",
   enums: {
     companyType: {
       b2b: "Verkauf an Unternehmen",

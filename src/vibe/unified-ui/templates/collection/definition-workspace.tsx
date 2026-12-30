@@ -1662,7 +1662,7 @@ export function DefinitionWorkspace({
             key={amount.currency}
             className="font-semibold tabular-nums text-foreground"
           >
-            {formatCollectionAmount(amount, locale)}
+            {formatCollectionAmount(amount, locale, "symbol")}
           </Span>
         ))}
       </>
@@ -1877,11 +1877,11 @@ export function DefinitionWorkspace({
       columnBody={columnBody}
       onMove={onMove}
       header={searchResultsFirst ? undefined : listControls}
+      afterRows={searchResultsFirst ? listControls : undefined}
       totals={totalsNode}
       footer={
-        footer || slots.footer || (searchResultsFirst && listControls) ? (
+        footer || slots.footer ? (
           <>
-            {searchResultsFirst && listControls}
             {footer}
             {slots.footer}
           </>

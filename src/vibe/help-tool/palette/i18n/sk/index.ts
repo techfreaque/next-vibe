@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   creditsDescription: "Dostupné kredity na vašom účte.",
   creditsNumber: "Dostupné kredity: {{count}}",
   whoCan: "Kto má prístup",
-  alsoAs: "Aj ako",
+  alsoAs: "Ďalšie spôsoby otvorenia",
   job: "Oblasť",
   recordActions: "Akcie pre tento záznam",
   openProfile: "Otvoriť profil",

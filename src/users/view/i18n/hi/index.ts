@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     banned: "बैन",
     inactive: "निष्क्रिय",
     verified: "वेरिफ़ाइड",
-    unverified: "अनवेरिफ़ाइड",
+    unverified: "ईमेल की पुष्टि नहीं हुई",
   },
   fields: {
     userId: "यूज़र ID",
@@ -165,6 +165,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} कस्टम स्किल",
   },
   billing: {
+    packSizeUnavailable: "खरीदे गए क्रेडिट की संख्या दर्ज नहीं है",
     paymentsTitle: "हाल के भुगतान",
     inspect: "ट्रांज़ैक्शन खोलें",
     inspectNamed: "{{date}} का {{amount}} वाला ट्रांज़ैक्शन खोलें",

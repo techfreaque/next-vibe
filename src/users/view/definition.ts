@@ -201,6 +201,7 @@ export const { GET } = createEndpoint({
             provider: z.string(),
             mode: z.string(),
             productId: z.enum(ProductIds).optional(),
+            packCredits: z.number().positive().optional(),
             planId: z.enum(SubscriptionPlan).optional(),
             purchaseKind: z
               .enum(["pack", "newSubscription", "renewal"])

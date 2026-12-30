@@ -178,6 +178,7 @@ export interface ResourceWorkspaceProps {
   onMove?: (rowKey: string, groupKey: string) => void;
   /** Above the records, below the control panel: e.g. a quick-add line. */
   header?: ReactNode;
+  afterRows?: ReactNode;
   totals?: ReactNode;
   footer?: ReactNode;
   loading?: boolean;
@@ -738,6 +739,7 @@ export function ResourceWorkspace({
   columnBody,
   onMove,
   header,
+  afterRows,
   totals,
   footer,
   loading,
@@ -1684,6 +1686,7 @@ export function ResourceWorkspace({
             <ControlPanelPager locale={locale} {...pager} disabled={disabled} />
           </Div>
         )}
+        {afterRows}
         {previewRow && previewState?.sheet && (
           <Sheet
             open

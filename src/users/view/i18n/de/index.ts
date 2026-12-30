@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     banned: "Gesperrt",
     inactive: "Inaktiv",
     verified: "Verifiziert",
-    unverified: "Unverifiziert",
+    unverified: "E-Mail nicht bestätigt",
   },
   fields: {
     userId: "Nutzer-ID",
@@ -166,6 +166,7 @@ export const translations: typeof enTranslations = {
     skillsHint: "{{count}} eigene KI-Anleitungen",
   },
   billing: {
+    packSizeUnavailable: "Anzahl der Guthabenpunkte nicht gespeichert",
     paymentsTitle: "Letzte Zahlungen",
     inspect: "Transaktion öffnen",
     inspectNamed: "Transaktion über {{amount}} vom {{date}} öffnen",

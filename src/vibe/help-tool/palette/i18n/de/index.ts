@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
   creditsDescription: "Verfügbares Guthaben in deinem Konto.",
   creditsNumber: "{{count}} Guthaben verfügbar",
   whoCan: "Berechtigt",
-  alsoAs: "Auch als",
+  alsoAs: "Weitere Zugangswege",
   job: "Bereich",
   recordActions: "Aktionen für diesen Datensatz",
   openProfile: "Profil öffnen",

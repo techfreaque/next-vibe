@@ -36,7 +36,9 @@ describe("Customer record related payments", () => {
           currency: "USD" as const,
         status: PaymentStatus.SUCCEEDED,
         provider: PaymentProvider.STRIPE,
-        metadata: productId ? { type: "credit_pack", productId } : null,
+        metadata: productId
+          ? { type: "credit_pack", productId, totalCredits: "1000" }
+          : null,
       })),
     );
     await authAtlas(fixtures, await resolveTestAdminUser());
@@ -53,6 +55,9 @@ describe("Customer record related payments", () => {
       if (response.success) {
         expect(response.data.payments.map(({ id }) => id)).toEqual([paymentId]);
         expect(response.data.payments[0]?.productId).toBe(productId);
+        expect(response.data.payments[0]?.packCredits).toBe(
+          productId ? 1000 : undefined,
+        );
         expect(response.data.payments[0]?.purchaseKind).toBe("pack");
       }
       await page.waitForURL((url) => url.searchParams.get("arg.userId") === user.id);

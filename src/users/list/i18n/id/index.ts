@@ -200,7 +200,7 @@ export const translations: typeof enTranslations = {
     audience: {
       directory: "Direktori",
       all: "Semua orang",
-      humans: "Hanya manusia",
+      humans: "Tanpa akun uji dan pengelola",
     },
     channelType: {
       campaign: "Kampanye",
@@ -253,7 +253,7 @@ export const translations: typeof enTranslations = {
       inactive: "Nonaktif",
       banned: "Diblokir",
       verified: "Email terverifikasi",
-      unverified: "Email belum terverifikasi",
+      unverified: "Email belum dikonfirmasi",
     },
     payer: {
       any: "Berbayar atau gratis",
@@ -289,10 +289,10 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "Email terverifikasi",
       active: "Aktif 30h",
-      revenueHint: "Pembayaran berhasil, USD",
+      revenueHint: "Pembayaran dikonversi ke dolar AS",
     },
     quick: {
-      freeBurn: "Pemakai gratis {{min}}+ ({{count}})",
+      freeBurn: "{{min}} kredit atau lebih dipakai tanpa bayar ({{count}})",
       banned: "Diblokir ({{count}})",
       paying: "Berbayar ({{count}})",
       free: "Belum pernah bayar",
@@ -314,10 +314,10 @@ export const translations: typeof enTranslations = {
       active: "aktif {{when}}",
     },
     flags: {
-      freeBurn: "Pemakai gratis",
+      freeBurn: "Kredit gratis terpakai",
       admin: "admin",
       banned: "Diblokir",
-      unverified: "Belum terverifikasi",
+      unverified: "Email belum dikonfirmasi",
     },
     empty: {
       none: "Belum ada pengguna",

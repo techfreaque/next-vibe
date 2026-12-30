@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
     audience: {
       directory: "Elenco",
       all: "Tutti",
-      humans: "Solo persone",
+      humans: "Senza conti di prova o di amministrazione",
     },
     channelType: {
       campaign: "Campagna",
@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
       inactive: "Inattivo",
       banned: "Banati",
       verified: "Email verificata",
-      unverified: "Email unverified",
+      unverified: "E-mail non confermata",
     },
     payer: {
       any: "Pagato o gratuito",
@@ -287,10 +287,10 @@ export const translations: typeof enTranslations = {
     kpi: {
       verified: "Email verificata",
       active: "Attivi 30 gg",
-      revenueHint: "Pagamenti riusciti, USD",
+      revenueHint: "Importo pagato, convertito in dollari USA",
     },
     quick: {
-      freeBurn: "Consumo gratis {{min}}+ ({{count}})",
+      freeBurn: "Da {{min}} crediti usati senza pagare ({{count}})",
       banned: "Bannati ({{count}})",
       paying: "Paganti ({{count}})",
       free: "Mai pagato",
@@ -312,10 +312,10 @@ export const translations: typeof enTranslations = {
       active: "attivo {{when}}",
     },
     flags: {
-      freeBurn: "Consumo gratis",
+      freeBurn: "Crediti gratuiti usati",
       admin: "admin",
       banned: "Bannato",
-      unverified: "Non verificato",
+      unverified: "E-mail non confermata",
     },
     empty: {
       none: "Nessun utente ancora",
