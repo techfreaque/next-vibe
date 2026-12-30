@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
       media:
         "Medienaufrufe rechnen pro Auftrag ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video sobald der Clip fertig ist, Musik pro Clip.",
       keyCap:
-        "Gib jedem Schlüssel auf der Seite API-Schlüssel ein monatliches Ausgabenlimit. Am Limit antwortet der Schlüssel mit HTTP 402 `key_spend_limit_reached` bis zum 1. des Folgemonats (UTC). Das Limit begrenzt auch die Ausgabelänge, damit eine lange Antwort es nicht weit überschreitet. Deine anderen Schlüssel laufen weiter.",
+        "Lege auf der Seite API-Schlüssel für jeden Schlüssel ein monatliches Ausgabenlimit fest. Ist es aufgebraucht, antworten kostenpflichtige Aufrufe mit HTTP 402 `key_spend_limit_reached`. Neue Textanfragen liefern denselben Fehler, wenn ihre geschätzten Kosten den Restbetrag übersteigen. Laufende Anfragen können zu Ende laufen. Die Abrechnung kann über der Schätzung liegen. Die Ausgaben des Schlüssels werden am Ersten jedes Monats um 00:00 Uhr UTC zurückgesetzt.",
       topup:
         "Credits leer? Leg ein Paket nach, verlängere oder erweitere deinen Tarif. Der nächste Aufruf läuft sofort.",
     },

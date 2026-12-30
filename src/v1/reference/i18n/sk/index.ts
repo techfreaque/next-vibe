@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
       media:
         "Mediálne volania účtujeme za úlohu. Ak poskytovateľ nahlási skutočnú cenu, pripočítame prirážku. Inak použijeme cenníkovú cenu modelu. Obrázky účtujeme za kus, reč za znak, prepis za sekundu zvuku, video po dokončení a hudbu za klip.",
       keyCap:
-        "Na stránke API kľúčov môže mať každý kľúč mesačný limit výdavkov. Na limite kľúč odpovedá HTTP 402 `key_spend_limit_reached` do 1. dňa nasledujúceho mesiaca (UTC). Limit obmedzuje aj dĺžku výstupu, takže jedna dlhá odpoveď ho výrazne neprekročí. Ostatné kľúče fungujú ďalej.",
+        "Na stránke API kľúčov nastav každému kľúču mesačný limit výdavkov. Po jeho vyčerpaní platené volania vrátia HTTP 402 `key_spend_limit_reached`. Nové textové požiadavky vrátia rovnakú chybu, ak ich odhadovaná cena presiahne zostatok limitu. Spustená požiadavka môže dobehnúť a jej konečná cena môže prekročiť odhad. Výdavky kľúča sa vynulujú prvého dňa každého mesiaca o 00:00 UTC.",
       topup:
         "Minuli sa ti kredity? Dokúp balík, obnov predplatné alebo prejdi na vyšší plán. Ďalšiu požiadavku môžeš odoslať hneď.",
     },

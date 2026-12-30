@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
       media:
         "Chamadas de mídia são cobradas por tarefa: o custo real do provedor mais a nossa margem quando o provedor o informa, senão o preço de tabela por modelo. Imagens por imagem, fala por caractere, transcrição por segundo de áudio, vídeo quando o clipe fica pronto, música por clipe.",
       keyCap:
-        "Defina um limite mensal de gasto para cada chave na página de chaves de API. No limite, a chave responde HTTP 402 `key_spend_limit_reached` até o dia 1º do mês seguinte (UTC). O limite também restringe o tamanho da saída, então uma resposta longa não passa muito dele. Suas outras chaves continuam funcionando.",
+        "Defina um limite mensal de gastos para cada chave na página de chaves de API. Quando o limite acaba, as chamadas pagas retornam HTTP 402 `key_spend_limit_reached`. Novas solicitações de texto também retornam esse erro se o custo estimado ultrapassar o valor disponível no limite. As solicitações em andamento podem terminar e o custo final pode superar a estimativa. O total gasto por chave volta a zero no primeiro dia de cada mês, à 00:00 UTC.",
       topup:
         "Sem créditos? Recarregue com um pacote, renove ou faça upgrade do plano. A próxima chamada funciona na hora.",
     },

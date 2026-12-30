@@ -245,7 +245,7 @@ export const translations: typeof enTranslations = {
       media:
         "Le chiamate multimediali si pagano per job: il costo reale del fornitore più il nostro ricarico quando il fornitore lo comunica, altrimenti il prezzo indicato per il modello. Immagini a immagine, voce a carattere, trascrizione a secondo di audio, video quando la clip è pronta, musica a clip.",
       keyCap:
-        "Assegna a ogni chiave un tetto di spesa mensile nella pagina delle chiavi API. Raggiunto il tetto, la chiave risponde HTTP 402 `key_spend_limit_reached` fino al 1° del mese successivo (UTC). Il tetto limita anche la lunghezza dell’output, così una risposta lunga non lo supera di molto. Le altre chiavi continuano a funzionare.",
+        "Imposta un limite di spesa mensile per ogni chiave nella pagina delle chiavi API. Una volta esaurito, le chiamate a pagamento restituiscono HTTP 402 `key_spend_limit_reached`. Le nuove richieste di testo restituiscono lo stesso errore se il costo stimato supera l’importo residuo. Le richieste già avviate possono terminare e il costo finale può superare la stima. Il totale delle spese della chiave si azzera il primo giorno di ogni mese alle 00:00 UTC.",
       topup:
         "Hai finito i crediti? Ricarica con un pacchetto, rinnova l’abbonamento o passa a un piano superiore. Puoi fare subito un’altra chiamata.",
     },

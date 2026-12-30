@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
       media:
         "Panggilan media ditagih per pekerjaan: biaya nyata penyedia ditambah markup kami jika penyedia melaporkannya, atau harga per model yang tercantum. Gambar ditagih per gambar, suara per karakter, transkripsi per detik audio, video saat klip siap, musik per klip.",
       keyCap:
-        "Beri setiap key batas belanja bulanan di halaman API keys. Saat batas tercapai, key menjawab HTTP 402 `key_spend_limit_reached` sampai tanggal 1 bulan berikutnya (UTC). Batas ini juga membatasi panjang output, jadi satu balasan panjang tidak bisa jauh melewatinya. Key Anda yang lain tetap bekerja.",
+        "Tetapkan batas pengeluaran bulanan untuk setiap kunci di halaman kunci API. Jika batas habis, panggilan berbayar mengembalikan HTTP 402 `key_spend_limit_reached`. Permintaan teks baru juga menerima pesan yang sama jika perkiraan biayanya melebihi sisa batas. Permintaan yang sudah berjalan bisa selesai dan biaya akhirnya dapat melebihi perkiraan. Total pengeluaran kunci kembali ke nol pada tanggal 1 setiap bulan pukul 00.00 UTC.",
       topup:
         "Kredit habis? Isi ulang dengan paket kredit, perpanjang, atau upgrade paket langganan Anda. Panggilan berikutnya langsung berfungsi.",
     },

@@ -240,7 +240,7 @@ export const translations = {
       media:
         "Media calls bill per job: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images bill per image, speech per character, transcription per second of audio, video when the clip is ready, music per clip.",
       keyCap:
-        "Give each key a monthly spend cap on the API keys page. At the cap the key answers HTTP 402 `key_spend_limit_reached` until the 1st of next month (UTC). The cap also bounds output length, so one long reply cannot run far past it. Your other keys keep working.",
+        "Set a monthly spend cap for each key on the API keys page. Paid calls return HTTP 402 `key_spend_limit_reached` when the cap is used up. New text requests also return that error when their estimated cost exceeds the remaining amount. A request that has started can finish, and its final charge can exceed the estimate. The key’s spending total resets on the first day of each month at 00:00 UTC.",
       topup:
         "Out of credits? Top up with a pack, renew or upgrade your plan. The next call works immediately.",
     },

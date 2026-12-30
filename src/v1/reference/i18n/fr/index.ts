@@ -244,7 +244,7 @@ export const translations: typeof enTranslations = {
       media:
         "Les appels média se facturent à la tâche : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo une fois le clip prêt, musique au clip.",
       keyCap:
-        "Donnez à chaque clé un plafond de dépense mensuel sur la page des clés API. Au plafond, la clé répond HTTP 402 `key_spend_limit_reached` jusqu'au 1er du mois suivant (UTC). Le plafond borne aussi la longueur de la sortie : une longue réponse ne le dépasse pas de beaucoup. Vos autres clés continuent de fonctionner.",
+        "Fixez un plafond de dépense mensuel pour chaque clé sur la page des clés API. Lorsque le plafond est atteint, les appels payants renvoient HTTP 402 `key_spend_limit_reached`. Les nouvelles requêtes texte renvoient aussi cette erreur si leur coût estimé dépasse le montant restant. Les requêtes en cours peuvent se terminer et leur coût final peut dépasser l’estimation. Le compteur de la clé repart à zéro le premier jour du mois à 00 h 00 UTC.",
       topup:
         "Plus de crédits ? Rechargez avec un pack, renouvelez ou passez à une formule supérieure. L'appel suivant fonctionne immédiatement.",
     },

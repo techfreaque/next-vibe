@@ -245,7 +245,7 @@ export const translations: typeof enTranslations = {
       media:
         "Wywołania multimedialne rozliczamy za zadanie: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, mowa za znaki, transkrypcja za sekundę nagrania, wideo gdy klip jest gotowy, muzyka za klip.",
       keyCap:
-        "Na stronie kluczy API każdy klucz może mieć miesięczny limit wydatków. Po jego osiągnięciu klucz odpowiada HTTP 402 `key_spend_limit_reached` do 1. dnia kolejnego miesiąca (UTC). Limit ogranicza też długość odpowiedzi, więc jedna długa odpowiedź nie przekroczy go znacząco. Pozostałe klucze działają dalej.",
+        "Ustaw miesięczny limit wydatków dla każdego klucza na stronie kluczy API. Gdy limit się wyczerpie, płatne wywołania zwrócą HTTP 402 `key_spend_limit_reached`. Nowe żądania tekstowe zwrócą ten sam błąd, jeśli ich szacowany koszt przekroczy pozostałą kwotę. Rozpoczęte żądanie może się zakończyć, a jego koszt końcowy może przekroczyć szacunek. Licznik wydatków klucza zeruje się pierwszego dnia miesiąca o 00:00 UTC.",
       topup:
         "Skończyły się kredyty? Dokup pakiet, odnów albo podnieś plan. Następne wywołanie działa od razu.",
     },
