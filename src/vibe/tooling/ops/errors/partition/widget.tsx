@@ -1,8 +1,7 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Div } from "next-vibe/ui/components/div";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useIsMcp,
@@ -12,7 +11,6 @@ import {
 import type { JSX } from "react";
 
 import type endpoints from "./definition";
-import { partitionNames } from "./schema";
 
 export default function ErrorPartitionWidget(): JSX.Element | null {
   const value = useWidgetValue<typeof endpoints.GET>();
@@ -23,25 +21,14 @@ export default function ErrorPartitionWidget(): JSX.Element | null {
     return null;
   }
   if (isMcp) {
-    return <Span>{JSON.stringify(value)}</Span>;
+    const { partitions, registers, deployedBaseline } = value;
+    return (
+      <Span>{JSON.stringify({ partitions, registers, deployedBaseline })}</Span>
+    );
   }
   return (
     <Div className="flex flex-col gap-4">
-      {partitionNames.map((partition) => (
-        <Div key={partition} className="flex flex-col gap-2">
-          <Span className="font-semibold">{t(partition)}</Span>
-          <MetricGrid columns={2}>
-            <MetricCard
-              label={t("open")}
-              value={value.partitions[partition].open}
-            />
-            <MetricCard
-              label={t("recent")}
-              value={value.partitions[partition].recent}
-            />
-          </MetricGrid>
-        </Div>
-      ))}
+      {value.dashboardView && <SenseDashboardWidget inline />}
       <Div className="flex flex-col gap-2">
         <Span className="font-semibold">{t("registers")}</Span>
         {value.registers === null ? (
