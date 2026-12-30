@@ -2407,6 +2407,22 @@ export function renameToolFieldAliases(
     }
   }
   if (toolName === TOOL_HELP_ALIAS) {
+    const toolParams = result["toolParams"];
+    if (
+      (schemaFields === null ||
+        (schemaFields.includes("toolName") &&
+          !schemaFields.includes("toolParams"))) &&
+      Object.keys(result).length === 1 &&
+      Object.hasOwn(result, "toolParams") &&
+      isRecord(toolParams) &&
+      Object.keys(toolParams).length === 1 &&
+      Object.hasOwn(toolParams, "toolName") &&
+      typeof toolParams["toolName"] === "string" &&
+      toolParams["toolName"].trim() !== ""
+    ) {
+      // The record holds only the exact name to look up (prod 63yZ97QX).
+      return { toolName: toolParams["toolName"] };
+    }
     for (const field of ["page", "pageSize"] as const) {
       const value = result[field];
       if (

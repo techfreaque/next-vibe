@@ -85,6 +85,37 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("keeps a wrapped exact-name Tool Help lookup read-only", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const toolName = "tool-help";
+    const toolParams = { toolName: "models" };
+    const input = { toolParams };
+    const call = { toolName, input };
+    const normalized = normalizeExecuteToolArgs(call);
+    expect(normalized).toEqual({ toolName, input: toolParams });
+    expect(await modelTargetIssues(toolName, normalized.input, user)).toEqual([]);
+
+    const unsafeToLift = [
+      { toolParams: { ...toolParams, query: "image" } },
+      { toolParams, toolName: "fetch-url" },
+      { toolParams: { toolName: 42 } },
+      { toolParams: { toolName: " " } },
+    ];
+    for (const ambiguous of unsafeToLift) {
+      expect(normalizeExecuteToolArgs({ toolName, input: ambiguous })).toEqual({
+        toolName,
+        input: ambiguous,
+      });
+    }
+    const remote = { ...call, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+  });
+
   it("points wrapped message search at the declared pagination limit", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,
