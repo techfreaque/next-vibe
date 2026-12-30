@@ -8465,7 +8465,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Every customer project with hours, budget and what is left to bill.",
           "de-DE":
-            "Alle Kundenprojekte mit Stunden, Budget und offenem Abrechnungsbetrag.",
+            "Sieh geplante und erfasste Stunden und welche Beträge noch auf eine Rechnung gehören.",
           "pl-PL":
             "Wszystkie projekty klientów z godzinami, budżetem i kwotą do zafakturowania.",
           "fr-FR":
@@ -8487,7 +8487,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-US": "Tasks by stage on a board, or by deadline on a calendar.",
           "en-GLOBAL":
             "Tasks by stage on a board, or by deadline on a calendar.",
-          "de-DE": "Aufgaben nach Phase im Board oder nach Termin im Kalender.",
+          "de-DE": "Sieh Aufgaben nach Phase oder nach Termin im Kalender.",
           "pl-PL":
             "Zadania według etapu na tablicy lub według terminu w kalendarzu.",
           "fr-FR":
@@ -8531,7 +8531,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-US": "Projects, task boards, timesheets and invoicing of hours.",
       "en-GLOBAL": "Projects, task boards, timesheets and invoicing of hours.",
       "de-DE":
-        "Projekte, Aufgaben-Boards, Zeiterfassung und Abrechnung nach Aufwand.",
+        "Plane Projekte, verteile Aufgaben und halte fest, wie lange du gearbeitet hast.",
       "pl-PL":
         "Projekty, tablice zadań, ewidencja czasu i fakturowanie godzin.",
       "fr-FR":
@@ -11456,9 +11456,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           description: "Find a user account and review its activity.",
         },
         de: {
-          title: "Benutzer",
+          title: "Nutzer",
           description:
-            "Suche nach einem Benutzerkonto und prüfe seine Aktivitäten.",
+            "Finde Nutzer über ihre E-Mail-Adresse und sieh dir ihre Käufe an.",
         },
         pl: {
           title: "Użytkownicy",
@@ -11548,7 +11548,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Users",
           "en-GLOBAL": "Users",
-          "de-DE": "Benutzer",
+          "de-DE": "Nutzer",
           "pl-PL": "Użytkownicy",
           "fr-FR": "Utilisateurs",
           "it-IT": "Utenti",

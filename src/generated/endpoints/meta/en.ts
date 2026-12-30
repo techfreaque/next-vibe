@@ -7825,7 +7825,12 @@ const chunk0: EndpointMeta[] = [
         },
       },
       responses: {
-        default: { removedMemberId: "456e7890-e89b-12d3-a456-426614174001" },
+        default: {
+          removedMemberId: "456e7890-e89b-12d3-a456-426614174001",
+          name: "Jane Jones",
+          email: "jane@example.com",
+          role: "enums.companyMemberRole.booksViewer",
+        },
       },
     },
   },

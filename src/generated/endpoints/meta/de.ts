@@ -7843,7 +7843,12 @@ const chunk0: EndpointMeta[] = [
         },
       },
       responses: {
-        default: { removedMemberId: "456e7890-e89b-12d3-a456-426614174001" },
+        default: {
+          removedMemberId: "456e7890-e89b-12d3-a456-426614174001",
+          name: "Jane Jones",
+          email: "jane@example.com",
+          role: "enums.companyMemberRole.booksViewer",
+        },
       },
     },
   },
@@ -41914,7 +41919,7 @@ const chunk3: EndpointMeta[] = [
     title: "Projekt",
     titleShort: "Projekt",
     description:
-      "Ein Projekt im Überblick: offene Aufgaben, Stunden im Vergleich zum Budget, noch abzurechnender Betrag und für Inhaber, Administratoren und Buchhalter der Deckungsbeitrag.",
+      "Sieh offene Aufgaben, geplante und erfasste Stunden sowie Beträge, die noch auf eine Rechnung gehören. Mit den passenden Rechten siehst du auch die Einnahmen abzüglich der Kosten.",
     icon: "briefcase",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -42037,7 +42042,7 @@ const chunk3: EndpointMeta[] = [
     title: "Projekt bearbeiten",
     titleShort: "Projekt bearbeiten",
     description:
-      "Kunde, Projektleiter, Abrechnung, Budget oder Termine ändern.",
+      "Ändere den Kunden, die Projektleitung, Preise, geplante Stunden oder Termine.",
     icon: "pencil",
     category: "projects",
     subCategory: "Projects: Projects",
@@ -42205,7 +42210,7 @@ const chunk3: EndpointMeta[] = [
     title: "Projekte",
     titleShort: "Projekte",
     description:
-      "Alle Projekte mit Kunde, Projektleiter, Stunden im Vergleich zum Budget und offenem Abrechnungsbetrag.",
+      "Sieh für jedes Projekt, wer es leitet, wie viele Stunden geplant und erfasst sind und welcher Betrag noch auf eine Rechnung gehört.",
     icon: "briefcase",
     category: "projects",
     subCategory: "Projects: Projects",
