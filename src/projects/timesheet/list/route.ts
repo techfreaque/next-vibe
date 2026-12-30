@@ -13,7 +13,7 @@ import { TimesheetListRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, user, logger, locale }) =>
-      TimesheetListRepository.listEntries(data, user.id, logger, locale),
+    handler: ({ data, user, logger, locale, platform }) =>
+      TimesheetListRepository.open(data, { user, locale, platform }, logger),
   },
 });

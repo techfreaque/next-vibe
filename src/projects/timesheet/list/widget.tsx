@@ -1,6 +1,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -219,14 +220,6 @@ export function TimesheetListWidget(): JSX.Element {
   return (
     <ProjectsListShell
       title={t("timesheetList.title")}
-      subtitle={
-        data
-          ? t("widget.totalHoursIn", {
-              hours: hours(data.totalHours),
-              entries: String(data.total),
-            })
-          : undefined
-      }
       createLabel={data?.canWrite ? t("widget.logTime") : undefined}
       onCreate={data?.canWrite ? create : undefined}
       search={form?.watch("search") ?? ""}
@@ -256,6 +249,11 @@ export function TimesheetListWidget(): JSX.Element {
               {t("widget.weekGrid")}
             </Button>
           ) : null}
+          {data?.dashboardView && (
+            <Div className="w-full">
+              <SenseDashboardWidget inline filters={<></>} />
+            </Div>
+          )}
         </>
       }
       loaded={data !== undefined}

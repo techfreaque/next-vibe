@@ -26,6 +26,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryDays,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
@@ -40,6 +48,7 @@ import {
   TimesheetPeriod,
   type TimesheetPeriodValue,
 } from "../../enum";
+import { scopedTranslation } from "../../i18n";
 import {
   canWriteProjects,
   isProjectsAdmin,
@@ -51,9 +60,10 @@ import {
 import { hoursOf, releaseVoidedEntries } from "../../shared/billing";
 import { isoDay } from "../../shared/definition-shared";
 import { projectAcceptsHours } from "../shared/write";
-import type {
-  TimesheetListRequestOutput,
-  TimesheetListResponseOutput,
+import { PROJECTS_TIMESHEETS_ALIAS } from "./constants";
+import definition, {
+  type TimesheetListRequestOutput,
+  type TimesheetListResponseOutput,
 } from "./definition";
 
 const DAY_MS = 86_400_000;
@@ -105,6 +115,54 @@ function billingStateOf(row: {
 }
 
 export class TimesheetListRepository {
+  static async open(
+    data: TimesheetListRequestOutput,
+    actor: SenseActor & { user: JwtPrivatePayloadType },
+    logger: EndpointLogger,
+  ): Promise<ResponseType<TimesheetListResponseOutput>> {
+    const { user, locale } = actor;
+    const { t } = scopedTranslation.scopedT(locale);
+    const request = { ...data, period: undefined };
+    return await openCollectionSummary({
+      read: () => this.listEntries(data, user.id, logger, locale),
+      responseSchema: definition.GET.responseSchema,
+      request,
+      alias: PROJECTS_TIMESHEETS_ALIAS,
+      title: t("timesheetList.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId,
+      sourceParams: {
+        period: data.period,
+        scope: data.scope,
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.billingState === undefined
+          ? {}
+          : { billingState: data.billingState }),
+        ...(data.projectId === undefined ? {} : { projectId: data.projectId }),
+        ...(data.employeeId === undefined
+          ? {}
+          : { employeeId: data.employeeId }),
+      },
+      logger,
+      result: ({ total, totalHours }) =>
+        collectionSummaryResult({
+          locale,
+          labels: {
+            hours: t("response.totalHours"),
+            entries: t("response.entryCount"),
+          },
+          amounts: {
+            scope: "all",
+            cells: {
+              hours: { scope: "all", sums: [{ amount: String(totalHours) }] },
+              entries: { scope: "all", sums: [{ amount: String(total) }] },
+            },
+          },
+          range: collectionSummaryPeriod(request),
+        }),
+    });
+  }
+
   static async listEntries(
     data: TimesheetListRequestOutput,
     userId: string,
@@ -122,7 +180,13 @@ export class TimesheetListRepository {
         return resolved;
       }
       const member = resolved.data;
-      const range = periodRange(data.period);
+      const blockRange = collectionSummaryPeriod({
+        ...data,
+        period: undefined,
+      });
+      const range = blockRange
+        ? collectionSummaryDays(blockRange)
+        : periodRange(data.period);
       if (!member) {
         return success({
           total: 0,
