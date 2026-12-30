@@ -1217,6 +1217,9 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
         match = REDIS_SEVERITY_LINE.match(line)
         body = match.group(1) if match else line
         lower = body.lower()
+        # Redis emits its successful shutdown banner at its warning log level.
+        if match and lower == "redis is now ready to exit, bye bye...":
+            return "info", "Redis completed shutdown", {"redisCause": "clean-shutdown"}, None
         if not match and not any(
             marker in lower
             for marker in (

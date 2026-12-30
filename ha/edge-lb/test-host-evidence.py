@@ -3367,6 +3367,38 @@ class Evidence(unittest.TestCase):
             ("error", "WireGuard TCP forwarder backend down", {"forwarderCause": "backend-down"}, None),
         )
 
+    def test_redis_archives_clean_shutdown_and_reports_failures(self):
+        stdout = (
+            "2026-12-29T23:11:33.354195795Z 1:M 29 Dec 2026 23:11:33.352 * DB saved on disk\n"
+            "2026-12-29T23:11:33.354263015Z 1:M 29 Dec 2026 23:11:33.353 # Redis is now ready to exit, bye bye...\n"
+            "2026-12-29T23:12:34Z 1:M 29 Dec 2026 23:12:34.000 # Background saving error\n"
+            "2026-12-29T23:12:35Z 1:M 29 Dec 2026 23:12:35.000 # Redis shutdown failed\n"
+        )
+        process = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(process):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "prod-redis", 1, 2, "redis", {"node": "s1", "domain": "example.test"})
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
+            reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+        self.assertEqual(
+            [(entry["level"], entry["hostRuntimeReceipt"]["redisCause"], entry["firstSeen"])
+             for entry in archive],
+            [
+                ("info", "clean-shutdown", "2026-12-29T23:11:33.354263015Z"),
+                ("error", "background-save-failed", "2026-12-29T23:12:34Z"),
+                ("error", "other", "2026-12-29T23:12:35Z"),
+            ],
+        )
+        self.assertEqual(
+            [(report["level"], report["message"], report["metadata"][0]["hostRuntimeReceipt"]["redisCause"])
+             for report in reports],
+            [
+                ("error", "Redis runtime error", "background-save-failed"),
+                ("error", "Redis runtime error", "other"),
+            ],
+        )
+
     def test_wireguard_forwarder_archives_backend_recovery_and_reports_failures(self):
         recovery = "Server target/t is UP, reason: Layer4 check passed, check duration: 0ms."
         stdout = (
