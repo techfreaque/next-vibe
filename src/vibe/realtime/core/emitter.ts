@@ -474,9 +474,10 @@ export function createEndpointEmitter(
   // the runtime arg is genuinely absent — read every field through optional access.
   return (eventName: string, data?: EmitDataRuntime): EmitResult => {
     const envelope: AnyEndpointEventEnvelope = {
+      // Keep the event name inside the Redis slow log's truncated argument.
+      eventName,
       endpointPath: endpoint.path,
       endpointMethod: endpoint.method,
-      eventName,
       responseData: data?.responseData,
       requestData: data?.requestData,
       // Per-emit urlPathParams (an event may DELIVER url fields as payload) fall

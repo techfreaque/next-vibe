@@ -59,6 +59,12 @@ it("keeps live and replayed tool previews compatible with older pages", () => {
     });
 
     const replay = JSON.stringify({ type: "batch", events: frames });
+    const first = frames[0];
+    // Redis retains only the first 128 bytes of the serialized publish argument.
+    const publishPrefix = Buffer.from(
+      JSON.stringify({ event: first?.event, data: first?.data }).slice(1),
+    ).subarray(0, 128).toString();
+    expect(publishPrefix).toContain('"eventName":"tool-input-preview"');
     const olderPage = parseWsFrame(replay);
     const currentPage = parseWsClientFrame(replay);
     expect(olderPage && "events" in olderPage && olderPage.events
