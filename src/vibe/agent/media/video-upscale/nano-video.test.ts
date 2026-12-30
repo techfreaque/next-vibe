@@ -13,10 +13,11 @@ function json(body: JsonValue, status = 200): Response {
 }
 
 function replay(...responses: Response[]) {
-  const calls: { method: string | undefined; url: string; body: JsonValue }[] = [];
+  const calls: { method: string | undefined; url: string; endUserId: string | null; body: JsonValue }[] = [];
   const handler = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     calls.push({
       method: init?.method,
+      endUserId: new Headers(init?.headers).get("x-end-user-id"),
       url: input instanceof Request ? input.url : String(input),
       body: typeof init?.body === "string" ? parseJsonData(init.body) : null,
     });
@@ -26,6 +27,7 @@ function replay(...responses: Response[]) {
     calls,
     run: () => upscaleWithNano({
       apiKey: "fixture",
+      endUserId: "hashed-user",
       fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
       resolution: "720p",
       source: "data:video/mp4;base64,AAAA",
@@ -47,6 +49,7 @@ describe("NanoGPT video upscale", () => {
 
     expect(await fixture.run()).toEqual({ jobId: "vid_test", costUsd: 0.08, bytes: Buffer.from(file) });
     expect(fixture.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+    expect(fixture.calls[0]?.endUserId).toBe("hashed-user");
     expect(fixture.calls[0]?.body).toEqual({ model: VIDEO_UPSCALE_ROUTE.providerModel, resolution: "720p", videoDataUrl: "data:video/mp4;base64,AAAA" });
     expect(fixture.calls.slice(1, 3).map((call) => new URL(call.url).searchParams.get("requestId"))).toEqual(["vid_test", "vid_test"]);
   });

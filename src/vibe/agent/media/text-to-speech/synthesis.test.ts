@@ -20,6 +20,7 @@ import { agentEnv } from "../../env";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { ApiProvider } from "../../models/models";
 import { ModelSelectionType } from "../../skills/enum";
+import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
 import { scopedTranslation } from "./i18n";
 import { getBestTtsModel, TtsModelId } from "./models";
 import type { TtsFetchImpl } from "./provider-retry";
@@ -142,6 +143,18 @@ describe("shared TTS synthesis: same-voice failover", () => {
     agentEnv.OPENAI_API_KEY = original.openAi;
     agentEnv.OPENROUTER_API_KEY = original.openRouter;
     agentEnv.EDEN_AI_API_KEY = original.eden;
+  });
+
+  it("names the hashed end user to NanoGPT and to no other speech provider", async () => {
+    const sent: [string, string | null][] = [];
+    await run(async (url, init) => {
+      sent.push([String(url), new Headers(init?.headers).get("x-end-user-id")]);
+      return url === nanoSpeech ? restricted() : audio();
+    });
+    expect(sent.find(([url]) => url === nanoSpeech)?.[1]).toBe(
+      aimlapiSafetyIdentifier(user),
+    );
+    expect(sent.filter(([url, id]) => url !== nanoSpeech && id)).toEqual([]);
   });
 
   it.each(["mp3", "pcm"] as const)(

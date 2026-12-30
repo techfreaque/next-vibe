@@ -18,6 +18,8 @@ describe("POST /v1/chat/completions request schema", () => {
       tools: null,
       tool_choice: null,
       parallel_tool_calls: null,
+      user: null,
+      safety_identifier: null,
     });
     expect(parsed.success).toBe(true);
   });

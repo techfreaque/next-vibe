@@ -25,6 +25,7 @@ import * as fixtures from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import * as providers from "../../availability/env-availability";
 import * as ffmpeg from "../shared/ffmpeg";
+import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
 import { EDEN_AI_URLS } from "../shared/eden-ai";
 import {
   ApiProvider,
@@ -219,6 +220,10 @@ function setup(
   ): Promise<Response> => {
     const url = String(input);
     calls.push(url);
+    // The hashed end user goes to NanoGPT only.
+    expect(new Headers(init?.headers).get("x-end-user-id")).toBe(
+      url === nanoUrl ? aimlapiSafetyIdentifier(user) : null,
+    );
     if (url === nanoUrl) {
       expect(init?.body).toBeInstanceOf(FormData);
       if (init?.body instanceof FormData) {
