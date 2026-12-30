@@ -116,7 +116,7 @@ export function DocumentActionConfirm({
       {context && (
         <Div className="flex min-w-0 items-start justify-between gap-4 rounded-lg border bg-card px-4 py-3">
           <Div className="flex min-w-0 flex-col gap-0.5">
-            <Span className="whitespace-nowrap text-sm font-semibold">
+            <Span className="text-sm font-semibold [overflow-wrap:anywhere]">
               {context.number}
             </Span>
             {context.party && (
