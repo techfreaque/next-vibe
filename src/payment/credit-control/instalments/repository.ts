@@ -10,6 +10,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryDays,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -45,6 +52,7 @@ import type {
   InstalmentPlansPostRequest,
   InstalmentPlansPostResponse,
 } from "./definition";
+import summaryDefinition from "./definition";
 
 function extractInvoiceNumber(row: {
   invoiceNumber: string | null;
@@ -86,6 +94,73 @@ async function nextInstalmentPlanNumber(
 }
 
 export class CreditControlInstalmentsRepository {
+  static async openDashboard(
+    data: InstalmentPlansGetRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InstalmentPlansGetResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = data.asOfDate ? undefined : collectionSummaryPeriod(data);
+
+    return await openCollectionSummary({
+      read: () =>
+        CreditControlInstalmentsRepository.listPlans(
+          user.id,
+          {
+            ...data,
+            ...(range ? { asOfDate: collectionSummaryDays(range).to } : {}),
+          },
+          logger,
+          locale,
+        ),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: "credit-control-instalments",
+      title: t("instalments.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId,
+      sourceParams: {
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.invoiceId === undefined ? {} : { invoiceId: data.invoiceId }),
+        ...(data.asOfDate === undefined ? {} : { asOfDate: data.asOfDate }),
+      },
+      logger,
+      result: ({ summary }) =>
+        collectionSummaryResult({
+          locale,
+          range,
+          counts: [
+            {
+              key: "activeCount",
+              label: t("instalments.summaryActive"),
+              value: summary.activeCount,
+            },
+            {
+              key: "completedCount",
+              label: t("instalments.summaryCompleted"),
+              value: summary.completedCount,
+              tone: summary.completedCount > 0 ? "good" : undefined,
+            },
+            {
+              key: "overdueInstalmentsCount",
+              label: t("instalments.summaryOverdueItems"),
+              value: summary.overdueInstalmentsCount,
+              tone:
+                summary.overdueInstalmentsCount > 0 ? "critical" : undefined,
+            },
+            {
+              key: "defaultedCount",
+              label: t("instalments.summaryDefaulted"),
+              value: summary.defaultedCount,
+              tone: summary.defaultedCount > 0 ? "critical" : undefined,
+            },
+          ],
+        }),
+    });
+  }
+
   static async listPlans(
     userId: string,
     data: InstalmentPlansGetRequest,

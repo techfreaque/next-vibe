@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   Alert,
   AlertDescription,
@@ -7,12 +8,9 @@ import {
 } from "next-vibe/ui/components/alert";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -121,33 +119,6 @@ export function InstalmentControls({
     );
   };
 
-  const header = matchedData && (
-    <MetricGrid columns={4} className="grid-cols-2">
-      <MetricCard
-        label={t("instalments.summaryActive")}
-        value={matchedData.summary.activeCount}
-        icon={<Calendar className="h-4 w-4" />}
-      />
-      <MetricCard
-        label={t("instalments.summaryCompleted")}
-        value={matchedData.summary.completedCount}
-        variant="success"
-      />
-      <MetricCard
-        label={t("instalments.summaryOverdueItems")}
-        value={matchedData.summary.overdueInstalmentsCount}
-        variant={
-          matchedData.summary.overdueInstalmentsCount > 0 ? "danger" : "default"
-        }
-        colored={matchedData.summary.overdueInstalmentsCount > 0}
-      />
-      <MetricCard
-        label={t("instalments.summaryDefaulted")}
-        value={matchedData.summary.defaultedCount}
-        variant={matchedData.summary.defaultedCount > 0 ? "danger" : "default"}
-      />
-    </MetricGrid>
-  );
   return (
     <CollectionButtons
       allowed={matchedData?.canManage}
@@ -160,7 +131,6 @@ export function InstalmentControls({
           everybody: true,
         },
       ]}
-      header={header}
       renderCell={(column, status) => {
         if (
           column === "status" &&
@@ -188,6 +158,9 @@ export function InstalmentPlansGetWidget(): JSX.Element {
       title={t("instalments.title")}
       description={t("instalments.description")}
       empty={t("instalments.empty")}
+      toolbar={
+        data?.dashboardView && <SenseDashboardWidget inline filters={<></>} />
+      }
       emptyHint={t("instalments.description")}
       rows={(data?.items ?? []).map((plan) => ({
         id: plan.id,
