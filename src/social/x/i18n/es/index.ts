@@ -34,6 +34,9 @@ export const translations: typeof enTranslations = {
       "El ID de un mensaje de la lista de respuestas. Déjelo vacío para una publicación nueva.",
     draftId: "Borrador",
     draftIdHint: "El ID de un borrador guardado que quiera cambiar o enviar.",
+    key: "Clave",
+    keyHint:
+      "Su propio nombre para la publicación, por ejemplo diary:2026-12-30. La misma clave nunca sale dos veces, tampoco con otro texto.",
     send: "Publicar ahora",
     sendHint:
       "Desactivado: revisar y guardar como borrador. Activado: cualquiera puede leerlo.",

@@ -37,6 +37,9 @@ export const translations: typeof enTranslations = {
     draftId: "Brouillon",
     draftIdHint:
       "L’identifiant d’un brouillon enregistré, à modifier ou à envoyer.",
+    key: "Clé",
+    keyHint:
+      "Votre propre nom pour le post, par exemple diary:2026-12-30. La même clé ne part jamais deux fois, même avec un autre texte.",
     send: "Publier maintenant",
     sendHint:
       "Désactivé : vérifier et enregistrer comme brouillon. Activé : tout le monde peut le lire.",

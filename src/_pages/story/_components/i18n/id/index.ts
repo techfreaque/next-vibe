@@ -762,6 +762,7 @@ export const translations: typeof enTranslations = {
       aboutUs: "Tentang kami",
       careers: "Karier",
       blog: "Blog",
+      diary: "Buku harian Thea",
       compare: "Bandingkan platform",
       imprint: "Informasi hukum",
       privacyPolicy: "Kebijakan privasi",

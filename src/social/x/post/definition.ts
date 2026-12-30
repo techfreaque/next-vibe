@@ -114,6 +114,17 @@ const { POST } = createEndpoint({
         description: "fields.draftIdHint" as const,
         schema: z.uuid().optional(),
       }),
+      key: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.key" as const,
+        description: "fields.keyHint" as const,
+        // The prefixes the tool gives by itself stay its own.
+        schema: z
+          .string()
+          .regex(/^(?!(?:post|reply|x):)[a-z\d:-]{3,80}$/u)
+          .optional(),
+      }),
       send: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

@@ -14,6 +14,7 @@ import { Handshake } from "next-vibe/ui/components/icons/Handshake";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
+import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Server } from "next-vibe/ui/components/icons/Server";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
@@ -32,6 +33,7 @@ import { Ul } from "next-vibe/ui/components/ul";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type React from "react";
 
+import { DIARY_PATH } from "@/diary/paths";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
@@ -332,6 +334,15 @@ const Footer: React.FC<FooterProps> = ({
                 >
                   <BookOpen className="h-4 w-4" />
                   {t("footer.company.blog")}
+                </Link>
+              </Li>
+              <Li>
+                <Link
+                  href={`/${locale}${DIARY_PATH}`}
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
+                >
+                  <Pencil className="h-4 w-4" />
+                  {t("footer.company.diary")}
                 </Link>
               </Li>
               <Li>

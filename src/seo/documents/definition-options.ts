@@ -73,7 +73,7 @@ type PublicDocumentDefinition = ReturnType<
 
 export function createPublicDocument(config: {
   path: string;
-  title: "sitemap" | "llms" | "llmsFull" | "changelog";
+  title: "sitemap" | "llms" | "llmsFull" | "changelog" | "diary";
   alias: string;
   contentType: string;
   cacheControl: string;

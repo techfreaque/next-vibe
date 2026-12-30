@@ -17,22 +17,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { configScopedTranslation } from "@/env/i18n";
+import { buildRss } from "@/seo/documents/rss";
 
 /** Items per feed; readers only need the recent tail. */
 export const MODEL_CHANGELOG_FEED_LIMIT = 100;
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
-function rfc822(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toUTCString();
-}
 
 function itemDescription(entry: ChangelogEntryView): string {
   const parts = [`${entry.typeLabel}.`];
@@ -62,32 +50,20 @@ export function buildModelChangelogFeed(
     .flatMap((month) => month.entries)
     .slice(0, MODEL_CHANGELOG_FEED_LIMIT);
 
-  const lines: string[] = [
-    `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">`,
-    `  <channel>`,
-    `    <title>${escapeXml(t("feed.title", { appName }))}</title>`,
-    `    <link>${escapeXml(pageUrl)}</link>`,
-    `    <description>${escapeXml(t("feed.description", { appName }))}</description>`,
-    `    <language>${escapeXml(getLanguageFromLocale(locale))}</language>`,
-    `    <atom:link href="${escapeXml(selfUrl)}" rel="self" type="application/rss+xml"/>`,
-  ];
-  if (view.latestDate !== null) {
-    lines.push(`    <lastBuildDate>${rfc822(view.latestDate)}</lastBuildDate>`);
-  }
-  for (const entry of entries) {
-    const link = `${pageUrl}#${entry.id}`;
-    lines.push(
-      `    <item>`,
-      `      <title>${escapeXml(`${entry.title}: ${entry.name}`)}</title>`,
-      `      <link>${escapeXml(link)}</link>`,
-      `      <guid isPermaLink="false">${escapeXml(`model-changelog:${entry.id}`)}</guid>`,
-      `      <pubDate>${rfc822(entry.date)}</pubDate>`,
-      `      <category>${escapeXml(entry.badge)}</category>`,
-      `      <description>${escapeXml(itemDescription(entry))}</description>`,
-      `    </item>`,
-    );
-  }
-  lines.push(`  </channel>`, `</rss>`, ``);
-  return lines.join("\n");
+  return buildRss({
+    title: t("feed.title", { appName }),
+    link: pageUrl,
+    description: t("feed.description", { appName }),
+    language: getLanguageFromLocale(locale),
+    selfUrl,
+    lastBuildDate: view.latestDate,
+    items: entries.map((entry) => ({
+      title: `${entry.title}: ${entry.name}`,
+      link: `${pageUrl}#${entry.id}`,
+      guid: { value: `model-changelog:${entry.id}`, permalink: false },
+      date: entry.date,
+      category: entry.badge,
+      description: itemDescription(entry),
+    })),
+  });
 }

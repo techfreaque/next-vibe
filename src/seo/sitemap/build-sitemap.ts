@@ -38,6 +38,8 @@ import {
 } from "next-vibe/core/i18n/core/seo-locales";
 
 import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
+import { listDiaryEntries } from "@/diary/entries";
+import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
 import { BLOG_POSTS, blogPostSeoLocales } from "@/seo/blog-posts";
 import { UNCENSORED_AI_FAQ_PATH } from "@/_pages/story/blog/topics";
 import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
@@ -133,6 +135,12 @@ export function collectSitemapEntries(
       locales: blogPostSeoLocales(slug),
     });
   }
+
+  const days = listDiaryEntries(SEO_DEFAULT_LOCALE).map(({ date }) => date);
+  entries.push(
+    { path: DIARY_PATH, lastmod: days[0] ?? null },
+    ...days.map((date) => ({ path: diaryEntryPath(date), lastmod: date })),
+  );
 
   entries.push(...listCompareEntries());
 

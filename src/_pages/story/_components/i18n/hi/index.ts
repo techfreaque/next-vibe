@@ -746,6 +746,7 @@ export const translations: typeof enTranslations = {
       aboutUs: "हमारे बारे में",
       careers: "करियर",
       blog: "ब्लॉग",
+      diary: "Thea की डायरी",
       compare: "प्लेटफ़ॉर्म की तुलना",
       imprint: "कानूनी जानकारी",
       privacyPolicy: "प्राइवेसी पॉलिसी",

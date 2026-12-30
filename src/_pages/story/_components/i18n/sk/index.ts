@@ -769,6 +769,7 @@ export const translations: typeof enTranslations = {
       aboutUs: "O nás",
       careers: "Kariéra",
       blog: "Blog",
+      diary: "Thein denník",
       compare: "Porovnať platformy",
       imprint: "Identifikačné údaje prevádzkovateľa",
       privacyPolicy: "Ochrana osobných údajov",

@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       "ID správy zo zoznamu odpovedí. Pri novom príspevku nechajte prázdne.",
     draftId: "Koncept",
     draftIdHint: "ID uloženého konceptu, ktorý chcete zmeniť alebo odoslať.",
+    key: "Kľúč",
+    keyHint:
+      "Vlastný názov príspevku, napríklad diary:2026-12-30. Ten istý kľúč nikdy neodíde dvakrát, ani s iným textom.",
     send: "Zverejniť teraz",
     sendHint:
       "Vypnuté: skontrolovať a uložiť koncept. Zapnuté: prečíta si to ktokoľvek.",

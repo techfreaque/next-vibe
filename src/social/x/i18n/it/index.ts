@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       "L’ID di un messaggio dall’elenco delle risposte. Per un nuovo post lo lasci vuoto.",
     draftId: "Bozza",
     draftIdHint: "L’ID di una bozza salvata da modificare o inviare.",
+    key: "Chiave",
+    keyHint:
+      "Un nome a scelta per il post, per esempio diary:2026-12-30. La stessa chiave non esce mai due volte, nemmeno con un altro testo.",
     send: "Pubblica ora",
     sendHint: "No: controlla e salva come bozza. Sì: tutti possono leggerlo.",
     page: "Pagina",

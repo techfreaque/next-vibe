@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
     draftId: "Entwurf",
     draftIdHint:
       "Die ID eines gespeicherten Entwurfs, den Sie ändern oder senden.",
+    key: "Schlüssel",
+    keyHint:
+      "Ihr eigener Name für den Post, zum Beispiel diary:2026-12-30. Derselbe Schlüssel geht nie zweimal raus, auch nicht mit anderem Text.",
     send: "Jetzt posten",
     sendHint:
       "Aus: prüfen und als Entwurf speichern. An: Alle können es lesen.",

@@ -21,6 +21,8 @@ import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
+import { scopedTranslation as diaryScopedTranslation } from "@/diary/i18n";
+import { DIARY_PATH } from "@/diary/paths";
 import { configScopedTranslation } from "@/env/i18n";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { getReferralRateParams } from "@/referral/config";
@@ -225,6 +227,7 @@ export function TanstackPage({
   const appName = configT("appName");
 
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
+  const { t: diaryT } = diaryScopedTranslation.scopedT(locale);
   const { t: faqT } = faqScopedTranslation.scopedT(locale);
   const postCards = listBlogPostCards(locale);
   const toCardData = (card: BlogPostCard): BlogCardData => ({
@@ -324,6 +327,17 @@ export function TanstackPage({
           {active !== null && (
             <P className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {t(`categories.${active}.intro`)}
+            </P>
+          )}
+          {active === null && (
+            <P className="mt-4 text-base leading-relaxed text-muted-foreground">
+              {diaryT("page.blogTeaser")}{" "}
+              <Link
+                href={`/${locale}${DIARY_PATH}`}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {diaryT("page.blogLink")}
+              </Link>
             </P>
           )}
           <Div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">

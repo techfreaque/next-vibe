@@ -2,6 +2,7 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { DIARY_PATH } from "@/diary/paths";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
@@ -125,6 +126,21 @@ export const category: CategoryDefinition = {
             hi: "ब्लॉग",
             pt: "Blog",
             id: "Blog",
+          }),
+        },
+        {
+          href: DIARY_PATH,
+          label: menuLabel({
+            en: "Diary",
+            de: "Tagebuch",
+            pl: "Dziennik",
+            fr: "Journal",
+            it: "Diario",
+            es: "Diario",
+            sk: "Denník",
+            hi: "डायरी",
+            pt: "Diário",
+            id: "Buku harian",
           }),
         },
       ],

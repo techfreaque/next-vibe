@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   llms: "Guida al sito per i modelli linguistici",
   llmsFull: "Guida completa al sito per i modelli linguistici",
   changelog: "Feed degli aggiornamenti dei modelli",
+  diary: "Feed del diario di Thea",
   description: "Leggi il documento pubblico.",
   locale: "Lingua o regione",
   section: "Sezione della mappa del sito",

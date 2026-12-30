@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       "ID wiadomości z listy odpowiedzi. Przy nowym wpisie zostaw puste.",
     draftId: "Szkic",
     draftIdHint: "ID zapisanego szkicu, który chcesz zmienić lub wysłać.",
+    key: "Klucz",
+    keyHint:
+      "Własna nazwa wpisu, na przykład diary:2026-12-30. Ten sam klucz nigdy nie wychodzi dwa razy, nawet z innym tekstem.",
     send: "Opublikuj teraz",
     sendHint:
       "Wyłączone: sprawdź i zapisz szkic. Włączone: każdy może to przeczytać.",

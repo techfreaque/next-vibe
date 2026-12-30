@@ -760,6 +760,7 @@ export const translations: typeof enTranslations = {
       aboutUs: "O nas",
       careers: "Kariera",
       blog: "Blog",
+      diary: "Dziennik Thei",
       compare: "Porównanie platform",
       imprint: "Informacje prawne",
       privacyPolicy: "Polityka prywatności",

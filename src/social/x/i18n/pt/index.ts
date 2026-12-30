@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       "O ID de uma mensagem da lista de respostas. Deixe vazio para um post novo.",
     draftId: "Rascunho",
     draftIdHint: "O ID de um rascunho salvo que você quer mudar ou enviar.",
+    key: "Chave",
+    keyHint:
+      "O seu próprio nome para o post, por exemplo diary:2026-12-30. A mesma chave nunca sai duas vezes, nem com outro texto.",
     send: "Publicar agora",
     sendHint:
       "Desligado: conferir e salvar como rascunho. Ligado: qualquer pessoa pode ler.",

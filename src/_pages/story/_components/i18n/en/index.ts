@@ -752,6 +752,7 @@ export const translations = {
       aboutUs: "About Us",
       careers: "Careers",
       blog: "Blog",
+      diary: "Thea's diary",
       compare: "Compare platforms",
       imprint: "Legal Notice",
       privacyPolicy: "Privacy Policy",

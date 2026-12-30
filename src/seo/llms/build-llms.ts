@@ -61,6 +61,10 @@ import { scopedTranslation as faqTranslation } from "@/_pages/story/uncensored-a
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { readAnswerAverages } from "@/credits/answer-averages-repository";
+import { listDiaryEntries } from "@/diary/entries";
+import { scopedTranslation as diaryTranslation } from "@/diary/i18n";
+import { DIARY_PATH, diaryEntryPath } from "@/diary/paths";
+import { toDescription } from "@/diary/text";
 import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -95,6 +99,9 @@ const SITE_LANGUAGE_CODES = [
 ] as const;
 
 type SiteLanguageCode = (typeof SITE_LANGUAGE_CODES)[number];
+
+/** Newest diary days in the guide; the overview has the rest. */
+const DIARY_DAYS_LISTED = 10;
 
 export type LlmsTxtVariant = "short" | "full";
 
@@ -403,6 +410,24 @@ export async function buildLlmsTxt(
     link(card.title, page(card.path), card.excerpt),
   );
 
+  const { t: diaryT } = diaryTranslation.scopedT(locale);
+  const diary = [
+    link(
+      diaryT("page.title"),
+      page(DIARY_PATH),
+      diaryT("page.metaDescription", { appName }),
+    ),
+    ...listDiaryEntries(locale)
+      .slice(0, DIARY_DAYS_LISTED)
+      .map((entry) =>
+        link(
+          entry.title,
+          page(diaryEntryPath(entry.date)),
+          toDescription(entry.body),
+        ),
+      ),
+  ];
+
   const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
   const specializedAgents = [
     ...skillCards(locale, PRIORITY_SKILL_IDS).map((card) =>
@@ -495,6 +520,8 @@ export async function buildLlmsTxt(
     comparisons.join("\n"),
     `## ${t("blog.heading")}`,
     posts.join("\n"),
+    `## ${diaryT("page.title")}`,
+    diary.join("\n"),
   ];
 
   if (variant === "full") {

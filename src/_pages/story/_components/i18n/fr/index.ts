@@ -768,6 +768,7 @@ export const translations: typeof enTranslations = {
       aboutUs: "À propos",
       careers: "Carrières",
       blog: "Blog",
+      diary: "Le journal de Thea",
       compare: "Comparer les plateformes",
       imprint: "Mentions légales",
       privacyPolicy: "Politique de confidentialité",

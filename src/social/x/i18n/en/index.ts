@@ -32,6 +32,9 @@ export const translations = {
       "The ID of a message from the list of replies. Leave it empty for a new post.",
     draftId: "Draft",
     draftIdHint: "The ID of a saved draft to change or send.",
+    key: "Key",
+    keyHint:
+      "Your own name for the post, for example diary:2026-12-30. The same key never goes out twice, also with another text.",
     send: "Post now",
     sendHint: "Off: check and save as a draft. On: everyone can read it.",
     page: "Page",

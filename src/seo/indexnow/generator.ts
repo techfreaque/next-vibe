@@ -39,6 +39,7 @@ const PAGES_REL_DIR = "src/_pages";
 const SEARCH_TOPICS_DIR = "src/seo/search-topics";
 const MODEL_CATALOG_DIR = "src/vibe/agent/models/public-catalog";
 const MEDIA_STUDIO_DIR = "src/vibe/agent/media/media-studio";
+const DIARY_DIR = "src/diary";
 const HASH_LENGTH = 8;
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".tmp", "__tests__"]);
@@ -232,6 +233,9 @@ function extraSharedDirsForRoute(
       extra.push(join(pagesRoot, "story/blog/_use-cases"));
     }
   }
+  if (routePath.startsWith("/story/diary")) {
+    extra.push(join(root, DIARY_DIR));
+  }
   if (routePath === "/media-studio" || routePath === "/media-studio/[kind]") {
     extra.push(
       join(pagesRoot, "media-studio/_shared"),
@@ -337,6 +341,7 @@ export const generator: GeneratorDefinition = {
         SEARCH_TOPICS_DIR,
         MODEL_CATALOG_DIR,
         MEDIA_STUDIO_DIR,
+        DIARY_DIR,
       ].flatMap((path) => collectAllSourceFiles(join(root, path))),
     ];
   },

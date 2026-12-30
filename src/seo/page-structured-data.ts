@@ -405,21 +405,47 @@ export function buildBlogPostStructuredData({
   if (card === undefined) {
     return null;
   }
-  const url = pageUrl(locale, card.path);
-  const author = organizationNode(locale);
   const published = BLOG_POSTS[slug].date;
+  return buildPostStructuredData(locale, {
+    title: card.title,
+    description: card.excerpt,
+    section: card.categoryTitle,
+    path: card.path,
+    published,
+    language: getLanguageFromLocale(locale),
+    crumbs: blogPostBreadcrumbs(locale, { name: card.title, path: card.path }),
+  });
+}
+
+/** BlogPosting + BreadcrumbList for any dated text: a post, a diary entry. */
+export function buildPostStructuredData(
+  locale: CountryLanguage,
+  post: {
+    title: string;
+    description: string;
+    section: string;
+    path: string;
+    /** YYYY-MM-DD. */
+    published: string;
+    /** Language of the text, which can differ from the page around it. */
+    language: string;
+    crumbs: readonly BreadcrumbEntry[];
+  },
+): JsonLdNode {
+  const url = pageUrl(locale, post.path);
+  const author = organizationNode(locale);
   return {
     "@context": SCHEMA_CONTEXT,
     "@graph": [
       {
         "@type": "BlogPosting",
         "@id": `${url}#article`,
-        headline: card.title,
-        description: card.excerpt,
-        articleSection: card.categoryTitle,
-        datePublished: published,
-        dateModified: published,
-        inLanguage: getLanguageFromLocale(locale),
+        headline: post.title,
+        description: post.description,
+        articleSection: post.section,
+        datePublished: post.published,
+        dateModified: post.published,
+        inLanguage: post.language,
         url,
         mainEntityOfPage: url,
         image: defaultImage(locale),
@@ -427,10 +453,7 @@ export function buildBlogPostStructuredData({
         publisher: author,
         isPartOf: { "@id": websiteId(locale) },
       },
-      buildBreadcrumbList(
-        locale,
-        blogPostBreadcrumbs(locale, { name: card.title, path: card.path }),
-      ),
+      buildBreadcrumbList(locale, post.crumbs),
     ],
   };
 }

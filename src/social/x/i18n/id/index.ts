@@ -35,6 +35,9 @@ export const translations: typeof enTranslations = {
       "ID pesan dari daftar balasan. Kosongkan untuk unggahan baru.",
     draftId: "Draf",
     draftIdHint: "ID draf tersimpan yang ingin Anda ubah atau kirim.",
+    key: "Kunci",
+    keyHint:
+      "Nama Anda sendiri untuk unggahan ini, misalnya diary:2026-12-30. Kunci yang sama tidak pernah keluar dua kali, juga dengan teks lain.",
     send: "Unggah sekarang",
     sendHint:
       "Mati: periksa dan simpan sebagai draf. Nyala: semua orang bisa membacanya.",

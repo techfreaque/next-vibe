@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   llms: "Sprievodca webom pre jazykové modely",
   llmsFull: "Úplný sprievodca webom pre jazykové modely",
   changelog: "Kanál zmien modelov",
+  diary: "Kanál Theinho denníka",
   description: "Prečítajte si verejný dokument.",
   locale: "Jazyk alebo región",
   section: "Časť mapy webu",

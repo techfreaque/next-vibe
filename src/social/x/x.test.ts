@@ -269,6 +269,18 @@ describe("x", () => {
     expect(list.success && list.data.status.monthUsd).toBe(0.2);
   });
 
+  it("sends one post for a key, whatever the second text says", async () => {
+    const key = "diary:2026-12-30";
+    const draft = sent(await post({ key, text: "First", send: false }));
+    const changed = sent(await post({ key, text: "Better", send: false }));
+    expect(changed.post.id).toBe(draft.post.id);
+    expect(changed.post.text).toBe("Better");
+    sent(await post({ key, text: "Better" }));
+    const again = sent(await post({ key, text: "Another day, another text" }));
+    expect(again.alreadySent).toBe(true);
+    expect(sentPosts()).toHaveLength(1);
+  });
+
   it("never repeats a post X did not confirm, and finds it in the timeline", async () => {
     const link = "https://example.com/a";
     answers = { "POST /2/tweets": ["noAnswer"] };

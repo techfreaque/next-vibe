@@ -204,37 +204,6 @@ export class XRepository {
   // -------------------------------------------------------------- post
 
   /**
-   * A draft that belongs to something else, such as the diary entry of a day.
-   * The key ties them: a new text changes the draft, a sent post stays.
-   */
-  static async saveDraft(
-    draft: { key: string; text: string; link: string },
-    logger: EndpointLogger,
-    t: XT,
-  ): Promise<ResponseType<XPostView>> {
-    try {
-      const saved = await XRepository.save(draft, t);
-      return saved.success
-        ? success(XRepository.view(saved.data.post, null))
-        : saved;
-    } catch (error) {
-      return XRepository.crashed("draft", error, logger, t);
-    }
-  }
-
-  /** Throws the draft of a key away. What is on X stays there. */
-  static async dropDraft(key: string): Promise<void> {
-    await db
-      .delete(xPosts)
-      .where(
-        and(
-          eq(xPosts.key, key),
-          inArray(xPosts.state, [XPostState.DRAFT, XPostState.FAILED]),
-        ),
-      );
-  }
-
-  /**
    * Saves the post and, with `send`, puts it on X. The key makes it unique:
    * the same text, or a second answer to the same person, finds the first one
    * instead of going out again.
@@ -307,7 +276,7 @@ export class XRepository {
   }
 
   private static async save(
-    data: Partial<XPostRequest> & { key?: string },
+    data: XPostRequest,
     t: XT,
   ): Promise<ResponseType<{ post: XPost; handle: string | null }>> {
     const [draft] = data.draftId
