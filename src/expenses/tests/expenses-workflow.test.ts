@@ -22,6 +22,7 @@ import { LineType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import attachmentUpload from "@/documents/attachment/upload/definition";
 import { AttachmentRecordType } from "@/documents/enum";
+import { hrEmployees } from "@/hr/db";
 
 import {
   ExpensePaidBy,
@@ -85,6 +86,11 @@ describe("expense report workflow", () => {
     }
     fx = company;
     cleanups.unshift(() => deleteExpensesCompany(company.companyId));
+    await db.insert(hrEmployees).values({
+      companyId: company.companyId,
+      name: "Rosa Owner",
+      userId: owner.id,
+    });
   }, TIMEOUT);
 
   afterAll(async () => {
@@ -347,8 +353,10 @@ describe("expense report workflow", () => {
         urlPathParams: { reportId },
         user: worker,
       });
-      expect(handoff.success && handoff.data.approverNames).toContain("Mara Boss");
-      expect(handoff.success && handoff.data.approverNames).not.toContain("Flow worker");
+      expect(handoff.success && handoff.data.approverNames).toEqual([
+        "Mara Boss",
+        "Rosa Owner",
+      ]);
       expect(handoff.success && handoff.data.canDecide).toBe(false);
     },
     TIMEOUT,

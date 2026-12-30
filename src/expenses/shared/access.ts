@@ -267,22 +267,17 @@ export async function expenseApproverNames(
   companyId: string,
   employee: Pick<HrEmployee, "managerId" | "userId">,
 ): Promise<string[]> {
-  const [manager] = employee.managerId
-    ? await reader
-        .select({ name: hrEmployees.name, userId: hrEmployees.userId })
-        .from(hrEmployees)
-        .where(
-          and(
-            eq(hrEmployees.id, employee.managerId),
-            eq(hrEmployees.companyId, companyId),
-          ),
-        )
-        .limit(1)
-    : [];
   const eligible = await reader
-    .select({ id: companyMembers.userId, name: users.publicName })
+    .select({ workName: hrEmployees.name, publicName: users.publicName })
     .from(companyMembers)
     .innerJoin(users, eq(users.id, companyMembers.userId))
+    .leftJoin(
+      hrEmployees,
+      and(
+        eq(hrEmployees.companyId, companyMembers.companyId),
+        eq(hrEmployees.userId, companyMembers.userId),
+      ),
+    )
     .where(
       and(
         eq(companyMembers.companyId, companyId),
@@ -293,16 +288,15 @@ export async function expenseApproverNames(
           : undefined,
         or(
           inArray(companyMembers.role, ADMIN_ROLES),
-          manager?.userId
-            ? eq(companyMembers.userId, manager.userId)
+          employee.managerId
+            ? eq(hrEmployees.id, employee.managerId)
             : undefined,
         ),
       ),
-    )
-    .orderBy(asc(users.publicName));
-  const names = eligible.map(({ id, name }) =>
-    id === manager?.userId ? manager.name : name,
-  );
+    );
+  const names = eligible
+    .map(({ workName, publicName }) => workName?.trim() || publicName.trim())
+    .toSorted((left, right) => left.localeCompare(right));
   return [...new Set(names.filter(Boolean))];
 }
 
