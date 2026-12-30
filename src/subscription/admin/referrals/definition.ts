@@ -13,6 +13,11 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -47,6 +52,9 @@ const ReferralsContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ReferralsContainer })),
 );
 const ReferralPayoutAction = lazyWidget(() => import("./payout-action-widget"));
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.dateFrom.label",
+});
 
 /**
  * GET: Referral dashboard with codes, earnings, and payout requests
@@ -71,6 +79,34 @@ export const { GET } = createEndpoint({
     render: ReferralsContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.dateFrom.label",
+        figures: "get.response.summary.title",
+      }),
+      lifetime: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.response.summary.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      totalCodes: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.summary.totalCodes.label",
+      }),
+      totalSignups: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.summary.totalSignups.label",
+      }),
+      totalEarned: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.summary.totalEarned.label",
+      }),
+      totalPaidOut: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.summary.totalPaidOut.label",
+      }),
+      pendingPayouts: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.summary.pendingPayouts.label",
+      }),
       acquisitionCurrency: acquisitionCurrencyField,
 
       // === SEARCH & FILTERS ===
@@ -163,7 +199,7 @@ export const { GET } = createEndpoint({
       }),
 
       // === RESPONSE FIELDS ===
-      response: objectField(scopedTranslation, {
+      response: objectOptionalField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         title: "get.response.title" as const,
         description: "get.response.description" as const,

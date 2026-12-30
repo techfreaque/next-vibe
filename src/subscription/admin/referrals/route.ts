@@ -15,8 +15,13 @@ export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, logger, locale }) =>
-      SubscriptionAdminReferralsRepository.listReferrals(data, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      SubscriptionAdminReferralsRepository.openDashboard(
+        data,
+        user,
+        logger,
+        locale,
+      ),
   },
   [Methods.POST]: {
     email: undefined,

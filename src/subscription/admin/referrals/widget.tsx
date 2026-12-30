@@ -11,6 +11,7 @@ import {
   formatCurrency,
   formatSimpleDate,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,27 +77,6 @@ const STATUS_VARIANT: Record<string, StatusPillVariant> = {
   [PayoutStatus.COMPLETED]: "success",
   [PayoutStatus.FAILED]: "danger",
 };
-
-function StatCard({
-  label,
-  value,
-  locale,
-}: {
-  label: string;
-  value: number | string;
-  locale: CountryLanguage;
-}): React.JSX.Element {
-  return (
-    <Div className="rounded-lg border p-3 text-center">
-      <Div className="text-2xl font-bold tabular-nums">
-        {typeof value === "number"
-          ? value.toLocaleString(stableIntlLocale(locale))
-          : value}
-      </Div>
-      <Div className="text-xs text-muted-foreground mt-1">{label}</Div>
-    </Div>
-  );
-}
 
 function CodeRow({
   code,
@@ -290,7 +270,6 @@ export function ReferralsContainer({
     null,
   );
 
-  const summary = data?.response?.summary;
   const codes = data?.response?.codes ?? [];
   const payoutRequests = data?.response?.payoutRequests ?? [];
   const isLoading = data === null || data === undefined;
@@ -380,36 +359,7 @@ export function ReferralsContainer({
         }
       />
 
-      {/* Summary Stats */}
-      {summary ? (
-        <Div className="grid grid-cols-2 @md:grid-cols-5 gap-2">
-          <StatCard
-            label={t("get.response.summary.totalCodes.label")}
-            value={summary.totalCodes}
-            locale={locale}
-          />
-          <StatCard
-            label={t("get.response.summary.totalSignups.label")}
-            value={summary.totalSignups}
-            locale={locale}
-          />
-          <StatCard
-            label={t("get.response.summary.totalEarned.label")}
-            value={summary.totalEarned}
-            locale={locale}
-          />
-          <StatCard
-            label={t("get.response.summary.totalPaidOut.label")}
-            value={summary.totalPaidOut}
-            locale={locale}
-          />
-          <StatCard
-            label={t("get.response.summary.pendingPayouts.label")}
-            value={summary.pendingPayouts}
-            locale={locale}
-          />
-        </Div>
-      ) : null}
+      <SenseDashboardWidget inline />
 
       {/* Search & Filters */}
       <Div className="flex flex-col gap-2">

@@ -13,7 +13,9 @@ import {
   eq,
   gte,
   ilike,
+  lt,
   lte,
+  min,
   or,
   type SQL,
   sql,
@@ -28,6 +30,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  countFigure,
+  moneyFigure,
+  type Scalar,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -56,10 +65,167 @@ import type {
   ReferralsPostResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import type { referralSummaryFigures } from "./layout";
+import { subscriptionReferralsDashboard } from "./layout";
 
 type ReferralsResponse = NonNullable<ReferralsGetResponseOutput["response"]>;
 
 export class SubscriptionAdminReferralsRepository {
+  static async openDashboard(
+    data: ReferralsGetRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ReferralsGetResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      try {
+        const { summary, since } = await this.readSummary(
+          data.lifetime ? undefined : data.range,
+        );
+        const period = data.lifetime
+          ? since && { from: since, to: new Date() }
+          : data.range;
+        const scalar = (
+          figure: (typeof referralSummaryFigures)[number],
+        ): Scalar | undefined => {
+          if (!wantsFigure(data.figures, figure)) {
+            return undefined;
+          }
+          const value = summary[figure];
+          const range =
+            figure === "pendingPayouts" ? undefined : (period ?? undefined);
+          return figure === "totalCodes" || figure === "totalSignups"
+            ? countFigure(value, { range })
+            : moneyFigure([{ currency: "USD", amount: value / 100 }], "USD", {
+                range,
+              });
+        };
+        return success({
+          totalCodes: scalar("totalCodes"),
+          totalSignups: scalar("totalSignups"),
+          totalEarned: scalar("totalEarned"),
+          totalPaidOut: scalar("totalPaidOut"),
+          pendingPayouts: scalar("pendingPayouts"),
+          paginationInfo: {
+            ...data.paginationInfo,
+            totalCount: 0,
+            pageCount: 0,
+          },
+        });
+      } catch (error) {
+        logger.error("Failed to read referral figures", parseError(error));
+        return fail({
+          message: t("get.errors.server.title"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+    }
+
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: subscriptionReferralsDashboard,
+      title: t("get.title"),
+      companyId: null,
+      canShare: false,
+      range: data.range,
+      defaultSourceParams: { lifetime: true },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    if (!dashboard.success) {
+      return dashboard;
+    }
+    const report = await this.listReferrals(data, logger, locale);
+    return report.success
+      ? success({ ...report.data, ...dashboard.data })
+      : report;
+  }
+
+  private static async readSummary(
+    range?: ReferralsGetRequestOutput["range"],
+  ): Promise<{ summary: ReferralsResponse["summary"]; since: Date | null }> {
+    const [totalCodesResult] = await db
+      .select({ value: count(), since: min(referralCodes.createdAt) })
+      .from(referralCodes)
+      .where(
+        range &&
+          and(
+            gte(referralCodes.createdAt, range.from),
+            lt(referralCodes.createdAt, range.to),
+          ),
+      );
+
+    const [totalSignupsResult] = await db
+      .select({ value: count(), since: min(userReferrals.createdAt) })
+      .from(userReferrals)
+      .where(
+        range &&
+          and(
+            gte(userReferrals.createdAt, range.from),
+            lt(userReferrals.createdAt, range.to),
+          ),
+      );
+
+    const [totalEarnedResult] = await db
+      .select({
+        value: sum(referralEarnings.amountCents),
+        since: min(referralEarnings.createdAt),
+      })
+      .from(referralEarnings)
+      .where(
+        range &&
+          and(
+            gte(referralEarnings.createdAt, range.from),
+            lt(referralEarnings.createdAt, range.to),
+          ),
+      );
+
+    const [totalPaidOutResult] = await db
+      .select({
+        value: sum(payoutRequests.amountCents),
+        since: min(payoutRequests.createdAt),
+      })
+      .from(payoutRequests)
+      .where(
+        and(
+          eq(payoutRequests.status, PayoutStatus.COMPLETED),
+          range &&
+            sql`coalesce(${payoutRequests.processedAt}, ${payoutRequests.createdAt}) >= ${range.from.toISOString()}::timestamptz AT TIME ZONE 'UTC'
+          AND coalesce(${payoutRequests.processedAt}, ${payoutRequests.createdAt}) < ${range.to.toISOString()}::timestamptz AT TIME ZONE 'UTC'`,
+        ),
+      );
+
+    const [pendingPayoutsResult] = await db
+      .select({ value: sum(payoutRequests.amountCents) })
+      .from(payoutRequests)
+      .where(
+        or(
+          eq(payoutRequests.status, PayoutStatus.PENDING),
+          eq(payoutRequests.status, PayoutStatus.APPROVED),
+          eq(payoutRequests.status, PayoutStatus.PROCESSING),
+        ),
+      );
+
+    const since = [
+      totalCodesResult?.since,
+      totalSignupsResult?.since,
+      totalEarnedResult?.since,
+      totalPaidOutResult?.since,
+    ].flatMap((date) => (date ? [date.getTime()] : []));
+    return {
+      summary: {
+        totalCodes: totalCodesResult?.value ?? 0,
+        totalSignups: totalSignupsResult?.value ?? 0,
+        totalEarned: Number(totalEarnedResult?.value ?? 0),
+        totalPaidOut: Number(totalPaidOutResult?.value ?? 0),
+        pendingPayouts: Number(pendingPayoutsResult?.value ?? 0),
+      },
+      since: since.length > 0 ? new Date(Math.min(...since)) : null,
+    };
+  }
+
   /**
    * List referral codes, earnings summary, and payout requests
    */
@@ -247,41 +413,7 @@ export class SubscriptionAdminReferralsRepository {
         }));
 
       // === SUMMARY ===
-      const [totalCodesResult] = await db
-        .select({ value: count() })
-        .from(referralCodes);
-
-      const [totalSignupsResult] = await db
-        .select({ value: count() })
-        .from(userReferrals);
-
-      const [totalEarnedResult] = await db
-        .select({ value: sum(referralEarnings.amountCents) })
-        .from(referralEarnings);
-
-      const [totalPaidOutResult] = await db
-        .select({ value: sum(payoutRequests.amountCents) })
-        .from(payoutRequests)
-        .where(eq(payoutRequests.status, PayoutStatus.COMPLETED));
-
-      const [pendingPayoutsResult] = await db
-        .select({ value: sum(payoutRequests.amountCents) })
-        .from(payoutRequests)
-        .where(
-          or(
-            eq(payoutRequests.status, PayoutStatus.PENDING),
-            eq(payoutRequests.status, PayoutStatus.APPROVED),
-            eq(payoutRequests.status, PayoutStatus.PROCESSING),
-          ),
-        );
-
-      const summary: ReferralsResponse["summary"] = {
-        totalCodes: totalCodesResult?.value ?? 0,
-        totalSignups: totalSignupsResult?.value ?? 0,
-        totalEarned: Number(totalEarnedResult?.value ?? 0),
-        totalPaidOut: Number(totalPaidOutResult?.value ?? 0),
-        pendingPayouts: Number(pendingPayoutsResult?.value ?? 0),
-      };
+      const { summary } = await this.readSummary();
 
       return success({
         response: {
