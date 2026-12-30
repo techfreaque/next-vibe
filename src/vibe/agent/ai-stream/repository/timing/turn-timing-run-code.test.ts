@@ -65,6 +65,13 @@ it("keeps the sandbox queue and file timings on a slow run_code warning", () => 
   expect(warning?.[1]).toMatchObject({
     slowPhase: "tool-execution",
     slowCause: "run_code",
+    occurrenceEvidence: {
+      codeWallMs: 758,
+      codeSlotWaitMs: 124_500,
+      codeQueuePosition: 2,
+      codeBootMs: 450,
+      codeMountMs: 200,
+    },
     slowTurnTiming: {
       slowPhaseMs: 126_690,
       timing: {

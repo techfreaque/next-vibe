@@ -461,6 +461,16 @@ function occurrenceEvidence({
       videoProbeMs: media.videoProbeMs,
       videoWorkspaceWaitMs: media.workspaceWaitMs,
     }),
+    // A queue of our own runs and one long program look the same from outside.
+    ...(slowPhase === "tool-execution" &&
+      slowStep?.longestToolCodeWallMs !== undefined && {
+        codeWallMs: slowStep.longestToolCodeWallMs,
+        codeSlotWaitMs: slowStep.longestToolCodeOverhead?.slotWaitMs,
+        codeQueuePosition:
+          slowStep.longestToolCodeOverhead?.initialQueuePosition,
+        codeBootMs: slowStep.longestToolCodeOverhead?.bootMs,
+        codeMountMs: slowStep.longestToolCodeOverhead?.mountMs,
+      }),
     ...(media &&
       "loadMs" in media && {
         mediaLoadMs: media.loadMs,
