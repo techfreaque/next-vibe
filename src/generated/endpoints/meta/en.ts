@@ -32589,7 +32589,11 @@ const chunk3: EndpointMeta[] = [
             currency: "currency",
             total: "collectionTotals",
           },
-          { field: "openAmount", currency: "currency" },
+          {
+            field: "openAmount",
+            currency: "currency",
+            total: "collectionOpenTotals",
+          },
         ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status", "needsReview"],
@@ -32658,6 +32662,17 @@ const chunk3: EndpointMeta[] = [
               column: "status",
               operator: "equals",
               value: "enums.billStatus.APPROVED",
+            },
+          ],
+        },
+        {
+          id: "awaiting-bank",
+          title: "enums.billStatus.AWAITING_BANK",
+          filters: [
+            {
+              column: "status",
+              operator: "equals",
+              value: "enums.billStatus.AWAITING_BANK",
             },
           ],
         },
