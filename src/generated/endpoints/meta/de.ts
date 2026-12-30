@@ -20803,7 +20803,7 @@ const chunk1: EndpointMeta[] = [
     title: "Übrige Urlaubstage",
     titleShort: "Übrige Urlaubstage",
     description:
-      "Pro Mitarbeiter und Art: Anspruch, genommen, beantragt und Rest für das Jahr.",
+      "Sieh pro Person und Abwesenheitsart, wie viel zugeteilt, genehmigt, beantragt und noch übrig ist.",
     icon: "bar-chart",
     category: "hr",
     subCategory: "HR: Time off",
@@ -21091,6 +21091,7 @@ const chunk1: EndpointMeta[] = [
           "employeeId",
           "typeId",
           "departmentId",
+          "year",
           "onDate",
           "nextWeek",
         ],

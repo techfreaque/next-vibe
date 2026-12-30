@@ -21075,6 +21075,7 @@ const chunk1: EndpointMeta[] = [
           "employeeId",
           "typeId",
           "departmentId",
+          "year",
           "onDate",
           "nextWeek",
         ],
