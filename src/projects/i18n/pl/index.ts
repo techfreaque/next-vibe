@@ -402,6 +402,8 @@ export const translations: typeof enTranslations = {
     taxAmount: "VAT",
     totalHours: "Godziny razem",
     periodStart: "Początek okresu",
+    periodEnd: "Koniec okresu",
+    billedPeriod: "Okres ujęty na fakturze",
     activityId: "Komentarz",
     statusCounts: "Zadania na etap",
     newFromPeople: "Nowe od ludzi",

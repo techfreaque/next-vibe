@@ -404,6 +404,8 @@ export const translations: typeof enTranslations = {
     taxAmount: "PPN",
     totalHours: "Total jam",
     periodStart: "Awal periode",
+    periodEnd: "Akhir periode",
+    billedPeriod: "Periode yang ditagihkan",
     activityId: "Komentar",
     statusCounts: "Tugas per tahap",
     newFromPeople: "Baru dari orang",

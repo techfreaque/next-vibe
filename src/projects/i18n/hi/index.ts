@@ -396,6 +396,8 @@ export const translations: typeof enTranslations = {
     taxAmount: "टैक्स",
     totalHours: "कुल घंटे",
     periodStart: "अवधि की शुरुआत",
+    periodEnd: "अवधि की समाप्ति",
+    billedPeriod: "बिल में शामिल अवधि",
     activityId: "कमेंट",
     statusCounts: "हर स्टेज में टास्क",
     newFromPeople: "लोगों से नया",

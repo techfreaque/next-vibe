@@ -36,6 +36,7 @@ import {
   ProjectStatusOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { billedPeriodFields } from "../../../shared/billing-period";
 import {
   PROJECTS_EXAMPLE_IDS,
   projectsAllowedRoles,
@@ -260,6 +261,7 @@ const { GET } = createEndpoint({
               label: "fields.hours.label" as const,
               schema: z.number(),
             }),
+            ...billedPeriodFields,
             createdAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "response.createdAt" as const,
@@ -350,6 +352,8 @@ const { GET } = createEndpoint({
             number: "AR-123e4567-000042",
             status: "enums.invoiceStatus.draft",
             hours: 25,
+            periodStart: "2026-12-29",
+            periodEnd: "2026-12-31",
             createdAt: "2026-12-31T10:00:00.000Z",
           },
         ],

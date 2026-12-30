@@ -403,6 +403,8 @@ export const translations: typeof enTranslations = {
     taxAmount: "IVA",
     totalHours: "Total de horas",
     periodStart: "Inicio del periodo",
+    periodEnd: "Fin del periodo",
+    billedPeriod: "Periodo facturado",
     activityId: "Comentario",
     statusCounts: "Tareas por etapa",
     newFromPeople: "Novedades de personas",

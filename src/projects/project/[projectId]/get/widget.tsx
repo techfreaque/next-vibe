@@ -34,6 +34,7 @@ import {
   ProjectStatus,
 } from "../../../enum";
 import {
+  formatBillingPeriod,
   ProjectsBackButton,
   useHoursLabel,
 } from "../../../shared/widget-parts";
@@ -294,6 +295,7 @@ export function ProjectGetWidget(): JSX.Element {
                   { id: "number", label: t("response.invoiceNumber") },
                   { id: "status", label: t("response.invoiceStatus") },
                   { id: "date", label: t("response.createdAt") },
+                  { id: "period", label: t("response.billedPeriod") },
                   {
                     id: "hours",
                     label: t("fields.hours.label"),
@@ -308,6 +310,14 @@ export function ProjectGetWidget(): JSX.Element {
                       row.status === InvoiceStatus.DRAFT ? "" : row.number,
                     status: payment(row.status),
                     date: formatDocDate(row.createdAt, locale),
+                    period:
+                      row.periodStart && row.periodEnd
+                        ? formatBillingPeriod(
+                            row.periodStart,
+                            row.periodEnd,
+                            locale,
+                          )
+                        : "",
                     hours: hours(row.hours),
                   },
                 }))}
@@ -318,13 +328,25 @@ export function ProjectGetWidget(): JSX.Element {
                         key={row.invoiceId}
                         type="button"
                         variant="ghost"
-                        className="h-auto w-full justify-between gap-3 rounded-none px-3 py-2 text-sm font-normal"
+                        className="h-auto w-full justify-between gap-3 rounded-none px-3 py-2 text-start text-sm font-normal"
                         onClick={() => openInvoice(row.invoiceId)}
                       >
-                        <Span>
-                          {row.status === InvoiceStatus.DRAFT
-                            ? payment(row.status)
-                            : [row.number, payment(row.status)].join(" · ")}
+                        <Span className="min-w-0 flex flex-col whitespace-normal">
+                          <Span>
+                            {row.status === InvoiceStatus.DRAFT
+                              ? payment(row.status)
+                              : [row.number, payment(row.status)].join(" · ")}
+                          </Span>
+                          {row.periodStart && row.periodEnd && (
+                            <Span className="text-xs text-muted-foreground">
+                              {t("response.billedPeriod")}{" "}
+                              {formatBillingPeriod(
+                                row.periodStart,
+                                row.periodEnd,
+                                locale,
+                              )}
+                            </Span>
+                          )}
                         </Span>
                         <Span className="tabular-nums text-muted-foreground">
                           {hours(row.hours)}

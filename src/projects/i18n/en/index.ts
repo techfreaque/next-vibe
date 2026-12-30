@@ -397,6 +397,8 @@ export const translations = {
     taxAmount: "VAT",
     totalHours: "Total hours",
     periodStart: "Period start",
+    periodEnd: "Period end",
+    billedPeriod: "Billed period",
     activityId: "Comment",
     statusCounts: "Tasks per stage",
     newFromPeople: "New from people",

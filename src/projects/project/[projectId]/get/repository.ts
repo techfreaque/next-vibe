@@ -97,6 +97,8 @@ export class ProjectGetRepository {
         .select({
           invoiceId: timesheetEntries.invoiceId,
           hours: sql<string>`sum(${timesheetEntries.hours})`,
+          periodStart: sql<string>`min(${timesheetEntries.entryDate})`,
+          periodEnd: sql<string>`max(${timesheetEntries.entryDate})`,
         })
         .from(timesheetEntries)
         .where(
@@ -134,8 +136,8 @@ export class ProjectGetRepository {
           documents: earned.unconvertedDocuments,
         });
       }
-      const hoursByInvoice = new Map(
-        billed.map((row) => [row.invoiceId, hoursOf(Number(row.hours))]),
+      const entriesByInvoice = new Map(
+        billed.map((row) => [row.invoiceId, row]),
       );
 
       return success({
@@ -168,13 +170,18 @@ export class ProjectGetRepository {
         toInvoiceAmount: figure.toInvoiceAmount,
         invoicedHours: figure.invoicedHours,
         invoicedAmount: figure.invoicedAmount,
-        invoices: invoiceRows.map((invoice) => ({
-          invoiceId: invoice.invoiceId,
-          number: invoice.number,
-          status: invoice.status,
-          hours: hoursByInvoice.get(invoice.invoiceId) ?? 0,
-          createdAt: invoice.createdAt.toISOString(),
-        })),
+        invoices: invoiceRows.map((invoice) => {
+          const linked = entriesByInvoice.get(invoice.invoiceId);
+          return {
+            invoiceId: invoice.invoiceId,
+            number: invoice.number,
+            status: invoice.status,
+            hours: linked ? hoursOf(Number(linked.hours)) : 0,
+            periodStart: linked?.periodStart ?? null,
+            periodEnd: linked?.periodEnd ?? null,
+            createdAt: invoice.createdAt.toISOString(),
+          };
+        }),
         profitability: earned
           ? {
               revenue: earned.revenue,

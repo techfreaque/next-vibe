@@ -40,6 +40,7 @@ import {
   TimesheetPeriod,
 } from "../../../enum";
 import {
+  formatBillingPeriod,
   ProjectsBackButton,
   useHoursLabel,
 } from "../../../shared/widget-parts";
@@ -139,6 +140,17 @@ export function ProjectInvoiceWidget({
         overrideTitle
         description={t("projectInvoice.success.description")}
         backButton={<ProjectsBackButton />}
+        secondaryActions={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              navigation.push(projectGet.GET, { urlPathParams: { projectId } })
+            }
+          >
+            {t("widget.openProject")}
+          </Button>
+        }
         primaryAction={
           <Button type="button" onClick={openInvoice}>
             {t("projectInvoice.widget.openDraft")}
@@ -148,6 +160,16 @@ export function ProjectInvoiceWidget({
         <DetailGrid columns={2}>
           {invoice.mode === ProjectInvoiceMode.HOURS ? (
             <>
+              {invoice.periodStart && invoice.periodEnd && (
+                <DetailField
+                  label={t("response.billedPeriod")}
+                  value={formatBillingPeriod(
+                    invoice.periodStart,
+                    invoice.periodEnd,
+                    locale,
+                  )}
+                />
+              )}
               <DetailField
                 label={t("fields.hours.label")}
                 value={hours(invoice.hours)}

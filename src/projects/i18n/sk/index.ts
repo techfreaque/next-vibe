@@ -401,6 +401,8 @@ export const translations: typeof enTranslations = {
     taxAmount: "DPH",
     totalHours: "Hodiny spolu",
     periodStart: "Začiatok obdobia",
+    periodEnd: "Koniec obdobia",
+    billedPeriod: "Fakturované obdobie",
     activityId: "Komentár",
     statusCounts: "Úlohy podľa fázy",
     newFromPeople: "Nové od ľudí",

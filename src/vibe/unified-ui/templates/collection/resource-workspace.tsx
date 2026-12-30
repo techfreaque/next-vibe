@@ -178,8 +178,8 @@ export interface ResourceWorkspaceProps {
   onMove?: (rowKey: string, groupKey: string) => void;
   /** Above the records, below the control panel: e.g. a quick-add line. */
   header?: ReactNode;
-  /** Keep collection summaries below the records in narrow lists. */
   summary?: ReactNode;
+  summaryBeforeRows?: boolean;
   afterRows?: ReactNode;
   totals?: ReactNode;
   footer?: ReactNode;
@@ -742,6 +742,7 @@ export function ResourceWorkspace({
   onMove,
   header,
   summary: collectionSummary,
+  summaryBeforeRows,
   afterRows,
   totals,
   footer,
@@ -1649,7 +1650,11 @@ export function ResourceWorkspace({
       >
         {header}
         {collectionSummary && (
-          <Div className="order-last @2xl/rw:order-none">
+          <Div
+            className={
+              summaryBeforeRows ? undefined : "order-last @2xl/rw:order-none"
+            }
+          >
             {collectionSummary}
           </Div>
         )}

@@ -6,10 +6,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  documentDateFormatter,
-  formatDocDate,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -32,7 +29,11 @@ import {
   ProjectsFilterChips,
   ProjectsListShell,
 } from "../../shared/list-shell";
-import { pickerDay, useHoursLabel } from "../../shared/widget-parts";
+import {
+  formatBillingPeriod,
+  pickerDay,
+  useHoursLabel,
+} from "../../shared/widget-parts";
 import type definition from "./definition";
 import type { TimesheetListResponseOutput } from "./definition";
 
@@ -80,6 +81,7 @@ export function TimesheetCollectionControls({
   return (
     <CollectionSlots
       wrapPresetTabs
+      summaryBeforeRows
       renderCell={(columnId, value, row) =>
         columnId === "billingState" &&
         value === TimesheetBillingState.INVOICED &&
@@ -91,10 +93,7 @@ export function TimesheetCollectionControls({
         interactive && ready && from && to && period !== TimesheetPeriod.ALL ? (
           <Div className="flex flex-wrap items-center justify-between gap-2">
             <Span className="text-sm text-muted-foreground">
-              {documentDateFormatter(locale, { timeZone: "UTC" }).formatRange(
-                new Date(from),
-                new Date(to),
-              )}
+              {formatBillingPeriod(from, to, locale)}
             </Span>
             <Button type="button" onClick={openDraft}>
               {t("widget.preparePeriodDraft")}

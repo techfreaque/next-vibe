@@ -1940,6 +1940,7 @@ export function DefinitionWorkspace({
       onMove={onMove}
       header={searchResultsFirst ? undefined : listControls}
       summary={searchResultsFirst ? undefined : listSummary}
+      summaryBeforeRows={slots.summaryBeforeRows}
       afterRows={
         searchResultsFirst ? (
           <>

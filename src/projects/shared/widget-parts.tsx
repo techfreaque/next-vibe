@@ -1,9 +1,11 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { documentDateFormatter } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetLocale,
   useWidgetNavigation,
@@ -109,4 +111,15 @@ export function pickerDay(iso: string | null): Date | undefined {
   }
   const [year, month, day] = iso.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+export function formatBillingPeriod(
+  from: string,
+  to: string,
+  locale: CountryLanguage,
+): string {
+  return documentDateFormatter(locale, { timeZone: "UTC" }).formatRange(
+    new Date(from),
+    new Date(to),
+  );
 }

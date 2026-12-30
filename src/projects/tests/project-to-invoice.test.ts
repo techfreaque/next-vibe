@@ -201,7 +201,7 @@ describe("project to invoice", () => {
     TIMEOUT,
   );
   it(
-    "previews and drafts only eligible hours in the reviewed period",
+    "preserves the period of the linked hours after saving a partial week",
     async () => {
       const employee = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -230,7 +230,7 @@ describe("project to invoice", () => {
       const records = [
         { day: "2026-12-20", description: "Older work", hours: 2, billable: true },
         { day: "2026-12-21", description: "Customer layout", hours: 1.5, billable: true },
-        { day: "2026-12-27", description: "Customer review", hours: 0.5, billable: true },
+        { day: "2026-12-26", description: "Customer review", hours: 0.5, billable: true },
         { day: "2026-12-23", description: "Internal notes", hours: 1, billable: false },
         { day: "2026-12-28", description: "Later work", hours: 2, billable: true },
       ];
@@ -295,6 +295,8 @@ describe("project to invoice", () => {
       });
       expect(result.success && result.data.invoice).toMatchObject({
         hours: 2, entryCount: 2, lineCount: 2, netAmount: 160, taxAmount: 30.4, total: 190.4,
+        periodStart: "2026-12-21",
+        periodEnd: "2026-12-26",
       });
       if (!result.success) {
         return;
@@ -313,6 +315,21 @@ describe("project to invoice", () => {
           { description: "Review week: Customer review" },
         ],
       });
+      const savedProject = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectGet.GET,
+        urlPathParams: { projectId },
+        user: owner,
+      });
+      expect(savedProject.success && savedProject.data.invoices).toMatchObject([
+        {
+          invoiceId,
+          status: InvoiceStatus.DRAFT,
+          hours: 2,
+          periodStart: "2026-12-21",
+          periodEnd: "2026-12-26",
+        },
+      ]);
       const recheck = await list();
       expect(recheck.success && recheck.data.entries).toMatchObject([
         { description: "Customer review", inDraft: true, invoiceId },

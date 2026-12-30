@@ -34,7 +34,10 @@ import {
   ProjectInvoiceModeOptions,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
-import { billingPeriodFields } from "../../../shared/billing-period";
+import {
+  billedPeriodFields,
+  billingPeriodFields,
+} from "../../../shared/billing-period";
 import {
   PROJECTS_EXAMPLE_IDS,
   projectsAllowedRoles,
@@ -172,6 +175,7 @@ const { POST } = createEndpoint({
             label: "fields.hours.label" as const,
             schema: z.number(),
           }),
+          ...billedPeriodFields,
           entryCount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.entryCount" as const,
@@ -236,6 +240,8 @@ const { POST } = createEndpoint({
           number: "AR-123e4567-000042",
           mode: ProjectInvoiceMode.HOURS,
           hours: 5.5,
+          periodStart: "2026-12-29",
+          periodEnd: "2026-12-31",
           entryCount: 2,
           lineCount: 2,
           taxRate: 0.19,
