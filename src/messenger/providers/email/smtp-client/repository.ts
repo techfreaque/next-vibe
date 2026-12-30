@@ -57,6 +57,11 @@ import {
 import { EmailSecurityType } from "../enum";
 import { buildListUnsubscribeHeaders } from "../list-unsubscribe";
 import { createMailSinkTransport, isMailSinkActive } from "../mail-sink";
+import {
+  smtpConnectionLogger,
+  smtpTimeoutEvidence,
+  withSmtpConnectionEvidence,
+} from "./connection-evidence";
 import { SMTP_ERROR_MESSAGES } from "./constants";
 import type { SmtpClientT } from "./i18n";
 import { prepareSmtpEmailLogo } from "./inline-logo";
@@ -77,7 +82,6 @@ import {
   observeSmtpAcceptance,
   relayQueueIdFromAcceptance,
   type SmtpSubmission,
-  smtpTimeoutType,
 } from "./submission";
 
 type SubmissionObserver = (outcome: SmtpSubmission) => void;
@@ -564,7 +568,7 @@ export class SmtpRepository {
     logger.error(
       "Critical error in email sending",
       parsed,
-      SmtpRepository.timeoutEvidence(error),
+      smtpTimeoutEvidence(error),
     );
     const failure = fail({
       message: t("sending.errors.server.detail", {
@@ -575,15 +579,6 @@ export class SmtpRepository {
     // Logged right here: the wrapper must not add a second row.
     SmtpRepository.smtpReplyFailures.add(failure);
     return failure;
-  }
-
-  private static timeoutEvidence(error: Error | null): {
-    occurrenceEvidence?: { smtpTimeoutType: string };
-  } {
-    const timeoutType = error ? smtpTimeoutType(error) : undefined;
-    return timeoutType
-      ? { occurrenceEvidence: { smtpTimeoutType: timeoutType } }
-      : {};
   }
 
   private static markRetryableSmtpSetupFailure(
@@ -926,6 +921,7 @@ export class SmtpRepository {
       secure: params.secure,
       auth: { user: params.username, pass: params.password },
       connectionTimeout: 30000,
+      logger: smtpConnectionLogger,
     });
   }
 
@@ -961,6 +957,7 @@ export class SmtpRepository {
           pass: account.password,
         },
         connectionTimeout: account.connectionTimeout || 30000,
+        logger: smtpConnectionLogger,
       };
 
       if (account.securityType === EmailSecurityType.STARTTLS) {
@@ -968,7 +965,7 @@ export class SmtpRepository {
       }
 
       const transport = createTransport(transportConfig);
-      await transport.verify();
+      await withSmtpConnectionEvidence(() => transport.verify());
 
       SmtpRepository.transportCache.set(cacheKey, transport);
       return success(transport);
@@ -979,7 +976,7 @@ export class SmtpRepository {
         accountId: account.id,
         accountName: account.name,
         error: parsed.message,
-        ...SmtpRepository.timeoutEvidence(smtpError),
+        ...smtpTimeoutEvidence(smtpError),
       });
 
       await SmtpRepository.updateAccountHealth(
@@ -1297,8 +1294,10 @@ export class SmtpRepository {
   ): Promise<ResponseType<SmtpSendResult>> {
     let result: SMTPTransport.SentMessageInfo;
     try {
-      result = await account.transport.sendMail(
-        SmtpRepository.buildMailOptions(params, account),
+      result = await withSmtpConnectionEvidence(() =>
+        account.transport.sendMail(
+          SmtpRepository.buildMailOptions(params, account),
+        ),
       );
     } catch (error) {
       const status =
@@ -1531,7 +1530,9 @@ export class SmtpRepository {
       }
       stage = "smtp-send";
       observe?.({ kind: "unknown", phase: "smtp" });
-      const result = await transport.sendMail(rawOptions ?? mailOptions);
+      const result = await withSmtpConnectionEvidence(() =>
+        transport.sendMail(rawOptions ?? mailOptions),
+      );
       stage = "post-send";
       observe?.(
         observeSmtpAcceptance(
@@ -1727,7 +1728,7 @@ export class SmtpRepository {
       logger.error("Error performing email send", parsed, {
         accountId: account.id,
         smtpFailureEvidence: { stage, command, status: smtpStatus },
-        ...SmtpRepository.timeoutEvidence(smtpError),
+        ...smtpTimeoutEvidence(smtpError),
       });
 
       const isConnectionError =
