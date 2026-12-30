@@ -23,16 +23,16 @@ export const translations: typeof enTranslations = {
       commissionSummary: "Summe",
       productProfit: {
         unknown:
-          "Für keinen Artikel ist der Wareneinsatz für alle Verkäufe und Erstattungen erfasst. Deshalb lässt sich der Rohertrag hier nicht berechnen.",
-        label: "Rohertrag nach Wareneinsatz",
+          "Für alle Produkte fehlen Einkaufskosten zu mindestens einem Verkauf oder einer Erstattung. Deshalb kannst du noch nicht vergleichen, was pro Produkt übrig bleibt.",
+        label: "Gewinn nach Einkaufskosten",
         description:
-          "Verkaufserlöse vor Steuern nach Gutschriften abzüglich des erfassten Wareneinsatzes. Der Rohertrag erscheint nur, wenn für alle Kassenverkäufe und Erstattungen eines Produkts passende Lagerbewegungen in Firmenwährung vorliegen. Rechnungspositionen fehlt die direkte Kostenzuordnung. Gemeinkosten bleiben außen vor.",
-        sales: "Nettoerlöse",
-        cost: "Erfasster Wareneinsatz",
-        missing: "Verkäufe oder Erstattungen ohne zugeordnete Kosten",
+          "Wir ziehen die erfassten Einkaufskosten vom Verkaufsbetrag ohne Mehrwertsteuer ab. Gutschriften und Rückgaben sind berücksichtigt. Du siehst hier nur einen Gewinn, wenn alle Kassenverkäufe und Rückgaben des Produkts mit passenden Lagerbewegungen verbunden sind. Bei Artikeln auf Rechnungen fehlt diese Verbindung. Andere Ausgaben wie Miete und Löhne sind hier nicht eingerechnet.",
+        sales: "Verkäufe ohne Mehrwertsteuer",
+        cost: "Erfasste Einkaufskosten",
+        missing: "Verkäufe oder Erstattungen ohne Einkaufskosten",
       },
       productRevenue: {
-        label: "Verkaufserlöse vor Steuern nach Gutschriften",
+        label: "Geld aus Verkäufen",
         description:
           "Sortiert Produkte je Währung nach gebuchten Rechnungs- und Kassenumsätzen im gewählten Zeitraum, abzüglich Gutschriften und Erstattungen. Kosten bleiben außen vor. Gutschriften ohne Produkt stehen separat.",
         product: "Produkt",

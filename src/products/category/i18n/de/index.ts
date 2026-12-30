@@ -22,10 +22,9 @@ export const translations: typeof enTranslations = {
     loop: "Eine Kategorie kann nicht unter sich selbst stehen.",
   },
   post: {
-    title: "Produktkategorie erstellen",
+    title: "Produktgruppe anlegen",
     titleShort: "Produktgruppe anlegen",
-    description:
-      "Lege eine Kategorie an, um die Produkte in deinem Katalog zu gruppieren.",
+    description: "Leg eine Gruppe für Produkte an, die zusammengehören.",
     name: {
       label: "Name der Produktgruppe",
       placeholder: "Designdienstleistungen",
