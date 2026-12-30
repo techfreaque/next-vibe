@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { ImageGenModelId } from "next-vibe/agent/media/image-generation/models";
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { ModelSelectionType } from "next-vibe/agent/skills/enum";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "next-vibe/agent/media/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
 import { VideoGenModelId } from "next-vibe/agent/media/video-generation/models";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -132,6 +133,21 @@ describe("normalizeExecuteToolArgs", () => {
     expect(
       renameToolFieldAliases(VIDEO_AUDIO_MUX_ALIAS, fields, conflicting),
     ).toBe(conflicting);
+  });
+
+  it("uses the supplied video URL when extracting audio", () => {
+    const toolName = VIDEO_AUDIO_EXTRACT_ALIAS;
+    const videoUrl = "https://example.test/clip.mp4";
+    const input = { videoUrl };
+    const expected = { inputVideoUrl: videoUrl };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+    expect(renameToolFieldAliases(toolName, ["inputVideoUrl"], input)).toEqual(
+      expected,
+    );
+    expect(renameToolFieldAliases(toolName, ["videoUrl"], input)).toBe(input);
   });
 
   it("keeps the explicit image catalog ID when sent as modelId", () => {

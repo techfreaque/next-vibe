@@ -68,6 +68,7 @@ import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constant
 import { MusicGenModelId } from "next-vibe/agent/media/music-generation/models";
 import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/media/shared/image-format";
 import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/media/text-to-speech/constants";
+import { VIDEO_AUDIO_EXTRACT_ALIAS } from "next-vibe/agent/media/video-audio-extract/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/media/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/media/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
@@ -1575,6 +1576,8 @@ function writtenTextAliases(
   );
 }
 
+const VIDEO_SOURCE_ALIASES = { videoUrl: "inputVideoUrl" };
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -1653,8 +1656,8 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   // Frame extraction received the same source field used by video inspection.
   [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
-  // The mux audio field is audioUrl, but its source video is inputVideoUrl.
-  [VIDEO_AUDIO_MUX_ALIAS]: { videoUrl: "inputVideoUrl" },
+  [VIDEO_AUDIO_EXTRACT_ALIAS]: VIDEO_SOURCE_ALIASES,
+  [VIDEO_AUDIO_MUX_ALIAS]: VIDEO_SOURCE_ALIASES,
   // deepseek-1214 named the favorite's id after the tool (prod 2026-12-19
   // dy3ChDxv: favorite-update { favoriteId, videoVisionModelSelection }).
   [FAVORITE_UPDATE_ALIAS]: {
