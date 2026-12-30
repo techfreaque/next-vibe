@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "costo giornaliero non noto",
     observed: "Prezzo a catalogo inferiore al costo rilevato",
     observedRow:
-      "Le richieste costano {{ratio}} volte il prezzo a catalogo ({{samples}} richieste, prezzo a catalogo {{listed}}, costo rilevato {{observed}})",
+      "Il costo mediano per turno è stato {{ratio}} volte il prezzo a catalogo ({{samples}} turni, totale a catalogo {{listed}}, costo stimato {{observed}})",
     additional: "Altre {{count}} voci nel rapporto salvato",
     fullReport: "Rapporto completo: {{command}}",
     input: "input",

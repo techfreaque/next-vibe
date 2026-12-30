@@ -10402,7 +10402,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.3, // updated: 2026-12-22 from nano-gpt-api
         outputTokenCost: 1, // updated: 2026-12-22 from nano-gpt-api
-        cacheReadTokenCost: 0.0001, // updated: 2026-12-22 from nano-gpt-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-30 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-12 from nano-gpt-api
       },
     ],
@@ -10507,9 +10507,9 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.1425, // updated: 2026-12-27 from nano-gpt-api
-        outputTokenCost: 0.57, // updated: 2026-12-27 from nano-gpt-api
-        cacheReadTokenCost: 0.003, // updated: 2026-12-27 from nano-gpt-api
+        inputTokenCost: 0.285, // updated: 2026-12-30 from nano-gpt-api
+        outputTokenCost: 1.14, // updated: 2026-12-30 from nano-gpt-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-30 from nano-gpt-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from nano-gpt-api
       },
     ],
@@ -12110,7 +12110,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
-        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-30 from nano-gpt-api
         maxOutputTokens: 262_144,
       },
     ],
@@ -12146,7 +12146,7 @@ export const chatModelDefinitions: Record<ChatModelId, ChatModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
         outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
-        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-30 from nano-gpt-api
         maxOutputTokens: 262_144,
       },
     ],

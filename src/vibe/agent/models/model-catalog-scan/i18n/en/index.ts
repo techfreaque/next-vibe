@@ -106,7 +106,7 @@ export const translations = {
     riseCostUnknown: "cost per day not known",
     observed: "Listed below observed cost",
     observedRow:
-      "Turns cost {{ratio}}× the listed price ({{samples}} turns, listed {{listed}}, observed {{observed}})",
+      "The median cost per turn was {{ratio}}× the listed price ({{samples}} turns, listed total {{listed}}, estimated cost {{observed}})",
     additional: "{{count}} more in the stored report",
     fullReport: "Full report: {{command}}",
     input: "input",

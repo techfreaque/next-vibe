@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "coste diario desconocido",
     observed: "Precio publicado inferior al coste observado",
     observedRow:
-      "Las solicitudes cuestan {{ratio}} veces el precio publicado ({{samples}} solicitudes, precio publicado {{listed}}, coste observado {{observed}})",
+      "La mediana del coste por turno fue {{ratio}} veces el precio publicado ({{samples}} turnos, total publicado {{listed}}, coste estimado {{observed}})",
     additional: "{{count}} entradas más en el informe guardado",
     fullReport: "Informe completo: {{command}}",
     input: "entrada",

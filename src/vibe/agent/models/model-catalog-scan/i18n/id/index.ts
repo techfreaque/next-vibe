@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "biaya per hari belum diketahui",
     observed: "Harga katalog lebih rendah dari biaya terukur",
     observedRow:
-      "Biaya permintaan {{ratio}} kali harga katalog ({{samples}} permintaan, harga katalog {{listed}}, biaya terukur {{observed}})",
+      "Median biaya per giliran adalah {{ratio}} kali harga katalog ({{samples}} giliran, total menurut katalog {{listed}}, perkiraan biaya {{observed}})",
     additional: "{{count}} entri lain dalam laporan tersimpan",
     fullReport: "Laporan lengkap: {{command}}",
     input: "masukan",

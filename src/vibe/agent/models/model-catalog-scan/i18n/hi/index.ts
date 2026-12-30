@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "रोज़ का खर्च पता नहीं",
     observed: "सूची में दर्ज कीमत वास्तविक खर्च से कम है",
     observedRow:
-      "अनुरोधों का खर्च सूची में दर्ज कीमत का {{ratio}} गुना है ({{samples}} अनुरोध, दर्ज कीमत {{listed}}, वास्तविक खर्च {{observed}})",
+      "प्रति उत्तर लागत का माध्यक सूची मूल्य का {{ratio}} गुना है ({{samples}} उत्तर, सूची के अनुसार कुल {{listed}}, अनुमानित लागत {{observed}})",
     additional: "सहेजी गई रिपोर्ट में {{count}} और प्रविष्टियाँ हैं",
     fullReport: "पूरी रिपोर्ट: {{command}}",
     input: "इनपुट",

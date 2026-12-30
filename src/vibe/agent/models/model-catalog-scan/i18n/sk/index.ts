@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "denné náklady nie sú známe",
     observed: "Cena v katalógu je nižšia než zistené náklady",
     observedRow:
-      "Požiadavky stoja {{ratio}}-násobok ceny v katalógu ({{samples}} požiadaviek, katalógová cena {{listed}}, zistené náklady {{observed}})",
+      "Medián nákladov na odpoveď dosiahol {{ratio}}-násobok katalógovej ceny ({{samples}} odpovedí, súčet podľa katalógu {{listed}}, odhadované náklady {{observed}})",
     additional: "Ďalších {{count}} položiek je v uloženom prehľade",
     fullReport: "Úplný prehľad: {{command}}",
     input: "vstup",

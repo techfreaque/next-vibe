@@ -541,7 +541,8 @@ describe("under-priced markers", () => {
     expect(text.subject).toContain("2 underpriced");
     expect(text.body).toContain("[Listed below the live price] m");
     expect(text.body).toContain("Listed below observed cost (1");
-    expect(text.body).toContain("2.4× the listed price");
+    expect(text.body).toContain("The median cost per turn was 2.4× the listed price");
+    expect(text.body).toContain("listed total $1.00, estimated cost $2.40");
   });
 });
 
@@ -640,6 +641,50 @@ describe("findPriceRises", () => {
       findPriceRises(updates(2, 2), [route], [], perDay)[0]?.ownCostUsdPerDay;
     expect(cost(new Map())).toBe(0);
     expect(cost(null)).toBeNull();
+  });
+
+  it("keeps a serving-host reference change without projecting pooled OpenUncensored spend", () => {
+    const openUncensored = ApiProvider.OPENUNCENSORED;
+    const routed = { ...route, apiProvider: openUncensored };
+    const changes = updates(1, 2).map((change) => ({
+      ...change,
+      apiProvider: openUncensored,
+    }));
+    const pooledSpend = new Map([[routeUseKey(modelId, openUncensored), 60]]);
+    expect(findPriceRises(changes, [routed], [], pooledSpend)).toEqual([
+      expect.objectContaining({
+        apiProvider: openUncensored,
+        newRates: expect.objectContaining({ output: outputTokenCost * 2 }),
+        ownCostUsdPerDay: null,
+      }),
+    ]);
+  });
+
+  it("uses only the exact provider and SKU for the token mix", () => {
+    const promptOnly = {
+      ...writer,
+      promptTokens: 1_000_000_000,
+      completionTokens: 0,
+    };
+    const changes = updates(1, 2);
+    const samples = [
+      writer,
+      { ...promptOnly, apiProvider: ApiProvider.NANO_GPT },
+      { ...promptOnly, providerModel: "another-sku" },
+    ];
+    expect(findPriceRises(changes, [route], samples, use)).toEqual(
+      findPriceRises(changes, [route], [writer], use),
+    );
+  });
+
+  it("keeps a SKU price rise without projecting spend shared by multiple SKUs", () => {
+    const [rise] = findPriceRises(
+      updates(1, 2),
+      [route, { ...route, providerModel: "another-sku" }],
+      [writer],
+      use,
+    );
+    expect(rise).toMatchObject({ providerModel, ownCostUsdPerDay: null });
   });
 
   it("leaves falls to the other price changes", () => {

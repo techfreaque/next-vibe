@@ -444,10 +444,8 @@ export const routeUseKey = (modelId: string, apiProvider: string): string =>
   `${modelId}|${apiProvider}`;
 
 /**
- * The token prices that rose, one row per model with what the rise costs us a
- * day until a release takes it. `providerUsdPerDay` is what the model's use
- * costs at the provider now, null when it could not be read. The rise is
- * weighed on the tokens of the model's own answers.
+ * The token prices that rose, with a historical spend projection where the
+ * reference tariff and spend describe the same provider route.
  */
 export function findPriceRises(
   changes: readonly CatalogPriceChange[],
@@ -483,6 +481,8 @@ export function findPriceRises(
       const answers = samples.filter(
         (sample) =>
           sample.modelId === ref.modelId &&
+          sample.apiProvider === ref.apiProvider &&
+          sample.providerModel === ref.providerModel &&
           sample.promptTokens > 0 &&
           sample.cachedInputTokens <= sample.promptTokens,
       );
@@ -506,6 +506,12 @@ export function findPriceRises(
       };
       const newRates = { input, output, cached: cached ?? null };
       const oldCost = cost(oldRates);
+      const sharesLedgerSpend = refs.some(
+        (other) =>
+          other.modelId === ref.modelId &&
+          other.apiProvider === ref.apiProvider &&
+          other.providerModel !== ref.providerModel,
+      );
       return [
         {
           modelId: ref.modelId,
@@ -515,7 +521,12 @@ export function findPriceRises(
           newRates,
           suspect: own.some((change) => change.suspect),
           ownCostUsdPerDay:
-            providerUsdPerDay === null || oldCost <= 0
+            // OpenUncensored's reference follows host availability. The
+            // ledger here pools hosts and can already include the new tariff.
+            providerUsdPerDay === null ||
+            ref.apiProvider === ApiProvider.OPENUNCENSORED ||
+            sharesLedgerSpend ||
+            oldCost <= 0
               ? null
               : round4(
                   (providerUsdPerDay.get(

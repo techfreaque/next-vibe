@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "Kosten pro Tag nicht bekannt",
     observed: "Katalogpreis liegt unter den gemessenen Kosten",
     observedRow:
-      "Die Anfragen kosten das {{ratio}}-Fache des Katalogpreises ({{samples}} Anfragen, angegeben {{listed}}, gemessen {{observed}})",
+      "Der Median pro Anfrage lag beim {{ratio}}-Fachen des Katalogpreises ({{samples}} Anfragen, Summe laut Katalog {{listed}}, geschätzte Kosten {{observed}})",
     additional: "Weitere {{count}} im gespeicherten Bericht",
     fullReport: "Vollständiger Bericht: {{command}}",
     input: "Eingabe",

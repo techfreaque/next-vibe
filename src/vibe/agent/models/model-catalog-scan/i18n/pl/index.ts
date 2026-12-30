@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
     riseCostUnknown: "koszt dzienny nieznany",
     observed: "Cena w katalogu niższa od zmierzonych kosztów",
     observedRow:
-      "Zapytania kosztują {{ratio}} razy więcej niż podano w katalogu ({{samples}} zapytań, w katalogu {{listed}}, w pomiarze {{observed}})",
+      "Mediana kosztu odpowiedzi wyniosła {{ratio}} razy tyle, ile wynosi cena katalogowa ({{samples}} odpowiedzi, suma według katalogu {{listed}}, szacowany koszt {{observed}})",
     additional: "Więcej pozycji w zapisanym raporcie: {{count}}",
     fullReport: "Pełny raport: {{command}}",
     input: "wejście",
