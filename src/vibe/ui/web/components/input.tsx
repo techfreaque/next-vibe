@@ -282,7 +282,7 @@ function Input<T extends WebInputType = undefined>({
     onChange?.(changeEvent);
     onChangeText?.(rawValue);
   };
-  useEarlyInput(elementRef, handleChange);
+  const handleInput = useEarlyInput(elementRef, handleChange);
 
   return (
     <input
@@ -332,7 +332,7 @@ function Input<T extends WebInputType = undefined>({
         onFileReadError &&
         (() => onFileReadError(new Error("Could not read the selected file")))
       }
-      onChange={(e) => handleChange(e, e.currentTarget)}
+      onChange={handleInput}
       onClick={
         onClick
           ? (e): void => {

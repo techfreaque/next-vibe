@@ -1,5 +1,5 @@
 /**
- * Holds a form submit made before React owns the form.
+ * Holds submits and text edits made before React owns the controls.
  *
  * Until hydration a submit is the browser's own: it navigates away with the
  * fields, and hydration resets typed text to the server's value. The head
@@ -19,7 +19,8 @@
 /** Marks a form the script holds submits for. */
 export const QUEUE_SUBMIT_ATTRIBUTE = "data-queue-submit";
 
-type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+type TextControl = HTMLInputElement | HTMLTextAreaElement;
+type FormControl = TextControl | HTMLSelectElement;
 
 interface TypedField {
   control: FormControl;
@@ -39,6 +40,8 @@ interface QueuedSubmit {
 interface FormSubmitQueue {
   live: WeakSet<HTMLFormElement>;
   queued: Map<HTMLFormElement, QueuedSubmit>;
+  /** null means the mounted control now handles its own changes. */
+  earlyText: WeakMap<TextControl, string | null>;
 }
 
 declare global {
@@ -48,7 +51,14 @@ declare global {
 }
 
 export const FORM_SUBMIT_QUEUE_SCRIPT = `(function(w,d){if(w.__vibeFormQueue)return;
-var live=new WeakSet(),queued=new Map(),broken=false;w.__vibeFormQueue={live:live,queued:queued};
+var live=new WeakSet(),queued=new Map(),earlyText=new WeakMap(),broken=false;
+w.__vibeFormQueue={live:live,queued:queued,earlyText:earlyText};
+function rememberText(e){var c=e.target;
+if(!c||earlyText.get(c)===null||!(c.localName==="textarea"||c.localName==="input"&&
+!/^(?:button|submit|reset|image|file|hidden|checkbox|radio)$/.test(c.type)))return;
+if(changed(c))earlyText.set(c,c.value);else earlyText.delete(c);}
+d.addEventListener("input",rememberText,true);
+d.addEventListener("change",rememberText,true);
 d.addEventListener("submit",function(e){var f=e.target;
 if(broken||!f||!f.hasAttribute||!f.hasAttribute(${JSON.stringify(QUEUE_SUBMIT_ATTRIBUTE)})||live.has(f))return;
 e.preventDefault();e.stopImmediatePropagation();
@@ -70,6 +80,17 @@ if(!s||s.localName!=="script"||!s.src||s.src.indexOf(w.location.origin+"/")!==0)
 broken=true;var held=Array.from(queued.keys());queued.clear();
 held.forEach(function(f){w.HTMLFormElement.prototype.submit.call(f);});},true);
 })(window,document);`;
+
+/** Recover an edit React may have overwritten before the field's first effect. */
+export function claimEarlyFormText(element: TextControl): string | undefined {
+  const queue = element.ownerDocument.defaultView?.__vibeFormQueue;
+  if (!queue) {
+    return undefined;
+  }
+  const value = queue.earlyText.get(element);
+  queue.earlyText.set(element, null);
+  return value ?? undefined;
+}
 
 /** Set a field the way typing does, so controlled inputs take the value. */
 function restoreField(control: FormControl, field: TypedField): void {

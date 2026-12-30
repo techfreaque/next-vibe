@@ -14,10 +14,15 @@ import type { Root } from "react-dom/client";
 
 import { Input } from "../components/input";
 import { Textarea } from "../components/textarea";
+import { FORM_SUBMIT_QUEUE_SCRIPT } from "../lib/form-submit-queue";
 
 const dom = new JSDOM('<!doctype html><div id="root"></div>', {
   url: "https://example.com",
+  runScripts: "dangerously",
 });
+const bootstrap = dom.window.document.createElement("script");
+bootstrap.textContent = FORM_SUBMIT_QUEUE_SCRIPT;
+dom.window.document.head.append(bootstrap);
 const globals = {
   window: dom.window,
   document: dom.window.document,
@@ -106,6 +111,7 @@ async function start(
   server: JSX.Element,
   before: string | null,
   client = server,
+  announceEdit = false,
 ): Promise<HTMLInputElement | HTMLTextAreaElement> {
   const [{ hydrateRoot }, { renderToString }] = await reactDom;
   const container = dom.window.document.getElementById("root");
@@ -121,6 +127,9 @@ async function start(
   }
   if (before !== null) {
     field.value = before;
+    if (announceEdit) {
+      field.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    }
   }
   await act(async () => {
     root = hydrateRoot(container, client, { onRecoverableError: () => undefined });
@@ -136,6 +145,16 @@ async function changeEvents(field: HTMLElement): Promise<void> {
 }
 
 describe("text entered before React starts", () => {
+  for (const typed of ["replacement", ""]) {
+    it(`keeps an edit to a populated textarea (${JSON.stringify(typed)})`, async () => {
+      const field = <Field kind="textarea" initial="server draft" lateRender />;
+      const input = await start(field, typed, field, true);
+
+      expect(input.value).toBe(typed);
+      expect(reports).toEqual([typed]);
+    });
+  }
+
   for (const kind of ["textarea", "email", "password"] as const) {
     it(`keeps it in a ${kind} field and reports it once`, async () => {
       const field = await start(<Field kind={kind} lateRender />, "me@example.com");
