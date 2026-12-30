@@ -64,10 +64,10 @@ interface WsActivityWindow {
   redisSlowestDeliveryMs: number;
   redisPublishes: number;
   redisMaxPublishChars: number;
-  redisMaxPublishChannel: string;
+  redisMaxPublishSource: string;
   redisPublishSerializeMs: number;
   redisSlowestSerializeMs: number;
-  redisSlowestSerializeChannel: string;
+  redisSlowestSerializeSource: string;
   redisPublishEnqueueMs: number;
   redisSlowestEnqueueMs: number;
 }
@@ -92,10 +92,10 @@ function emptyWindow(): WsActivityWindow {
     redisSlowestDeliveryMs: 0,
     redisPublishes: 0,
     redisMaxPublishChars: 0,
-    redisMaxPublishChannel: "",
+    redisMaxPublishSource: "",
     redisPublishSerializeMs: 0,
     redisSlowestSerializeMs: 0,
-    redisSlowestSerializeChannel: "",
+    redisSlowestSerializeSource: "",
     redisPublishEnqueueMs: 0,
     redisSlowestEnqueueMs: 0,
   };
@@ -117,6 +117,18 @@ function kb(bytes: number): string {
 function shortChannel(channel: string): string {
   const endpoint = endpointWsChannelTemplate(channel) ?? "unclassified channel";
   return endpoint.length > 80 ? `${endpoint.slice(0, 77)}...` : endpoint;
+}
+
+function redisPublishSource(
+  channel: string,
+  eventName: string | undefined,
+): string {
+  const label =
+    typeof eventName === "string" &&
+    /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(eventName)
+      ? eventName
+      : "unclassified event";
+  return `${shortChannel(channel)} (${label})`;
 }
 
 /** One serialise + fan-out of a payload (single event or batch frame). */
@@ -173,16 +185,21 @@ export function recordWsRedisPublish(
   channel: string,
   chars: number,
   serializeMs: number,
+  eventName: string | undefined,
 ): void {
   const w = current();
   w.redisPublishes++;
-  if (chars > w.redisMaxPublishChars) {
+  const largest = chars > w.redisMaxPublishChars;
+  const slowest = serializeMs > w.redisSlowestSerializeMs;
+  const source =
+    largest || slowest ? redisPublishSource(channel, eventName) : "";
+  if (largest) {
     w.redisMaxPublishChars = chars;
-    w.redisMaxPublishChannel = shortChannel(channel);
+    w.redisMaxPublishSource = source;
   }
-  if (serializeMs > w.redisSlowestSerializeMs) {
+  if (slowest) {
     w.redisSlowestSerializeMs = serializeMs;
-    w.redisSlowestSerializeChannel = shortChannel(channel);
+    w.redisSlowestSerializeSource = source;
   }
   w.redisPublishSerializeMs += serializeMs;
 }
@@ -229,10 +246,10 @@ export function takeWsActivitySummary(): string | undefined {
       ? `${String(w.redisDeliveries)} Redis deliveries, ${String(Math.round(w.redisDeliveryMs))}ms handling, slowest ${String(Math.round(w.redisSlowestDeliveryMs))}ms`
       : "",
     w.redisPublishes > 0
-      ? `${String(w.redisPublishes)} Redis publishes, max ${String(w.redisMaxPublishChars)} chars on ${w.redisMaxPublishChannel}, ${String(Math.round(w.redisPublishSerializeMs))}ms serializing, ${String(Math.round(w.redisPublishEnqueueMs))}ms enqueuing, slowest enqueue ${String(Math.round(w.redisSlowestEnqueueMs))}ms`
+      ? `${String(w.redisPublishes)} Redis publishes, max ${String(w.redisMaxPublishChars)} chars on ${w.redisMaxPublishSource}, ${String(Math.round(w.redisPublishSerializeMs))}ms serializing, ${String(Math.round(w.redisPublishEnqueueMs))}ms enqueuing, slowest enqueue ${String(Math.round(w.redisSlowestEnqueueMs))}ms`
       : "",
-    w.redisSlowestSerializeChannel
-      ? `slowest Redis serialization ${String(Math.round(w.redisSlowestSerializeMs))}ms on ${w.redisSlowestSerializeChannel}`
+    w.redisSlowestSerializeSource
+      ? `slowest Redis serialization ${String(Math.round(w.redisSlowestSerializeMs))}ms on ${w.redisSlowestSerializeSource}`
       : "",
   ];
   return parts.filter(Boolean).join(", ");

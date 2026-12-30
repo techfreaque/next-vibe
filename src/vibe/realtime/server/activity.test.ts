@@ -47,21 +47,31 @@ it("keeps publisher-only work visible and distinguishes encoding from enqueueing
     'user/fixture-owner/ws-chat-[threadId]-messages-GET-{"threadId":"fixture-thread"}',
     400,
     5,
+    "tool-result",
   );
   recordWsRedisPublish(
     'user/fixture-owner/ws-example-[recordId]-GET-{"recordId":"fixture-record"}',
     900,
     2,
+    "message-created",
   );
   recordWsRedisPublishEnqueue(6);
   recordWsRedisPublishEnqueue(1);
   const summary = takeWsActivitySummary();
   expect(summary).toContain(
-    "2 Redis publishes, max 900 chars on user/*/ws-example-[recordId]-GET, 7ms serializing, 7ms enqueuing, slowest enqueue 6ms",
+    "2 Redis publishes, max 900 chars on user/*/ws-example-[recordId]-GET (message-created), 7ms serializing, 7ms enqueuing, slowest enqueue 6ms",
   );
   expect(summary).toContain(
-    "slowest Redis serialization 5ms on user/*/ws-chat-[threadId]-messages-GET",
+    "slowest Redis serialization 5ms on user/*/ws-chat-[threadId]-messages-GET (tool-result)",
   );
   expect(summary).not.toContain("fixture");
   expect(takeWsActivitySummary()).toBeUndefined();
+});
+
+it("omits unstructured event names from the publisher summary", () => {
+  takeWsActivitySummary();
+  recordWsRedisPublish("ws-example-GET", 900, 2, "message-created fixture secret");
+  const summary = takeWsActivitySummary();
+  expect(summary).toContain("ws-example-GET (unclassified event)");
+  expect(summary).not.toContain("fixture");
 });

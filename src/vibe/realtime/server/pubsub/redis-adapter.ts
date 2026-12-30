@@ -582,6 +582,7 @@ export class RedisPubSubAdapter implements PubSubAdapter {
       channel,
       body.length,
       performance.now() - serializeStartedAt,
+      data?.eventName,
     );
     this.publishBatcher.enqueue({ channel, body });
     if (!this.publisher) {
