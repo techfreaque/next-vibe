@@ -225,6 +225,9 @@ export function documentationMediaUrl(url: string): string | null {
 
 /** Every storage-file URL inside free text, in order of appearance. */
 export function findStorageUrls(text: string): string[] {
+  if (!text.includes("/api/")) {
+    return [];
+  }
   return text.match(new RegExp(STORAGE_URL_SOURCE, "g")) ?? [];
 }
 

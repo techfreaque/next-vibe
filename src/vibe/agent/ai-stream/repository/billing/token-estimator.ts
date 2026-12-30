@@ -120,7 +120,7 @@ export function addTextComposition(
 ): TextComposition {
   let inWord = false;
   into.chars += text.length;
-  // The current run of encoded-alphabet chars and what it added above.
+  // Classify each encoded-alphabet run before adding its contribution.
   let runChars = 0;
   let runLetters = 0;
   let runWords = 0;
@@ -128,11 +128,12 @@ export function addTextComposition(
   let runSymbols = 0;
   const closeRun = (): void => {
     if (runChars >= ENCODED_RUN_MIN_CHARS && runLetters > 0 && runDigits > 0) {
-      into.latinLetters -= runLetters;
-      into.latinWords -= runWords;
-      into.digits -= runDigits;
-      into.asciiSymbols -= runSymbols;
       into.encodedRunChars += runChars;
+    } else {
+      into.latinLetters += runLetters;
+      into.latinWords += runWords;
+      into.digits += runDigits;
+      into.asciiSymbols += runSymbols;
     }
     runChars = 0;
     runLetters = 0;
@@ -147,12 +148,10 @@ export function addTextComposition(
     if (code < 0x80) {
       const lower = code | 0x20;
       if (lower >= 0x61 && lower <= 0x7a) {
-        into.latinLetters++;
         letter = true;
         encoded = true;
         runLetters++;
       } else if (code >= 0x30 && code <= 0x39) {
-        into.digits++;
         encoded = true;
         runDigits++;
       } else if (
@@ -163,7 +162,6 @@ export function addTextComposition(
       ) {
         into.whitespace++;
       } else if (code > 0x20 && code < 0x7f) {
-        into.asciiSymbols++;
         if (
           code === 0x2b ||
           code === 0x2f ||
@@ -173,6 +171,8 @@ export function addTextComposition(
         ) {
           encoded = true;
           runSymbols++;
+        } else {
+          into.asciiSymbols++;
         }
       }
     } else if (code >= 0xc0 && code <= 0x24f) {
@@ -206,18 +206,21 @@ export function addTextComposition(
     }
     if (encoded) {
       runChars++;
-    } else {
+    } else if (runChars > 0) {
       closeRun();
     }
     if (letter && !inWord) {
-      into.latinWords++;
       if (encoded) {
         runWords++;
+      } else {
+        into.latinWords++;
       }
     }
     inWord = letter;
   }
-  closeRun();
+  if (runChars > 0) {
+    closeRun();
+  }
   return into;
 }
 
