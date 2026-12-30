@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -16,6 +17,7 @@ import { z } from "zod";
 
 import { BUDGET_ACCOUNT_TYPES, BUDGET_STATUSES } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { BUDGET_VARIANCE_ALIAS } from "./layout";
 
 const BudgetVarianceWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.BudgetVarianceWidget })),
@@ -62,7 +64,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["finance", "budgets", "variance"],
-  aliases: ["finance-budget-variance"],
+  aliases: [BUDGET_VARIANCE_ALIAS],
   ui: { kind: "report", scope: "company", job: "pay-bills" },
   allowedRoles: [
     UserRole.ADMIN,
@@ -86,6 +88,7 @@ const { GET } = createEndpoint({
     render: BudgetVarianceWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "fields.fromMonth" }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -335,6 +338,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: BUDGET_VARIANCE_ALIAS,
+          title: "Budget and actual figures",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         reportCompanyId: EXAMPLE_COMPANY_ID,
         reportCompanyName: "Example company",
         reportCurrency: "EUR",
@@ -373,7 +388,11 @@ const { GET } = createEndpoint({
 });
 
 export type BudgetVarianceRequest = typeof GET.types.RequestOutput;
-export type BudgetVarianceResponse = typeof GET.types.ResponseOutput;
+export type BudgetVarianceDashboardResponse = typeof GET.types.ResponseOutput;
+export type BudgetVarianceResponse = Omit<
+  BudgetVarianceDashboardResponse,
+  "view"
+>;
 
 const definitions = { GET } as const;
 export default definitions;

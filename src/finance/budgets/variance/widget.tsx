@@ -1,11 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "next-vibe/ui/components/alert";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -18,21 +14,9 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import {
-  StatusPill,
-  type StatusPillVariant,
-} from "next-vibe/ui/components/status-pill";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "next-vibe/ui/components/table";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -51,63 +35,12 @@ import {
   ReportCompanyPicker,
   ReportReadState,
 } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
-import { reportAmountClass } from "@/chart-of-accounts/reports/report-amount-class";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
-import { type BudgetVarianceLine, buildBudgetVarianceCsv } from "../model";
+import { buildBudgetVarianceCsv } from "../model";
 import type definition from "./definition";
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
-
-function varianceClass(value: number, isFavorable: boolean): string {
-  if (Math.abs(value) < 0.005) {
-    return "tabular-nums text-muted-foreground";
-  }
-  return isFavorable
-    ? "tabular-nums text-success"
-    : "tabular-nums text-destructive";
-}
-
-function formatVariancePercent(pct: number | null): string {
-  if (pct === null) {
-    return "";
-  }
-  const sign = pct > 0 ? "+" : "";
-  return `${sign}${pct.toFixed(1)}%`;
-}
-
-function lineStatusBadge(
-  line: BudgetVarianceLine,
-  labels: {
-    overBudget: string;
-    underTarget: string;
-    favorable: string;
-    onTrack: string;
-  },
-): { variant: StatusPillVariant; label: string; status: string } {
-  if (line.overBudgetAlert) {
-    return {
-      variant: "danger",
-      label: labels.overBudget,
-      status: "over-budget",
-    };
-  }
-  if (line.underTargetAlert) {
-    return {
-      variant: "warning",
-      label: labels.underTarget,
-      status: "under-target",
-    };
-  }
-  if (Math.abs(line.variance) < 0.005) {
-    return { variant: "muted", label: labels.onTrack, status: "on-track" };
-  }
-  return {
-    variant: "success",
-    label: labels.favorable,
-    status: "favorable",
-  };
-}
 
 export function BudgetVarianceWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -131,28 +64,6 @@ export function BudgetVarianceWidget(): JSX.Element {
     response?.success !== false &&
     Boolean(data?.reportCompanyId) &&
     (!companyId || data?.reportCompanyId === companyId);
-
-  const formatAmount = (value: number): string =>
-    formatMoney(value, data?.reportCurrency, locale);
-
-  const handleAccountDrill = (accountId: string): (() => void) => {
-    return (): void => {
-      void (async (): Promise<void> => {
-        const def =
-          await import("@/chart-of-accounts/ledger/[accountId]/definition");
-        navigation.push(def.default.GET, {
-          urlPathParams: { accountId },
-          data:
-            data?.fromDate && data?.toDate
-              ? {
-                  dateFrom: new Date(`${data.fromDate}T00:00:00.000Z`),
-                  dateTo: new Date(`${data.toDate}T00:00:00.000Z`),
-                }
-              : undefined,
-        });
-      })();
-    };
-  };
 
   const monthName = (month: number): string =>
     new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -244,20 +155,6 @@ export function BudgetVarianceWidget(): JSX.Element {
       },
     });
   }, [data, ready, t]);
-
-  const revenueLines = (data?.lines ?? []).filter(
-    (item) => item.accountType === "REVENUE",
-  );
-  const expenseLines = (data?.lines ?? []).filter(
-    (item) => item.accountType === "EXPENSE",
-  );
-
-  const badgeLabels = {
-    overBudget: t("widget.overBudgetBadge"),
-    underTarget: t("widget.underTargetBadge"),
-    favorable: t("widget.favorableBadge"),
-    onTrack: t("widget.onTrackBadge"),
-  };
 
   return (
     <WidgetShell layout="page">
@@ -442,330 +339,7 @@ export function BudgetVarianceWidget(): JSX.Element {
               )}
             </Div>
 
-            {(data.overBudgetCount > 0 || data.underTargetCount > 0) && (
-              <Alert variant="destructive">
-                <AlertTitle>
-                  {t("widget.alertsBannerTitle", {
-                    over: data.overBudgetCount,
-                    under: data.underTargetCount,
-                  })}
-                </AlertTitle>
-              </Alert>
-            )}
-
-            {data.excludedOtherCurrencyLinesCount > 0 && (
-              <Alert>
-                <AlertDescription>
-                  {t("widget.excludedOtherCurrencies", {
-                    count: data.excludedOtherCurrencyLinesCount,
-                    currency: data.reportCurrency,
-                  })}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <Div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
-              <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-                <Span className="text-xs text-muted-foreground">
-                  {t("fields.revenueVariance")}
-                </Span>
-                <Span
-                  className={`text-base font-semibold ${varianceClass(data.revenueVariance, data.revenueVariance >= 0)}`}
-                >
-                  {`${formatAmount(data.revenueVariance)} (${formatVariancePercent(data.revenueVariancePercent)})`}
-                </Span>
-                <Span className="text-xs text-muted-foreground tabular-nums">
-                  {`${t("widget.colActual")}: ${formatAmount(data.totalActualRevenue)} / ${t("widget.colBudget")}: ${formatAmount(data.totalBudgetRevenue)}`}
-                </Span>
-              </Div>
-              <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-                <Span className="text-xs text-muted-foreground">
-                  {t("fields.expenseVariance")}
-                </Span>
-                <Span
-                  className={`text-base font-semibold ${varianceClass(data.expenseVariance, data.expenseVariance <= 0)}`}
-                >
-                  {`${formatAmount(data.expenseVariance)} (${formatVariancePercent(data.expenseVariancePercent)})`}
-                </Span>
-                <Span className="text-xs text-muted-foreground tabular-nums">
-                  {`${t("widget.colActual")}: ${formatAmount(data.totalActualExpenses)} / ${t("widget.colBudget")}: ${formatAmount(data.totalBudgetExpenses)}`}
-                </Span>
-              </Div>
-              <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-                <Span className="text-xs text-muted-foreground">
-                  {t("fields.netProfitVariance")}
-                </Span>
-                <Span
-                  className={`text-base font-semibold ${varianceClass(data.netProfitVariance, data.netProfitVariance >= 0)}`}
-                >
-                  {`${formatAmount(data.netProfitVariance)} (${formatVariancePercent(data.netProfitVariancePercent)})`}
-                </Span>
-                <Span className="text-xs text-muted-foreground tabular-nums">
-                  {`${t("widget.colActual")}: ${formatAmount(data.actualNetProfit)} / ${t("widget.colBudget")}: ${formatAmount(data.budgetNetProfit)}`}
-                </Span>
-              </Div>
-            </Div>
-
-            <Span className="text-xs text-muted-foreground">
-              {t("widget.drillHint")}
-            </Span>
-
-            <Div className="rounded-md border overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("widget.colAccount")}</TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colBudget")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colActual")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colVariance")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colVariancePct")}
-                    </TableHead>
-                    <TableHead className="text-right">
-                      {t("widget.colAlert")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {revenueLines.length > 0 && (
-                    <>
-                      <TableRow className="bg-muted/30">
-                        <TableCell
-                          colSpan={6}
-                          className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                        >
-                          {t("widget.revenueSection")}
-                        </TableCell>
-                      </TableRow>
-                      {revenueLines.map((line) => {
-                        const badge = lineStatusBadge(line, badgeLabels);
-                        return (
-                          <TableRow key={line.accountId}>
-                            <TableCell>
-                              <Div className="flex items-center gap-2">
-                                <Span className="font-mono text-xs text-muted-foreground w-16 shrink-0">
-                                  {line.code}
-                                </Span>
-                                {interactive ? (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={handleAccountDrill(line.accountId)}
-                                    className="h-auto p-0 font-normal hover:underline cursor-pointer"
-                                  >
-                                    {line.name}
-                                  </Button>
-                                ) : (
-                                  <Span>{line.name}</Span>
-                                )}
-                              </Div>
-                            </TableCell>
-                            <TableCell
-                              className={`text-right ${reportAmountClass(line.budgetAmount)}`}
-                            >
-                              {formatAmount(line.budgetAmount)}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right ${reportAmountClass(line.actualAmount)}`}
-                            >
-                              {formatAmount(line.actualAmount)}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right font-medium ${varianceClass(line.variance, line.isFavorable)}`}
-                            >
-                              {formatAmount(line.variance)}
-                            </TableCell>
-                            <TableCell className="text-right text-xs tabular-nums">
-                              {formatVariancePercent(line.variancePercent)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <StatusPill
-                                status={badge.status}
-                                variant={badge.variant}
-                                label={badge.label}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                      <TableRow className="bg-muted/20 font-semibold">
-                        <TableCell>{t("widget.totalRevenueRow")}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAmount(data.totalBudgetRevenue)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAmount(data.totalActualRevenue)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right ${varianceClass(data.revenueVariance, data.revenueVariance >= 0)}`}
-                        >
-                          {formatAmount(data.revenueVariance)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatVariancePercent(data.revenueVariancePercent)}
-                        </TableCell>
-                        <TableCell />
-                      </TableRow>
-                    </>
-                  )}
-
-                  {expenseLines.length > 0 && (
-                    <>
-                      <TableRow className="bg-muted/30">
-                        <TableCell
-                          colSpan={6}
-                          className="py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                        >
-                          {t("widget.expensesSection")}
-                        </TableCell>
-                      </TableRow>
-                      {expenseLines.map((line) => {
-                        const badge = lineStatusBadge(line, badgeLabels);
-                        return (
-                          <TableRow key={line.accountId}>
-                            <TableCell>
-                              <Div className="flex items-center gap-2">
-                                <Span className="font-mono text-xs text-muted-foreground w-16 shrink-0">
-                                  {line.code}
-                                </Span>
-                                {interactive ? (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={handleAccountDrill(line.accountId)}
-                                    className="h-auto p-0 font-normal hover:underline cursor-pointer"
-                                  >
-                                    {line.name}
-                                  </Button>
-                                ) : (
-                                  <Span>{line.name}</Span>
-                                )}
-                              </Div>
-                            </TableCell>
-                            <TableCell
-                              className={`text-right ${reportAmountClass(line.budgetAmount)}`}
-                            >
-                              {formatAmount(line.budgetAmount)}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right ${reportAmountClass(line.actualAmount)}`}
-                            >
-                              {formatAmount(line.actualAmount)}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right font-medium ${varianceClass(line.variance, line.isFavorable)}`}
-                            >
-                              {formatAmount(line.variance)}
-                            </TableCell>
-                            <TableCell className="text-right text-xs tabular-nums">
-                              {formatVariancePercent(line.variancePercent)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <StatusPill
-                                status={badge.status}
-                                variant={badge.variant}
-                                label={badge.label}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                      <TableRow className="bg-muted/20 font-semibold">
-                        <TableCell>{t("widget.totalExpensesRow")}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAmount(data.totalBudgetExpenses)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAmount(data.totalActualExpenses)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right ${varianceClass(data.expenseVariance, data.expenseVariance <= 0)}`}
-                        >
-                          {formatAmount(data.expenseVariance)}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {formatVariancePercent(data.expenseVariancePercent)}
-                        </TableCell>
-                        <TableCell />
-                      </TableRow>
-                    </>
-                  )}
-
-                  <TableRow className="bg-muted/40 font-semibold">
-                    <TableCell>{t("widget.netProfitRow")}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatAmount(data.budgetNetProfit)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatAmount(data.actualNetProfit)}
-                    </TableCell>
-                    <TableCell
-                      className={`text-right ${varianceClass(data.netProfitVariance, data.netProfitVariance >= 0)}`}
-                    >
-                      {formatAmount(data.netProfitVariance)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">
-                      {formatVariancePercent(data.netProfitVariancePercent)}
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Div>
-
-            {data.monthlyTotals.length > 0 && (
-              <Div className="rounded-md border overflow-hidden">
-                <Div className="px-4 py-2.5 bg-muted/50 border-b">
-                  <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t("widget.monthlySection")}
-                  </Span>
-                </Div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("widget.colMonth")}</TableHead>
-                      <TableHead className="text-right">
-                        {t("widget.colNetBudget")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("widget.colNetActual")}
-                      </TableHead>
-                      <TableHead className="text-right">
-                        {t("widget.colVariance")}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.monthlyTotals.map((row) => (
-                      <TableRow key={row.month}>
-                        <TableCell className="text-xs">
-                          {monthName(row.month)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">
-                          {formatAmount(row.budgetNetProfit)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums text-xs">
-                          {formatAmount(row.actualNetProfit)}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right text-xs font-medium ${varianceClass(row.netProfitVariance, row.netProfitVariance >= 0)}`}
-                        >
-                          {formatAmount(row.netProfitVariance)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Div>
-            )}
+            {data.view && <SenseDashboardWidget inline />}
           </Div>
         )
       ) : (

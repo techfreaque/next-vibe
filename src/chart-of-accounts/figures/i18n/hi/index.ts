@@ -83,9 +83,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "योजना और असल",
         description: "चालू बजट की आय, लागत और मुनाफ़ा",
-        plan: "योजना",
-        actual: "असल",
-        difference: "अंतर",
+      },
+      budgetVariance: {
+        budget: "बजट",
+        accounts: "खाता",
+        months: "महीने-दर-महीने",
+        alerts: "स्थिति",
       },
       cashFlow: {
         label: "कैश फ़्लो",

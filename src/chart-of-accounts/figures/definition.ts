@@ -248,9 +248,24 @@ const { GET } = createEndpoint({
       forecastWarnings: senseFigureField(scopedTranslation, "status", {
         label: "get.figures.forecastDetails.warnings",
       }),
+      budgetVarianceId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.figures.budgetVariance.budget",
+        schema: z.uuid().optional(),
+      }),
       planAndActual: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.planAndActual.label",
         description: "get.figures.planAndActual.description",
+      }),
+      budgetVarianceAccounts: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.budgetVariance.accounts",
+      }),
+      budgetVarianceMonths: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.budgetVariance.months",
+      }),
+      budgetVarianceAlerts: senseFigureField(scopedTranslation, "status", {
+        label: "get.figures.budgetVariance.alerts",
       }),
       cashFlow: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.cashFlow.label",

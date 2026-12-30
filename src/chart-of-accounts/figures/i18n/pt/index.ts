@@ -85,9 +85,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "Plano e realizado",
         description: "Receitas, custos e lucro do orçamento ativo",
-        plan: "Plano",
-        actual: "Realizado",
-        difference: "Diferença",
+      },
+      budgetVariance: {
+        budget: "Orçamento",
+        accounts: "Conta",
+        months: "Mês a mês",
+        alerts: "Status",
       },
       cashFlow: {
         label: "Fluxo de caixa",

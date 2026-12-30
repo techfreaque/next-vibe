@@ -26,7 +26,7 @@ import {
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 
 import { companies } from "@/companies/db";
-import { scopedTranslation as budgetTranslation } from "@/finance/budgets/i18n";
+import { budgetVarianceFigures } from "@/finance/budgets/variance/figures";
 import { BudgetVarianceRepository } from "@/finance/budgets/variance/repository";
 import { ledgerForecastFigures } from "@/finance/ledger-trends/forecast/figures";
 import { LEDGER_FORECAST_ALIAS } from "@/finance/ledger-trends/forecast/layout";
@@ -68,7 +68,15 @@ export const bookedResultReaders: readonly FigureReader[] = [
 
 export const resultReaders: readonly FigureReader[] = [
   ...bookedResultReaders,
-  { figures: ["planAndActual"], read: readPlan },
+  {
+    figures: [
+      "planAndActual",
+      "budgetVarianceAccounts",
+      "budgetVarianceMonths",
+      "budgetVarianceAlerts",
+    ],
+    read: readPlan,
+  },
   {
     figures: [
       "resultForecast",
@@ -250,79 +258,25 @@ async function readTopCosts(scope: Scope): Promise<ResponseType<Figures>> {
   });
 }
 
-/** The whole year of the budget, because a plan is made for a year. */
+/** The active budget covers its full fiscal year unless a particular budget and period are selected. */
 async function readPlan({
   companyId,
+  budgetVarianceId,
+  asked,
   user,
   logger,
   locale,
-  t,
 }: Scope): Promise<ResponseType<Figures>> {
   const report = await BudgetVarianceRepository.getVariance(
-    { companyId },
+    { companyId, budgetId: budgetVarianceId },
     user.id,
     logger,
     locale,
+    budgetVarianceId ? asked : undefined,
   );
-  if (!report.success) {
-    return report;
-  }
-  const { data } = report;
-  const currency = data.reportCurrency;
-  const row = (
-    key: "income" | "costs" | "profit",
-    plan: number,
-    actual: number,
-    difference: number,
-  ): Groups["rows"][number] => ({
-    key,
-    cells: {
-      name: t(`get.figures.${key}.label`),
-      plan,
-      actual,
-      difference,
-      currency,
-    },
-  });
-  const rows = data.budgetIdOut
-    ? [
-        row(
-          "income",
-          data.totalBudgetRevenue,
-          data.totalActualRevenue,
-          data.revenueVariance,
-        ),
-        row(
-          "costs",
-          data.totalBudgetExpenses,
-          data.totalActualExpenses,
-          data.expenseVariance,
-        ),
-        row(
-          "profit",
-          data.budgetNetProfit,
-          data.actualNetProfit,
-          data.netProfitVariance,
-        ),
-      ]
-    : [];
-  return success({
-    planAndActual: groupsFigure(
-      [data.budgetName, data.fiscalYear].filter(Boolean).join(" · "),
-      [
-        ...(["plan", "actual", "difference"] as const).map((id) =>
-          amountColumn(id, t(`get.figures.planAndActual.${id}`)),
-        ),
-        currencyColumn,
-      ],
-      rows,
-      {
-        tool: "finance-budget-variance",
-        label: budgetTranslation.scopedT(locale).t("variance.title"),
-        data: { companyId },
-      },
-    ),
-  });
+  return report.success
+    ? success(budgetVarianceFigures(report.data, locale))
+    : report;
 }
 
 /** Months still to come, from the course of the booked ones. */

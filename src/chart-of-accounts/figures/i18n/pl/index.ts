@@ -83,9 +83,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "Plan i wykonanie",
         description: "Przychody, koszty i zysk aktywnego budżetu",
-        plan: "Plan",
-        actual: "Wykonanie",
-        difference: "Różnica",
+      },
+      budgetVariance: {
+        budget: "Budżet",
+        accounts: "Konto",
+        months: "Miesiąc po miesiącu",
+        alerts: "Status",
       },
       cashFlow: {
         label: "Przepływy pieniężne",

@@ -81,9 +81,12 @@ export const translations = {
       planAndActual: {
         label: "Plan and actual",
         description: "Income, costs and profit of the active budget",
-        plan: "Budget",
-        actual: "Actual",
-        difference: "Difference",
+      },
+      budgetVariance: {
+        budget: "Budget",
+        accounts: "Account",
+        months: "Month by month",
+        alerts: "Status",
       },
       cashFlow: {
         label: "Cash flow",

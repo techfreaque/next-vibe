@@ -83,9 +83,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "Piano e consuntivo",
         description: "Ricavi, costi e utile del budget attivo",
-        plan: "Piano",
-        actual: "Consuntivo",
-        difference: "Scostamento",
+      },
+      budgetVariance: {
+        budget: "Budget",
+        accounts: "Conto",
+        months: "Mese per mese",
+        alerts: "Stato",
       },
       cashFlow: {
         label: "Flusso di cassa",

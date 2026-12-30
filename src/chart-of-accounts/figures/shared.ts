@@ -45,6 +45,7 @@ export interface Scope {
     currency?: string;
     dimensionId?: string;
   };
+  budgetVarianceId?: string;
   ledgerTrend?: {
     currency?: string;
     dimensionId?: string;

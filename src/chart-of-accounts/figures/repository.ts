@@ -86,6 +86,7 @@ export class AccountingFiguresRepository {
           currency: data.ledgerForecastCurrency,
           dimensionId: data.ledgerForecastDimension,
         },
+        budgetVarianceId: data.budgetVarianceId,
         ledgerTrend: {
           currency: data.ledgerTrendCurrency,
           dimensionId: data.ledgerTrendDimension,

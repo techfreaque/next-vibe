@@ -10,6 +10,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { TimeRange } from "next-vibe/dataflow/shared/fields";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -25,6 +28,7 @@ import { AccountType, LineType } from "@/chart-of-accounts/enum";
 import { findLedgerReportCompany } from "@/chart-of-accounts/shared/report-currency";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { financeBudgetLines, financeBudgets } from "../db";
 import { scopedTranslation } from "../i18n";
@@ -35,16 +39,56 @@ import {
   computeBudgetVariance,
 } from "../model";
 import type {
+  BudgetVarianceDashboardResponse,
   BudgetVarianceRequest,
   BudgetVarianceResponse,
 } from "./definition";
+import { budgetVarianceDashboard } from "./layout";
 
 export class BudgetVarianceRepository {
+  static async openDashboard(
+    data: BudgetVarianceRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<BudgetVarianceDashboardResponse>> {
+    const report = await this.getVariance(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { reportCompanyId, budgetIdOut, fromDate, toDate } = report.data;
+    const access = await getDocumentAccess(user.id, {
+      companyId: reportCompanyId,
+    });
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: budgetVarianceDashboard,
+      title: scopedTranslation.scopedT(locale).t("variance.title"),
+      companyId: reportCompanyId,
+      canShare: access?.canManage === true,
+      defaultRange:
+        fromDate && toDate
+          ? {
+              from: new Date(fromDate),
+              to: new Date(Date.parse(toDate) + 86_400_000),
+            }
+          : undefined,
+      sourceParams: budgetIdOut ? { budgetVarianceId: budgetIdOut } : undefined,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getVariance(
     data: BudgetVarianceRequest,
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    range?: TimeRange,
   ): Promise<ResponseType<BudgetVarianceResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -83,9 +127,9 @@ export class BudgetVarianceRepository {
         }
       }
 
-      const fromMonth = data.fromMonth ?? 1;
-      const toMonth = data.toMonth ?? 12;
-      if (fromMonth > toMonth) {
+      const requestedFromMonth = data.fromMonth ?? 1;
+      const requestedToMonth = data.toMonth ?? 12;
+      if (requestedFromMonth > requestedToMonth) {
         return fail({
           message: t("validation.invalidMonthRange"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -149,7 +193,24 @@ export class BudgetVarianceRepository {
             });
           }
 
-          if (!selectedBudget) {
+          const year = selectedBudget?.fiscalYear;
+          const rangeEnd = range ? new Date(range.to.getTime() - 1) : undefined;
+          const fromMonth =
+            range && year === range.from.getUTCFullYear()
+              ? range.from.getUTCMonth() + 1
+              : requestedFromMonth;
+          const toMonth =
+            rangeEnd && year === rangeEnd.getUTCFullYear()
+              ? rangeEnd.getUTCMonth() + 1
+              : requestedToMonth;
+          const outsideBudget =
+            range &&
+            rangeEnd &&
+            year !== undefined &&
+            (year < range.from.getUTCFullYear() ||
+              year > rangeEnd.getUTCFullYear());
+
+          if (!selectedBudget || outsideBudget) {
             return success({
               reportCompanyId: company.id,
               reportCompanyName: company.name,

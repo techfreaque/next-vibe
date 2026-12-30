@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      BudgetVarianceRepository.getVariance(data, user.id, logger, locale),
+      BudgetVarianceRepository.openDashboard(data, user, logger, locale),
   },
 });

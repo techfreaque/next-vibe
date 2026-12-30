@@ -85,9 +85,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "Plán a skutočnosť",
         description: "Výnosy, náklady a zisk aktívneho rozpočtu",
-        plan: "Plán",
-        actual: "Skutočnosť",
-        difference: "Rozdiel",
+      },
+      budgetVariance: {
+        budget: "Rozpočet",
+        accounts: "Účet",
+        months: "Mesiac po mesiaci",
+        alerts: "Stav",
       },
       cashFlow: {
         label: "Peňažné toky",

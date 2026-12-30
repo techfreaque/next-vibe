@@ -88,9 +88,12 @@ export const translations: typeof enTranslations = {
       planAndActual: {
         label: "Rencana dan realisasi",
         description: "Pendapatan, biaya, dan laba dari anggaran aktif",
-        plan: "Rencana",
-        actual: "Realisasi",
-        difference: "Selisih",
+      },
+      budgetVariance: {
+        budget: "Anggaran",
+        accounts: "Akun",
+        months: "Bulan demi bulan",
+        alerts: "Status",
       },
       cashFlow: {
         label: "Arus kas",
