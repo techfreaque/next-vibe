@@ -38,7 +38,6 @@ import {
 import { AssetAmountField } from "../amount-field";
 import { AssetStatus } from "../enum";
 import bookPosting from "../post-depreciation/definition";
-import { scopedTranslation as postingTranslation } from "../post-depreciation/i18n";
 import { AssetBookSchedule, AssetYearEndValue } from "./book-schedule";
 import commission from "./commission/definition";
 import definitions from "./definition";
@@ -223,7 +222,7 @@ export function AssetDetailWidget(): JSX.Element {
             })
           }
         >
-          {postingTranslation.scopedT(locale).t("title")}
+          {t("workflow.bookDepreciation")}
         </Button>
       )}
       <SectionGroup

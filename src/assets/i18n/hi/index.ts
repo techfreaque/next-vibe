@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
     unsaved: "कुछ बदलाव अभी सहेजे नहीं गए हैं।",
   },
   workflow: {
+    bookDepreciation: "मूल्य में कमी बही में दर्ज करें",
     options: "और जानकारी",
     view: "संपत्ति देखें",
     amountError: "शून्य से अधिक कीमत लिखें। दशमलव के बाद अधिकतम 4 अंक रखें।",

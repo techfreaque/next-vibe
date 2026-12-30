@@ -119,6 +119,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Du hast Änderungen, die noch nicht gespeichert sind.",
   },
   workflow: {
+    bookDepreciation: "Wertverlust in der Buchhaltung erfassen",
     options: "Weitere Angaben",
     view: "Anlage ansehen",
     amountError:

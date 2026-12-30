@@ -116,6 +116,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Há alterações pendentes.",
   },
   workflow: {
+    bookDepreciation: "Registrar a perda de valor na contabilidade",
     options: "Mais informações",
     view: "Ver o bem",
     amountError:

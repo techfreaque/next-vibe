@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Tienes cambios sin guardar.",
   },
   workflow: {
+    bookDepreciation: "Registrar la pérdida de valor en la contabilidad",
     options: "Más datos",
     view: "Ver el bien",
     amountError:

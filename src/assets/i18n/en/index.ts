@@ -112,6 +112,7 @@ export const translations = {
     unsaved: "You have unsaved changes.",
   },
   workflow: {
+    bookDepreciation: "Record the loss in value in your books",
     options: "More details",
     view: "View asset",
     amountError:

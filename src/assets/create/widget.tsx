@@ -128,7 +128,7 @@ export function AssetCreateWidget({
         field={children.companyId}
       />
       <TextFieldWidget fieldName="name" field={children.name} />
-      <Div className="grid grid-cols-2 items-start gap-3 @sm:gap-4">
+      <Div className="grid items-start gap-3 @sm:grid-cols-2 @sm:gap-4">
         <AssetAmountField
           label={t("fields.acquisitionCost")}
           value={acquisitionCost}

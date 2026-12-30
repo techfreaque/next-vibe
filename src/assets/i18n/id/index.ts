@@ -116,6 +116,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Ada perubahan yang belum disimpan.",
   },
   workflow: {
+    bookDepreciation: "Catat penurunan nilai di pembukuan",
     options: "Rincian lain",
     view: "Lihat aset",
     amountError:

@@ -118,6 +118,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Des modifications restent à enregistrer.",
   },
   workflow: {
+    bookDepreciation: "Enregistrer la baisse de valeur en comptabilité",
     options: "Autres renseignements",
     view: "Voir le bien",
     amountError:

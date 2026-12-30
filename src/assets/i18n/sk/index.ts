@@ -115,6 +115,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Máte neuložené zmeny.",
   },
   workflow: {
+    bookDepreciation: "Zapísať pokles hodnoty do účtovníctva",
     options: "Ďalšie údaje",
     view: "Zobraziť majetok",
     amountError:

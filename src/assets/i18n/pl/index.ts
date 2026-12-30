@@ -118,6 +118,7 @@ export const translations: typeof enTranslations = {
     unsaved: "Masz niezapisane zmiany.",
   },
   workflow: {
+    bookDepreciation: "Ujmij spadek wartości w księgach",
     options: "Więcej danych",
     view: "Otwórz składnik majątku",
     amountError:
