@@ -35,6 +35,7 @@ import {
   ControlPanel,
   ControlPanelActionsMenu,
 } from "../../../unified-ui/templates/control-panel";
+import { scopedTranslation as controlPanelTranslation } from "../../../unified-ui/templates/control-panel/i18n";
 import type { SenseLink } from "../../views/contracts/schema";
 import { scopedTranslation } from "../i18n";
 import saveDefinition from "../save/definition";
@@ -162,6 +163,8 @@ export function SenseDashboardWidget({
   const lead = firstOther > 0 ? shown.slice(0, firstOther) : shown.slice(0, 1);
   const layout = inline || embedded ? "compact" : "page";
   if (response?.success === false) {
+    const read = mutations?.read;
+    const retry = controlPanelTranslation.scopedT(locale).t("retry");
     return (
       <WidgetShell
         layout={layout}
@@ -171,6 +174,11 @@ export function SenseDashboardWidget({
         <EmptyBlock
           title={translate(endpoint.title)}
           message={response.message}
+          action={
+            interactive && read
+              ? { label: retry, onClick: () => void read.refetch() }
+              : undefined
+          }
         />
         {interactive && !embedded && filters}
       </WidgetShell>
