@@ -43,7 +43,8 @@ function canBeRestored({
     !asked.mediaModelOverrides &&
     !asked.maxToolCalls &&
     !asked.excludeMemories &&
-    !asked.memoryDisabled &&
+    // Not part of every build yet; its turn must not come back with memory on.
+    !("memoryDisabled" in asked && asked.memoryDisabled) &&
     !asked.cronTaskId &&
     !data.imageSize &&
     !data.imageQuality &&
