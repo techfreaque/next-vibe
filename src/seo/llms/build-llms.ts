@@ -30,6 +30,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
@@ -159,8 +160,14 @@ export async function buildLlmsTxt(
   const { t: productT } = productsScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const base = configT("websiteUrl").replace(/\/+$/, "");
-  const page = (path: string, pageLocale: CountryLanguage = locale): string =>
-    `${base}/${pageLocale}${path}`;
+  // Assistants pass these addresses on to people, so the main document has no
+  // locale in them. A crawler sends no language: from a translated document it
+  // would land on the English page, so there and in the language list the
+  // locale stays.
+  const page = (path: string, pageLocale?: CountryLanguage): string =>
+    pageLocale === undefined && locale === defaultLlmsLocale()
+      ? publicLink(path, { origin: base })
+      : `${base}/${pageLocale ?? locale}${path}`;
 
   const availability = await getEnvAvailability();
   const allChat = listModelFacts(availability);

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
+import { SEO_DEFAULT_LOCALE } from "next-vibe/core/i18n/core/seo-locales";
 
 import {
   buildBlogPostStructuredData,
@@ -93,7 +95,8 @@ test.each(locales)(
           { "@type": "BreadcrumbList" },
         ],
       });
-      return `- [${card.title}](${url}): ${card.excerpt}`;
+      const address = locale === SEO_DEFAULT_LOCALE ? publicLink(url, { origin: new URL(url).origin }) : url;
+      return `- [${card.title}](${address}): ${card.excerpt}`;
     });
     for (const variant of ["short", "full"] as const) {
       const documentLines = new Set(

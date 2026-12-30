@@ -27,7 +27,11 @@ import { alias } from "drizzle-orm/pg-core";
 import { fetchStorageFileBytes } from "next-vibe/agent/chat/storage/url-utils";
 import { resolveMediaSource } from "next-vibe/agent/media/shared/media-generation";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -39,6 +43,8 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
+
+import { configScopedTranslation } from "@/env/i18n";
 
 import {
   allowedHandle,
@@ -80,6 +86,15 @@ import {
   X_MAX_LENGTH,
   X_PRICE,
 } from "./text";
+
+/** A link to one of our pages goes out without a locale, others as typed. */
+function ownPageLink(link: string | null | undefined): string | null {
+  return link
+    ? publicLink(link, {
+        origin: configScopedTranslation.scopedT(defaultLocale).t("websiteUrl"),
+      })
+    : null;
+}
 
 export class XRepository {
   private static readonly PAGE_SIZE = 20;
@@ -306,7 +321,7 @@ export class XRepository {
     }
     const values = {
       text: (data.text ?? draft?.text ?? "").trim(),
-      link: (data.link ?? draft?.link) || null,
+      link: ownPageLink(data.link ?? draft?.link),
       image: (data.image ?? draft?.image) || null,
     };
     const composed = composePost(values.text, values.link);

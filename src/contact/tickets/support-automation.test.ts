@@ -799,7 +799,8 @@ describe("support ticket automation", () => {
       );
       expect(result.success, JSON.stringify(result)).toBe(true);
       const markdown = mail.mock.lastCall?.[0].body;
-      expect(markdown).toContain(`/${locale}/user/support/${ticketId}`);
+      expect(markdown).toContain(`/user/support/${ticketId}?`);
+      expect(markdown).toContain(`lang=${locale}`);
       const requester = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
       expect(requester.success && requester.data.requester.locale).toBe(locale);
     };

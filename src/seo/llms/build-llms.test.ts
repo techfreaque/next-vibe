@@ -15,6 +15,9 @@ import {
 } from "next-vibe/agent/models/all-models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
+import { configScopedTranslation } from "@/env/i18n";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink, withLocale } from "next-vibe/core/i18n/core/public-link";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
 import { getUiDir } from "@/env/paths";
@@ -64,6 +67,13 @@ function isBlogPostSlug(value: string): value is BlogPostSlug {
   return value in BLOG_POSTS;
 }
 const slugs = Object.keys(BLOG_POSTS).filter(isBlogPostSlug);
+
+const site = configScopedTranslation.scopedT("en-GLOBAL").t("websiteUrl");
+
+/** The main document names pages without a locale, a translated one with it. */
+function prefixOf(locale: CountryLanguage): string {
+  return locale === resolveLlmsLocale(null) ? "" : `/${locale}`;
+}
 
 describe("llms.txt", () => {
   it("uses one model count: current tiers plus legacy sum to the total, key facts and llms.txt agree", async () => {
@@ -155,8 +165,11 @@ describe("llms.txt", () => {
     expect(text).toContain(
       "UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     );
-    expect(text).toContain(`/${locale}/story/uncensored-ai-faq)`);
-    expect(text).toContain(`/${locale}/story/business)`);
+    // The main document hands out addresses without a locale.
+    for (const path of ["/story/uncensored-ai-faq", "/story/business"]) {
+      expect(text).toContain(`(${publicLink(path, { origin: site })})`);
+      expect(text).not.toContain(`/${locale}${path})`);
+    }
     expect(text).toContain(`/${locale}/story)`);
     for (const code of ["de", "fr", "es", "pl", "it", "sk", "hi", "pt", "id"]) {
       const target = resolveLlmsLocale(code);
@@ -164,16 +177,16 @@ describe("llms.txt", () => {
       expect(text).toContain(`/${target}/story/uncensored-ai)`);
       expect(text).toContain(`/llms.txt?locale=${target})`);
     }
-    expect(text).toContain(`/${locale}/models/compare)`);
-    expect(text).toContain(`/${locale}/models/changelog)`);
+    expect(text).toContain(`${prefixOf(locale)}/models/compare)`);
+    expect(text).toContain(`${prefixOf(locale)}/models/changelog)`);
     for (const slug of slugs) {
-      expect(text).toContain(`/${locale}/story/blog/${slug})`);
+      expect(text).toContain(`${prefixOf(locale)}/story/blog/${slug})`);
     }
     expect(text).toContain("## Specialized AI agents");
     for (const skillId of PRIORITY_SKILL_IDS) {
-      expect(text).toContain(`/${locale}/skill/${skillId}): `);
+      expect(text).toContain(`${prefixOf(locale)}/skill/${skillId}): `);
     }
-    expect(text).toContain(`/${locale}/skill/researcher): `);
+    expect(text).toContain(`${prefixOf(locale)}/skill/researcher): `);
     const faqData = await loadUncensoredFaqData(locale);
     const liveUncensored = faqData.models.length;
     // The Models line's tier counts and the live list below it both cover
@@ -260,12 +273,13 @@ describe("llms.txt", () => {
           expect(
             sourceLinks.map((url) => `${url.pathname}${url.hash}`),
           ).toEqual(
-            expectedSources[fact.id].map((source) => `/${locale}${source}`),
+            expectedSources[fact.id].map((source) => `${prefixOf(locale)}${source}`),
           );
           for (const url of sourceLinks) {
-            expect(sitemap.has(`${url.origin}${url.pathname}`), url.href).toBe(
-              true,
-            );
+            expect(
+              sitemap.has(withLocale(`${url.origin}${url.pathname}`, locale, url.origin)),
+              url.href,
+            ).toBe(true);
             expect(url.search).toBe("");
             if (url.hash) {
               const anchors = url.pathname.endsWith("/docs/api")
@@ -275,8 +289,8 @@ describe("llms.txt", () => {
             }
           }
         }
-        expect(text).toContain(`/${locale}/story/abliterated-ai-chat)`);
-        expect(text).toContain(`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH})`);
+        expect(text).toContain(`${prefixOf(locale)}/story/abliterated-ai-chat)`);
+        expect(text).toContain(`${prefixOf(locale)}${AI_SUBSCRIPTION_GUIDE_PATH})`);
         expect(text).not.toContain("{{");
         expect(text).not.toContain(EM_DASH);
         expect(text.toLowerCase()).not.toContain("unfiltered");
