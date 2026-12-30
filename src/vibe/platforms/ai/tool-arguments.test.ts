@@ -1669,7 +1669,10 @@ describe("model tool arguments", () => {
       "Pass the chat media name as is in input.frameReferences[].url.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "For a text-to-video request with no model chosen, omit input.model and input.frameReferences.",
+      "For a text-to-video request, omit input.frameReferences.",
+    );
+    expect(guestTools.systemPrompt).toContain(
+      'Omit model unless the user requested a specific video model. For a requested model, call models with modelType "video" and copy its exact id.',
     );
     expect(privateTools.systemPrompt).toContain(
       "call thread-media-list and pass the returned url value into input.frameReferences[].url as is.",
@@ -1914,6 +1917,23 @@ describe("model tool arguments", () => {
         toolName: "generate_video",
         input: { prompt: "Offline video fixture", durationSeconds: 5 },
       };
+      const withFirstFrame = {
+        ...request.input,
+        frameReferences: [
+          { url: "https://example.test/frame.png", role: "first" },
+        ],
+      };
+      const invalid = await wrappedSchema.validate?.({
+        ...request,
+        input: { ...withFirstFrame, model: "Wan 2.2 Enhanced Uncensored" },
+      });
+      expect(invalid).toMatchObject({ success: false });
+      if (invalid && !invalid.success) {
+        expect(invalid.error.message).toContain("and copy its exact id");
+      }
+      expect(
+        await wrappedSchema.validate?.({ ...request, input: withFirstFrame }),
+      ).toMatchObject({ success: true });
       const retired = await wrappedSchema.validate?.({
         ...request,
         input: { ...request.input, model: VideoGenModelId.SORA_2 },
@@ -1983,17 +2003,6 @@ describe("model tool arguments", () => {
           ...request,
           input: {
             ...request.input,
-            frameReferences: [
-              { url: "https://example.test/frame.png", role: "first" },
-            ],
-          },
-        }),
-      ).toMatchObject({ success: true });
-      expect(
-        await wrappedSchema.validate?.({
-          ...request,
-          input: {
-            ...request.input,
             targetResolution: "720p",
             firstFrame: { url: "https://example.test/frame.png" },
           },
@@ -2046,6 +2055,14 @@ describe("model tool arguments", () => {
       expect(advertisedModelIds).toContain(VideoGenModelId.WAN_2_7_T2V);
       expect(advertisedModelIds).not.toContain(VideoGenModelId.SORA_2);
       expect(advertisedModelIds).not.toContain(VideoGenModelId.SORA_2_PRO);
+      const invalid = await videoSchema.validate?.({
+        ...request,
+        model: "Wan 2.2 Enhanced Uncensored",
+      });
+      expect(invalid).toMatchObject({ success: false });
+      if (invalid && !invalid.success) {
+        expect(invalid.error.message).toContain("and copy its exact id");
+      }
       const retired = await videoSchema.validate?.({
         ...request,
         model: VideoGenModelId.SORA_2_PRO,

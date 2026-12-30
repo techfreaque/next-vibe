@@ -2019,6 +2019,9 @@ function explicitVideoModelId(
   return z.enum(VideoGenModelId).safeParse(model ?? manual).data;
 }
 
+const VIDEO_MODEL_CHOICE_HINT =
+  'Omit model unless the user requested a specific video model. For a requested model, call models with modelType "video" and copy its exact id.';
+
 function videoModelIssues(
   input: WidgetData,
   context?: Pick<ServerDefaultContext, "locale" | "toolExecutionContext">,
@@ -2038,10 +2041,14 @@ function videoModelIssues(
   ) {
     return issues;
   }
+  const requestedModel = input["model"];
   const modelId = explicitVideoModelId(
-    input["model"],
+    requestedModel,
     context?.toolExecutionContext,
   );
+  if (requestedModel !== undefined && (requestedModel === null || !modelId)) {
+    return [{ field: "model", message: VIDEO_MODEL_CHOICE_HINT }];
+  }
   const { t } = videoGenTranslation.scopedT(context?.locale ?? defaultLocale);
   if (modelId && isRetiredVideoModel(modelId)) {
     return [
@@ -2962,10 +2969,11 @@ function buildToolCatalog(
           : undefined;
       if (!startFrameVideoModel) {
         lines.push(
-          `For a text-to-video request with no model chosen, omit ${fieldPrefix}model and ${fieldPrefix}frameReferences. If the user chose an image-only model and supplied no starting image, ask for a starting image or approval to use a text-to-video model before calling.`,
+          `For a text-to-video request, omit ${fieldPrefix}frameReferences. If the user chose an image-only model and supplied no starting image, ask for a starting image or approval to use a text-to-video model before calling.`,
         );
       }
       lines.push(
+        VIDEO_MODEL_CHOICE_HINT,
         startFrameVideoModel
           ? `The selected video model (${startFrameVideoModel.name}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`
           : e.native
