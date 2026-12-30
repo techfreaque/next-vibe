@@ -99,6 +99,7 @@ export function resourceFooterTotals({
   columns: readonly {
     id: string;
     server?: readonly ResourceColumnSum[];
+    selectionOnly?: true;
   }[];
   rows: readonly {
     key: string;
@@ -112,8 +113,14 @@ export function resourceFooterTotals({
   }
   const chosen = rows.filter(({ key }) => selected.has(key));
   const selection = chosen.length > 0;
+  const visible = selection
+    ? columns
+    : columns.filter(({ selectionOnly }) => !selectionOnly);
+  if (visible.length === 0) {
+    return undefined;
+  }
   const cells = Object.fromEntries(
-    columns.map(({ id, server }): [string, ResourceFooterCell] => {
+    visible.map(({ id, server }): [string, ResourceFooterCell] => {
       if (selection) {
         return [
           id,

@@ -24,6 +24,8 @@ export interface CollectionSlotsProps {
   /** Show matches before presets and supplementary controls during a search. */
   searchResultsFirst?: boolean;
   footer?: ReactNode;
+  /** Alternate result view with the same request controls. */
+  body?: JSX.Element;
   toolbarLeading?: ReactNode;
   /** Keep every preset visible when the collection is narrow. */
   wrapPresetTabs?: true;

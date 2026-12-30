@@ -235,7 +235,8 @@ export const resourceViewSchema = z.strictObject({
    * List footer totals per column, like Odoo's list sums. `currency` names
    * the row field holding each row's currency; sums never mix currencies.
    * `total` names a response field with the full-filter amounts of this
-   * column; it wins over the sum of the loaded page.
+   * column; it wins over the sum of the loaded page. A selection-only sum
+   * leaves the unselected figures to the dashboard.
    */
   sums: z
     .array(
@@ -243,6 +244,7 @@ export const resourceViewSchema = z.strictObject({
         field: fieldKey,
         currency: fieldKey.optional(),
         total: fieldKey.optional(),
+        selectionOnly: z.literal(true).optional(),
       }),
     )
     .min(1)
@@ -541,6 +543,7 @@ type AuthoredView<
     field: MatchingKey<TRow, number | string | null | undefined>;
     currency?: MatchingKey<TRow, string | null | undefined>;
     total?: MatchingKey<TResponse, readonly CollectionAmount[] | undefined>;
+    selectionOnly?: true;
   }[];
   money?: {
     /** A number or decimal string column. */

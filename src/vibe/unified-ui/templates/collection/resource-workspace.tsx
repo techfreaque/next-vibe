@@ -89,7 +89,7 @@ export interface ResourceColumnView {
    * The list footer sums this column (view.sums). `server` holds the
    * full-filter totals from the response; without it the page is summed.
    */
-  total?: { server?: readonly ResourceColumnSum[] };
+  total?: { server?: readonly ResourceColumnSum[]; selectionOnly?: true };
 }
 
 export interface ResourceRowLink {
@@ -774,7 +774,9 @@ export function ResourceWorkspace({
     `${listId}-${button}-${key}`;
   const previewTrigger = useRef<string | undefined>(undefined);
   const previewRow =
-    mode === "list" && rows.find(({ key }) => key === previewState?.key);
+    !body &&
+    mode === "list" &&
+    rows.find(({ key }) => key === previewState?.key);
   const previewDetail =
     previewRow && (previewRow.reference ?? previewRow.summary);
   const [compact, setCompact] = useState(true);
@@ -983,7 +985,7 @@ export function ResourceWorkspace({
         active={mode}
         onChange={onModeChange}
       />
-      {mode === "list" && rows.length > 0 && columnToggle}
+      {!body && mode === "list" && rows.length > 0 && columnToggle}
     </>
   );
 
@@ -1402,6 +1404,7 @@ export function ResourceWorkspace({
     columns: totalColumns.map(({ id, total }) => ({
       id,
       server: total?.server,
+      selectionOnly: total?.selectionOnly,
     })),
     rows,
     selected,

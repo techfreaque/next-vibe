@@ -121,6 +121,28 @@ export function moneyColumns(id: string, label: string): SenseColumn[] {
   ];
 }
 
+/** Currency totals in exact major units, with one row per currency. */
+export function currencyTable(
+  amounts: readonly { currency?: string; amount: string | number }[],
+  labels: { currency: string; value: string },
+): Extract<SenseResult, { kind: "records" }> {
+  const rows = amounts.flatMap(({ currency, amount }) =>
+    currency
+      ? [{ key: currency, cells: { code: currency, currency, value: amount } }]
+      : [],
+  );
+  return {
+    kind: "records",
+    columns: [
+      textColumn("code", labels.currency),
+      ...moneyColumns("value", labels.value),
+    ],
+    rows,
+    filteredTotal: rows.length,
+    nextCursor: null,
+  };
+}
+
 /** One month ("2026-12") of a line. */
 export function monthPoint(
   month: string,

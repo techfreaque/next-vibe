@@ -773,7 +773,12 @@ export function DefinitionWorkspace({
   );
 
   // Columns and cells. Summed columns: view.sums plus aggregate sum measures.
-  const sumSpecs: { field: string; currency?: string; total?: string }[] = [
+  const sumSpecs: {
+    field: string;
+    currency?: string;
+    total?: string;
+    selectionOnly?: true;
+  }[] = [
     ...(view.sums ?? []),
     ...(view.measures ?? []).flatMap((measure) =>
       measure.kind === "sum" &&
@@ -817,7 +822,7 @@ export function DefinitionWorkspace({
           );
         }),
       tag: field.type === WidgetType.BADGE,
-      total: sum ? { server } : undefined,
+      total: sum ? { server, selectionOnly: sum.selectionOnly } : undefined,
     };
   });
   const customListColumns =
@@ -1866,8 +1871,8 @@ export function DefinitionWorkspace({
       }}
       actions={slots.toolbarLeading}
       search={search}
-      pager={groupFilter ? undefined : pager}
-      modes={modes}
+      pager={groupFilter || slots.body ? undefined : pager}
+      modes={slots.body ? [] : modes}
       mode={mode}
       onModeChange={setMode}
       columns={[
@@ -1882,7 +1887,7 @@ export function DefinitionWorkspace({
       rows={rows}
       groups={columnGroups}
       groupedList={configuration.grouped === true && mode === "list"}
-      body={body}
+      body={slots.body ?? body}
       columnBody={columnBody}
       onMove={onMove}
       header={searchResultsFirst ? undefined : listControls}

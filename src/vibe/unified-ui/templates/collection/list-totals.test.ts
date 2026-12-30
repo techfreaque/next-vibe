@@ -79,6 +79,18 @@ describe("list footer totals", () => {
     expect(totals?.cells.due).toEqual({ sums: [], scope: "page" });
   });
 
+  test("a selection-only sum appears only after choosing a row", () => {
+    const example = {
+      columns: [{ id: "amount", selectionOnly: true as const }],
+      rows,
+      complete: true,
+    };
+    expect(resourceFooterTotals({ ...example, selected: new Set() }))
+      .toBeUndefined();
+    expect(resourceFooterTotals({ ...example, selected: new Set(["b"]) })?.cells.amount)
+      .toEqual({ sums: [{ amount: "5", currency: "EUR" }], scope: "selection" });
+  });
+
   test("a complete population totals every record; a selection only itself", () => {
     expect(
       resourceFooterTotals({
