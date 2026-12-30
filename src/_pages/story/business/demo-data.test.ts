@@ -4,6 +4,7 @@ import reports from "@/chart-of-accounts/reports/profit-loss/definition";
 import company from "@/companies/[companyId]/get/definition";
 import tickets from "@/contact/tickets/list/definition";
 import partners from "@/contacts/partner/list/definition";
+import contracts from "@/contracts/list/definition";
 import attachments from "@/documents/attachment/list/definition";
 import expenses from "@/expenses/report/list/definition";
 import stock from "@/inventory/stock/list/definition";
@@ -14,6 +15,7 @@ import salesOrders from "@/sales/order/list/definition";
 import vatReturn from "@/tax/vat-return/definition";
 import crm from "@/crm/opportunity/list/definition";
 import bank from "@/finance/bank/list/definition";
+import payroll from "@/finance/payroll-import/list/definition";
 import bills from "@/payment/bill/list/definition";
 import invoices from "@/payment/invoice/list/definition";
 import employees from "@/hr/employee/list/definition";
@@ -25,6 +27,7 @@ import {
   billDemo,
   businessChatRequest,
   contactsDemo,
+  contractsDemo,
   crmDemo,
   documentsDemo,
   employeesDemo,
@@ -32,6 +35,7 @@ import {
   inventoryDemo,
   invoiceDemo,
   notificationsDemo,
+  payrollDemo,
   posDemo,
   productsDemo,
   projectsDemo,
@@ -66,6 +70,8 @@ describe("business story demo data", () => {
       salesOrders.GET.responseSchema.safeParse(salesOrdersDemo()),
       partners.GET.responseSchema.safeParse(contactsDemo()),
       purchaseOrders.GET.responseSchema.safeParse(purchasingDemo()),
+      contracts.GET.responseSchema.safeParse(contractsDemo("Showroom")),
+      payroll.GET.responseSchema.safeParse(payrollDemo),
       expenses.GET.responseSchema.safeParse(expensesDemo({ trip: "Trip", supplies: "Supplies" })),
       vatReturn.GET.responseSchema.safeParse(taxDemo()),
       catalog.GET.responseSchema.safeParse(

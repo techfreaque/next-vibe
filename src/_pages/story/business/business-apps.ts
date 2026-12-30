@@ -21,12 +21,12 @@ import type { BusinessDemo } from "./demo-data";
 /** Page sections, in reading order: from the sale to the books and the team. */
 export const BUSINESS_APP_GROUPS = [
   { id: "sell", apps: ["sales", "crm", "contacts", "businessDocuments"] },
-  { id: "buy", apps: ["purchasing", "bills", "expenses"] },
+  { id: "buy", apps: ["purchasing", "bills", "expenses", "contracts"] },
   { id: "books", apps: ["bank", "accounting", "tax"] },
   { id: "shop", apps: ["pos", "products", "inventory"] },
   {
     id: "team",
-    apps: ["projects", "hr", "documents", "messenger", "support"],
+    apps: ["projects", "hr", "payroll", "documents", "messenger", "support"],
   },
   { id: "workspace", apps: ["aiChat", "accountSettings"] },
 ] as const satisfies readonly {
@@ -47,6 +47,7 @@ export const SAMPLE_DEMOS = {
   purchasing: "purchasing",
   bills: "bills",
   expenses: "expenses",
+  contracts: "contracts",
   bank: "bank",
   accounting: "reports",
   tax: "tax",
@@ -55,6 +56,7 @@ export const SAMPLE_DEMOS = {
   inventory: "inventory",
   projects: "projects",
   hr: "employees",
+  payroll: "payroll",
   documents: "documents",
   messenger: "notifications",
   support: "support",

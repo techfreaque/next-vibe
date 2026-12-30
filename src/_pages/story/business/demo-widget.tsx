@@ -21,6 +21,8 @@ import tickets from "@/contact/tickets/list/definition";
 import { SupportTicketsListWidget } from "@/contact/tickets/list/widget";
 import partners from "@/contacts/partner/list/definition";
 import { PartnerListWidget } from "@/contacts/partner/list/widget";
+import contracts from "@/contracts/list/definition";
+import { ContractsWidget } from "@/contracts/list/widget";
 import crm from "@/crm/opportunity/list/definition";
 import { CrmPipelineWidget } from "@/crm/opportunity/list/widget";
 import attachments from "@/documents/attachment/list/definition";
@@ -29,6 +31,8 @@ import expenses from "@/expenses/report/list/definition";
 import { ExpenseReportListWidget } from "@/expenses/report/list/widget";
 import bank from "@/finance/bank/list/definition";
 import { BankListWidget } from "@/finance/bank/list/widget";
+import payroll from "@/finance/payroll-import/list/definition";
+import { PayrollImportListWidget } from "@/finance/payroll-import/list/widget";
 import employees from "@/hr/employee/list/definition";
 import { EmployeeListWidget } from "@/hr/employee/list/widget";
 import stock from "@/inventory/stock/list/definition";
@@ -59,6 +63,7 @@ import {
   billDemo,
   type BusinessDemo,
   contactsDemo,
+  contractsDemo,
   crmDemo,
   documentsDemo,
   employeesDemo,
@@ -66,6 +71,7 @@ import {
   inventoryDemo,
   invoiceDemo,
   notificationsDemo,
+  payrollDemo,
   posDemo,
   productsDemo,
   projectsDemo,
@@ -224,6 +230,12 @@ export function BusinessDemoWidget({
           <EmployeeListWidget />
         </DemoContext>
       );
+    case "payroll":
+      return (
+        <DemoContext endpoint={payroll.GET} data={payrollDemo} locale={locale}>
+          <PayrollImportListWidget />
+        </DemoContext>
+      );
     case "salesOrders":
       return (
         <DemoContext
@@ -252,6 +264,16 @@ export function BusinessDemoWidget({
           locale={locale}
         >
           <OrderListWidget />
+        </DemoContext>
+      );
+    case "contracts":
+      return (
+        <DemoContext
+          endpoint={contracts.GET}
+          data={contractsDemo(t("sample.project"))}
+          locale={locale}
+        >
+          <ContractsWidget />
         </DemoContext>
       );
     case "expenses":

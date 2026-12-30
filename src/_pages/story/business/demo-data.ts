@@ -10,6 +10,8 @@ import {
   PartnerRoleFilter,
 } from "@/contacts/enum";
 import type { PartnerListResponseOutput } from "@/contacts/partner/list/definition";
+import { ContractKind, ContractStatus, ExpiryState } from "@/contracts/enum";
+import type { ContractsResponse } from "@/contracts/list/definition";
 import { OpportunityStatus } from "@/crm/enum";
 import type { CrmPipelineResponseOutput } from "@/crm/opportunity/list/definition";
 import type { AttachmentListResponseOutput } from "@/documents/attachment/list/definition";
@@ -18,6 +20,7 @@ import { ExpenseReportStatus } from "@/expenses/enum";
 import type { ExpenseReportListResponseOutput } from "@/expenses/report/list/definition";
 import type { BankListResponse } from "@/finance/bank/list/definition";
 import { BANK_LIST_ALIAS } from "@/finance/bank/list/layout";
+import type { PayrollImportListResponseOutput } from "@/finance/payroll-import/list/definition";
 import type { EmployeeListResponseOutput } from "@/hr/employee/list/definition";
 import { EmploymentType } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
@@ -52,9 +55,11 @@ export const BUSINESS_DEMOS = [
   "pos",
   "projects",
   "employees",
+  "payroll",
   "salesOrders",
   "contacts",
   "purchasing",
+  "contracts",
   "expenses",
   "tax",
   "products",
@@ -75,6 +80,68 @@ const company = {
 const currency = "EUR";
 const paging = { currentPage: 1, pageSizeApplied: 20, pageCount: 1 };
 const day = (date: string): Date => new Date(`${date}T12:00:00Z`);
+
+export function contractsDemo(title: string): ContractsResponse {
+  return {
+    selectedCompanyId: company.companyId,
+    canManage: false,
+    active: 1,
+    actNow: 0,
+    kindCounts: { customer: 1, vendor: 0 },
+    contracts: [
+      {
+        id: "00000000-0000-4000-8000-000000000101",
+        contractNumber: "CT-2026-001",
+        title,
+        kind: ContractKind.CUSTOMER,
+        status: ContractStatus.ACTIVE,
+        partnerId: "00000000-0000-4000-8000-000000000102",
+        partnerName: "Casa Riva",
+        projectId: null,
+        projectName: null,
+        startDate: "2026-11-01",
+        endDate: "2027-10-31",
+        noticeDeadline: "2027-09-30",
+        expiry: ExpiryState.RUNNING,
+        daysToNotice: 300,
+        autoRenew: false,
+        currency,
+        monthlyAmount: "240.00",
+        totalValue: "2880.00",
+        version: 1,
+      },
+    ],
+  };
+}
+
+export const payrollDemo: PayrollImportListResponseOutput = {
+  ...paging,
+  totalCount: 1,
+  selectedCompanyId: company.companyId,
+  selectedCompanyName: company.companyName,
+  selectedCompanyCurrency: currency,
+  canManage: false,
+  profileStatus: "DRAFT_NEEDS_REVIEW",
+  profileId: null,
+  mappingConfigured: true,
+  disclaimer: "",
+  mappingLegs: [],
+  batches: [
+    {
+      id: "00000000-0000-4000-8000-000000000103",
+      batchNumber: "PAY-2026-11-001",
+      payrollPeriod: "2026-11",
+      payDate: "2026-12-01",
+      sourceFileName: null,
+      currency,
+      employeeCount: 2,
+      totalGross: "3600.00",
+      totalNetPayable: "2670.00",
+      isBalanced: true,
+      status: "RECONCILED",
+    },
+  ],
+};
 
 const invoices: InvoiceListResponseOutput["invoices"] = [
   {
