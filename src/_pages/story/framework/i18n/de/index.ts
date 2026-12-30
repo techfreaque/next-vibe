@@ -15,18 +15,17 @@ export const translations: typeof enTranslations = {
     title: "Eine definition.ts.",
     titleAccent: "Für alle Oberflächen.",
     subtitle:
-      "Ein Feature heißt sonst: API-Route, Formular, CLI-Flags, MCP-Schema und KI-Tool-Definition. In next-vibe ist es eine typisierte Datei. Den Rest baut das Framework, und {{appName}} läuft damit in Produktion.",
+      "Felder, Validierung und Rechte gelten für Web, CLI, MCP und KI. Die Geschäftslogik liegt im TypeScript-Handler. {{appName}} läuft mit next-vibe.",
     stats: {
       endpoints: "typisierte Endpoints im gesamten Repo",
       languages: "Sprachen eingebaut",
     },
-    ctaSource: "Endpunkt ansehen",
+    ctaSource: "Endpoint ansehen",
     ctaGithub: "Auf GitHub klonen",
     ctaApi: "Gehostete API nutzen",
     meta: "MIT + GPL-3.0 für den Framework-Kern. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "registriert es auf {{count}} Oberflächen",
-      web: "Formular, Validierung, Hinweise",
       native: "Expo-Screen, Beta",
       more: "Dazu:",
     },

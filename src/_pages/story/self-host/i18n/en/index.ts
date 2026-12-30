@@ -20,8 +20,8 @@ export const translations = {
     copied: "Copied. Open it on your computer.",
     ctaMeta:
       "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
-    noPlan:
-      "Uncensored models with an {{appName}} account from {{subPrice}} a month, with calls billed in credits",
+    noPlan: "Uncensored models from {{subPrice}} a month",
+    creditBilling: "Calls use credits.",
     receipt: {
       caption:
         "Example run: {{cost}} extra on your ChatGPT plan. At API prices: {{value}}.",
@@ -92,6 +92,7 @@ export const translations = {
     },
   },
   control: {
+    quota: "Quota controls",
     eyebrow: "Stay in control",
     title: "Set the limits once. See the cost of every answer.",
     intro:

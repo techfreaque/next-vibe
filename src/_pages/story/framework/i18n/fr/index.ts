@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Un seul definition.ts.",
     titleAccent: "Sur toutes les interfaces.",
     subtitle:
-      "D'habitude, une fonctionnalité, c'est une route d'API, un formulaire, des flags CLI, un schéma MCP et la spec d'un outil IA. Avec next-vibe, c'est un seul fichier typé. Le framework génère le reste, et {{appName}} tourne dessus en production.",
+      "Partagez les champs, la validation et les droits entre le web, la CLI, MCP et l’IA. Placez la logique dans un gestionnaire TypeScript. {{appName}} tourne avec next-vibe.",
     stats: {
       endpoints: "endpoints typés dans tout le dépôt",
       languages: "langues intégrées",
@@ -27,7 +27,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 pour le cœur du framework. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "l'enregistre sur {{count}} surfaces",
-      web: "Formulaire, validation, alertes",
       native: "Écran Expo, bêta",
       more: "En plus :",
     },

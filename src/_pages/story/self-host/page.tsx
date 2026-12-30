@@ -69,7 +69,7 @@ import {
   Eyebrow,
   PageSection,
 } from "../_shared/marketing";
-import { QUICKSTART_COMMANDS } from "../_shared/quickstart/commands";
+import { QUICKSTART_FROM_PARENT } from "../_shared/quickstart/commands";
 import { Prereqs } from "../_shared/quickstart/prereqs";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import { SITE_CONTAINER } from "../constants";
@@ -219,12 +219,10 @@ function formatReceiptValue(locale: CountryLanguage, usd: number): string {
 
 function Hero({
   locale,
-  appName,
   subPrice,
   receiptValueUsd,
 }: {
   locale: CountryLanguage;
-  appName: string;
   subPrice: string;
   receiptValueUsd: number;
 }): JSX.Element {
@@ -285,11 +283,14 @@ function Hero({
           <P className="mt-5 border-t border-border pt-4 text-sm">
             <Link
               href="#account"
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline dark:text-foreground dark:underline"
             >
-              {t("hero.noPlan", { appName, subPrice })}
+              {t("hero.noPlan", { subPrice })}
               <ArrowRight className="ml-1 inline h-4 w-4 align-[-3px]" />
-            </Link>
+            </Link>{" "}
+            <Span className="text-muted-foreground">
+              {t("hero.creditBilling")}
+            </Span>
           </P>
         </Div>
 
@@ -638,6 +639,30 @@ function ControlSection({
   appName: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const cards = CONTROL_CARDS.map(({ key, icon }) => ({
+    key,
+    element: (
+      <Div
+        className={cn(
+          "flex gap-4 border-border p-4",
+          key === "receipt"
+            ? "rounded-xl border bg-card"
+            : "border-t first:border-t-0 sm:rounded-xl sm:border sm:bg-card",
+        )}
+      >
+        <IconTile icon={icon} />
+        <Div className="min-w-0">
+          <H3 className="text-base font-semibold tracking-tight">
+            {t(`control.cards.${key}.title`)}
+          </H3>
+          <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {t(`control.cards.${key}.body`)}
+          </P>
+        </Div>
+      </Div>
+    ),
+  }));
+  const quotaCards = cards.filter(({ key }) => key !== "receipt");
   return (
     <PageSection
       id="control"
@@ -645,26 +670,7 @@ function ControlSection({
       title={t("control.title")}
       intro={t("control.intro")}
     >
-      <Div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2">
-        {CONTROL_CARDS.map(({ key, icon }) => (
-          <Div
-            key={key}
-            className="flex gap-4 rounded-xl border border-border bg-card p-5 shadow-xs"
-          >
-            <IconTile icon={icon} />
-            <Div className="min-w-0">
-              <H3 className="text-base font-semibold tracking-tight">
-                {t(`control.cards.${key}.title`)}
-              </H3>
-              <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {t(`control.cards.${key}.body`)}
-              </P>
-            </Div>
-          </Div>
-        ))}
-      </Div>
-
-      <Div className="mt-10 grid gap-8 rounded-2xl border border-border bg-muted/40 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-12">
+      <Div className="grid gap-6 rounded-2xl border border-border bg-muted/40 p-5 md:gap-8 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-12">
         <Div className="min-w-0">
           <IconTile icon={Database} />
           <H3 className="mt-4 text-2xl font-semibold leading-tight tracking-tight">
@@ -709,6 +715,25 @@ function ControlSection({
           </Div>
         </Div>
       </Div>
+      <Div className="mt-4 flex flex-col gap-3 sm:grid sm:grid-cols-2 md:mt-6">
+        {cards.find(({ key }) => key === "receipt")?.element}
+        {quotaCards.map(({ key, element }) => (
+          <Div key={key} className="hidden sm:block">
+            {element}
+          </Div>
+        ))}
+        <Details className="group rounded-xl border border-border bg-card sm:hidden [&_summary::-webkit-details-marker]:hidden">
+          <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
+            {t("control.quota")}
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </Summary>
+          <Div className="divide-y divide-border border-t border-border">
+            {quotaCards.map(({ key, element }) => (
+              <Div key={key}>{element}</Div>
+            ))}
+          </Div>
+        </Details>
+      </Div>
     </PageSection>
   );
 }
@@ -736,7 +761,7 @@ function StartSection({
           </H3>
           <TerminalCard
             title={t("start.terminal.title")}
-            rows={QUICKSTART_COMMANDS.map(({ key, command }) => ({
+            rows={QUICKSTART_FROM_PARENT.map(({ key, command }) => ({
               comment: t(`start.terminal.rows.${key}`),
               command,
             }))}
@@ -867,7 +892,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <Hero
         locale={locale}
-        appName={appName}
         subPrice={subPrice}
         receiptValueUsd={receiptValueUsd}
       />

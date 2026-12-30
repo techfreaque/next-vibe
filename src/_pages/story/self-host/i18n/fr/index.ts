@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     copied: "Copié. Ouvrez-le sur votre ordinateur.",
     ctaMeta:
       "Gratuit sur Windows, macOS et Linux. Prêt en 5 à 15 minutes, environ 5 Go.",
-    noPlan:
-      "Des modèles non censurés avec un compte {{appName}} dès {{subPrice}} par mois. Les appels consomment des crédits.",
+    noPlan: "Modèles non censurés dès {{subPrice}} par mois",
+    creditBilling: "Les appels consomment des crédits.",
     receipt: {
       caption:
         "Exemple : {{cost}} en plus de votre abonnement ChatGPT. Au tarif API : {{value}}.",
@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
   },
   control: {
+    quota: "Gérer le quota",
     eyebrow: "Gardez la main",
     title: "Fixez vos limites une fois. Voyez le coût de chaque réponse.",
     intro:

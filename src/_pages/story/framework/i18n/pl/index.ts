@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Jeden plik definition.ts.",
     titleAccent: "Na każdą platformę.",
     subtitle:
-      "Zwykle jedna funkcja to trasa API, formularz, flagi CLI, schemat MCP i specyfikacja narzędzia AI. W next-vibe to jeden typowany plik. Resztę buduje framework, a {{appName}} działa na nim na produkcji.",
+      "Współdziel pola, walidację i uprawnienia między webem, CLI, MCP i AI. Logikę biznesową umieść w handlerze TypeScript. {{appName}} działa na next-vibe.",
     stats: {
       endpoints: "typowanych endpointów w całym repo",
       languages: "wbudowanych języków",
@@ -26,7 +26,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 dla rdzenia frameworka. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "rejestruje go na {{count}} platformach",
-      web: "Formularz, walidacja, komunikaty",
       native: "Ekran Expo, beta",
       more: "Do tego:",
     },

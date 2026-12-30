@@ -74,6 +74,7 @@ import {
   API_KEYS_PAGE_PATH,
 } from "@/api-keys/constants";
 import { ContactEndpointForm } from "@/contact/contact-endpoint-form";
+import { scopedTranslation as contactTranslation } from "@/contact/i18n";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { formatCreditUnitPrice } from "@/products/credit-money";
@@ -656,8 +657,9 @@ export function TanstackPage({
     answer: answer.replaceAll("`", ""),
   }));
 
+  const { t: contactT } = contactTranslation.scopedT(locale);
   const fanoutDetails = {
-    web: { detail: t("hero.fanout.web"), mono: false },
+    web: { detail: contactT("form.fields.name.label"), mono: false },
     cli: { detail: HERO_SURFACE_CALLS.cli, mono: true },
     mcp: { detail: HERO_SURFACE_CALLS.mcp, mono: true },
     ai: { detail: HERO_SURFACE_CALLS.ai, mono: true },
@@ -710,13 +712,9 @@ export function TanstackPage({
                   icon={Key}
                   variant="secondary"
                   arrow={false}
-                  className="hidden sm:inline-flex"
                 />
               </CtaRow>
               <Div className="mt-2 flex flex-wrap items-center gap-x-4">
-                <Div className="sm:hidden">
-                  <CardLink href="#api" label={t("hero.ctaApi")} />
-                </Div>
                 <CardLink
                   href={GITHUB_REPO_URL}
                   label={t("hero.ctaGithub")}
@@ -802,6 +800,20 @@ export function TanstackPage({
             body={renderRich(t("framework.steps.call.body"))}
           >
             <Div className="flex min-w-0 flex-col gap-4">
+              <Div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border text-sm">
+                <Div className="min-w-0 bg-card p-3 sm:p-4">
+                  <CardLabel>{t("framework.surfaces.web.title")}</CardLabel>
+                  <P className="mt-1 font-medium text-foreground">
+                    {contactT("form.fields.name.label")}
+                  </P>
+                </Div>
+                <Div className="min-w-0 bg-card p-3 sm:p-4">
+                  <CardLabel>{t("framework.call.cli")}</CardLabel>
+                  <P className="mt-1 font-mono text-foreground [overflow-wrap:anywhere]">
+                    {HERO_SURFACE_CALLS.cli}
+                  </P>
+                </Div>
+              </Div>
               <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
                 <ContactDemo label={t("framework.webLive.open")}>
                   <Div

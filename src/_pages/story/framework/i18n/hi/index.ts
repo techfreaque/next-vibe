@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "एक definition.ts।",
     titleAccent: "हर सरफ़ेस।",
     subtitle:
-      "आम तौर पर एक फ़ीचर का मतलब है API route, फ़ॉर्म, CLI flags, MCP schema और AI टूल spec। next-vibe में यह सब एक टाइप्ड फ़ाइल है। बाकी फ़्रेमवर्क बनाता है, और {{appName}} प्रोडक्शन में इसी पर चलता है।",
+      "वेब, CLI, MCP और AI में फ़ील्ड, वैलिडेशन और अनुमतियाँ साझा करें। काम की लॉजिक TypeScript हैंडलर में रखें। {{appName}} next-vibe पर चलता है।",
     stats: {
       endpoints: "टाइप्ड endpoints, पूरे repo में",
       languages: "भाषाएँ पहले से शामिल",
@@ -26,7 +26,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + फ़्रेमवर्क कोर के लिए GPL-3.0। TypeScript, Bun, Drizzle, Zod।",
     fanout: {
       gen: "इसे {{count}} सरफ़ेस पर रजिस्टर करता है",
-      web: "फ़ॉर्म, वैलिडेशन, अलर्ट",
       native: "Expo स्क्रीन, beta",
       more: "साथ में:",
     },

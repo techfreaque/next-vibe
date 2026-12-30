@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta:
       "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
-    noPlan:
-      "Model tanpa sensor dengan akun {{appName}} mulai {{subPrice}} per bulan. Setiap panggilan memakai kredit.",
+    noPlan: "Model tanpa sensor mulai {{subPrice}} per bulan",
+    creditBilling: "Panggilan memakai kredit.",
     receipt: {
       caption:
         "Contoh: tambahan {{cost}} pada paket ChatGPT Anda. Dengan tarif API: {{value}}.",
@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
   },
   control: {
+    quota: "Kontrol kuota",
     eyebrow: "Tetap pegang kendali",
     title: "Atur batasnya sekali. Lihat biaya tiap jawaban.",
     intro:

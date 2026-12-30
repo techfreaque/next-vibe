@@ -14,7 +14,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["contact"],
-  aliases: ["contact-form"],
+  aliases: [CONTACT_FORM_ALIAS],
   // AI callers must ask the user first
   requiresConfirmation: true,
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN], // + partner roles
@@ -25,7 +25,17 @@ const { POST } = createEndpoint({
     usage: { request: "data", response: true } as const,
     children: {
       message: requestField(scopedTranslation, {
-        schema: z.string().min(10), // real file: superRefine
+        schema: z.string().superRefine((message, ctx) => {
+          // Direct requests can attach a thread without a message.
+          if (message.length < 10 && !isContactMessageEmpty(message)) {
+            ctx.addIssue({
+              code: "too_small",
+              origin: "string",
+              minimum: 10,
+              inclusive: true,
+            });
+          }
+        }),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "form.fields.message.label",
@@ -233,25 +243,19 @@ vibe check src/my-feature
 vibe my-feature --help`;
 
 /** The hero excerpt: the smallest real slice of src/contact/definition.ts. */
-export const HERO_DEFINITION = `const { POST: contactPost } = createEndpoint({
-  path: ["contact"],
-  method: Methods.POST,
-  fields: customWidgetObject({
-    render: ContactFormWidget,
-    children: {
-      name: requestField(scopedTranslation, {
-        schema: z.string().min(2),
-        // field settings omitted
-      }),
-      // remaining fields omitted
-    },
-  }),
-  // other endpoint options omitted
-})`;
+export const HERO_DEFINITION = `name: requestField(scopedTranslation, {
+  schema: z.string().min(2),
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TEXT,
+  label: "form.fields.name.label",
+  description: "form.fields.name.description",
+  placeholder: "form.fields.name.placeholder",
+  columns: 12,
+}),`;
 
-/** One real call per code surface for the hero fan-out (never translated). */
+/** Real surface inputs and invocations for the hero fan-out. */
 export const HERO_SURFACE_CALLS = {
-  cli: "vibe contact-form",
+  cli: `--name=${sampleContactName}`,
   mcp: "toolName: contact-form",
   ai: "contact-form({ … })",
   cron: "createCronTask(…)",

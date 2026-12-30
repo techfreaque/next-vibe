@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Satu definition.ts.",
     titleAccent: "Semua tampilan.",
     subtitle:
-      "Biasanya satu fitur berarti route API, formulir, flag CLI, schema MCP, dan spesifikasi tool AI. Di next-vibe, semuanya cukup satu file bertipe. Framework membuat sisanya, dan {{appName}} berjalan di atasnya di produksi.",
+      "Bagikan kolom, validasi, dan izin antara web, CLI, MCP, dan AI. Tulis logika bisnis di handler TypeScript. {{appName}} berjalan di next-vibe.",
     stats: {
       endpoints: "endpoint bertipe di seluruh repo",
       languages: "bahasa bawaan",
@@ -26,7 +26,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 untuk inti framework. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "mendaftarkannya di {{count}} tampilan",
-      web: "Formulir, validasi, notifikasi",
       native: "Layar Expo, beta",
       more: "Plus:",
     },

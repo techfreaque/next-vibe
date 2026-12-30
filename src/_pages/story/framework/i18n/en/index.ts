@@ -13,7 +13,7 @@ export const translations = {
     title: "One definition.ts.",
     titleAccent: "Every surface.",
     subtitle:
-      "A feature usually means an API route, a form, CLI flags, an MCP schema and an AI tool spec. In next-vibe it is one typed file. The framework builds the rest, and {{appName}} runs on it in production.",
+      "Share fields, validation and permissions across web, CLI, MCP and AI. Put business logic in a TypeScript handler. {{appName}} runs on next-vibe.",
     stats: {
       endpoints: "typed endpoints across the repo",
       languages: "languages built in",
@@ -24,7 +24,6 @@ export const translations = {
     meta: "MIT + GPL-3.0 for the framework core. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "registers it on {{count}} surfaces",
-      web: "Form, validation, alerts",
       native: "Expo screen, beta",
       more: "Also:",
     },

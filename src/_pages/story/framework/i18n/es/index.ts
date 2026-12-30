@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Un definition.ts.",
     titleAccent: "Todas las interfaces.",
     subtitle:
-      "Normalmente, una función implica una ruta de API, un formulario, flags de CLI, un esquema MCP y la especificación de una herramienta de IA. En next-vibe es un solo archivo tipado. El framework genera el resto, y {{appName}} corre sobre él en producción.",
+      "Comparte campos, validación y permisos entre web, CLI, MCP e IA. La lógica va en un controlador de TypeScript. {{appName}} funciona con next-vibe.",
     stats: {
       endpoints: "endpoints tipados en todo el repo",
       languages: "idiomas incluidos",
@@ -26,7 +26,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 para el núcleo del framework. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "lo registra en {{count}} interfaces",
-      web: "Formulario, validación, avisos",
       native: "Pantalla Expo, beta",
       more: "Además:",
     },

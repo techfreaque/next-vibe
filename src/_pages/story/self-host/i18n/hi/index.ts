@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     copied: "कॉपी हो गया। इसे अपने कंप्यूटर पर खोलें।",
     ctaMeta:
       "Windows, macOS और Linux के लिए फ़्री। 5 से 15 मिनट में तैयार, करीब 5 GB।",
-    noPlan:
-      "बिना सेंसर वाले मॉडल {{appName}} खाते पर {{subPrice}} प्रति माह से। मॉडल अनुरोधों में क्रेडिट खर्च होते हैं।",
+    noPlan: "बिना सेंसर वाले मॉडल {{subPrice}} प्रति माह से",
+    creditBilling: "अनुरोधों में क्रेडिट खर्च होते हैं।",
     receipt: {
       caption: "उदाहरण: ChatGPT प्लान के अलावा {{cost}}। API दर पर: {{value}}।",
       question:
@@ -90,6 +90,7 @@ export const translations: typeof enTranslations = {
     },
   },
   control: {
+    quota: "कोटा नियंत्रण",
     eyebrow: "कंट्रोल आपके हाथ में",
     title: "लिमिट एक बार सेट करें। हर जवाब का खर्च देखें।",
     intro:

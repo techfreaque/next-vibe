@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Um definition.ts.",
     titleAccent: "Todas as superfícies.",
     subtitle:
-      "Um recurso costuma exigir rota de API, formulário, flags de CLI, schema MCP e spec de ferramenta de IA. No next-vibe, é um arquivo tipado. O framework gera o resto, e o {{appName}} roda nele em produção.",
+      "Compartilhe campos, validação e permissões entre web, CLI, MCP e IA. Ponha a lógica de negócio em um handler TypeScript. O {{appName}} roda no next-vibe.",
     stats: {
       endpoints: "endpoints tipados em todo o repo",
       languages: "idiomas integrados",
@@ -26,7 +26,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 para o núcleo do framework. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "registra em {{count}} superfícies",
-      web: "Formulário, validação, alertas",
       native: "Tela Expo, beta",
       more: "E também:",
     },

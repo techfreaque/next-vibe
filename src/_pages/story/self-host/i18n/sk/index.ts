@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     copied: "Skopírované. Otvor ho na počítači.",
     ctaMeta:
       "Zadarmo pre Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
-    noPlan:
-      "Necenzurované modely s účtom {{appName}} od {{subPrice}} mesačne. Požiadavky čerpajú kredity.",
+    noPlan: "Necenzurované modely od {{subPrice}} mesačne",
+    creditBilling: "Požiadavky čerpajú kredity.",
     receipt: {
       caption:
         "Príklad: {{cost}} navyše k predplatnému ChatGPT. Pri sadzbách API: {{value}}.",
@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
     },
   },
   control: {
+    quota: "Nastavenia limitov",
     eyebrow: "Všetko pod kontrolou",
     title: "Limity nastavíš raz. Cenu vidíš pri každej odpovedi.",
     intro:

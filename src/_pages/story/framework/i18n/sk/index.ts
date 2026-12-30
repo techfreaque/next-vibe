@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Jeden súbor definition.ts.",
     titleAccent: "Všetky rozhrania.",
     subtitle:
-      "Jedna funkcia zvyčajne znamená trasu API, formulár, prepínače CLI, schému MCP a špecifikáciu nástroja pre AI. V next-vibe je to jeden typový súbor. Zvyšok vytvorí framework a {{appName}} na ňom beží v produkcii.",
+      "Zdieľaj polia, validáciu a oprávnenia medzi webom, CLI, MCP a AI. Logiku vlož do obsluhy v TypeScripte. {{appName}} beží na next-vibe.",
     stats: {
       endpoints: "typovaných koncových bodov v celom repozitári",
       languages: "dostupné jazyky",
@@ -27,7 +27,6 @@ export const translations: typeof enTranslations = {
     meta: "MIT + GPL-3.0 pre jadro frameworku. TypeScript, Bun, Drizzle, Zod.",
     fanout: {
       gen: "ho zaregistruje na {{count}} rozhraniach",
-      web: "Formulár, kontrola údajov, hlásenia",
       native: "Obrazovka Expo, beta",
       more: "K tomu:",
     },
