@@ -801,6 +801,10 @@ export function DefinitionWorkspace({
       label: label ? ownerT(label) : key,
       align: numeric || sum || money ? "end" : "start",
       labelled:
+        // A date may be a deadline, a creation date or the next appointment.
+        ("fieldType" in field &&
+          (field.fieldType === FieldDataType.DATE ||
+            field.fieldType === FieldDataType.DATETIME)) ||
         // Money speaks for itself, hours and pieces do not.
         (numeric && !sum?.currency && !money) ||
         // "Yes" needs its label, a word the list draws itself does not.
