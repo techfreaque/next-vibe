@@ -68,7 +68,6 @@ import {
   subscribeToChannel,
 } from "../../realtime/client/client";
 import { createEventStreamSocket } from "../../realtime/client/event-stream-socket";
-import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider";
 import {
   ACCOUNT_COLLECTION_CHANGED,
   accountCollectionChannel,
@@ -87,6 +86,7 @@ import { buildEventFieldSchema } from "../../realtime/core/event-field-schema";
 import type { EndpointEventEnvelope } from "../../realtime/core/structured-events";
 import { eventDeclarationHasFields } from "../../realtime/core/structured-events";
 import type { WsChannelDescriptor } from "../../realtime/core/types";
+import { createWsTicketProvider } from "../../realtime/ws-ticket/client-provider";
 import {
   appendDeltaToCache,
   applyPartialToCache,

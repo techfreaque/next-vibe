@@ -6,7 +6,7 @@
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
-import type { WsTicketProvider } from "./client";
+import type { WsTicketProvider } from "../client/client";
 
 export function createWsTicketProvider(
   user: JwtPayloadType,
@@ -16,7 +16,7 @@ export function createWsTicketProvider(
   return async () => {
     const [{ executeMutation }, { default: endpoints }] = await Promise.all([
       import("../../unified-ui/hooks/mutation-executor"),
-      import("../ws-ticket/definition"),
+      import("./definition"),
     ]);
     const response = await executeMutation({
       endpoint: endpoints.POST,
