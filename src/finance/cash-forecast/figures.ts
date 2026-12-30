@@ -1,5 +1,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  coveredDays,
   dateColumn,
   moneyFigure,
   moneyUnit,
@@ -9,6 +10,8 @@ import {
 } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+
+import { nextAccountingDay } from "@/chart-of-accounts/shared/journal-validation";
 
 import type { CashForecastResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -27,6 +30,9 @@ export function cashForecastFigures(
   const { t } = scopedTranslation.scopedT(locale);
   const currency = forecast.reportCurrency;
   const unit = moneyUnit(currency);
+  const asOf = new Date(forecast.asOfDateResponse);
+  const valuationDay = { from: asOf, to: nextAccountingDay(asOf) };
+  const range = coveredDays(valuationDay);
   const horizons = [forecast.horizon30, forecast.horizon60, forecast.horizon90];
   const format = (value: number): string =>
     formatMoney(value, currency, locale);
@@ -72,14 +78,17 @@ export function cashForecastFigures(
     forecastStartingCash: moneyFigure(
       [{ currency, amount: forecast.startingCash }],
       currency,
-      forecast.estimatedNetVatPayable > 0
-        ? {
-            note: `${t("response.estimatedNetVatPayable")}: ${format(forecast.estimatedNetVatPayable)}`,
-          }
-        : undefined,
+      {
+        range: valuationDay,
+        note:
+          forecast.estimatedNetVatPayable > 0
+            ? `${t("response.estimatedNetVatPayable")}: ${format(forecast.estimatedNetVatPayable)}`
+            : undefined,
+      },
     ),
     forecastHorizons: {
       kind: "records",
+      range,
       columns: [
         textColumn("horizon", t("response.horizonDays")),
         dateColumn("date", t("response.endDate")),
@@ -105,6 +114,7 @@ export function cashForecastFigures(
     },
     forecastBuckets: {
       kind: "records",
+      range,
       columns: [
         textColumn("bucket", t("widget.colBucket")),
         numberColumn("inflows", t("widget.colInflows"), unit),
@@ -121,6 +131,7 @@ export function cashForecastFigures(
     },
     forecastWarnings: {
       kind: "status",
+      range,
       items: warnings,
     },
   };
