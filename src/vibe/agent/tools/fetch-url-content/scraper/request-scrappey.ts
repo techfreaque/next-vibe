@@ -459,6 +459,20 @@ export async function requestScrappey(
           }
         : undefined;
 
+    const answer = page ?? statuslessPage;
+    const challengeMarker =
+      answer && botChallengeMarker(answer.solution.response);
+    if (answer && challengeMarker) {
+      return {
+        ...failure,
+        challengeMarker,
+        bodyChars: answer.solution.response.length,
+        ok: false,
+        error: SCRAPER_BROWSER_CHALLENGE_ERROR,
+        failureStage: "proxy-result",
+      };
+    }
+
     if (!page) {
       return {
         ...failure,
@@ -469,18 +483,6 @@ export async function requestScrappey(
         error: "No content received from Scrappey API",
         isTimeout: evidence.proxyBodyRead === "deadline",
         failureStage: "proxy-body",
-      };
-    }
-
-    const challengeMarker = botChallengeMarker(page.solution.response);
-    if (challengeMarker) {
-      return {
-        ...failure,
-        challengeMarker,
-        bodyChars: page.solution.response.length,
-        ok: false,
-        error: SCRAPER_BROWSER_CHALLENGE_ERROR,
-        failureStage: "proxy-result",
       };
     }
 

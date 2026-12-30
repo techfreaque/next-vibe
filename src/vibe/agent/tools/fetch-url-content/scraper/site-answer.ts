@@ -169,7 +169,8 @@ export function firstLaneCarriedSiteAnswer(
 /**
  * A fetch that failed without a verified target status (other lane timed
  * out, scraper error) answers with the verified statusless page if one lane
- * kept it. A verified status from the other lane (e.g. 404) stands.
+ * kept it. A verified status from the other lane (e.g. 404) stands, except
+ * that of a bot challenge: it belongs to the challenge, not to the page.
  */
 export function keepStatuslessPage(
   result: FetchResult<ScrappeyResponse>,
@@ -180,7 +181,9 @@ export function keepStatuslessPage(
     result.blockedByPolicy ||
     robotsForbidsRead(result.directStandIn?.evidence) ||
     !kept.page ||
-    (result.solutionVerified === true && result.targetStatusCode !== undefined)
+    (result.solutionVerified === true &&
+      result.targetStatusCode !== undefined &&
+      result.challengeMarker === undefined)
   ) {
     return result;
   }

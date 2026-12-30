@@ -2101,6 +2101,45 @@ describe("Scrappey proxy failures", () => {
     });
   });
 
+  it.each([
+    { first: "Saved fixture body", delivered: true },
+    {
+      first: "<html><title>Just a moment...</title></html>",
+      delivered: false,
+    },
+  ])(
+    "judges a verified statusless page by its content when the other lane only met a challenge",
+    async ({ first, delivered }) => {
+      let attempts = 0;
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          `https://challenged-${crypto.randomUUID()}.test`,
+          proxyResponse(() =>
+            Response.json({
+              data: "success",
+              solution: {
+                verified: true,
+                ...(++attempts === 1
+                  ? { response: first }
+                  : {
+                      response: "<html><title>Just a moment...</title></html>",
+                      statusCode: 200,
+                    }),
+              },
+            }),
+          ),
+        );
+      expect(result.scraperAttempts?.at(-1)).toMatchObject({
+        challengeMarker: "interstitial-title",
+      });
+      expect(result).toMatchObject(
+        delivered
+          ? { ok: true, statuslessPageMode: "browser", data: { html: first } }
+          : { ok: false, failureStage: "proxy-result" },
+      );
+    },
+  );
+
   it("retains the proxy HTTP status and reported target status", async () => {
     const service = FetchUrlContentRepository.getFetchUrlService();
     const result = await service.fetchRawHtml(
