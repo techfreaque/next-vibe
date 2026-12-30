@@ -194,11 +194,7 @@ export async function tanstackLoader({
     storyHref:
       story === undefined
         ? null
-        : chatHref(
-            locale,
-            { id: STORY_ID, slug: story.slug, name: story.name },
-            t("task.storyPrompt"),
-          ),
+        : chatHref(locale, { id: STORY_ID }, t("task.storyPrompt")),
   };
 }
 

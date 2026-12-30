@@ -196,11 +196,7 @@ export async function tanstackLoader({
     promptHref:
       general === undefined
         ? null
-        : chatHref(
-            locale,
-            { id: GENERAL_ID, slug: general.slug, name: general.name },
-            t("workflow.prompt"),
-          ),
+        : chatHref(locale, { id: GENERAL_ID }, t("workflow.prompt")),
   };
 }
 

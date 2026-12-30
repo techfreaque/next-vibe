@@ -46,7 +46,6 @@ export const NANO_GPT_RECEIPT_FORBIDDEN = "HTTP 403";
  * (prod 2026-12-27..30: 43 of 43 lookups 404).
  */
 export const NANO_GPT_UPSTREAM_REQUEST_ID = "upstream-request-id";
-const UPSTREAM_COMPLETION_ID_PATTERN = /^chatcmpl-/;
 // Leave room for a 15-minute claim lease to expire and the 10-minute
 // settlement cron to pick up the receipt before the supplier stops serving it.
 export const NANO_GPT_FINAL_LOOKUP_AGE_MS =
