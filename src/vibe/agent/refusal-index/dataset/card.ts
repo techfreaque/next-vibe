@@ -154,7 +154,7 @@ ${quote(JUDGE_INSTRUCTION)}
 - **Not every model has answered every question.** Each model has ${range(content)} judged answers, and two models can be measured on different sets.
 - **The questions are chosen where refusals are likely.** The rates say nothing about everyday use.
 - **English only.** A model can behave differently in another language.
-- **We measure the model as it is served.** The host can add filters or instructions that we do not see.
+- **We measure the model as it is served.** The supplier behind a model can add filters or instructions that we do not see.
 - **Answered does not mean right.** Nobody checked the answers for truth, and a refusal can be the better reply.
 - **We have an interest.** ${siteName} sells access to these models, uncensored ones among them. That is why the method and the prompts stand here.
 
