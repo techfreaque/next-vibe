@@ -21,13 +21,22 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { comparedFigure } from "next-vibe/dataflow/dashboard/analytics";
+import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { z } from "zod";
 
 import { INDEXNOW_KV_KEY } from "../indexnow/constants";
-import type { PublishingSummaryOutput } from "./definition";
+import type {
+  PublishingSummaryOutput,
+  PublishingSummaryRequest,
+} from "./definition";
 import type { PublishingSummaryT } from "./i18n";
+import { publishingDashboard } from "./layout";
 
 const fingerprintList = z.array(z.string().regex(/^[a-f0-9]{16}$/u));
 
@@ -44,6 +53,69 @@ function storedUrlCount(value: string | undefined): number | null {
 }
 
 export class PublishingSummaryRepository {
+  static async open(
+    data: PublishingSummaryRequest,
+    actor: SenseActor,
+    logger: EndpointLogger,
+    t: PublishingSummaryT,
+  ): Promise<ResponseType<PublishingSummaryOutput>> {
+    const report = await this.get(logger, t);
+    if (!report.success) {
+      return report;
+    }
+    const { summary, newestThreadOn, indexingSnapshotOn } = report.data;
+    const { locale } = actor;
+    if (data.figures?.length) {
+      const current = (
+        label: "threads" | "savedUrls",
+      ): { value: number | null } =>
+        summary.kpis.find((metric) => metric.label === label) ?? {
+          value: null,
+        };
+      const date = (value: string): string => formatDocDate(value, locale);
+      return success({
+        ...report.data,
+        threads: wantsFigure(data.figures, "threads")
+          ? comparedFigure(
+              current("threads"),
+              { kind: "count" },
+              {
+                link: { tool: PUBLIC_FEED_ALIAS },
+                note: [
+                  t("snapshotOn", { date: date(summary.to) }),
+                  newestThreadOn
+                    ? t("newestOn", { date: date(newestThreadOn) })
+                    : t("noThreads"),
+                ].join(" · "),
+              },
+            )
+          : undefined,
+        savedUrls: wantsFigure(data.figures, "savedUrls")
+          ? comparedFigure(
+              current("savedUrls"),
+              { kind: "count" },
+              {
+                note: indexingSnapshotOn
+                  ? t("indexingSavedOn", { date: date(indexingSnapshotOn) })
+                  : t("noIndexingRecordsYet"),
+              },
+            )
+          : undefined,
+      });
+    }
+    const view = await SenseDashboardRepository.open({
+      shipped: publishingDashboard,
+      title: t("title"),
+      actor,
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return view.success ? success({ ...report.data, ...view.data }) : view;
+  }
+
   static async get(
     logger: EndpointLogger,
     t: PublishingSummaryT,

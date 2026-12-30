@@ -9,6 +9,7 @@ import { PublishingSummaryRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definition,
   [Methods.GET]: {
-    handler: ({ t, logger }) => PublishingSummaryRepository.get(logger, t),
+    handler: ({ data, user, locale, t, logger }) =>
+      PublishingSummaryRepository.open(data, { user, locale }, logger, t),
   },
 });

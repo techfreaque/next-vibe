@@ -169,6 +169,15 @@ describe("Publishing workspace", () => {
         expect(data.indexingSnapshotOn).toBe(
           indexing?.updatedAt.toISOString().slice(0, 10) ?? null,
         );
+        expect(data.view?.blocks.map(({ id }) => id)).toEqual(["threads", "savedUrls"]);
+        for (const { id, result } of data.view?.blocks ?? []) {
+          expect(result?.kind).toBe("scalar");
+          if (result?.kind === "scalar") {
+            expect(result.current.value).toBe(
+              data.summary.kpis.find(({ label }) => label === id)?.value,
+            );
+          }
+        }
 
         if (locale === "en-US") {
           expect(

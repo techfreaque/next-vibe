@@ -4,22 +4,27 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  SenseDashboardWidgetLazy,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { categorySummarySchema } from "next-vibe/unified-ui/_shared/category-summary";
-import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { PUBLISHING_SUMMARY_ALIAS } from "./layout";
 
-const render = lazyWidget(() =>
-  import("./widget").then((m) => ({ default: m.PublishingSummaryWidget })),
-);
+const dashboard = dashboardFields(scopedTranslation, { period: "title" });
 const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["seo", "summary"],
-  aliases: ["publishing-summary"],
+  aliases: [PUBLISHING_SUMMARY_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",
@@ -29,9 +34,21 @@ const { GET } = createEndpoint({
   icon: "book-open",
   tags: ["title"],
   fields: customWidgetObject({
-    render,
-    usage: { response: true },
+    render: SenseDashboardWidgetLazy,
+    usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "title",
+        figures: "title",
+      }),
+      threads: senseFigureField(scopedTranslation, "scalar", {
+        label: "threads",
+      }),
+      savedUrls: senseFigureField(scopedTranslation, "scalar", {
+        label: "savedUrls",
+      }),
       summary: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -90,6 +107,7 @@ const { GET } = createEndpoint({
 
   successTypes: { title: "title", description: "description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         summary: {
@@ -114,5 +132,6 @@ const { GET } = createEndpoint({
     },
   },
 });
+export type PublishingSummaryRequest = typeof GET.types.RequestOutput;
 export type PublishingSummaryOutput = typeof GET.types.ResponseOutput;
 export default { GET };
