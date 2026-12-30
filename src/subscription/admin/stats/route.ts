@@ -18,7 +18,12 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, logger, locale }) =>
-      SubscriptionAdminStatsRepository.getStats(data, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      SubscriptionAdminStatsRepository.openDashboard(
+        data,
+        user,
+        logger,
+        locale,
+      ),
   },
 });

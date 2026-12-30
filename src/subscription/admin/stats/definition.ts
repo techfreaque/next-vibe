@@ -19,6 +19,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -39,6 +44,10 @@ const SubscriptionStatsContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SubscriptionStatsContainer })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.timePeriod.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -58,6 +67,88 @@ const { GET } = createEndpoint({
     render: SubscriptionStatsContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.dateRangePreset.label",
+        figures: "get.title",
+      }),
+      bucket: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.timePeriod.label",
+        hidden: true,
+        schema: z.enum(TimePeriod).optional(),
+      }),
+      mrr: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.revenueStats.mrr.label",
+      }),
+      arr: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.revenueStats.arr.label",
+      }),
+      totalRevenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.revenueStats.totalRevenue.label",
+      }),
+      avgOrderValue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.revenueStats.avgOrderValue.label",
+      }),
+      activeCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.activePaid",
+      }),
+      pastDueCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.subscriptionStats.pastDueCount.label",
+      }),
+      trialingCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.subscriptionStats.trialingCount.label",
+      }),
+      canceledCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.subscriptionStats.canceledCount.label",
+      }),
+      churnRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.canceledShare",
+      }),
+      monthlyCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.intervalStats.monthlyCount.label",
+      }),
+      yearlyCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.intervalStats.yearlyCount.label",
+      }),
+      yearlyRevenuePct: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.yearlyShare",
+      }),
+      totalPurchased: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.creditsSold",
+      }),
+      totalSpent: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.creditStats.totalSpent.label",
+      }),
+      spentFromFree: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.creditStats.spentFromFree.label",
+      }),
+      packsSold: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.paidPacks",
+      }),
+      avgPackSize: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.creditStats.avgPackSize.label",
+      }),
+      totalReferrals: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.referralStats.totalReferrals.label",
+      }),
+      conversionRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.referralStats.conversionRate.label",
+      }),
+      totalEarned: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.referralStats.totalEarned.label",
+      }),
+      pendingPayouts: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.response.referralStats.pendingPayouts.label",
+      }),
+      revenueChart: senseFigureField(scopedTranslation, "series", {
+        label: "get.response.growthMetrics.revenueChart.label",
+      }),
+      subscriptionChart: senseFigureField(scopedTranslation, "series", {
+        label: "get.response.growthMetrics.subscriptionChart.label",
+      }),
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
       }),

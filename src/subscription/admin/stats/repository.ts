@@ -20,12 +20,27 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  countFigure,
+  coveredDays,
+  moneyUnit,
+  type Scalar,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type {
+  SenseLink,
+  SenseResult,
+  SenseUnit,
+} from "next-vibe/dataflow/views/contracts/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { financeRevenueEvents } from "@/finance/db";
 import { RevenueEventKind } from "@/finance/enum";
+import { REVENUE_REPORT_ALIAS } from "@/payment/analytics/revenue/constants";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import { payoutRequests, referralEarnings, userReferrals } from "@/referral/db";
@@ -39,13 +54,77 @@ import {
 import { usdAmountSql } from "@/users/money-sql";
 
 import { effectiveSubscriptionStatus } from "../effective-status";
+import { SubscriptionStatusAdminFilter } from "../enum";
+import { SUBSCRIPTION_ADMIN_LIST_ALIAS } from "../list/constants";
+import { SUBSCRIPTION_ADMIN_PURCHASES_ALIAS } from "../purchases/constants";
+import { SUBSCRIPTION_ADMIN_REFERRALS_ALIAS } from "../referrals/constants";
 import type {
   SubscriptionStatsRequestOutput,
   SubscriptionStatsResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { subscriptionAdminStatsDashboard } from "./layout";
+
+const USD = moneyUnit("USD");
+
+const subscriptionListLink = (
+  status: (typeof SubscriptionStatusAdminFilter)[keyof typeof SubscriptionStatusAdminFilter],
+): SenseLink => ({
+  tool: SUBSCRIPTION_ADMIN_LIST_ALIAS,
+  data: { searchFilters: { status: [status] } },
+});
 
 export class SubscriptionAdminStatsRepository {
+  static async openDashboard(
+    data: SubscriptionStatsRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<SubscriptionStatsResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const defaultRange = getDateRangeFromPreset(
+      data.timePeriodOptions?.dateRangePreset ?? DateRangePreset.LAST_30_DAYS,
+    );
+    const report = await this.getStats(data, logger, locale);
+    if (!report.success || data.figures?.length) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: subscriptionAdminStatsDashboard,
+      title: t("get.title"),
+      companyId: null,
+      canShare: false,
+      range: data.range,
+      defaultRange,
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        bucket:
+          data.bucket ?? data.timePeriodOptions?.timePeriod ?? TimePeriod.DAY,
+      },
+      actions: [
+        {
+          tool: SUBSCRIPTION_ADMIN_LIST_ALIAS,
+          label: t("widget.linkSubscriptions"),
+        },
+        {
+          tool: SUBSCRIPTION_ADMIN_PURCHASES_ALIAS,
+          label: t("widget.linkPurchases"),
+        },
+        {
+          tool: SUBSCRIPTION_ADMIN_REFERRALS_ALIAS,
+          label: t("widget.linkReferrals"),
+        },
+        { tool: REVENUE_REPORT_ALIAS, label: t("widget.openRevenueReport") },
+      ],
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   private static getDateTruncFormat(
     timePeriod: (typeof TimePeriod)[keyof typeof TimePeriod],
   ): string {
@@ -111,19 +190,22 @@ export class SubscriptionAdminStatsRepository {
       const timePeriodOptions = rawQuery?.timePeriodOptions;
       const dateRangePreset =
         timePeriodOptions?.dateRangePreset ?? DateRangePreset.LAST_30_DAYS;
-      const timePeriod = timePeriodOptions?.timePeriod ?? TimePeriod.DAY;
+      const timePeriod =
+        rawQuery?.bucket ?? timePeriodOptions?.timePeriod ?? TimePeriod.DAY;
 
       logger.debug("Fetching subscription admin statistics", {
         dateRangePreset,
         timePeriod,
       });
 
-      const dateRange = getDateRangeFromPreset(dateRangePreset);
+      const dateRange =
+        rawQuery?.range ?? getDateRangeFromPreset(dateRangePreset);
 
       const response = await SubscriptionAdminStatsRepository.buildResponse(
         dateRange,
         timePeriod,
         locale,
+        rawQuery?.figures,
       );
       return success(response);
     } catch (error) {
@@ -206,6 +288,7 @@ export class SubscriptionAdminStatsRepository {
     dateRange: { from: Date; to: Date },
     timePeriod: (typeof TimePeriod)[keyof typeof TimePeriod],
     locale: CountryLanguage,
+    figures?: readonly string[],
   ): Promise<SubscriptionStatsResponseOutput> {
     // All money below is USD CENTS (the widget formats value / 100).
     // payment_transactions holds major units in mixed USD / EUR / PLN, so every
@@ -378,47 +461,188 @@ export class SubscriptionAdminStatsRepository {
           .groupBy(sql`1`)
           .orderBy(sql`1`);
 
-    const revenueChart = revenueChartData.map((item) => ({
-      x: SubscriptionAdminStatsRepository.formatPeriodLabel(
-        item.period,
-        timePeriod,
-        locale,
-      ),
-      y: item.total,
-      label: SubscriptionAdminStatsRepository.formatPeriodLabel(
-        item.period,
-        timePeriod,
-        locale,
-      ),
-    }));
-
-    const days = recurring
+    const newSubscriptionDays = recurring
       .window(dateRange.from, cutoff)
       .flatMap(({ at, kind }) =>
         kind === "new" ? [new Date(at).toISOString()] : [],
       );
-    const subscriptionChart =
-      days.length === 0
+    const subscriptionChartData =
+      newSubscriptionDays.length === 0
         ? []
         : (
             await db.execute<{ period: string; count: number }>(sql`
         SELECT date_trunc(${dateTruncFormat}, started.at)::text AS period, count(*)::int AS count
         FROM unnest(ARRAY[${sql.join(
-          days.map((day) => sql`${day}::timestamptz`),
+          newSubscriptionDays.map((day) => sql`${day}::timestamptz`),
           sql`, `,
         )}]) started(at)
         GROUP BY 1 ORDER BY 1
       `)
-          ).rows.map((item) => {
-            const label = SubscriptionAdminStatsRepository.formatPeriodLabel(
-              item.period,
-              timePeriod,
-              locale,
-            );
-            return { x: label, y: item.count, label };
-          });
+          ).rows;
+    const periodLabel = (period: string): string =>
+      this.formatPeriodLabel(period, timePeriod, locale);
+    const revenueChart = revenueChartData.map(({ period, total }) => ({
+      x: periodLabel(period),
+      y: total,
+      label: periodLabel(period),
+    }));
+    const subscriptionChart = subscriptionChartData.map(
+      ({ period, count }) => ({
+        x: periodLabel(period),
+        y: count,
+        label: periodLabel(period),
+      }),
+    );
+
+    const { t } = scopedTranslation.scopedT(locale);
+    const wants = (key: keyof SubscriptionStatsResponseOutput): boolean =>
+      Boolean(figures?.length) && wantsFigure(figures, key);
+    const scalar = (
+      key: keyof SubscriptionStatsResponseOutput,
+      value: number,
+      unit: SenseUnit,
+      options?: {
+        flow?: boolean;
+        note?: string;
+        link?: SenseLink;
+        better?: "higher" | "lower";
+      },
+    ): Scalar | undefined =>
+      wants(key)
+        ? {
+            ...countFigure(value, {
+              range: options?.flow ? dateRange : undefined,
+              note: options?.note,
+              link: options?.link,
+              better: options?.better,
+            }),
+            unit,
+          }
+        : undefined;
+    const series = (
+      key: "revenueChart" | "subscriptionChart",
+      label: string,
+      unit: SenseUnit,
+      points: readonly { period: string; value: number }[],
+    ): Extract<SenseResult, { kind: "series" }> | undefined => {
+      if (!wants(key)) {
+        return undefined;
+      }
+      return {
+        kind: "series",
+        granularity:
+          timePeriod === TimePeriod.DAY
+            ? "day"
+            : timePeriod === TimePeriod.WEEK
+              ? "week"
+              : "month",
+        range: coveredDays(dateRange),
+        lines: [
+          {
+            key,
+            label,
+            unit,
+            points: points.map(({ period, value }) => ({
+              at: new Date(period).toISOString(),
+              value,
+              state: "ready",
+            })),
+          },
+        ],
+      };
+    };
+    const numberUnit = { kind: "count" } satisfies SenseUnit;
+    const creditUnit = { kind: "credits" } satisfies SenseUnit;
+    const ratio = { kind: "ratio" } satisfies SenseUnit;
+    const spentFromFree = Math.max(
+      totalSpent - (packsUsedResult?.used ?? 0),
+      0,
+    );
+    const usdHint = t("widget.approxUsd");
 
     return {
+      mrr: scalar("mrr", mrr / 100, USD, { note: usdHint }),
+      arr: scalar("arr", arr / 100, USD, { note: usdHint }),
+      totalRevenue: scalar("totalRevenue", totalRevenue / 100, USD, {
+        flow: true,
+        note: usdHint,
+      }),
+      avgOrderValue: scalar("avgOrderValue", avgOrderValue / 100, USD, {
+        flow: true,
+        note: usdHint,
+      }),
+      activeCount: scalar("activeCount", activeCount, numberUnit, {
+        note: t("widget.activePaidHint"),
+        better: "higher",
+        link: subscriptionListLink(SubscriptionStatusAdminFilter.ACTIVE),
+      }),
+      pastDueCount: scalar("pastDueCount", pastDueCount, numberUnit, {
+        note: t("widget.pastDueHint"),
+        better: "lower",
+        link: subscriptionListLink(SubscriptionStatusAdminFilter.PAST_DUE),
+      }),
+      trialingCount: scalar("trialingCount", trialingCount, numberUnit, {
+        link:
+          trialingCount > 0
+            ? subscriptionListLink(SubscriptionStatusAdminFilter.TRIALING)
+            : undefined,
+      }),
+      canceledCount: scalar("canceledCount", canceledCount, numberUnit, {
+        link: subscriptionListLink(SubscriptionStatusAdminFilter.CANCELED),
+      }),
+      churnRate: scalar("churnRate", churnRate, ratio, {
+        flow: true,
+        note: t("widget.churnHint"),
+      }),
+      monthlyCount: scalar("monthlyCount", monthlyCount, numberUnit),
+      yearlyCount: scalar("yearlyCount", yearlyCount, numberUnit),
+      yearlyRevenuePct: scalar("yearlyRevenuePct", yearlyRevenuePct, ratio, {
+        note: t("widget.yearlyShareHint"),
+      }),
+      totalPurchased: scalar("totalPurchased", totalPurchased, creditUnit, {
+        note: t("widget.creditsSoldHint"),
+      }),
+      totalSpent: scalar("totalSpent", totalSpent, creditUnit, {
+        note: t("widget.spentSplit", {
+          packs: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+            Math.max(totalSpent - spentFromFree, 0),
+          ),
+          free: new Intl.NumberFormat(stableIntlLocale(locale)).format(
+            spentFromFree,
+          ),
+        }),
+      }),
+      spentFromFree: scalar("spentFromFree", spentFromFree, creditUnit),
+      packsSold: scalar("packsSold", packsSold, numberUnit),
+      avgPackSize: scalar("avgPackSize", avgPackSize, creditUnit),
+      totalReferrals: scalar("totalReferrals", totalReferrals, numberUnit),
+      conversionRate: scalar("conversionRate", conversionRate, ratio, {
+        flow: true,
+      }),
+      totalEarned: scalar("totalEarned", totalEarned / 100, USD, {
+        note: usdHint,
+      }),
+      pendingPayouts: scalar("pendingPayouts", pendingPayouts / 100, USD, {
+        note: usdHint,
+      }),
+      revenueChart: series(
+        "revenueChart",
+        t("get.response.growthMetrics.revenueChart.label"),
+        USD,
+        revenueChartData.map(({ period, total }) => ({
+          period,
+          value: total / 100,
+        })),
+      ),
+      subscriptionChart: series(
+        "subscriptionChart",
+        t("get.response.growthMetrics.subscriptionChart.label"),
+        numberUnit,
+        subscriptionChartData.map(({ period, count }) => ({
+          period,
+          value: count,
+        })),
+      ),
       revenueStats: {
         mrr,
         arr,
@@ -442,7 +666,7 @@ export class SubscriptionAdminStatsRepository {
         totalSpent,
         // Same source as the credit packs list: pack size minus remaining over
         // every account pack. The rest of the usage came from free allowances.
-        spentFromFree: Math.max(totalSpent - (packsUsedResult?.used ?? 0), 0),
+        spentFromFree,
         packsSold,
         avgPackSize,
       },
