@@ -3,6 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "जिन भुगतानों के लिए अलग खाता नहीं है" },
   get: {
+    includeOwnerAccount: {
+      label: "मालिक का अकाउंट शामिल करें",
+      description: "वह अकाउंट भी दिखाता है जिसमें मालिक के निजी भुगतान दर्ज होते हैं।",
+    },
     title: "चार्ट ऑफ़ अकाउंट्स",
     titleShort: "अकाउंट",
     description: "कंपनी का पूरा अकाउंट ट्री, पदानुक्रम के साथ",

@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "L’écriture de validation doit être comptabilisée avant de régler cette facture.",
       paymentAccount:
-        "Sélectionnez un compte bancaire ou de caisse actif de cette entreprise.",
+        "Sélectionnez un compte bancaire ou de caisse actif de cette entreprise, ou son compte d’apports de l’exploitant.",
       paymentPosting:
         "Vérifiez la date de règlement, la devise de l’entreprise et les comptes d’imputation.",
       validation: {
@@ -131,9 +131,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Compte bancaire ou de caisse",
+    label: "Payé depuis",
     description:
-      "Laissez ce champ vide pour utiliser le compte de règlement par défaut.",
+      "Un compte bancaire ou de caisse de l’entreprise, ou l’argent privé de l’exploitant s’il a payé de sa poche. Laissez ce champ vide pour utiliser le compte de règlement par défaut.",
   },
   paidAt: {
     label: "Date de paiement",

@@ -55,6 +55,8 @@ export function usePostingAccounts(
   companyId: string | null | undefined,
   enabled: boolean,
   subtypes?: (typeof AccountSubtype)[keyof typeof AccountSubtype][],
+  /** Also the account for what the owner pays privately, if there is one. */
+  includeOwnerAccount?: boolean,
 ): CoaAccountListResponseOutput["accounts"] | undefined {
   const accounts = useApiQuery({
     endpoint: accountListDefinition.GET,
@@ -63,6 +65,7 @@ export function usePostingAccounts(
       postableOnly: true,
       pageSize: 2000,
       ...(subtypes && { subtypes }),
+      ...(includeOwnerAccount && { includeOwnerAccount }),
     },
     options: { enabled: enabled && Boolean(companyId) },
     logger: useWidgetLogger(),
@@ -72,6 +75,16 @@ export function usePostingAccounts(
     (account) =>
       account.companyId === companyId && account.isActive && account.isPostable,
   );
+}
+
+/** The owner's equity account under its everyday name, others as they are. */
+export function paymentSourceName(
+  account: { name: string; type: string },
+  locale: CountryLanguage,
+): string {
+  return account.type === AccountType.EQUITY
+    ? scopedTranslation.scopedT(locale).t("accountField.ownerPrivate")
+    : account.name;
 }
 
 /**
@@ -119,13 +132,20 @@ export function accountOptions(
           : t("accountField.examplesAndMore", { examples: shortExamples })
         : undefined;
     const label =
-      nameFirst || presentation
-        ? name
-        : t("accountField.option", { code: account.code, name: account.name });
+      presentation === "payment"
+        ? toTranslatedKey(paymentSourceName(account, locale))
+        : nameFirst || presentation
+          ? name
+          : t("accountField.option", {
+              code: account.code,
+              name: account.name,
+            });
     const details =
-      presentation === "payment" && account.isSystem
-        ? accountListCopy.scopedT(locale).t("picker.chartDefault")
-        : undefined;
+      presentation === "payment" && account.type === AccountType.EQUITY
+        ? t("accountField.ownerPrivateHint")
+        : presentation === "payment" && account.isSystem
+          ? accountListCopy.scopedT(locale).t("picker.chartDefault")
+          : undefined;
     const described =
       presentation === "cost" && costDescription
         ? costs.describedExamples(account.id, costDescription)
@@ -181,6 +201,7 @@ export function AccountFieldWidget<
   types,
   prefer,
   subtypes,
+  includeOwnerAccount,
   nameFirst = false,
   presentation,
   costDescription,
@@ -195,6 +216,8 @@ export function AccountFieldWidget<
   /** Kinds listed first; the others stay below. */
   prefer?: readonly AccountKind[];
   subtypes?: (typeof AccountSubtype)[keyof typeof AccountSubtype][];
+  /** Adds the owner's private account to the given subtypes. */
+  includeOwnerAccount?: boolean;
   /** Show the name in the field and the code beneath it in the choices. */
   nameFirst?: boolean;
   presentation?: "payment" | "cost";
@@ -216,7 +239,12 @@ export function AccountFieldWidget<
     toolCompanyId ??
     activeCompanyId;
   const picks = interactive && !isMcp;
-  const accounts = usePostingAccounts(scope, picks, subtypes);
+  const accounts = usePostingAccounts(
+    scope,
+    picks,
+    subtypes,
+    includeOwnerAccount,
+  );
 
   if (!form || !picks) {
     return <EntityPickerFieldWidget fieldName={fieldName} field={field} />;

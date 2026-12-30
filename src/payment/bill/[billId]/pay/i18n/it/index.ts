@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "Prima di pagare questa fattura serve la scrittura contabile di approvazione.",
       paymentAccount:
-        "Scegli un conto bancario o di cassa attivo di questa azienda.",
+        "Scegli un conto bancario o di cassa attivo di questa azienda, oppure il suo conto per i versamenti del titolare.",
       paymentPosting:
         "Controlla la data di pagamento, la valuta aziendale e i conti di registrazione.",
       validation: {
@@ -131,9 +131,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Conto bancario o di cassa",
+    label: "Pagato da",
     description:
-      "Lascia il campo vuoto per usare il conto di pagamento predefinito.",
+      "Un conto bancario o di cassa dell'azienda, oppure il denaro privato del titolare se ha pagato di tasca propria. Lascia il campo vuoto per usare il conto di pagamento predefinito.",
   },
   paidAt: {
     label: "Data di pagamento",

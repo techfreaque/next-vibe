@@ -3,6 +3,11 @@ export const translations = {
     chartDefault: "For payments you don't track in a separate account",
   },
   get: {
+    includeOwnerAccount: {
+      label: "Include the owner's account",
+      description:
+        "Also returns the account that private payments of the owner are booked to.",
+    },
     title: "Chart of accounts",
     titleShort: "Accounts",
     description: "Full account tree for a company with hierarchical structure",

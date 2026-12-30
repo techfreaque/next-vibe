@@ -1,6 +1,7 @@
 /**
- * Pays an approved supplier bill (fully or in part) and posts the payment in
- * the same transaction. A payment may close a small residual with a
+ * Pays an approved supplier bill (fully or in part) from a bank or cash
+ * account, or from the owner's private money, and posts the payment in the
+ * same transaction. A payment may close a small residual with a
  * write-off or park an over-payment on the supplier advance account. A
  * payment from an account in another currency settles the bill at the
  * payment-date (or entered) rate; the payable clears at its booked value and
@@ -39,6 +40,7 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { loadCompanyOwnerEquityAccounts } from "@/chart-of-accounts/shared/owner-equity-db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
@@ -281,7 +283,13 @@ export class BillPayRepository {
             )
             .limit(1)
             .for("share");
-          if (!account) {
+          // The owner paid out of pocket: the company owes nobody anything
+          // more, the amount counts as money the owner put in.
+          const paidByOwner =
+            !account &&
+            (await loadCompanyOwnerEquityAccounts(tx, bill.companyId))
+              .contribution?.id === data.accountNodeId;
+          if (!account && !paidByOwner) {
             return fail({
               message: t("post.errors.paymentAccount"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,

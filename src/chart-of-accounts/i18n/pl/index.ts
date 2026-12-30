@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Prywatne pieniądze właściciela",
+    ownerPrivateHint: "Liczy się jako wpłata właściciela do firmy",
     examplesAndMore: "{{examples}} i inne wydatki",
     searchCost: "Szukaj rodzaju wydatku",
     option: "{{code}} · {{name}}",

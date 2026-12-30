@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
         "Perusahaan ini tidak punya akun uang muka pemasok yang aktif. Tambahkan akun bertipe Uang muka pemasok.",
       approvalPosting:
         "Bukukan jurnal persetujuan tagihan ini sebelum mencatat pembayaran.",
-      paymentAccount: "Pilih akun bank atau kas yang aktif di perusahaan ini.",
+      paymentAccount:
+        "Pilih akun bank atau kas yang aktif di perusahaan ini, atau akun setoran pribadi pemiliknya.",
       paymentPosting:
         "Periksa tanggal pembayaran, mata uang perusahaan, dan akun pembukuan.",
       validation: {
@@ -127,8 +128,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Akun bank atau kas",
-    description: "Kosongkan untuk memakai akun pembayaran bawaan.",
+    label: "Dibayar dari",
+    description:
+      "Akun bank atau kas perusahaan, atau uang pribadi pemilik jika ia membayar sendiri. Kosongkan untuk memakai akun pembayaran bawaan.",
   },
   paidAt: {
     label: "Tanggal pembayaran",

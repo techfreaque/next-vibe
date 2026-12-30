@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, count, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -32,6 +32,7 @@ import {
   LineType,
 } from "../../enum";
 import { nextAccountingDay } from "../../shared/journal-validation";
+import { loadCompanyOwnerEquityAccounts } from "../../shared/owner-equity-db";
 import { templateAccountLabel } from "../../templates/labels";
 import { TECHNICAL_ACCOUNT_CODES } from "../technical-accounts";
 import type {
@@ -133,6 +134,11 @@ export class CoaAccountListRepository {
         }
       }
 
+      const ownerAccount =
+        data.includeOwnerAccount && data.companyId
+          ? (await loadCompanyOwnerEquityAccounts(db, data.companyId))
+              .contribution
+          : undefined;
       const where = and(
         inArray(accountNodes.companyId, companyIds),
         data.postableOnly ? eq(accountNodes.isPostable, true) : undefined,
@@ -141,7 +147,10 @@ export class CoaAccountListRepository {
           ? notInArray(accountNodes.code, TECHNICAL_ACCOUNT_CODES)
           : undefined,
         data.subtypes?.length
-          ? inArray(accountNodes.subtype, data.subtypes)
+          ? or(
+              inArray(accountNodes.subtype, data.subtypes),
+              ownerAccount && eq(accountNodes.id, ownerAccount.id),
+            )
           : undefined,
       );
 

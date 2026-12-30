@@ -75,6 +75,15 @@ const fields = customWidgetObject({
       schema: z.array(z.enum(AccountSubtype)).optional(),
       hidden: true,
     }),
+    includeOwnerAccount: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "get.includeOwnerAccount.label",
+      description: "get.includeOwnerAccount.description",
+      includeInCacheKey: true,
+      schema: z.boolean().optional(),
+      hidden: true,
+    }),
     search: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,

@@ -14,7 +14,10 @@ const DRAWING_NAME_PATTERN =
 const CONTRIBUTION_NAME_PATTERN =
   /privateinlage|einlage|deposit|contribution|einzahl|vklad|wpłat|apport|apporto|aportaci/iu;
 
-const GENERIC_PRIVATE_PATTERN = /privat|owner|inhaber|proprietor/iu;
+const GENERIC_PRIVATE_PATTERN = /privat|owner|inhaber|proprietor|podnikateľ/iu;
+
+/** Funds a law or the articles prescribe: never private money of the owner. */
+const RESERVE_FUND_PATTERN = /rezervn|reserve|rücklage|rezerwow/iu;
 
 const FOUNDING_CAPITAL_NAME =
   /^(?:share capital|stammkapital|základné imanie|kapitał zakładowy)$/iu;
@@ -48,7 +51,8 @@ function plainEquityAccounts<T extends OwnerEquityAccountCandidate>(
     (row) =>
       row.type === AccountType.EQUITY &&
       row.subtype !== AccountSubtype.SHARE_CAPITAL &&
-      row.subtype !== AccountSubtype.RETAINED_EARNINGS,
+      row.subtype !== AccountSubtype.RETAINED_EARNINGS &&
+      !RESERVE_FUND_PATTERN.test(row.name),
   );
 }
 

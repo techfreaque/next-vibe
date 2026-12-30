@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "Registra el asiento de aprobación antes de pagar esta factura.",
       paymentAccount:
-        "Elige una cuenta bancaria o de caja activa de esta empresa.",
+        "Elige una cuenta bancaria o de caja activa de esta empresa, o su cuenta de aportaciones del titular.",
       paymentPosting:
         "Revisa la fecha de pago, la moneda de la empresa y las cuentas de registro.",
       validation: {
@@ -122,9 +122,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Cuenta bancaria o de caja",
+    label: "Pagado desde",
     description:
-      "Deja el campo vacío para usar la cuenta de pago predeterminada.",
+      "Una cuenta bancaria o de caja de la empresa, o el dinero privado del titular si pagó de su bolsillo. Deja el campo vacío para usar la cuenta de pago predeterminada.",
   },
   paidAt: {
     label: "Fecha de pago",

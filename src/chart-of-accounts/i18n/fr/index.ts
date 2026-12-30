@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Argent privé de l’exploitant",
+    ownerPrivateHint: "Compte comme un apport de l’exploitant à l’entreprise",
     examplesAndMore: "{{examples}} et autres dépenses",
     searchCost: "Rechercher un type de dépense",
     option: "{{code}} · {{name}}",

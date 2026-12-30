@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "मालिक का निजी पैसा",
+    ownerPrivateHint: "इसे मालिक का कंपनी में लगाया पैसा माना जाता है",
     examplesAndMore: "{{examples}} और दूसरे खर्च",
     searchCost: "खर्च की श्रेणी खोजें",
     option: "{{code}} · {{name}}",

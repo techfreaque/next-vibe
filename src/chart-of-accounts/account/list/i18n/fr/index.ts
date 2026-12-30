@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "Pour les paiements sans compte distinct" },
   get: {
+    includeOwnerAccount: {
+      label: "Inclure le compte de l’exploitant",
+      description:
+        "Renvoie aussi le compte où sont comptabilisés les paiements privés de l’exploitant.",
+    },
     title: "Plan comptable",
     titleShort: "Comptes",
     description: "Arborescence complète des comptes d'une entreprise",

@@ -36,10 +36,12 @@ import {
 } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
+  AccountType,
   JournalEntryStatus,
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { scopedTranslation as accountingTranslation } from "@/chart-of-accounts/i18n";
 import { templateAccountLabel } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -391,6 +393,7 @@ export class BillGetRepository {
               amount: journalEntryLines.amount,
               currency: journalEntryLines.currency,
               type: journalEntryLines.type,
+              accountType: accountNodes.type,
               subtype: accountNodes.subtype,
               accountName: accountNodes.name,
               accountCode: accountNodes.code,
@@ -642,17 +645,24 @@ export class BillGetRepository {
             ...new Set(
               entryLines.flatMap((line) =>
                 line.type === LineType.CREDIT &&
-                (line.subtype === AccountSubtype.BANK ||
-                  line.subtype === AccountSubtype.CASH)
+                line.accountType === AccountType.EQUITY
                   ? [
-                      templateAccountLabel(
-                        company.country,
-                        line.accountCode,
-                        line.accountName,
-                        locale,
-                      ),
+                      accountingTranslation
+                        .scopedT(locale)
+                        .t("accountField.ownerPrivate"),
                     ]
-                  : [],
+                  : line.type === LineType.CREDIT &&
+                      (line.subtype === AccountSubtype.BANK ||
+                        line.subtype === AccountSubtype.CASH)
+                    ? [
+                        templateAccountLabel(
+                          company.country,
+                          line.accountCode,
+                          line.accountName,
+                          locale,
+                        ),
+                      ]
+                    : [],
               ),
             ),
           ];

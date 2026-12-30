@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "Untuk pembayaran tanpa rekening tersendiri" },
   get: {
+    includeOwnerAccount: {
+      label: "Sertakan akun pemilik",
+      description:
+        "Juga menampilkan akun tempat pembayaran pribadi pemilik dibukukan.",
+    },
     title: "Bagan akun",
     titleShort: "Akun",
     description:

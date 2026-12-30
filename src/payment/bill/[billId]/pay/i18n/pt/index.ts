@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "Registre o lançamento de aprovação desta conta antes de pagar.",
       paymentAccount:
-        "Escolha uma conta bancária ou de caixa ativa desta empresa.",
+        "Escolha uma conta bancária ou de caixa ativa desta empresa, ou a conta de aportes do dono.",
       paymentPosting:
         "Confira a data do pagamento, a moeda da empresa e as contas do lançamento.",
       validation: {
@@ -123,8 +123,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Conta bancária ou de caixa",
-    description: "Deixe em branco para usar a conta padrão de pagamento.",
+    label: "Pago de",
+    description:
+      "Uma conta bancária ou de caixa da empresa, ou o dinheiro particular do dono se ele pagou do próprio bolso. Deixe em branco para usar a conta padrão de pagamento.",
   },
   paidAt: {
     label: "Data do pagamento",

@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "Para pagos sin cuenta propia" },
   get: {
+    includeOwnerAccount: {
+      label: "Incluir la cuenta del titular",
+      description:
+        "Devuelve también la cuenta en la que se registran los pagos privados del titular.",
+    },
     title: "Plan contable",
     titleShort: "Cuentas",
     description:

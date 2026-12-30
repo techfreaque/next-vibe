@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "Pre platby bez samostatného účtu" },
   get: {
+    includeOwnerAccount: {
+      label: "Zahrnúť účet podnikateľa",
+      description:
+        "Vráti aj účet, na ktorý sa účtujú súkromné platby podnikateľa.",
+    },
     title: "Účtový rozvrh",
     titleShort: "Účty",
     description: "Prehľad účtov spoločnosti a ich členenia.",

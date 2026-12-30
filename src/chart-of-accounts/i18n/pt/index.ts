@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Dinheiro particular do dono",
+    ownerPrivateHint: "Conta como dinheiro que o dono colocou na empresa",
     examplesAndMore: "{{examples}} e outras despesas",
     searchCost: "Pesquisar por tipo de despesa",
     option: "{{code}} · {{name}}",

@@ -127,6 +127,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Súkromné peniaze podnikateľa",
+    ownerPrivateHint: "Počíta sa ako vklad podnikateľa do firmy",
     examplesAndMore: "{{examples}} a ďalšie výdavky",
     searchCost: "Vyhľadaj druh výdavku",
     option: "{{code}} · {{name}}",

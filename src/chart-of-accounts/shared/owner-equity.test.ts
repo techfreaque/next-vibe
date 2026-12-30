@@ -99,6 +99,12 @@ describe("owner equity account selection", () => {
     expect(pickOwnerContributionAccount(accounts)?.id).toBe("owner");
   });
 
+  it("picks the Slovak sole trader account, not a statutory reserve", () => {
+    const accounts = skNodes.map((node) => ({ ...node, id: node.code }));
+    expect(pickOwnerDrawingAccount(accounts)?.id).toBe("491");
+    expect(pickOwnerContributionAccount(accounts)?.id).toBe("491");
+  });
+
   it("returns undefined for corporations with only share capital and retained earnings", () => {
     const accounts = [
       {

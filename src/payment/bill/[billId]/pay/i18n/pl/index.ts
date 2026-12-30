@@ -44,7 +44,8 @@ export const translations: typeof enTranslations = {
       advanceAccount:
         "Ta firma nie ma aktywnego konta zaliczek przekazanych. Dodaj konto typu Zaliczki przekazane dostawcom.",
       approvalPosting: "Przed płatnością zaksięguj zatwierdzenie tej faktury.",
-      paymentAccount: "Wybierz aktywne konto bankowe lub kasowe tej firmy.",
+      paymentAccount:
+        "Wybierz aktywne konto bankowe lub kasowe tej firmy albo jej konto wpłat właściciela.",
       paymentPosting: "Sprawdź datę płatności, walutę firmy i konta księgowe.",
       validation: {
         title: "Błąd walidacji",
@@ -117,8 +118,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Konto bankowe lub kasowe",
-    description: "Zostaw to pole puste, aby użyć domyślnego konta płatności.",
+    label: "Zapłacono z",
+    description:
+      "Konto bankowe lub kasa firmy albo prywatne pieniądze właściciela, jeśli zapłacił sam. Zostaw to pole puste, aby użyć domyślnego konta płatności.",
   },
   paidAt: {
     label: "Data płatności",

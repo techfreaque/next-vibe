@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "Vor der Zahlung muss die Freigabebuchung für diese Rechnung vorliegen.",
       paymentAccount:
-        "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens.",
+        "Wähle ein aktives Bank- oder Kassenkonto dieses Unternehmens oder sein Konto für Privateinlagen.",
       paymentPosting:
         "Prüfe Zahlungsdatum, Unternehmenswährung und Buchungskonten.",
       validation: {
@@ -125,8 +125,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Bank- oder Kassenkonto",
-    description: "Ohne Auswahl wird das Standardkonto für Zahlungen verwendet.",
+    label: "Bezahlt aus",
+    description:
+      "Ein Bank- oder Kassenkonto des Unternehmens oder das Privatgeld des Inhabers, wenn er selbst bezahlt hat. Ohne Auswahl wird das Standardkonto für Zahlungen verwendet.",
   },
   paidAt: {
     label: "Zahlungsdatum",

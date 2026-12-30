@@ -110,6 +110,8 @@ export const translations = {
     },
   },
   accountField: {
+    ownerPrivate: "Owner's private money",
+    ownerPrivateHint: "Counts as money the owner put into the company",
     examplesAndMore: "{{examples}} and other costs",
     searchCost: "Search for a type of cost",
     option: "{{code}} · {{name}}",

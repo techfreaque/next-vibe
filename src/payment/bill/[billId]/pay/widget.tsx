@@ -59,6 +59,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import {
   AccountFieldWidget,
   paymentAccountSubtypes,
+  paymentSourceName,
   usePostingAccounts,
 } from "@/chart-of-accounts/account/account-field";
 import { useAutoBankAccount } from "@/finance/bank/shared/account-picker";
@@ -202,6 +203,7 @@ export function BillPayWidget({
     companyId,
     canPay && !complete,
     paymentAccountSubtypes,
+    true,
   );
   const selectedAccount = accounts?.find(({ id }) => id === accountId);
   const [today] = useState(() => utcDayFromPickerDate(new Date()));
@@ -289,7 +291,10 @@ export function BillPayWidget({
               </AlertDialogHeader>
               {selectedAccount && (
                 <Span className="text-sm text-muted-foreground">
-                  {[t("accountNodeId.label"), selectedAccount.name].join(" · ")}
+                  {[
+                    t("accountNodeId.label"),
+                    paymentSourceName(selectedAccount, locale),
+                  ].join(" · ")}
                 </Span>
               )}
               {paidAt && (
@@ -386,6 +391,7 @@ export function BillPayWidget({
               }}
               companyId={companyId}
               subtypes={paymentAccountSubtypes}
+              includeOwnerAccount
               presentation="payment"
             />
             <DateFieldWidget

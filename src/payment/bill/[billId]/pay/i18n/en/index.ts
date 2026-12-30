@@ -35,7 +35,7 @@ export const translations = {
       approvalPosting:
         "This bill needs a posted approval entry before payment.",
       paymentAccount:
-        "Choose an active bank or cash account from this company.",
+        "Choose an active bank or cash account of this company, or its account for private money of the owner.",
       paymentPosting:
         "Check the payment date, company currency and posting accounts.",
       validation: { title: "Validation error", description: "Invalid input" },
@@ -114,8 +114,9 @@ export const translations = {
     },
   },
   accountNodeId: {
-    label: "Bank or cash account",
-    description: "Leave blank to use the default payment account.",
+    label: "Paid from",
+    description:
+      "A bank or cash account of the company, or the owner's private money when the owner paid out of pocket. Leave blank to use the default payment account.",
   },
   paidAt: {
     label: "Payment date",

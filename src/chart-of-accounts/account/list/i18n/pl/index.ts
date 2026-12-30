@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   picker: { chartDefault: "Do płatności bez osobnego konta" },
   get: {
+    includeOwnerAccount: {
+      label: "Uwzględnij konto właściciela",
+      description:
+        "Zwraca też konto, na które księguje się prywatne płatności właściciela.",
+    },
     title: "Plan kont",
     titleShort: "Konta",
     description: "Pełne drzewo kont firmy ze strukturą hierarchiczną",

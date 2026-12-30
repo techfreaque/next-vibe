@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Denaro privato del titolare",
+    ownerPrivateHint: "Vale come versamento del titolare nell'azienda",
     examplesAndMore: "{{examples}} e altre spese",
     searchCost: "Cerca un tipo di spesa",
     option: "{{code}} · {{name}}",

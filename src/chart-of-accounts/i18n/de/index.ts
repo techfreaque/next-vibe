@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Privatgeld des Inhabers",
+    ownerPrivateHint: "Zählt als Privateinlage in das Unternehmen",
     examplesAndMore: "{{examples}} und weitere Ausgaben",
     searchCost: "Nach Kostenart suchen",
     option: "{{code}} · {{name}}",

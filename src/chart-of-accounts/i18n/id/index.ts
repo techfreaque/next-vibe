@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     },
   },
   accountField: {
+    ownerPrivate: "Uang pribadi pemilik",
+    ownerPrivateHint: "Dihitung sebagai setoran pemilik ke perusahaan",
     examplesAndMore: "{{examples}} dan biaya lainnya",
     searchCost: "Cari jenis biaya",
     option: "{{code}} · {{name}}",

@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       approvalPosting:
         "Pred úhradou musí byť účtovný zápis o schválení faktúry zaúčtovaný.",
       paymentAccount:
-        "Vyberte aktívny bankový alebo pokladničný účet tejto firmy.",
+        "Vyberte aktívny bankový alebo pokladničný účet tejto firmy, alebo jej účet pre súkromné vklady podnikateľa.",
       paymentPosting:
         "Skontrolujte dátum platby, menu firmy a účty na zaúčtovanie.",
       validation: {
@@ -124,9 +124,9 @@ export const translations: typeof enTranslations = {
     },
   },
   accountNodeId: {
-    label: "Bankový alebo pokladničný účet",
+    label: "Zaplatené z",
     description:
-      "Ak pole necháte prázdne, použije sa predvolený účet na úhrady.",
+      "Bankový alebo pokladničný účet firmy, alebo súkromné peniaze podnikateľa, ak platil sám. Ak pole necháte prázdne, použije sa predvolený účet na úhrady.",
   },
   paidAt: {
     label: "Dátum platby",

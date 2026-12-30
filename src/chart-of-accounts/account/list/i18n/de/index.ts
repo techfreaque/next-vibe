@@ -5,6 +5,11 @@ export const translations: typeof enTranslations = {
     chartDefault: "Für Zahlungen, die du keinem eigenen Konto zuordnest",
   },
   get: {
+    includeOwnerAccount: {
+      label: "Konto des Inhabers einschließen",
+      description:
+        "Liefert auch das Konto, auf das private Zahlungen des Inhabers gebucht werden.",
+    },
     title: "Kontenplan",
     titleShort: "Konten",
     description:
