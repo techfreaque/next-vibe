@@ -267,7 +267,9 @@ export function isGoogleTranslateShortRejection(
 export function isChromeIosTranslationMessage(message: string): boolean {
   return (
     message === "ra" ||
+    message === "Error: ra" ||
     message === "Maximum call stack size exceeded." ||
+    message === "RangeError: Maximum call stack size exceeded." ||
     message === "Error: Na" ||
     message === "Error: Ma`prod" ||
     message === TRANSLATOR_PROPERTY_ERROR ||

@@ -323,6 +323,24 @@ describe("classifyErrorSource", () => {
     ).toBeUndefined();
   });
 
+  it("reports Chrome iOS translation evidence for stackless error events", () => {
+    for (const message of [
+      "Error: ra",
+      "RangeError: Maximum call stack size exceeded.",
+    ]) {
+      const report = classify(message, {
+        filename: pageUrl,
+        iosChrome: true,
+        chromeIosGoogleTranslateFrame: "seen-on-document",
+      });
+      expect(report.errorSource).toBe("inline-or-unknown");
+      expect(report.chromeIosTranslationFailure).toBeUndefined();
+      expect(report.chromeIosTranslatorMiss).toBe(
+        "frame:seen-on-document;eventFile:page-origin;startupShape:no;startupUrl:none;stackLines:0",
+      );
+    }
+  });
+
   it("attributes the Firefox-compatible reader global to the observed Brave host", () => {
     const message =
       "undefined is not an object (evaluating 'window.__firefox__.reader')";
