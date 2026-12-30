@@ -117,13 +117,13 @@ describe("E2E: employee time and leave", () => {
             .last();
         await loginAs(worker.data.user);
 
-        const hours = field(tProjects("fields.hours.label"));
+        const minutes = field(tProjects("widget.minutesLabel"));
         await gotoReady(
           `/tools/log-time?arg.projectId=${project.id}`,
-          () => hours.waitFor(),
+          () => minutes.waitFor(),
           locale,
         );
-        await hours.fill("2");
+        await minutes.fill("120");
         await field(tProjects("fields.entryDescription.label")).fill(
           "Synthetic shift",
         );
@@ -131,12 +131,25 @@ describe("E2E: employee time and leave", () => {
           button(tProjects("widget.logTime")).click(),
         );
         expect(
-          logged.response.success && logged.response.data.entry.employeeId,
-        ).toBe(employee.id);
-        await button(t("widget.newRequest")).waitFor();
+          logged.response.success && logged.response.data.entry,
+        ).toMatchObject({ employeeId: employee.id, hours: 2 });
+        await page
+          .getByRole("heading", {
+            name: tProjects("timesheetCreate.success.title"),
+            exact: true,
+          })
+          .waitFor();
         await savePicture("log-time");
-        await button(t("widget.newRequest")).click();
+        const newRequest = button(t("widget.newRequest"));
+        await gotoReady(
+          `/tools/hr-time-off?arg.companyId=${companyId}`,
+          () => newRequest.waitFor(),
+          locale,
+        );
+        await newRequest.click();
 
+        await page.locator('button[name="employeeId"]:visible').last().click();
+        await page.getByText(employeeName, { exact: true }).last().click();
         const typePicker = page.locator('button[name="typeId"]:visible').last();
         await typePicker.click();
         await page.getByText(leaveName, { exact: true }).last().click();
