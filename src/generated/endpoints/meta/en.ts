@@ -8585,7 +8585,7 @@ const chunk0: EndpointMeta[] = [
         open: {
           method: "GET",
           path: ["companies", "[companyId]", "get"],
-          bind: { urlPathParams: { companyId: "id" } },
+          bind: { urlPathParams: { companyId: { row: "profileCompanyId" } } },
         },
       },
       recordOf: "company",
@@ -8610,6 +8610,7 @@ const chunk0: EndpointMeta[] = [
           companies: [
             {
               id: "123e4567-e89b-12d3-a456-426614174000",
+              profileCompanyId: "123e4567-e89b-12d3-a456-426614174000",
               name: "Acme GmbH",
               type: "enums.companyType.b2b",
               role: "enums.companyMemberRole.owner",
@@ -20679,7 +20680,7 @@ const chunk1: EndpointMeta[] = [
         title: "employeeName",
         presentation: { priority: ["amount", "typeName", "year"] },
         columns: ["employeeName", "typeName", "year", "amount", "note"],
-        filters: ["employeeId", "year"],
+        filters: ["employeeId", "year", "typeId"],
         paging: {
           kind: "page",
           page: "page",
@@ -21043,6 +21044,8 @@ const chunk1: EndpointMeta[] = [
           "status",
           "employeeId",
           "typeId",
+          "departmentId",
+          "onDate",
           "nextWeek",
         ],
         paging: {
@@ -31586,9 +31589,10 @@ const chunk2: EndpointMeta[] = [
         title: "title",
         presentation: {
           wrapTitle: true,
-          priority: ["read", "type", "createdAt", "body"],
+          reference: "body",
+          priority: ["read", "type", "createdAt"],
         },
-        columns: ["title", "body", "createdAt", "read", "type"],
+        columns: ["title", "createdAt", "read", "type"],
         filters: ["search", "status", "group"],
         paging: {
           kind: "page",
@@ -31674,6 +31678,7 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    navigation: { web: false },
     title: "Mark notifications read",
     titleShort: "Mark read",
     description:
