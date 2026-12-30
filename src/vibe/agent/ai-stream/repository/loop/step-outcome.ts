@@ -1,7 +1,7 @@
 /**
  * What a finished model step was. Decided once per step, from protocol facts
  * (finish reason, tool calls, files, whether any visible text arrived, usage,
- * receipt), never from what the text says. onStepFinish (steps.ts) books the
+ * receipt), never from what the text says. onStepFinish (record-model-step.ts) books the
  * step by it, with or without tools, and complete() reads the last one.
  */
 

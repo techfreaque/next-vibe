@@ -45,11 +45,11 @@ import {
   isAnswerHousekeepingCall,
   isThreadRenameCall,
 } from "./helpers";
+import { onStepFinish, type StepReport } from "./record-model-step";
 import type { ReplacedAttempts } from "./replaced-attempts";
 import { stepRequestSettings } from "./replaced-attempts";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { FinishedCall } from "./step-outcome";
-import { onStepFinish, type StepReport } from "./steps";
 import type { TurnRoute } from "./turn-route";
 
 type ProviderOptions = Record<string, Record<string, JSONValue>>;
@@ -366,7 +366,7 @@ export class ModelRuns {
           },
         );
         run.stepCount = stepNumber + 1;
-        // Read here (SDK-typed) so steps.ts stays free of the SDK's
+        // Read here (SDK-typed) so step accounting stays free of the SDK's
         // untyped tool input: what each call of this step was and whether
         // it asked endLoop (rule in end-loop.ts).
         const rejected = validationRejectedToolCalls(stepResult);

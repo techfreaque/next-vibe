@@ -204,7 +204,7 @@ const wrappedToolNameSchema = z.object({ toolName: z.string() });
  * nearest assistant message with text called nothing but rename-thread, and
  * no assistant message after it called another tool. An empty close is then
  * the model's legitimate answer (same rule as stepLeavesToolResultsToAnswer
- * and the textless rename step in steps.ts), not an empty response.
+ * and the textless rename step in record-model-step.ts), not an empty response.
  */
 export function promptOwesNoAnswer(prompt: LanguageModelV4Prompt): boolean {
   if (prompt.at(-1)?.role !== "tool") {

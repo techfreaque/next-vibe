@@ -38,7 +38,7 @@ import type { ToolExecutionContextImpl } from "../run-state/stream";
 import type { TurnTiming } from "../timing/turn-timing";
 import type { FallbackToolOutputs } from "../tools/fallback-tool-outputs";
 import type { TruncatedToolCalls } from "../tools/truncated-tool-calls";
-import type { onStepFinish } from "./steps";
+import type { onStepFinish } from "./record-model-step";
 
 export type ModelStepUsage = Pick<
   Parameters<typeof onStepFinish>[1],

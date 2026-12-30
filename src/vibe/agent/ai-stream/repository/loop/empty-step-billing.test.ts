@@ -84,7 +84,7 @@ import { bookReplayedStep } from "./finished-step.fixture";
 import { stepProducedOutput } from "./helpers";
 import { StreamLoop } from "./loop";
 import type { StreamLoopParams } from "./state";
-import { onStepFinish } from "./steps";
+import { onStepFinish } from "./record-model-step";
 
 afterEach(() => mock.restore());
 

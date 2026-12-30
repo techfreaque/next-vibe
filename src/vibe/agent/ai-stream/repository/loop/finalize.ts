@@ -81,7 +81,7 @@ export async function complete(
   const producedMedia =
     generatedFiles.length > 0 ||
     Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
-  // Every step was booked when it finished (steps.ts onStepFinish): what the
+  // Every step was booked when it finished (record-model-step.ts): what the
   // last one was and which request ended it is read here, never decided again.
   const { lastStep } = state.p.ctx;
 

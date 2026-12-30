@@ -7,7 +7,7 @@
 import type { StepResult, ToolSet } from "ai";
 
 import type { StreamLoop } from "./loop";
-import { onStepFinish } from "./steps";
+import { onStepFinish } from "./record-model-step";
 
 export async function bookReplayedStep(
   loop: StreamLoop,
