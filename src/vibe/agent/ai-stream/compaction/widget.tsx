@@ -16,7 +16,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, useEffect, useState } from "react";
+import { type JSX, useEffect, useReducer, useState } from "react";
 import { z } from "zod";
 
 import { useChatNavigationStore } from "../../chat/hooks/use-chat-navigation-store";
@@ -26,15 +26,11 @@ import {
   COMPACTION_NOTICE_EVENT,
   type CompactionNotice,
   compactionNoticeChannel,
-  compactionNoticeSchema,
+  compactionNoticeUpdateSchema,
+  updateCompactionNotice,
 } from "./compaction-notice";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
-
-const payloadSchema = z.union([
-  z.object({ notice: compactionNoticeSchema }),
-  z.object({ id: z.uuid() }),
-]);
 
 export function ChatCompactionNotice(): JSX.Element | null {
   const threadId = useChatNavigationStore((state) => state.activeThreadId);
@@ -84,24 +80,18 @@ function ConnectedNotice({
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
-  const [notice, setNotice] = useState<CompactionNotice | null>(null);
+  const [notice, update] = useReducer(updateCompactionNotice, null);
   useEffect(() => {
     return subscribeToChannel(
       channel,
       COMPACTION_NOTICE_EVENT,
       (event) => {
-        const payload = payloadSchema.safeParse(event.payload);
-        if (!payload.success) {
-          return;
-        }
-        const update = payload.data;
-        if ("notice" in update) {
-          setNotice(update.notice);
-        } else {
-          setNotice((current) => (current?.id === update.id ? null : current));
+        const payload = compactionNoticeUpdateSchema.safeParse(event.payload);
+        if (payload.success) {
+          update(payload.data);
         }
       },
-      () => setNotice(null),
+      ({ beforeFirstAck }) => update(beforeFirstAck ? { beforeFirstAck } : {}),
       locale,
       logger,
     );

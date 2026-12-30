@@ -65,7 +65,7 @@ import { scopedTranslation } from "../i18n";
 import { showsOwnerMetering, showsTurnCost } from "../usage-visibility";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { RemovedAttachments } from "./attachment-moderation";
-import { CompactingMessage } from "./compacting-message";
+import { CompactingMessageRow } from "./compacting-message";
 import {
   buildTurnSegments,
   isCompactDisplay,
@@ -841,28 +841,9 @@ const MessagesList = memo(function MessagesList({
     );
   };
 
-  const renderCompacting = (message: ChatMessage, key: string): JSX.Element => {
-    const { metadata, content } = message;
-    const isFailed = metadata?.compactingFailed === true;
-    // Use metadata.isStreaming during live session (set by COMPACTING_DELTA/DONE handlers).
-    // Fall back to !content for page refresh where metadata.isStreaming is not persisted.
-    const isStreaming =
-      !isFailed &&
-      (metadata?.isStreaming === true ||
-        (metadata?.isStreaming === undefined && !content));
-    return (
-      <CompactingMessage
-        key={key}
-        content={content ?? ""}
-        isStreaming={isStreaming}
-        isFailed={isFailed}
-        compactedMessageCount={metadata?.compactedMessageCount}
-        completionTokens={metadata?.completionTokens}
-        creditCost={metadata?.creditCost}
-        locale={locale}
-      />
-    );
-  };
+  const renderCompacting = (message: ChatMessage, key: string): JSX.Element => (
+    <CompactingMessageRow key={key} message={message} locale={locale} />
+  );
 
   // The same run state that keeps the stop button up: between two steps no
   // row is streaming, and the steps row must not read "Done" (prod

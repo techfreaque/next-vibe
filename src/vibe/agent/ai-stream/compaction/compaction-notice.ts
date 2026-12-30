@@ -15,6 +15,27 @@ export const compactionNoticeSchema = z.object({
 });
 export type CompactionNotice = z.infer<typeof compactionNoticeSchema>;
 
+export const compactionNoticeUpdateSchema = z.union([
+  z.object({ notice: compactionNoticeSchema }),
+  z.object({ id: uuid }),
+]);
+
+export function updateCompactionNotice(
+  current: CompactionNotice | null,
+  update:
+    | z.infer<typeof compactionNoticeUpdateSchema>
+    | { beforeFirstAck?: true },
+): CompactionNotice | null {
+  if ("notice" in update) {
+    return update.notice;
+  }
+  if ("id" in update) {
+    return current?.id === update.id ? null : current;
+  }
+  // An initial acknowledgement can arrive after a live notice on the same connection.
+  return update.beforeFirstAck ? current : null;
+}
+
 const channelPrefix = "chat-compaction/";
 export function compactionNoticeChannel(
   userId: string,
