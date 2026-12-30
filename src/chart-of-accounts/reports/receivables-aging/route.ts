@@ -1,3 +1,5 @@
+import "server-only";
+
 import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
@@ -9,12 +11,7 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     dbPool: "long-running",
-    handler: async ({ data, logger, user, locale }) =>
-      ReceivablesAgingRepository.getReceivablesAging(
-        data,
-        logger,
-        user,
-        locale,
-      ),
+    handler: ({ data, logger, user, locale }) =>
+      ReceivablesAgingRepository.openDashboard(data, logger, user, locale),
   },
 });

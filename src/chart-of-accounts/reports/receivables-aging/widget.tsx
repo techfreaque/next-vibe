@@ -1,6 +1,7 @@
 "use client";
 
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { AnalyticsSegmented } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
@@ -30,6 +31,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -76,8 +78,8 @@ export function ReceivablesAgingWidget(): JSX.Element {
   const date = form.watch("asOfDate");
   const asOf = form.watch("asOf");
   const [expanded, setExpanded] = useState<string>();
-  const [view, setView] = useState<"overdue" | "all">("overdue");
-  const overdueOnly = showInputs && view === "overdue";
+  const submit = useWidgetOnSubmit();
+  const overdueOnly = !form.watch("includeCurrent");
   const reportDate = data?.asOfDateResponse
     ? new Date(data.asOfDateResponse)
     : null;
@@ -334,27 +336,16 @@ export function ReceivablesAgingWidget(): JSX.Element {
       {ready && data && denomination && (
         <>
           <Div className="flex flex-wrap items-end justify-between gap-3">
-            <Div className="flex flex-col gap-1">
-              <Span className="text-sm text-muted-foreground">
-                {overdueOnly
-                  ? t("receivablesAging.widget.overdueAmount")
-                  : t("receivablesAging.title")}
-              </Span>
-              <Span className="text-3xl font-semibold tabular-nums">
-                {money(
-                  overdueOnly
-                    ? data.totalsTotal - data.totalsCurrent
-                    : data.totalsTotal,
-                )}
-              </Span>
-            </Div>
             {showInputs && (
               <AnalyticsSegmented<"overdue" | "all">
                 label={t("receivablesAging.title")}
-                value={view}
+                value={overdueOnly ? "overdue" : "all"}
                 onSelect={(next) => {
                   setExpanded(undefined);
-                  setView(next);
+                  form.setValue("includeCurrent", next === "all", {
+                    shouldDirty: true,
+                  });
+                  submit?.();
                 }}
                 options={[
                   {
@@ -366,6 +357,7 @@ export function ReceivablesAgingWidget(): JSX.Element {
               />
             )}
           </Div>
+          {data.view && <SenseDashboardWidget inline />}
           {ordered.length === 0 ? (
             <EmptyBlock
               size="compact"

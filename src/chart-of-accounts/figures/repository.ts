@@ -82,6 +82,13 @@ export class AccountingFiguresRepository {
         currency: company?.currency ?? "EUR",
         role,
         asked: data.range,
+        aging: {
+          currency: data.agingCurrency,
+          date: data.agingDate,
+          asOf: data.agingAsOf,
+          usePeriod: data.agingUsePeriod,
+          includeCurrent: data.receivablesIncludeCurrent,
+        },
         cashDeskId: data.cashDeskId,
         forecastAsOfDate: data.forecastAsOfDate,
         forecastCurrency: data.forecastCurrency,

@@ -18,7 +18,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CompanyMemberRoleValue } from "@/companies/enum";
 
 import type { RatioPeriodKindValue } from "../reports/ratio-history/enum";
-import type { AccountingFiguresResponseOutput } from "./definition";
+import type {
+  AccountingFiguresRequestOutput,
+  AccountingFiguresResponseOutput,
+} from "./definition";
 import type { AccountingFiguresT } from "./i18n";
 
 export type Figures = AccountingFiguresResponseOutput;
@@ -36,6 +39,13 @@ export interface Scope {
   role: typeof CompanyMemberRoleValue;
   /** Period of the dashboard. Each figure has its own when none is asked. */
   asked: Range | undefined;
+  aging?: {
+    currency?: NonNullable<AccountingFiguresRequestOutput["agingCurrency"]>;
+    date?: string;
+    asOf?: string;
+    usePeriod?: boolean;
+    includeCurrent?: boolean;
+  };
   cashDeskId?: string;
   forecastAsOfDate?: string;
   forecastCurrency?: string;

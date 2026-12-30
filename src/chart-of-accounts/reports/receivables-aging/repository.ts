@@ -10,6 +10,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -26,12 +27,55 @@ import {
 } from "@/payment/payment-terms/schedule";
 
 import { scopedTranslation } from "../../i18n";
+import { nextAccountingDay } from "../../shared/journal-validation";
 import type {
   ReceivablesAgingRequestOutput,
   ReceivablesAgingResponseOutput,
 } from "./definition";
+import { receivablesAgingDashboard } from "./layout";
 
 export class ReceivablesAgingRepository {
+  static async openDashboard(
+    data: ReceivablesAgingRequestOutput,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ReceivablesAgingResponseOutput>> {
+    const report = await this.getReceivablesAging(data, logger, user, locale);
+    if (
+      !report.success ||
+      !report.data.reportCompanyId ||
+      !report.data.reportCurrency
+    ) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const from = report.data.asOfDateResponse;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: receivablesAgingDashboard,
+      title: t("receivablesAging.title"),
+      actor: { user, locale },
+      companyId: report.data.reportCompanyId,
+      canShare: false,
+      defaultRange: { from, to: nextAccountingDay(from) },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        agingCurrency: report.data.reportCurrency,
+        agingUsePeriod: true,
+        receivablesIncludeCurrent: data.includeCurrent ?? false,
+      },
+      defaultSourceParams: {
+        agingDate: from.toISOString().slice(0, 10),
+        ...(data.asOf ? { agingAsOf: data.asOf } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   private static emptyBucket(): {
     items: NonNullable<ReceivablesAgingResponseOutput["bucketsCurrentItems"]>;
     cents: number;

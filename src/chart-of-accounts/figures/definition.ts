@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import {
   senseFigureField,
   senseSourceRequestFields,
@@ -59,6 +60,36 @@ const { GET } = createEndpoint({
       ...senseSourceRequestFields(scopedTranslation, {
         range: "get.fields.range",
         figures: "get.fields.figures",
+      }),
+      agingCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.receivablesByAge.amount",
+        schema: z.enum(CurrenciesArr).optional(),
+      }),
+      agingDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.fields.range",
+        schema: z.iso.date().optional(),
+      }),
+      agingAsOf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.fields.range",
+        schema: z.iso.date().optional(),
+      }),
+      agingUsePeriod: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
+        schema: z.boolean().optional(),
+      }),
+      receivablesIncludeCurrent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.figures.receivablesByAge.label",
+        schema: z.boolean().optional(),
       }),
       cashDeskId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -284,6 +315,9 @@ const { GET } = createEndpoint({
       equity: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.equity.label",
         description: "get.figures.equity.description",
+      }),
+      receivablesAgingTotal: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.receivablesByAge.amount",
       }),
       receivablesByAge: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.receivablesByAge.label",

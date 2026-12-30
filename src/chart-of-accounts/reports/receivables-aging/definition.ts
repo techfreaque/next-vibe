@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -27,6 +28,7 @@ import { z } from "zod";
 import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
+import { RECEIVABLES_AGING_ALIAS } from "./layout";
 
 const ReceivablesAgingWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ReceivablesAgingWidget })),
@@ -78,11 +80,15 @@ const agingItems = responseArrayField(scopedTranslation, {
   }),
 });
 
+const { view, ...dashboard } = dashboardFields(scopedTranslation, {
+  period: "receivablesAging.asOfDate.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "receivables-aging"],
-  aliases: ["coa-receivables-aging"],
+  aliases: [RECEIVABLES_AGING_ALIAS],
   allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
@@ -98,6 +104,16 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: ReceivablesAgingWidget,
     children: {
+      ...dashboard,
+      view: { ...view, schema: view.schema.optional() },
+      includeCurrent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "receivablesAging.widget.allOpen",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
