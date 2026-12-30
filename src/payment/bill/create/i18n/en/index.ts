@@ -7,7 +7,8 @@ export const translations = {
   post: {
     title: "New supplier bill",
     titleShort: "New supplier bill",
-    description: "Record the supplier and lines, then save a draft.",
+    description:
+      "Add the invoice file, then enter the supplier and check the total.",
     form: {
       title: "New supplier bill",
       description: "Enter the details of the bill you received",
@@ -64,7 +65,18 @@ export const translations = {
       description: "Supplier bill recorded successfully",
     },
     widget: {
-      more: "Purchase order, VAT ID and notes",
+      more: "More",
+      original: "Invoice file (optional)",
+      chooseOriginal: "Choose a file or photo",
+      replaceOriginal: "Choose another file",
+      viewOriginal: "View invoice file",
+      originalHint:
+        "Drop a PDF, XML, JPG or PNG up to {{size}} MB, or enter the invoice below.",
+      originalError:
+        "Choose a PDF, XML, JPG or PNG up to {{size}} MB with a valid filename.",
+      removeOriginal: "Remove file",
+      originalNumber:
+        "Enter the invoice number to save the file with the invoice.",
       linePlaceholder: "What did you buy?",
       supplierMissing: "Choose who sent you this bill.",
       supplier: "Supplier",

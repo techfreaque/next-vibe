@@ -378,6 +378,8 @@ const { GET } = createEndpoint({
             total: z.number(),
             allocated: z.number(),
             refunded: z.number().optional(),
+            remaining: z.number().optional(),
+            originalBillId: z.uuid().nullable().optional(),
             currency: z.string().optional(),
           }),
         ),

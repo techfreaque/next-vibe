@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Nouvelle facture fournisseur",
     titleShort: "Nouvelle facture fournisseur",
     description:
-      "Saisissez le fournisseur et les lignes, puis enregistrez le brouillon.",
+      "Ajoute le justificatif, sélectionne le fournisseur et vérifie le total.",
     form: {
       title: "Nouvelle facture fournisseur",
       description: "Saisissez les informations de la facture reçue",
@@ -67,7 +67,18 @@ export const translations: typeof enTranslations = {
       description: "Facture fournisseur enregistrée",
     },
     widget: {
-      more: "Commande, n° de TVA et notes",
+      more: "Plus",
+      original: "Justificatif (facultatif)",
+      chooseOriginal: "Choisir un fichier ou une photo",
+      replaceOriginal: "Choisir un autre fichier",
+      viewOriginal: "Voir le justificatif",
+      originalHint:
+        "Dépose un fichier PDF, XML, JPG ou PNG de {{size}} Mo maximum, ou saisis la facture ci-dessous.",
+      originalError:
+        "Choisis un fichier PDF, XML, JPG ou PNG de {{size}} Mo maximum avec un nom valide.",
+      removeOriginal: "Retirer le fichier",
+      originalNumber:
+        "Indique le numéro de facture pour joindre le fichier à la facture.",
       linePlaceholder: "Qu'avez-vous acheté ?",
       supplierMissing: "Choisissez qui vous a envoyé cette facture.",
       supplier: "Fournisseur",

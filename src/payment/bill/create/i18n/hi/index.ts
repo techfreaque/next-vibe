@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "नया सप्लायर बिल",
     titleShort: "नया सप्लायर बिल",
-    description: "सप्लायर और लाइनें दर्ज करें, फिर ड्राफ़्ट सेव करें।",
+    description: "बिल की फ़ाइल जोड़ें, सप्लायर चुनें और कुल रकम जाँचें।",
     form: {
       title: "नया सप्लायर बिल",
       description: "आपको मिले बिल का ब्योरा भरें",
@@ -64,7 +64,17 @@ export const translations: typeof enTranslations = {
       description: "सप्लायर बिल दर्ज हो गया",
     },
     widget: {
-      more: "खरीद ऑर्डर, VAT ID और नोट",
+      more: "और विकल्प",
+      original: "बिल की फ़ाइल (ज़रूरी नहीं)",
+      chooseOriginal: "फ़ाइल या फ़ोटो चुनें",
+      replaceOriginal: "दूसरी फ़ाइल चुनें",
+      viewOriginal: "बिल की फ़ाइल देखें",
+      originalHint:
+        "{{size}} एमबी तक की PDF, XML, JPG या PNG यहाँ छोड़ें या नीचे बिल भरें।",
+      originalError:
+        "सही नाम वाली, {{size}} एमबी तक की PDF, XML, JPG या PNG चुनें।",
+      removeOriginal: "फ़ाइल हटाएँ",
+      originalNumber: "फ़ाइल को बिल के साथ सहेजने के लिए बिल नंबर भरें।",
       linePlaceholder: "आपने क्या खरीदा?",
       supplierMissing: "चुनें कि यह बिल किसने भेजा।",
       supplier: "सप्लायर",

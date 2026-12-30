@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     title: "Neue Lieferantenrechnung",
     titleShort: "Neue Lieferantenrechnung",
     description:
-      "Erfasse den Lieferanten und die Positionen. Speichere dann den Entwurf.",
+      "Wähle den Beleg, gib den Lieferanten ein und prüfe die Rechnungssumme.",
     form: {
       title: "Neue Lieferantenrechnung",
       description: "Rechnungsdaten des Lieferanten eingeben",
@@ -81,7 +81,18 @@ export const translations: typeof enTranslations = {
       description: "Lieferantenrechnung erfolgreich gespeichert",
     },
     widget: {
-      more: "Bestellung, Umsatzsteuer-Identifikationsnummer und Notizen",
+      more: "Mehr",
+      original: "Rechnungsbeleg (optional)",
+      chooseOriginal: "Datei oder Foto wählen",
+      replaceOriginal: "Andere Datei wählen",
+      viewOriginal: "Beleg ansehen",
+      originalHint:
+        "Zieh ein PDF, XML, JPG oder PNG bis {{size}} MB hierher oder gib die Rechnung unten ein.",
+      originalError:
+        "Wähle ein PDF, XML, JPG oder PNG bis {{size}} MB mit gültigem Dateinamen.",
+      removeOriginal: "Datei entfernen",
+      originalNumber:
+        "Gib die Rechnungsnummer ein, damit der Beleg bei der Rechnung gespeichert wird.",
       linePlaceholder: "Was hast du gekauft?",
       supplierMissing: "Wähle den Lieferanten, von dem die Rechnung kommt.",
       supplier: "Lieferant",

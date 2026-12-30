@@ -13,7 +13,7 @@ import type {
   AutocompleteOptionBase,
 } from "../../web/components/autocomplete-field";
 import { scopedTranslation } from "../../web/i18n";
-import { matchesAutocomplete } from "../../web/lib/autocomplete-match";
+import { filterAutocomplete } from "../../web/lib/autocomplete-match";
 import { Badge } from "./badge";
 import { Check, ChevronDown, Search, X } from "./icons";
 import { Input } from "./input";
@@ -64,9 +64,7 @@ export function AutocompleteField({
     const filtered: Record<string, AutocompleteOption[]> = {};
 
     Object.entries(groupedOptions).forEach(([category, categoryOptions]) => {
-      const matchingOptions = categoryOptions.filter((option) =>
-        matchesAutocomplete(option, searchValue),
-      );
+      const matchingOptions = filterAutocomplete(categoryOptions, searchValue);
 
       if (matchingOptions.length > 0) {
         filtered[category] = matchingOptions;

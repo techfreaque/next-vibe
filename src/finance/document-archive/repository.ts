@@ -89,9 +89,12 @@ function failure(
 async function transaction<T>(
   ctx: ArchiveContext,
   work: (tx: Transaction) => Promise<ResponseType<T>>,
+  existingTransaction?: Transaction,
 ): Promise<ResponseType<T>> {
   try {
-    return await db.transaction(work);
+    return existingTransaction
+      ? await work(existingTransaction)
+      : await db.transaction(work);
   } catch {
     // Upload contents, original filenames and hold reasons are confidential.
     ctx.logger.error("Accounting archive transaction failed");
@@ -284,6 +287,7 @@ export class ArchiveRepository {
   static register(
     data: typeof archive.POST.types.RequestOutput,
     ctx: ArchiveContext,
+    existingTransaction?: Transaction,
   ): Promise<ResponseType<typeof archive.POST.types.ResponseOutput>> {
     return transaction<typeof archive.POST.types.ResponseOutput>(
       ctx,
@@ -405,6 +409,7 @@ export class ArchiveRepository {
           ? success({ id: existing.id, reused: true })
           : failure(ctx, "integrity");
       },
+      existingTransaction,
     );
   }
 

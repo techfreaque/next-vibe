@@ -462,5 +462,10 @@ export function getVendorCreditRemainingSubquery(
 export function vendorCreditRemaining(
   remaining: VendorCreditRemainingSubquery,
 ): SQL<string> {
-  return sql<string>`greatest(0, round(${vendorCreditNotes.total} - coalesce(${remaining.allocated}, 0), 2))`;
+  return remainingVendorCreditFromUsed(sql`${remaining.allocated}`);
+}
+
+/** Live credit is calculated the same way on a bill and on the credit itself. */
+export function remainingVendorCreditFromUsed(used: SQL): SQL<string> {
+  return sql<string>`greatest(0, round(${vendorCreditNotes.total} - coalesce(${used}, 0), 2))`;
 }

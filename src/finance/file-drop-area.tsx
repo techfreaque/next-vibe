@@ -12,6 +12,7 @@ import { type JSX, useRef, useState } from "react";
 /** The place to put a document: drop it, or press the button to choose it. */
 export function FileDropArea({
   accept,
+  compact = false,
   chooseLabel,
   replaceLabel,
   hint,
@@ -21,6 +22,7 @@ export function FileDropArea({
   onFile,
 }: {
   accept: string;
+  compact?: boolean;
   chooseLabel: string;
   replaceLabel?: string;
   hint: string;
@@ -36,7 +38,11 @@ export function FileDropArea({
     <Div
       className={cn(
         "flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 text-center transition-colors",
-        fileName ? "py-5" : "py-10",
+        compact
+          ? "py-3 @md:flex-row @md:text-left"
+          : fileName
+            ? "py-5"
+            : "py-10",
         over && "border-primary bg-primary/5",
         error && "border-destructive",
       )}
@@ -55,7 +61,10 @@ export function FileDropArea({
         }
       }}
     >
-      <Icon className="size-6 text-muted-foreground" aria-hidden="true" />
+      <Icon
+        className="size-6 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       {fileName && <P className="break-all text-sm font-medium">{fileName}</P>}
       <Button
         type="button"

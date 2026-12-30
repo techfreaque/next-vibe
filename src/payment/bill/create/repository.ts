@@ -12,16 +12,19 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountType } from "@/chart-of-accounts/enum";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  ledgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { markPartnerAsSupplier } from "@/contacts/partner/shared/document-customer";
+import { ArchiveRepository } from "@/finance/document-archive/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   partnerPaymentTermsId,
@@ -61,6 +64,7 @@ export class BillCreateRepository {
     data: BillCreateRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    platform = "api",
   ): Promise<ResponseType<BillCreateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -110,7 +114,7 @@ export class BillCreateRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
+      return await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -226,6 +230,12 @@ export class BillCreateRepository {
           });
         }
         const billNumber = data.billNumber?.trim() || null;
+        if (data.original && !billNumber) {
+          return fail({
+            message: t("post.widget.originalNumber"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         // No due date given: the vendor contact's payment terms (last
         // instalment), else the vendor's payment days.
         const vendorTermsId =
@@ -340,6 +350,22 @@ export class BillCreateRepository {
           await tx
             .insert(paymentBillLines)
             .values(lines.map((line) => ({ ...line, billId: bill.id })));
+        }
+
+        if (data.original) {
+          const archived = await ArchiveRepository.register(
+            {
+              ...data.original,
+              companyId: data.companyId,
+              billId: bill.id,
+              accountingDocument: false,
+            },
+            { actor: userId, platform, locale, logger },
+            tx,
+          );
+          if (!archived.success) {
+            return archived;
+          }
         }
 
         if (order) {

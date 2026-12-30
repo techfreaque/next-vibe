@@ -16,7 +16,7 @@ import type {
   AutocompleteFieldProps,
   AutocompleteOption,
 } from "../../web/components/autocomplete-field";
-import { matchesAutocomplete } from "../../web/lib/autocomplete-match";
+import { filterAutocomplete } from "../../web/lib/autocomplete-match";
 import { useFocusScopeRegister, useShouldFocus } from "./dialog";
 
 export type {
@@ -69,7 +69,7 @@ export function AutocompleteField({
     if (!search) {
       return options;
     }
-    return options.filter((option) => matchesAutocomplete(option, search));
+    return filterAutocomplete(options, search);
   }, [options, search]);
 
   useInput(

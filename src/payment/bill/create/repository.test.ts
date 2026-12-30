@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { readTestMigrations } from "next-vibe/tooling/testing/testing-suite/test-database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -33,7 +34,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean, country text);
+    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean, country text, fiscal_year_start integer DEFAULT 1);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -73,6 +74,13 @@ beforeAll(async () => {
       ('${vendorId}', '${companyId}', 'Synthetic Parts Supplier', 'ATU12345678', true, 30, true),
       ('${foreignVendorId}', '${foreignCompanyId}', 'Foreign supplier', 'DE123456789', true, 60, true);
   `);
+  const archiveMigration = readTestMigrations().find((ddl) =>
+    /CREATE TABLE "accounting_originals"/u.test(ddl),
+  );
+  expect(archiveMigration).toBeDefined();
+  if (archiveMigration) {
+    await pg.exec(archiveMigration);
+  }
 });
 afterAll(() => pg.close());
 
@@ -389,4 +397,43 @@ it("keeps bill lines on the company's own products and expense accounts", async 
   expect(
     await create({ expenseAccountId: ownExpenseId, productId: ownProductId }),
   ).toMatchObject({ success: true });
+});
+
+it("saves the original with its bill and rolls back if the original is invalid", async () => {
+  const { BillCreateRepository } = await import("./repository");
+  const file = Buffer.from("%PDF-1.4\n%%EOF\n").toString("base64");
+  const original = { filename: "repair.pdf", file };
+  const attached = await BillCreateRepository.createBill(
+    userId,
+    { ...base(), billNumber: "ORIGINAL-1", original },
+    logger,
+  );
+  expect(attached.success).toBe(true);
+  if (!attached.success) {
+    return;
+  }
+  expect(
+    (await pg.query(
+      "SELECT filename, encode(contents, 'base64') AS contents FROM accounting_originals WHERE bill_id = $1",
+      [attached.data.id],
+    )).rows,
+  ).toEqual([{ filename: original.filename, contents: file }]);
+
+  const invalid = await BillCreateRepository.createBill(
+    userId,
+    {
+      ...base(),
+      billNumber: "ORIGINAL-2",
+      original: { ...original, filename: "repair.png" },
+      lineItems: [{ description: "Repair", quantity: 1, unitPrice: 40, taxRate: 0.19 }],
+    },
+    logger,
+  );
+  expect(invalid.success).toBe(false);
+  expect(
+    (await pg.query("SELECT id FROM payment_bills WHERE bill_number = $1", ["ORIGINAL-2"])).rows,
+  ).toEqual([]);
+  expect(
+    (await pg.query("SELECT id FROM payment_bill_lines WHERE description = $1", ["Repair"])).rows,
+  ).toEqual([]);
 });

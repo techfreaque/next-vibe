@@ -91,6 +91,7 @@ export function accountOptions(
   locale: CountryLanguage,
   nameFirst = false,
   presentation?: "payment" | "cost",
+  costDescription?: string,
 ): AutocompleteOption[] {
   const { t } = scopedTranslation.scopedT(locale);
   const costs = everydayCosts(accounts, locale);
@@ -106,6 +107,7 @@ export function accountOptions(
       : preferred;
   return ordered.map((account) => {
     const type = z.enum(AccountType).safeParse(account.type);
+    const subtype = z.enum(AccountSubtype).safeParse(account.subtype);
     const examples = costs.examplesOf(account.id);
     const name = toTranslatedKey(account.name);
     const shortExamples =
@@ -124,8 +126,20 @@ export function accountOptions(
       presentation === "payment" && account.isSystem
         ? accountListCopy.scopedT(locale).t("picker.chartDefault")
         : undefined;
+    const described =
+      presentation === "cost" && costDescription
+        ? costs.describedExamples(account.id, costDescription)
+        : undefined;
     return {
       value: account.id,
+      selectedLabel: described ? toTranslatedKey(described) : undefined,
+      searchLabel:
+        presentation === "cost"
+          ? (search) => {
+              const matched = costs.matchedExamples(account.id, search);
+              return matched ? toTranslatedKey(matched) : undefined;
+            }
+          : undefined,
       label: everydayLabel ?? label,
       category: !presentation && type.success ? t(type.data) : undefined,
       description: everydayLabel
@@ -141,6 +155,9 @@ export function accountOptions(
             : undefined,
       matches: (search) =>
         (Boolean(presentation) && account.code.includes(search.trim())) ||
+        (presentation === "payment" &&
+          subtype.success &&
+          t(subtype.data).toLocaleLowerCase().includes(search)) ||
         costs.suits(account.id, search),
     };
   });
@@ -166,6 +183,7 @@ export function AccountFieldWidget<
   subtypes,
   nameFirst = false,
   presentation,
+  costDescription,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -180,6 +198,7 @@ export function AccountFieldWidget<
   /** Show the name in the field and the code beneath it in the choices. */
   nameFirst?: boolean;
   presentation?: "payment" | "cost";
+  costDescription?: string;
 }): JSX.Element {
   const form = useWidgetForm<CreateApiEndpointAny>();
   const isMcp = useIsMcp();
@@ -213,6 +232,7 @@ export function AccountFieldWidget<
     locale,
     nameFirst,
     presentation,
+    costDescription,
   );
   const theme = getTheme(field.theme);
   const isRequired = !(field.schema.isOptional() || field.schema.isNullable());

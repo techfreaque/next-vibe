@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Nová prijatá faktúra",
     titleShort: "Nová prijatá faktúra",
-    description: "Zadajte dodávateľa a položky. Potom uložte koncept.",
+    description:
+      "Pridaj súbor faktúry, vyber dodávateľa a skontroluj celkovú sumu.",
     form: {
       title: "Nová prijatá faktúra",
       description: "Zadajte údaje prijatej faktúry.",
@@ -68,7 +69,17 @@ export const translations: typeof enTranslations = {
       description: "Prijatá faktúra bola zaevidovaná.",
     },
     widget: {
-      more: "Objednávka, IČ DPH a poznámky",
+      more: "Viac",
+      original: "Súbor faktúry (nepovinné)",
+      chooseOriginal: "Vyber súbor alebo fotku",
+      replaceOriginal: "Vyber iný súbor",
+      viewOriginal: "Zobraziť súbor faktúry",
+      originalHint:
+        "Presuň sem súbor PDF, XML, JPG alebo PNG do {{size}} MB alebo vyplň faktúru nižšie.",
+      originalError:
+        "Vyber súbor PDF, XML, JPG alebo PNG do {{size}} MB s platným názvom.",
+      removeOriginal: "Odstrániť súbor",
+      originalNumber: "Zadaj číslo faktúry, aby sa súbor uložil spolu s ňou.",
       linePlaceholder: "Čo ste kúpili?",
       supplierMissing: "Vyberte, od koho je táto faktúra.",
       supplier: "Dodávateľ",

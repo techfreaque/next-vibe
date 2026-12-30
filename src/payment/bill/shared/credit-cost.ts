@@ -9,6 +9,7 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { remainingVendorCreditFromUsed } from "@/finance/document-balance";
 
 import { paymentBills } from "../../db";
 import { decimalToUnits, unitsToAmount } from "../../settlement";
@@ -31,6 +32,7 @@ interface BillCredit {
   originalBillId: string | null;
   allocated: number;
   refunded: number;
+  remaining: number;
 }
 
 /** Read the note that corrects each bill and notes with credit applied to it. */
@@ -79,6 +81,11 @@ export async function readBillCreditNotes(
       total: vendorCreditNotes.total,
       currency: vendorCreditNotes.currency,
       originalBillId: vendorCreditNotes.originalBillId,
+      remaining: remainingVendorCreditFromUsed(
+        sql`sum(${vendorCreditAllocations.amount}) filter (
+          where ${vendorCreditAllocations.reversedAt} is null
+        )`,
+      ).mapWith(Number),
       allocated:
         sql<number>`coalesce(sum(${vendorCreditAllocations.amount}) filter (
         where ${vendorCreditAllocations.billId} = ${paymentBills.id}

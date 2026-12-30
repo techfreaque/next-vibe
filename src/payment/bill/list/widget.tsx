@@ -30,6 +30,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { scopedTranslation as unifiedCopy } from "next-vibe/unified-ui/hooks/i18n";
 import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
@@ -64,35 +65,34 @@ import type definition from "./definition";
 
 type Row = (typeof definition.GET.types.ResponseOutput)["bills"][number];
 
-function BillEntryActions({
-  companyId,
-  onCreate,
-}: {
-  companyId?: string;
-  onCreate: () => void;
-}): JSX.Element {
+function useReadInvoiceAction(companyId?: string): {
+  id: string;
+  label: string;
+  run: () => void;
+} {
   const { push } = useWidgetNavigation();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const { t: uploadT } = uploadTranslation.scopedT(useWidgetLocale());
-  const openUpload = (): void => {
-    void import("@/finance/supplier-evidence/upload/definition").then(
-      ({ default: upload }) =>
-        push(upload.POST, {
-          data: companyId ? { companyId } : undefined,
-        }),
-    );
+  const { t } = uploadTranslation.scopedT(useWidgetLocale());
+  return {
+    id: "read-invoice",
+    label: t("titleShort"),
+    run: () => {
+      void import("@/finance/supplier-evidence/upload/definition").then(
+        ({ default: upload }) =>
+          push(upload.POST, {
+            data: companyId ? { companyId } : undefined,
+          }),
+      );
+    },
   };
+}
 
+function NewBillButton({ onCreate }: { onCreate: () => void }): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
   return (
-    <Div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" onClick={onCreate}>
-        <FilePlus className="h-4 w-4" />
-        {t("widget.newBill")}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={openUpload}>
-        {uploadT("titleShort")}
-      </Button>
-    </Div>
+    <Button type="button" size="sm" onClick={onCreate}>
+      <FilePlus className="h-4 w-4" />
+      {t("widget.newBill")}
+    </Button>
   );
 }
 
@@ -137,6 +137,9 @@ export function BillListWidget(): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const companyId = form.watch("companyId");
+  const readInvoice = useReadInvoiceAction(
+    data?.selectedCompanyId ?? companyId,
+  );
   const needsReview = form.watch("needsReview");
   const dateFrom = form.watch("dateFrom");
   const dateTo = form.watch("dateTo");
@@ -411,29 +414,31 @@ export function BillListWidget(): JSX.Element {
   const createButtons =
     isInteractive && !onPick ? (
       <Div className="flex flex-wrap gap-2">
-        {data?.canReviewDuplicates && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={toggleDuplicates}
-          >
-            {t("duplicates.report")}
-          </Button>
-        )}
-        {canOpenMailBills && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={reviewIncoming}
-          >
-            {t("widget.incomingBills")}
-          </Button>
-        )}
-        <BillEntryActions
-          companyId={data?.selectedCompanyId ?? companyId}
-          onCreate={createDocument}
+        <NewBillButton onCreate={createDocument} />
+        <ControlPanelActionsMenu
+          locale={locale}
+          label={unifiedCopy.scopedT(locale).t("widgets.recordState.more")}
+          actions={[
+            readInvoice,
+            ...(data?.canReviewDuplicates
+              ? [
+                  {
+                    id: "duplicates",
+                    label: t("duplicates.report"),
+                    run: toggleDuplicates,
+                  },
+                ]
+              : []),
+            ...(canOpenMailBills
+              ? [
+                  {
+                    id: "incoming",
+                    label: t("widget.incomingBills"),
+                    run: reviewIncoming,
+                  },
+                ]
+              : []),
+          ]}
         />
       </Div>
     ) : undefined;
@@ -637,6 +642,8 @@ export function BillCollectionControls({
   const locale = useWidgetLocale();
   const { t: batchT } = paymentBatchTranslation.scopedT(locale);
   const user = useWidgetUser();
+  const companyId = data?.selectedCompanyId ?? form.watch("companyId");
+  const readInvoice = useReadInvoiceAction(companyId);
   const duplicateReview = form.watch("duplicateReview");
   if (duplicateReview || data?.duplicateReport) {
     return <BillListWidget />;
@@ -646,7 +653,6 @@ export function BillCollectionControls({
   );
   const findBill = (row: Record<string, WidgetData>): Row | undefined =>
     typeof row.id === "string" ? bills.get(row.id) : undefined;
-  const companyId = data?.selectedCompanyId ?? form.watch("companyId");
   const createBill = (): void => {
     void (async (): Promise<void> => {
       const [createDef, getDef] = await Promise.all([
@@ -717,11 +723,13 @@ export function BillCollectionControls({
           },
         ];
       }}
-      buttons={<BillEntryActions companyId={companyId} onCreate={createBill} />}
+      buttons={<NewBillButton onCreate={createBill} />}
       toolbarLeading={
         <ControlPanelActionsMenu
           locale={locale}
+          label={unifiedCopy.scopedT(locale).t("widgets.recordState.more")}
           actions={[
+            readInvoice,
             ...(isAdmin
               ? [
                   {

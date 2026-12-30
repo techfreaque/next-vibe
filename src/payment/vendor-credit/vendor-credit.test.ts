@@ -501,6 +501,9 @@ describe("supplier credit notes", () => {
       success: true,
       data: { originalBillCost: 59.5, remaining: 59.5 },
     });
+    expect(await readBillCreditNotes([billId])).toContainEqual(
+      expect.objectContaining({ id: creditNoteId, originalBillId: billId, remaining: 59.5 }),
+    );
     const before = await amounts();
     expect(before).toEqual({ costCreditUnits: 595_000, refundedUnits: 0 });
 
@@ -522,6 +525,9 @@ describe("supplier credit notes", () => {
       [JournalSourceType.AP_CREDIT_REFUND, creditNoteId],
     );
     expect(refundEntry.rows[0]?.description).toEndWith(" · Proof transfer");
+    expect(await readBillCreditNotes([billId])).toContainEqual(
+      expect.objectContaining({ id: creditNoteId, remaining: 0 }),
+    );
     const after = await amounts();
     expect(after).toEqual({ costCreditUnits: 595_000, refundedUnits: 595_000 });
     const writeOffs = await readBillWriteOffUnits([billId, firstBill]);

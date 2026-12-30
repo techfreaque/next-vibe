@@ -43,7 +43,10 @@ import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 import { BillStatus } from "@/payment/enum";
-import { VendorCreditStatusDB } from "@/payment/vendor-credit/enum";
+import {
+  VendorCreditStatus,
+  VendorCreditStatusDB,
+} from "@/payment/vendor-credit/enum";
 import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i18n";
 
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
@@ -409,11 +412,28 @@ export function BillGetWidget({
       (canManage && data.status === BillStatus.APPROVED && owesMore));
   const underReview =
     data.status === BillStatus.DRAFT || data.status === BillStatus.RECEIVED;
+  const creditToRefund = data.creditNotes.find(
+    (note) =>
+      note.originalBillId === data.id &&
+      note.status === VendorCreditStatus.POSTED &&
+      (note.remaining ?? 0) > 0,
+  );
+  const creditDraft = data.creditNotes.find(
+    (note) =>
+      note.originalBillId === data.id &&
+      note.status === VendorCreditStatus.DRAFT,
+  );
+  const openRefund = (creditNoteId: string): void => {
+    void import("@/payment/vendor-credit/[creditNoteId]/refund/definition").then(
+      ({ default: refund }) =>
+        navigate(refund.POST, { urlPathParams: { creditNoteId } }),
+    );
+  };
   const moreActions: AdminRecordAction[] = [
     ...(canManage ? archiveActions : []),
     ...(canManage &&
     (data.status === BillStatus.APPROVED ||
-      (data.status === BillStatus.PAID && data.creditNotes.length > 0))
+      (data.status === BillStatus.PAID && (creditToRefund || creditDraft)))
       ? [
           {
             key: "credit",
@@ -523,15 +543,27 @@ export function BillGetWidget({
                   ),
                   onClick: handleApproveBill,
                 }
-              : canManage &&
-                  data.status === BillStatus.PAID &&
-                  data.creditNotes.length === 0
-                ? {
-                    key: "credit",
-                    label: creditT("bill.createCreditNote"),
-                    detail: t("widget.creditNext"),
-                    onClick: handleCreateCreditNote,
-                  }
+              : canManage && data.status === BillStatus.PAID
+                ? creditToRefund
+                  ? {
+                      key: "refund",
+                      label: creditT("get.widget.moneyReturned"),
+                      detail: `${creditToRefund.creditNoteNumber} · ${money(creditToRefund.remaining ?? 0)}`,
+                      onClick: () => openRefund(creditToRefund.id),
+                    }
+                  : creditDraft
+                    ? {
+                        key: "credit-draft",
+                        label: creditT("get.widget.post"),
+                        detail: creditDraft.creditNoteNumber,
+                        onClick: () => handleOpenCreditNote(creditDraft.id),
+                      }
+                    : {
+                        key: "credit",
+                        label: creditT("bill.createCreditNote"),
+                        detail: t("widget.creditNext"),
+                        onClick: handleCreateCreditNote,
+                      }
                 : undefined
         }
         inlineAction={

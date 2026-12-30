@@ -34,6 +34,7 @@ import { type JSX } from "react";
 
 import { BillStatus } from "@/payment/enum";
 
+import { BillDuplicateEvidence } from "../../shared/duplicate-evidence";
 import billDefinition from "../get/definition";
 import { ExistingBookingState } from "../get/enum";
 import type definition from "./definition";
@@ -90,6 +91,13 @@ export function BillApproveWidget({
   const loaded = useEndpoint(billDefinition, detailOptions, logger, user).read
     ?.data;
   const bill = loaded?.id === billId ? loaded : undefined;
+  const matchingBills = bill?.duplicateCandidates?.filter(
+    ({ exact, second }) =>
+      exact &&
+      !second.reversed &&
+      (second.status === BillStatus.APPROVED ||
+        second.status === BillStatus.PAID),
+  );
   const requiresEurBase =
     bill?.automaticReverseCharge && bill.currency !== "EUR";
   const toggleCharge = (): void => {
@@ -229,6 +237,9 @@ export function BillApproveWidget({
 
           {approving && bill?.status === expectedStatus && (
             <Div className="space-y-3">
+              {matchingBills && matchingBills.length > 0 && (
+                <BillDuplicateEvidence pairs={matchingBills} detail />
+              )}
               {bill.bankSupplierDocument === "missing" && (
                 <>
                   <P className="text-sm text-muted-foreground">

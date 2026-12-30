@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Nova conta de fornecedor",
     titleShort: "Nova conta de fornecedor",
-    description: "Informe o fornecedor e os itens. Depois, salve o rascunho.",
+    description:
+      "Adicione o arquivo, selecione o fornecedor e confira o total.",
     form: {
       title: "Nova conta de fornecedor",
       description: "Preencha os dados da fatura que você recebeu",
@@ -69,7 +70,18 @@ export const translations: typeof enTranslations = {
       description: "A conta do fornecedor está registrada",
     },
     widget: {
-      more: "Pedido de compra, NIF e observações",
+      more: "Mais",
+      original: "Arquivo da fatura (opcional)",
+      chooseOriginal: "Escolha um arquivo ou uma foto",
+      replaceOriginal: "Escolha outro arquivo",
+      viewOriginal: "Ver arquivo da fatura",
+      originalHint:
+        "Arraste um PDF, XML, JPG ou PNG de até {{size}} MB ou preencha a fatura abaixo.",
+      originalError:
+        "Escolha um PDF, XML, JPG ou PNG de até {{size}} MB com um nome válido.",
+      removeOriginal: "Remover arquivo",
+      originalNumber:
+        "Informe o número da fatura para guardar o arquivo junto dela.",
       linePlaceholder: "O que você comprou?",
       supplierMissing: "Escolha quem enviou esta conta.",
       supplier: "Fornecedor",

@@ -2,8 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Iframe } from "next-vibe/ui/components/iframe";
-import { Image } from "next-vibe/ui/components/image";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { P } from "next-vibe/ui/components/typography";
 import {
@@ -19,6 +17,7 @@ import {
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import { DocumentPreview } from "./document-preview";
 import { scopedTranslation } from "./i18n";
 import archiveOriginal from "./original/definition";
 
@@ -117,28 +116,11 @@ export function BillOriginalPreview({
         <P>{t("actions.browserFiles")}</P>
       ) : preview ? (
         <Div className="flex flex-col items-start gap-3">
-          {preview.mimeType === "application/pdf" && (
-            <Iframe
-              width="100%"
-              height="560"
-              title={original.filename}
-              src={preview.url}
-              sandbox={null}
-              className="rounded border"
-            />
-          )}
-          {(preview.mimeType === "image/png" ||
-            preview.mimeType === "image/jpeg") && (
-            <Div className="relative min-h-80 w-full">
-              <Image
-                alt={original.filename}
-                src={preview.url}
-                fill
-                unoptimized
-                className="object-contain"
-              />
-            </Div>
-          )}
+          <DocumentPreview
+            filename={original.filename}
+            url={preview.url}
+            mimeType={preview.mimeType}
+          />
           <ArchiveDownload
             filename={original.filename}
             contents={preview.contents}

@@ -19,7 +19,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Nowa faktura od dostawcy",
     titleShort: "Nowa faktura od dostawcy",
-    description: "Wpisz dostawcę i pozycje, a następnie zapisz szkic.",
+    description:
+      "Dodaj plik faktury, wybierz dostawcę i sprawdź kwotę do zapłaty.",
     form: {
       title: "Nowa faktura dostawcy",
       description: "Wprowadź dane faktury otrzymanej od dostawcy",
@@ -74,7 +75,17 @@ export const translations: typeof enTranslations = {
       description: "Faktura dostawcy zapisana pomyślnie",
     },
     widget: {
-      more: "Zamówienie, NIP i uwagi",
+      more: "Więcej",
+      original: "Plik faktury (opcjonalnie)",
+      chooseOriginal: "Wybierz plik lub zdjęcie",
+      replaceOriginal: "Wybierz inny plik",
+      viewOriginal: "Zobacz plik faktury",
+      originalHint:
+        "Upuść plik PDF, XML, JPG lub PNG do {{size}} MB albo wpisz fakturę poniżej.",
+      originalError:
+        "Wybierz plik PDF, XML, JPG lub PNG do {{size}} MB z poprawną nazwą.",
+      removeOriginal: "Usuń plik",
+      originalNumber: "Wpisz numer faktury, aby zapisać z nią plik.",
       linePlaceholder: "Co zostało kupione?",
       supplierMissing: "Wybierz, od kogo jest ta faktura.",
       supplier: "Dostawca",

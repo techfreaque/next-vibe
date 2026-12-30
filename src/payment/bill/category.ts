@@ -140,7 +140,7 @@ export const category: CategoryDefinition = {
       order: 3,
       label: menuLabel({
         en: "Payment runs",
-        de: "Zahlläufe",
+        de: "Zahlungen bündeln",
         pl: "Przelewy zbiorcze",
         fr: "Lots de paiement",
         it: "Pagamenti in blocco",

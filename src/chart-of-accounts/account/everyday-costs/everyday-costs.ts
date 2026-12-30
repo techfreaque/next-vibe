@@ -51,6 +51,11 @@ export interface EverydayCosts {
   suits: (accountId: string, search: string) => boolean;
   /** Where everything goes that has no account of its own. */
   generalAccount: string | undefined;
+  matchedExamples: (accountId: string, search: string) => string | undefined;
+  describedExamples: (
+    accountId: string,
+    description: string,
+  ) => string | undefined;
   /** What a person would look for behind an account: "Parking, train, taxi". */
   examplesOf: (accountId: string, count?: number) => string | undefined;
 }
@@ -125,14 +130,10 @@ export function everydayCosts(
     }
   }
 
-  return {
-    accountFor: (text) => {
-      const topic = topicOf(text);
-      return topic && byTopic.get(topic);
-    },
-    suits: (accountId, search) => {
-      const typed = plainWords(search);
-      return known.some(
+  const matchingTopics = (accountId: string, search: string): Topic[] => {
+    const typed = plainWords(search);
+    return known
+      .filter(
         ({ topic, words }) =>
           byTopic.get(topic) === accountId &&
           typed.some((word) =>
@@ -143,17 +144,49 @@ export function everydayCosts(
                   entry.replace("=", "").startsWith(word)),
             ),
           ),
-      );
+      )
+      .map(({ topic }) => topic);
+  };
+
+  return {
+    accountFor: (text) => {
+      const topic = topicOf(text);
+      return topic && byTopic.get(topic);
+    },
+    suits: (accountId, search) => matchingTopics(accountId, search).length > 0,
+    matchedExamples: (accountId, search) => {
+      const topic = matchingTopics(accountId, search)[0];
+      return topic ? t(`${topic}.examples`) : undefined;
+    },
+    describedExamples: (accountId, description) => {
+      const topic = topicOf(description);
+      const namedTopic = costs.find(({ id }) => id === accountId)?.topic;
+      return topic &&
+        (!namedTopic || namedTopic === topic) &&
+        byTopic.get(topic) === accountId
+        ? t(`${topic}.examples`)
+        : undefined;
     },
     generalAccount: general?.id,
     examplesOf: (accountId, count) => {
-      const topics = TOPICS.filter(({ topic }) => byTopic.get(topic) === accountId);
+      const topics = TOPICS.filter(
+        ({ topic }) => byTopic.get(topic) === accountId,
+      );
       const subtype = costs.find(({ id }) => id === accountId)?.subtype;
       // A short label should describe the account before any fallback topics.
-      const examples = count === undefined
-        ? topics
-        : topics.toSorted((a, b) => Number(b.subtype === subtype) - Number(a.subtype === subtype));
-      return examples.slice(0, count).map(({ topic }) => t(`${topic}.examples`)).join(", ") || undefined;
+      const examples =
+        count === undefined
+          ? topics
+          : topics.toSorted(
+              (a, b) =>
+                Number(b.subtype === subtype) - Number(a.subtype === subtype),
+            );
+      return (
+        examples
+          .slice(0, count)
+          .map(({ topic }) => t(`${topic}.examples`))
+          .join(", ") || undefined
+      );
     },
   };
 }

@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { MAX_ORIGINAL_BASE64_LENGTH, MAX_ORIGINAL_BYTES } from "./limits";
+import {
+  MAX_ORIGINAL_BASE64_LENGTH,
+  MAX_ORIGINAL_BYTES,
+  ORIGINAL_FILENAME,
+} from "./limits";
 
 export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -56,7 +60,7 @@ export function readOriginal(
     return null;
   }
   const format = detectFormat(bytes);
-  const match = /^([^/\\\p{C}]{1,140})\.(pdf|xml|png|jpe?g)$/iu.exec(name);
+  const match = ORIGINAL_FILENAME.exec(name);
   if (
     !format ||
     !match?.[2] ||

@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Nuova fattura fornitore",
     titleShort: "Nuova fattura fornitore",
-    description: "Aggiungi il fornitore e le righe, poi salva la bozza.",
+    description:
+      "Allega il documento, scegli il fornitore e controlla il totale.",
     form: {
       title: "Nuova fattura fornitore",
       description: "Inserisci i dettagli della fattura che hai ricevuto",
@@ -66,7 +67,18 @@ export const translations: typeof enTranslations = {
       description: "Fattura fornitore registrata",
     },
     widget: {
-      more: "Ordine, partita IVA e note",
+      more: "Altro",
+      original: "File della fattura (facoltativo)",
+      chooseOriginal: "Scegli un file o una foto",
+      replaceOriginal: "Scegli un altro file",
+      viewOriginal: "Vedi il file della fattura",
+      originalHint:
+        "Trascina un PDF, XML, JPG o PNG fino a {{size}} MB oppure compila la fattura qui sotto.",
+      originalError:
+        "Scegli un PDF, XML, JPG o PNG fino a {{size}} MB con un nome valido.",
+      removeOriginal: "Rimuovi file",
+      originalNumber:
+        "Inserisci il numero di fattura per salvare il file insieme alla fattura.",
       linePlaceholder: "Cosa hai comprato?",
       supplierMissing: "Scegli chi ti ha mandato questa fattura.",
       supplier: "Fornitore",

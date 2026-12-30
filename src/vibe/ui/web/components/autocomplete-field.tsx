@@ -15,7 +15,7 @@ import { useTranslation } from "../../../core/i18n/core/client";
 import type { TranslatedKeyType } from "../../../core/i18n/core/scoped-translation";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { scopedTranslation } from "../i18n";
-import { matchesAutocomplete } from "../lib/autocomplete-match";
+import { filterAutocomplete } from "../lib/autocomplete-match";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import {
@@ -50,6 +50,8 @@ export interface AutocompleteOption {
   description?: TranslatedKeyType;
   /** Finds the option by words that stand neither in its label nor below it. */
   matches?: (search: string) => boolean;
+  /** Option text that explains a match in the open list. */
+  searchLabel?: (search: string) => TranslatedKeyType | undefined;
 }
 
 export interface AutocompleteFieldProps {
@@ -111,9 +113,7 @@ export function AutocompleteField({
     const filtered: Record<string, AutocompleteOption[]> = {};
 
     Object.entries(groupedOptions).forEach(([category, categoryOptions]) => {
-      const matchingOptions = categoryOptions.filter((option) =>
-        matchesAutocomplete(option, searchValue),
-      );
+      const matchingOptions = filterAutocomplete(categoryOptions, searchValue);
 
       if (matchingOptions.length > 0) {
         filtered[category] = matchingOptions;

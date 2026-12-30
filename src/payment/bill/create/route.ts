@@ -14,7 +14,7 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, locale }) =>
-      BillCreateRepository.createBill(user.id, data, logger, locale),
+    handler: ({ data, user, logger, locale, platform }) =>
+      BillCreateRepository.createBill(user.id, data, logger, locale, platform),
   },
 });

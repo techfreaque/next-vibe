@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { everydayCosts } from "@/chart-of-accounts/account/everyday-costs/everyday-costs";
 import {
   accountNodes,
   journalEntries,
@@ -250,7 +251,13 @@ export class BillGetRepository {
       const lineRows = await db
         .select({
           line: paymentBillLines,
-          account: { name: accountNodes.name, code: accountNodes.code },
+          account: {
+            id: accountNodes.id,
+            name: accountNodes.name,
+            code: accountNodes.code,
+            type: accountNodes.type,
+            subtype: accountNodes.subtype,
+          },
         })
         .from(paymentBillLines)
         .leftJoin(
@@ -262,17 +269,27 @@ export class BillGetRepository {
         )
         .where(eq(paymentBillLines.billId, bill.id))
         .orderBy(paymentBillLines.sortOrder);
-      const lines = lineRows.map(({ line, account }) => ({
-        ...line,
-        expenseCategory: account
-          ? templateAccountLabel(
-              company.country,
-              account.code,
-              account.name,
-              locale,
-            )
-          : undefined,
-      }));
+      const lines = lineRows.map(({ line, account }) => {
+        if (!account) {
+          return { ...line, expenseCategory: undefined };
+        }
+        const name = templateAccountLabel(
+          company.country,
+          account.code,
+          account.name,
+          locale,
+        );
+        // A broad expense account can cover several everyday kinds of cost.
+        const examples = everydayCosts(
+          [{ ...account, name }],
+          locale,
+        ).describedExamples(account.id, line.description);
+        return {
+          ...line,
+          expenseCategory:
+            examples && examples !== name ? `${examples} · ${name}` : name,
+        };
+      });
 
       const journalReferences =
         bill.journalEntryId || bill.status === BillStatus.PAID

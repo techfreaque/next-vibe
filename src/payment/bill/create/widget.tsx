@@ -3,12 +3,17 @@
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
+import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -29,8 +34,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
-import { isAdminAdvancedField } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-field-schema";
-import { AdminAdvancedFields } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-fields";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -39,7 +42,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useContext, useEffect, useMemo, useRef } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -47,7 +50,15 @@ import {
   CustomerPicker,
   type PickedCustomer,
 } from "@/contacts/partner/shared/customer-picker";
+import { DocumentPreview } from "@/finance/document-archive/document-preview";
+import {
+  MAX_ORIGINAL_BYTES,
+  ORIGINAL_ACCEPT,
+  ORIGINAL_FILENAME,
+  originalPreviewMime,
+} from "@/finance/document-archive/limits";
 import { DocumentField, DocumentTotalBar } from "@/finance/document-form";
+import { FileDropArea } from "@/finance/file-drop-area";
 import vendorDefinition from "@/purchasing/vendor/[vendorId]/get/definition";
 import {
   LINE_SETTLEMENT_V1,
@@ -67,13 +78,87 @@ export function BillCreateWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const { canGoBack, pop, push, replace } = useWidgetNavigation();
-  const adminTool = useContext(AdminRecordContext) !== null;
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const disabled = useWidgetDisabled();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const companyId = form.watch("companyId");
+  const original = form.watch("original");
+  const reader = useRef<FileReader | null>(null);
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState(false);
+  const previewUrl = useRef<string | undefined>(undefined);
+  const [preview, setPreview] = useState<{ url: string; mimeType: string }>();
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(
+    () => (): void => {
+      const currentReader = reader.current;
+      reader.current = null;
+      currentReader?.abort();
+      if (previewUrl.current) {
+        URL.revokeObjectURL(previewUrl.current);
+      }
+    },
+    [],
+  );
+
+  const pickOriginal = (file: File | undefined): void => {
+    const previousReader = reader.current;
+    reader.current = null;
+    previousReader?.abort();
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = undefined;
+    }
+    setPreview(undefined);
+    setPreviewOpen(false);
+    form.setValue("original", undefined, { shouldDirty: true });
+    setFileError(false);
+    setReading(false);
+    if (!file) {
+      return;
+    }
+    if (
+      file.size === 0 ||
+      file.size > MAX_ORIGINAL_BYTES ||
+      !ORIGINAL_FILENAME.test(file.name)
+    ) {
+      setFileError(true);
+      return;
+    }
+    const next = new FileReader();
+    reader.current = next;
+    setReading(true);
+    next.addEventListener("loadend", () => {
+      if (reader.current !== next) {
+        return;
+      }
+      reader.current = null;
+      setReading(false);
+      const contents =
+        typeof next.result === "string" ? next.result.split(",")[1] : undefined;
+      if (!contents) {
+        setFileError(true);
+        return;
+      }
+      const mimeType = originalPreviewMime(atob(contents.slice(0, 12)));
+      if (mimeType) {
+        const url = URL.createObjectURL(new Blob([file], { type: mimeType }));
+        previewUrl.current = url;
+        setPreview({ url, mimeType });
+      }
+      form.setValue(
+        "original",
+        { filename: file.name, file: contents },
+        { shouldDirty: true, shouldValidate: true },
+      );
+    });
+    next.readAsDataURL(file);
+  };
+  const needsBillNumber = Boolean(
+    original && !form.watch("billNumber")?.trim(),
+  );
   const billDate = useWatch({ control: form.control, name: "billDate" });
   const dueDate = useWatch({ control: form.control, name: "dueDate" });
   const vendorId = useWatch({ control: form.control, name: "vendorId" });
@@ -260,30 +345,6 @@ export function BillCreateWidget({
     );
   }
 
-  const advancedFields = (
-    <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-      {canPickVendor && companyId && (
-        <EntityPickerFieldWidget
-          fieldName="purchaseOrderId"
-          field={withValue(field.children.purchaseOrderId, undefined, null)}
-        />
-      )}
-      <TextFieldWidget
-        fieldName="supplierVatNumber"
-        field={{
-          ...field.children.supplierVatNumber,
-          description: undefined,
-        }}
-      />
-      <Div className="min-w-0 @md:col-span-2">
-        <TextareaFieldWidget
-          fieldName="notes"
-          field={{ ...field.children.notes, description: undefined }}
-        />
-      </Div>
-    </Div>
-  );
-
   return (
     <AdminRecordDetail
       wideBody
@@ -300,93 +361,194 @@ export function BillCreateWidget({
     >
       <FormAlertWidget field={{}} />
       <Div className="flex w-full min-w-0 flex-col gap-6">
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={field.children.companyId}
-        />
-        {canPickVendor && isInteractive ? (
-          <DocumentField
-            label={t("post.widget.supplier")}
-            error={
-              vendorRead?.isError || (vendor && !activeVendor)
-                ? t("post.errors.vendor")
-                : supplierError
-                  ? t("post.widget.supplierMissing")
+        {isInteractive && supportsTextFileDownload && (
+          <DocumentField label={t("post.widget.original")}>
+            <FileDropArea
+              compact
+              accept={ORIGINAL_ACCEPT}
+              chooseLabel={t("post.widget.chooseOriginal")}
+              replaceLabel={t("post.widget.replaceOriginal")}
+              hint={t("post.widget.originalHint", {
+                size: MAX_ORIGINAL_BYTES / (1024 * 1024),
+              })}
+              fileName={original?.filename}
+              error={
+                fileError || form.formState.errors.original
+                  ? t("post.widget.originalError", {
+                      size: MAX_ORIGINAL_BYTES / (1024 * 1024),
+                    })
                   : undefined
-            }
-          >
-            <CustomerPicker
-              partnerRole="supplier"
-              companyId={companyId}
-              selected={supplier}
+              }
               disabled={disabled}
-              invalid={supplierError}
-              onSelect={pickSupplier}
+              onFile={pickOriginal}
+            />
+            <Div className="flex flex-wrap gap-4">
+              {preview && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="px-0"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  {t("post.widget.viewOriginal")}
+                </Button>
+              )}
+              {(original || fileError || reading) && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="px-0"
+                  disabled={disabled}
+                  onClick={() => pickOriginal(undefined)}
+                >
+                  {t("post.widget.removeOriginal")}
+                </Button>
+              )}
+            </Div>
+            {preview && original && (
+              <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+                <DialogContent className="max-w-3xl">
+                  <DialogTitle className="break-all">
+                    {original.filename}
+                  </DialogTitle>
+                  <DocumentPreview
+                    filename={original.filename}
+                    url={preview.url}
+                    mimeType={preview.mimeType}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+          </DocumentField>
+        )}
+        <Div className="grid min-w-0 items-start gap-4 @lg:grid-cols-2">
+          <EntityPickerFieldWidget
+            fieldName="companyId"
+            field={field.children.companyId}
+          />
+          {canPickVendor && isInteractive ? (
+            <DocumentField
+              label={t("post.widget.supplier")}
+              error={
+                vendorRead?.isError || (vendor && !activeVendor)
+                  ? t("post.errors.vendor")
+                  : supplierError
+                    ? t("post.widget.supplierMissing")
+                    : undefined
+              }
+            >
+              <CustomerPicker
+                partnerRole="supplier"
+                companyId={companyId}
+                selected={supplier}
+                disabled={disabled}
+                invalid={supplierError}
+                onSelect={pickSupplier}
+              />
+            </DocumentField>
+          ) : (
+            <TextFieldWidget
+              fieldName="supplierName"
+              field={{ ...field.children.supplierName, description: undefined }}
+            />
+          )}
+
+          <DocumentField
+            label={t("billNumber.label")}
+            help={needsBillNumber ? t("post.widget.originalNumber") : undefined}
+          >
+            <TextFieldWidget
+              fieldName="billNumber"
+              field={{
+                ...field.children.billNumber,
+                label: undefined,
+                description: undefined,
+              }}
             />
           </DocumentField>
-        ) : (
-          <TextFieldWidget
-            fieldName="supplierName"
-            field={{ ...field.children.supplierName, description: undefined }}
-          />
-        )}
 
-        <DocumentField label={t("billNumber.label")}>
-          <TextFieldWidget
-            fieldName="billNumber"
-            field={{
-              ...field.children.billNumber,
-              label: undefined,
-              description: undefined,
-            }}
-          />
-        </DocumentField>
-
-        <Div className="flex min-w-0 flex-col gap-1">
-          <Div className="grid min-w-0 grid-cols-2 gap-3">
-            <DocumentField label={t("billDate.label")}>
-              <DateFieldWidget
-                fieldName="billDate"
-                utcCalendarDay
-                localizedDate
-                field={{
-                  ...field.children.billDate,
-                  label: undefined,
-                  description: undefined,
-                }}
-              />
-            </DocumentField>
-            <DocumentField label={t("dueDate.label")}>
-              <DateFieldWidget
-                fieldName="dueDate"
-                utcCalendarDay
-                localizedDate
-                field={{
-                  ...field.children.dueDate,
-                  schema: dateSchema.optional(),
-                  label: undefined,
-                  description: undefined,
-                }}
-              />
-            </DocumentField>
+          <Div className="flex min-w-0 flex-col gap-1">
+            <Div className="grid min-w-0 grid-cols-2 gap-3">
+              <DocumentField label={t("billDate.label")}>
+                <DateFieldWidget
+                  fieldName="billDate"
+                  utcCalendarDay
+                  localizedDate
+                  field={{
+                    ...field.children.billDate,
+                    label: undefined,
+                    description: undefined,
+                  }}
+                />
+              </DocumentField>
+              <DocumentField label={t("dueDate.label")}>
+                <DateFieldWidget
+                  fieldName="dueDate"
+                  utcCalendarDay
+                  localizedDate
+                  field={{
+                    ...field.children.dueDate,
+                    schema: dateSchema.optional(),
+                    label: undefined,
+                    description: undefined,
+                  }}
+                />
+              </DocumentField>
+            </Div>
+            {suggestedDue &&
+              dueDate &&
+              new Date(dueDate).getTime() !== suggestedDue.getTime() && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  className="self-start px-0"
+                  disabled={disabled || !billDate}
+                  onClick={applyTerms}
+                >
+                  {t("post.widget.terms")}
+                </Button>
+              )}
           </Div>
-          {suggestedDue &&
-            dueDate &&
-            new Date(dueDate).getTime() !== suggestedDue.getTime() && (
-              <Button
-                type="button"
-                size="sm"
-                variant="link"
-                className="self-start px-0"
-                disabled={disabled || !billDate}
-                onClick={applyTerms}
-              >
-                {t("post.widget.terms")}
-              </Button>
-            )}
         </Div>
 
         <BillLineEditor money={money} lineSettlement={lineSettlement} />
+
+        <AdminFormMore
+          title={t("post.widget.more")}
+          expanded={Boolean(
+            form.formState.errors.currency ||
+            form.formState.errors.purchaseOrderId ||
+            form.formState.errors.supplierVatNumber ||
+            form.formState.errors.notes,
+          )}
+        >
+          <SelectFieldWidget
+            fieldName="currency"
+            field={field.children.currency}
+          />
+          {canPickVendor && companyId && (
+            <EntityPickerFieldWidget
+              fieldName="purchaseOrderId"
+              field={withValue(field.children.purchaseOrderId, undefined, null)}
+            />
+          )}
+          <TextFieldWidget
+            fieldName="supplierVatNumber"
+            field={{
+              ...field.children.supplierVatNumber,
+              description: undefined,
+            }}
+          />
+          <Div className="min-w-0 @lg:col-span-2">
+            <TextareaFieldWidget
+              fieldName="notes"
+              field={{ ...field.children.notes, description: undefined }}
+            />
+          </Div>
+        </AdminFormMore>
 
         {form.formState.isSubmitted && summary.exceedsLimit && (
           <P role="alert" className="text-sm text-destructive">
@@ -394,12 +556,25 @@ export function BillCreateWidget({
           </P>
         )}
         {summary.valid && summary.total > 0 && (
-          <P className="text-xs text-muted-foreground">
-            {t("post.widget.supplierTotalReview")}
-          </P>
+          <Div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <P className="text-xs text-muted-foreground">
+              {t("post.widget.supplierTotalReview")}
+            </P>
+            {preview && (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="px-0"
+                onClick={() => setPreviewOpen(true)}
+              >
+                {t("post.widget.viewOriginal")}
+              </Button>
+            )}
+          </Div>
         )}
         <DocumentTotalBar
-          stickyOnPhone
+          inline
           label={t("post.widget.total")}
           total={summary.valid ? money(summary.total) : ""}
           breakdown={
@@ -418,30 +593,9 @@ export function BillCreateWidget({
         >
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "post.widget.submit" }}
+            disabled={reading || fileError || needsBillNumber}
           />
         </DocumentTotalBar>
-        <AdminFormMore
-          title={t("currency.label")}
-          expanded={Boolean(form.formState.errors.currency)}
-        >
-          <DocumentField label={t("currency.label")}>
-            <SelectFieldWidget
-              fieldName="currency"
-              field={{
-                ...field.children.currency,
-                label: undefined,
-                description: undefined,
-              }}
-            />
-          </DocumentField>
-        </AdminFormMore>
-        {adminTool && isAdminAdvancedField(field.children.notes) ? (
-          <AdminAdvancedFields fieldNames={["notes", "purchaseOrderId"]}>
-            {advancedFields}
-          </AdminAdvancedFields>
-        ) : (
-          advancedFields
-        )}
       </Div>
     </AdminRecordDetail>
   );

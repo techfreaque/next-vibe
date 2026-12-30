@@ -2,8 +2,6 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Iframe } from "next-vibe/ui/components/iframe";
-import { Image } from "next-vibe/ui/components/image";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -36,8 +34,12 @@ import {
   CustomerPicker,
   type PickedCustomer,
 } from "@/contacts/partner/shared/customer-picker";
+import { DocumentPreview } from "@/finance/document-archive/document-preview";
 import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
-import { MAX_ORIGINAL_BYTES } from "@/finance/document-archive/limits";
+import {
+  MAX_ORIGINAL_BYTES,
+  originalPreviewMime,
+} from "@/finance/document-archive/limits";
 import { DocumentField } from "@/finance/document-form";
 import { FileDropArea } from "@/finance/file-drop-area";
 
@@ -182,14 +184,7 @@ export function SupplierInvoiceUploadWidget({
         setFileError(true);
         return;
       }
-      const signature = atob(contents.slice(0, 12));
-      const mimeType = signature.startsWith("%PDF-")
-        ? "application/pdf"
-        : signature.startsWith("\x89PNG\r\n\x1a\n")
-          ? "image/png"
-          : signature.startsWith("\xff\xd8\xff")
-            ? "image/jpeg"
-            : undefined;
+      const mimeType = originalPreviewMime(atob(contents.slice(0, 12)));
       if (!mimeType) {
         setFileError(true);
         return;
@@ -337,26 +332,13 @@ export function SupplierInvoiceUploadWidget({
                   {archiveT("actions.download")}
                 </Button>
               </Div>
-              {documentPreview.mimeType === "application/pdf" ? (
-                <Iframe
-                  title={filename}
-                  src={documentPreview.url}
-                  sandbox={null}
-                  width="100%"
-                  height="560"
-                  className="rounded-md border bg-card"
-                />
-              ) : (
-                <Div className="relative min-h-96 w-full overflow-hidden rounded-md border">
-                  <Image
-                    alt={filename}
-                    src={documentPreview.url}
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                </Div>
-              )}
+              <DocumentPreview
+                filename={filename}
+                url={documentPreview.url}
+                mimeType={documentPreview.mimeType}
+                imageClassName="relative min-h-96 w-full overflow-hidden rounded-md border"
+                pdfClassName="rounded-md border bg-card"
+              />
             </Div>
           )}
           <Div className="flex min-w-0 flex-col gap-3">

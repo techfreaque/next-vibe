@@ -21,6 +21,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { MAX_ORIGINAL_BASE64_LENGTH } from "@/finance/document-archive/limits";
+
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -67,6 +69,18 @@ const { POST: createBill } = createEndpoint({
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
+      }),
+
+      original: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "post.widget.original",
+        schema: z
+          .object({
+            filename: z.string().min(1).max(145),
+            file: z.string().min(1).max(MAX_ORIGINAL_BASE64_LENGTH),
+          })
+          .optional(),
       }),
 
       vendorId: requestField(scopedTranslation, {

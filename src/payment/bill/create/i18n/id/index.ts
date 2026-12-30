@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Tagihan pemasok baru",
     titleShort: "Tagihan pemasok baru",
-    description: "Catat pemasok dan rincian tagihan, lalu simpan draf.",
+    description: "Tambahkan berkas, pilih pemasok, lalu periksa total tagihan.",
     form: {
       title: "Tagihan pemasok baru",
       description: "Masukkan rincian tagihan yang diterima",
@@ -68,7 +68,18 @@ export const translations: typeof enTranslations = {
       description: "Tagihan pemasok berhasil dicatat",
     },
     widget: {
-      more: "Pesanan pembelian, NPWP, dan catatan",
+      more: "Lainnya",
+      original: "Berkas tagihan (opsional)",
+      chooseOriginal: "Pilih berkas atau foto",
+      replaceOriginal: "Pilih berkas lain",
+      viewOriginal: "Lihat berkas tagihan",
+      originalHint:
+        "Letakkan PDF, XML, JPG, atau PNG hingga {{size}} MB di sini, atau isi tagihan di bawah.",
+      originalError:
+        "Pilih PDF, XML, JPG, atau PNG hingga {{size}} MB dengan nama berkas yang valid.",
+      removeOriginal: "Hapus berkas",
+      originalNumber:
+        "Isi nomor tagihan agar berkas tersimpan bersama tagihan.",
       linePlaceholder: "Apa yang dibeli?",
       supplierMissing: "Pilih siapa yang mengirim tagihan ini.",
       supplier: "Pemasok",

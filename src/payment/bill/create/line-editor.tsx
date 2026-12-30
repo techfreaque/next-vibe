@@ -150,6 +150,7 @@ export function BillLineEditor({
                 companyId={companyId}
                 types={["EXPENSE"]}
                 presentation="cost"
+                costDescription={line.description}
               />
             ) : undefined,
           id: field.id,
