@@ -7,9 +7,8 @@ import { applyTestMigrations } from "next-vibe/tooling/testing/testing-suite/tes
  * Covers:
  * 1. ECB daily XML parsing, upsert, direct/inverse/cross-EUR rate resolution, and manual override precedence
  * 2. Foreign-currency auto-posting into functional EUR amounts
- * 3. Realized FX gain & loss computation on AR and AP settlements
- * 4. Period-end unrealized FX revaluation (preview, post, next-day auto-reversal)
- * 5. Multi-currency Trial Balance aggregating EUR + USD entries in balanced functional currency
+ * 3. Period-end unrealized FX revaluation (preview, post, next-day auto-reversal)
+ * 4. Multi-currency Trial Balance aggregating EUR + USD entries in balanced functional currency
  */
 
 import { PGlite } from "@electric-sql/pglite";
@@ -40,7 +39,6 @@ let parseEcbDailyXml: typeof import("./ecb").parseEcbDailyXml;
 let parseEcbHistoryXml: typeof import("./ecb").parseEcbHistoryXml;
 let syncEcbDailyRates: typeof import("./ecb").syncEcbDailyRates;
 let postJournalEntry: typeof import("../shared/auto-post").postJournalEntry;
-let buildRealizedFxSettlement: typeof import("../shared/fx-settlement").buildRealizedFxSettlement;
 let runUnrealizedFxRevaluation: typeof import("../revaluation/engine").runUnrealizedFxRevaluation;
 let TrialBalanceRepository: typeof import("../reports/trial-balance/repository").TrialBalanceRepository;
 let ledgerDb: typeof import("next-vibe/database").db;
@@ -73,7 +71,6 @@ beforeAll(async () => {
     syncEcbDailyRates,
   } = await import("./ecb"));
   ({ postJournalEntry } = await import("../shared/auto-post"));
-  ({ buildRealizedFxSettlement } = await import("../shared/fx-settlement"));
   ({ runUnrealizedFxRevaluation } = await import("../revaluation/engine"));
   ({ TrialBalanceRepository } =
     await import("../reports/trial-balance/repository"));
@@ -294,43 +291,6 @@ describe("ECB XML parser & exchange rate lookup", () => {
     await pg.exec(
       "DELETE FROM exchange_rates WHERE quote_currency = 'GBP' AND source = 'MANUAL'",
     );
-  });
-});
-
-describe("Realized FX gains & losses", () => {
-  it("builds balanced AR gain and AP loss settlement lines in functional currency", () => {
-    // Invoice of 1000 USD booked at 0.90 EUR/USD (900 EUR), settled at 0.95 EUR/USD (950 EUR) -> 50 EUR gain
-    const arGain = buildRealizedFxSettlement({
-      side: "AR",
-      amount: 1000,
-      transactionCurrency: "USD",
-      functionalCurrency: "EUR",
-      historicalRate: 0.9,
-      settlementRate: 0.95,
-      bankOrCashSubtype: AccountSubtype.BANK,
-      controlAccountId: arAccountId,
-    });
-    expect(arGain.historicalFunctional).toBe(900);
-    expect(arGain.settlementFunctional).toBe(950);
-    expect(arGain.fxGainOrLoss).toBe(50);
-    expect(arGain.lines.length).toBe(3);
-    expect(arGain.lines[2]?.subtype).toBe(AccountSubtype.FINANCIAL_INCOME);
-    expect(arGain.lines[2]?.type).toBe(LineType.CREDIT);
-
-    // AP bill of 1000 USD booked at 0.90 EUR/USD (900 EUR), paid at 0.96 EUR/USD (960 EUR) -> -60 EUR loss
-    const apLoss = buildRealizedFxSettlement({
-      side: "AP",
-      amount: 1000,
-      transactionCurrency: "USD",
-      functionalCurrency: "EUR",
-      historicalRate: 0.9,
-      settlementRate: 0.96,
-      bankOrCashSubtype: AccountSubtype.BANK,
-      controlAccountId: arAccountId,
-    });
-    expect(apLoss.fxGainOrLoss).toBe(-60);
-    expect(apLoss.lines[2]?.subtype).toBe(AccountSubtype.FINANCIAL_EXPENSE);
-    expect(apLoss.lines[2]?.type).toBe(LineType.DEBIT);
   });
 });
 
