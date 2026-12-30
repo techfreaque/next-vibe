@@ -3382,6 +3382,9 @@ class Evidence(unittest.TestCase):
             "2026-12-29T23:11:33.354263015Z 1:M 29 Dec 2026 23:11:33.353 # Redis is now ready to exit, bye bye...\n"
             "2026-12-29T23:12:34Z 1:M 29 Dec 2026 23:12:34.000 # Background saving error\n"
             "2026-12-29T23:12:35Z 1:M 29 Dec 2026 23:12:35.000 # Redis shutdown failed\n"
+            "2026-12-30T08:24:38Z 1:M 30 Dec 2026 08:24:38.384 # Client id=31 "
+            "addr=203.0.113.10:50894 sub=118 psub=0 ssub=0 omem=35651632 "
+            "cmd=unsubscribe user=example scheduled to be closed ASAP for overcoming of output buffer limits.\n"
         )
         process = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
         with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(process):
@@ -3397,6 +3400,7 @@ class Evidence(unittest.TestCase):
                 ("info", "clean-shutdown", "2026-12-29T23:11:33.354263015Z"),
                 ("error", "background-save-failed", "2026-12-29T23:12:34Z"),
                 ("error", "other", "2026-12-29T23:12:35Z"),
+                ("error", "client-output-buffer-limit", "2026-12-30T08:24:38Z"),
             ],
         )
         self.assertEqual(
@@ -3405,8 +3409,20 @@ class Evidence(unittest.TestCase):
             [
                 ("error", "Redis runtime error", "background-save-failed"),
                 ("error", "Redis runtime error", "other"),
+                ("error", "Redis runtime error", "client-output-buffer-limit"),
             ],
         )
+        self.assertEqual(
+            reports[-1]["metadata"][0]["hostRuntimeReceipt"],
+            {
+                "redisCause": "client-output-buffer-limit",
+                "redisOutputBufferBytes": 35651632,
+                "redisSubscriptions": 118,
+                "redisPatternSubscriptions": 0,
+                "redisShardSubscriptions": 0,
+            },
+        )
+        self.assertNotIn("203.0.113.10", json.dumps(reports))
 
     def test_wireguard_forwarder_archives_backend_recovery_and_reports_failures(self):
         recovery = "Server target/t is UP, reason: Layer4 check passed, check duration: 0ms."

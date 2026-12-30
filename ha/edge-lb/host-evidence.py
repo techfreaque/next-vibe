@@ -1258,6 +1258,20 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             return "error", "Redis runtime error", {"redisCause": "oom-maxmemory"}, None
         if "misconf" in lower:
             return "error", "Redis runtime error", {"redisCause": "misconf"}, None
+        if match and lower.startswith("client ") and lower.endswith(
+            " scheduled to be closed asap for overcoming of output buffer limits."
+        ):
+            details = {"redisCause": "client-output-buffer-limit"}
+            for name, field in (
+                ("omem", "redisOutputBufferBytes"),
+                ("sub", "redisSubscriptions"),
+                ("psub", "redisPatternSubscriptions"),
+                ("ssub", "redisShardSubscriptions"),
+            ):
+                value = re.search(rf" {name}=([0-9]{{1,16}}) ", body)
+                if value:
+                    details[field] = int(value.group(1))
+            return "error", "Redis runtime error", details, None
         if "overcommit_memory" in lower:
             return "warn", "Redis runtime warning", {"redisCause": "overcommit-warning"}, None
         if "transparent huge pages" in lower:
