@@ -2541,6 +2541,11 @@ describe("provider-cut steps are absorbed, never billed", () => {
           requestId: "billing-fixture",
           customerBillable: false,
         }),
+        occurrenceEvidence: expect.objectContaining({
+          providerRequestId: "billing-fixture",
+          customerBillable: false,
+          completedAnswerPreserved: false,
+        }),
       }),
     ]);
   });

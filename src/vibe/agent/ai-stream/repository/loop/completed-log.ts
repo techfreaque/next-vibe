@@ -259,6 +259,16 @@ export async function logContentFilter(
     /^[A-Za-z0-9_.-]{1,80}$/.test(filterRawFinishReason)
       ? filterRawFinishReason
       : null;
+  const providerRequestId =
+    filterRequestId && /^[a-z0-9_.:-]{1,128}$/i.test(filterRequestId)
+      ? filterRequestId
+      : null;
+  const filterUpstreamProvider =
+    typeof servingProvider === "string" &&
+    /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)
+      ? servingProvider
+      : null;
+  const customerBillable = lastStep?.outcome.kind === "absorbed" ? false : null;
   const log = unbilledRefusal
     ? logger.info.bind(logger)
     : preserveAnswer
@@ -278,27 +288,32 @@ export async function logContentFilter(
       providerRequestIds: ctx.providerJobIds.join(","),
       providerStepEvidence,
       terminalFilterEvidence: {
-        requestId:
-          filterRequestId && /^[a-z0-9_.:-]{1,128}$/i.test(filterRequestId)
-            ? filterRequestId
-            : null,
-        ...(lastStep?.outcome.kind === "absorbed"
-          ? { customerBillable: false }
-          : {}),
+        requestId: providerRequestId,
+        ...(customerBillable === false ? { customerBillable } : {}),
         resultPartTypes: filterStep
           ? [...new Set(filterStep.content.map((part) => part.type))]
           : null,
-        upstreamProvider:
-          typeof servingProvider === "string" &&
-          /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)
-            ? servingProvider
-            : null,
+        upstreamProvider: filterUpstreamProvider,
         inputTokens: filterUsage?.inputTokens ?? null,
         outputTokens: filterUsage?.outputTokens ?? null,
         reasoningTokens:
           filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
         rawUsagePresent:
           filterUsage?.raw !== undefined && filterUsage.raw !== null,
+      },
+      occurrenceEvidence: {
+        runId: ctx.streamRunId ?? null,
+        providerRequestId,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        upstreamProvider: filterUpstreamProvider,
+        providerNativeFinishReason: nativeFilterReason,
+        customerBillable,
+        completedAnswerPreserved: preserveAnswer,
+        emptyStream,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        reasoningTokens,
       },
       providerError: ctx.lastProviderErrorText,
       partialOutputChars: ctx.currentAssistantContent.length,
