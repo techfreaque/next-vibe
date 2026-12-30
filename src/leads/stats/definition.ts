@@ -22,6 +22,11 @@ import {
   CurrenciesArr,
   LanguagesOptions,
 } from "next-vibe/core/i18n/core/config";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { CountryFilter, LanguageFilter } from "next-vibe/identity/lead/enum";
 import {
   ActivityType,
@@ -189,6 +194,11 @@ const LanguageFilterOptions = [
  * Leads Stats Endpoint Definition
  * Using new field-based API
  */
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "widget.title" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -208,6 +218,42 @@ const { GET } = createEndpoint({
     render: LeadsStatsContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...dashboardControls,
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "dateRangePreset.label",
+        figures: "widget.title",
+      }),
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
+      statsTotal: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.totalLeads",
+      }),
+      statsActive: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.activeLeads",
+      }),
+      statsConverted: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.converted",
+      }),
+      statsConversionRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.conversionRate",
+      }),
+      statsOpenRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.openRate",
+      }),
+      statsClickRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.clickRate",
+      }),
+      statsUnsubscribeRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.unsubscribeRate",
+      }),
+      statsConversionFunnel: senseFigureField(scopedTranslation, "funnel", {
+        label: "widget.conversionFunnel",
+      }),
+      statsCountry: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.byCountry",
+      }),
+      statsCampaignStage: senseFigureField(scopedTranslation, "groups", {
+        label: "widget.byCampaignStage",
+      }),
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
       }),

@@ -24,6 +24,7 @@ import {
   resolveStatsDateRange,
   TimePeriod,
 } from "next-vibe/core/core-utils/stats-filtering.schema";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -33,6 +34,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { emailCampaigns, leads } from "next-vibe/identity/lead/db";
 import {
   convertCountryFilter,
@@ -74,7 +78,9 @@ import type {
   LeadsStatsTopPerformingSources,
   LeadsTopPerformingSource,
 } from "./definition";
+import { leadsStatsFigures } from "./figures";
 import type { LeadsStatsT } from "./i18n";
+import { leadsStatsDashboard } from "./layout";
 
 // Type for historical metric query results
 interface HistoricalMetricResult {
@@ -150,6 +156,67 @@ export class LeadStatsRepository {
     UNKNOWN_SOURCE: "unknown_source",
     UNKNOWN: "unknown",
   } as const;
+  static async openDashboard(
+    data: LeadsStatsRequestOutput,
+    t: LeadsStatsT,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<LeadsStatsResponseOutput>> {
+    const chosen =
+      data.range ?? (data.period ? sensePeriodRange(data.period) : null);
+    const report = await this.getLeadsStats(
+      data,
+      t,
+      logger,
+      chosen
+        ? { from: chosen.from, to: new Date(chosen.to.getTime() - 1) }
+        : undefined,
+    );
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        ...leadsStatsFigures(report.data, new Set(data.figures), t, locale),
+      });
+    }
+    const sourceParams = Object.fromEntries(
+      Object.entries(data).flatMap(([key, value]) => {
+        if (key === "period" || key === "editing") {
+          return [];
+        }
+        if (value instanceof Date) {
+          return [[key, value.toISOString()]];
+        }
+        return typeof value === "boolean" ||
+          typeof value === "number" ||
+          typeof value === "string"
+          ? [[key, value]]
+          : [];
+      }),
+    );
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: leadsStatsDashboard,
+      title: t("widget.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(report.data.dataRange.from),
+        to: new Date(Date.parse(report.data.dataRange.to) + 1),
+      },
+      sourceParams,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   /**
    * Get comprehensive leads statistics
    */
@@ -157,6 +224,7 @@ export class LeadStatsRepository {
     query: LeadsStatsRequestOutput,
     t: LeadsStatsT,
     logger: EndpointLogger,
+    exactRange?: { from: Date; to: Date },
   ): Promise<ResponseType<LeadsStatsResponseOutput>> {
     // Initialize date variables for error handling scope
     let dateFrom: Date | undefined;
@@ -166,11 +234,13 @@ export class LeadStatsRepository {
       logger.debug("Getting leads stats");
 
       // Explicit dateFrom/dateTo (custom range) win over the preset
-      const dateRange = resolveStatsDateRange(
-        query.dateRangePreset,
-        query.dateFrom,
-        query.dateTo,
-      );
+      const dateRange =
+        exactRange ??
+        resolveStatsDateRange(
+          query.dateRangePreset,
+          query.dateFrom,
+          query.dateTo,
+        );
       dateFrom = dateRange.from;
       dateTo = dateRange.to;
 

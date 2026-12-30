@@ -14,7 +14,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, t, logger }) =>
-      LeadStatsRepository.getLeadsStats(data, t, logger),
+    handler: ({ data, t, logger, user, locale }) =>
+      LeadStatsRepository.openDashboard(data, t, logger, user, locale),
   },
 });

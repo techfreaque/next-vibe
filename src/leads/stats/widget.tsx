@@ -5,9 +5,9 @@
 
 "use client";
 import { DateRangePreset } from "next-vibe/core/core-utils/stats-filtering.schema";
-import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   EmailCampaignStage,
   LeadSource,
@@ -71,38 +71,6 @@ import type definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
-}
-
-// ─── Trend computation ────────────────────────────────────────────────────────
-
-type TrendDirection = "up" | "down" | "neutral";
-
-interface ActivityRecord {
-  timestamp?: Date;
-  createdAt?: Date;
-}
-
-function computeTrend(recentActivity: ActivityRecord[]): TrendDirection {
-  if (recentActivity.length === 0) {
-    return "neutral";
-  }
-  const now = Date.now();
-  const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
-  const recent = recentActivity.slice(0, 10);
-  const recentCount = recent.filter((a) => {
-    const ts = a.timestamp ?? a.createdAt;
-    if (!ts) {
-      return false;
-    }
-    return now - new Date(ts).getTime() < twoDaysMs;
-  }).length;
-  if (recentCount > recent.length * 0.6) {
-    return "up";
-  }
-  if (recentCount < recent.length * 0.3) {
-    return "down";
-  }
-  return "neutral";
 }
 
 // ─── Date range helpers ───────────────────────────────────────────────────────
@@ -217,221 +185,6 @@ function ClickableBarRow({
   );
 }
 
-// ─── Grouped stats section (plain, no navigation) ─────────────────────────────
-
-function GroupedStatsSection({
-  title,
-  items,
-  colorMap,
-  leadsT,
-  formatRate,
-}: {
-  title: string;
-  items:
-    | Array<{
-        category: LeadsTranslationKey;
-        value: number;
-        percentage?: number;
-      }>
-    | undefined;
-  colorMap?: Record<string, string>;
-  leadsT: ReturnType<typeof leadsScopedTranslation.scopedT>["t"];
-  formatRate: (rate: number) => string;
-}): React.JSX.Element | null {
-  if (!items?.length) {
-    return null;
-  }
-  const top = items.slice(0, 8);
-  const max = Math.max(...top.map((i) => i.value), 1);
-
-  return (
-    <SectionGroup title={title}>
-      <Div className="flex flex-col gap-1">
-        {top.map((item) => (
-          <ClickableBarRow
-            key={item.category}
-            category={item.category}
-            value={item.value}
-            percentage={item.percentage}
-            barColor={colorMap?.[item.category] ?? "hsl(var(--primary))"}
-            max={max}
-            leadsT={leadsT}
-            formatRate={formatRate}
-          />
-        ))}
-      </Div>
-    </SectionGroup>
-  );
-}
-
-function RawGroupedStatsSection({
-  title,
-  items,
-  colorMap,
-  formatRate,
-  formatCategory,
-}: {
-  title: string;
-  items:
-    | Array<{ category: string; value: number; percentage?: number }>
-    | undefined;
-  colorMap?: Record<string, string>;
-  formatRate: (rate: number) => string;
-  formatCategory: (category: string) => string;
-}): React.JSX.Element | null {
-  if (!items?.length) {
-    return null;
-  }
-  const top = items.slice(0, 8);
-  const max = Math.max(...top.map((i) => i.value), 1);
-
-  return (
-    <SectionGroup title={title}>
-      <Div className="flex flex-col gap-1">
-        {top.map((item) => (
-          <Div
-            key={item.category}
-            className="flex items-center gap-2 rounded px-1 py-0.5"
-          >
-            <Span className="text-xs text-muted-foreground w-28 truncate flex-shrink-0">
-              {formatCategory(item.category)}
-            </Span>
-            <Div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-              <Div
-                style={{
-                  width: `${(item.value / max) * 100}%`,
-                  height: "100%",
-                  borderRadius: "9999px",
-                  backgroundColor:
-                    colorMap?.[item.category] ?? "hsl(var(--primary))",
-                }}
-              />
-            </Div>
-            <Span className="text-xs tabular-nums w-10 text-right">
-              {item.value}
-            </Span>
-            {item.percentage !== null && item.percentage !== undefined && (
-              <Span className="text-xs text-muted-foreground w-14 shrink-0 whitespace-nowrap text-right">
-                {formatRate(item.percentage)}
-              </Span>
-            )}
-          </Div>
-        ))}
-      </Div>
-    </SectionGroup>
-  );
-}
-
-// ─── Conversion funnel visualization ─────────────────────────────────────────
-
-function ConversionFunnel({
-  data,
-  funnelTitle,
-  stageLabels,
-}: {
-  data: typeof definition.GET.types.ResponseOutput | null | undefined;
-  funnelTitle: string;
-  stageLabels: {
-    totalLeads: string;
-    campaignRunning: string;
-    signedUp: string;
-    subscriptionConfirmed: string;
-  };
-}): React.JSX.Element | null {
-  if (!data) {
-    return null;
-  }
-
-  const funnelStages: Array<{
-    key:
-      | "totalLeads"
-      | "campaignRunningLeads"
-      | "signedUpLeads"
-      | "subscriptionConfirmedLeads";
-    label: string;
-    color: string;
-  }> = [
-    {
-      key: "totalLeads",
-      label: stageLabels.totalLeads,
-      color: "#3b82f6",
-    },
-    {
-      key: "campaignRunningLeads",
-      label: stageLabels.campaignRunning,
-      color: "#a855f7",
-    },
-    {
-      key: "signedUpLeads",
-      label: stageLabels.signedUp,
-      color: "#14b8a6",
-    },
-    {
-      key: "subscriptionConfirmedLeads",
-      label: stageLabels.subscriptionConfirmed,
-      color: "#22c55e",
-    },
-  ];
-
-  const stages = funnelStages.map((s) => ({
-    ...s,
-    value: data[s.key] ?? 0,
-  }));
-
-  const topValue = stages[0]?.value ?? 1;
-  if (topValue === 0) {
-    return null;
-  }
-
-  return (
-    <Div className="rounded-lg border bg-card p-4">
-      <Span className="text-sm font-semibold mb-3 block">{funnelTitle}</Span>
-      <Div className="flex flex-col gap-3">
-        {stages.map((stage, idx) => {
-          const pct = topValue > 0 ? (stage.value / topValue) * 100 : 0;
-          const dropPct =
-            idx > 0 && (stages[idx - 1]?.value ?? 0) > 0
-              ? (1 - stage.value / (stages[idx - 1]?.value ?? 1)) * 100
-              : null;
-          return (
-            <Div key={stage.key} className="flex flex-col gap-1">
-              <Div className="flex items-center justify-between text-xs">
-                <Span className="text-muted-foreground">{stage.label}</Span>
-                <Div className="flex items-center gap-2">
-                  {dropPct !== null && dropPct > 0 && (
-                    <Span className="text-destructive">
-                      -{dropPct.toFixed(1)}%
-                    </Span>
-                  )}
-                  <Span className="font-medium tabular-nums">
-                    {stage.value.toLocaleString()}
-                  </Span>
-                  <Span className="text-muted-foreground w-12 text-right tabular-nums">
-                    {pct.toFixed(1)}%
-                  </Span>
-                </Div>
-              </Div>
-              <Div className="h-4 bg-muted rounded-full overflow-hidden">
-                <Div
-                  style={{
-                    width: `${pct}%`,
-                    height: "100%",
-                    borderRadius: "9999px",
-                    backgroundColor: stage.color,
-                    transition: "all 0.15s",
-                  }}
-                />
-              </Div>
-            </Div>
-          );
-        })}
-      </Div>
-    </Div>
-  );
-}
-
-// ─── Status color map matching list widget ────────────────────────────────────
-
 const STATUS_BAR_COLORS: Record<string, string> = {
   "enums.leadStatus.new": "#3b82f6",
   "enums.leadStatus.pending": "#eab308",
@@ -526,9 +279,6 @@ export function LeadsStatsContainer({
   }, [dateRangePreset, form]);
 
   const data = useWidgetValue<typeof definition.GET>();
-  const totalLeads = data?.totalLeads ?? 0;
-  const unsubscribeRate =
-    totalLeads > 0 ? (data?.unsubscribedLeads ?? 0) / totalLeads : 0;
   const formatRate = (rate: number): string =>
     rate.toLocaleString(stableIntlLocale(locale), {
       style: "percent",
@@ -582,9 +332,6 @@ export function LeadsStatsContainer({
     () => data?.topPerformingSources ?? [],
     [data?.topPerformingSources],
   );
-
-  // Derive trend from recent activity
-  const trend = useMemo(() => computeTrend(recentActivity), [recentActivity]);
 
   // Date ranges
   const todayLabel = useMemo(() => getTodayLabel(locale), [locale]);
@@ -926,55 +673,7 @@ export function LeadsStatsContainer({
         </Section>
       )}
 
-      {/* KPI overview */}
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("widget.totalLeads")}
-          value={totalLeads}
-          trend={trend}
-        />
-        <MetricCard
-          label={t("widget.activeLeads")}
-          value={data?.activeLeads ?? 0}
-          variant="info"
-          trend={trend}
-        />
-        <MetricCard
-          label={t("widget.converted")}
-          value={data?.convertedLeads ?? 0}
-          variant="success"
-          trend={trend}
-        />
-        <MetricCard
-          label={t("widget.conversionRate")}
-          value={formatRate(data?.conversionRate ?? 0)}
-          variant="success"
-          trend={trend}
-        />
-      </MetricGrid>
-
-      {/* Email performance */}
-      <MetricGrid columns={4}>
-        <MetricCard
-          label={t("widget.openRate")}
-          value={formatRate(data?.averageOpenRate ?? 0)}
-          variant="info"
-        />
-        <MetricCard
-          label={t("widget.clickRate")}
-          value={formatRate(data?.averageClickRate ?? 0)}
-          variant="info"
-        />
-        <MetricCard
-          label={t("widget.unsubscribeRate")}
-          value={formatRate(unsubscribeRate)}
-        />
-        <MetricCard
-          label={t("widget.newThisMonth")}
-          value={data?.leadsCreatedThisMonth ?? 0}
-          variant="info"
-        />
-      </MetricGrid>
+      {data?.view && <SenseDashboardWidget inline />}
 
       {/* New leads timeline */}
       <SectionGroup title={t("widget.newLeadsTimeline")}>
@@ -996,18 +695,6 @@ export function LeadsStatsContainer({
           />
         </MetricGrid>
       </SectionGroup>
-
-      {/* Conversion funnel */}
-      <ConversionFunnel
-        data={data}
-        funnelTitle={t("widget.conversionFunnel")}
-        stageLabels={{
-          totalLeads: t("widget.funnelTotalLeads"),
-          campaignRunning: t("widget.funnelCampaignRunning"),
-          signedUp: t("widget.funnelSignedUp"),
-          subscriptionConfirmed: t("widget.funnelSubscriptionConfirmed"),
-        }}
-      />
 
       <SectionGroup
         title={t("acquisition.title")}
@@ -1176,21 +863,6 @@ export function LeadsStatsContainer({
               </Div>
             </SectionGroup>
           )}
-
-          <RawGroupedStatsSection
-            title={t("widget.byCountry")}
-            items={groupedStats.byCountry}
-            formatRate={formatRate}
-            formatCategory={(country) =>
-              formatCountryDisplayName(country, locale)
-            }
-          />
-          <GroupedStatsSection
-            title={t("widget.byCampaignStage")}
-            items={groupedStats.byCampaignStage}
-            leadsT={leadsT}
-            formatRate={formatRate}
-          />
         </Div>
       )}
 
