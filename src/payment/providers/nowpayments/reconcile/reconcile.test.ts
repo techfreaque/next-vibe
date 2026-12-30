@@ -20,6 +20,7 @@ import { CreditGrantReason } from "@/credits/enum";
 
 import { paymentTransactions, paymentWebhooks } from "../../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../../enum";
+import { paymentEnv } from "../../../env";
 import { createNowPaymentsTestDatabase } from "../test-database";
 import { scopedTranslation } from "./i18n";
 
@@ -318,6 +319,9 @@ describe("NOWPayments reconcile", () => {
       createdAt: new Date("2026-01-05T10:00:00.000Z"),
     });
 
+    // Names the merchant in the evidence. Nothing here is signed with it.
+    const secret = paymentEnv.NOWPAYMENTS_IPN_SECRET;
+    paymentEnv.NOWPAYMENTS_IPN_SECRET = "test-ipn-secret";
     const enabled = spyOn(
       PaymentAccountingCaptureRepository,
       "captureEnabled",
@@ -422,6 +426,7 @@ describe("NOWPayments reconcile", () => {
       fetchMock.mockRestore();
       post.mockRestore();
       enabled.mockRestore();
+      paymentEnv.NOWPAYMENTS_IPN_SECRET = secret;
     }
   });
 });
