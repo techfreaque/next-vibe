@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
 import { senseTableCsv } from "next-vibe/dataflow/views/table/csv";
 import {
@@ -21,7 +22,6 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Label } from "next-vibe/ui/components/label";
-import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -72,6 +72,7 @@ import {
   formatStatementPeriod,
 } from "../statement/display";
 import type definition from "./definition";
+import { BANK_LIST_ALIAS } from "./layout";
 
 type BankLine = (typeof definition.GET.types.ResponseOutput)["lines"][number];
 type Suggestion = NonNullable<BankLine["suggestion"]>;
@@ -548,69 +549,50 @@ export function BankListWidget(): JSX.Element {
           run: (): void => openCandidates(firstOpen.id, true),
         }
       : undefined;
-  const accountRows = (data?.accountStatuses ?? []).map((acct) => {
-    const selectButton = interactive ? (
-      <Button
-        type="button"
-        size="sm"
-        variant={acct.accountId === accountId ? "default" : "outline"}
-        onClick={() => selectAccount(acct.accountId)}
-      >
-        {t("ui.selectAccount")}
-      </Button>
-    ) : undefined;
-    return {
-      id: acct.accountId,
-      cells: {
-        account: `${acct.accountCode} ${acct.accountName}`,
-        matched: acct.matchedLines,
-        total: acct.totalLines,
-        unmatched: acct.unmatchedLines,
-        action: selectButton,
-      },
-      acct,
-    };
-  });
-
-  const accountOverview = !data?.bookingRange && accountRows.length > 1 && (
-    <SectionGroup title={t("reconciliation.accountsTitle")}>
-      <RecordTable
-        label={t("reconciliation.accountsTitle")}
-        columns={[
-          { id: "account", label: t("fields.account") },
-          { id: "matched", label: t("reconciliation.matchedLines") },
-          {
-            id: "unmatched",
-            label: t("reconciliation.unmatchedLines"),
-            numeric: true,
-          },
-          { id: "total", label: t("fields.total"), numeric: true },
-          { id: "action", label: "" },
-        ]}
-        rows={accountRows.map(({ id, cells }) => ({ id, cells }))}
-        compact={
-          <Div className="flex flex-col gap-2">
-            {accountRows.map(({ id, acct }) => (
-              <ListItem
-                key={id}
-                title={`${acct.accountCode} ${acct.accountName}`}
-                subtitle={t("workList.overview", {
-                  open: acct.unmatchedLines,
-                  done: acct.matchedLines,
-                  total: acct.totalLines,
-                })}
-                selected={acct.accountId === accountId}
-                onClick={
-                  interactive
-                    ? (): void => selectAccount(acct.accountId)
-                    : undefined
-                }
-              />
-            ))}
-          </Div>
+  const bankFigures = companyId && data?.view && (
+    <SenseDashboardWidget
+      inline
+      visibleBlock={(block) =>
+        Boolean(data.view.blocks.find(({ id }) => id === block.id)?.result)
+      }
+      onOpenLink={(link) => {
+        if (link.tool !== BANK_LIST_ALIAS || !link.data) {
+          return false;
         }
-      />
-    </SectionGroup>
+        const {
+          accountId: target,
+          status,
+          bookedFrom: targetFrom,
+          bookedThrough: targetThrough,
+          statementId,
+        } = link.data;
+        if (typeof target === "string" && target !== accountId) {
+          selectAccount(target);
+          return true;
+        }
+        if (status === "open" || status === "matched" || status === "all") {
+          form.setValue(
+            "bookedFrom",
+            typeof targetFrom === "string" ? targetFrom : undefined,
+            { shouldDirty: true },
+          );
+          form.setValue(
+            "bookedThrough",
+            typeof targetThrough === "string" ? targetThrough : undefined,
+            { shouldDirty: true },
+          );
+          form.setValue(
+            "statementId",
+            typeof statementId === "string" ? statementId : undefined,
+            { shouldDirty: true },
+          );
+          form.setValue("search", undefined, { shouldDirty: true });
+          submitStatus(status);
+          return true;
+        }
+        return false;
+      }}
+    />
   );
 
   return (
@@ -786,15 +768,6 @@ export function BankListWidget(): JSX.Element {
                 </SelectContent>
               </Select>
             )}
-          {recon && hasBankActivity && (
-            <Span className="text-sm text-muted-foreground tabular-nums">
-              {t("workList.overview", {
-                open: openCount,
-                done: matches,
-                total: count,
-              })}
-            </Span>
-          )}
         </Div>
       )}
       <FormAlertWidget field={{}} />
@@ -817,7 +790,6 @@ export function BankListWidget(): JSX.Element {
               label={t("fields.status")}
               value={statusLabels[activeStatus]}
             />
-            <DetailField label={t("fields.total")} value={data.total} />
           </DetailGrid>
         </SectionGroup>
       )}
@@ -829,64 +801,6 @@ export function BankListWidget(): JSX.Element {
           <P className="text-sm text-muted-foreground">
             {formatStatementPeriod(statement, locale)}
           </P>
-          <DetailGrid columns={3}>
-            <DetailField
-              label={t("balances.bankOpening")}
-              value={formatStatementMoney(
-                statement.openingBalance,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("balances.ledgerOpening")}
-              value={formatStatementMoney(
-                statement.ledgerOpening,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("balances.openingDifference")}
-              value={formatStatementMoney(
-                statement.openingDifference,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("balances.bankClosing")}
-              value={formatStatementMoney(
-                statement.closingBalance,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("balances.ledgerClosing")}
-              value={formatStatementMoney(
-                statement.ledgerClosing,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("balances.closingDifference")}
-              value={formatStatementMoney(
-                statement.closingDifference,
-                statement.currency,
-                locale,
-              )}
-            />
-            <DetailField
-              label={t("reconciliation.statementNet")}
-              value={formatStatementMoney(
-                statement.movement,
-                statement.currency,
-                locale,
-              )}
-            />
-          </DetailGrid>
           {interactive && (
             <Div className="flex flex-wrap gap-2">
               {Number(statement.openingDifference) !== 0 && (
@@ -924,7 +838,7 @@ export function BankListWidget(): JSX.Element {
           </P>
         </SectionGroup>
       ) : null}
-      {!data?.selectedAccountId && accountOverview}
+      {!data?.selectedAccountId && bankFigures}
       {outcome && (
         <ResultBanner
           variant={outcome.warning ? "warning" : "success"}
@@ -1319,7 +1233,7 @@ export function BankListWidget(): JSX.Element {
           </Button>
         </Div>
       )}
-      {data?.selectedAccountId && accountOverview}
+      {data?.selectedAccountId && bankFigures}
     </WidgetShell>
   );
 }

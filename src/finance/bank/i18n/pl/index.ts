@@ -153,6 +153,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "Dopasowano",
     page: "Strona",
     pageSize: "Pozycji na stronie",
+    visibleTotal: "Pasujące transakcje",
     total: "Razem",
   },
   ui: {

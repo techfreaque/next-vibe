@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      BankReconciliationRepository.listOpen(user.id, data, logger, locale),
+      BankReconciliationRepository.openDashboard(user, data, logger, locale),
   },
 });

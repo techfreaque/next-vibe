@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -21,15 +22,82 @@ import {
   statementComparisonSchema,
   statementPeriodSchema,
 } from "../shared/schemas";
+import { BANK_LIST_ALIAS } from "./layout";
 
 const BankListWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankListWidget })),
 );
 
+export const bankListScopeFields = {
+  companyId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.company",
+    includeInCacheKey: true,
+    schema: z.uuid().optional(),
+    listEndpoint: async () =>
+      (await import("@/companies/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  accountId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.account",
+    includeInCacheKey: true,
+    schema: z.uuid().optional(),
+    listEndpoint: async () =>
+      (await import("@/chart-of-accounts/account/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  bookedFrom: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.DATE,
+    label: "fields.bookedDate",
+    includeInCacheKey: true,
+    hidden: true,
+    schema: z.iso.date().optional(),
+  }),
+  bookedThrough: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.DATE,
+    label: "fields.bookedDate",
+    includeInCacheKey: true,
+    hidden: true,
+    schema: z.iso.date().optional(),
+  }),
+  statementId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "balances.period",
+    includeInCacheKey: true,
+    schema: z.union([z.uuid(), z.literal("all")]).optional(),
+  }),
+  status: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.SELECT,
+    label: "fields.status",
+    includeInCacheKey: true,
+    options: [
+      { value: "open", label: "ui.unmatched" as const },
+      { value: "matched", label: "ui.matched" as const },
+      { value: "all", label: "ui.allLines" as const },
+    ],
+    schema: z.enum(["open", "matched", "all"]).optional(),
+  }),
+  search: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "ui.search",
+    placeholder: "ui.searchPlaceholder",
+    includeInCacheKey: true,
+    schema: z.string().trim().max(120).optional(),
+  }),
+};
+
 const { GET } = createEndpoint({
   scopedTranslation,
   path: ["finance", "bank", "list"],
-  aliases: ["bank-statement-lines"],
+  aliases: [BANK_LIST_ALIAS],
   method: Methods.GET,
   title: "list.title",
   titleShort: "list.title",
@@ -43,75 +111,13 @@ const { GET } = createEndpoint({
     render: BankListWidgetLazy,
     usage: { request: "data", response: true },
     children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.company",
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-      }),
-      accountId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.account",
-        includeInCacheKey: true,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/chart-of-accounts/account/list/definition")).default
-            .GET,
-        labelField: "name",
-      }),
+      ...bankListScopeFields,
+      ...dashboardFields(scopedTranslation, { period: "balances.period" }),
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "fields.page",
         schema: z.coerce.number().int().min(1).default(1),
-      }),
-      bookedFrom: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.DATE,
-        label: "fields.bookedDate",
-        includeInCacheKey: true,
-        hidden: true,
-        schema: z.iso.date().optional(),
-      }),
-      bookedThrough: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.DATE,
-        label: "fields.bookedDate",
-        includeInCacheKey: true,
-        hidden: true,
-        schema: z.iso.date().optional(),
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "fields.status",
-        includeInCacheKey: true,
-        options: [
-          { value: "open", label: "ui.unmatched" as const },
-          { value: "matched", label: "ui.matched" as const },
-          { value: "all", label: "ui.allLines" as const },
-        ],
-        schema: z.enum(["open", "matched", "all"]).optional(),
-      }),
-      statementId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "balances.period",
-        includeInCacheKey: true,
-        schema: z.union([z.uuid(), z.literal("all")]).optional(),
-      }),
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "ui.search",
-        placeholder: "ui.searchPlaceholder",
-        includeInCacheKey: true,
-        schema: z.string().trim().max(120).optional(),
       }),
       appliedSearch: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -237,6 +243,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: BANK_LIST_ALIAS,
+          title: "Bank statement lines",
+          companyId: "00000000-0000-4000-8000-000000000001",
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         lines: [
           {
             id: "00000000-0000-4000-8000-000000000003",

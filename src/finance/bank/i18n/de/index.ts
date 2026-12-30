@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "Abgeglichen am",
     page: "Seite",
     pageSize: "Zeilen pro Seite",
+    visibleTotal: "Passende Umsätze",
     total: "Gesamt",
   },
   ui: {

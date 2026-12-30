@@ -152,6 +152,7 @@ export const translations = {
     matchedAt: "Matched at",
     page: "Page",
     pageSize: "Page size",
+    visibleTotal: "Matching transactions",
     total: "Total",
   },
   ui: {

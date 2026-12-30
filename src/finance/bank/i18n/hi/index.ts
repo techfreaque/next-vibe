@@ -145,6 +145,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "मिलान का समय",
     page: "पेज",
     pageSize: "पेज का आकार",
+    visibleTotal: "मिलते-जुलते लेनदेन",
     total: "कुल",
   },
   ui: {

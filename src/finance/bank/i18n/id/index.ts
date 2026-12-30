@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "Waktu pencocokan",
     page: "Halaman",
     pageSize: "Jumlah per halaman",
+    visibleTotal: "Transaksi yang cocok",
     total: "Total",
   },
   ui: {

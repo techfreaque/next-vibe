@@ -28,6 +28,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -94,6 +97,7 @@ import type {
   BankImportResponse,
 } from "./import/definition";
 import type { BankListRequest, BankListResponse } from "./list/definition";
+import { bankDashboard } from "./list/layout";
 import type {
   BankMatchPath,
   BankMatchRequest,
@@ -802,12 +806,64 @@ export class BankReconciliationRepository {
     }
   }
 
+  static async openDashboard(
+    user: JwtPrivatePayloadType,
+    data: BankListRequest,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<BankListResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const report = await BankReconciliationRepository.listOpen(
+      user.id,
+      data,
+      logger,
+      locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { selectedCompanyId, canManage } = report.data;
+    const defaultRange = sensePeriodRange("this-month");
+    const {
+      accountId,
+      bookedFrom,
+      bookedThrough,
+      statementId,
+      status,
+      search,
+    } = data;
+    const opened = await SenseDashboardRepository.open({
+      shipped: bankDashboard,
+      title: t("list.title"),
+      actor: { user, locale },
+      companyId: selectedCompanyId,
+      canShare: canManage === true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange,
+      defaultSourceParams: { inheritBookingRange: true },
+      sourceParams: {
+        ...(accountId ? { accountId } : {}),
+        ...(bookedFrom ? { bookedFrom } : {}),
+        ...(bookedThrough ? { bookedThrough } : {}),
+        ...(statementId ? { statementId } : {}),
+        ...(status ? { status } : {}),
+        ...(search ? { search } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async listOpen(
     userId: string,
     data: BankListRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<ResponseType<BankListResponse>> {
+    figuresOnly = false,
+  ): Promise<ResponseType<Omit<BankListResponse, "view">>> {
     const { t } = scopedTranslation.scopedT(locale);
     const { companyId, bookedFrom, bookedThrough, search } = data;
     const bookingRange =
@@ -889,13 +945,18 @@ export class BankReconciliationRepository {
           .select({ name: companies.name })
           .from(companies)
           .where(eq(companies.id, companyId));
+        const scope = and(
+          companyScope,
+          dateCondition,
+          statusCondition,
+          searchCondition,
+        );
+        const page = figuresOnly
+          ? { total: await this.countLines(scope) }
+          : await this.listLines(scope, data.page, locale);
         return success({
           ...empty,
-          ...(await BankReconciliationRepository.listLines(
-            and(companyScope, dateCondition, statusCondition, searchCondition),
-            data.page,
-            locale,
-          )),
+          ...page,
           bookingRange,
           appliedSearch: search,
           selectedCompanyName: company?.name ?? null,
@@ -985,11 +1046,49 @@ export class BankReconciliationRepository {
           ? eq(bankStatementLines.statementId, statement.id)
           : undefined,
       );
-      const page = await BankReconciliationRepository.listLines(
-        and(accountScope, dateCondition, statusCondition, searchCondition),
-        data.page,
-        locale,
+      const reconciliationStatus = accountStatuses.find(
+        (s) => s.accountId === accountId,
       );
+      const [statementCounts] =
+        statement || bookingRange
+          ? await db
+              .select({
+                total: count(),
+                matched: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
+              })
+              .from(bankStatementLines)
+              .where(and(accountScope, dateCondition))
+          : [];
+      const statementComparison = statement
+        ? {
+            id: statement.id,
+            startDate: statement.startDate,
+            endDate: statement.endDate,
+            currency: statement.currency,
+            openingBalance: statement.openingBalance,
+            closingBalance: statement.closingBalance,
+            ...(await BankStatementRepository.ledgerComparison(statement)),
+          }
+        : undefined;
+      const lineScope = and(
+        accountScope,
+        dateCondition,
+        statusCondition,
+        searchCondition,
+      );
+      if (figuresOnly) {
+        return success({
+          ...empty,
+          total: bookingRange ? await this.countLines(lineScope) : 0,
+          bookingRange,
+          selectedAccountId: accountId,
+          accountStatuses,
+          reconciliationStatus,
+          statementCounts,
+          statementComparison,
+        });
+      }
+      const page = await this.listLines(lineScope, data.page, locale);
       const openLineIds = page.lines
         .filter((line) => !line.isMatched)
         .map((line) => line.id);
@@ -1043,30 +1142,6 @@ export class BankReconciliationRepository {
               ),
             )
         : [];
-      const reconciliationStatus = accountStatuses.find(
-        (s) => s.accountId === accountId,
-      );
-      const [statementCounts] =
-        statement || bookingRange
-          ? await db
-              .select({
-                total: count(),
-                matched: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
-              })
-              .from(bankStatementLines)
-              .where(and(accountScope, dateCondition))
-          : [];
-      const statementComparison = statement
-        ? {
-            id: statement.id,
-            startDate: statement.startDate,
-            endDate: statement.endDate,
-            currency: statement.currency,
-            openingBalance: statement.openingBalance,
-            closingBalance: statement.closingBalance,
-            ...(await BankStatementRepository.ledgerComparison(statement)),
-          }
-        : undefined;
       return success({
         ...page,
         lines: page.lines.map((line) => ({
@@ -1118,6 +1193,21 @@ export class BankReconciliationRepository {
     }
   }
 
+  // Bank evidence remains in the close collection after its account is archived.
+  private static readonly lineAccount = and(
+    eq(accountNodes.id, bankStatementLines.accountId),
+    eq(accountNodes.companyId, bankStatementLines.companyId),
+  );
+
+  private static async countLines(where: SQL | undefined): Promise<number> {
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(bankStatementLines)
+      .innerJoin(accountNodes, this.lineAccount)
+      .where(where);
+    return total;
+  }
+
   private static async listLines(
     where: SQL | undefined,
     page: number,
@@ -1125,16 +1215,7 @@ export class BankReconciliationRepository {
   ): Promise<
     Pick<BankListResponse, "lines" | "total" | "currentPage" | "pageCount">
   > {
-    // Bank evidence remains in the close collection after its account is archived.
-    const accountOwnership = and(
-      eq(accountNodes.id, bankStatementLines.accountId),
-      eq(accountNodes.companyId, bankStatementLines.companyId),
-    );
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(bankStatementLines)
-      .innerJoin(accountNodes, accountOwnership)
-      .where(where);
+    const total = await this.countLines(where);
     const pageSize = BankReconciliationRepository.pageSize;
     const { currentPage, pageCount } = documentPage(total, page, pageSize);
     const rows = await db
@@ -1157,7 +1238,7 @@ export class BankReconciliationRepository {
         isMatched: sql<boolean>`(${bankStatementLines.matchedJournalLineId} is not null or ${bankStatementLines.matchedAt} is not null)`,
       })
       .from(bankStatementLines)
-      .innerJoin(accountNodes, accountOwnership)
+      .innerJoin(accountNodes, this.lineAccount)
       .innerJoin(companies, eq(companies.id, accountNodes.companyId))
       .where(where)
       .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))

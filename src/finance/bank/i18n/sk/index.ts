@@ -155,6 +155,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "Čas spárovania",
     page: "Strana",
     pageSize: "Počet položiek na strane",
+    visibleTotal: "Zodpovedajúce transakcie",
     total: "Spolu",
   },
   ui: {

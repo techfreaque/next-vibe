@@ -158,6 +158,7 @@ export const translations: typeof enTranslations = {
     matchedAt: "Conciliada em",
     page: "Página",
     pageSize: "Itens por página",
+    visibleTotal: "Transações correspondentes",
     total: "Total",
   },
   ui: {
