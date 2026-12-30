@@ -4,7 +4,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
 import { TurnTiming } from "../../repository/timing/turn-timing";
-import { clearRouteSpeeds, recordRouteWait } from "../routing/route-speed";
+import { clearRouteSpeeds } from "../routing/route-speed";
 import {
   bindProviderRequestBody,
   reportWireOutput,
@@ -39,18 +39,17 @@ describe("OpenRouter verified endpoint routing", () => {
     expect(expectedOutputTokens([{ at: 7_000_000, tokens: 800 }, { at: 7_000_001, tokens: 400 }], 7_000_002, 2_000)).toBe(600);
   });
 
-  it("admits the whole-request winner above the per-token guard and pins the build", () => {
+  it("keeps speculative savings behind a host that can fund every token component", () => {
     const body: JsonRecord = { model, models: [model, "other"], messages: [{ role: "user", content: "Hello" }] };
     expect(applyExpectedCostRouting(body, price, undefined, logger)).toBeDefined();
     expect(body["model"]).toBe("moonshotai/kimi-k3-20260715");
     expect(body["models"]).toBeUndefined();
     expect(body["provider"]).toEqual({
-      only: ["wafer/us", "particle-ai/mxfp4", "wafer/fast"],
-      order: ["wafer/us", "particle-ai/mxfp4", "wafer/fast"],
+      only: ["wafer/fast", "wafer/us", "particle-ai/mxfp4"],
+      order: ["wafer/fast", "wafer/us", "particle-ai/mxfp4"],
       allow_fallbacks: true,
       quantizations: ["mxfp4"],
       require_parameters: true,
-      max_price: { prompt: 2.28, completion: 16 },
     });
   });
 
@@ -77,7 +76,7 @@ describe("OpenRouter verified endpoint routing", () => {
       const dispatch = withVerifiedEndpointDispatch(
         waitForProviderStream(upstream, timing, ApiProvider.OPENROUTER),
         JSON.stringify,
-        { endpoints, guardedSlugs: ["wafer/us"] },
+        { endpoints },
         logger,
       );
       const body: JsonRecord = {
@@ -121,7 +120,7 @@ describe("OpenRouter verified endpoint routing", () => {
           preconnect: fetch.preconnect,
         }),
         JSON.stringify,
-        { endpoints, guardedSlugs: ["wafer/us", "wafer/fast"] },
+        { endpoints },
         logger,
       );
       const body: JsonRecord = {
@@ -142,36 +141,16 @@ describe("OpenRouter verified endpoint routing", () => {
     }
   });
 
-  it("passes over a slow exact endpoint without changing the build or the eligible ladder", () => {
-    const now = Date.now();
-    try {
-      const pinned = { apiProvider: ApiProvider.OPENROUTER, providerModel: "moonshotai/kimi-k3-20260715" };
-      const primary = { ...pinned, endpoint: "wafer/us" };
-      const alternate = { ...pinned, endpoint: "wafer/fast" };
-      for (let index = 0; index < 25; index += 1) {
-        recordRouteWait(primary, 2000, now);
-        recordRouteWait(alternate, 1000, now);
-      }
-      for (let index = 0; index < 5; index += 1) {
-        recordRouteWait(primary, 9000, now);
-      }
-      const body: JsonRecord = { model, messages: [] };
-      applyExpectedCostRouting(body, price, undefined, logger);
-      expect(body["model"]).toBe(pinned.providerModel);
-      expect(body["provider"]).toMatchObject({
-        only: ["wafer/fast", "wafer/us", "particle-ai/mxfp4"],
-        quantizations: ["mxfp4"],
-        require_parameters: true,
-      });
-      const noFallback: JsonRecord = {
-        model,
-        messages: [],
-        provider: { allow_fallbacks: false },
-      };
-      applyExpectedCostRouting(noFallback, price, undefined, logger);
-      expect(noFallback["provider"]).toMatchObject({ only: ["wafer/us"] });
-    } finally {
-      clearRouteSpeeds();
-    }
+  it("keeps a no-fallback request on the host that funds the shown tariff", () => {
+    const body: JsonRecord = {
+      model,
+      messages: [],
+      provider: { allow_fallbacks: false },
+    };
+    applyExpectedCostRouting(body, price, undefined, logger);
+    expect(body["provider"]).toMatchObject({
+      only: ["wafer/fast"],
+      allow_fallbacks: false,
+    });
   });
 });

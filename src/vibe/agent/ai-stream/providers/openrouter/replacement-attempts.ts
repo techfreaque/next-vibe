@@ -36,7 +36,10 @@ import {
   bindProviderRequestBody,
   forwardWireObserver,
 } from "../wire/stream-transport";
-import { VERIFIED_ENDPOINT_HEADER } from "./expected-cost";
+import {
+  VERIFIED_ENDPOINT_HEADER,
+  verifiedReservationFits,
+} from "./expected-cost";
 import {
   fitOpenRouterAffordableMaxTokens,
   isChatCompletionBody,
@@ -96,6 +99,7 @@ export interface ReplacementOptions {
   readonly serialize: (body: JsonRecord) => string;
   /** The consumer handles the in-band replace marker (chat loop only). */
   readonly replaceAfterRelease: boolean;
+  readonly handlesHttpReservation?: boolean;
 }
 
 interface ParsedReasoningDetail {
@@ -765,7 +769,7 @@ export async function fetchWithReplacement(
     ...bindProviderRequestBody(init, opts.serialize(activeBody), activeBody),
     signal: attempt.signal,
   });
-  if (first.status === 402) {
+  if (first.status === 402 && !opts.handlesHttpReservation) {
     const errorText = await first.text();
     const fitted = fitOpenRouterAffordableMaxTokens(activeBody, errorText);
     if (fitted) {
@@ -801,6 +805,7 @@ export async function fetchWithReplacement(
       });
     }
   }
+  cutTo ??= verifiedReservationFits.get(first) ?? null;
   if (!first.ok || !first.body) {
     return first;
   }

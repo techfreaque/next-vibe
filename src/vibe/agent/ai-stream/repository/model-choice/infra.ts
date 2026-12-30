@@ -483,17 +483,18 @@ export class ProviderFactory {
                 headers.get(ATTEMPT_REPLACE_HEADER) === "1";
               headers.delete(ATTEMPT_REPLACE_HEADER);
               const guardOptions = {
-                fetchImpl: withPriceLimitFallback(
-                  route
-                    ? withVerifiedEndpointDispatch(
-                        requestFetch,
-                        serializeSorted,
-                        route,
-                        logger,
-                      )
-                    : requestFetch,
-                  { logger, serialize: serializeSorted },
-                ),
+                fetchImpl: route
+                  ? withVerifiedEndpointDispatch(
+                      requestFetch,
+                      serializeSorted,
+                      route,
+                      logger,
+                    )
+                  : withPriceLimitFallback(requestFetch, {
+                      logger,
+                      serialize: serializeSorted,
+                    }),
+                handlesHttpReservation: Boolean(route),
                 logger,
                 serialize: serializeSorted,
                 replaceAfterRelease,

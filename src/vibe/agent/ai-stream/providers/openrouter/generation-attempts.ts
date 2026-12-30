@@ -44,8 +44,18 @@ import {
 } from "../../../media/image-generation/provider-error";
 import { mediaResponseReceipt } from "../../../media/shared/media-tool-timing";
 import { closedBodyEnd } from "../../provider-costs/body-end";
+import {
+  formatProviderFailureDetail,
+  readProviderFailureDetail,
+} from "../wire/provider-failure-detail";
+import { readProviderRequestBody } from "../wire/stream-transport";
 import type { EndpointUsage, ExpectedCostRoute } from "./expected-cost";
-import { isJsonRecord, type JsonRecord, parseJsonValue } from "./routing";
+import {
+  isJsonArray,
+  isJsonRecord,
+  type JsonRecord,
+  parseJsonValue,
+} from "./routing";
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
 const GENERATION_ID = /^gen-[a-z0-9_-]{1,120}$/i;
@@ -504,6 +514,24 @@ export class OpenRouterGenerationAttempts {
     );
 
     if (!response.ok || !response.body) {
+      if (response.status === 402 && !attempt.generationId) {
+        const detail = formatProviderFailureDetail(
+          readProviderFailureDetail(response.headers),
+        );
+        const provider = readProviderRequestBody(init)?.["provider"];
+        const hosts = isJsonRecord(provider) ? provider["only"] : undefined;
+        const pinned =
+          isJsonArray(hosts) && hosts.length === 1
+            ? boundedName(hosts[0])
+            : null;
+        attempt.receiptUnavailableReason = [
+          "HTTP 402 without a generation receipt",
+          pinned ? `pinned to ${pinned}` : undefined,
+          detail,
+        ]
+          .filter(Boolean)
+          .join(" | ");
+      }
       this.finish(attempt, response.ok ? "body" : "http-error");
       return response;
     }

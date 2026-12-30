@@ -600,8 +600,8 @@ describe("verified endpoint capacity recovery", () => {
       expect(result).not.toContain("no capacity");
       expect(result.match(/"usage":/g)).toHaveLength(1);
       expect(fake.bodies).toHaveLength(2);
-      expect(fake.bodies[0]).toMatchObject({ model: datedModel, provider: { only: ["wafer/us"] } });
-      expect(fake.bodies[1]).toMatchObject({ model: datedModel, provider: { only: ["wafer/fast"] } });
+      expect(fake.bodies[0]).toMatchObject({ model: datedModel, provider: { only: ["wafer/fast"] } });
+      expect(fake.bodies[1]).toMatchObject({ model: datedModel, provider: { only: ["wafer/us"] } });
       expect(fake.bodies[1]?.["messages"]).toEqual([
         { role: "user", content: "Summarize the inventory. ".repeat(450) },
         { role: "assistant", content: first },
@@ -609,7 +609,7 @@ describe("verified endpoint capacity recovery", () => {
       ]);
       const following: JsonRecord = { model, stream: true, messages: [{ role: "user", content: "Summarize the inventory. ".repeat(450) }] };
       applyExpectedCostRouting(following, price, undefined, logger);
-      expect(following["provider"]).toMatchObject({ only: ["wafer/fast", "particle-ai/mxfp4"] });
+      expect(following["provider"]).toMatchObject({ only: ["wafer/us", "particle-ai/mxfp4"] });
     } finally {
       clearOpenRouterHostStalls();
     }
@@ -634,16 +634,16 @@ describe("verified endpoint capacity recovery", () => {
         route, logger,
       ), false, body);
       expect(result).toContain("Ready.");
-      expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
-      expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
-      expect(ignoredOpenRouterHosts(datedModel)).toContain("wafer/us");
+      expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
+      expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
+      expect(ignoredOpenRouterHosts(datedModel)).toContain("wafer/fast");
     } finally {
       clearOpenRouterHostStalls();
     }
   });
 });
 
-it("avoids a repeated balance refusal for the same large reservation", async () => {
+it("fits a large reservation before proceeding to a dearer host", async () => {
   const request = (): JsonRecord => ({
     model: "moonshotai/kimi-k3", stream: true, messages: [{ role: "user", content: "summarize the inventory and available items ".repeat(300) }], max_tokens: 80_000,
   });
@@ -666,16 +666,15 @@ it("avoids a repeated balance refusal for the same large reservation", async () 
     serialize,
     route, logger,
   ), false, body);
-  expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
-  expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
-
-  const following = request();
-  applyExpectedCostRouting(following, price, undefined, logger);
-  expect(following["provider"]).toMatchObject({ order: ["wafer/fast", "particle-ai/mxfp4", "wafer/us"] });
-  expect(following["max_tokens"]).toBe(80_000);
-  const small: JsonRecord = { ...request(), max_tokens: 8_000 };
-  applyExpectedCostRouting(small, price, undefined, logger);
-  expect(small["provider"]).toMatchObject({ order: ["wafer/us", "wafer/fast", "particle-ai/mxfp4"] });
+  expect(fake.bodies).toHaveLength(2);
+  expect(fake.bodies[0]).toMatchObject({
+    max_tokens: 80_000,
+    provider: { only: ["wafer/fast"], max_price: { prompt: 0.153, completion: 16 } },
+  });
+  expect(fake.bodies[1]).toMatchObject({
+    max_tokens: 47_500,
+    provider: { only: ["wafer/fast"], max_price: { prompt: 0.153, completion: 16 } },
+  });
 });
 
 it("uses the verified independent host when both Wafer endpoints report no capacity", async () => {

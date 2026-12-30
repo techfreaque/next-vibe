@@ -6,21 +6,26 @@ import {
   ApiProvider,
   type ModelOptionTokenBased,
 } from "../../../models/models";
+import {
+  cashPerTariffUsd,
+  revenuePerTariffUsd,
+  TARGET_NET_MARGIN,
+} from "../../../models/pricing/provider-margin";
 import { estimateTextTokens } from "../../repository/billing/token-estimator";
-import { fasterMeasuredRoute } from "../routing/route-speed";
 import { isProviderCapacityRefusal } from "../wire/capacity-refusal";
 import {
   bindProviderRequestBody,
   PINNED_STREAM_ENDPOINT,
   readProviderRequestBody,
 } from "../wire/stream-transport";
-import { HOST_PRICE_LIMIT_FACTOR, LIMIT_REST_MS } from "./price-limit";
+import { LIMIT_REST_MS } from "./price-limit";
 import {
   fitOpenRouterAffordableMaxTokens,
   ignoredOpenRouterHosts,
   isJsonArray,
   isJsonRecord,
   type JsonRecord,
+  type OpenRouterAffordableFit,
   recordOpenRouterHostStall,
 } from "./routing";
 import {
@@ -127,7 +132,6 @@ function promptPrefix(body: JsonRecord): PromptPart[] {
 
 export interface ExpectedCostRoute {
   readonly endpoints: readonly VerifiedEndpoint[];
-  readonly guardedSlugs: readonly string[];
   observe: (
     usage: EndpointUsage,
     provider: string | null,
@@ -220,78 +224,28 @@ export function applyExpectedCostRouting(
       maxTokens > reservation.maxTokens;
     (exceedsReservation ? deferred : affordable).push(endpoint);
   }
-  const ranked = [...affordable, ...deferred];
+  const fundedTariffRatio =
+    (revenuePerTariffUsd(ApiProvider.OPENROUTER) * (1 - TARGET_NET_MARGIN)) /
+    cashPerTariffUsd(ApiProvider.OPENROUTER);
+  const fundsShownPrice = (endpoint: VerifiedEndpoint): boolean =>
+    endpoint.input <= price.inputTokenCost * fundedTariffRatio &&
+    endpoint.cached <=
+      (price.cacheReadTokenCost ?? price.inputTokenCost) * fundedTariffRatio &&
+    endpoint.output <= price.outputTokenCost * fundedTariffRatio;
+  // A warm prefix or long completion may never materialize. Require every
+  // token component to fund the quote before preferring a host to the fallback tier.
+  const ranked = [
+    ...affordable.filter(fundsShownPrice),
+    ...deferred.filter(fundsShownPrice),
+    ...affordable.filter((endpoint) => !fundsShownPrice(endpoint)),
+    ...deferred.filter((endpoint) => !fundsShownPrice(endpoint)),
+  ];
   const first = ranked[0];
   if (!first) {
     return null;
   }
   const mayFallback = provider["allow_fallbacks"] !== false;
-  const slugs = mayFallback
-    ? ranked.map((endpoint) => endpoint.slug)
-    : [first.slug];
-  const promptLimit = Math.max(
-    price.inputTokenCost * HOST_PRICE_LIMIT_FACTOR,
-    first.input,
-  );
-  const outputLimit = Math.max(
-    price.outputTokenCost * HOST_PRICE_LIMIT_FACTOR,
-    first.output,
-  );
-  const insideLimit = ranked.filter((candidate) => {
-    if (!slugs.includes(candidate.slug)) {
-      return false;
-    }
-    const cached =
-      previous?.slug === candidate.slug
-        ? Math.min(input, warmTokens, previous.cached)
-        : 0;
-    const listedUsd =
-      ((input - cached) * price.inputTokenCost +
-        cached * (price.cacheReadTokenCost ?? price.inputTokenCost) +
-        output * price.outputTokenCost) /
-      1e6;
-    return (
-      (candidate.input <= promptLimit && candidate.output <= outputLimit) ||
-      endpointCost(candidate, input, output, cached) <= listedUsd
-    );
-  });
-  const measured = insideLimit
-    .filter((candidate) => affordable.includes(candidate))
-    .map((candidate) => ({
-      apiProvider: ApiProvider.OPENROUTER,
-      providerModel: verified.datedModel,
-      endpoint: candidate.slug,
-    }));
-  const preferred = measured.find(
-    (candidate) => candidate.endpoint === first.slug,
-  );
-  const faster =
-    mayFallback && preferred && measured.length > 1
-      ? fasterMeasuredRoute(
-          preferred,
-          (isFaster) =>
-            measured.find(
-              (candidate) => candidate !== preferred && isFaster(candidate),
-            ),
-          now,
-        )
-      : undefined;
-  const selected = faster?.host.endpoint ?? first.slug;
-  const order = faster
-    ? [selected, ...slugs.filter((slug) => slug !== selected)]
-    : slugs;
-  if (faster) {
-    logger.info(
-      "[OpenRouter] Slow pinned endpoint passed over for a faster host",
-      {
-        model: verified.datedModel,
-        endpoint: first.slug,
-        servingEndpoint: selected,
-        recentWaitMs: faster.slowness.recentMs,
-        usualWaitMs: faster.slowness.usualMs,
-      },
-    );
-  }
+  const order = (mayFallback ? ranked : [first]).map(({ slug }) => slug);
   body["model"] = verified.datedModel;
   // The SDK route names one model. Keep the dated release on broker retries too.
   delete body["models"];
@@ -302,16 +256,9 @@ export function applyExpectedCostRouting(
     quantizations: [verified.quantization],
     require_parameters: true,
     allow_fallbacks: mayFallback,
-    // Apply the usual guard to the rest of the ladder while admitting the
-    // cheapest expected request even when one component exceeds the guard.
-    max_price: {
-      prompt: Math.max(...insideLimit.map((candidate) => candidate.input)),
-      completion: Math.max(...insideLimit.map((candidate) => candidate.output)),
-    },
   };
   return {
     endpoints: verified.endpoints,
-    guardedSlugs: insideLimit.map((endpoint) => endpoint.slug),
     observe(usage, servingProvider, generationId): void {
       const completedAt = Date.now();
       const samples = recentOutput.get(model) ?? [];
@@ -331,7 +278,7 @@ export function applyExpectedCostRouting(
       const matched = matches.length === 1 ? matches[0] : undefined;
       logger.info("[OpenRouter] Settled verified endpoint request", {
         model,
-        selectedEndpoint: selected,
+        selectedEndpoint: first.slug,
         settledEndpoint: matched?.slug ?? null,
         generationId,
         usd: usage.usd,
@@ -360,6 +307,11 @@ export function applyExpectedCostRouting(
 /** A transport-local header: the broker's provider label cannot identify a tier. */
 export const VERIFIED_ENDPOINT_HEADER = "x-unbottled-openrouter-endpoint";
 
+export const verifiedReservationFits = new WeakMap<
+  Response,
+  OpenRouterAffordableFit
+>();
+
 const VERIFIED_RETRY_STATUSES = new Set([402, 404, 429, 502, 503]);
 
 /** Pin each HTTP attempt so an in-band failure identifies the exact endpoint.
@@ -368,10 +320,7 @@ const VERIFIED_RETRY_STATUSES = new Set([402, 404, 429, 502, 503]);
 export function withVerifiedEndpointDispatch(
   fetchImpl: typeof globalThis.fetch,
   serialize: (body: JsonRecord) => string,
-  {
-    endpoints,
-    guardedSlugs,
-  }: Pick<ExpectedCostRoute, "endpoints" | "guardedSlugs">,
+  { endpoints }: Pick<ExpectedCostRoute, "endpoints">,
   logger: EndpointLogger,
 ): typeof globalThis.fetch {
   return Object.assign(
@@ -402,9 +351,6 @@ export function withVerifiedEndpointDispatch(
         if (!candidate) {
           return [];
         }
-        if (isJsonRecord(maxPrice) && !guardedSlugs.includes(candidate.slug)) {
-          return [];
-        }
         return [candidate];
       });
       let last: Response | undefined;
@@ -420,32 +366,66 @@ export function withVerifiedEndpointDispatch(
             only: [slug],
             order: [slug],
             allow_fallbacks: false,
-            ...(isJsonRecord(maxPrice) && {
-              max_price: {
-                prompt: endpoint.input,
-                completion: endpoint.output,
-              },
-            }),
+            max_price: {
+              ...(isJsonRecord(maxPrice) ? maxPrice : {}),
+              prompt: Math.min(
+                endpoint.input,
+                isJsonRecord(maxPrice) && typeof maxPrice["prompt"] === "number"
+                  ? maxPrice["prompt"]
+                  : Infinity,
+              ),
+              completion: Math.min(
+                endpoint.output,
+                isJsonRecord(maxPrice) &&
+                  typeof maxPrice["completion"] === "number"
+                  ? maxPrice["completion"]
+                  : Infinity,
+              ),
+            },
           },
         };
-        const request: RequestInit & { [PINNED_STREAM_ENDPOINT]: string } = {
-          ...bindProviderRequestBody(init, serialize(wire), wire),
-          [PINNED_STREAM_ENDPOINT]: slug,
+        const send = (payload: JsonRecord): Promise<Response> => {
+          const request: RequestInit & { [PINNED_STREAM_ENDPOINT]: string } = {
+            ...bindProviderRequestBody(init, serialize(payload), payload),
+            [PINNED_STREAM_ENDPOINT]: slug,
+          };
+          return fetchImpl(url, request);
         };
-        last = await fetchImpl(url, request);
+        last = await send(wire);
+        let reservationFit: OpenRouterAffordableFit | null = null;
+        if (last.status === 402 && !init?.signal?.aborted) {
+          const detail = await last
+            .clone()
+            .text()
+            .catch(() => "");
+          const fitted = fitOpenRouterAffordableMaxTokens(wire, detail);
+          if (fitted) {
+            recentReservations.set(reservationKey(model, slug), {
+              until: Date.now() + LIMIT_REST_MS,
+              maxTokens: fitted.nextMaxTokens,
+            });
+            await last.body?.cancel();
+            last = await send(fitted.body);
+            reservationFit = fitted;
+          }
+        }
         if (last.ok) {
           const headers = new Headers(last.headers);
           headers.set(VERIFIED_ENDPOINT_HEADER, slug);
-          return new Response(last.body, {
+          const response = new Response(last.body, {
             status: last.status,
             statusText: last.statusText,
             headers,
           });
+          if (reservationFit) {
+            verifiedReservationFits.set(response, reservationFit);
+          }
+          return response;
         }
         if (!VERIFIED_RETRY_STATUSES.has(last.status)) {
           break;
         }
-        if (last.status === 404 && isJsonRecord(maxPrice)) {
+        if (last.status === 404) {
           // It asks more than the tariff we hold for it (verified-endpoints.ts).
           logger.warn("[OpenRouter] Host refused under our price limit", {
             model,
@@ -455,7 +435,7 @@ export function withVerifiedEndpointDispatch(
           });
         }
         const detail =
-          last.status === 402 || last.status === 503
+          last.status === 503
             ? await last
                 .clone()
                 .text()
@@ -466,15 +446,6 @@ export function withVerifiedEndpointDispatch(
           (last.status === 503 && isProviderCapacityRefusal(detail))
         ) {
           recordOpenRouterHostStall(model, slug);
-        }
-        if (last.status === 402) {
-          const fitted = fitOpenRouterAffordableMaxTokens(wire, detail);
-          if (fitted) {
-            recentReservations.set(reservationKey(model, slug), {
-              until: Date.now() + LIMIT_REST_MS,
-              maxTokens: fitted.nextMaxTokens,
-            });
-          }
         }
         if (index + 1 < candidates.length) {
           await last.body?.cancel();

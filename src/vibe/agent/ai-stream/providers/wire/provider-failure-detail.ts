@@ -35,12 +35,30 @@ const errorFields = z.looseObject({
   code: z.union([z.string(), z.number()]).nullish().catch(undefined),
   type: z.string().nullish().catch(undefined),
   message: z.string().nullish().catch(undefined),
+  metadata: z
+    .object({
+      limit_source: z
+        .enum([
+          "openrouter_credits",
+          "openrouter_in_flight_budget",
+          "openrouter_key_limit",
+          "openrouter_guardrail_limit",
+        ])
+        .optional(),
+    })
+    .optional()
+    .catch(undefined),
 });
 const errorBody = z.union([
   z.looseObject({ error: errorFields }).transform(({ error }) => error),
   z
     .looseObject({ error: z.string() })
-    .transform(({ error }) => ({ message: error, code: null, type: null })),
+    .transform(({ error }) => ({
+      message: error,
+      code: null,
+      type: null,
+      metadata: undefined,
+    })),
   errorFields,
 ]);
 type ErrorFields = z.infer<typeof errorBody>;
@@ -143,7 +161,9 @@ export function describeProviderFailure(
     code: providerFailureDetailSchema.shape.code.safeParse(
       String(error?.code ?? ""),
     ).data,
-    type: providerFailureDetailSchema.shape.type.safeParse(error?.type).data,
+    type: providerFailureDetailSchema.shape.type.safeParse(
+      error?.metadata?.limit_source ?? error?.type,
+    ).data,
     message: safeMessage(
       error ? (error.message ?? "") : errorText,
       requestBody,

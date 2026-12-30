@@ -21,6 +21,7 @@ import {
   inFlightGenerationId,
   recordBilledProviderRequestIds,
 } from "../../repository/loop/provider-request-ids";
+import { withProviderFailureDetail } from "../wire/provider-failure-detail";
 import { withBufferedToolCalls } from "../wire/tool-call-delta-buffer";
 import { fetchWithReplacement } from "./replacement-attempts";
 import {
@@ -815,6 +816,37 @@ describe("OpenRouterGenerationAttempts", () => {
     await passthrough("https://openrouter.ai/api/v1/models", { method: "GET" });
     await attempts.flush();
     expect(rec.started).toHaveLength(1);
+  });
+
+  it("persists why a pinned chat reservation was refused without a receipt", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "kimi-k3",
+    });
+    const error = {
+      code: 402,
+      metadata: { limit_source: "openrouter_credits" },
+      message: "You requested up to 930370 tokens, but can only afford 903687.",
+    };
+    const send = attempts.scope(withProviderFailureDetail(replay([
+      () => Response.json({ error }, { status: 402 }),
+    ])));
+    const response = await send(URL_CHAT, post({
+      model: "moonshotai/kimi-k3-20260715",
+      stream: true,
+      provider: { only: ["wafer/fast"] },
+    }));
+    expect(await response.json()).toEqual({ error });
+    await attempts.flush();
+    expect(rec.ended[0]).toMatchObject({
+      generationId: null,
+      endedBy: "http-error",
+      httpStatus: 402,
+      receiptUnavailableReason: expect.stringContaining(
+        "pinned to wafer/fast | 402 openrouter_credits: You requested up to 930370 tokens, but can only afford 903687.",
+      ),
+    });
   });
 
   it("hands the AI SDK an unchanged stream and the billed id per step", async () => {
