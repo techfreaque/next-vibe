@@ -628,6 +628,9 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Busca a una persona por su nombre",
+    grants: "Ver asignaciones",
+    calculation: "Saldo = tiempo asignado − aprobado − pendiente.",
     title: "Saldos de vacaciones y permisos",
     titleShort: "Saldos",
     description:
@@ -638,6 +641,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "¿Quién está ausente?",
+    coverDate: "Fecha de ausencia",
     upcoming: "Próximas ausencias aprobadas",
     nextWeek: "Próxima semana",
     weekLink: "¿Quién estará ausente la próxima semana?",

@@ -33,8 +33,16 @@ import {
   hrAllowedRoles,
   hrErrorTypes,
 } from "../../shared/definition-shared";
-import { hrCompanyFilterField, hrPagingFields } from "../../shared/list-fields";
-import { TIME_OFF_BALANCE_ALIAS } from "./layout";
+import {
+  hrCompanyFilterField,
+  hrPagingFields,
+  hrSearchField,
+} from "../../shared/list-fields";
+import {
+  FIRST_BALANCE_YEAR,
+  LAST_BALANCE_YEAR,
+  TIME_OFF_BALANCE_ALIAS,
+} from "./layout";
 
 const dashboard = dashboardFields(scopedTranslation, {
   period: "fields.year.label",
@@ -78,6 +86,12 @@ const { GET } = createEndpoint({
         label: "balance.title",
       }),
       companyId: { ...hrCompanyFilterField, includeInCacheKey: true },
+      search: {
+        ...hrSearchField,
+        description: "balance.search",
+        placeholder: "balance.search",
+        includeInCacheKey: true,
+      },
       employeeId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -97,7 +111,12 @@ const { GET } = createEndpoint({
         description: "fields.balanceYear.description" as const,
         columns: 6,
         includeInCacheKey: true,
-        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+        schema: z.coerce
+          .number()
+          .int()
+          .min(FIRST_BALANCE_YEAR)
+          .max(LAST_BALANCE_YEAR)
+          .optional(),
       }),
 
       selectedCompanyId: responseField(scopedTranslation, {

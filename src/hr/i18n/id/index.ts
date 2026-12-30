@@ -618,6 +618,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Cari nama karyawan",
+    grants: "Lihat jatah yang diberikan",
+    calculation:
+      "Sisa = jatah yang diberikan − cuti disetujui − cuti menunggu persetujuan.",
     title: "Sisa cuti",
     titleShort: "Sisa cuti",
     description:
@@ -628,6 +632,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Siapa yang tidak masuk?",
+    coverDate: "Tanggal ketidakhadiran",
     upcoming: "Izin mendatang yang disetujui",
     nextWeek: "Minggu depan",
     weekLink: "Siapa yang libur minggu depan?",

@@ -1,16 +1,56 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import {
   useWidgetForm,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { HrListShell } from "../../../shared/list-shell";
-import { useAmountLabel } from "../../../shared/widget-parts";
+import { TimeOffColumns, useAmountLabel } from "../../../shared/widget-parts";
 import type definition from "./definition";
+
+export function AllocationListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const form = useWidgetForm<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const employeeId = form.watch("employeeId");
+  const year = form.watch("year");
+  const companyId = data?.selectedCompanyId;
+
+  return (
+    <TimeOffColumns
+      header={
+        employeeId && year && companyId ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void import("../../balance/definition").then(
+                ({ default: balance }) =>
+                  navigation.push(balance.GET, {
+                    data: { companyId, employeeId, year },
+                  }),
+              );
+            }}
+          >
+            {t("balance.titleShort")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {children}
+    </TimeOffColumns>
+  );
+}
 
 export function AllocationListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();

@@ -625,6 +625,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Rechercher par nom",
+    grants: "Voir les attributions",
+    calculation:
+      "Solde = droits attribués − absences approuvées − demandes en attente.",
     title: "Soldes de congés",
     titleShort: "Soldes",
     description:
@@ -635,6 +639,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Qui est absent ?",
+    coverDate: "Date d’absence",
     upcoming: "Prochaines absences validées",
     nextWeek: "Semaine prochaine",
     weekLink: "Qui sera absent la semaine prochaine ?",

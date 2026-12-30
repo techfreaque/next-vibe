@@ -598,6 +598,9 @@ export const translations = {
     },
   },
   balance: {
+    search: "Find an employee by name",
+    grants: "View grants",
+    calculation: "Remaining = granted − approved − pending.",
     title: "Time off balances",
     titleShort: "Balances",
     description:
@@ -608,6 +611,8 @@ export const translations = {
     },
   },
   workflow: {
+    cover: "Who is away?",
+    coverDate: "Date to check",
     upcoming: "Upcoming confirmed absences",
     nextWeek: "Next week",
     weekLink: "Who is away next week?",

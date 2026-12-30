@@ -32,6 +32,7 @@ import {
 import { nextWeekBounds } from "../shared/work-calendar";
 import allocationCreate from "../time-off/allocation/create/definition";
 import allocationList from "../time-off/allocation/list/definition";
+import balance from "../time-off/balance/definition";
 import requestApprove from "../time-off/request/[requestId]/approve/definition";
 import requestCancel from "../time-off/request/[requestId]/cancel/definition";
 import requestRefuse from "../time-off/request/[requestId]/refuse/definition";
@@ -334,6 +335,67 @@ describe("time off workflow", () => {
         remaining: 20,
       });
       expect(record.data.managerName).toBe("Mara Boss");
+
+      const foundBalance = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: balance.GET,
+        data: { companyId, year, search: "driver", figures: ["leaveBalances"] },
+        user: owner,
+      });
+      expect(
+        foundBalance.success &&
+          [...new Set(foundBalance.data.balances.map((row) => row.employeeName))],
+      ).toEqual(["Tom Driver"]);
+      expect(
+        foundBalance.success &&
+          foundBalance.data.balances.find((row) => row.typeId === paid.id),
+      ).toMatchObject({ allocated: 25, taken: 5, pending: 0, remaining: 20 });
+
+      const grants = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: allocationList.GET,
+        data: { companyId, employeeId, year, typeId: paid.id, page: 1, pageSize: 50 },
+        user: owner,
+      });
+      expect(grants.success && grants.data.allocations).toMatchObject([
+        { employeeId, year, typeId: paid.id, amount: 25 },
+      ]);
+      const wrongType = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: allocationList.GET,
+        data: { companyId, employeeId, year, typeId: crypto.randomUUID(), page: 1, pageSize: 50 },
+        user: owner,
+      });
+      expect(wrongType.success && wrongType.data.total).toBe(0);
+
+      const roster = async (onDate: string, team: string) =>
+        await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: requestList.GET,
+          data: {
+            companyId,
+            onDate: new Date(onDate),
+            departmentId: team,
+            scope: TimeOffRequestScope.ALL,
+            status: TimeOffRequestStatus.APPROVED,
+            page: 1,
+            pageSize: 1,
+          },
+          user: owner,
+        });
+      for (const date of [monday, friday]) {
+        const cover = await roster(date, departmentId);
+        expect(cover.success && cover.data.total).toBe(1);
+        expect(cover.success && cover.data.requests).toMatchObject([
+          { id: requestId, employeeName: "Tom Driver", departmentName: "Logistics" },
+        ]);
+      }
+      const wrongTeam = await roster(monday, crypto.randomUUID());
+      expect(wrongTeam.success && wrongTeam.data.total).toBe(0);
+      const saturday = new Date(friday);
+      saturday.setUTCDate(saturday.getUTCDate() + 1);
+      const afterLeave = await roster(saturday.toISOString().slice(0, 10), departmentId);
+      expect(afterLeave.success && afterLeave.data.total).toBe(0);
 
       // 8. A second request is refused, a third cancelled: both free the days.
       const second = await sendTestRequest({

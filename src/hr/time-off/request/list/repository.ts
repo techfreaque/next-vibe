@@ -34,7 +34,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
-import { hrEmployees, hrTimeOffRequests, hrTimeOffTypes } from "../../../db";
+import {
+  hrDepartments,
+  hrEmployees,
+  hrTimeOffRequests,
+  hrTimeOffTypes,
+} from "../../../db";
 import { TimeOffRequestScope, TimeOffRequestStatus } from "../../../enum";
 import {
   canSeePrivate,
@@ -116,6 +121,7 @@ export class TimeOffRequestListRepository {
         ? documentSearchPattern(data.search)
         : undefined;
       const week = data.nextWeek ? nextWeekBounds() : undefined;
+      const day = data.onDate ? isoDay(data.onDate) : undefined;
       const where = and(
         eq(hrTimeOffRequests.companyId, companyId),
         seesAll ? undefined : inArray(hrTimeOffRequests.employeeId, visible),
@@ -135,6 +141,11 @@ export class TimeOffRequestListRepository {
           : undefined,
         week ? lte(hrTimeOffRequests.startDate, week.end) : undefined,
         week ? gte(hrTimeOffRequests.endDate, week.start) : undefined,
+        day ? lte(hrTimeOffRequests.startDate, day) : undefined,
+        day ? gte(hrTimeOffRequests.endDate, day) : undefined,
+        data.departmentId
+          ? eq(hrEmployees.departmentId, data.departmentId)
+          : undefined,
         data.fromDate
           ? gte(hrTimeOffRequests.endDate, isoDay(data.fromDate))
           : undefined,
@@ -153,11 +164,18 @@ export class TimeOffRequestListRepository {
         .where(where);
       const total = totalRow?.value ?? 0;
       const pagination = documentPage(total, data.page, data.pageSize);
+      const dateOrder =
+        week || data.fromDate
+          ? asc(hrTimeOffRequests.startDate)
+          : desc(hrTimeOffRequests.startDate);
+      const nameOrder = asc(hrEmployees.name);
       const rows = await db
         .select({
           id: hrTimeOffRequests.id,
           employeeId: hrTimeOffRequests.employeeId,
           employeeName: hrEmployees.name,
+          departmentId: hrEmployees.departmentId,
+          departmentName: hrDepartments.name,
           employeeUserId: hrEmployees.userId,
           employeeManagerId: hrEmployees.managerId,
           typeName: hrTimeOffTypes.name,
@@ -174,16 +192,20 @@ export class TimeOffRequestListRepository {
           hrEmployees,
           eq(hrEmployees.id, hrTimeOffRequests.employeeId),
         )
+        .leftJoin(
+          hrDepartments,
+          and(
+            eq(hrDepartments.id, hrEmployees.departmentId),
+            eq(hrDepartments.companyId, companyId),
+          ),
+        )
         .innerJoin(
           hrTimeOffTypes,
           eq(hrTimeOffTypes.id, hrTimeOffRequests.typeId),
         )
         .where(where)
         .orderBy(
-          week || data.fromDate
-            ? asc(hrTimeOffRequests.startDate)
-            : desc(hrTimeOffRequests.startDate),
-          asc(hrEmployees.name),
+          ...(day ? [nameOrder, dateOrder] : [dateOrder, nameOrder]),
           asc(hrTimeOffRequests.id),
         )
         .limit(data.pageSize)
@@ -204,6 +226,8 @@ export class TimeOffRequestListRepository {
             id: row.id,
             employeeId: row.employeeId,
             employeeName: row.employeeName,
+            departmentId: row.departmentId,
+            departmentName: row.departmentName,
             typeName: timeOffTypeName(row.typeName, locale),
             unit: row.unit,
             startDate: row.startDate,

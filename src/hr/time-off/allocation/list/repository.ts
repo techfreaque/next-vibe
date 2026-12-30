@@ -79,6 +79,7 @@ export class AllocationListRepository {
         data.employeeId
           ? eq(hrTimeOffAllocations.employeeId, data.employeeId)
           : undefined,
+        data.typeId ? eq(hrTimeOffAllocations.typeId, data.typeId) : undefined,
         data.year ? eq(hrTimeOffAllocations.year, data.year) : undefined,
       );
       const [totalRow] = await db

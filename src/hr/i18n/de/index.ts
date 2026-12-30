@@ -622,6 +622,9 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Such nach einem Namen",
+    grants: "Zuteilungen ansehen",
+    calculation: "Übrig = zugeteilt − genehmigt − beantragt.",
     title: "Übrige Urlaubstage",
     titleShort: "Übrige Urlaubstage",
     description:
@@ -632,6 +635,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Wer ist abwesend?",
+    coverDate: "Datum der Abwesenheit",
     upcoming: "Nächste bestätigte Abwesenheiten",
     nextWeek: "Nächste Woche",
     weekLink: "Wer fehlt nächste Woche?",

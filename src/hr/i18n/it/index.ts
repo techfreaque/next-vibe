@@ -629,6 +629,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Cerca per nome",
+    grants: "Vedi le assegnazioni",
+    calculation:
+      "Residuo = tempo assegnato − assenze approvate − richieste in attesa.",
     title: "Saldi ferie e permessi",
     titleShort: "Saldi",
     description:
@@ -639,6 +643,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Chi è assente?",
+    coverDate: "Data dell’assenza",
     upcoming: "Prossime assenze approvate",
     nextWeek: "Prossima settimana",
     weekLink: "Chi è assente la prossima settimana?",

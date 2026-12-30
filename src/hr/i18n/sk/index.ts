@@ -610,6 +610,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Vyhľadaj podľa mena",
+    grants: "Zobraziť pridelenú dovolenku",
+    calculation:
+      "Zostatok = pridelený čas − schválené voľno − čakajúce žiadosti.",
     title: "Zostatky voľna",
     titleShort: "Zostatky",
     description:
@@ -620,6 +624,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Kto je mimo práce?",
+    coverDate: "Dátum neprítomnosti",
     upcoming: "Nadchádzajúce schválené neprítomnosti",
     nextWeek: "Budúci týždeň",
     weekLink: "Kto bude budúci týždeň chýbať?",

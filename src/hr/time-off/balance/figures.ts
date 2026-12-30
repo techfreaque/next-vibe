@@ -3,6 +3,7 @@ import { numberColumn, textColumn } from "next-vibe/dataflow/dashboard/figures";
 import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
 
 import { scopedTranslation } from "../../i18n";
+import { HR_ALLOCATIONS_ALIAS } from "../allocation/list/constants";
 import type { TimeOffBalanceResponseOutput } from "./definition";
 import { BALANCES_PAGE_SIZE } from "./layout";
 
@@ -11,7 +12,7 @@ export function leaveBalancePage(total: number, page: number): number {
 }
 
 export function leaveBalanceFigure(
-  { balances, yearApplied }: TimeOffBalanceResponseOutput,
+  { balances, yearApplied, selectedCompanyId }: TimeOffBalanceResponseOutput,
   page: number,
   locale: CountryLanguage,
 ): Extract<SenseResult, { kind: "records" }> {
@@ -34,6 +35,21 @@ export function leaveBalanceFigure(
         pending: balance.pending,
         remaining: balance.remaining,
       },
+      actions:
+        balance.remaining !== null && selectedCompanyId
+          ? [
+              {
+                tool: HR_ALLOCATIONS_ALIAS,
+                label: t("balance.grants"),
+                data: {
+                  companyId: selectedCompanyId,
+                  employeeId: balance.employeeId,
+                  typeId: balance.typeId,
+                  year: yearApplied,
+                },
+              },
+            ]
+          : undefined,
       link: {
         tool: "hr-employee",
         urlPathParams: { employeeId: balance.employeeId },
@@ -43,15 +59,13 @@ export function leaveBalanceFigure(
     kind: "records",
     note: [
       t("widget.balanceSubtitle", { year: String(yearApplied) }),
-      balances.length
-        ? t("widget.holidaysHint")
-        : t("widget.emptyAllocationsHint"),
+      t("balance.calculation"),
     ].join(" · "),
     columns: [
       textColumn("employee", t("fields.employeeId.label")),
       textColumn("type", t("fields.typeId.label")),
       numberColumn("allocated", t("response.allocated")),
-      numberColumn("taken", t("response.taken")),
+      numberColumn("taken", t("enums.timeOffStatus.approved")),
       numberColumn("pending", t("response.pending")),
       numberColumn("remaining", t("response.remaining")),
     ],

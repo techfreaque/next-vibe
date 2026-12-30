@@ -608,6 +608,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Wyszukaj pracownika po nazwisku",
+    grants: "Zobacz przyznany urlop",
+    calculation:
+      "Pozostało = przyznany czas − zatwierdzone nieobecności − wnioski w kolejce.",
     title: "Salda urlopowe",
     titleShort: "Salda",
     description:
@@ -618,6 +622,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Kogo nie ma w pracy?",
+    coverDate: "Data nieobecności",
     upcoming: "Nadchodzące zatwierdzone nieobecności",
     nextWeek: "Przyszły tydzień",
     weekLink: "Kogo nie będzie w przyszłym tygodniu?",

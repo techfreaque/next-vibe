@@ -615,6 +615,10 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "Procure pelo nome",
+    grants: "Ver atribuições",
+    calculation:
+      "Saldo = tempo atribuído − ausências aprovadas − pedidos pendentes.",
     title: "Saldos de ausência",
     titleShort: "Saldos",
     description:
@@ -625,6 +629,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "Quem está ausente?",
+    coverDate: "Data da ausência",
     upcoming: "Próximas ausências aprovadas",
     nextWeek: "Próxima semana",
     weekLink: "Quem estará de folga na próxima semana?",

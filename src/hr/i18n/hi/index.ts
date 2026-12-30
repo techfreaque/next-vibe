@@ -598,6 +598,9 @@ export const translations: typeof enTranslations = {
     },
   },
   balance: {
+    search: "कर्मचारी का नाम खोजें",
+    grants: "आवंटन देखें",
+    calculation: "शेष छुट्टी = आवंटित छुट्टी − मंज़ूर छुट्टी − लंबित छुट्टी।",
     title: "छुट्टी का बैलेंस",
     titleShort: "बैलेंस",
     description:
@@ -608,6 +611,8 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
+    cover: "कौन छुट्टी पर है?",
+    coverDate: "छुट्टी की तारीख़",
     upcoming: "आने वाली मंज़ूर छुट्टियाँ",
     nextWeek: "अगला हफ़्ता",
     weekLink: "अगले हफ़्ते कौन छुट्टी पर है?",

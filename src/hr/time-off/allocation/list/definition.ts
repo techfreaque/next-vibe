@@ -41,10 +41,8 @@ const AllocationListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AllocationListWidget })),
 );
 
-const TimeOffColumns = lazyWidget(() =>
-  import("../../../shared/widget-parts").then((m) => ({
-    default: m.TimeOffColumns,
-  })),
+const AllocationListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AllocationListControls })),
 );
 
 const fields = customWidgetObject({
@@ -62,6 +60,14 @@ const fields = customWidgetObject({
       listEndpoint: async (): Promise<CreateApiEndpointAny> =>
         (await import("../../../employee/list/definition")).default.GET,
       labelField: "name",
+    }),
+    typeId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "fields.typeId.label",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
     }),
     year: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -108,7 +114,7 @@ const { GET } = createEndpoint({
     recordOf: "hr-time-off-allocation",
     scope: "company",
     view: {
-      controls: TimeOffColumns,
+      controls: AllocationListControls,
       rows: "allocations",
       identity: "id",
       title: "employeeName",
@@ -120,7 +126,7 @@ const { GET } = createEndpoint({
         hint: "widget.emptyAllocationsHint",
       },
       columns: ["employeeName", "typeName", "year", "amount", "note"],
-      filters: ["employeeId", "year"],
+      filters: ["employeeId", "year", "typeId"],
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
       group: { field: "typeName" },

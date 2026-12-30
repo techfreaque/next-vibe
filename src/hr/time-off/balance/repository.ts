@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -17,6 +17,8 @@ import { db } from "next-vibe/database";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { documentSearchPattern } from "@/finance/document-list";
 
 import { hrEmployees } from "../../db";
 import { scopedTranslation } from "../../i18n";
@@ -81,6 +83,7 @@ export class TimeOffBalanceRepository {
       },
       sourceParams: {
         ...(data.employeeId ? { employeeId: data.employeeId } : {}),
+        ...(data.search ? { search: data.search } : {}),
         page: data.page ?? 1,
       },
       defaultSourceParams: { year: yearApplied },
@@ -159,18 +162,26 @@ export class TimeOffBalanceRepository {
         employeeIds = rows.map((row) => row.id);
       }
       await ensureDefaultTimeOffTypes(db, companyId);
+      const pattern = data.search
+        ? documentSearchPattern(data.search)
+        : undefined;
       const names =
         employeeIds.length === 0
           ? []
           : await db
               .select({ id: hrEmployees.id, name: hrEmployees.name })
               .from(hrEmployees)
-              .where(inArray(hrEmployees.id, employeeIds));
+              .where(
+                and(
+                  inArray(hrEmployees.id, employeeIds),
+                  pattern ? ilike(hrEmployees.name, pattern) : undefined,
+                ),
+              );
       const nameOf = new Map(names.map((row) => [row.id, row.name]));
       const balances = await computeBalances(
         db,
         companyId,
-        employeeIds,
+        employeeIds.filter((id) => nameOf.has(id)),
         year,
         locale,
       );
