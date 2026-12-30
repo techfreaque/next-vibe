@@ -8,15 +8,16 @@
 
 import "server-only";
 
-import { and, eq, like, or, sql } from "drizzle-orm";
+import { and, eq, like, or, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { v1MediaJobs } from "@/v1/db";
 
 import { cortexNodeRevisions, cortexNodes } from "../../../cortex/db";
-import { CortexRevisionOperation } from "../../../cortex/revisions/enum";
 import { studioGenerations } from "../../../media/media-studio/db";
 import { customVoices } from "../../../media/text-to-speech/voices/db";
+import { chatMessages } from "../../db";
+import { ChatMessageRole } from "../../enum";
 import { findStorageUrls, parseStorageFileRef } from "../storage-url";
 import { referencedNamespaces } from "./selection";
 
@@ -29,8 +30,8 @@ const STORED_OBJECT_PATH = new RegExp(
 
 /**
  * Lowercase ids of every storage namespace currently referenced by a Studio
- * result/settings URL, a /v1 result URL, a voice clip or a Cortex file, live or
- * in the trash.
+ * result/settings URL, a /v1 result URL, a voice clip or a Cortex file: live,
+ * in the trash or an earlier version that can be restored.
  * Runs one pass per table and extracts matched UUIDs in SQL so full-bucket
  * sweeps do not repeat full-table LIKE scans per chunk or transfer large
  * content/settings blobs.
@@ -65,7 +66,6 @@ export async function findAllReferencedNamespaces(): Promise<Set<string>> {
     db.execute<{ id: string }>(sql`
       SELECT DISTINCT lower((regexp_matches(${cortexNodeRevisions.beforeContent}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
       FROM ${cortexNodeRevisions}
-      WHERE ${cortexNodeRevisions.operation} = ${CortexRevisionOperation.DELETE}
     `),
   ]);
 
@@ -110,8 +110,8 @@ async function readNamespaceReferences(
     .where(
       or(...patterns.map((pattern) => like(customVoices.sampleUrl, pattern))),
     );
-  // Saved media: the Cortex file's frontmatter carries the copy's URL. A file
-  // in the trash keeps its copy until the user deletes it for good.
+  // Saved media: the Cortex file's frontmatter carries the copy's URL. The
+  // trash and every earlier version keep theirs as long as the version is kept.
   const cortexRows = await db
     .select({ content: cortexNodes.content })
     .from(cortexNodes)
@@ -121,16 +121,13 @@ async function readNamespaceReferences(
         or(...patterns.map((pattern) => like(cortexNodes.content, pattern))),
       ),
     );
-  const trashRows = await db
+  const versionRows = await db
     .select({ content: cortexNodeRevisions.beforeContent })
     .from(cortexNodeRevisions)
     .where(
-      and(
-        eq(cortexNodeRevisions.operation, CortexRevisionOperation.DELETE),
-        or(
-          ...patterns.map((pattern) =>
-            like(cortexNodeRevisions.beforeContent, pattern),
-          ),
+      or(
+        ...patterns.map((pattern) =>
+          like(cortexNodeRevisions.beforeContent, pattern),
         ),
       ),
     );
@@ -140,7 +137,7 @@ async function readNamespaceReferences(
     "api-result": jobRows.map((row) => row.url),
     "voice-sample": voiceRows.map((row) => row.url),
     "cortex-file": cortexRows.map((row) => row.content),
-    "cortex-trash": trashRows.map((row) => row.content),
+    "cortex-version": versionRows.map((row) => row.content),
   };
 }
 
@@ -194,4 +191,44 @@ export async function findStoredNamespaceReferences(
     }
   }
   return { namespaceReferenced, exactFileSources };
+}
+
+/** Where a chat names a file, the strongest proof that it was stored first. */
+const FILE_MENTIONS = [
+  "attachment",
+  "generated-media",
+  "tool-result",
+  "tool-argument",
+  "answer-text",
+  "person-text",
+] as const;
+
+/**
+ * Who named a file that its chat does not have. An attachment, generated media
+ * or a tool result means that a stored file is gone; only the text of an answer
+ * means that the model wrote the link itself.
+ */
+export async function findChatFileMention(
+  threadId: string,
+  filename: string,
+): Promise<(typeof FILE_MENTIONS)[number] | "nowhere"> {
+  const names = (text: SQL): SQL<boolean> =>
+    sql<boolean>`coalesce(bool_or(position(${filename} in ${text}) > 0), false)`;
+  const { metadata, content, role } = chatMessages;
+  const [found] = await db
+    .select({
+      attachment: names(sql`${metadata}->>'attachments'`),
+      "generated-media": names(sql`${metadata}->>'generatedMedia'`),
+      "tool-result": names(sql`${metadata}->'toolCall'->>'result'`),
+      "tool-argument": names(sql`${metadata}->'toolCall'->>'args'`),
+      "answer-text": names(
+        sql`case when ${role} = ${ChatMessageRole.ASSISTANT} then ${content} end`,
+      ),
+      "person-text": names(
+        sql`case when ${role} = ${ChatMessageRole.USER} then ${content} end`,
+      ),
+    })
+    .from(chatMessages)
+    .where(eq(chatMessages.threadId, threadId));
+  return FILE_MENTIONS.find((mention) => found?.[mention]) ?? "nowhere";
 }

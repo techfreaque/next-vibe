@@ -8,6 +8,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import { takeOccurrenceEvidence } from "../../logger/db-persist";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   httpValidationEvidence,
   setHttpSecurityContext,
@@ -16,6 +17,7 @@ import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { objectToFormData } from "../../unified-ui/hooks/api-utils-shared";
 import { serializeGetQuery } from "../../unified-ui/hooks/call-api";
+import { coreEnv } from "../env";
 import { MAX_REQUEST_BODY_BYTES, readBoundedRequestBody } from "./body-limit";
 import {
   MALFORMED_REQUEST_BODY,
@@ -407,6 +409,45 @@ describe("parseRequestBody diagnostic privacy", () => {
       "query-secret",
     ]) {
       expect(diagnostics).not.toContain(value);
+    }
+  });
+
+  it("counts a complete body that is no JSON from a guest posing as our page", async () => {
+    const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+    const badJson = "{accepted: true}";
+    const post = async (overrides: Record<string, string>): Promise<string> => {
+      const { logs, logger } = captureDiagnostics();
+      const request = new NextRequest(`${origin}/api/en-GLOBAL/fixture`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(badJson.length),
+          "user-agent": "Mozilla/5.0",
+          origin,
+          referer: `${origin}/en-GLOBAL/threads/incognito/new`,
+          cookie: "lead_id=fixture",
+          ...overrides,
+        },
+        body: badJson,
+      });
+      expect(await parseRequestBody(request, logger)).toBe(
+        MALFORMED_REQUEST_BODY,
+      );
+      return String(logs[0]);
+    };
+    const scripted = OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED;
+    expect(await post({ "accept-language": "en" })).toBe(scripted);
+    const kept: Record<string, string>[] = [
+      // Cut off on the way: a page of ours may have sent it whole.
+      { "content-length": String(badJson.length + 9) },
+      { "x-vibe-document-edge-request": crypto.randomUUID() },
+      { "x-api-key": "fixture" },
+      { origin: "https://partner.example" },
+    ];
+    for (const overrides of kept) {
+      expect(await post({ "accept-language": "en", ...overrides })).toBe(
+        "[Request Parser] Malformed request body",
+      );
     }
   });
 

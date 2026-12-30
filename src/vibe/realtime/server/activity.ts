@@ -11,7 +11,10 @@
 
 import "server-only";
 
+import { z } from "zod";
+
 import { endpointWsChannelTemplate } from "../core/channel";
+import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 
 const recentNativeUpgrades: { startedAt: number; endedAt: number }[] = [];
 const MAX_RECORDED_UPGRADES = 32;
@@ -119,16 +122,50 @@ function shortChannel(channel: string): string {
   return endpoint.length > 80 ? `${endpoint.slice(0, 77)}...` : endpoint;
 }
 
+const LOGGABLE_NAME = /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/;
+
+/** Events above this size name the tool whose arguments or result they carry. */
+const LARGE_EVENT_CHARS = 1_000_000;
+
+const toolEventSchema = z.object({
+  responseData: z.object({
+    messages: z.tuple([
+      z.object({
+        metadata: z.object({
+          toolCall: z.object({
+            toolName: z.string(),
+            args: z
+              .object({ toolName: z.string().optional() })
+              .optional()
+              .catch(undefined),
+          }),
+        }),
+      }),
+    ]),
+  }),
+});
+
+/** The tool of a tool message event: the called one, not `execute-tool`. */
+function eventToolName(data: AnyEndpointEventEnvelope): string | undefined {
+  const toolCall =
+    toolEventSchema.safeParse(data).data?.responseData.messages[0].metadata
+      .toolCall;
+  const name = toolCall?.args?.toolName ?? toolCall?.toolName;
+  return name && LOGGABLE_NAME.test(name) ? name : undefined;
+}
+
 function redisPublishSource(
   channel: string,
-  eventName: string | undefined,
+  chars: number,
+  data: AnyEndpointEventEnvelope,
 ): string {
+  const eventName = data?.eventName;
   const label =
-    typeof eventName === "string" &&
-    /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(eventName)
+    typeof eventName === "string" && LOGGABLE_NAME.test(eventName)
       ? eventName
       : "unclassified event";
-  return `${shortChannel(channel)} (${label})`;
+  const tool = chars > LARGE_EVENT_CHARS ? eventToolName(data) : undefined;
+  return `${shortChannel(channel)} (${tool ? `${label}, ${tool}` : label})`;
 }
 
 /** One serialise + fan-out of a payload (single event or batch frame). */
@@ -185,14 +222,14 @@ export function recordWsRedisPublish(
   channel: string,
   chars: number,
   serializeMs: number,
-  eventName: string | undefined,
+  data: AnyEndpointEventEnvelope,
 ): void {
   const w = current();
   w.redisPublishes++;
   const largest = chars > w.redisMaxPublishChars;
   const slowest = serializeMs > w.redisSlowestSerializeMs;
   const source =
-    largest || slowest ? redisPublishSource(channel, eventName) : "";
+    largest || slowest ? redisPublishSource(channel, chars, data) : "";
   if (largest) {
     w.redisMaxPublishChars = chars;
     w.redisMaxPublishSource = source;

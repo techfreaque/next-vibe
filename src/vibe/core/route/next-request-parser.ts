@@ -9,7 +9,13 @@ import "server-only";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
-import { describeHttpCaller } from "../../logger/http-refusal";
+import {
+  describeHttpCaller,
+  foreignScriptRejectionOutcome,
+  type HttpCaller,
+  mayBeOwnClient,
+} from "../../logger/http-refusal";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
@@ -33,6 +39,23 @@ function isMergedObject(value: MergedValue | undefined): value is MergedObject {
     value !== null &&
     !Array.isArray(value) &&
     !(value instanceof File)
+  );
+}
+
+/**
+ * A guest request that claims to come from our page without the build header
+ * or document receipt our pages send. With a complete body that is no JSON it
+ * is a script's: every client of ours writes its body with JSON.stringify
+ * (prod RxHHmGwbg-y6G_ks 2026-12-30: 20 consent posts in 28 minutes).
+ */
+function isHandWrittenPageRequest(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  return (
+    context?.origin === "app" &&
+    context.nativeClient !== true &&
+    context.apiCredentialPresent !== true &&
+    !context.electronUserAgent &&
+    !mayBeOwnClient(caller)
   );
 }
 
@@ -661,7 +684,19 @@ export async function parseRequestBody(
         : undefined;
     await beforeRejectionLog?.();
     const caller = httpCallerForLogger(logger) ?? describeHttpCaller(request);
-    logger.error("[Request Parser] Malformed request body", {
+    const bodyArrivedWhole =
+      receivedBytes !== null && receivedBytes === contentLength;
+    const scriptOutcome =
+      foreignScriptRejectionOutcome(caller) ??
+      (jsonFailure !== undefined &&
+      bodyArrivedWhole &&
+      isHandWrittenPageRequest(caller)
+        ? OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED
+        : null);
+    const report = scriptOutcome
+      ? logger.info.bind(logger, scriptOutcome)
+      : logger.error.bind(logger, "[Request Parser] Malformed request body");
+    report({
       ...httpRefusalForLogger(logger, "malformed-request-body"),
       httpCaller: caller,
       occurrenceEvidence: {

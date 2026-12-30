@@ -9,6 +9,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
 import { buildStorageFilePath } from "../../../storage/storage-url";
+import * as references from "../../../storage/thread-orphan-sweep/references";
 import { ChatFileRepository } from "../[threadId]/[filename]/repository";
 import { SignedChatFileUrlsRepository } from "./repository";
 
@@ -185,6 +186,7 @@ test("an unsigned result records the internal denial without including storage p
     source: null,
     denialCode: "attachment-thread-has-no-matching-file",
   });
+  const mention = spyOn(references, "findChatFileMention").mockResolvedValue("answer-text");
   const warn = mock<EndpointLogger["warn"]>();
   const logger = { ...createEndpointLogger(false, defaultLocale), warn };
   try {
@@ -203,6 +205,8 @@ test("an unsigned result records the internal denial without including storage p
         refusedPaths: [path],
       },
     });
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(warn.mock.calls).toEqual([
       [
         "Chat file signing returned unsigned paths",
@@ -212,11 +216,13 @@ test("an unsigned result records the internal denial without including storage p
             missing: 1,
             missingReasons: { "missing-in-thread": 1 },
             denialCodes: { "attachment-thread-has-no-matching-file": 1 },
+            missingFilesNamedBy: { "answer-text": 1 },
           },
         },
       ],
     ]);
   } finally {
+    mention.mockRestore();
     lookup.mockRestore();
   }
 });

@@ -1,5 +1,7 @@
 import { expect, it } from "bun:test";
 
+import type { AnyEndpointEventEnvelope } from "../core/structured-events";
+
 import {
   recordWsBroadcast,
   recordWsNativeUpgrade,
@@ -10,6 +12,41 @@ import {
   summarizeWsNativeUpgrades,
   takeWsActivitySummary,
 } from "./activity";
+
+function envelope(
+  eventName: string,
+  toolCall?: { toolName: string; args?: { toolName: string } },
+): AnyEndpointEventEnvelope {
+  return {
+    endpointPath: ["fixture"],
+    endpointMethod: "GET",
+    eventName,
+    responseData: toolCall && { messages: [{ metadata: { toolCall } }] },
+    requestData: undefined,
+    urlPathParams: undefined,
+    payload: undefined,
+  };
+}
+
+it("names the tool of a large event, and never an invented name", () => {
+  const publish = (chars: number, data: AnyEndpointEventEnvelope): string => {
+    takeWsActivitySummary();
+    recordWsRedisPublish("ws-example-GET", chars, 2, data);
+    return takeWsActivitySummary() ?? "";
+  };
+  const call = envelope("tool-result", {
+    toolName: "execute-tool",
+    args: { toolName: "run_code" },
+  });
+  expect(publish(2_000_000, call)).toContain("(tool-result, run_code)");
+  expect(publish(900, call)).toContain("(tool-result)");
+  expect(
+    publish(2_000_000, envelope("tool-result", { toolName: "a private note" })),
+  ).toContain("(tool-result)");
+  expect(publish(2_000_000, envelope("title-updated"))).toContain(
+    "(title-updated)",
+  );
+});
 
 it("reports only native upgrade time that overlaps the sampled stall", () => {
   recordWsNativeUpgrade(1_000, 1_003);
@@ -47,13 +84,13 @@ it("keeps publisher-only work visible and distinguishes encoding from enqueueing
     'user/fixture-owner/ws-chat-[threadId]-messages-GET-{"threadId":"fixture-thread"}',
     400,
     5,
-    "tool-result",
+    envelope("tool-result"),
   );
   recordWsRedisPublish(
     'user/fixture-owner/ws-example-[recordId]-GET-{"recordId":"fixture-record"}',
     900,
     2,
-    "message-created",
+    envelope("message-created"),
   );
   recordWsRedisPublishEnqueue(6);
   recordWsRedisPublishEnqueue(1);
@@ -70,7 +107,12 @@ it("keeps publisher-only work visible and distinguishes encoding from enqueueing
 
 it("omits unstructured event names from the publisher summary", () => {
   takeWsActivitySummary();
-  recordWsRedisPublish("ws-example-GET", 900, 2, "message-created fixture secret");
+  recordWsRedisPublish(
+    "ws-example-GET",
+    900,
+    2,
+    envelope("message-created fixture secret"),
+  );
   const summary = takeWsActivitySummary();
   expect(summary).toContain("ws-example-GET (unclassified event)");
   expect(summary).not.toContain("fixture");

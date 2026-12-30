@@ -4,8 +4,8 @@
  * - the default run deletes only tombstoned namespaces (deleted threads),
  * - an opt-in run also deletes untracked namespaces,
  * - stored threads, incognito (lead-owned), unowned, referenced and recent
- *   namespaces (Studio results, cloned voice clips, media kept in Cortex or in
- *   its trash)
+ *   namespaces (Studio results, cloned voice clips, media kept in Cortex, in
+ *   its trash or in an earlier version)
  *   always survive.
  */
 import { randomUUID } from "node:crypto";
@@ -36,6 +36,7 @@ const studioFrame = randomUUID();
 const voiceClip = randomUUID();
 const cortexMedia = randomUUID();
 const trashedMedia = randomUUID();
+const earlierVersionMedia = randomUUID();
 const recent = randomUUID();
 const screenshots = randomUUID();
 
@@ -65,6 +66,7 @@ const keepers = [
   makeFile(voiceClip, { uploadedBy: user }),
   makeFile(cortexMedia, { uploadedBy: user }),
   makeFile(trashedMedia, { uploadedBy: user }),
+  makeFile(earlierVersionMedia, { uploadedBy: user }),
   makeFile(recent, { uploadedBy: user, uploadedAt: new Date() }),
   makeFile(screenshots, {}),
   makeFile("url-fetch-cache", {}),
@@ -133,6 +135,7 @@ beforeAll(async () => {
     CREATE TABLE custom_voices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sample_url text NOT NULL);
     CREATE TABLE cortex_nodes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), content text, is_deleted boolean NOT NULL DEFAULT false);
     CREATE TABLE cortex_node_revisions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), operation text NOT NULL, before_content text);
+    CREATE TABLE chat_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), thread_id uuid NOT NULL, role text NOT NULL, content text, metadata jsonb);
     INSERT INTO chat_threads (id) VALUES ('${storedThread}');
     INSERT INTO deleted_thread_namespaces (thread_id) VALUES ('${deletedThread}');
     INSERT INTO studio_generations (url, settings) VALUES (
@@ -143,11 +146,42 @@ beforeAll(async () => {
     INSERT INTO cortex_nodes (content) VALUES ('---\nmediaUrl: "/api/en-GLOBAL/vibe/agent/chat/threads/files/${cortexMedia}/fox.png"\n---\n');
     INSERT INTO cortex_nodes (content, is_deleted) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${untracked}/gone.png', true);
     INSERT INTO cortex_node_revisions (operation, before_content) VALUES ('${CortexRevisionOperation.DELETE}', '/api/en-GLOBAL/vibe/agent/chat/threads/files/${trashedMedia}/bin.png');
+    INSERT INTO cortex_node_revisions (operation, before_content) VALUES ('${CortexRevisionOperation.WRITE}', '/api/en-GLOBAL/vibe/agent/chat/threads/files/${earlierVersionMedia}/sketch.ino');
   `);
 });
 
 afterAll(async () => {
   await pg.close();
+});
+
+test("tells a stored file that is gone from a link the model wrote", async () => {
+  const { findChatFileMention } = await import("./references");
+  const say = (role: string, content: string | null, metadata = {}): Promise<{ rows: object[] }> =>
+    pg.query(
+      "INSERT INTO chat_messages (thread_id, role, content, metadata) VALUES ($1, $2, $3, $4)",
+      [storedThread, role, content, JSON.stringify(metadata)],
+    );
+  await say("assistant", "![fox](/files/invented.png) ![fox](/files/made.png)");
+  await say("user", "Where is typed.png? And upload.png?", {
+    attachments: [{ url: "/files/upload.png" }],
+  });
+  await say("tool", null, {
+    toolCall: {
+      args: { inputMediaUrl: "/files/guessed.png" },
+      result: { url: "/files/made.png" },
+    },
+  });
+  for (const [filename, mention] of [
+    ["invented.png", "answer-text"],
+    ["made.png", "tool-result"],
+    ["guessed.png", "tool-argument"],
+    ["upload.png", "attachment"],
+    ["typed.png", "person-text"],
+    ["absent.png", "nowhere"],
+  ] as const) {
+    expect(await findChatFileMention(storedThread, filename)).toBe(mention);
+  }
+  expect(await findChatFileMention(untracked, "made.png")).toBe("nowhere");
 });
 
 test("distinguishes an exact stored attachment reference from a namespace reference", async () => {
@@ -172,7 +206,13 @@ test("distinguishes an exact stored attachment reference from a namespace refere
   });
   expect(await findStoredNamespaceReferences(trashedMedia, "bin.png")).toEqual({
     namespaceReferenced: true,
-    exactFileSources: ["cortex-trash"],
+    exactFileSources: ["cortex-version"],
+  });
+  expect(
+    await findStoredNamespaceReferences(earlierVersionMedia, "sketch.ino"),
+  ).toEqual({
+    namespaceReferenced: true,
+    exactFileSources: ["cortex-version"],
   });
   expect(await findStoredNamespaceReferences(untracked, "gone.png")).toEqual({
     namespaceReferenced: false,
@@ -198,7 +238,7 @@ test("a dry run counts orphans and deletes nothing", async () => {
   expect(result.data.untrackedOrphans).toBe(2);
   expect(result.data.filesMatched).toBe(4);
   expect(result.data.filesDeleted).toBe(0);
-  expect(stored.size).toBe(15);
+  expect(stored.size).toBe(16);
   // Stored threads and referenced namespaces must be skipped without listing storage.
   for (const skippedId of [
     storedThread,
@@ -208,6 +248,7 @@ test("a dry run counts orphans and deletes nothing", async () => {
     voiceClip,
     cortexMedia,
     trashedMedia,
+    earlierVersionMedia,
   ]) {
     expect(listedNamespaces).not.toContain(skippedId);
   }

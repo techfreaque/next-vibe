@@ -14,6 +14,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -30,6 +31,7 @@ import {
   isStorageThreadUuid,
   parseStorageFileRef,
 } from "../../../storage/storage-url";
+import { findChatFileMention } from "../../../storage/thread-orphan-sweep/references";
 import { mayReadStorageFile } from "../../../storage/url-utils";
 import { ChatFileRepository } from "../[threadId]/[filename]/repository";
 import type {
@@ -54,6 +56,32 @@ export class SignedChatFileUrlsRepository {
       default:
         return "not-available";
     }
+  }
+
+  /**
+   * Counts who named the files their chats do not have, so that the row tells
+   * a lost file from a link the model made up.
+   */
+  private static async countMentions(
+    paths: readonly string[],
+    logger: EndpointLogger,
+  ): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {};
+    for (const path of paths) {
+      const ref = parseStorageFileRef(path);
+      if (!ref) {
+        continue;
+      }
+      const mention = await findChatFileMention(
+        ref.threadId,
+        ref.filename,
+      ).catch((error: Error) => {
+        logger.debug("Chat file mention lookup failed", parseError(error));
+        return "lookup-failed";
+      });
+      counts[mention] = (counts[mention] ?? 0) + 1;
+    }
+    return counts;
   }
 
   static async sign(
@@ -154,14 +182,30 @@ export class SignedChatFileUrlsRepository {
     }
     const hasMissingReasons = Object.keys(missingReasons).length > 0;
     if (hasMissingReasons) {
-      logger.warn("Chat file signing returned unsigned paths", {
-        refusalDetail: {
-          requested: uniquePaths.size,
-          missing: uniquePaths.size - urls.length,
-          missingReasons,
-          denialCodes,
-        },
-      });
+      const refusalDetail = {
+        requested: uniquePaths.size,
+        missing: uniquePaths.size - urls.length,
+        missingReasons,
+        denialCodes,
+      };
+      const report = (missingFilesNamedBy?: Record<string, number>): void =>
+        logger.warn("Chat file signing returned unsigned paths", {
+          refusalDetail: {
+            ...refusalDetail,
+            ...(missingFilesNamedBy && { missingFilesNamedBy }),
+          },
+        });
+      if (neverStoredPaths.length > 0) {
+        // The row needs this search, the person waiting for the page does not.
+        trackBackgroundWork(
+          SignedChatFileUrlsRepository.countMentions(
+            neverStoredPaths,
+            logger,
+          ).then(report),
+        );
+      } else {
+        report();
+      }
     }
     const refusal = {
       ...(hasMissingReasons ? { missingReasons } : {}),
