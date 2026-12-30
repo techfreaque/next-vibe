@@ -189,6 +189,7 @@ export async function readProductRevenue({
   return {
     kind: "records",
     range: coveredDays(range),
+    note: t("get.figures.productRevenue.description"),
     columns: [
       textColumn("product", t("get.figures.productRevenue.product")),
       numberColumn("rank", t("get.figures.productRevenue.rank")),
