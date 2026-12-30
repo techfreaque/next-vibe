@@ -357,7 +357,8 @@ class Evidence(unittest.TestCase):
         refusal = {**response, "edge_request_outcome": "pre-dispatch"}
         events = [
             {**refusal, "surface": "api", "edge_method": "POST"},
-            {**refusal, "automation": "search-crawler", "edge_method": "GET"},
+            {**refusal, "automation": "search-crawler", "edge_method": "GET",
+             "upstream_readiness_detail": "foreign-listener-status-308-https-admit"},
             {**refusal, "upstream_readiness_detail": "foreign-listener-status-503"},
             response,
             {**refusal, "edge_phase": "local-first-selection"},
@@ -380,6 +381,8 @@ class Evidence(unittest.TestCase):
         ])
         refusal_record = reports[0]["metadata"][0]
         self.assertEqual(refusal_record["edgeAdmissionRefusalKind"], "foreign-listener-status-308")
+        self.assertEqual(refusal_record["hostRuntimeReceipt"]["upstreamReadinessDetail"],
+                         "foreign-listener-status-308-https-admit")
         self.assertEqual(refusal_record["hostRuntimeReceipt"]["edgeRequestOutcome"], "pre-dispatch")
 
     def test_rollout_503_reports_capture_bounded_lead_failures_without_new_groups(self):

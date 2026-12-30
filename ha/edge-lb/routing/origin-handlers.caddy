@@ -166,7 +166,13 @@ reverse_proxy @unchecked 127.0.0.1:19381 {
 		route {
 			header X-HA-Request-Outcome pre-dispatch
 			header X-HA-Readiness v1-admission-unnamed
-			header X-HA-Readiness-Detail foreign-listener-status-{rp.status_code}
+			vars foreign_admission_detail foreign-listener-status-{rp.status_code}
+			# Identify a possible HTTP-to-HTTPS admission redirect without recording its URL.
+			@redirect_location expression `{rp.status_code} == 308 && type({rp.header.Location}) == string && {rp.header.Location} != ""`
+			vars @redirect_location foreign_admission_detail foreign-listener-status-308-other-location
+			@redirect_https_admit expression `{rp.status_code} == 308 && type({rp.header.Location}) == string && {rp.header.Location}.matches("^https://[^/?#]+/_ha/admit([?].*)?$")`
+			vars @redirect_https_admit foreign_admission_detail foreign-listener-status-308-https-admit
+			header X-HA-Readiness-Detail {http.vars.foreign_admission_detail}
 			import /data/ha-routing/unavailable.caddy
 		}
 	}

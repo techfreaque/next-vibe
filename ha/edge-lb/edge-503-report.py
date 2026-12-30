@@ -130,7 +130,8 @@ READINESS_DETAIL = re.compile(
     r"(?:db-(?:not-writable-primary|payload-mismatch|(?:connect|query)-(?:[A-Z0-9_]{2,32}|failed|timeout))"
     r"|renderer-(?:(?:http-[1-5][0-9]{2}|deadline|closed-before-response|connection-refused|socket-error)"
     r"(?:-cpu-steal-(?:[3-9][0-9]|100)pct-[1-9][0-9]{0,8}ms)?|capacity-(?:network-hosting|network|total))"
-    r"|sample-stale|(?:origin|foreign-listener)-status-[1-5][0-9]{2})"
+    r"|sample-stale|(?:origin|foreign-listener)-status-[1-5][0-9]{2}"
+    r"|foreign-listener-status-308-(?:https-admit|other-location))"
 )
 LEAD_FAILURE = re.compile(
     r"(?:lookup|create|crawler-policy|geo|provision):"
@@ -287,7 +288,8 @@ def group_key(event: dict) -> tuple[str, ...]:
         # The ingress peer owns the visitor's terminal status. Report this
         # failed hop once by cause even when it refused several surfaces.
         detail = readiness_detail(event)
-        refusal_kind = detail if detail and detail.startswith(("origin-status-", "foreign-listener-status-")) else ""
+        refusal = re.match(r"(?:origin|foreign-listener)-status-[1-5][0-9]{2}", detail or "")
+        refusal_kind = refusal[0] if refusal else ""
         return (
             text(event.get("edge")), "peer-relay", text(event.get("status")),
             text(event.get("upstream_readiness")), "", "", "", "",

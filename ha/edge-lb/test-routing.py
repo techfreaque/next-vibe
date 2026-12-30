@@ -79,6 +79,7 @@ class App(BaseHTTPRequestHandler):
             # Only the peer lane ends at this fixture directly: answer like the
             # peer's edge and origin (dispatch-check.caddy).
             server.dispatch_checks += 1
+            server.dispatch_edge_ids.add(self.headers.get("X-Vibe-Edge-Request-Id"))
             if server.dispatch_status is not None:
                 self.send_response(server.dispatch_status)
                 self.send_header("Content-Length", "0")
@@ -197,6 +198,7 @@ def backend(name):
     server.dispatch_refused = False
     server.dispatch_status = None
     server.dispatch_checks = 0
+    server.dispatch_edge_ids = set()
     server.admit_budget = None
     server.capacity_retry_after = None
     server.calls = []
@@ -341,6 +343,12 @@ http://:{foreign_origin} {{
 }}
 http://:{stub_port} {{
     bind 127.0.0.1
+    @https_admit header X-Vibe-Edge-Request-Id fixture-https-admit
+    redir @https_admit https://fixture.example/_ha/admit?test=private 308
+    @other_redirect header X-Vibe-Edge-Request-Id fixture-other-redirect
+    redir @other_redirect /other 308
+    @bare_redirect header X-Vibe-Edge-Request-Id fixture-bare-redirect
+    respond @bare_redirect 308
     respond 503
 }}
 http://:{ingress} {{
@@ -883,6 +891,7 @@ https://:{h2_ingress} {{
             print("PASS: after simultaneous CPU-steal refusals, both preferences recheck readiness before dispatching a write once.")
             # Prod 2026-12-26 23:28: selection admitted S1, its dispatch
             # admission refused, and 84 writes got a 503 while S2 was ready.
+            peer.dispatch_edge_ids.clear()
             for refusing, taking, port in ((own, peer, s1_ingress), (peer, own, ingress)):
                 for payload in ("", "once", "x" * 3_000_000):
                     own.ready = peer.ready = True
@@ -902,6 +911,7 @@ https://:{h2_ingress} {{
             assert moved and all(
                 event["status"] == 200 and event["edge_dispatch_readiness"] == "v1-db-unavailable" for event in moved
             ), moved
+            assert {event["edge_ingress_request_id"] for event in moved} <= peer.dispatch_edge_ids, moved
             peer.dispatch_status = 502
             own.calls.clear()
             peer.calls.clear()
@@ -927,6 +937,18 @@ https://:{h2_ingress} {{
             assert [response.getheader(name) for name in (
                 "X-HA-Request-Outcome", "X-HA-Readiness", "X-HA-Readiness-Detail",
             )] == ["pre-dispatch", "v1-admission-unnamed", "foreign-listener-status-503"], response.getheaders()
+            for fixture, detail in (
+                ("fixture-https-admit", "foreign-listener-status-308-https-admit"),
+                ("fixture-other-redirect", "foreign-listener-status-308-other-location"),
+                ("fixture-bare-redirect", "foreign-listener-status-308"),
+            ):
+                response, _ = request(
+                    "/api/en-US/foreign", "POST", "never-sent",
+                    headers={"X-Vibe-Edge-Request-Id": fixture}, port=foreign_origin,
+                )
+                assert response.status == 503 and not own.calls
+                assert response.getheader("X-HA-Readiness-Detail") == detail, response.getheaders()
+                assert response.getheader("Location") is None
             # The check and its proof belong to the edges, not to visitors.
             checks = peer.dispatch_checks
             response, _ = request("/_ha/dispatch")

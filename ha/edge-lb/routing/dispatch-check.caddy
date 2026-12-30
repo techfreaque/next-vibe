@@ -10,6 +10,7 @@ reverse_proxy {args[0]} {
 	method GET
 	rewrite /_ha/dispatch?
 	header_up -*
+	header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 	header_up X-HA-Relayed-Data {http.request.header.X-HA-Relayed-Data}
 	header_up X-Vibe-Edge-Last-Lane 1
 	transport http {
