@@ -9553,11 +9553,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     group: "business",
     icon: "scale",
     order: 65,
-    defaultEntryAlias: "tax-calendar",
+    defaultEntryAlias: "tax-vat-return",
     landing: {
       destinations: [
-        "tax-calendar",
         "tax-vat-return",
+        "tax-calendar",
         "tax-ec-sales",
         "company-tax-regime-view",
         "tax-records",
@@ -9660,7 +9660,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "en-GLOBAL":
             "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
           "de-DE":
-            "Erstelle den Entwurf der Umsatzsteuer-Voranmeldung und exportiere ihn als CSV oder XML. Prüfe ihn vor der Abgabe über dein Steuerportal oder deine Steuerberatung.",
+            "Sieh, wie viel Umsatzsteuer du voraussichtlich zahlst, aus welchen Rechnungen der Betrag kommt und was deine Steuerberatung braucht.",
           "pl-PL":
             "Robocza deklaracja VAT z eksportem CSV/XML do weryfikacji przed złożeniem w portalu podatkowym lub z księgowym.",
           "fr-FR":
@@ -9734,9 +9734,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           description: "Prepare and validate the draft for a reporting period.",
         },
         de: {
-          title: "Umsatzsteuervoranmeldung",
+          title: "Umsatzsteuer",
           description:
-            "Erstelle und prüfe den Entwurf für einen Meldezeitraum.",
+            "Sieh den Betrag fürs Finanzamt und die zugehörigen Rechnungen.",
         },
         pl: {
           title: "Deklaracja VAT",
@@ -9776,7 +9776,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
       },
     },
-    appHome: ["tax-calendar"],
+    appHome: ["tax-vat-return", "tax-calendar"],
     launcher: { group: "money", order: 5 },
     subcategories: {
       "Tax Rates": {
@@ -9960,7 +9960,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Tax check",
               "en-GLOBAL": "Tax check",
-              "de-DE": "Steuer-Check",
+              "de-DE": "Steuerdaten prüfen",
               "pl-PL": "Kontrola podatkowa",
               "fr-FR": "Contrôle fiscal",
               "it-IT": "Controllo fiscale",
