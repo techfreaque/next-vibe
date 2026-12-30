@@ -147,6 +147,7 @@ import type { PubSubUnsubscribe } from "./pubsub/types";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
   answerPageRead,
+  pageReadGapAgeMs,
   type PageReadTime,
   preferReadOverLongReplay,
   REPLAY_TOUCH_INTERVAL_MS,
@@ -550,6 +551,7 @@ async function syncSubscription(
     authorizeMs: number;
     replayLimit: number | undefined;
     pageRead: PageReadTime;
+    readCheckId: number | undefined;
   },
 ): Promise<void> {
   const queues = (ws.data.replayQueues ??= new Map());
@@ -658,6 +660,11 @@ async function syncSubscription(
         channel,
         cursor: Math.max(result.cursor, last),
         complete: result.complete,
+        readCheckId: subscribeFrame.readCheckId,
+        readGapAgeMs:
+          readSeq === undefined || result.complete
+            ? undefined
+            : pageReadGapAgeMs(Math.max(result.cursor, last), Date.now()),
         // Lets a tab on an older revision notice the deploy and reload.
         ...(serverBuild ? { serverBuild } : {}),
       }),
@@ -1068,6 +1075,7 @@ async function handleClientFrame(
           authorizeMs: Date.now() - frameReceivedAt,
           replayLimit: msg.replayLimit,
           pageRead: msg,
+          readCheckId: msg.readCheckId,
         });
       }
       if (

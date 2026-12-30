@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from "bun:test";
 
 import type { EndpointLogger } from "../../logger/types";
+import { parseWsClientMessage } from "../core/types";
 import type { ChannelResyncRequest } from "./client";
 import type {
   RealtimeCloseEvent,
@@ -73,13 +74,18 @@ class FakeSocket implements RealtimeSocket {
     this.emit("open");
   }
 
-  ack(channel: string, complete = true): void {
+  ack(
+    channel: string,
+    complete = true,
+    read?: { readCheckId: number; readGapAgeMs?: number },
+  ): void {
     this.emit("message", {
       data: JSON.stringify({
         type: "subscribed",
         channel,
         cursor: 7,
         complete,
+        ...read,
       }),
     });
   }
@@ -210,4 +216,39 @@ it("covers a channel that was opened before its data was read", async () => {
   expect(asked(socket, "early").at(-1)).toEqual({ readAt: 1_234 });
   socket.ack("early", false);
   expect(resyncs).toHaveLength(1);
+});
+
+it("keeps a newer read check when an earlier snapshot is acknowledged late", async () => {
+  const channel = "late-read-check";
+  await openPage(channel, { readAt: 1_234 });
+  cleanups.pop()?.();
+  const { socket, resyncs } = await openPage(channel, { readStartedAt: Date.now() });
+  const checks = socket.sent
+    .map((frame) => parseWsClientMessage(frame))
+    .flatMap((frame) =>
+      frame?.type === "subscribe" &&
+      frame.channel === channel &&
+      frame.readCheckId !== undefined
+        ? [frame.readCheckId]
+        : [],
+    );
+  const [older, newer] = checks;
+  expect(checks).toHaveLength(2);
+  expect(older).not.toBe(newer);
+  if (older === undefined || newer === undefined) {
+    return;
+  }
+  const beforeAck = Date.now();
+  socket.ack(channel, false, { readCheckId: older, readGapAgeMs: 200 });
+  expect(resyncs[0]?.gapEndedAt).toBeGreaterThanOrEqual(beforeAck - 200);
+  const { confirmChannelDelivery } = await import("./client");
+  const check = confirmChannelDelivery(channel);
+  expect(parseWsClientMessage(socket.sent.at(-1) ?? "")).toMatchObject({
+    type: "subscribe",
+    channel,
+    readCheckId: newer,
+  });
+  socket.ack(channel, false, { readCheckId: newer, readGapAgeMs: 0 });
+  expect(resyncs[1]?.beforeFirstAck).toBe(true);
+  expect((await check).outcome).toBe("answered");
 });

@@ -63,6 +63,10 @@ export interface WsSubscribedFrame {
   readonly channel: string;
   readonly cursor: number;
   readonly complete: boolean;
+  /** Identifies the snapshot reported by this subscribe, or zero without one. */
+  readonly readCheckId?: number;
+  /** Lower bound on the age of the last gap event when the hub sent the ack. */
+  readonly readGapAgeMs?: number;
   /**
    * Revision of the server that acknowledged, when known (production image).
    * A page on another revision is a stale tab (logger/stale-build.ts).
@@ -156,6 +160,8 @@ const subscribedFrameSchema = z.object({
   channel: z.string(),
   cursor: z.number(),
   complete: z.boolean(),
+  readCheckId: z.number().int().nonnegative().optional(),
+  readGapAgeMs: z.number().int().nonnegative().optional(),
   serverBuild: z.string().optional(),
 });
 
@@ -344,6 +350,7 @@ interface WsSubscribeMessage {
   readonly readAt?: number;
   /** The same for data the browser read itself: ms since that read started. */
   readonly readAgeMs?: number;
+  readonly readCheckId?: number;
   /** This browser is checking a socket that still reports open after waking. */
   readonly resumeProbe?: true;
   /** Browser diagnostic hint only. */
@@ -392,6 +399,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
     replayLimit: z.number().int().positive().optional(),
     readAt: z.number().int().nonnegative().optional(),
     readAgeMs: z.number().int().nonnegative().optional(),
+    readCheckId: z.number().int().nonnegative().optional(),
     resumeProbe: z.literal(true).optional(),
     browserSubscribeSource: browserSubscribeSourceSchema.optional(),
     refreshGuestIdentity: z.literal(true).optional(),

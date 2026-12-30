@@ -159,7 +159,7 @@ interface ChannelState {
    * When the subscriber's data was read, until the server answered whether
    * anything happened since. Every subscribe sent before that answer repeats it.
    */
-  dataReadTime?: ChannelDataReadTime;
+  dataRead?: { time: ChannelDataReadTime; id: number };
   /** When the channel was first asked for. Its data was read about then. */
   requestedAt: number;
   /** A connection attempt failed before the first subscribe was acked. */
@@ -349,6 +349,7 @@ let checkSocketHeartbeat:
  */
 let slowestSubscribeAckMs: number | null = null;
 const subscribeSentAt = new Map<string, number>();
+let nextReadCheckId = 0;
 /** Gap between the last two hub heartbeats on the current socket. */
 let browserHeartbeatGapMs: number | null = null;
 /** Last hub heartbeat on the current socket. */
@@ -405,16 +406,16 @@ let reconnectTimerDueAt: number | null = null;
 const channels = new Map<string, ChannelState>();
 
 /**
- * What a resync handler is asked to do. `freshReadRequired`: the gap ended at
- * a subscription ack that just arrived, so a read of the channel's data that
- * was already in flight predates it and cannot close the gap; read again once
- * it lands. False on a resume, where a read already under way started after
- * the absence and is reused. `beforeFirstAck`: the channel was never live
- * before this ack, so nothing proves that a run it belongs to has ended.
+ * What a resync handler is asked to do. A fresh read must begin after the gap
+ * boundary, or after the acknowledgement if the hub could not bound the gap.
+ * On resume, an in-flight read can already cover the absence.
+ * `beforeFirstAck` means the channel was never live before the acknowledgement.
  */
 export interface ChannelResyncRequest {
   readonly freshReadRequired: boolean;
   readonly beforeFirstAck?: true;
+  /** Browser clock upper bound on the last event outside the checked read. */
+  readonly gapEndedAt?: number;
 }
 type ChannelResyncHandler = (request: ChannelResyncRequest) => void;
 
@@ -2635,13 +2636,15 @@ function sendSubscribe(
     trackReconnectedSubscription(channel, trigger === "identity-grace");
   }
   subscribeSentAt.set(channel, Date.now());
-  const readTime = state.dataReadTime;
+  const read = state.dataRead;
+  const readTime = read?.time;
   sendToServer({
     type: "subscribe",
     channel,
     locale: state.locale,
     descriptor: state.descriptor,
     replay: true,
+    readCheckId: read?.id ?? 0,
     since: readTime ? undefined : (state.lastSeq ?? undefined),
     ...(readTime &&
       ("readAt" in readTime
@@ -3157,8 +3160,16 @@ function handleSubscribed(
     (state.firstAckDelayed ||
       Date.now() - state.requestedAt >= LIVENESS_TICK_MS);
   state.firstAckDelayed = false;
-  const askedSinceRead = state.dataReadTime !== undefined;
-  state.dataReadTime = undefined;
+  const askedSinceRead =
+    frame.readCheckId === undefined
+      ? state.dataRead !== undefined
+      : frame.readCheckId > 0;
+  if (
+    frame.readCheckId === undefined ||
+    frame.readCheckId === state.dataRead?.id
+  ) {
+    state.dataRead = undefined;
+  }
   // A tab left on an older build reloads itself once idle (stale-build.ts).
   noteServerBuild(frame.serverBuild, logger);
   settleReconnectedSubscription(frame.channel, frame.complete);
@@ -3189,7 +3200,14 @@ function handleSubscribed(
       // neither in that read nor sent live, and stayed "pending" (T-167).
       // A subscriber that told when its data was read gets a precise answer:
       // incomplete = something happened in between, however short (T-212).
-      runResyncHandlers(frame.channel, logger, "before-first-ack");
+      runResyncHandlers(
+        frame.channel,
+        logger,
+        "before-first-ack",
+        frame.readGapAgeMs === undefined
+          ? undefined
+          : Date.now() - frame.readGapAgeMs,
+      );
     }
     return;
   }
@@ -4694,10 +4712,12 @@ function runResyncHandlers(
   channel: string,
   logger: EndpointLogger,
   reason: "resume-reconcile" | "resume-reconcile-ack" | "before-first-ack",
+  gapEndedAt?: number,
 ): void {
   const request: ChannelResyncRequest = {
     freshReadRequired: reason !== "resume-reconcile",
     ...(reason === "before-first-ack" && { beforeFirstAck: true }),
+    ...(gapEndedAt !== undefined && { gapEndedAt }),
   };
   for (const handler of resyncHandlers.get(channel)?.keys() ?? []) {
     try {
@@ -4995,7 +5015,7 @@ function getOrCreateChannel(
     const addedReadTime =
       dataReadTime !== undefined && existing.listeners.size === 0;
     if (addedReadTime) {
-      existing.dataReadTime = dataReadTime;
+      existing.dataRead = { time: dataReadTime, id: ++nextReadCheckId };
     }
     if (existing.identityStale || addedGuestRefresh || addedReadTime) {
       // A widget re-subscribed after the identity change: it is live again.
@@ -5015,7 +5035,10 @@ function getOrCreateChannel(
     // seq: subscribe with `since` so the server replays the gap (or answers
     // incomplete and the resync handlers refetch).
     lastSeq: resumeFromSeq ?? null,
-    dataReadTime: resumeFromSeq === undefined ? dataReadTime : undefined,
+    dataRead:
+      resumeFromSeq === undefined && dataReadTime !== undefined
+        ? { time: dataReadTime, id: ++nextReadCheckId }
+        : undefined,
     acked: false,
     identityStale: false,
     requestedAt: Date.now(),

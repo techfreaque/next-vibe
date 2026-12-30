@@ -85,6 +85,23 @@ const SERVER_READ_TOLERANCE_MS = 1_000;
  */
 const BROWSER_READ_TOLERANCE_MS = 5_000;
 
+/**
+ * Bound the age of the events left outside a reported read. Use the same
+ * clock allowance as page reads since the replay store may be on another host.
+ */
+export function pageReadGapAgeMs(
+  cursor: number,
+  nowMs: number,
+): number | undefined {
+  if (cursor === 0) {
+    return undefined;
+  }
+  return Math.max(
+    0,
+    nowMs - Math.ceil(cursor / 1000) - SERVER_READ_TOLERANCE_MS,
+  );
+}
+
 /** The seq up to which data read at that moment holds every event. */
 export function seqOfPageRead(
   read: PageReadTime,

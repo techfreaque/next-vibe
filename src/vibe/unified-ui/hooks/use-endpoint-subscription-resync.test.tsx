@@ -7,7 +7,10 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
 
-import type { subscribeToChannel } from "../../realtime/client/client";
+import type {
+  ChannelResyncRequest,
+  subscribeToChannel,
+} from "../../realtime/client/client";
 
 /**
  * Prod report 2026-12-05 (Android Chrome): back from another tab, the answer
@@ -19,7 +22,7 @@ import type { subscribeToChannel } from "../../realtime/client/client";
  */
 
 const resyncHandlers: Array<{
-  handler: () => void;
+  handler: (request?: ChannelResyncRequest) => void;
   canReadServerSnapshot: () => boolean;
 }> = [];
 let subscribeCount = 0;
@@ -49,7 +52,7 @@ void mock.module("../../realtime/client/client", () => ({
     if (isCollection) {
       collectionListeners.add(listener);
     }
-    const handler = (): void => onGap({ freshReadRequired: true });
+    const handler = (request = { freshReadRequired: true }): void => onGap(request);
     const entry = { handler, canReadServerSnapshot };
     resyncHandlers.push(entry);
     return (): void => {
@@ -174,9 +177,9 @@ async function mountSubscription(
   };
 }
 
-async function resync(): Promise<void> {
+async function resync(request?: ChannelResyncRequest): Promise<void> {
   for (const { handler } of resyncHandlers) {
-    handler();
+    handler(request);
   }
   // Microtask coalescing, the invalidation and the async onEvent.
   for (let i = 0; i < 20; i++) {
@@ -368,6 +371,56 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
       }
       expect(store.isAborting(THREAD_ID)).toBe(false);
       expect(store.isPending(THREAD_ID)).toBe(false);
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+
+  it.each([
+    { alreadyCovered: true, reads: 1 },
+    { alreadyCovered: false, reads: 2 },
+  ])("reconciles delayed acknowledgements against the in-flight snapshot ($reads reads)", async ({
+    alreadyCovered,
+    reads,
+  }) => {
+    const { noteReadStart } = await import("./page-read-time");
+    const { queryClient } = await import("./store");
+    const { unmount } = await mountSubscription();
+    const response = {
+      success: true,
+      data: { streamingState: "idle", backgroundTasks: [], messages: [] },
+    };
+    let finishRead: ((value: typeof response) => void) | undefined;
+    const firstRead = new Promise<typeof response>((resolve) => {
+      finishRead = resolve;
+    });
+    let readCount = 0;
+    const queryFn = mock(() => {
+      noteReadStart(CACHE_KEY);
+      return ++readCount === 1 ? firstRead : Promise.resolve(response);
+    });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn,
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], response);
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      const coveredThrough = Date.now() - 1_000;
+      const pending = observer.refetch();
+      await resync({
+        freshReadRequired: true,
+        beforeFirstAck: true,
+        gapEndedAt: alreadyCovered ? coveredThrough : Date.now(),
+      });
+      expect(queryFn).toHaveBeenCalledTimes(1);
+      finishRead?.(response);
+      await pending;
+      expect(queryFn).toHaveBeenCalledTimes(reads);
     } finally {
       stopObserving();
       await unmount();

@@ -811,9 +811,9 @@ export function useEndpointSubscription(
     // reconnect coalesce into a single invalidation.
     const catchUpRead: {
       queued: boolean;
-      freshRead: boolean;
+      gapEndedAt: number | undefined;
       stopWatching?: () => void;
-    } = { queued: false, freshRead: false };
+    } = { queued: false, gapEndedAt: undefined };
     const resync = (request?: ChannelResyncRequest): void => {
       if (
         cacheKey === undefined ||
@@ -822,15 +822,21 @@ export function useEndpointSubscription(
       ) {
         return;
       }
-      catchUpRead.freshRead ||= request?.freshReadRequired === true;
+      if (request?.freshReadRequired) {
+        const boundary = request.gapEndedAt ?? Date.now();
+        catchUpRead.gapEndedAt = Math.max(
+          catchUpRead.gapEndedAt ?? boundary,
+          boundary,
+        );
+      }
       if (catchUpRead.queued) {
         return;
       }
       catchUpRead.queued = true;
       queueMicrotask(() => {
         catchUpRead.queued = false;
-        const freshReadRequired = catchUpRead.freshRead;
-        catchUpRead.freshRead = false;
+        const gapEndedAt = catchUpRead.gapEndedAt;
+        catchUpRead.gapEndedAt = undefined;
         if (
           !isEventApplierOwner(cacheKey, applierToken) ||
           !canReadServerSnapshot()
@@ -846,6 +852,12 @@ export function useEndpointSubscription(
         if (!query) {
           return;
         }
+        const read = readTimeOf(cacheKey, undefined);
+        const snapshotCoversGap =
+          gapEndedAt !== undefined &&
+          read !== undefined &&
+          "readStartedAt" in read &&
+          read.readStartedAt > gapEndedAt;
         // Invalidation can settle with a paused, failed or skipped refetch.
         // Watch for actual query data before replaying a terminal side effect.
         catchUpRead.stopWatching?.();
@@ -880,9 +892,8 @@ export function useEndpointSubscription(
         // an orphaned overlapping HTTP request while launching a duplicate one.
         if (query.state.fetchStatus !== "fetching") {
           requireServerRefetch(cacheKey);
-        } else if (freshReadRequired) {
-          // That read started before this gap ended (a fresh subscription
-          // just acked): its snapshot lacks what went to the dead socket.
+        } else if (gapEndedAt !== undefined && !snapshotCoversGap) {
+          // The in-flight snapshot predates the gap or its coverage is unknown.
           inFlight.readAgain = true;
         }
         void queryClient.invalidateQueries(
