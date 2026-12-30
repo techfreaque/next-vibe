@@ -99,7 +99,8 @@ describe("Estimate detail", () => {
         );
         await fixtures.goto(tool, locale);
         const heading = page.getByRole("heading", {
-          name: t("widget.estimateNumber") + " " + number,
+          name: t("widget.estimateNumber"),
+          exact: true,
         });
         const retry = page.getByRole("button", {
           name: adminTranslation.scopedT(locale).t("catalog.retry"),
@@ -111,6 +112,18 @@ describe("Estimate detail", () => {
           await retry.click();
         }
         await heading.waitFor();
+        const details = page.getByRole("button", {
+          name: recordTranslation
+            .scopedT(locale)
+            .t("widgets.recordState.technicalDetails"),
+          exact: true,
+        });
+        expect(
+          await page.getByText(number, { exact: true }).isVisible(),
+        ).toBe(false);
+        await details.click();
+        await page.getByText(number, { exact: true }).waitFor();
+        await details.click();
         await page.getByText(name, { exact: true }).first().waitFor();
         await page
           .getByText(formatDocDate(expires, locale), { exact: true })
@@ -287,7 +300,7 @@ describe("Estimate detail", () => {
         .getByRole("button", { name: t("widget.accept"), exact: true })
         .click();
       const dialog = page.getByRole("dialog");
-      await dialog.getByText(quote.estimateNumber, { exact: true }).waitFor();
+      await dialog.getByText("E2E Harbour Cafe", { exact: true }).waitFor();
       await dialog
         .getByText(formatMoney(780, "EUR", locale), { exact: true })
         .waitFor();
@@ -524,9 +537,13 @@ describe("Estimate detail", () => {
         total: 48,
       });
       // The copy opens by itself.
+      await page.waitForURL(
+        (url) => url.searchParams.get("arg.estimateId") === copy?.id,
+      );
       await page
         .getByRole("heading", {
-          name: t("widget.estimateNumber") + " " + (copy?.estimateNumber ?? ""),
+          name: t("widget.estimateNumber"),
+          exact: true,
         })
         .waitFor();
 
