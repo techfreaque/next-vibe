@@ -227,6 +227,9 @@ export const translations: typeof enTranslations = {
       billsSection: "आप कौन से बिल चुकाना चाहते हैं?",
       selectCompanyFirst: "मंज़ूर बिल देखने के लिए कंपनी चुनें।",
       noApprovedBills: "चुकाने के लिए कोई मंज़ूर बिल नहीं। पहले कोई सप्लायर बिल मंज़ूर करें।",
+      dueDate: "भुगतान की अंतिम तारीख {{date}}",
+      noDueDate: "भुगतान की अंतिम तारीख दर्ज नहीं है",
+      assignedRun: "भुगतान समूह {{batchNumber}} में पहले से शामिल है",
       selectBill: "शामिल करें",
       creditorIban: "सप्लायर का IBAN",
       creditorBic: "सप्लायर का BIC",
@@ -284,6 +287,8 @@ export const translations: typeof enTranslations = {
         "सहेजी गई एक भुगतान राशि मौजूदा बकाये से ज़्यादा है। मंज़ूरी देने से पहले बिल देखें।",
       exportFormatHint:
         "निर्यात का डिफ़ॉल्ट फ़ॉर्मैट: {{format}}। फ़ाइल में नीचे सहेजे गए भुगतान विवरण होंगे।",
+      sepaExportExplanation:
+        "कई ट्रांसफ़र एक साथ दर्ज करने के लिए इस फ़ाइल को ऑनलाइन बैंकिंग में आयात करें।",
       exportAfterApproval: "मंज़ूरी के बाद फ़ाइल बनाई जा सकती है।",
       back: "वापस",
       submit: "दिखाएँ",

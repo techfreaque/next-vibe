@@ -245,6 +245,9 @@ export const translations: typeof enTranslations = {
         "Scegli un'azienda per vedere le sue fatture approvate.",
       noApprovedBills:
         "Nessuna fattura approvata da pagare. Approvi prima una fattura fornitore.",
+      dueDate: "Scade il {{date}}",
+      noDueDate: "Nessuna scadenza registrata",
+      assignedRun: "Già incluso nel lotto di pagamenti {{batchNumber}}",
       selectBill: "Includi",
       creditorIban: "IBAN del fornitore",
       creditorBic: "BIC del fornitore",
@@ -305,6 +308,8 @@ export const translations: typeof enTranslations = {
         "Un pagamento salvato supera il saldo residuo. Controlla la fattura prima di approvare il gruppo.",
       exportFormatHint:
         "Formato di esportazione predefinito: {{format}}. Il file usa i dati di pagamento salvati qui sotto.",
+      sepaExportExplanation:
+        "Importa questo file nella tua banca online per caricare più bonifici insieme.",
       exportAfterApproval: "Puoi esportare il file dopo l’approvazione.",
       back: "Indietro",
       submit: "Mostra",

@@ -239,6 +239,9 @@ export const translations: typeof enTranslations = {
       selectCompanyFirst: "Wybierz firmę, aby zobaczyć zatwierdzone faktury.",
       noApprovedBills:
         "Brak zatwierdzonych faktur. Najpierw zatwierdź fakturę dostawcy.",
+      dueDate: "Termin płatności {{date}}",
+      noDueDate: "Brak terminu płatności",
+      assignedRun: "Już w paczce przelewów {{batchNumber}}",
       selectBill: "Uwzględnij",
       creditorIban: "IBAN dostawcy",
       creditorBic: "BIC dostawcy",
@@ -299,6 +302,8 @@ export const translations: typeof enTranslations = {
         "Zapisana płatność przekracza bieżącą kwotę do zapłaty. Sprawdź fakturę przed zatwierdzeniem paczki.",
       exportFormatHint:
         "Domyślny format eksportu: {{format}}. Plik wykorzystuje zapisane poniżej dane płatności.",
+      sepaExportExplanation:
+        "Wczytaj ten plik w bankowości internetowej, aby wprowadzić kilka przelewów naraz.",
       exportAfterApproval: "Plik możesz wyeksportować po zatwierdzeniu.",
       back: "Wstecz",
       submit: "Pokaż",

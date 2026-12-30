@@ -242,6 +242,9 @@ export const translations: typeof enTranslations = {
       selectCompanyFirst: "Escolha uma empresa para ver as faturas aprovadas.",
       noApprovedBills:
         "Nenhuma fatura aprovada para pagar. Aprove primeiro uma fatura de fornecedor.",
+      dueDate: "Vence em {{date}}",
+      noDueDate: "Sem data de vencimento registrada",
+      assignedRun: "Já está no lote de pagamentos {{batchNumber}}",
       selectBill: "Incluir",
       creditorIban: "IBAN do fornecedor",
       creditorBic: "BIC do fornecedor",
@@ -302,6 +305,8 @@ export const translations: typeof enTranslations = {
         "Um pagamento guardado excede o saldo atual em aberto. Confirma a fatura antes de aprovares o lote.",
       exportFormatHint:
         "Formato de exportação predefinido: {{format}}. O ficheiro utiliza os dados de pagamento guardados abaixo.",
+      sepaExportExplanation:
+        "Importe esse arquivo no internet banking para cadastrar várias transferências de uma vez.",
       exportAfterApproval: "Podes exportar o ficheiro após a aprovação.",
       back: "Voltar",
       submit: "Mostrar",

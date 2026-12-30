@@ -6,6 +6,7 @@ import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import {
   formatDocDate,
   formatMoney,
@@ -91,6 +92,11 @@ function PlanTotals(): JSX.Element | null {
           />
         </DetailGrid>
       ))}
+      {data.totals.some((total) => Number(total.inBatch) > 0) ? (
+        <P className="text-xs text-muted-foreground">
+          {t("plan.batchAmountHint")}
+        </P>
+      ) : null}
     </Div>
   );
 }
@@ -229,11 +235,6 @@ export function PaymentPlanControls({
             {obstacles ? (
               <Span className="block text-xs whitespace-normal text-muted-foreground">
                 {obstacles}
-              </Span>
-            ) : null}
-            {row.batchNumber ? (
-              <Span className="block text-xs whitespace-normal text-muted-foreground">
-                {t("plan.batchAmountHint")}
               </Span>
             ) : null}
           </Div>

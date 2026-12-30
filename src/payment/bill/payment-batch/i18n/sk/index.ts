@@ -236,6 +236,9 @@ export const translations: typeof enTranslations = {
       selectCompanyFirst: "Vyberte firmu a zobrazia sa jej schválené faktúry.",
       noApprovedBills:
         "Žiadne schválené faktúry. Najprv schváľte dodávateľskú faktúru.",
+      dueDate: "Splatnosť {{date}}",
+      noDueDate: "Dátum splatnosti nie je zadaný",
+      assignedRun: "Už v dávke platieb {{batchNumber}}",
       selectBill: "Zaradiť",
       creditorIban: "IBAN dodávateľa",
       creditorBic: "BIC dodávateľa",
@@ -296,6 +299,8 @@ export const translations: typeof enTranslations = {
         "Uložená platba prevyšuje aktuálnu neuhradenú sumu. Pred schválením dávky skontroluj faktúru.",
       exportFormatHint:
         "Predvolený formát exportu: {{format}}. Súbor použije uložené platobné údaje nižšie.",
+      sepaExportExplanation:
+        "Importuj tento súbor do internet bankingu a zadaj viac prevodov naraz.",
       exportAfterApproval: "Súbor môžeš exportovať po schválení.",
       back: "Späť",
       submit: "Zobraziť",

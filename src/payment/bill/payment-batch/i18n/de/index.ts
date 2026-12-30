@@ -247,6 +247,9 @@ export const translations: typeof enTranslations = {
         "Wähle ein Unternehmen, um seine freigegebenen Rechnungen zu sehen.",
       noApprovedBills:
         "Es gibt keine freigegebenen Rechnungen. Gib zuerst eine Lieferantenrechnung frei.",
+      dueDate: "Fällig am {{date}}",
+      noDueDate: "Keine Fälligkeit hinterlegt",
+      assignedRun: "Schon in Zahlungslauf {{batchNumber}}",
       selectBill: "Aufnehmen",
       creditorIban: "IBAN des Lieferanten",
       creditorBic: "BIC des Lieferanten",
@@ -307,6 +310,8 @@ export const translations: typeof enTranslations = {
         "Ein gespeicherter Zahlbetrag ist höher als der aktuell offene Betrag. Prüfe die Rechnung vor der Freigabe.",
       exportFormatHint:
         "Vorgesehener Dateityp: {{format}}. Die Datei enthält die unten gespeicherten Zahlungsdaten.",
+      sepaExportExplanation:
+        "Mit dieser Bankdatei kannst du mehrere Überweisungen auf einmal ins Onlinebanking übernehmen.",
       exportAfterApproval: "Nach der Freigabe kannst du die Datei erstellen.",
       back: "Zurück",
       submit: "Anzeigen",

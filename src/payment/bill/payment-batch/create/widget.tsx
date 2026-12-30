@@ -12,7 +12,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -34,6 +37,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useState } from "react";
 
 import billListDefinition from "@/payment/bill/list/definition";
+import { useOpenBills } from "@/payment/bill/payment-plan/shared/use-open-bills";
 import { BillStatus } from "@/payment/enum";
 
 import type definition from "./definition";
@@ -109,6 +113,11 @@ export function PaymentBatchCreateWidget({
       ),
     [billsRead?.data?.bills, companyId],
   );
+  const plan = useOpenBills(
+    companyId,
+    interactive && !data?.id && approvedBills.length > 0,
+  );
+  const planByBill = new Map(plan?.rows.map((row) => [row.billId, row]));
 
   const syncFormItems = (
     nextDrafts: Record<string, BillSelectionDraft>,
@@ -289,13 +298,16 @@ export function PaymentBatchCreateWidget({
                 remittanceInfo: bill.billNumber ?? "",
               };
               const checkboxId = `batch-bill-${bill.id}`;
+              const planRow = planByBill.get(bill.id);
+              const dueDate = planRow?.dueDate ?? bill.dueDate;
+              const batchNumber = planRow?.batchNumber;
               return (
                 <Div
                   key={bill.id}
                   className="flex flex-col gap-2 rounded-lg border p-3"
                 >
-                  <Div className="flex items-center justify-between gap-2">
-                    <Div className="flex items-center gap-2">
+                  <Div className="flex items-start justify-between gap-2">
+                    <Div className="flex min-w-0 items-start gap-2">
                       <Checkbox
                         id={checkboxId}
                         checked={entry.selected}
@@ -306,10 +318,26 @@ export function PaymentBatchCreateWidget({
                         }
                       />
                       <Label htmlFor={checkboxId} className="font-medium">
-                        {`${bill.supplierName} · ${bill.billNumber ?? bill.id.slice(0, 8)}`}
+                        <Span>
+                          {`${bill.supplierName} · ${bill.billNumber ?? bill.id.slice(0, 8)}`}
+                        </Span>
+                        <Span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
+                          <Span>
+                            {dueDate
+                              ? t("create.widget.dueDate", {
+                                  date: formatDocDate(dueDate, locale),
+                                })
+                              : t("create.widget.noDueDate")}
+                          </Span>
+                          {batchNumber ? (
+                            <Span className="font-medium">
+                              {t("create.widget.assignedRun", { batchNumber })}
+                            </Span>
+                          ) : null}
+                        </Span>
                       </Label>
                     </Div>
-                    <Span className="text-sm font-semibold">
+                    <Span className="shrink-0 text-sm font-semibold">
                       {formatMoney(
                         bill.openAmount ?? bill.billTotal,
                         bill.currency,

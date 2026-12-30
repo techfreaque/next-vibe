@@ -323,6 +323,9 @@ export function PaymentBatchGetWidget({
             {t("get.widget.exportFormatHint", {
               format: t(`enums.exportFormat.${exportFormat}`),
             })}
+            {exportFormat === "sepa_pain001"
+              ? ` ${t("get.widget.sepaExportExplanation")}`
+              : null}
             {awaitingApproval
               ? ` ${t("get.widget.exportAfterApproval")}`
               : null}

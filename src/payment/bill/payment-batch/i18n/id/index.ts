@@ -240,6 +240,9 @@ export const translations: typeof enTranslations = {
         "Pilih perusahaan untuk melihat tagihan yang disetujui.",
       noApprovedBills:
         "Tidak ada tagihan yang disetujui. Setujui tagihan pemasok dulu.",
+      dueDate: "Jatuh tempo {{date}}",
+      noDueDate: "Tanggal jatuh tempo belum dicatat",
+      assignedRun: "Sudah masuk kelompok pembayaran {{batchNumber}}",
       selectBill: "Sertakan",
       creditorIban: "IBAN pemasok",
       creditorBic: "BIC pemasok",
@@ -300,6 +303,8 @@ export const translations: typeof enTranslations = {
         "Ada pembayaran tersimpan yang melebihi sisa tagihan. Periksa tagihannya sebelum menyetujui kelompok pembayaran.",
       exportFormatHint:
         "Format ekspor bawaan: {{format}}. Berkasnya memakai rincian pembayaran yang tersimpan di bawah.",
+      sepaExportExplanation:
+        "Impor berkas ini ke layanan perbankan online untuk memasukkan beberapa transfer sekaligus.",
       exportAfterApproval: "Berkas bisa diekspor setelah disetujui.",
       back: "Kembali",
       submit: "Tampilkan",

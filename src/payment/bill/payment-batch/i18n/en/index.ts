@@ -235,6 +235,9 @@ export const translations = {
       selectCompanyFirst: "Choose a company to see its approved bills.",
       noApprovedBills:
         "No approved bills to pay. Approve a supplier bill first.",
+      dueDate: "Due on {{date}}",
+      noDueDate: "No due date recorded",
+      assignedRun: "Already in payment run {{batchNumber}}",
       selectBill: "Include",
       creditorIban: "Supplier's IBAN",
       creditorBic: "Supplier's BIC",
@@ -293,6 +296,8 @@ export const translations = {
         "A saved payment exceeds the current open balance. Check the bill before approving the run.",
       exportFormatHint:
         "Default export: {{format}}. It uses the saved payment details below.",
+      sepaExportExplanation:
+        "Import this bank file into online banking to enter several transfers at once.",
       exportAfterApproval: "Export is available after approval.",
       back: "Back",
       submit: "Show",

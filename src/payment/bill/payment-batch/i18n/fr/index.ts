@@ -246,6 +246,9 @@ export const translations: typeof enTranslations = {
         "Choisissez une entreprise pour voir ses factures approuvées.",
       noApprovedBills:
         "Aucune facture approuvée à payer. Approuvez d'abord une facture fournisseur.",
+      dueDate: "À payer le {{date}}",
+      noDueDate: "Aucune échéance renseignée",
+      assignedRun: "Déjà dans le lot de paiements {{batchNumber}}",
       selectBill: "Inclure",
       creditorIban: "IBAN du fournisseur",
       creditorBic: "BIC du fournisseur",
@@ -305,6 +308,8 @@ export const translations: typeof enTranslations = {
         "Un paiement enregistré dépasse le solde restant. Vérifie la facture avant d’approuver le lot.",
       exportFormatHint:
         "Format d’export par défaut : {{format}}. Le fichier reprend les données de paiement enregistrées ci-dessous.",
+      sepaExportExplanation:
+        "Importe ce fichier dans ta banque en ligne pour saisir plusieurs virements d’un coup.",
       exportAfterApproval: "Tu peux exporter le fichier après approbation.",
       back: "Retour",
       submit: "Afficher",
