@@ -33,8 +33,13 @@ import type {
   LeadFiguresRequestOutput,
   LeadFiguresResponseOutput,
 } from "./definition";
+import {
+  FUNNEL_SEGMENT_FIGURES,
+  funnelSegmentFigures,
+} from "./funnel-segments";
 
 export const FUNNEL_FIGURES = [
+  ...FUNNEL_SEGMENT_FIGURES,
   "leadFunnel",
   "signupFunnel",
   "funnelHumanLeads",
@@ -104,15 +109,17 @@ export async function funnelFigures(
   }
   const value = report.data;
   const period = value.window;
-  const drill = (key: string): SenseLink => ({
+  const drillByFilters = (extra: LeadDrillFilters): SenseLink => ({
     tool: LEADS_LIST_ALIAS,
     data: {
       ...filters,
       createdFrom: period.from,
       createdTo: period.to,
-      ...STEP_DRILL[key],
+      ...extra,
     },
   });
+  const drill = (key: string): SenseLink =>
+    drillByFilters(STEP_DRILL[key] ?? {});
   const primary = [
     ["humans", t("leadAnalytics.metrics.notBotLeads")],
     ["firstChats", t("leadAnalytics.metrics.firstChats")],
@@ -188,6 +195,7 @@ export async function funnelFigures(
       : undefined;
 
   return success({
+    ...funnelSegmentFigures(value, wants, t, drillByFilters),
     leadFunnel: funnel(
       "leadFunnel",
       value.steps,

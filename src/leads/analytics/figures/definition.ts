@@ -125,6 +125,15 @@ const { GET } = createEndpoint({
       landingCoverage: senseFigureField(scopedTranslation, "scalar", {
         label: "landing.coverage",
       }),
+      funnelSegments: senseFigureField(scopedTranslation, "groups", {
+        label: "funnel.segmentsTitle",
+      }),
+      funnelSignupSegments: senseFigureField(scopedTranslation, "groups", {
+        label: "funnel.signupSegmentsTitle",
+      }),
+      funnelWallSegments: senseFigureField(scopedTranslation, "groups", {
+        label: "funnel.wallSegmentsTitle",
+      }),
       funnelDimension: funnelDefinition.GET.fields.children.dimension,
       funnelInReport: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
