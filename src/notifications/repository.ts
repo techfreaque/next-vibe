@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,7 +17,11 @@ import { publishAccountCollectionChange } from "next-vibe/realtime/core/account-
 import { NotificationRecordRepository } from "./[notificationId]/repository";
 import { NOTIFICATIONS_COLLECTION } from "./constants";
 import { type NotificationMetadata, notifications } from "./db";
-import { NotificationType, type NotificationTypeValue } from "./enum";
+import {
+  notificationGroupTypes,
+  NotificationType,
+  type NotificationTypeValue,
+} from "./enum";
 import { type NotificationsT, scopedTranslation } from "./i18n";
 import type definition from "./list/definition";
 import type { NotificationsListGetResponseOutput } from "./list/definition";
@@ -171,6 +175,9 @@ export class NotificationsRepository {
           )
         : undefined,
       data.status ? eq(notifications.read, data.status === "read") : undefined,
+      data.group
+        ? inArray(notifications.type, notificationGroupTypes[data.group])
+        : undefined,
     );
     try {
       const rows = await db

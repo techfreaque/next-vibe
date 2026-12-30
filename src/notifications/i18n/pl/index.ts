@@ -64,13 +64,22 @@ export const translations: typeof enTranslations = {
       title: "Powiadomienia",
       titleShort: "Powiadomienia",
       description:
-        "Wszystko, co skończyło się pod Twoją nieobecność. Nieprzeczytane na górze.",
-      emptyTitle: "Nic nowego",
-      emptyHint: "Skończone zadania i zarobki pojawią się tutaj.",
+        "Powiadomienia o pracy i koncie. Na górze znajdziesz najnowsze nieprzeczytane.",
+      emptyTitle: "Brak powiadomień",
+      emptyHint: "Tutaj pojawią się nowe powiadomienia.",
       markAllRead: "Oznacz wszystko",
       unread: "Nieprzeczytane",
       search: "Szukaj powiadomień",
       status: "Stan odczytu",
+      inboxUnread: "Nieprzeczytane w całej skrzynce",
+      group: "Rodzaj powiadomienia",
+      teamUnread: "Nieprzeczytane sprawy zespołu",
+      team: "Sprawy zespołu",
+      technical: "Komunikaty techniczne",
+      markAllConfirm:
+        "Oznaczyć jako przeczytane wszystkie powiadomienia w skrzynce, także te spoza tego widoku?",
+      cancel: "Anuluj",
+      markedAll: "Wszystkie powiadomienia oznaczono jako przeczytane",
       response: {
         notifications: {
           id: "ID",
@@ -78,7 +87,8 @@ export const translations: typeof enTranslations = {
           title: "Tytuł",
           body: "Wiadomość",
           link: "Link",
-          read: "Przeczytane",
+          read: "Stan przeczytania",
+          readState: "Przeczytane",
           createdAt: "Otrzymano",
         },
         unreadCount: "Nieprzeczytane",
@@ -88,8 +98,9 @@ export const translations: typeof enTranslations = {
 
   record: {
     title: "Powiadomienie",
-    description: "Przeczytaj wiadomość i otwórz wynik.",
-    openResult: "Otwórz wynik",
+    description: "Przeczytaj powiadomienie i otwórz powiązaną sprawę.",
+    openResult: "Otwórz powiązaną sprawę",
+    openContract: "Otwórz umowę",
   },
 
   unreadCount: {

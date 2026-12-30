@@ -6,7 +6,10 @@ import {
 } from "next-vibe/core/definition/enums";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { requestUrlPathParamsField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestUrlPathParamsField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { NOTIFICATIONS_COLLECTION } from "../constants";
@@ -45,6 +48,11 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
       }),
       ...notificationFields,
+      contractLink: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "record.openContract",
+        schema: z.string().optional(),
+      }),
     },
   }),
   errorTypes: notificationErrorTypes,

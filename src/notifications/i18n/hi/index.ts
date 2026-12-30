@@ -59,13 +59,22 @@ export const translations: typeof enTranslations = {
     get: {
       title: "नोटिफ़िकेशन",
       titleShort: "नोटिफ़िकेशन",
-      description: "आपके पीछे जो भी पूरा हुआ, सब यहाँ। अनपढ़े पहले।",
-      emptyTitle: "कुछ नया नहीं",
-      emptyHint: "पूरे हुए टास्क और कमाई यहाँ दिखेंगे।",
+      description: "अपने काम और खाते की सूचनाएँ देखें। सबसे नई अपठित सूचनाएँ ऊपर हैं।",
+      emptyTitle: "कोई सूचना नहीं",
+      emptyHint: "नई सूचनाएँ यहाँ दिखेंगी।",
       markAllRead: "सब पढ़ा हुआ करें",
       unread: "अनपढ़े",
       search: "नोटिफ़िकेशन खोजें",
       status: "पढ़ने की स्थिति",
+      inboxUnread: "पूरे इनबॉक्स में अपठित",
+      group: "सूचना का प्रकार",
+      teamUnread: "टीम के काम की अपठित सूचनाएँ",
+      team: "टीम का काम",
+      technical: "तकनीकी सूचनाएँ",
+      markAllConfirm:
+        "क्या पूरे इनबॉक्स की सूचनाओं को पढ़ा हुआ चिह्नित करें, उन सूचनाओं को भी जो यहाँ नहीं दिख रही हैं?",
+      cancel: "रद्द करें",
+      markedAll: "सभी सूचनाएँ पढ़ी हुई चिह्नित कर दी गईं",
       response: {
         notifications: {
           id: "ID",
@@ -73,7 +82,8 @@ export const translations: typeof enTranslations = {
           title: "शीर्षक",
           body: "मैसेज",
           link: "लिंक",
-          read: "पढ़ा",
+          read: "पढ़ने की स्थिति",
+          readState: "पढ़ा",
           createdAt: "मिला",
         },
         unreadCount: "अनपढ़े",
@@ -82,8 +92,9 @@ export const translations: typeof enTranslations = {
   },
   record: {
     title: "नोटिफ़िकेशन",
-    description: "संदेश पढ़ें और उसका नतीजा खोलें।",
-    openResult: "नतीजा खोलें",
+    description: "सूचना पढ़ें और उससे जुड़ा काम खोलें।",
+    openResult: "जुड़ा हुआ काम खोलें",
+    openContract: "अनुबंध खोलें",
   },
 
   unreadCount: {

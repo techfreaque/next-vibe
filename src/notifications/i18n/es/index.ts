@@ -63,13 +63,23 @@ export const translations: typeof enTranslations = {
     get: {
       title: "Notificaciones",
       titleShort: "Notificaciones",
-      description: "Todo lo que terminó mientras no estabas. Sin leer primero.",
-      emptyTitle: "Nada nuevo",
-      emptyHint: "Aquí aparecerán tus tareas completadas y ganancias.",
+      description:
+        "Avisos sobre tu trabajo y tu cuenta. Primero van los no leídos más recientes.",
+      emptyTitle: "No hay avisos",
+      emptyHint: "Aquí aparecerán los avisos nuevos.",
       markAllRead: "Marcar todo como leído",
       unread: "Sin leer",
       search: "Buscar notificaciones",
       status: "Estado de lectura",
+      inboxUnread: "Sin leer en toda la bandeja",
+      group: "Tipo de aviso",
+      teamUnread: "Trabajo del equipo sin leer",
+      team: "Trabajo del equipo",
+      technical: "Avisos técnicos",
+      markAllConfirm:
+        "¿Quieres marcar como leídos todos los avisos de tu bandeja, incluidos los que no aparecen aquí?",
+      cancel: "Cancelar",
+      markedAll: "Todos los avisos se han marcado como leídos",
       response: {
         notifications: {
           id: "ID",
@@ -77,7 +87,8 @@ export const translations: typeof enTranslations = {
           title: "Título",
           body: "Mensaje",
           link: "Enlace",
-          read: "Leída",
+          read: "Estado de lectura",
+          readState: "Leída",
           createdAt: "Recibida",
         },
         unreadCount: "Sin leer",
@@ -87,8 +98,9 @@ export const translations: typeof enTranslations = {
 
   record: {
     title: "Notificación",
-    description: "Lee el mensaje y abre el resultado.",
-    openResult: "Abrir resultado",
+    description: "Lee el aviso y abre el elemento vinculado.",
+    openResult: "Abrir el elemento vinculado",
+    openContract: "Abrir contrato",
   },
 
   unreadCount: {

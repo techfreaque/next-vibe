@@ -1,6 +1,6 @@
 "use client";
 
-import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
@@ -34,6 +34,7 @@ export default function NotificationRecord(): JSX.Element | null {
 
   const read = item.read || markedId === item.id;
   const type = NotificationTypeOptions.find(({ value }) => value === item.type);
+  const link = item.contractLink ?? item.link;
   const mark = async (): Promise<void> => {
     if (await markRead({ id: item.id })) {
       setMarkedId(item.id);
@@ -45,26 +46,28 @@ export default function NotificationRecord(): JSX.Element | null {
       <WidgetHeader size="page" title={item.title} />
       <Div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {type && <Span>{t(type.label)}</Span>}
-        <Span>{formatSimpleDate(item.createdAt, locale)}</Span>
-        <Span>
-          {t(read ? "list.get.response.notifications.read" : "list.get.unread")}
-        </Span>
+        <Span>{formatDate(item.createdAt, locale, "PPp")}</Span>
+        <Div aria-live="polite" className="font-semibold text-foreground">
+          {t(
+            read
+              ? "list.get.response.notifications.readState"
+              : "list.get.unread",
+          )}
+        </Div>
       </Div>
       {item.body && <Div className="whitespace-pre-wrap">{item.body}</Div>}
       {interactive && (
         <Div className="flex flex-wrap items-center gap-3">
-          {item.link && (
-            <Link
-              className="text-sm font-medium underline"
-              href={`/${locale}${item.link}`}
-              onClick={() => {
-                if (!read) {
-                  void mark();
-                }
-              }}
-            >
-              {t("record.openResult")}
-            </Link>
+          {link && (
+            <Button asChild>
+              <Link href={`/${locale}${link}`}>
+                {t(
+                  item.contractLink
+                    ? "record.openContract"
+                    : "record.openResult",
+                )}
+              </Link>
+            </Button>
           )}
           {!read && (
             <Button

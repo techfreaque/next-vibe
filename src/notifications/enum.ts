@@ -35,3 +35,12 @@ export const NotificationTypeDB = [
   NotificationType.CONTRACT_NOTICE,
   NotificationType.CONTRACT_ENDING,
 ] as const;
+
+export const notificationGroupTypes = {
+  team: [NotificationType.CONTRACT_NOTICE, NotificationType.CONTRACT_ENDING],
+  technical: [
+    NotificationType.TASK_COMPLETE,
+    NotificationType.TASK_FAILED,
+    NotificationType.DREAMER_RESULT,
+  ],
+} as const;

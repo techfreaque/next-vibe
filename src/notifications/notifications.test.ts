@@ -30,6 +30,7 @@ import { REFERRAL_CONFIG } from "@/referral/config";
 import { referralCodes, userReferrals } from "@/referral/db";
 import { ReferralRepository } from "@/referral/repository";
 
+import { NotificationRecordRepository } from "./[notificationId]/repository";
 import { notifications } from "./db";
 import { NotificationType } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -241,5 +242,85 @@ describe("Notifications", () => {
     // Body names the payment date so repeated amounts are told apart
     expect(earnings[0]?.body).toContain(String(new Date().getFullYear()));
     expect(await rowsFor(owner.user.id).then((r) => r.filter((n) => n.type === NotificationType.EARNING))).toHaveLength(0);
+  });
+
+  it("finds the newest unread team notice, resolves its contract and keeps it available after marking read", async () => {
+    const contractId = crypto.randomUUID();
+    const companyId = crypto.randomUUID();
+    const title = "Synthetic shop deadline";
+    const body = "Historical wording";
+    const olderId = crypto.randomUUID();
+    const newerId = crypto.randomUUID();
+    const technicalId = crypto.randomUUID();
+    const now = Date.now();
+    const base = {
+      userId: owner.user.id,
+      title,
+      type: NotificationType.CONTRACT_NOTICE,
+    };
+    await db.insert(notifications).values([
+      { ...base, id: olderId, createdAt: new Date(now - 60_000) },
+      {
+        ...base,
+        id: newerId,
+        body,
+        createdAt: new Date(now),
+        metadata: { contractId, companyId },
+      },
+      {
+        ...base,
+        id: technicalId,
+        type: NotificationType.TASK_COMPLETE,
+        createdAt: new Date(now + 60_000),
+      },
+      { ...base, userId: other.user.id },
+    ]);
+
+    const request = {
+      search: title,
+      paginationInfo: { page: 1, limit: 1 },
+    };
+    const unread = await NotificationsRepository.list(
+      { ...request, group: "team", status: "unread" },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(unread.success && unread.data.notifications.map(({ id }) => id))
+      .toEqual([newerId]);
+    expect(unread.success && unread.data.paginationInfo.totalCount).toBe(2);
+    expect(unread.success && unread.data.unreadCount).toBe(3);
+
+    const technical = await NotificationsRepository.list(
+      { ...request, group: "technical" },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(technical.success && technical.data.notifications[0]?.id).toBe(technicalId);
+    const all = await NotificationsRepository.list(request, owner.user, logger, t);
+    expect(all.success && all.data.paginationInfo.totalCount).toBe(3);
+
+    const record = await NotificationRecordRepository.get(newerId, owner.user, logger, t);
+    expect(record.success && record.data).toMatchObject({
+      body,
+      link: null,
+      read: false,
+      contractLink: `/tools/contract?app=contracts&catalogCompanyId=${companyId}&arg.contractId=${contractId}`,
+    });
+    const inaccessible = await NotificationRecordRepository.get(newerId, other.user, logger, t);
+    expect(inaccessible.success).toBe(false);
+
+    const marked = await NotificationsRepository.markRead({ id: newerId }, owner.user, logger, t);
+    expect(marked.success && marked.data.updatedCount).toBe(1);
+    const remaining = await NotificationsRepository.list(
+      { ...request, group: "team", status: "unread" },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(remaining.success && remaining.data.notifications[0]?.id).toBe(olderId);
+    const reopened = await NotificationRecordRepository.get(newerId, owner.user, logger, t);
+    expect(reopened.success && reopened.data).toMatchObject({ read: true, body });
   });
 });

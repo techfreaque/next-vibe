@@ -41,15 +41,19 @@ const { POST } = createEndpoint({
 
   options: {
     mutationOptions: {
-      // Bell badge + list reflect the new read state without a reload
+      // Refresh both the inbox and an already-open record after a read change.
       onSuccess: async (data) => {
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        const [list, count] = await Promise.all([
+        const [list, count, record] = await Promise.all([
           import("../list/definition"),
           import("../unread-count/definition"),
+          import("../[notificationId]/definition"),
         ]);
-        await apiClient.refetchEndpointVariants(list.default.GET, data.logger);
-        await apiClient.refetchEndpoint(count.default.GET, data.logger);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(list.default.GET, data.logger),
+          apiClient.refetchEndpoint(count.default.GET, data.logger),
+          apiClient.refetchEndpointVariants(record.default.GET, data.logger),
+        ]);
       },
     },
   },

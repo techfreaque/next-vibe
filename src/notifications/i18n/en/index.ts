@@ -63,14 +63,22 @@ export const translations = {
     get: {
       title: "Notifications",
       titleShort: "Notifications",
-      description:
-        "Everything that finished while you were away. Unread first.",
-      emptyTitle: "Nothing new",
-      emptyHint: "Finished tasks and earnings show up here.",
+      description: "Work and account updates, with the newest unread first.",
+      emptyTitle: "No notifications",
+      emptyHint: "New updates will appear here.",
       markAllRead: "Mark all read",
       unread: "Unread",
       search: "Search notifications",
       status: "Read status",
+      inboxUnread: "All unread in your inbox",
+      group: "Notification group",
+      teamUnread: "Unread team work",
+      team: "Team work",
+      technical: "Technical updates",
+      markAllConfirm:
+        "Mark every notification in your inbox as read, including ones outside this view?",
+      cancel: "Cancel",
+      markedAll: "All notifications marked as read",
       response: {
         notifications: {
           id: "ID",
@@ -78,7 +86,8 @@ export const translations = {
           title: "Title",
           body: "Message",
           link: "Link",
-          read: "Read",
+          read: "Read status",
+          readState: "Read",
           createdAt: "Received",
         },
         unreadCount: "Unread",
@@ -88,8 +97,9 @@ export const translations = {
 
   record: {
     title: "Notification",
-    description: "See the message and open its result.",
-    openResult: "Open result",
+    description: "Read the notification and open the linked work.",
+    openResult: "Open linked work",
+    openContract: "Open contract",
   },
 
   unreadCount: {

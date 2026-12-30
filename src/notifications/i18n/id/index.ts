@@ -66,13 +66,22 @@ export const translations: typeof enTranslations = {
       title: "Notifikasi",
       titleShort: "Notifikasi",
       description:
-        "Lihat yang selesai selama Anda pergi. Yang belum dibaca tampil paling atas.",
-      emptyTitle: "Belum ada kabar baru",
-      emptyHint: "Tugas yang selesai dan pendapatan akan muncul di sini.",
+        "Pemberitahuan tentang pekerjaan dan akunmu. Yang terbaru dan belum dibaca ada di atas.",
+      emptyTitle: "Tidak ada notifikasi",
+      emptyHint: "Pemberitahuan baru akan muncul di sini.",
       markAllRead: "Tandai semua sudah dibaca",
       unread: "Belum dibaca",
       search: "Cari notifikasi",
       status: "Status baca",
+      inboxUnread: "Belum dibaca di seluruh kotak masuk",
+      group: "Jenis notifikasi",
+      teamUnread: "Pekerjaan tim belum dibaca",
+      team: "Pekerjaan tim",
+      technical: "Pembaruan teknis",
+      markAllConfirm:
+        "Tandai semua notifikasi di kotak masuk sebagai sudah dibaca, termasuk yang tidak tampil di sini?",
+      cancel: "Batal",
+      markedAll: "Semua notifikasi ditandai sudah dibaca",
       response: {
         notifications: {
           id: "ID",
@@ -80,7 +89,8 @@ export const translations: typeof enTranslations = {
           title: "Judul",
           body: "Pesan",
           link: "Tautan",
-          read: "Dibaca",
+          read: "Status baca",
+          readState: "Dibaca",
           createdAt: "Diterima",
         },
         unreadCount: "Belum dibaca",
@@ -90,8 +100,9 @@ export const translations: typeof enTranslations = {
 
   record: {
     title: "Notifikasi",
-    description: "Baca pesan dan buka hasilnya.",
-    openResult: "Buka hasil",
+    description: "Baca pemberitahuan dan buka item terkait.",
+    openResult: "Buka item terkait",
+    openContract: "Buka kontrak",
   },
 
   unreadCount: {

@@ -64,13 +64,22 @@ export const translations: typeof enTranslations = {
       title: "Notifications",
       titleShort: "Notifications",
       description:
-        "Tout ce qui s'est terminé pendant votre absence. Les non lues d'abord.",
-      emptyTitle: "Rien de nouveau",
-      emptyHint: "Les tâches terminées et les gains apparaissent ici.",
+        "Les avis sur votre travail et votre compte. Les non lus les plus récents s’affichent en premier.",
+      emptyTitle: "Aucune notification",
+      emptyHint: "Les nouveaux avis apparaîtront ici.",
       markAllRead: "Tout marquer comme lu",
       unread: "Non lues",
       search: "Rechercher des notifications",
       status: "État de lecture",
+      inboxUnread: "Non lues dans toute la boîte",
+      group: "Type de notification",
+      teamUnread: "Travail d’équipe non lu",
+      team: "Travail d’équipe",
+      technical: "Avis techniques",
+      markAllConfirm:
+        "Marquer comme lues toutes les notifications de votre boîte, y compris celles qui ne sont pas affichées ici ?",
+      cancel: "Annuler",
+      markedAll: "Toutes les notifications sont marquées comme lues",
       response: {
         notifications: {
           id: "ID",
@@ -78,7 +87,8 @@ export const translations: typeof enTranslations = {
           title: "Titre",
           body: "Message",
           link: "Lien",
-          read: "Lue",
+          read: "État de lecture",
+          readState: "Lue",
           createdAt: "Reçue le",
         },
         unreadCount: "Non lues",
@@ -88,8 +98,9 @@ export const translations: typeof enTranslations = {
 
   record: {
     title: "Notification",
-    description: "Lis le message et ouvre le résultat.",
-    openResult: "Ouvrir le résultat",
+    description: "Lisez l’avis et ouvrez l’élément lié.",
+    openResult: "Ouvrir l’élément lié",
+    openContract: "Ouvrir le contrat",
   },
 
   unreadCount: {

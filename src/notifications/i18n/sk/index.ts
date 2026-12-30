@@ -66,13 +66,22 @@ export const translations: typeof enTranslations = {
       title: "Oznámenia",
       titleShort: "Oznámenia",
       description:
-        "Čo sa dokončilo počas tvojej neprítomnosti. Neprečítané oznámenia sú navrchu.",
-      emptyTitle: "Nič nové",
-      emptyHint: "Tu nájdeš dokončené úlohy a pripísané odmeny.",
+        "Oznámenia o práci a účte. Najnovšie neprečítané sú navrchu.",
+      emptyTitle: "Žiadne oznámenia",
+      emptyHint: "Tu sa zobrazia nové oznámenia.",
       markAllRead: "Označiť všetky ako prečítané",
       unread: "Neprečítané",
       search: "Hľadať v oznámeniach",
       status: "Stav prečítania",
+      inboxUnread: "Neprečítané v celej schránke",
+      group: "Druh oznámenia",
+      teamUnread: "Neprečítaná tímová práca",
+      team: "Tímová práca",
+      technical: "Technické oznámenia",
+      markAllConfirm:
+        "Chceš označiť všetky oznámenia v schránke ako prečítané, aj tie mimo tohto zobrazenia?",
+      cancel: "Zrušiť",
+      markedAll: "Všetky oznámenia sú označené ako prečítané",
       response: {
         notifications: {
           id: "ID",
@@ -80,7 +89,8 @@ export const translations: typeof enTranslations = {
           title: "Názov",
           body: "Správa",
           link: "Odkaz",
-          read: "Prečítané",
+          read: "Stav prečítania",
+          readState: "Prečítané",
           createdAt: "Prijaté",
         },
         unreadCount: "Neprečítané",
@@ -90,8 +100,9 @@ export const translations: typeof enTranslations = {
 
   record: {
     title: "Oznámenie",
-    description: "Prečítaj si správu a otvor výsledok.",
-    openResult: "Otvoriť výsledok",
+    description: "Prečítaj si oznámenie a otvor prepojenú položku.",
+    openResult: "Otvoriť prepojenú položku",
+    openContract: "Otvoriť zmluvu",
   },
 
   unreadCount: {

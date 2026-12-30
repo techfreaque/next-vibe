@@ -59,9 +59,19 @@ const fields = customWidgetObject({
       label: "list.get.status",
       options: [
         { value: "unread", label: "list.get.unread" },
-        { value: "read", label: "list.get.response.notifications.read" },
+        { value: "read", label: "list.get.response.notifications.readState" },
       ],
       schema: z.enum(["unread", "read"]).optional(),
+    }),
+    group: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "list.get.group",
+      options: [
+        { value: "team", label: "list.get.team" },
+        { value: "technical", label: "list.get.technical" },
+      ],
+      schema: z.enum(["team", "technical"]).optional(),
     }),
     notifications: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -114,10 +124,31 @@ const { GET } = createEndpoint({
       rows: "notifications",
       identity: "id",
       title: "title",
-      columns: ["title", "body", "createdAt", "read"],
-      presentation: { priority: ["createdAt", "read", "body"] },
-      filters: ["search", "status"],
-      savable: ["status"],
+      columns: ["title", "body", "createdAt", "read", "type"],
+      presentation: {
+        priority: ["read", "type", "createdAt", "body"],
+        wrapTitle: true,
+      },
+      filters: ["search", "status", "group"],
+      savable: ["status", "group"],
+      presets: [
+        {
+          id: "team-unread",
+          title: "list.get.teamUnread",
+          request: { group: "team", status: "unread" },
+          default: true,
+        },
+        {
+          id: "team",
+          title: "list.get.team",
+          request: { group: "team" },
+        },
+        {
+          id: "technical",
+          title: "list.get.technical",
+          request: { group: "technical" },
+        },
+      ],
       paging: {
         kind: "page",
         page: "paginationInfo.page",
