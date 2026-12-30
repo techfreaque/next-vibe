@@ -8,9 +8,9 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useIsMcp,
+  useWidgetContext,
   useWidgetForm,
   useWidgetNavigation,
-  useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -33,7 +33,7 @@ export function UsageWidget({
   const isMcp = useIsMcp();
   const { push } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
-  const submit = useWidgetOnSubmit();
+  const { submitAndWait, onSubmit } = useWidgetContext();
 
   if (isMcp && value) {
     const { providers, recommend, recommendOwnerInteractive, evaluatedAt } =
@@ -105,9 +105,13 @@ export function UsageWidget({
       {value?.view && (
         <SenseDashboardWidget
           inline
-          onReload={() => {
+          onReload={async () => {
             form?.setValue("refresh", false);
-            submit?.();
+            if (submitAndWait) {
+              await submitAndWait();
+            } else {
+              onSubmit?.();
+            }
           }}
         />
       )}
