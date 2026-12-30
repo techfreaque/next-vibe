@@ -9,7 +9,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { formatMoneyAmount } from "next-vibe/unified-ui/_shared/format-money";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -386,14 +386,13 @@ describe("Booked credit pack liabilities", () => {
       expect((await request(foreignHeaders)).status).toBe(403);
       const report = await request(headers);
       expect(report.status).toBe(200);
-      expect(
-        z
+      const reportData = z
           .object({
             success: z.literal(true),
             data: endpoint.GET.responseSchema,
           })
-          .parse(await report.json()).data.balances,
-      ).toEqual([
+          .parse(await report.json()).data;
+      expect(reportData.balances).toEqual([
         {
           accountId: liabilityId,
           accountCode: "2300",
@@ -412,6 +411,25 @@ describe("Booked credit pack liabilities", () => {
         },
       ]);
 
+      const block = reportData.view?.blocks.find(({ id }) => id === "balances");
+      expect(block?.result?.kind).toBe("records");
+      if (block?.result?.kind !== "records") {
+        return;
+      }
+      expect(block.result.rows.map(({ cells, link }) => ({
+        amount: cells.amount,
+        currency: cells.currency,
+        accountId: link?.urlPathParams?.accountId,
+        from: link?.data?.dateFrom,
+        to: link?.data?.dateTo,
+      }))).toEqual(reportData.balances.map((row) => ({
+        amount: row.amount,
+        currency: row.currency,
+        accountId: row.accountId,
+        from: row.firstEntryDate,
+        to: reportData.asOfDate,
+      })));
+
       await fixtures.page.route(
         (url) =>
           /\/api\/[^/]+\/(?:finance\/credit-liabilities|chart-of-accounts\/ledger\/[^/]+)$/.test(
@@ -429,8 +447,7 @@ describe("Booked credit pack liabilities", () => {
       const { t } = scopedTranslation.scopedT(E2E_LOCALE);
       const opensLedger = fixtures.page
         .getByRole("button", {
-          name: "2300 Deferred paid credits",
-          exact: true,
+          name: /^2300 Deferred paid credits/,
         })
         .filter({ visible: true })
         .first();
@@ -444,20 +461,16 @@ describe("Booked credit pack liabilities", () => {
         .filter({ visible: true })
         .last()
         .waitFor();
-      await fixtures.page
-        .getByText(t("amount"), { exact: true })
-        .filter({ visible: true })
-        .last()
-        .waitFor();
+      await opensLedger.waitFor();
       expect(
         await fixtures.page
-          .getByText(formatMoneyAmount(85, E2E_LOCALE), { exact: true })
+          .getByText(`${t("amount")} ${formatMoney(85, "EUR", E2E_LOCALE)}`, { exact: true })
           .filter({ visible: true })
           .count(),
       ).toBe(1);
       expect(
         await fixtures.page
-          .getByText(formatMoneyAmount(-2.5, E2E_LOCALE), { exact: true })
+          .getByText(`${t("amount")} ${formatMoney(-2.5, "USD", E2E_LOCALE)}`, { exact: true })
           .filter({ visible: true })
           .count(),
       ).toBe(1);
@@ -467,7 +480,6 @@ describe("Booked credit pack liabilities", () => {
         .first()
         .waitFor();
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
-        const { t: localized } = scopedTranslation.scopedT(locale);
         await fixtures.page.goto(
           `${fixtures.baseUrl}/${locale}/tools/finance-credit-liabilities?arg.companyId=${companyId}`,
           { waitUntil: "domcontentloaded" },
@@ -477,11 +489,7 @@ describe("Booked credit pack liabilities", () => {
           .filter({ visible: true })
           .last()
           .waitFor();
-        await fixtures.page
-          .getByText(localized("amount"), { exact: true })
-          .filter({ visible: true })
-          .last()
-          .waitFor();
+        await opensLedger.waitFor();
         await saveAdminViewMatrix(
           fixtures.page,
           "credit-liabilities",

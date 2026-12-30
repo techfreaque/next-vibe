@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -15,6 +16,7 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { CREDIT_LIABILITIES_ALIAS } from "./layout";
 
 const CreditLiabilityWidget = lazyWidget(() =>
   import("./widget").then(({ CreditLiabilityWidget: Widget }) => ({
@@ -34,10 +36,14 @@ const serverError = {
   description: "errors.server.description",
 } as const;
 
+const { view, ...dashboardInput } = dashboardFields(scopedTranslation, {
+  period: "asOf",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   path: ["finance", "credit-liabilities"],
-  aliases: ["finance-credit-liabilities"],
+  aliases: [CREDIT_LIABILITIES_ALIAS],
   method: Methods.GET,
   title: "title",
   titleShort: "title",
@@ -64,6 +70,8 @@ const { GET } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
+      ...dashboardInput,
+      view: { ...view, schema: view.schema.optional() },
       reportCompanyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -131,5 +139,9 @@ const { GET } = createEndpoint({
   },
 });
 export type CreditLiabilityInput = typeof GET.types.RequestOutput;
-export type CreditLiabilityOutput = typeof GET.types.ResponseOutput;
+export type CreditLiabilityDashboardOutput = typeof GET.types.ResponseOutput;
+export type CreditLiabilityOutput = Omit<
+  CreditLiabilityDashboardOutput,
+  "view"
+>;
 export default { GET };

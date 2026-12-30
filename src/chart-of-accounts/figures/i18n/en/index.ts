@@ -1,3 +1,5 @@
+import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/en";
+
 export const translations = {
   tags: {
     accounting: "Accounting",
@@ -16,6 +18,10 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      creditLiabilities: {
+        label: creditLiabilities.title,
+        description: creditLiabilities.description,
+      },
       ledgerTrend: {
         currency: "Currency",
         dimension: "Cost centre or project",

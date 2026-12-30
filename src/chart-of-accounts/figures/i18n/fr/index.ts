@@ -1,3 +1,5 @@
+import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/fr";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
@@ -18,6 +20,10 @@ export const translations: typeof enTranslations = {
       figures: "Seulement ces chiffres",
     },
     figures: {
+      creditLiabilities: {
+        label: creditLiabilities.title,
+        description: creditLiabilities.description,
+      },
       ledgerTrend: {
         currency: "Devise",
         dimension: "Centre de coûts ou projet",

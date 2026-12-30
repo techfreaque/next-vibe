@@ -1,3 +1,5 @@
+import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/hi";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
@@ -18,6 +20,10 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
+      creditLiabilities: {
+        label: creditLiabilities.title,
+        description: creditLiabilities.description,
+      },
       ledgerTrend: {
         currency: "मुद्रा",
         dimension: "कॉस्ट सेंटर या प्रोजेक्ट",

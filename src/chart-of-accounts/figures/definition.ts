@@ -146,6 +146,10 @@ const { GET } = createEndpoint({
       ledgerTrendMovers: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.ledgerTrend.movers",
       }),
+      creditLiabilities: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.creditLiabilities.label",
+        description: "get.figures.creditLiabilities.description",
+      }),
       cashBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashBalance.label",
         description: "get.figures.cashBalance.description",

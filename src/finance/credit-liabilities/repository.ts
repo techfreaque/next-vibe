@@ -9,6 +9,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -35,18 +37,54 @@ import {
 import { paymentTransactions } from "@/payment/db";
 import { CheckoutMode } from "@/payment/enum";
 
-import type { CreditLiabilityInput, CreditLiabilityOutput } from "./definition";
+import type {
+  CreditLiabilityDashboardOutput,
+  CreditLiabilityInput,
+  CreditLiabilityOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
+import { creditLiabilitiesDashboard } from "./layout";
 
 export class CreditLiabilityRepository {
+  static async openDashboard(
+    data: CreditLiabilityInput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<CreditLiabilityDashboardOutput>> {
+    const report = await this.get(data, user.id, locale, logger);
+    if (!report.success || !data.companyId) {
+      return report;
+    }
+    const access = await getDocumentAccess(user.id, {
+      companyId: data.companyId,
+    });
+    const from = new Date(report.data.asOfDate);
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: creditLiabilitiesDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      companyId: data.companyId,
+      canShare: access?.canManage === true,
+      defaultRange: { from, to: nextAccountingDay(from) },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async get(
     { companyId }: CreditLiabilityInput,
     userId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    asOf: Date = new Date(),
   ): Promise<ResponseType<CreditLiabilityOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const today = accountingDay(new Date());
+    const today = accountingDay(asOf);
     const asOfDate = today.toISOString().slice(0, 10);
     try {
       if (!companyId) {

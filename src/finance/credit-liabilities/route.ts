@@ -10,6 +10,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint,
   [Methods.GET]: {
     handler: ({ data, user, locale, logger }) =>
-      CreditLiabilityRepository.get(data, user.id, locale, logger),
+      CreditLiabilityRepository.openDashboard(data, user, locale, logger),
   },
 });

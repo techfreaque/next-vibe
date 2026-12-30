@@ -25,6 +25,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { nextAccountingDay } from "../shared/journal-validation";
 import { cashReaders } from "./cash";
+import { creditLiabilityReader } from "./credit-liabilities";
 import type { AccountingFiguresRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { openItemReaders } from "./open-items";
@@ -36,6 +37,7 @@ import { ledgerTrendReader } from "./trend";
 
 const READERS: readonly FigureReader[] = [
   ...cashReaders,
+  creditLiabilityReader,
   ...resultReaders,
   ledgerTrendReader,
   ...openItemReaders,
