@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     issueAndSend: "Wystaw i wyślij",
     back: "Wróć",
     submit: "Wystaw fakturę",
-    sent: "Teraz wyślij ją klientowi.",
+    sent: "Faktura została wystawiona bez wysyłania e-maila.",
     copy: "Skopiuj link dla klienta",
     copied: "Link skopiowany",
     copyError:

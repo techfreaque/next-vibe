@@ -108,7 +108,7 @@ export const translations = {
     issueAndSend: "Issue and send",
     back: "Back",
     submit: "Issue invoice",
-    sent: "Now send it to the customer.",
+    sent: "The invoice was issued without sending an email.",
     copy: "Copy customer link",
     copied: "Link copied",
     copyError: "Could not copy the link. Select and copy the URL above.",

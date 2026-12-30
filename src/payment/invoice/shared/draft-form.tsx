@@ -78,6 +78,7 @@ import customerDefinition from "@/users/user/[id]/definition";
 
 import type definition from "../create/definition";
 import type { invoiceDraftFields } from "./draft-fields";
+import { InvoiceDraftLayoutContext } from "./draft-layout";
 import { VatTreatmentSelect } from "./vat-treatment-select";
 
 const USUAL_TERMS = "usual";
@@ -123,6 +124,7 @@ export function InvoiceDraftForm({
   const saveError = response?.success === false ? response : undefined;
   const locale = useWidgetLocale();
   const adminTool = useContext(AdminRecordContext) !== null;
+  const embedded = useContext(InvoiceDraftLayoutContext) === "embedded";
   const t = useWidgetTranslation<typeof definition.POST>();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
@@ -371,20 +373,8 @@ export function InvoiceDraftForm({
   );
   const customerError = form.formState.isSubmitted && !partnerId && !customerId;
   const lineErrors = form.formState.errors.lineItems;
-  return (
-    <AdminRecordDetail
-      wideBody
-      title={title}
-      subtitle={subtitle}
-      backButton={
-        canGoBack ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
-            <ChevronLeft className="h-4 w-4" />
-            {t("post.widget.back")}
-          </Button>
-        ) : undefined
-      }
-    >
+  const content = (
+    <>
       {isSubmitting && (
         <Div aria-live="polite" className="text-sm font-medium">
           {t("post.widget.saving")}
@@ -589,7 +579,7 @@ export function InvoiceDraftForm({
           )}
         </Div>
 
-        {adminTool && isAdminAdvancedField(fields.notes) ? (
+        {(adminTool || embedded) && isAdminAdvancedField(fields.notes) ? (
           <AdminAdvancedFields fieldNames={["notes", "customerId"]}>
             <Div className="flex min-w-0 flex-col gap-4">
               {notesField}
@@ -600,6 +590,31 @@ export function InvoiceDraftForm({
           notesField
         )}
       </Div>
+    </>
+  );
+  if (embedded) {
+    return (
+      <>
+        <P className="text-sm text-muted-foreground">{subtitle}</P>
+        {content}
+      </>
+    );
+  }
+  return (
+    <AdminRecordDetail
+      wideBody
+      title={title}
+      subtitle={subtitle}
+      backButton={
+        canGoBack ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
+            <ChevronLeft className="h-4 w-4" />
+            {t("post.widget.back")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {content}
     </AdminRecordDetail>
   );
 }

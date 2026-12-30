@@ -13,6 +13,7 @@ import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -29,6 +30,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 
 import { SendChoice } from "@/payment/document-delivery/send-choice";
 
+import { scopedTranslation as draftTranslation } from "../../create/i18n";
 import deliverDefinition from "../deliver/definition";
 import definition from "./definition";
 
@@ -46,6 +48,8 @@ export function InvoiceSendWidget({
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const { t: draftT } = draftTranslation.scopedT(locale);
   const sent = data?.success === true;
 
   // The customer's saved address stands ready; a typed one stays.
@@ -53,6 +57,13 @@ export function InvoiceSendWidget({
     endpoint: deliverDefinition.GET,
     urlPathParams: { invoiceId: invoiceId ?? "" },
     options: { enabled: interactive && !sent && Boolean(invoiceId) },
+    logger,
+    user,
+  });
+  const issued = useApiQuery({
+    endpoint: definition.GET,
+    urlPathParams: { invoiceId: invoiceId ?? "" },
+    options: { enabled: interactive && sent && Boolean(invoiceId) },
     logger,
     user,
   });
@@ -117,8 +128,33 @@ export function InvoiceSendWidget({
           }
         >
           <Div className="flex flex-wrap items-end gap-2">
+            {interactive && invoiceId && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  void import("../get/definition").then(
+                    ({ default: invoice }) => {
+                      navigation.push(invoice.GET, {
+                        urlPathParams: { invoiceId },
+                        renderInModal: false,
+                      });
+                      return undefined;
+                    },
+                  );
+                }}
+              >
+                {draftT("post.widget.viewButton")}
+                {issued.data?.number ? ` · ${issued.data.number}` : ""}
+              </Button>
+            )}
             {interactive && invoiceId && !data.emailedTo && (
-              <Button type="button" size="sm" onClick={openEmail}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={openEmail}
+              >
                 {t("delivery.send")}
               </Button>
             )}
