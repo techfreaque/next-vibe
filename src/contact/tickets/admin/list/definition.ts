@@ -207,6 +207,12 @@ const fields = customWidgetObject({
       label: "admin.list.presets.needsReply",
       schema: z.number(),
     }),
+    waitingPeople: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "admin.list.presets.needsReply",
+      hidden: true,
+      schema: z.number().optional(),
+    }),
     countsByStatus: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "admin.list.countsByStatus",

@@ -100,7 +100,11 @@ export function formatAnalyticsValue(
 }
 
 /** Milliseconds as a compact unit string ("850 ms", "3.7 s", "4.2 min", "1.5 h"). */
-export function formatDuration(ms: number, locale: CountryLanguage): string {
+export function formatDuration(
+  ms: number,
+  locale: CountryLanguage,
+  unitDisplay: "short" | "long" = "short",
+): string {
   const abs = Math.abs(ms);
   const unit = (
     value: number,
@@ -109,7 +113,7 @@ export function formatDuration(ms: number, locale: CountryLanguage): string {
     new Intl.NumberFormat(intlLocale(locale), {
       style: "unit",
       unit: name,
-      unitDisplay: "short",
+      unitDisplay,
       maximumFractionDigits: value >= 10 ? 0 : 1,
     }).format(value);
   if (abs < 1000) {

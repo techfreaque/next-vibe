@@ -41,7 +41,6 @@ export async function openSupportQueue(
     category,
     priority,
     assignee,
-    needsReply,
     customerId,
     partnerId,
     beforeCreatedAt,
@@ -61,7 +60,6 @@ export async function openSupportQueue(
       ...(category ? { category } : {}),
       ...(priority ? { priority } : {}),
       ...(assignee ? { assignee } : {}),
-      ...(needsReply !== undefined ? { needsReply } : {}),
       ...(customerId ? { customerId } : {}),
       ...(partnerId ? { partnerId } : {}),
       ...(beforeCreatedAt

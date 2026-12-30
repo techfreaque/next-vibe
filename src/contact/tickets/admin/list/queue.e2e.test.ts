@@ -77,7 +77,7 @@ describe("E2E: support queue", () => {
       await answeredRow.waitFor({ state: "hidden" });
       expect(await unansweredRow.isVisible()).toBe(true);
       await page.getByRole("heading", {
-        name: t("admin.workflow.waitingNow", { count: "1" }),
+        name: t("admin.workflow.waitingPeople", { count: "1" }),
       }).waitFor();
       await page.getByRole("button", {
         name: t("admin.workflow.answerOldest"),
@@ -86,8 +86,9 @@ describe("E2E: support queue", () => {
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page
-        .getByRole("button", { name: t("admin.workflow.replyTimes"), exact: true })
+        .getByRole("button", { name: t("admin.workflow.replyHistory"), exact: true })
         .click();
+      await page.getByRole("button", { name: t("admin.workflow.allFigures"), exact: true }).click();
       const needsReply = page.locator('[data-sense-block="ticketsNeedingReply"]');
       await needsReply.getByText("1", { exact: true }).waitFor();
       await saveAdminReviewScreenshots(page, "support-sense", "en-US");
@@ -98,6 +99,36 @@ describe("E2E: support queue", () => {
         .getByRole("button", { name: senseT("edit.add"), exact: true })
         .waitFor();
       await saveAdminReviewScreenshots(page, "support-sense-editor", "en-US");
+
+      await page.getByRole("button", { name: t("admin.workflow.answerOldest") }).click();
+      const draft = page.getByRole("textbox", {
+        name: t("widget.composer.reply.placeholder"),
+      });
+      const body = "Here is the requested checklist.";
+      await draft.fill(body);
+      await page.reload();
+      await draft.waitFor();
+      await page.waitForFunction(
+        (expected) => document.querySelector("textarea")?.value === expected,
+        body,
+      );
+      await page.locator('input[type="file"]').setInputFiles({
+        name: "checklist.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Check the order."),
+      });
+      expect(await draft.inputValue()).toBe(body);
+      await page.getByRole("checkbox", { name: t("resolve.titleShort") }).check();
+      await page.getByRole("button", { name: t("admin.workflow.sendAndSolve") }).click();
+      await page.getByText(t("admin.workflow.currentStatus", {
+        status: t(ContactStatus.RESOLVED),
+      }), { exact: true }).waitFor();
+      await page.getByRole("link", { name: "checklist.txt" }).waitFor();
+
+      await page.reload();
+      await draft.waitFor();
+      expect(await draft.inputValue()).toBe("");
+      await page.getByRole("link", { name: "checklist.txt" }).waitFor();
     },
   );
 });

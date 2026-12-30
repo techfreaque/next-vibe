@@ -15,6 +15,7 @@ import "server-only";
 import {
   and,
   count,
+  countDistinct,
   desc,
   eq,
   exists,
@@ -1093,6 +1094,14 @@ export class SupportTicketRepository {
         });
       }
 
+      // Prefer an account, then the address or visitor record. A request
+      // without any of those represents one participant we cannot link.
+      const requesterKey = sql<string>`coalesce(
+        'user:' || ${contacts.userId}::text,
+        'email:' || nullif(lower(btrim(${contacts.email})), ''),
+        'lead:' || ${contacts.leadId}::text,
+        'ticket:' || ${contacts.id}::text
+      )`;
       const [rows, [total], summary, replyTimes] = await Promise.all([
         db
           .select({
@@ -1117,7 +1126,15 @@ export class SupportTicketRepository {
           )
           .limit(limit)
           .offset(offset),
-        db.select({ value: count() }).from(contacts).where(where),
+        db
+          .select({
+            value: count(),
+            waitingPeople: data.needsReply
+              ? countDistinct(requesterKey)
+              : sql<null>`null`,
+          })
+          .from(contacts)
+          .where(where),
         summarize(),
         times(),
       ]);
@@ -1142,6 +1159,7 @@ export class SupportTicketRepository {
           };
         }),
         ...summary,
+        waitingPeople: total?.waitingPeople ?? undefined,
         firstReplyTime: replyTimes?.summary,
         longestReplyTimes: replyTimes?.longest,
         paginationInfo: {

@@ -42,6 +42,7 @@ import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagina
 import { type JSX, type ReactNode, useState } from "react";
 
 import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
+import { SUPPORT_TICKETS_ADMIN_ALIAS } from "../../constants";
 import { scopedTranslation } from "../../i18n";
 import type { SupportTicketAdminRow } from "./definition";
 import definition from "./definition";
@@ -57,6 +58,7 @@ function elapsedWait(
   return formatDuration(
     Math.max(Date.now() - new Date(since).getTime(), 0),
     locale,
+    "long",
   );
 }
 
@@ -71,6 +73,7 @@ export function SupportQueueControls({
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
   const [showTimes, setShowTimes] = useState(false);
+  const [showAllFigures, setShowAllFigures] = useState(false);
   const embedded = Boolean(
     form?.watch("customerId") ||
     form?.watch("partnerId") ||
@@ -121,7 +124,7 @@ export function SupportQueueControls({
             aria-expanded={showTimes}
             onClick={() => setShowTimes((current) => !current)}
           >
-            {t("admin.workflow.replyTimes")}
+            {t("admin.workflow.replyHistory")}
           </Button>
         )
       }
@@ -131,10 +134,21 @@ export function SupportQueueControls({
             <Div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
               <Div className="min-w-0">
                 <H2 className="text-base font-semibold">
-                  {t("admin.workflow.waitingNow", {
-                    count: count.format(value.needsReplyCount),
-                  })}
+                  {value.waitingPeople === undefined
+                    ? t("admin.workflow.waitingNow", {
+                        count: count.format(value.paginationInfo.totalCount),
+                      })
+                    : t("admin.workflow.waitingPeople", {
+                        count: count.format(value.waitingPeople),
+                      })}
                 </H2>
+                {value.waitingPeople !== undefined && (
+                  <Span className="block text-sm text-muted-foreground">
+                    {t("admin.workflow.waitingNow", {
+                      count: count.format(value.paginationInfo.totalCount),
+                    })}
+                  </Span>
+                )}
                 {oldest && (
                   <Span className="text-sm text-muted-foreground">
                     {t("admin.workflow.longestCurrentWait", {
@@ -153,7 +167,37 @@ export function SupportQueueControls({
               )}
             </Div>
           )}
-          {showTimes && <SenseDashboardWidget inline />}
+          {showTimes && (
+            <Div className="mb-3 flex flex-col gap-2 rounded-xl border p-3">
+              <Div className="flex flex-wrap items-center justify-between gap-2">
+                <H2 className="text-base font-semibold">
+                  {t("admin.workflow.replyHistory")}
+                </H2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={showAllFigures}
+                  onClick={() => setShowAllFigures((current) => !current)}
+                >
+                  {t("admin.workflow.allFigures")}
+                </Button>
+              </Div>
+              <SenseDashboardWidget
+                inline
+                visibleBlock={(block) =>
+                  showAllFigures ||
+                  block.source.tool !== SUPPORT_TICKETS_ADMIN_ALIAS ||
+                  ![
+                    "openTickets",
+                    "waitingTickets",
+                    "closedTickets",
+                    "ticketsNeedingReply",
+                  ].includes(block.source.figure)
+                }
+              />
+            </Div>
+          )}
         </>
       }
       rowActions={(row) => {

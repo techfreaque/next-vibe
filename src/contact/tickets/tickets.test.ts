@@ -1045,6 +1045,32 @@ describe("support tickets", () => {
     expect(byNote.success && byNote.data.paginationInfo.totalCount).toBe(0);
   });
 
+  it("counts people across every page of the waiting requests", async () => {
+    const search = `Waiting population ${stamp}`;
+    const rows = await db.insert(contacts).values([
+      { userId: owner.user.id },
+      { userId: owner.user.id, email: "alternate@example.com" },
+      { email: "person@example.com" },
+      { email: " Person@Example.com " },
+      {},
+      { status: ContactStatus.RESOLVED },
+    ].map((request) => ({
+      name: search,
+      subject: ContactSubject.GENERAL_INQUIRY,
+      message: search,
+      ...request,
+    }))).returning({ id: contacts.id });
+    createdContactIds.push(...rows.map(({ id }) => id));
+    const queue = await SupportTicketRepository.listAdmin({
+      search,
+      needsReply: true,
+      paginationInfo: { page: 1, limit: 1 },
+    }, admin.user.id, logger, t);
+    expect(queue.success && queue.data.tickets).toHaveLength(1);
+    expect(queue.success && queue.data.paginationInfo.totalCount).toBe(5);
+    expect(queue.success && queue.data.waitingPeople).toBe(3);
+  });
+
   it("support assigns tickets to admins; a reply takes an unassigned ticket", async () => {
     withoutMailbox();
     stubSmtp();

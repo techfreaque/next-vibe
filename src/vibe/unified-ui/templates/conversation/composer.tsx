@@ -10,13 +10,23 @@ import {
   type TextareaRefObject,
 } from "next-vibe/ui/components/textarea";
 import {
+  getSessionItem,
+  removeSessionItem,
+  setSessionItem,
+} from "next-vibe/ui/lib/storage";
+import {
   type JSX,
   type ReactNode,
   useEffect,
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+
+import { useWidgetLogger } from "../../_shared/use-widget-context";
+
+const subscribeNever = (): (() => void) => () => undefined;
 
 /** Text box with a send button; `onSend` resolves to an error text or null. */
 export function ConversationComposer({
@@ -31,6 +41,7 @@ export function ConversationComposer({
   shortMessageError,
   validate,
   focusOnOpen = false,
+  draftKey,
 }: {
   placeholder: string;
   sendLabel: string;
@@ -43,10 +54,31 @@ export function ConversationComposer({
   shortMessageError?: string;
   validate?: () => boolean;
   focusOnOpen?: boolean;
+  /** Stable record and actor key for restoring unsent text in this tab. */
+  draftKey?: string;
 }): JSX.Element {
+  const logger = useWidgetLogger();
   const errorId = useId();
   const input = useRef<TextareaRefObject>(null);
-  const [body, setBody] = useState("");
+  const [editedBody, setEditedBody] = useState<string>();
+  const restoredBody = useSyncExternalStore(
+    subscribeNever,
+    () => (draftKey ? getSessionItem(draftKey, logger) : null),
+    () => null,
+  );
+  const body = editedBody ?? restoredBody ?? "";
+  const draftText = useRef("");
+  const storeDraft = (value: string): void => {
+    draftText.current = value;
+    setEditedBody(value);
+    if (draftKey) {
+      if (value) {
+        setSessionItem(draftKey, value, logger);
+      } else {
+        removeSessionItem(draftKey, logger);
+      }
+    }
+  };
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -69,7 +101,7 @@ export function ConversationComposer({
     if (validate && !validate()) {
       return;
     }
-    setBody(draft);
+    storeDraft(draft);
     setSending(true);
     void onSend(message)
       .then((failure) => {
@@ -77,7 +109,9 @@ export function ConversationComposer({
           setError(failure);
           return failure;
         }
-        setBody((current) => (current === draft ? "" : current));
+        if (draftText.current === draft) {
+          storeDraft("");
+        }
         return null;
       })
       .finally(() => setSending(false));
@@ -88,7 +122,7 @@ export function ConversationComposer({
         ref={input}
         value={body}
         onChangeText={(text) => {
-          setBody(text);
+          storeDraft(text);
           setError(null);
         }}
         aria-invalid={Boolean(error)}

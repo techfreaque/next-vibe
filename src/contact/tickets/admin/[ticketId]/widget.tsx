@@ -445,9 +445,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
     }
     setAllowSecondReply(false);
     setSecondReplyReason("");
-    setSavedReply(response.data);
     setSolveWithReply(false);
     await refreshQueue();
+    setSavedReply(response.data);
     return null;
   };
 
@@ -674,8 +674,13 @@ export function SupportTicketAdminWidget(): JSX.Element {
     },
   ];
 
+  const draftKey = user.isPublic
+    ? undefined
+    : `support-reply:${user.id}:${ticket.id}:${replyKind}`;
   const composer = editable ? (
     <TicketComposer
+      key={draftKey}
+      draftKey={draftKey}
       placeholder={t(`widget.composer.${replyKindKey(replyKind)}.placeholder`)}
       sendLabel={
         replyWillWait
@@ -819,23 +824,15 @@ export function SupportTicketAdminWidget(): JSX.Element {
     <Div className="flex min-w-0 flex-col gap-3">
       <Div className="flex flex-wrap items-center justify-between gap-2">
         <H2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
-          {ticket.title}
+          {requester.name}
         </H2>
         <TicketStatusPill status={ticket.status} t={t} audience="support" />
       </Div>
-      <Div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <Span className="text-sm font-semibold [overflow-wrap:anywhere]">
-          {requester.name}
+      {requester.email && (
+        <Span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {requester.email}
         </Span>
-        {requester.email && (
-          <Span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {requester.email}
-          </Span>
-        )}
-        <Span className="text-xs text-muted-foreground">
-          {ticket.ticketRef}
-        </Span>
-      </Div>
+      )}
       {updated && (
         <Div className="flex flex-wrap items-center gap-2">
           <Span aria-live="polite" className="text-sm">

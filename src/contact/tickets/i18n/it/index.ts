@@ -319,9 +319,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      waitingPeople: "Persone in attesa di risposta: {{count}}",
+      replyHistory: "Tempi di risposta passati",
+      allFigures: "Mostra tutti i dati",
       more: "Altro",
       moreViews: "Altre viste",
-      waitingNow: "In attesa di risposta: {{count}}",
+      waitingNow: "Richieste in attesa di risposta: {{count}}",
       longestCurrentWait: "Attesa più lunga: {{duration}}",
       answerOldest: "Rispondi alla richiesta più vecchia",
       sendAndSolve: "Invia la risposta e segna come risolta",

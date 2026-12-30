@@ -318,9 +318,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      waitingPeople: "Orang yang menunggu jawaban: {{count}}",
+      replyHistory: "Riwayat waktu tanggapan",
+      allFigures: "Tampilkan semua angka",
       more: "Lainnya",
       moreViews: "Tampilan lainnya",
-      waitingNow: "Menunggu jawaban: {{count}}",
+      waitingNow: "Permintaan yang menunggu jawaban: {{count}}",
       longestCurrentWait: "Waktu tunggu terlama: {{duration}}",
       answerOldest: "Jawab permintaan terlama",
       sendAndSolve: "Kirim jawaban dan tandai selesai",

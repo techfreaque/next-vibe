@@ -320,9 +320,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      waitingPeople: "Personnes en attente de réponse : {{count}}",
+      replyHistory: "Délais de réponse passés",
+      allFigures: "Afficher tous les chiffres",
       more: "Plus",
       moreViews: "Plus de vues",
-      waitingNow: "En attente de réponse : {{count}}",
+      waitingNow: "Demandes en attente de réponse : {{count}}",
       longestCurrentWait: "Attente la plus longue : {{duration}}",
       answerOldest: "Répondre à la demande la plus ancienne",
       sendAndSolve: "Envoyer la réponse et marquer comme résolue",
