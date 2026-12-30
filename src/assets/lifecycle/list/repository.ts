@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, lt } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -10,7 +10,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  coveredDays,
+  currencyTable,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { nextBucket } from "next-vibe/unified-ui/analytics/window";
+import {
+  sumResourceColumn,
+  toResourceDecimal,
+} from "next-vibe/unified-ui/templates/collection/list-totals";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
@@ -24,6 +36,7 @@ import type {
   AssetLifecycleListRequest,
   AssetLifecycleListResponse,
 } from "./definition";
+import { assetLifecycleDashboard } from "./layout";
 
 function canWriteAssetLifecycle(role: string): boolean {
   return (
@@ -34,6 +47,72 @@ function canWriteAssetLifecycle(role: string): boolean {
 }
 
 export class AssetLifecycleListRepository {
+  static async openDashboard(
+    data: AssetLifecycleListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AssetLifecycleListResponse>> {
+    const report = await this.list(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const { events, scopeCompanyId, canWrite } = report.data;
+    const { assetId, eventType, range, figures } = data;
+    if (figures?.length) {
+      const byCurrency = (
+        key: "amount" | "gainOrLoss",
+        value: string,
+      ): NonNullable<AssetLifecycleListResponse["lifecycleAmounts"]> => ({
+        ...currencyTable(
+          sumResourceColumn(
+            events.map((event) => {
+              const amount = toResourceDecimal(event[key]);
+              return amount === undefined
+                ? undefined
+                : { amount, currency: event.currency };
+            }),
+          ),
+          { currency: t("fields.currency"), value },
+        ),
+        range: range && coveredDays(range),
+      });
+      return success({
+        ...report.data,
+        lifecycleAmounts: wantsFigure(figures, "lifecycleAmounts")
+          ? byCurrency("amount", t("fields.amount"))
+          : undefined,
+        lifecycleGainOrLoss: wantsFigure(figures, "lifecycleGainOrLoss")
+          ? byCurrency("gainOrLoss", t("fields.gainOrLossCents"))
+          : undefined,
+      });
+    }
+    const oldest = events.at(-1)?.eventDate;
+    const newest = events[0]?.eventDate;
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: assetLifecycleDashboard,
+      title: t("list.title"),
+      companyId: scopeCompanyId,
+      canShare: canWrite,
+      defaultRange:
+        oldest && newest
+          ? { from: new Date(oldest), to: nextBucket(new Date(newest), "day") }
+          : undefined,
+      sourceParams: {
+        ...(assetId ? { assetId } : {}),
+        ...(eventType ? { eventType } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async list(
     data: AssetLifecycleListRequest,
     userId: string,
@@ -94,6 +173,18 @@ export class AssetLifecycleListRepository {
         .where(
           and(
             eq(fixedAssetLifecycleEvents.companyId, data.companyId),
+            data.range
+              ? gte(
+                  fixedAssetLifecycleEvents.eventDate,
+                  data.range.from.toISOString().slice(0, 10),
+                )
+              : undefined,
+            data.range
+              ? lt(
+                  fixedAssetLifecycleEvents.eventDate,
+                  data.range.to.toISOString().slice(0, 10),
+                )
+              : undefined,
             data.assetId
               ? eq(fixedAssetLifecycleEvents.assetId, data.assetId)
               : undefined,

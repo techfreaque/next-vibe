@@ -8,6 +8,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -27,6 +33,7 @@ import {
 } from "../../endpoint-fields";
 import { ASSET_LIFECYCLE_EVENT_TYPES } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { ASSET_LIFECYCLE_LIST_ALIAS } from "./layout";
 
 const AssetLifecycleListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AssetLifecycleListWidget })),
@@ -101,10 +108,26 @@ const LifecycleControls = lazyWidget(() =>
 const EXAMPLE_EVENT_ID = "00000000-0000-4000-8000-000000000070";
 const EXAMPLE_ENTRY_ID = "00000000-0000-4000-8000-000000000071";
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.eventDate",
+});
+
 const fields = customWidgetObject({
   render: AssetLifecycleListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.eventDate",
+      figures: "fields.amount",
+    }),
+    lifecycleAmounts: senseFigureField(scopedTranslation, "records", {
+      label: "fields.amount",
+    }),
+    lifecycleGainOrLoss: senseFigureField(scopedTranslation, "records", {
+      label: "fields.gainOrLossCents",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -241,7 +264,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["assets", "lifecycle", "list"],
-  aliases: ["assets-lifecycle-list"],
+  aliases: [ASSET_LIFECYCLE_LIST_ALIAS],
   allowedRoles: assetRoles,
   title: "list.title" as const,
   titleShort: "list.titleShort" as const,
@@ -273,8 +296,8 @@ const { GET } = createEndpoint({
       ],
       money: [{ field: "netBookValue", currency: "currency" }],
       sums: [
-        { field: "amount", currency: "currency" },
-        { field: "gainOrLoss", currency: "currency" },
+        { field: "amount", currency: "currency", selectionOnly: true },
+        { field: "gainOrLoss", currency: "currency", selectionOnly: true },
       ],
       filters: ["eventType", "assetId"],
       paging: { kind: "complete", max: 5000 },

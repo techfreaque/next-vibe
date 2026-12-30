@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      AssetLifecycleListRepository.list(data, user.id, logger, locale),
+      AssetLifecycleListRepository.openDashboard(data, user, logger, locale),
   },
 });
