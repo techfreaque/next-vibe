@@ -49,7 +49,7 @@ import { EstimateStatus } from "@/payment/enum";
 import { SaleStepKind } from "@/sales/enum";
 import { SaleTrail } from "@/sales/trail/widget";
 
-import { OpportunityStatus } from "../../../enum";
+import { CrmActivityKind, OpportunityStatus } from "../../../enum";
 import { refreshCrm } from "../../../shared/refresh";
 import { opportunityTone } from "../../shared/status";
 import type definition from "./definition";
@@ -149,6 +149,19 @@ export function CrmOpportunityGetWidget({
       }),
     );
   };
+  const recordCall = (completedActivityId?: string): void => {
+    void import("../../../activity/create/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        data: {
+          opportunityId,
+          completedActivityId,
+          completedCallNote: "",
+          kind: CrmActivityKind.CALL,
+          summary: t("inquiry.nextCall"),
+        },
+      }),
+    );
+  };
   const openQuote = (): void => {
     const estimateId = data.estimate?.id;
     if (!estimateId) {
@@ -228,12 +241,10 @@ export function CrmOpportunityGetWidget({
     <>
       {isOpen && (
         <>
-          <Button
-            type="button"
-            size="sm"
-            variant={next ? "outline" : "default"}
-            onClick={markWon}
-          >
+          <Button type="button" size="sm" onClick={() => recordCall()}>
+            {t("inquiry.recordCall")}
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={markWon}>
             {t("opportunityGet.widget.markWon")}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={markLost}>
@@ -396,7 +407,7 @@ export function CrmOpportunityGetWidget({
           locale={locale}
           detail={next.detail}
           action={
-            <Button type="button" onClick={next.onClick}>
+            <Button type="button" variant="outline" onClick={next.onClick}>
               {next.label}
             </Button>
           }

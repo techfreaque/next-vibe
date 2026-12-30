@@ -16,6 +16,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import type { JSX, ReactNode } from "react";
 
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import { PartnerIdPicker } from "@/contacts/partner/shared/customer-picker";
 
 import { ActivityAssigneePicker } from "../../activity/shared/assignee-picker";
@@ -52,6 +53,10 @@ export function OpportunityFormFields({
     "currency",
     "ownerUserId",
   ]);
+  const workspace = useWorkspaceCompany();
+  const companyCurrency = workspace?.companies.find(
+    ({ id }) => id === companyId,
+  )?.currency;
   const { errors } = form.formState;
   // A contact brings its own address: ask for a prospect's only without one.
   const showProspect =
@@ -62,47 +67,49 @@ export function OpportunityFormFields({
   // A closed deal keeps its forecast until it is reopened.
   const forecast = !saved || saved.status === OpportunityStatus.OPEN;
 
+  const contactPicker = (
+    <Div className="min-w-0 space-y-2">
+      <Label className="flex min-h-5 items-center">
+        {t("fields.partnerId.label")}
+      </Label>
+      <PartnerIdPicker
+        companyId={companyId}
+        partnerId={partnerId ?? undefined}
+        knownName={saved?.customer}
+        invalid={errors.partnerId !== undefined}
+        onSelect={(id) =>
+          form.setValue("partnerId", id, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+        onClear={() => form.setValue("partnerId", null, { shouldDirty: true })}
+      />
+    </Div>
+  );
   return (
     <>
-      <Div className="min-w-0 space-y-2">
-        <Label className="flex min-h-5 items-center">
-          {t("fields.partnerId.label")}
-        </Label>
-        <PartnerIdPicker
-          companyId={companyId}
-          partnerId={partnerId ?? undefined}
-          knownName={saved?.customer}
-          invalid={errors.partnerId !== undefined}
-          onSelect={(id) =>
-            form.setValue("partnerId", id, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-          onClear={() =>
-            form.setValue("partnerId", null, { shouldDirty: true })
-          }
-        />
-      </Div>
-      {forecast && (
+      {saved && contactPicker}
+      {showProspect && (
         <CrmFields>
-          <NumberFieldWidget
-            fieldName="expectedRevenue"
-            presentation="money"
-            currency={currency ?? saved?.currency}
-            field={fields.expectedRevenue}
-          />
-          <DateFieldWidget
-            fieldName="expectedCloseDate"
-            field={fields.expectedCloseDate}
-          />
+          <TextFieldWidget fieldName="contactName" field={fields.contactName} />
+          <TextFieldWidget fieldName="phone" field={fields.phone} />
         </CrmFields>
       )}
-      <TextareaFieldWidget fieldName="description" field={fields.description} />
+      {forecast && (
+        <NumberFieldWidget
+          fieldName="expectedRevenue"
+          presentation="money"
+          currency={currency ?? saved?.currency ?? companyCurrency ?? undefined}
+          field={fields.expectedRevenue}
+        />
+      )}
       <AdminFormMore
         title={t("widget.sectionMore")}
         expanded={Boolean(
           saved ||
+          errors.expectedCloseDate ||
+          errors.description ||
           errors.companyName ||
           errors.contactName ||
           errors.email ||
@@ -113,18 +120,25 @@ export function OpportunityFormFields({
           errors.tags,
         )}
       >
+        {!saved && contactPicker}
+        {forecast && (
+          <DateFieldWidget
+            fieldName="expectedCloseDate"
+            field={fields.expectedCloseDate}
+            utcCalendarDay
+          />
+        )}
+        <TextareaFieldWidget
+          fieldName="description"
+          field={fields.description}
+        />
         {showProspect && (
           <>
             <TextFieldWidget
               fieldName="companyName"
               field={fields.companyName}
             />
-            <TextFieldWidget
-              fieldName="contactName"
-              field={fields.contactName}
-            />
             <EmailFieldWidget fieldName="email" field={fields.email} />
-            <TextFieldWidget fieldName="phone" field={fields.phone} />
           </>
         )}
         <ActivityAssigneePicker

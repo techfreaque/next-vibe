@@ -14,9 +14,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { platformSellerCompanyIds } from "@/contacts/partner/shared/platform-users";
 
+import { CRM_ACTIVITIES_ALIAS } from "../../activity/list/constants";
+import { CrmActivityDue, CrmActivityKind } from "../../enum";
 import { crmPipelineRange } from "../../figures/period";
 import { scopedTranslation } from "../../i18n";
-import { resolveCrmCompany } from "../../shared/access";
+import { CRM_PIPELINE_ALIAS } from "../../opportunity/list/constants";
+import { canWriteCrm, resolveCrmCompany } from "../../shared/access";
 import type {
   CrmPipelineReportRequestOutput,
   CrmPipelineReportResponseOutput,
@@ -52,9 +55,10 @@ export class CrmPipelineDashboardRepository {
     const sellers = member
       ? await platformSellerCompanyIds(db, [member.companyId])
       : [];
+    const company = member ? { companyId: member.companyId } : undefined;
     return SenseDashboardRepository.open({
       shipped: crmPipelineDashboard(sellers.length > 0),
-      title: t("pipelineReport.title"),
+      title: t("inquiry.home"),
       actor: { user, locale },
       companyId: member?.companyId ?? null,
       canShare:
@@ -67,6 +71,40 @@ export class CrmPipelineDashboardRepository {
       sourceParams: data.ownerUserId
         ? { ownerUserId: data.ownerUserId }
         : undefined,
+      actions: member
+        ? [
+            {
+              tool: CRM_PIPELINE_ALIAS,
+              label: t("inquiry.allInquiries"),
+              data: company,
+            },
+            {
+              tool: CRM_ACTIVITIES_ALIAS,
+              label: t("inquiry.allActivities"),
+              data: company,
+            },
+            ...(canWriteCrm(member.role)
+              ? [
+                  {
+                    tool: "crm-opportunity-create",
+                    label: t("inquiry.newInquiry"),
+                    data: company,
+                  },
+                ]
+              : []),
+          ]
+        : [],
+      links: [
+        {
+          tool: CRM_ACTIVITIES_ALIAS,
+          label: t("inquiry.todayCalls"),
+          data: {
+            ...company,
+            due: CrmActivityDue.TODAY,
+            kind: CrmActivityKind.CALL,
+          },
+        },
+      ],
       notice: member ? undefined : { title: t("errors.noCompany") },
       logger,
     });

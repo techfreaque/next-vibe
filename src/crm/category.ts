@@ -18,25 +18,24 @@ export const category: CategoryDefinition = {
   job: "get-paid",
   space: "crm",
   label: {
-    "en-US": "CRM",
-    "en-GLOBAL": "CRM",
-    "de-DE": "CRM",
-    "pl-PL": "CRM",
-    "fr-FR": "CRM",
-    "it-IT": "CRM",
-    "es-ES": "CRM",
-    "sk-SK": "CRM",
-    "hi-IN": "CRM",
-    "pt-BR": "CRM",
-    "id-ID": "CRM",
+    "en-US": "Prospects",
+    "en-GLOBAL": "Prospects",
+    "de-DE": "Interessenten",
+    "pl-PL": "Potencjalni klienci",
+    "fr-FR": "Clients potentiels",
+    "it-IT": "Potenziali clienti",
+    "es-ES": "Posibles clientes",
+    "sk-SK": "Záujemcovia",
+    "hi-IN": "संभावित ग्राहक",
+    "pt-BR": "Possíveis clientes",
+    "id-ID": "Calon pelanggan",
   },
   description: {
     "en-US":
       "Track every deal from first contact to signed quote. See what is due today.",
     "en-GLOBAL":
       "Track every deal from first contact to signed quote. See what is due today.",
-    "de-DE":
-      "Jeden Deal vom Erstkontakt bis zum angenommenen Angebot verfolgen. Sehen, was heute ansteht.",
+    "de-DE": "Halte Anfragen fest und sieh, wen du heute anrufen solltest.",
     "pl-PL":
       "Prowadź każdą szansę sprzedaży od pierwszego kontaktu do przyjętej oferty. Widzisz, co jest na dziś.",
     "fr-FR":
@@ -56,7 +55,7 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "filter",
   order: 4,
-  appHome: ["crm-pipeline"],
+  appHome: ["crm-pipeline-report"],
   launcher: { group: "customers", order: 2 },
   createActions: ["crm-opportunity-create"],
   landing: {
@@ -71,7 +70,7 @@ export const category: CategoryDefinition = {
       [CRM_PIPELINE_ALIAS]: {
         "en-US": "Open deals by stage with expected and weighted revenue.",
         "en-GLOBAL": "Open deals by stage with expected and weighted revenue.",
-        "de-DE": "Offene Deals je Phase mit erwartetem und gewichtetem Umsatz.",
+        "de-DE": "Offene Anfragen nach Phase und möglicher Auftragssumme.",
         "pl-PL":
           "Otwarte szanse według etapu z oczekiwanym i ważonym przychodem.",
         "fr-FR": "Affaires en cours par étape, avec revenu attendu et pondéré.",
@@ -103,7 +102,7 @@ export const category: CategoryDefinition = {
         "en-US": "Win rate, days to win and pipeline per salesperson.",
         "en-GLOBAL": "Win rate, days to win and pipeline per salesperson.",
         "de-DE":
-          "Abschlussquote, Tage bis zum Abschluss und Pipeline je Vertriebler.",
+          "Sieh, wie viele Anfragen zu Aufträgen werden und wie lange das dauert.",
         "pl-PL": "Skuteczność, dni do wygranej i lejek dla każdego handlowca.",
         "fr-FR":
           "Taux de transformation, délai de signature et pipeline par commercial.",
@@ -129,7 +128,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Pipeline",
-        de: "Pipeline",
+        de: "Anfragen",
         pl: "Lejek",
         fr: "Pipeline",
         it: "Pipeline",
@@ -146,7 +145,7 @@ export const category: CategoryDefinition = {
       order: 1,
       label: menuLabel({
         en: "Activities",
-        de: "Aktivitäten",
+        de: "Aufgaben",
         pl: "Działania",
         fr: "Activités",
         it: "Attività",
@@ -192,7 +191,7 @@ export const category: CategoryDefinition = {
       label: {
         "en-US": "Pipeline",
         "en-GLOBAL": "Pipeline",
-        "de-DE": "Pipeline",
+        "de-DE": "Anfragen",
         "pl-PL": "Lejek sprzedaży",
         "fr-FR": "Pipeline",
         "it-IT": "Pipeline",
@@ -209,7 +208,7 @@ export const category: CategoryDefinition = {
       label: {
         "en-US": "Activities",
         "en-GLOBAL": "Activities",
-        "de-DE": "Aktivitäten",
+        "de-DE": "Aufgaben",
         "pl-PL": "Działania",
         "fr-FR": "Activités",
         "it-IT": "Attività",

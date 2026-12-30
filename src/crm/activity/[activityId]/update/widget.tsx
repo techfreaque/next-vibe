@@ -15,7 +15,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { pickerDateFromUtcDay } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -60,7 +59,10 @@ export function CrmActivityUpdateWidget({
     filledFor.current = saved.activity.id;
     form.setValue("summary", saved.activity.summary);
     form.setValue("kind", saved.activity.kind);
-    form.setValue("dueDate", pickerDateFromUtcDay(saved.activity.dueDate));
+    form.setValue(
+      "dueDate",
+      saved.activity.dueDate ? new Date(saved.activity.dueDate) : undefined,
+    );
     form.setValue("note", saved.note ?? undefined);
   }, [saved, form]);
 
@@ -90,6 +92,7 @@ export function CrmActivityUpdateWidget({
             <DateFieldWidget
               fieldName="dueDate"
               field={field.children.dueDate}
+              utcCalendarDay
             />
             <ActivityAssigneePicker
               companyId={saved.companyId}

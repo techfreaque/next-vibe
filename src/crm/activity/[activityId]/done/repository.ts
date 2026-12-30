@@ -4,7 +4,6 @@
 
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -18,9 +17,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { crmActivities } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { authorizeCrmRecord } from "../../../shared/access";
+import { completeActivity } from "../../shared/complete";
 import { activitySummary } from "../../shared/summary";
 import type { CrmActivityDoneResponseOutput } from "./definition";
 
@@ -44,18 +43,12 @@ export class CrmActivityDoneRepository {
       if (!access.success) {
         return access;
       }
-      const now = new Date();
-      const [activity] = await db
-        .update(crmActivities)
-        .set({ doneAt: now, doneByUserId: userId, updatedAt: now })
-        .where(
-          and(
-            eq(crmActivities.id, activityId),
-            eq(crmActivities.companyId, access.data.companyId),
-            isNull(crmActivities.doneAt),
-          ),
-        )
-        .returning();
+      const activity = await completeActivity(
+        db,
+        activityId,
+        access.data.companyId,
+        userId,
+      );
       if (!activity) {
         return fail({
           message: t("errors.alreadyDone"),

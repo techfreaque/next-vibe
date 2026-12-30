@@ -2,6 +2,28 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "CRM",
+  inquiry: {
+    home: "संभावित ग्राहक",
+    newInquiry: "पूछताछ दर्ज करें",
+    saveInquiry: "पूछताछ सहेजें",
+    inquirySaved: "पूछताछ सहेज ली गई",
+    inquiryNext: "कॉल दर्ज करने या कीमत का प्रस्ताव बनाने के लिए पूछताछ खोलें।",
+    recordCall: "कॉल दर्ज करें",
+    callNote: "क्या बात हुई?",
+    callNoteExample: "जैसे: 20 कुर्सियों की कीमत जानना चाहते हैं।",
+    nextCall: "अगली कॉल",
+    nextCallHint: "दोबारा कॉल नहीं करनी है तो इसे खाली छोड़ दें।",
+    callSaved: "कॉल दर्ज हो गई",
+    callDate: "अगली कॉल {{date}} को है।",
+    noNextCall: "अगली कॉल तय नहीं है।",
+    todayCalls: "आज की कॉल",
+    allInquiries: "सभी पूछताछ",
+    allActivities: "सभी काम",
+    filters: "रिपोर्ट छाँटें",
+    possibleSales: "संभव बिक्री",
+    likelySales: "अनुमानित बिक्री",
+    openInquiries: "खुली पूछताछ",
+  },
   tags: {
     crm: "CRM",
     pipeline: "पाइपलाइन",

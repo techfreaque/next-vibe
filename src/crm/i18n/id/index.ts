@@ -2,6 +2,29 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "CRM",
+  inquiry: {
+    home: "Calon pelanggan",
+    newInquiry: "Catat permintaan",
+    saveInquiry: "Simpan permintaan",
+    inquirySaved: "Permintaan tersimpan",
+    inquiryNext:
+      "Buka permintaan untuk mencatat telepon atau menyiapkan penawaran.",
+    recordCall: "Catat telepon",
+    callNote: "Apa yang dibicarakan?",
+    callNoteExample: "Contoh: ingin tahu harga 20 kursi.",
+    nextCall: "Telepon berikutnya",
+    nextCallHint: "Kosongkan jika tidak perlu menelepon lagi.",
+    callSaved: "Telepon tercatat",
+    callDate: "Telepon berikutnya pada {{date}}.",
+    noNextCall: "Belum ada jadwal telepon berikutnya.",
+    todayCalls: "Telepon hari ini",
+    allInquiries: "Semua permintaan",
+    allActivities: "Semua tugas",
+    filters: "Saring laporan",
+    possibleSales: "Potensi penjualan",
+    likelySales: "Perkiraan penjualan",
+    openInquiries: "Permintaan terbuka",
+  },
   tags: {
     crm: "CRM",
     pipeline: "Pipeline",

@@ -194,6 +194,18 @@ const fields = customWidgetObject({
             label: "response.opportunityTitle" as const,
             schema: z.string(),
           }),
+          contactName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.contactName" as const,
+            hidden: true,
+            schema: z.string().nullable().optional(),
+          }),
+          phone: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.phone" as const,
+            hidden: true,
+            schema: z.string().nullable().optional(),
+          }),
           dueDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             fieldType: FieldDataType.DATE,

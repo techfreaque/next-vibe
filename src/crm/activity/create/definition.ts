@@ -12,7 +12,10 @@ import {
 } from "next-vibe/core/definition/enums";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { CrmActivityKind } from "../../enum";
@@ -89,7 +92,27 @@ const { POST } = createEndpoint({
       }),
       ...activityEditableFields,
 
+      completedCallNote: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "inquiry.callNote" as const,
+        placeholder: "inquiry.callNoteExample" as const,
+        schema: z.string().trim().min(1).max(4000).optional(),
+      }),
+      completedActivityId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "response.activity" as const,
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       activity: activitySummaryResponse,
+      recordedCall: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "inquiry.callSaved" as const,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
     },
   }),
 

@@ -33,6 +33,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { documentSearchPattern } from "@/finance/document-list";
 
 import { crmActivities, crmOpportunities } from "../../db";
@@ -131,11 +132,24 @@ export class CrmActivityListRepository {
           activity: crmActivities,
           opportunityTitle: crmOpportunities.title,
           assignedName: users.publicName,
+          contactName: sql<
+            string | null
+          >`coalesce(${crmOpportunities.contactName}, ${contactPartners.name}, ${crmOpportunities.companyName})`,
+          phone: sql<
+            string | null
+          >`coalesce(${crmOpportunities.phone}, ${contactPartners.phone})`,
         })
         .from(crmActivities)
         .innerJoin(
           crmOpportunities,
           eq(crmOpportunities.id, crmActivities.opportunityId),
+        )
+        .leftJoin(
+          contactPartners,
+          and(
+            eq(contactPartners.id, crmOpportunities.partnerId),
+            eq(contactPartners.companyId, crmOpportunities.companyId),
+          ),
         )
         .leftJoin(users, eq(users.id, crmActivities.assignedUserId))
         .where(where)
@@ -152,12 +166,20 @@ export class CrmActivityListRepository {
         currentPage,
         pageSizeApplied: pageSize,
         activities: rows.map(
-          ({ activity, opportunityTitle, assignedName }) => ({
+          ({
+            activity,
+            opportunityTitle,
+            assignedName,
+            contactName,
+            phone,
+          }) => ({
             id: activity.id,
             summary: activity.summary,
             kind: activity.kind,
             opportunityId: activity.opportunityId,
             opportunityTitle,
+            contactName,
+            phone,
             dueDate: activity.dueDate,
             assignedName,
             overdue:

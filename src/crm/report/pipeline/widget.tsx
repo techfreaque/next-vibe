@@ -11,6 +11,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { type JSX, useMemo } from "react";
 
@@ -45,7 +46,7 @@ function PipelineFilters({
   const { read } = useEndpoint(membersDefinition, options, logger, user);
 
   return (
-    <Div className="grid gap-3 @sm:grid-cols-2 @2xl:max-w-4xl @2xl:grid-cols-3">
+    <Div className="grid gap-3 @sm:grid-cols-2 @2xl:max-w-4xl @2xl:grid-cols-3 @lg:col-span-2">
       <DateFieldWidget
         fieldName="from"
         field={field.children.from}
@@ -87,5 +88,16 @@ export function CrmPipelineReportWidget({
 }: {
   field: (typeof definition.GET)["fields"];
 }): JSX.Element {
-  return <SenseDashboardWidget filters={<PipelineFilters field={field} />} />;
+  const t = useWidgetTranslation<typeof definition.GET>();
+  return (
+    <SenseDashboardWidget
+      compactActions
+      compactSecondaryActions={2}
+      filters={
+        <AdminFormMore title={t("inquiry.filters")}>
+          <PipelineFilters field={field} />
+        </AdminFormMore>
+      }
+    />
+  );
 }

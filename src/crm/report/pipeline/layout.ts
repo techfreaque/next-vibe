@@ -24,14 +24,15 @@ export function crmPipelineDashboard(website: boolean): DashboardDefault {
     dashboard: CRM_PIPELINE_DASHBOARD_ALIAS,
     sources: [CRM_PIPELINE_FIGURES_ALIAS],
     blocks: [
+      block("openRevenue", 6),
+      block("openWeighted", 6),
+      block("todayCalls", 12, "table"),
+      block("openCount", 4),
       ...(website
         ? CRM_WEBSITE_FIGURES.map((figure) =>
             block(figure, figure === "websiteRevenue" ? 12 : 3),
           )
         : []),
-      block("openCount", 4),
-      block("openRevenue", 4),
-      block("openWeighted", 4),
       block("byStage", 12, "table"),
       block("wonCount", 3),
       block("lostCount", 3),

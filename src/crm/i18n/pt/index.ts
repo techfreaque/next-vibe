@@ -2,6 +2,29 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "CRM",
+  inquiry: {
+    home: "Possíveis clientes",
+    newInquiry: "Registrar consulta",
+    saveInquiry: "Salvar consulta",
+    inquirySaved: "Consulta salva",
+    inquiryNext:
+      "Abra a consulta para anotar uma ligação ou preparar um orçamento.",
+    recordCall: "Anotar ligação",
+    callNote: "Sobre o que vocês conversaram?",
+    callNoteExample: "Por exemplo: quer saber o preço de 20 cadeiras.",
+    nextCall: "Próxima ligação",
+    nextCallHint: "Deixe em branco se não precisar ligar de novo.",
+    callSaved: "Ligação anotada",
+    callDate: "Próxima ligação em {{date}}.",
+    noNextCall: "Nenhuma outra ligação agendada.",
+    todayCalls: "Ligações de hoje",
+    allInquiries: "Todas as consultas",
+    allActivities: "Todas as tarefas",
+    filters: "Filtrar relatório",
+    possibleSales: "Vendas possíveis",
+    likelySales: "Vendas prováveis",
+    openInquiries: "Consultas em aberto",
+  },
   tags: {
     crm: "CRM",
     pipeline: "Funil",

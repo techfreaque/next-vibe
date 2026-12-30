@@ -52,6 +52,10 @@ const PipelineWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CrmPipelineWidget })),
 );
 
+const CrmPipelineControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.CrmPipelineControls })),
+);
+
 const fields = customWidgetObject({
   render: PipelineWidgetLazy,
   usage: { request: "data", response: true },
@@ -360,8 +364,7 @@ const { GET } = createEndpoint({
         "status",
       ],
       filters: ["search", "status", "stageId", "mine"],
-      // A pipeline is read as columns by stage.
-      defaultLayout: "group",
+      controls: CrmPipelineControls,
       paging: {
         kind: "page",
         page: "page",

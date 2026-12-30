@@ -21,6 +21,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
+import { CrmActivityListRepository } from "../activity/list/repository";
+import { CrmActivityDue, CrmActivityKind } from "../enum";
 import { type CrmT, scopedTranslation } from "../i18n";
 import { resolveCrmCompany } from "../shared/access";
 import type {
@@ -168,7 +170,7 @@ export class CrmPipelineFiguresRepository {
     const include = (
       ...names: (keyof CrmPipelineFiguresResponseOutput)[]
     ): boolean => wantsFigure(data.figures, ...names);
-    const report = await CrmPipelineReportRepository.getReport(
+    const reportPromise = CrmPipelineReportRepository.getReport(
       {
         companyId: access.data.companyId,
         ownerUserId:
@@ -179,6 +181,65 @@ export class CrmPipelineFiguresRepository {
       logger,
       locale,
     );
+    const callsPromise = include("todayCalls")
+      ? CrmActivityListRepository.listActivities(
+          userId,
+          {
+            companyId: access.data.companyId,
+            due: CrmActivityDue.TODAY,
+            kind: CrmActivityKind.CALL,
+            page: 1,
+            pageSize: 200,
+          },
+          logger,
+          locale,
+        )
+      : undefined;
+    const [report, calls] = await Promise.all([reportPromise, callsPromise]);
+    if (calls && !calls.success) {
+      return calls;
+    }
+    const todayCalls: Groups | undefined = calls?.success
+      ? {
+          kind: "groups",
+          columns: [
+            textColumn("contact", t("response.contactName")),
+            textColumn("phone", t("response.phone")),
+            textColumn("summary", t("response.summary")),
+            textColumn("assigned", t("response.assignedName")),
+          ],
+          rows: calls.data.activities.map((activity) => ({
+            key: activity.id,
+            cells: {
+              contact: activity.contactName ?? activity.opportunityTitle,
+              phone: activity.phone ?? null,
+              summary: activity.summary,
+              assigned: activity.assignedName,
+            },
+            link: {
+              tool: "crm-opportunity",
+              urlPathParams: { opportunityId: activity.opportunityId },
+            },
+            actions: calls.data.canWrite
+              ? [
+                  {
+                    tool: "crm-activity-create",
+                    label: t("inquiry.recordCall"),
+                    data: {
+                      opportunityId: activity.opportunityId,
+                      completedActivityId: activity.id,
+                      completedCallNote: "",
+                      kind: CrmActivityKind.CALL,
+                      summary: t("inquiry.nextCall"),
+                    },
+                  },
+                ]
+              : undefined,
+          })),
+          filteredTotal: calls.data.total,
+          nextCursor: null,
+        }
+      : undefined;
     if (!report.success) {
       return report;
     }
@@ -212,6 +273,7 @@ export class CrmPipelineFiguresRepository {
     });
 
     return success({
+      todayCalls,
       openCount: include("openCount") ? countFigure(openCount) : undefined,
       openRevenue: include("openRevenue") ? money(openRevenue) : undefined,
       openWeighted: include("openWeighted") ? money(openWeighted) : undefined,

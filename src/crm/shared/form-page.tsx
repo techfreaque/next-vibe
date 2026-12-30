@@ -57,6 +57,7 @@ export function CrmFormPage({
     return (
       <AdminForm
         title={title}
+        overrideTitle
         backButton={backButton}
         primaryAction={
           doneAction ? (
@@ -79,6 +80,8 @@ export function CrmFormPage({
     <AdminForm
       title={title}
       description={description}
+      overrideTitle
+      stickyPrimaryAction
       backButton={backButton}
       secondaryActions={
         navigation.canGoBack ? (

@@ -25,7 +25,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { OpportunityStatus } from "../../enum";
 import { opportunityTone } from "../shared/status";
@@ -33,6 +34,35 @@ import type definition from "./definition";
 import type { CrmPipelineResponseOutput } from "./definition";
 
 type Opportunity = CrmPipelineResponseOutput["opportunities"][number];
+
+function useCreateInquiry(companyId: string | null | undefined): () => void {
+  const navigation = useWidgetNavigation();
+  return () => {
+    void import("../create/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, {
+        data: companyId ? { companyId } : undefined,
+      }),
+    );
+  };
+}
+
+export function CrmPipelineControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const create = useCreateInquiry(data?.selectedCompanyId);
+  return (
+    <CollectionButtons
+      allowed={data?.canWrite}
+      main={{ label: t("inquiry.newInquiry"), onClick: create }}
+    >
+      {children}
+    </CollectionButtons>
+  );
+}
 
 export function CrmPipelineWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -43,7 +73,7 @@ export function CrmPipelineWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const onPick = usePickerCallback<{ id: string; title: string }>();
-  const [mode, setMode] = useState<"kanban" | "list">("kanban");
+  const [mode, setMode] = useState<"kanban" | "list">("list");
   const companyId = data?.selectedCompanyId ?? form?.watch("companyId");
   const mine = form?.watch("mine") === true;
   const status = form?.watch("status");
@@ -61,13 +91,7 @@ export function CrmPipelineWidget(): JSX.Element {
         }),
     );
   };
-  const create = (): void => {
-    void import("../create/definition").then(({ default: endpoint }) =>
-      navigation.push(endpoint.POST, {
-        data: companyId ? { companyId } : undefined,
-      }),
-    );
-  };
+  const create = useCreateInquiry(companyId);
   const money = (amount: number | null, currency: string): string =>
     amount === null ? "" : formatMoney(amount, currency, locale);
   const totals = (rows: CrmPipelineResponseOutput["revenueTotals"]): string =>
@@ -235,7 +259,7 @@ export function CrmPipelineWidget(): JSX.Element {
             interactive &&
             data?.canWrite && (
               <Button type="button" size="sm" onClick={create}>
-                {t("opportunityCreate.title")}
+                {t("inquiry.newInquiry")}
               </Button>
             )
           }
@@ -306,7 +330,7 @@ export function CrmPipelineWidget(): JSX.Element {
           message={t("opportunityList.widget.emptyHint")}
           action={
             interactive && data.canWrite
-              ? { label: t("opportunityCreate.title"), onClick: create }
+              ? { label: t("inquiry.newInquiry"), onClick: create }
               : undefined
           }
         />

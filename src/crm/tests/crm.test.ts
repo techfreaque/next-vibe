@@ -745,4 +745,81 @@ describe("CRM pipeline", () => {
     },
     TIMEOUT,
   );
+  it(
+    "records a call and schedules its next call exactly once",
+    async () => {
+      const record = await createOpportunity("Proof inquiry", 0);
+      expect(record.success).toBe(true);
+      if (!record.success) {
+        return;
+      }
+      const opportunityId = record.data.opportunity.id;
+      const create = (data: typeof activityCreate.POST.types.RequestOutput) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: activityCreate.POST,
+          data,
+          user: admin,
+        });
+      const dueDate = day(dayOffset(0));
+      const planned = await create({
+        opportunityId,
+        kind: CrmActivityKind.CALL,
+        summary: "First call",
+        dueDate,
+      });
+      expect(planned.success).toBe(true);
+      if (!planned.success) {
+        return;
+      }
+
+      const todayCalls = () => sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: figures.GET,
+        data: { companyId, figures: ["todayCalls"] },
+        user: admin,
+      });
+      const before = await todayCalls();
+      expect(before.success && before.data.todayCalls?.rows).toContainEqual(
+        expect.objectContaining({ key: planned.data.activity.id }),
+      );
+
+      const call = {
+        opportunityId,
+        completedActivityId: planned.data.activity.id,
+        completedCallNote: "Asked for the price of delivery.",
+        summary: "Call with delivery price",
+        dueDate: day(dayOffset(1)),
+      };
+      const recorded = await create(call);
+      expect(recorded.success && recorded.data).toMatchObject({
+        recordedCall: true,
+        activity: { dueDate: dayOffset(1), doneAt: null },
+      });
+      const retry = await create(call);
+      expect(!retry.success && retry.errorType).toBe(ErrorResponseTypes.CONFLICT);
+
+      const detail = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityGet.GET,
+        urlPathParams: { opportunityId },
+        user: admin,
+      });
+      expect(detail.success && detail.data.activities).toHaveLength(2);
+      expect(detail.success && detail.data.activities).toContainEqual(
+        expect.objectContaining({
+          id: planned.data.activity.id,
+          note: call.completedCallNote,
+          doneAt: expect.any(String),
+        }),
+      );
+      const after = await todayCalls();
+      expect(after.success && after.data.todayCalls?.rows).not.toContainEqual(
+        expect.objectContaining({ key: planned.data.activity.id }),
+      );
+    },
+    TIMEOUT,
+  );
+
+
 });

@@ -23,6 +23,7 @@ import { CrmActivityKind } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { authorizeCrmRecord, isCompanyMember } from "../../shared/access";
 import { crmDay } from "../../shared/endpoint-basics";
+import { completeActivity } from "../shared/complete";
 import { activitySummary } from "../shared/summary";
 import type {
   CrmActivityCreateRequestOutput,
@@ -61,27 +62,74 @@ export class CrmActivityCreateRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      const note = data.note?.trim();
-      const [activity] = await db
-        .insert(crmActivities)
-        .values({
-          companyId,
-          opportunityId: data.opportunityId,
-          kind: data.kind ?? CrmActivityKind.TODO,
-          summary: data.summary,
-          note: note ? note : null,
-          dueDate: data.dueDate ? crmDay(data.dueDate) : null,
-          assignedUserId,
-          createdByUserId: userId,
-        })
-        .returning();
-      if (!activity) {
-        return fail({
-          message: t("errors.server.description"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      const dueDate = data.dueDate ? crmDay(data.dueDate) : null;
+      const callNote = data.completedCallNote;
+      const planned = {
+        companyId,
+        opportunityId: data.opportunityId,
+        kind: callNote
+          ? CrmActivityKind.CALL
+          : (data.kind ?? CrmActivityKind.TODO),
+        summary: data.summary,
+        note: data.note?.trim() || null,
+        dueDate,
+        assignedUserId,
+        createdByUserId: userId,
+      };
+
+      return await db.transaction(async (tx) => {
+        if (callNote) {
+          const now = new Date();
+          const done = {
+            note: callNote,
+            doneAt: now,
+            doneByUserId: userId,
+            updatedAt: now,
+          };
+          const completed = data.completedActivityId
+            ? await completeActivity(
+                tx,
+                data.completedActivityId,
+                companyId,
+                userId,
+                {
+                  opportunityId: data.opportunityId,
+                  note: callNote,
+                },
+              )
+            : (
+                await tx
+                  .insert(crmActivities)
+                  .values({
+                    ...planned,
+                    ...done,
+                    dueDate: null,
+                    assignedUserId: userId,
+                  })
+                  .returning()
+              )[0];
+          if (!completed) {
+            return fail({
+              message: t("errors.alreadyDone"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          if (!dueDate) {
+            return success({
+              activity: activitySummary(completed),
+              recordedCall: true,
+            });
+          }
+        }
+        const [activity] = await tx
+          .insert(crmActivities)
+          .values(planned)
+          .returning();
+        return success({
+          activity: activitySummary(activity),
+          recordedCall: Boolean(callNote),
         });
-      }
-      return success({ activity: activitySummary(activity) });
+      });
     } catch (error) {
       logger.error("Failed to create CRM activity", parseError(error));
       return fail({

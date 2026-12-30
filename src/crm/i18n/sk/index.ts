@@ -2,6 +2,28 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "CRM",
+  inquiry: {
+    home: "Záujemcovia",
+    newInquiry: "Zapíš dopyt",
+    saveInquiry: "Ulož dopyt",
+    inquirySaved: "Dopyt uložený",
+    inquiryNext: "Otvor dopyt a zapíš hovor alebo priprav cenovú ponuku.",
+    recordCall: "Zapíš hovor",
+    callNote: "O čom ste hovorili?",
+    callNoteExample: "Napríklad: chce vedieť cenu za 20 stoličiek.",
+    nextCall: "Ďalší hovor",
+    nextCallHint: "Ak už netreba volať, nechaj pole prázdne.",
+    callSaved: "Hovor zapísaný",
+    callDate: "Ďalší hovor {{date}}.",
+    noNextCall: "Ďalší hovor nie je naplánovaný.",
+    todayCalls: "Komu dnes zavolať",
+    allInquiries: "Všetky dopyty",
+    allActivities: "Všetky úlohy",
+    filters: "Filtre prehľadu",
+    possibleSales: "Možný predaj",
+    likelySales: "Pravdepodobný predaj",
+    openInquiries: "Otvorené dopyty",
+  },
   tags: {
     crm: "CRM",
     pipeline: "Lievik predaja",
