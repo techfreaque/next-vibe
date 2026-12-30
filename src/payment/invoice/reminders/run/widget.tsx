@@ -288,7 +288,7 @@ export function InvoiceRemindersRunWidget({
             {[t("fields.recipientEmail"), message.recipient].join(" · ")}
           </P>
           <P className="whitespace-pre-wrap break-words text-sm">
-            {message.text}
+            {message.previewText ?? message.text}
           </P>
         </SectionGroup>
       ))}
@@ -428,7 +428,7 @@ function SingleReminder({
                 </Div>
               </Div>
               <P className="whitespace-pre-wrap break-words p-4 text-sm leading-relaxed">
-                {message.text}
+                {message.previewText ?? message.text}
               </P>
             </Div>
             {interactive && (

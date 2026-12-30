@@ -38,6 +38,7 @@ import {
 } from "../../enum";
 import invoiceDeliveryLog from "../[invoiceId]/deliver/definition";
 import invoiceDetail from "../[invoiceId]/get/definition";
+import reminderDraft from "../[invoiceId]/send-reminder/definition";
 import invoiceReminders from "../reminders/run/definition";
 import {
   invoiceDisplayStatusOptions,
@@ -391,7 +392,7 @@ const { GET } = createEndpoint({
     recordOf: "invoice",
     scope: "company",
     view: {
-      rows: "invoices",
+      rows: "invoices" as const,
       identity: "id",
       title: "customerName",
       presentation: {
@@ -438,13 +439,25 @@ const { GET } = createEndpoint({
         resourceViewRef(
           fields,
           "invoices",
+          reminderDraft.POST,
+          { urlPathParams: { invoiceId: { row: "id" } } },
+          {
+            openForm: true,
+            placement: "button",
+            showOnPhone: true,
+            when: { field: "canRemind", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "invoices",
           invoiceReminders.POST,
           {
             data: { companyId: { row: "companyId" }, invoiceId: { row: "id" } },
           },
           {
             openForm: true,
-            placement: "button",
+            placement: "menu",
             when: { field: "canRemind", in: [true] },
           },
         ),

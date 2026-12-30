@@ -123,6 +123,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Annulée",
     no_recipient: "Pas d'adresse e-mail",
   },
+  arrangement: {
+    action: "Noter une promesse de paiement",
+    note: "Quand le client a-t-il promis de payer ?",
+    example: "Par exemple, vendredi prochain",
+    save: "Enregistrer la promesse",
+    saved: "Promesse de paiement enregistrée",
+    remaining:
+      "La facture reste impayée. Les relances restent en pause jusqu’à ce que vous les réactiviez.",
+    pause:
+      "Les relances pour cette facture restent en pause jusqu’à ce que vous les réactiviez.",
+    invoice: "Voir la facture",
+    overdue: "Factures en retard",
+  },
   holdReasons: {
     disputed: "Le client conteste la facture",
     excluded: "Cette facture ne doit pas être relancée",

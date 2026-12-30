@@ -31,8 +31,8 @@ export const translations: typeof enTranslations = {
         description: "Ungültige Parameter",
       },
       server: {
-        title: "Serverfehler",
-        description: "Interner Serverfehler",
+        title: "Entwurf konnte nicht gespeichert werden",
+        description: "Interner Entwurf konnte nicht gespeichert werden",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -67,9 +67,9 @@ export const translations: typeof enTranslations = {
     },
   },
   invoiceId: {
-    label: "Rechnungs-ID",
-    description: "ID der überfälligen Rechnung",
-    placeholder: "Rechnungs-ID eingeben",
+    label: "Rechnung",
+    description: "Wähle die überfällige Rechnung.",
+    placeholder: "Rechnung wählen",
   },
   message: {
     label: "Eigene Nachricht",
@@ -77,23 +77,24 @@ export const translations: typeof enTranslations = {
     placeholder: "Persönliche Notiz zur Erinnerung hinzufügen...",
   },
   widget: {
+    preview: "Vorschau der Nachricht",
     copy: "Erinnerung kopieren",
     copied: "Erinnerung kopiert",
     copyFailed: "Kopieren fehlgeschlagen. Erneut versuchen",
     download: "Erinnerung herunterladen",
     subject: "Zahlungserinnerung zur Rechnung {{number}}",
-    body: "Der offene Betrag beträgt {{amount}}. Die Zahlung war am {{date}} fällig.",
+    body: "Hallo,\n\nzu deiner Rechnung sind noch {{amount}} offen. Die Zahlung war am {{date}} fällig. Kannst du uns sagen, wann du den Betrag überweisen kannst? Falls du schon bezahlt hast: vielen Dank!",
     back: "Zurück",
-    submit: "Erinnerung vorbereiten",
+    submit: "Entwurf speichern",
     reminderSent:
-      "Im Rechnungsverlauf gespeichert. Die Erinnerung kann jetzt an den Kunden weitergegeben werden.",
+      "Der Entwurf steht in der Rechnung. Du kannst ihn jetzt herunterladen oder kopieren. Es wurde nichts verschickt.",
     viewInvoice: "Rechnung ansehen",
-    automationTitle: "Status des automatischen Mahnwesens",
+    automationTitle: "Automatische Erinnerungen",
     policyEnabled: "Automatische Erinnerungen aktiviert",
     policyDisabled: "Automatische Erinnerungen deaktiviert",
     customerExcluded: "Kunde von automatischen Erinnerungen ausgeschlossen",
     holdActive: "Sperre aktiv: {{reason}}",
     lastDelivery: "Letzte automatische Zustellung: {{stage}} ({{status}})",
-    openPolicy: "Mahnrichtlinie",
+    openPolicy: "Erinnerungen einstellen",
   },
 };

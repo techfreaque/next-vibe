@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -29,6 +30,8 @@ import type { JSX } from "react";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
+import { scopedTranslation as reminderTranslation } from "../../reminders/i18n";
+import { useOpenPaymentPromise } from "../../reminders/policy/navigation";
 import { useInvoiceActionContext } from "../get/hooks";
 import type definition from "./definition";
 
@@ -46,25 +49,42 @@ export function InvoiceSendReminderWidget({
   const draft = value?.draft;
   const automationState = value?.automationState;
   const invoiceId = form.watch("invoiceId");
-  const { invoice } = useInvoiceActionContext(invoiceId, interactive && !draft);
-  const draftText = draft
+  const { invoice, loading } = useInvoiceActionContext(invoiceId, interactive);
+  const openPromise = useOpenPaymentPromise();
+  const reminderI18n = reminderTranslation.scopedT(locale);
+  const pendingMessage = form.watch("message");
+  const source =
+    draft ??
+    (invoice?.dueDate
+      ? {
+          invoiceNumber: invoice.invoiceNumber ?? "",
+          amount: invoice.amountDue,
+          currency: invoice.currency,
+          dueDate: invoice.dueDate,
+          note: pendingMessage,
+          issuerName: invoice.companyName,
+        }
+      : undefined);
+  const draftText = source
     ? [
-        t("widget.subject", { number: draft.invoiceNumber }),
+        t("widget.subject", { number: source.invoiceNumber }),
         t("widget.body", {
-          amount: formatMoney(draft.amount, draft.currency, locale),
-          date: formatDocDate(draft.dueDate, locale),
+          amount: formatMoney(source.amount, source.currency, locale),
+          date: formatDocDate(source.dueDate, locale),
         }),
-        draft.note,
-        draft.issuerName,
+        source.note?.trim(),
+        source.issuerName,
       ]
         .filter(Boolean)
         .join("\n\n")
     : "";
+  const companyId = invoice?.canManage ? invoice.companyId : undefined;
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
         title={t(draft ? "post.success.title" : "post.title")}
+        overrideTitle={Boolean(draft)}
         subtitle={t(draft ? "widget.reminderSent" : "post.description")}
         backButton={
           navigation.canGoBack && (
@@ -80,10 +100,13 @@ export function InvoiceSendReminderWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      {!draft && loading && <LoadingBlock />}
       {draft ? (
         <>
-          <SectionGroup title={draft.invoiceNumber}>
-            <P className="whitespace-pre-wrap text-sm">{draftText}</P>
+          <SectionGroup title={t("widget.preview")} wrapTitle>
+            <P className="whitespace-pre-wrap break-words text-sm">
+              {draftText}
+            </P>
             {interactive && (
               <Div className="mt-3 flex flex-wrap gap-2">
                 <DocumentTextExportButton
@@ -95,6 +118,16 @@ export function InvoiceSendReminderWidget({
                   copiedLabel={t("widget.copied")}
                   copyErrorLabel={t("widget.copyFailed")}
                 />
+                {companyId && invoiceId && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openPromise(companyId, invoiceId)}
+                  >
+                    {reminderI18n.t("arrangement.action")}
+                  </Button>
+                )}
                 {invoiceId && (
                   <Button
                     size="sm"
@@ -132,7 +165,11 @@ export function InvoiceSendReminderWidget({
             )}
           </SectionGroup>
           {automationState && (
-            <SectionGroup title={t("widget.automationTitle")}>
+            <SectionGroup
+              title={t("widget.automationTitle")}
+              collapsible
+              defaultOpen={false}
+            >
               <Div className="flex flex-wrap gap-2">
                 <StatusPill
                   status={
@@ -150,7 +187,9 @@ export function InvoiceSendReminderWidget({
                     status={automationState.holdReason}
                     variant="warning"
                     label={t("widget.holdActive", {
-                      reason: automationState.holdReason,
+                      reason: reminderI18n.t(
+                        `holdReasons.${automationState.holdReason}`,
+                      ),
                     })}
                   />
                 )}
@@ -173,8 +212,12 @@ export function InvoiceSendReminderWidget({
                             : "info"
                       }
                       label={t("widget.lastDelivery", {
-                        stage: automationState.lastDeliveryStage,
-                        status: automationState.lastDeliveryStatus,
+                        stage: reminderI18n.t(
+                          `stages.${automationState.lastDeliveryStage}`,
+                        ),
+                        status: reminderI18n.t(
+                          `deliveryStatus.${automationState.lastDeliveryStatus}`,
+                        ),
                       })}
                     />
                   )}
@@ -193,11 +236,11 @@ export function InvoiceSendReminderWidget({
           {invoice && (
             <Div className="flex min-w-0 items-start justify-between gap-4 rounded-lg border bg-card px-4 py-3">
               <Div className="flex min-w-0 flex-col gap-0.5">
-                <Span className="whitespace-nowrap text-sm font-semibold">
+                <Span className="break-words text-sm font-semibold">
                   {invoice.invoiceNumber ?? t("post.title")}
                 </Span>
                 {invoice.customerName && (
-                  <Span className="truncate text-sm text-muted-foreground">
+                  <Span className="break-words text-sm text-muted-foreground">
                     {invoice.customerName}
                   </Span>
                 )}
@@ -214,6 +257,13 @@ export function InvoiceSendReminderWidget({
           )}
           {invoice && (
             <>
+              {draftText && (
+                <SectionGroup title={t("widget.preview")}>
+                  <P className="whitespace-pre-wrap break-words text-sm">
+                    {draftText}
+                  </P>
+                </SectionGroup>
+              )}
               <TextareaFieldWidget
                 fieldName="message"
                 field={field.children.message}

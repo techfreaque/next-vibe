@@ -297,6 +297,17 @@ const { POST } = createEndpoint({
         await apiClient.refetchEndpoint(GET, ctx.logger, {
           requestData: { companyId: ctx.requestData.companyId },
         });
+        if (
+          ctx.requestData.invoiceId &&
+          (ctx.requestData.action === "set_hold" ||
+            ctx.requestData.action === "release_hold")
+        ) {
+          const { default: invoice } =
+            await import("../../[invoiceId]/get/definition");
+          await apiClient.refetchEndpoint(invoice.GET, ctx.logger, {
+            urlPathParams: { invoiceId: ctx.requestData.invoiceId },
+          });
+        }
       },
     },
   },

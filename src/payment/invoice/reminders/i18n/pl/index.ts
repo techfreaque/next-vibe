@@ -123,6 +123,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Anulowana",
     no_recipient: "Brak adresu e-mail",
   },
+  arrangement: {
+    action: "Zapisz obietnicę zapłaty",
+    note: "Kiedy klient zapowiedział zapłatę?",
+    example: "Na przykład w przyszły piątek",
+    save: "Zapisz obietnicę",
+    saved: "Zapisano obietnicę zapłaty",
+    remaining:
+      "Faktura nadal czeka na zapłatę. Przypomnienia pozostaną wstrzymane, dopóki ich nie wznowisz.",
+    pause:
+      "Przypomnienia o tej fakturze pozostaną wstrzymane, dopóki ich nie wznowisz.",
+    invoice: "Zobacz fakturę",
+    overdue: "Zaległe faktury",
+  },
   holdReasons: {
     disputed: "Klient kwestionuje fakturę",
     excluded: "Ta faktura ma być bez przypomnień",

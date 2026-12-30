@@ -124,6 +124,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Dibatalkan",
     no_recipient: "Tidak ada alamat email",
   },
+  arrangement: {
+    action: "Catat janji pembayaran",
+    note: "Kapan pelanggan berjanji akan membayar?",
+    example: "Misalnya, Jumat depan",
+    save: "Simpan janji",
+    saved: "Janji pembayaran tersimpan",
+    remaining:
+      "Faktur masih belum lunas. Pengingat dijeda sampai kamu mengaktifkannya kembali.",
+    pause:
+      "Pengingat untuk faktur ini dijeda sampai kamu mengaktifkannya kembali.",
+    invoice: "Lihat faktur",
+    overdue: "Faktur lewat jatuh tempo",
+  },
   holdReasons: {
     disputed: "Pelanggan keberatan dengan fakturnya",
     excluded: "Faktur ini tidak perlu diingatkan",

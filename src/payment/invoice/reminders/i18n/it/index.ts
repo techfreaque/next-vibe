@@ -122,6 +122,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Annullata",
     no_recipient: "Nessun indirizzo email",
   },
+  arrangement: {
+    action: "Annota la promessa di pagamento",
+    note: "Quando ha detto che pagherà?",
+    example: "Per esempio, venerdì prossimo",
+    save: "Salva la promessa",
+    saved: "Promessa di pagamento salvata",
+    remaining:
+      "La fattura è ancora da pagare. I solleciti restano in pausa finché non li riattivi.",
+    pause:
+      "I solleciti per questa fattura restano in pausa finché non li riattivi.",
+    invoice: "Vedi fattura",
+    overdue: "Fatture scadute",
+  },
   holdReasons: {
     disputed: "Il cliente contesta la fattura",
     excluded: "Questa fattura non va sollecitata",

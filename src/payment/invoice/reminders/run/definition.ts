@@ -90,6 +90,7 @@ const reminderRunItemSchema = z.object({
     .object({
       subject: z.string(),
       text: z.string(),
+      previewText: z.string().optional(),
       reviewToken: z.string(),
     })
     .optional(),

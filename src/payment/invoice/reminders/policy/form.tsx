@@ -6,9 +6,11 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -32,6 +34,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { CustomerPicker } from "@/contacts/partner/shared/customer-picker";
 
+import { useInvoiceActionContext } from "../../[invoiceId]/get/hooks";
 import definition from "./definition";
 
 const STAGE_DAY_FIELDS = {
@@ -52,6 +55,7 @@ export function InvoiceReminderPolicyForm({
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
+  const locale = useWidgetLocale();
   const user = useWidgetUser();
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
@@ -61,7 +65,7 @@ export function InvoiceReminderPolicyForm({
     if (!interactive || !form || !toolCompanyId) {
       return;
     }
-    if (form.getValues("companyId") !== toolCompanyId) {
+    if (!form.getValues("companyId")) {
       form.setValue("companyId", toolCompanyId, { shouldDirty: false });
     }
   }, [form, interactive, toolCompanyId]);
@@ -77,14 +81,37 @@ export function InvoiceReminderPolicyForm({
     Boolean(companyId) &&
     action === "save_policy";
 
-  // Opened from a row: the picker hides a given invoice, so the title names it.
-  const pausedInvoiceId =
-    interactive && action === "set_hold" ? form?.watch("invoiceId") : undefined;
+  const isHold = action === "set_hold";
+  const invoiceId = form?.watch("invoiceId") ?? undefined;
+  const { invoice, loading: invoiceLoading } = useInvoiceActionContext(
+    invoiceId,
+    interactive && isHold,
+  );
+  const guidedPromise =
+    isHold &&
+    form?.formState.defaultValues?.holdReason === "arrangement" &&
+    Boolean(form?.formState.defaultValues?.invoiceId);
+  const isPromise = isHold && form?.watch("holdReason") === "arrangement";
+  const note = form?.watch("holdNote")?.trim();
+
+  useEffect(() => {
+    if (
+      guidedPromise &&
+      invoice?.reminderHold?.reason === "arrangement" &&
+      invoice.reminderHold.note &&
+      !form.getFieldState("holdNote").isDirty &&
+      !form.getValues("holdNote")
+    ) {
+      form.setValue("holdNote", invoice.reminderHold.note, {
+        shouldDirty: false,
+      });
+    }
+  }, [form, guidedPromise, invoice]);
 
   const existingQuery = useApiQuery({
     endpoint: definition.GET,
     requestData: { companyId: companyId ?? "" },
-    options: { enabled: shouldHydrate || Boolean(pausedInvoiceId) },
+    options: { enabled: shouldHydrate },
     logger,
     user,
   });
@@ -122,10 +149,6 @@ export function InvoiceReminderPolicyForm({
     });
     setHydratedCompanyId(companyId);
   }, [action, companyId, existing, existingQuery.isFetching, form]);
-
-  const pausedInvoice = existing?.upcomingPreview.find(
-    (item) => item.invoiceId === pausedInvoiceId,
-  );
 
   const isHydrated = !shouldHydrate || hydratedCompanyId === companyId;
   const loadFailed =
@@ -197,23 +220,72 @@ export function InvoiceReminderPolicyForm({
 
   return (
     <AdminForm
-      title={toolCompanyId ? t(`actions.${action}`) : t("policy.saveTitle")}
+      title={
+        guidedPromise
+          ? t("arrangement.action")
+          : toolCompanyId
+            ? t(`actions.${action}`)
+            : t("policy.saveTitle")
+      }
+      overrideTitle={guidedPromise}
+      about={
+        guidedPromise
+          ? (invoice?.customerName ?? invoice?.invoiceNumber ?? undefined)
+          : undefined
+      }
       description={
-        toolCompanyId ? t(`actionHints.${action}`) : t("policy.saveDescription")
+        guidedPromise
+          ? data?.saved
+            ? undefined
+            : t("arrangement.pause")
+          : toolCompanyId
+            ? t(`actionHints.${action}`)
+            : t("policy.saveDescription")
       }
       backButton={backButton}
       primaryAction={
         isHydrated && !loadFailed ? (
           <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "policy.saveAction" }}
+            field={{
+              text: isPromise ? "arrangement.save" : "policy.saveAction",
+            }}
+            disabled={guidedPromise && (invoiceLoading || !invoice)}
           />
         ) : null
       }
+      saved={data?.saved}
+      result={
+        data?.saved && (
+          <ResultBanner
+            variant="success"
+            title={t(isPromise ? "arrangement.saved" : "policy.saveSuccess")}
+            message={
+              isPromise
+                ? [note, t("arrangement.remaining")].filter(Boolean).join(" ")
+                : undefined
+            }
+          >
+            {isPromise && invoiceId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void import("../../[invoiceId]/get/definition").then(
+                    ({ default: detail }) =>
+                      navigation.push(detail.GET, {
+                        urlPathParams: { invoiceId },
+                      }),
+                  )
+                }
+              >
+                {t("arrangement.invoice")}
+              </Button>
+            )}
+          </ResultBanner>
+        )
+      }
     >
-      {data?.saved && (
-        <ResultBanner variant="success" title={t("policy.saveSuccess")} />
-      )}
-
       {/* In the tools every operation has its own button on the policy page. */}
       {!toolCompanyId && (
         <AdminFormSection title={t("fields.action")} columns={2}>
@@ -289,24 +361,51 @@ export function InvoiceReminderPolicyForm({
           {customer}
         </AdminFormSection>
       ) : (
-        <AdminFormSection
-          title={[t("fields.invoiceId"), pausedInvoice?.invoiceNumber]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          <EntityPickerFieldWidget
-            fieldName="invoiceId"
-            field={field.children.invoiceId}
-          />
-          {action === "set_hold" && (
+        <AdminFormSection title={t("fields.invoiceId")}>
+          {!guidedPromise && (
+            <EntityPickerFieldWidget
+              fieldName="invoiceId"
+              field={field.children.invoiceId}
+              listData={{ companyId }}
+              selectedLabel={invoice?.invoiceNumber ?? undefined}
+            />
+          )}
+          {invoiceLoading && <LoadingBlock />}
+          {invoice && (
+            <P className="break-words text-sm text-muted-foreground">
+              {[
+                invoice.customerName,
+                invoice.invoiceNumber,
+                `${t("fields.openAmount")}: ${formatMoney(invoice.amountDue, invoice.currency, locale)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </P>
+          )}
+          {guidedPromise && !invoice && !invoiceLoading && (
+            <P className="text-sm text-destructive">
+              {t("errors.notFound.description")}
+            </P>
+          )}
+          {isHold && (
             <>
-              <SelectFieldWidget
-                fieldName="holdReason"
-                field={field.children.holdReason}
-              />
+              {!guidedPromise && (
+                <SelectFieldWidget
+                  fieldName="holdReason"
+                  field={field.children.holdReason}
+                />
+              )}
               <TextareaFieldWidget
                 fieldName="holdNote"
-                field={field.children.holdNote}
+                field={
+                  isPromise
+                    ? {
+                        ...field.children.holdNote,
+                        label: "arrangement.note",
+                        placeholder: "arrangement.example",
+                      }
+                    : field.children.holdNote
+                }
               />
             </>
           )}

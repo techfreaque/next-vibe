@@ -129,7 +129,12 @@ export interface ReminderRunItem {
   paymentReference: string | null;
   paymentUrl: string | null;
   error: string | null;
-  message?: { subject: string; text: string; reviewToken: string };
+  message?: {
+    subject: string;
+    text: string;
+    previewText: string;
+    reviewToken: string;
+  };
 }
 
 export interface ReminderRunSummary {
@@ -1289,7 +1294,12 @@ export async function runDueInvoiceReminders(params: {
           error: null,
           message:
             reviewed && reviewToken
-              ? { subject: reviewed.subject, text: reviewed.text, reviewToken }
+              ? {
+                  subject: reviewed.subject,
+                  text: reviewed.text,
+                  previewText: reviewed.previewText,
+                  reviewToken,
+                }
               : undefined,
         });
         continue;

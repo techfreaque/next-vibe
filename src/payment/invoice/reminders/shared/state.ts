@@ -34,6 +34,27 @@ export interface InvoiceReminderAutomationState {
   lastDeliverySentAt: string | null;
 }
 
+export async function readActiveInvoiceReminderHold(
+  companyId: string,
+  invoiceId: string,
+): Promise<{ reason: ReminderHoldReason; note: string | null } | undefined> {
+  const [hold] = await db
+    .select({
+      reason: paymentInvoiceReminderHolds.reason,
+      note: paymentInvoiceReminderHolds.note,
+    })
+    .from(paymentInvoiceReminderHolds)
+    .where(
+      and(
+        eq(paymentInvoiceReminderHolds.companyId, companyId),
+        eq(paymentInvoiceReminderHolds.invoiceId, invoiceId),
+        isNull(paymentInvoiceReminderHolds.releasedAt),
+      ),
+    )
+    .limit(1);
+  return hold;
+}
+
 export async function readInvoiceReminderAutomationState(
   companyId: string,
   invoiceId: string,
@@ -41,7 +62,7 @@ export async function readInvoiceReminderAutomationState(
 ): Promise<InvoiceReminderAutomationState | undefined> {
   try {
     const normalizedEmail = normalizeCustomerEmail(customerEmail);
-    const [[companyPolicy], [customerOverride], [activeHold], [lastDelivery]] =
+    const [[companyPolicy], [customerOverride], activeHold, [lastDelivery]] =
       await Promise.all([
         db
           .select({
@@ -74,20 +95,7 @@ export async function readInvoiceReminderAutomationState(
               )
               .limit(1)
           : Promise.resolve([]),
-        db
-          .select({
-            reason: paymentInvoiceReminderHolds.reason,
-            note: paymentInvoiceReminderHolds.note,
-          })
-          .from(paymentInvoiceReminderHolds)
-          .where(
-            and(
-              eq(paymentInvoiceReminderHolds.companyId, companyId),
-              eq(paymentInvoiceReminderHolds.invoiceId, invoiceId),
-              isNull(paymentInvoiceReminderHolds.releasedAt),
-            ),
-          )
-          .limit(1),
+        readActiveInvoiceReminderHold(companyId, invoiceId),
         db
           .select({
             stage: paymentInvoiceReminderDeliveries.stage,

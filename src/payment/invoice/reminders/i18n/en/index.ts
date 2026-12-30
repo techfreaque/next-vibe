@@ -121,6 +121,19 @@ export const translations = {
     cancelled: "Cancelled",
     no_recipient: "No email address",
   },
+  arrangement: {
+    action: "Record payment promise",
+    note: "When did they say they would pay?",
+    example: "For example, next Friday",
+    save: "Save payment promise",
+    saved: "Payment promise saved",
+    remaining:
+      "The invoice is still unpaid. Reminders stay paused until you turn them back on.",
+    pause:
+      "Reminders stay paused for this invoice until you turn them back on.",
+    invoice: "View invoice",
+    overdue: "Overdue invoices",
+  },
   holdReasons: {
     disputed: "The customer disputes the invoice",
     excluded: "This invoice shall get no reminders",

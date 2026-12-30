@@ -122,6 +122,18 @@ export const translations: typeof enTranslations = {
     cancelled: "Stornovaná",
     no_recipient: "Chýba e-mailová adresa",
   },
+  arrangement: {
+    action: "Zapíš prísľub úhrady",
+    note: "Kedy zákazník sľúbil zaplatiť?",
+    example: "Napríklad budúci piatok",
+    save: "Ulož prísľub",
+    saved: "Prísľub úhrady uložený",
+    remaining:
+      "Faktúra ešte nie je zaplatená. Pripomienky ostanú pozastavené, kým ich neobnovíš.",
+    pause: "Pripomienky k tejto faktúre ostanú pozastavené, kým ich neobnovíš.",
+    invoice: "Zobraziť faktúru",
+    overdue: "Faktúry po splatnosti",
+  },
   holdReasons: {
     disputed: "Zákazník namieta faktúru",
     excluded: "Táto faktúra má byť bez upomienok",

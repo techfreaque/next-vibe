@@ -736,6 +736,8 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
     const item = preview.success ? preview.data.items[0] : undefined;
     expect(item?.recipientEmail).toBe("retry@example.invalid");
     expect(item?.message?.text).toContain("€90.00");
+    expect(item?.message?.previewText).toContain("€90.00");
+    expect(item?.message?.previewText).not.toContain("IBAN");
     if (!item?.message) {
       return;
     }

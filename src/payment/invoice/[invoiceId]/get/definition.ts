@@ -25,7 +25,10 @@ import {
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
-import { REMINDER_STAGES } from "@/payment/invoice/reminders/enum";
+import {
+  REMINDER_HOLD_REASONS,
+  REMINDER_STAGES,
+} from "@/payment/invoice/reminders/enum";
 import { VatTreatmentDB } from "@/tax/compliance/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
@@ -359,6 +362,16 @@ const { GET } = createEndpoint({
             }),
           },
         }),
+      }),
+      reminderHold: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .object({
+            reason: z.enum(REMINDER_HOLD_REASONS),
+            note: z.string().nullable(),
+          })
+          .optional(),
       }),
       recentReminders: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

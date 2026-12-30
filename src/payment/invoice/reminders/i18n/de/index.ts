@@ -124,6 +124,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Storniert",
     no_recipient: "Keine E-Mail-Adresse",
   },
+  arrangement: {
+    action: "Zahlungszusage notieren",
+    note: "Wann will der Kunde zahlen?",
+    example: "Zum Beispiel nächsten Freitag",
+    save: "Zusage speichern",
+    saved: "Zahlungszusage gespeichert",
+    remaining:
+      "Die Rechnung ist noch offen. Du kannst die Erinnerungen wieder einschalten, wenn die Zahlung ausbleibt.",
+    pause:
+      "Für diese Rechnung bleiben Erinnerungen aus, bis du sie wieder einschaltest.",
+    invoice: "Zur Rechnung",
+    overdue: "Überfällige Rechnungen",
+  },
   holdReasons: {
     disputed: "Der Kunde bestreitet die Rechnung",
     excluded: "Diese Rechnung soll nicht erinnert werden",
@@ -235,7 +248,7 @@ export const translations: typeof enTranslations = {
       stage_2:
         "wir erinnern erneut an die Rechnung {{invoiceNumber}} von {{companyName}} mit Fälligkeit am {{dueDate}}. Der offene Restbetrag beträgt {{amount}}.",
       stage_3:
-        "für die Rechnung {{invoiceNumber}} von {{companyName}} (fällig am {{dueDate}}) ist weiterhin ein Betrag von {{amount}} offen. Bitte veranlassen Sie die Zahlung oder kontaktieren Sie uns bei Rückfragen.",
+        "für die Rechnung {{invoiceNumber}} von {{companyName}} (fällig am {{dueDate}}) ist weiterhin ein Betrag von {{amount}} offen. Bitte überweise den Betrag oder melde dich, wenn du Fragen hast.",
     },
     detailsHeading: "Rechnungs- und Zahlungsdaten",
     invoiceLabel: "Rechnungsnummer: {{invoiceNumber}}",
@@ -248,8 +261,7 @@ export const translations: typeof enTranslations = {
     bicLabel: "BIC / SWIFT: {{bic}}",
     viewInvoiceCta: "Rechnung und Zahlungsoptionen anzeigen",
     viewInvoiceLinkLine: "Rechnung online anzeigen: {{paymentUrl}}",
-    alreadyPaidNote:
-      "Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie diese Nachricht bitte als gegenstandslos.",
+    alreadyPaidNote: "Falls du schon bezahlt hast, vielen Dank!",
     signoff: "Mit freundlichen Grüßen\n{{companyName}}",
   },
   errors: {

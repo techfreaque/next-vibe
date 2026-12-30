@@ -56,6 +56,7 @@ import {
 import { findInvoiceMailGaps } from "../../../document-delivery/mail-state";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
 import { listSentReminders } from "../../reminders/shared/history";
+import { readActiveInvoiceReminderHold } from "../../reminders/shared/state";
 import {
   getCustomerAdvanceBalance,
   invoiceCustomerKey,
@@ -349,6 +350,12 @@ export class InvoiceGetRepository {
                 ),
               )
           : [];
+      const reminderHold =
+        access.canManage &&
+        invoice.companyId &&
+        invoice.status === InvoiceStatus.OPEN
+          ? await readActiveInvoiceReminderHold(invoice.companyId, invoice.id)
+          : undefined;
       const recentReminders = access.canManage
         ? await listInvoiceReminders(invoice.id, invoice.companyId)
         : undefined;
@@ -464,6 +471,7 @@ export class InvoiceGetRepository {
         createdAt: invoice.createdAt,
         updatedAt: invoice.updatedAt,
         receipts,
+        reminderHold,
         recentReminders,
         sentReminders,
         sentEmails: access.canManage

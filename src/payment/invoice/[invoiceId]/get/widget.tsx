@@ -59,6 +59,7 @@ import { scopedTranslation as reminderTranslation } from "@/payment/invoice/remi
 import { SaleStepKind } from "@/sales/enum";
 import { SaleTrail } from "@/sales/trail/widget";
 
+import { useOpenPaymentPromise } from "../../reminders/policy/navigation";
 import { InvoiceMailGap } from "../../shared/mail-gap-widget";
 import type definition from "./definition";
 
@@ -84,6 +85,7 @@ export function InvoiceGetWidget({
   const data = record ? recordResponse : undefined;
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const openRelated = useRelatedEntityNavigation();
+  const openPromise = useOpenPaymentPromise();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
@@ -214,14 +216,13 @@ export function InvoiceGetWidget({
     });
   };
 
-  const handleSendReminder = (): void => {
-    if (!data.companyId) {
-      navigate(invoiceSendReminderDefinitions.POST, {
-        urlPathParams: { invoiceId: data.id },
-        renderInModal: true,
-      });
-      return;
-    }
+  const prepareReminder = (): void => {
+    navigate(invoiceSendReminderDefinitions.POST, {
+      urlPathParams: { invoiceId: data.id },
+    });
+  };
+
+  const sendReminder = (): void => {
     void import("@/payment/invoice/reminders/run/definition").then(
       ({ default: reminders }) => {
         navigate(reminders.POST, {
@@ -444,6 +445,13 @@ export function InvoiceGetWidget({
     totalAmount > 0 &&
     (isOpen || data.status === InvoiceStatus.PAID);
   const moreActions: AdminRecordAction[] = [];
+  if (isInteractive && data.canManage && isOverdue && data.companyId) {
+    moreActions.push({
+      key: "send-reminder",
+      label: reminderI18n.t("run.single.send"),
+      onClick: sendReminder,
+    });
+  }
   if (canCredit) {
     moreActions.push({
       key: "credit",
@@ -617,9 +625,11 @@ export function InvoiceGetWidget({
     : isInteractive && data.canManage && isOverdue
       ? {
           key: "reminder",
-          label: t("widget.sendReminder"),
+          label: invoiceSendReminderDefinitions.POST.scopedTranslation
+            .scopedT(locale)
+            .t("post.titleShort"),
           detail: dueDetail,
-          onClick: handleSendReminder,
+          onClick: prepareReminder,
         }
       : canRecord
         ? {
@@ -730,6 +740,22 @@ export function InvoiceGetWidget({
                       },
                     ]
                   : []),
+                ...(isInteractive &&
+                data.canManage &&
+                hasBalance &&
+                data.companyId
+                  ? [
+                      {
+                        key: "payment-promise",
+                        label: reminderI18n.t("arrangement.action"),
+                        onClick: (): void => {
+                          if (data.companyId) {
+                            openPromise(data.companyId, data.id);
+                          }
+                        },
+                      },
+                    ]
+                  : []),
                 ...(canRecord && isOverdue
                   ? [
                       {
@@ -740,6 +766,38 @@ export function InvoiceGetWidget({
                     ]
                   : []),
               ]
+        }
+        overview={
+          data.reminderHold && (
+            <SectionGroup
+              title={reminderI18n.t(`holdReasons.${data.reminderHold.reason}`)}
+              wrapTitle
+            >
+              {data.reminderHold.note && (
+                <P className="whitespace-pre-wrap break-words text-sm">
+                  {data.reminderHold.note}
+                </P>
+              )}
+              {isInteractive && data.companyId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() =>
+                    void import("../../reminders/policy/definition").then(
+                      ({ default: policy }) =>
+                        navigate(policy.GET, {
+                          data: { companyId: data.companyId ?? undefined },
+                        }),
+                    )
+                  }
+                >
+                  {reminderI18n.t("run.openPolicy")}
+                </Button>
+              )}
+            </SectionGroup>
+          )
         }
         timeline={
           <RecordChatter

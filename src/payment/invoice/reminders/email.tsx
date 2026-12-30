@@ -269,7 +269,7 @@ export function buildInvoiceReminderEmail(
   props: InvoiceReminderEmailProps,
   recipientEmail: string,
   locale: CountryLanguage,
-): { subject: string; text: string; jsx: ReactElement } {
+): { subject: string; text: string; previewText: string; jsx: ReactElement } {
   const { t } = scopedTranslation.scopedT(locale);
   const params = {
     companyName: props.companyName,
@@ -309,6 +309,7 @@ export function buildInvoiceReminderEmail(
   if (props.paymentReference.trim().length > 0) {
     textLines.push(t("email.referenceLabel", params));
   }
+  const previewLines = [...textLines];
   if (props.variableSymbol.trim().length > 0) {
     textLines.push(t("email.variableSymbolLabel", params));
   }
@@ -323,14 +324,17 @@ export function buildInvoiceReminderEmail(
   }
   if (props.paymentUrl.trim().length > 0) {
     textLines.push("", t("email.viewInvoiceLinkLine", params));
+    previewLines.push("", t("email.viewInvoiceCta"));
   }
 
-  textLines.push(
+  const closing = [
     "",
     t("email.alreadyPaidNote"),
     "",
     t("email.signoff", params),
-  );
+  ];
+  textLines.push(...closing);
+  previewLines.push(...closing);
 
   const tracking = createTrackingContext(locale);
   const jsx = (
@@ -346,6 +350,7 @@ export function buildInvoiceReminderEmail(
   return {
     subject,
     text: textLines.join("\n"),
+    previewText: previewLines.join("\n"),
     jsx,
   };
 }

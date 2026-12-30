@@ -122,6 +122,19 @@ export const translations: typeof enTranslations = {
     cancelled: "Anulada",
     no_recipient: "Sin correo electrónico",
   },
+  arrangement: {
+    action: "Anotar promesa de pago",
+    note: "¿Cuándo dijo el cliente que pagaría?",
+    example: "Por ejemplo, el próximo viernes",
+    save: "Guardar promesa de pago",
+    saved: "Promesa de pago guardada",
+    remaining:
+      "La factura sigue pendiente. Los recordatorios quedan en pausa hasta que los reactives.",
+    pause:
+      "Los recordatorios de esta factura quedan en pausa hasta que los reactives.",
+    invoice: "Ver factura",
+    overdue: "Facturas vencidas",
+  },
   holdReasons: {
     disputed: "El cliente discute la factura",
     excluded: "Esta factura no debe recibir recordatorios",

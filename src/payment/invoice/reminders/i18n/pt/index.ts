@@ -122,6 +122,18 @@ export const translations: typeof enTranslations = {
     cancelled: "Cancelada",
     no_recipient: "Sem e-mail",
   },
+  arrangement: {
+    action: "Anotar promessa de pagamento",
+    note: "Quando o cliente disse que vai pagar?",
+    example: "Por exemplo, na próxima sexta",
+    save: "Salvar promessa",
+    saved: "Promessa de pagamento salva",
+    remaining:
+      "A fatura continua em aberto. Os lembretes ficam pausados até você reativá-los.",
+    pause: "Os lembretes desta fatura ficam pausados até você reativá-los.",
+    invoice: "Ver fatura",
+    overdue: "Faturas em atraso",
+  },
   holdReasons: {
     disputed: "O cliente contesta a fatura",
     excluded: "Esta fatura não deve receber lembretes",

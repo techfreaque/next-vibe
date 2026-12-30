@@ -35,6 +35,7 @@ import { type JSX, useEffect } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { OVERDUE_INVOICE_FILTER } from "../../list/filters";
 import { ReminderStatus } from "../shared/reminder-status";
 import { ReminderTable } from "../shared/reminder-table";
 import definition, {
@@ -138,6 +139,24 @@ export function InvoiceReminderPolicyGetWidget(): JSX.Element {
         size="page"
         title={t("policy.title")}
         subtitle={t("policy.description")}
+        actions={
+          interactive && companyId ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                void import("../../list/definition").then(
+                  ({ default: invoices }) =>
+                    navigation.push(invoices.GET, {
+                      data: { companyId, status: OVERDUE_INVOICE_FILTER },
+                    }),
+                )
+              }
+            >
+              {t("arrangement.overdue")}
+            </Button>
+          ) : undefined
+        }
         backButton={
           interactive && navigation.canGoBack ? (
             <Button
