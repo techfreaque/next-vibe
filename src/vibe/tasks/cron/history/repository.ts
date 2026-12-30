@@ -28,6 +28,11 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import {
+  collectionSummaryPeriod,
+  openCollectionSummary,
+} from "../../../dataflow/dashboard/collection-summary";
+import { context, numberColumn } from "../../../dataflow/dashboard/figures";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
@@ -38,11 +43,12 @@ import {
 } from "../../enum";
 import { cronTaskExecutions, cronTasks } from "../db";
 import { translateTaskNames } from "../task-names";
-import { CRON_HISTORY_PAGE_SIZE } from "./constants";
-import type {
-  CronHistoryExecution,
-  CronHistoryRequestOutput,
-  CronHistoryResponseOutput,
+import { CRON_HISTORY_ALIAS, CRON_HISTORY_PAGE_SIZE } from "./constants";
+import {
+  type CronHistoryExecution,
+  type CronHistoryRequestOutput,
+  type CronHistoryResponseOutput,
+  GET,
 } from "./definition";
 import { TaskHistoryScope } from "./enum";
 import type { CronHistoryT } from "./i18n";
@@ -52,6 +58,82 @@ import { withoutPrivateContent } from "./private-result";
  * Repository implementation
  */
 export class CronHistoryRepository {
+  static async open(
+    data: CronHistoryRequestOutput,
+    user: JwtPayloadType,
+    t: CronHistoryT,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CronHistoryResponseOutput>> {
+    const range = collectionSummaryPeriod(data);
+    const request = range
+      ? {
+          ...data,
+          startDate: range.from,
+          endDate: new Date(range.to.getTime() - 1),
+        }
+      : data;
+    const {
+      taskId,
+      taskName,
+      taskScope,
+      status,
+      priority,
+      startDate,
+      endDate,
+    } = data;
+    return openCollectionSummary({
+      read: () =>
+        CronHistoryRepository.getTaskHistory(request, user, t, logger, locale),
+      responseSchema: GET.responseSchema,
+      request: data,
+      alias: CRON_HISTORY_ALIAS,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: () => null,
+      sourceParams: {
+        ...(taskId ? { taskId } : {}),
+        ...(taskName ? { taskName } : {}),
+        ...(taskScope ? { taskScope } : {}),
+        ...(status ? { status } : {}),
+        ...(priority ? { priority } : {}),
+        ...(startDate ? { startDate: startDate.toISOString() } : {}),
+        ...(endDate ? { endDate: endDate.toISOString() } : {}),
+      },
+      logger,
+      result: ({ totalCount, summary }) => ({
+        kind: "records",
+        columns: [
+          numberColumn("total", t("widget.summary.total")),
+          numberColumn("successful", t("widget.summary.successful")),
+          numberColumn("failed", t("widget.summary.failed")),
+          ...(summary.averageDuration === null
+            ? []
+            : [
+                numberColumn("duration", t("widget.summary.avgDuration"), {
+                  kind: "duration",
+                  scale: "ms",
+                }),
+              ]),
+        ],
+        rows: [
+          {
+            key: "totals",
+            cells: {
+              total: totalCount,
+              successful: summary.successfulExecutions,
+              failed: summary.failedExecutions,
+              duration: summary.averageDuration,
+            },
+          },
+        ],
+        filteredTotal: 1,
+        nextCursor: null,
+        ...context({ range }),
+      }),
+    });
+  }
+
   static async getTaskHistory(
     data: CronHistoryRequestOutput,
     user: JwtPayloadType,

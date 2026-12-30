@@ -12,6 +12,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
     handler: ({ data, user, locale, t, logger }) =>
-      CronHistoryRepository.getTaskHistory(data, user, t, logger, locale),
+      CronHistoryRepository.open(data, user, t, logger, locale),
   },
 });

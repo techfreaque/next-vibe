@@ -13,8 +13,6 @@ import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Pre } from "next-vibe/ui/components/pre";
 import {
   Select,
@@ -36,6 +34,7 @@ import { memoryRunSchema } from "../../../agent/cortex/dream/constants";
 import { MemoryRunReceipt } from "../../../agent/cortex/dream/receipt";
 import { dateSchema } from "../../../core/definition/common.schema";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { SenseDashboardWidget } from "../../../dataflow/dashboard/widget/dashboard";
 import { Platform } from "../../../platforms/platforms";
 import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
 import {
@@ -603,34 +602,7 @@ export function CronHistoryContainer({
       )}
       {data && !hasError && !isLoading && (
         <>
-          <Div aria-live="polite">
-            <MetricGrid columns={4}>
-              <MetricCard
-                label={t("widget.summary.total")}
-                value={data.totalCount.toLocaleString(stableIntlLocale(locale))}
-              />
-              <MetricCard
-                label={t("widget.summary.successful")}
-                value={data.summary.successfulExecutions.toLocaleString(
-                  stableIntlLocale(locale),
-                )}
-                variant="success"
-              />
-              <MetricCard
-                label={t("widget.summary.failed")}
-                value={data.summary.failedExecutions.toLocaleString(
-                  stableIntlLocale(locale),
-                )}
-                variant="danger"
-              />
-              {data.summary.averageDuration !== null && (
-                <MetricCard
-                  label={t("widget.summary.avgDuration")}
-                  value={formatDuration(data.summary.averageDuration, locale)}
-                />
-              )}
-            </MetricGrid>
-          </Div>
+          {data.dashboardView && <SenseDashboardWidget inline />}
           {data.executions.length === 0 ? (
             <EmptyBlock
               icon={<Clock className="size-8" />}

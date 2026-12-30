@@ -16,6 +16,7 @@ import {
 } from "../../../core/definition/enums";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import { WidgetDataSchema } from "../../../core/utils/json";
+import { collectionSummaryFields } from "../../../dataflow/dashboard/fields";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -77,6 +78,7 @@ export const { GET } = createEndpoint({
     render: CronHistoryContainer,
     usage: { request: "data", response: true } as const,
     children: {
+      ...collectionSummaryFields(scopedTranslation, "get.title"),
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
       }),
