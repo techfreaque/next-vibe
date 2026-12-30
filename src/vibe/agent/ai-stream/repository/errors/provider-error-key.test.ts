@@ -446,3 +446,13 @@ it("reads a gateway's lost connection to its host as interrupted, not as a bad r
   );
   expect(isTransientErrorText(text)).toBe(true);
 });
+
+it("sends a crash of the provider's own server to another model", () => {
+    const text =
+      'syns is not iterable HTTP 400 {"error":{"message":"syns is not iterable","type":"invalid_request_error","code":"api_error"}}';
+    expect(providerErrorTranslationKey(text, 400)).toBe(
+      "errors.modelUnavailable",
+    );
+    // Our own script error has no HTTP answer behind it.
+    expect(providerErrorTranslationKey("x is not iterable")).toBeNull();
+  });

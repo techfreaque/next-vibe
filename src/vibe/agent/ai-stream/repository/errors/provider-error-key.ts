@@ -89,6 +89,27 @@ const WORKER_RESOURCE_LIMIT_PATTERN =
 const MEDIA_ROUTE_UNAVAILABLE_PATTERN =
   /\bno available route\b.{0,100}\bsupports non-text media input\b|\bat most 0 image\(s\) may be provided\b/i;
 
+/**
+ * The provider's own server code crashed on the request and it returned the
+ * script error as its answer (uncensored.ai HTTP 400 "syns is not iterable",
+ * prod 2026-12-30: one conversation refused four times in a row while others
+ * were answered). A retry met the same crash, so another model is the way out.
+ */
+const PROVIDER_SCRIPT_CRASH_PATTERN =
+  /\bis not (?:iterable|a function|a constructor|defined)\b|\bcannot read propert(?:y|ies) of (?:undefined|null)\b/i;
+
+/** Only with an HTTP error answer: our own script errors carry no status. */
+export function isProviderScriptCrash(
+  text: string | null,
+  upstreamStatus: number | undefined,
+): boolean {
+  return (
+    upstreamStatus !== undefined &&
+    upstreamStatus >= 400 &&
+    PROVIDER_SCRIPT_CRASH_PATTERN.test(text ?? "")
+  );
+}
+
 const REQUEST_TOO_LARGE_PATTERN =
   /\bHTTP 413\b|\b(?:request (?:entity|body)|request payload|payload|content) too large\b|\b413[ :] *request too large\b/i;
 
@@ -258,6 +279,14 @@ export function providerErrorTranslationKey(
   }
   if (httpFailure) {
     return "errors.providerBusy";
+  }
+  if (
+    isProviderScriptCrash(
+      providerErrorText,
+      detail?.upstreamStatus ?? upstreamStatus,
+    )
+  ) {
+    return "errors.modelUnavailable";
   }
   if (
     BUSY_PATTERN.test(providerErrorText) ||

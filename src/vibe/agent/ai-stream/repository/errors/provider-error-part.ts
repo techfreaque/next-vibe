@@ -32,9 +32,24 @@ import { findUnansweredToolCalls } from "../tools/tool-pairing";
 import { upstreamConnectionCodes, upstreamHttpAttempt } from "./error-utils";
 import {
   explicitUpstreamHttpStatus,
+  isProviderScriptCrash,
   providerErrorTranslationKey,
 } from "./provider-error-key";
 import { isTransientErrorText } from "./transient";
+
+/**
+ * Names every JavaScript object carries. A server that looks prompt words up
+ * in a plain object finds a function under them and crashes, so the log says
+ * which ones the prompt held. Only these fixed names, never other text.
+ */
+function objectMemberNamesIn(messages: SentPrompt["messages"]): string[] {
+  const words = new Set(
+    JSON.stringify(messages).toLowerCase().match(/\w+/g) ?? [],
+  );
+  return Object.getOwnPropertyNames(Object.prototype).filter((name) =>
+    words.has(name.toLowerCase()),
+  );
+}
 
 type ErrorPart = Extract<TextStreamPart<ToolSet>, { type: "error" }>;
 
@@ -161,6 +176,15 @@ export function reportProviderErrorPart(
       prompt.step > 0 ? summarizePromptToolHistory(p.messages) : undefined,
     upstreamStatus: upstreamError?.statusCode,
     upstreamErrorCode: lastHttpAttempt?.code,
+    providerScriptCrash: isProviderScriptCrash(
+      errorText,
+      upstreamError?.statusCode,
+    )
+      ? {
+          lastMessage: objectMemberNamesIn(prompt.messages.slice(-1)).join(","),
+          prompt: objectMemberNamesIn(prompt.messages).join(","),
+        }
+      : undefined,
     upstreamCauseName:
       upstreamError?.cause instanceof Error ? upstreamError.cause.name : null,
     upstreamContentType: upstreamError?.responseHeaders?.["content-type"],
