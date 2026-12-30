@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { classifySmtpSubmissionError, observeSmtpAcceptance } from "./submission";
+import { classifySmtpSubmissionError, observeSmtpAcceptance, smtpTimeoutType } from "./submission";
 
 describe("single-recipient SMTP evidence", () => {
   it.each([
@@ -22,11 +22,11 @@ describe("single-recipient SMTP evidence", () => {
     expect(classifySmtpSubmissionError(error).kind).toBe("unknown");
   });
 
-  it("allows retry after the transport times out waiting for the initial greeting", () => {
-    const error = Object.assign(new Error("Greeting never received"), {
+  it.each(["CONNECT_TIMEOUT", "GREETING_TIMEOUT", "UPGRADE_TIMEOUT"])("allows retry after %s before submission", (timeoutType) => {
+    const error = Object.assign(new Error("SMTP setup timed out"), {
       code: "ETIMEDOUT",
       command: "CONN",
-      timeoutType: "GREETING_TIMEOUT",
+      timeoutType,
     });
     expect(classifySmtpSubmissionError(error)).toEqual({
       kind: "definite",
@@ -34,9 +34,19 @@ describe("single-recipient SMTP evidence", () => {
       retryable: true,
       command: "CONN",
     });
+    expect(smtpTimeoutType(error)).toBe(timeoutType);
+  });
+
+  it.each(["SOCKET_TIMEOUT", "UNRECOGNIZED_TIMEOUT", undefined])("holds ambiguous timeouts (%s)", (timeoutType) => {
+    const error = Object.assign(new Error("SMTP timed out"), {
+      code: "ETIMEDOUT",
+      command: "CONN",
+      timeoutType,
+    });
     expect(
-      classifySmtpSubmissionError(Object.assign(error, { timeoutType: "SOCKET_TIMEOUT" })),
+      classifySmtpSubmissionError(error),
     ).toEqual({ kind: "unknown", phase: "smtp", command: "CONN" });
+    expect(smtpTimeoutType(error)).toBe(timeoutType === "SOCKET_TIMEOUT" ? timeoutType : undefined);
   });
 
   it("requires the terminating line of a multiline reply", () => {

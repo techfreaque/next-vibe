@@ -28,6 +28,25 @@ export function relayQueueIdFromAcceptance(
   )?.[1];
 }
 
+export function smtpTimeoutType(error: Error): string | undefined {
+  if (
+    !("code" in error) ||
+    error.code !== "ETIMEDOUT" ||
+    !("timeoutType" in error)
+  ) {
+    return undefined;
+  }
+  switch (error.timeoutType) {
+    case "CONNECT_TIMEOUT":
+    case "GREETING_TIMEOUT":
+    case "UPGRADE_TIMEOUT":
+    case "SOCKET_TIMEOUT":
+      return error.timeoutType;
+    default:
+      return undefined;
+  }
+}
+
 export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
   const command =
     "command" in error && typeof error.command === "string"
@@ -42,13 +61,13 @@ export function classifySmtpSubmissionError(error: Error): SmtpSubmission {
       ? error.response
       : undefined;
 
-  // Nodemailer's greeting timer runs before the first SMTP command is sent.
+  const timeoutType = smtpTimeoutType(error);
+  // Nodemailer's connection, greeting and STARTTLS timers end before submission.
   if (
     command === "CONN" &&
-    "code" in error &&
-    error.code === "ETIMEDOUT" &&
-    "timeoutType" in error &&
-    error.timeoutType === "GREETING_TIMEOUT"
+    (timeoutType === "CONNECT_TIMEOUT" ||
+      timeoutType === "GREETING_TIMEOUT" ||
+      timeoutType === "UPGRADE_TIMEOUT")
   ) {
     return { kind: "definite", phase: "pre-submit", retryable: true, command };
   }

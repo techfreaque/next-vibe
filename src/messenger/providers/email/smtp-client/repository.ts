@@ -77,6 +77,7 @@ import {
   observeSmtpAcceptance,
   relayQueueIdFromAcceptance,
   type SmtpSubmission,
+  smtpTimeoutType,
 } from "./submission";
 
 type SubmissionObserver = (outcome: SmtpSubmission) => void;
@@ -215,6 +216,8 @@ export class SmtpRepository {
     new WeakSet<ErrorResponseType>();
   /** SMTP replies the server sent with a status: decided by that server. */
   private static readonly smtpReplyFailures = new WeakSet<ErrorResponseType>();
+  private static readonly retryableSmtpSetupFailures =
+    new WeakSet<ErrorResponseType>();
 
   private static transportCache = new Map<
     string,
@@ -557,15 +560,43 @@ export class SmtpRepository {
         null,
       );
     }
-    logger.error("Critical error in email sending", parseError(error));
+    const parsed = parseError(error);
+    logger.error(
+      "Critical error in email sending",
+      parsed,
+      SmtpRepository.timeoutEvidence(error),
+    );
     const failure = fail({
       message: t("sending.errors.server.detail", {
-        error: parseError(error).message,
+        error: parsed.message,
       }),
       errorType: ErrorResponseTypes.EMAIL_ERROR,
     });
     // Logged right here: the wrapper must not add a second row.
     SmtpRepository.smtpReplyFailures.add(failure);
+    return failure;
+  }
+
+  private static timeoutEvidence(error: Error | null): {
+    occurrenceEvidence?: { smtpTimeoutType: string };
+  } {
+    const timeoutType = error ? smtpTimeoutType(error) : undefined;
+    return timeoutType
+      ? { occurrenceEvidence: { smtpTimeoutType: timeoutType } }
+      : {};
+  }
+
+  private static markRetryableSmtpSetupFailure(
+    failure: ErrorResponseType,
+    submission: SmtpSubmission | null,
+  ): ErrorResponseType {
+    if (
+      submission?.kind === "definite" &&
+      submission.phase === "pre-submit" &&
+      submission.retryable
+    ) {
+      SmtpRepository.retryableSmtpSetupFailures.add(failure);
+    }
     return failure;
   }
 
@@ -942,27 +973,34 @@ export class SmtpRepository {
       SmtpRepository.transportCache.set(cacheKey, transport);
       return success(transport);
     } catch (error) {
+      const smtpError = error instanceof Error ? error : null;
+      const parsed = parseError(error);
       logger.error("Error creating SMTP transport", {
         accountId: account.id,
         accountName: account.name,
-        error: parseError(error).message,
+        error: parsed.message,
+        ...SmtpRepository.timeoutEvidence(smtpError),
       });
 
       await SmtpRepository.updateAccountHealth(
         account.id,
         false,
         logger,
-        parseError(error).message,
+        parsed.message,
       );
 
-      return fail({
+      const failure = fail({
         message: t("sending.errors.server.detail_account", {
           accountName: account.name,
           accountId: account.id,
-          error: parseError(error).message,
+          error: parsed.message,
         }),
         errorType: ErrorResponseTypes.EMAIL_ERROR,
       });
+      return SmtpRepository.markRetryableSmtpSetupFailure(
+        failure,
+        smtpError ? classifySmtpSubmissionError(smtpError) : null,
+      );
     }
   }
 
@@ -1012,7 +1050,11 @@ export class SmtpRepository {
         }
         lastError = result;
 
-        const isRetryable = this.isRetryableError(result.message);
+        const isRetryable =
+          SmtpRepository.retryableSmtpSetupFailures.has(result) ||
+          (result.cause !== undefined &&
+            SmtpRepository.retryableSmtpSetupFailures.has(result.cause)) ||
+          this.isRetryableError(result.message);
         if (
           SmtpRepository.smtpReplyFailures.has(result) &&
           (!isRetryable || attempt === maxRetries)
@@ -1599,20 +1641,25 @@ export class SmtpRepository {
         ...(rawOptions && { sentCopy: rawOptions.raw }),
       });
     } catch (error) {
-      if (stage === "smtp-send" && error instanceof Error) {
-        observe?.(classifySmtpSubmissionError(error));
+      const smtpError =
+        stage === "smtp-send" && error instanceof Error ? error : null;
+      const submission = smtpError
+        ? classifySmtpSubmissionError(smtpError)
+        : null;
+      if (smtpError && submission) {
+        observe?.(submission);
         if (
           recoverableId &&
           recoverableMessageId &&
-          mailWasNotSubmitted(error)
+          mailWasNotSubmitted(smtpError)
         ) {
           await recordRecoverableRejection(
             recoverableId,
             recoverableMessageId,
-            error.message,
+            smtpError.message,
           );
         }
-        if (onceId && mailWasNotSubmitted(error)) {
+        if (onceId && mailWasNotSubmitted(smtpError)) {
           await releaseSendOnce(onceId);
         }
       }
@@ -1649,8 +1696,6 @@ export class SmtpRepository {
         );
       }
       const parsed = parseError(error);
-      const smtpError =
-        stage === "smtp-send" && error instanceof Error ? error : null;
       const command =
         smtpError &&
         "command" in smtpError &&
@@ -1682,6 +1727,7 @@ export class SmtpRepository {
       logger.error("Error performing email send", parsed, {
         accountId: account.id,
         smtpFailureEvidence: { stage, command, status: smtpStatus },
+        ...SmtpRepository.timeoutEvidence(smtpError),
       });
 
       const isConnectionError =
@@ -1706,7 +1752,7 @@ export class SmtpRepository {
       if (smtpStatus !== undefined) {
         SmtpRepository.smtpReplyFailures.add(failure);
       }
-      return failure;
+      return SmtpRepository.markRetryableSmtpSetupFailure(failure, submission);
     }
   }
 

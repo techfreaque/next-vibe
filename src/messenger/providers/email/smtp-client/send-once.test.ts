@@ -155,6 +155,37 @@ it("sends again after the server refused the mail", async () => {
   expect(submitted).toBe(2);
 });
 
+it("releases a reservation after an SMTP setup timeout and keeps the timeout phase", async () => {
+  const timeout = (): Promise<void> =>
+    Promise.reject(
+      Object.assign(new Error("TLS handshake timed out"), {
+        code: "ETIMEDOUT",
+        command: "CONN",
+        timeoutType: "UPGRADE_TIMEOUT",
+      }),
+    );
+  submissions = [timeout, timeout];
+  const report = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    expect((await send("setup-timeout")).success).toBe(false);
+    expect(submitted).toBe(2);
+    expect(await rows()).toEqual([]);
+    expect(report).toHaveBeenCalledWith(
+      "Error performing email send",
+      expect.anything(),
+      expect.objectContaining({
+        occurrenceEvidence: { smtpTimeoutType: "UPGRADE_TIMEOUT" },
+      }),
+    );
+    expect((await send("setup-timeout")).success).toBe(true);
+    expect((await send("setup-timeout")).success).toBe(true);
+    expect(submitted).toBe(3);
+    expect(await rows()).toMatchObject([{ status: MessageStatus.SENT }]);
+  } finally {
+    report.mockRestore();
+  }
+});
+
 it("does not repeat a mail whose sending process ended, and reports it once", async () => {
   submissions = [
     (): Promise<void> => Promise.reject(new Error("connection lost")),
