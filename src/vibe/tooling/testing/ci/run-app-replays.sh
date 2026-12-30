@@ -185,20 +185,37 @@ release_files=(
 failed=0
 if [[ "${1:-}" == browsers ]]; then
   record="$VIBE_RELEASE_LOGS/record.tsv"
-  mapfile -t files < <(cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts next "$record" "${release_files[@]}")
+  deadline=0
+  if [[ -n ${VIBE_BROWSER_WINDOW_START:-} ]]; then
+    deadline=$((VIBE_BROWSER_WINDOW_START + 6 * 3600))
+  fi
+  pending=$(cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts next "$record" "${release_files[@]}")
+  files=()
+  if [[ -n "$pending" ]]; then mapfile -t files <<< "$pending"; fi
   free_gb() { awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo; }
+  stop_requested() {
+    if [[ -e "$VIBE_RELEASE_LOGS/../context.wanted" ]]; then
+      echo "STOPPED: release needs the export"
+    elif ((deadline && $(date +%s) >= deadline)); then
+      echo "STOPPED: nightly window ended"
+    else
+      return 1
+    fi
+  }
+  attempted=0
   for file in "${files[@]}"; do
+    if stop_requested; then break; fi
     # Somebody may work on this machine: one file more never takes the last 20 GB.
     waited=$SECONDS
-    until (($(free_gb) >= 24 || SECONDS - waited > 1800)); do sleep 30; done
+    until (($(free_gb) >= 24 || SECONDS - waited > 1800)); do
+      if stop_requested; then break 2; fi
+      sleep 5
+    done
     if (($(free_gb) < 24)); then
       echo "STOPPED: too little free memory for half an hour. The next run goes on here."
       break
     fi
-    if [[ -e "$VIBE_RELEASE_LOGS/../context.wanted" ]]; then
-      echo "STOPPED: a build needs the export or the time is up. The next run goes on here."
-      break
-    fi
+    if stop_requested; then break; fi
     if ! kill -0 "$atlas_pid" || ! kill -0 "$hermes_pid"; then
       echo "(fail) an app server ended before $file"
       tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
@@ -208,10 +225,12 @@ if [[ "${1:-}" == browsers ]]; then
     app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1)) started=$SECONDS result=green
     find "$(evidence_of "$file")" -delete 2>/dev/null || true
     run_suite "$file" || { result=red failed=1; keep_evidence "$file" "$app_line"; }
+    attempted=$((attempted + 1))
     cat "$suite_log"
     printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$file" "$result" \
       "$((SECONDS - started))" "$VIBE_RELEASE_COMMIT" >> "$record"
   done
+  echo "Browser coverage this pass: $attempted of ${#files[@]} queued files"
   (cd "$root" && bun src/vibe/tooling/testing/ci/browser-tests.ts report "$record" "${release_files[@]}") \
     > "$VIBE_RELEASE_LOGS/report.md"
   exit "$failed"

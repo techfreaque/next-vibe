@@ -20,6 +20,7 @@ describe("browser tests that no release runs", () => {
       [line(1, a, "green"), line(1, b, "red"), line(2, a, "green")].join("\n"),
     );
     expect(nextFiles(files, runs)).toEqual([c, b, a]);
+    expect(nextFiles(files, runs, "2026-12-02T03:00:00Z")).toEqual([c, b]);
   });
 
   it("names what changed since a file's last run", () => {
@@ -35,8 +36,10 @@ describe("browser tests that no release runs", () => {
         ].join("\n"),
       ),
       () => ({ causes: ["some cause"], pages: ["/en/a"] }),
+      "2026-12-02T03:00:00Z",
     );
     expect(report).toContain("3 files: 1 green, 1 red, 1 never run.");
+    expect(report).toContain("This nightly window ran 2 of 3 files.");
     expect(report).toContain(`## Red since their last run: 1\n- ${a}`);
     expect(report).toContain(`## Green again: 1\n- ${b}`);
     expect(report).toContain(`## Never run: 1\n- ${c}`);

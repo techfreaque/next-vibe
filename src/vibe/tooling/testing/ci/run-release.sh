@@ -164,7 +164,7 @@ start_replay() { # <index>
         return 1
       fi
       run_job "$1" VIBE_RELEASE_TESTS=1 "VIBE_RELEASE_LOGS=$(realpath "$logs")" \
-        "VIBE_RELEASE_COMMIT=$commit" \
+        "VIBE_RELEASE_COMMIT=$commit" "VIBE_BROWSER_WINDOW_START=${VIBE_BROWSER_WINDOW_START:-}" \
         bash src/vibe/tooling/testing/ci/run-app-replays.sh "${names[$1]}"
       ;;
   esac

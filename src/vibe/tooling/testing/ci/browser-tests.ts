@@ -45,13 +45,19 @@ function runsOf(file: string, runs: BrowserRun[]): BrowserRun[] {
 }
 
 /** A run that had to stop goes on with the files it did not reach. */
-export function nextFiles(files: string[], runs: BrowserRun[]): string[] {
+export function nextFiles(
+  files: string[],
+  runs: BrowserRun[],
+  since?: string,
+): string[] {
   const last = new Map(runs.map((run) => [run.file, run.at]));
-  return files.toSorted(
-    (a, b) =>
-      (last.get(a) ?? "").localeCompare(last.get(b) ?? "") ||
-      a.localeCompare(b),
-  );
+  return files
+    .filter((file) => !since || (last.get(file) ?? "") < since)
+    .toSorted(
+      (a, b) =>
+        (last.get(a) ?? "").localeCompare(last.get(b) ?? "") ||
+        a.localeCompare(b),
+    );
 }
 
 /** What a red file left behind: why its tests failed, and on which pages. */
@@ -105,7 +111,7 @@ function readEvidence(logs: string, file: string): RedEvidence {
           const url = /^url: (\S+)/.exec(
             readFileSync(join(folder, path), "utf8"),
           )?.[1];
-          return url && URL.canParse(url)
+          return url && url !== "about:blank" && URL.canParse(url)
             ? [new URL(url).pathname.replaceAll(ID, "<id>")]
             : [];
         },
@@ -161,17 +167,24 @@ export function reportRuns(
   files: string[],
   runs: BrowserRun[],
   evidenceOf: (file: string) => RedEvidence,
+  since?: string,
 ): string {
   const red: string[] = [];
   const turnedRed: string[] = [];
   const turnedGreen: string[] = [];
   const never: string[] = [];
   let green = 0;
+  let seconds = 0;
+  let thisWindow = 0;
   for (const file of files) {
     const [last, before] = runsOf(file, runs).toReversed();
     if (!last) {
       never.push(file);
       continue;
+    }
+    seconds += last.seconds;
+    if (since && last.at >= since) {
+      thisWindow += 1;
     }
     const line = `${file} (${last.commit.slice(0, 10)}, ${last.at})`;
     if (last.green) {
@@ -197,6 +210,14 @@ export function reportRuns(
     "# Browser tests that no release runs",
     "",
     `${files.length} files: ${green} green, ${red.length} red, ${never.length} never run.`,
+    ...(since
+      ? [`This nightly window ran ${thisWindow} of ${files.length} files.`]
+      : []),
+    ...(green + red.length > 0
+      ? [
+          `Latest run per attempted file: ${seconds}s total. Estimated full set at that rate: ${Math.round((seconds * files.length) / (green + red.length))}s, plus setup and pauses.`,
+        ]
+      : []),
     ...section("Red since their last run", turnedRed),
     ...section("Green again", turnedGreen),
     ...groupSection("Red for the same cause", sharedCauses.map(withCount)),
@@ -226,11 +247,20 @@ if (import.meta.main) {
   const runs = parseRuns(
     existsSync(recordPath) ? readFileSync(recordPath, "utf8") : "",
   );
-  process.stdout.write(
-    verb === "next"
-      ? `${nextFiles(files, runs).join("\n")}\n`
-      : reportRuns(files, runs, (file) =>
-          readEvidence(dirname(recordPath), file),
-        ),
-  );
+  const windowStart = process.env["VIBE_BROWSER_WINDOW_START"];
+  const since = windowStart
+    ? new Date(Number(windowStart) * 1000).toISOString().replace(".000Z", "Z")
+    : undefined;
+  if (verb === "next") {
+    process.stdout.write(nextFiles(files, runs, since).join("\n"));
+  } else {
+    process.stdout.write(
+      reportRuns(
+        files,
+        runs,
+        (file) => readEvidence(dirname(recordPath), file),
+        since,
+      ),
+    );
+  }
 }
