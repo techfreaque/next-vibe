@@ -334,6 +334,38 @@ describe("WS frame order", () => {
     }
   }, 90_000);
 
+  it("identifies which page snapshot a replay gap belongs to and bounds its age", async () => {
+    const channel = `user/${userId}/ws-frame-order-read-check`;
+    const socket = await connect(true);
+    const cursor = (Date.now() - 3_000) * 1000;
+    const read = spyOn(getPubSubAdapter(), "prepareReplay").mockResolvedValueOnce({
+      cursor,
+      complete: false,
+      events: [],
+    });
+    try {
+      socket.ws.send(JSON.stringify({
+        type: "subscribe",
+        channel,
+        locale: defaultLocale,
+        replay: true,
+        readAt: Date.now() - 5_000,
+        readCheckId: 27,
+      }));
+      await waitFor(() => socket.acks(channel) === 1);
+      const ack = z.object({
+        complete: z.literal(false),
+        cursor: z.literal(cursor),
+        readCheckId: z.literal(27),
+        readGapAgeMs: z.number().int().min(2_000),
+      }).safeParse(JSON.parse(socket.frames.at(-1) ?? "{}"));
+      expect(ack.success).toBe(true);
+    } finally {
+      read.mockRestore();
+      socket.ws.close();
+    }
+  }, 90_000);
+
   it("acks a repeated subscribe of an open channel and delivers each event once", async () => {
     const channel = `user/${userId}/ws-frame-order-repeat`;
     const socket = await connect(true);
