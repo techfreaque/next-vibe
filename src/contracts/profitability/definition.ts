@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -29,6 +30,7 @@ import {
   EXAMPLE_CONTRACT_ID,
 } from "../shared/endpoint-basics";
 import { profitabilitySchema } from "../shared/fields";
+import { CONTRACT_PROFITABILITY_ALIAS } from "./layout";
 
 const ContractProfitabilityWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -50,7 +52,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["contracts", "profitability"],
-  aliases: ["contracts-profitability"],
+  aliases: [CONTRACT_PROFITABILITY_ALIAS],
   allowedRoles: contractRoles,
   title: "profitability.title" as const,
   titleShort: "profitability.titleShort" as const,
@@ -94,6 +96,7 @@ const { GET } = createEndpoint({
         schema: z.enum(ContractStatusDB).optional(),
       }),
 
+      ...dashboardFields(scopedTranslation, { period: "figures.range" }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.currency" as const,
@@ -130,6 +133,18 @@ const { GET } = createEndpoint({
     requests: { default: { companyId: EXAMPLE_COMPANY_ID } },
     responses: {
       default: {
+        view: {
+          dashboard: CONTRACT_PROFITABILITY_ALIAS,
+          title: "Contract profitability",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          blocks: [],
+          actions: [],
+          links: [],
+        },
         currency: "EUR",
         totalRevenue: 12000,
         totalCost: 7500,
@@ -162,6 +177,11 @@ const { GET } = createEndpoint({
 });
 
 export type ContractProfitabilityRequest = typeof GET.types.RequestOutput;
-export type ContractProfitabilityResponse = typeof GET.types.ResponseOutput;
+export type ContractProfitabilityDashboardResponse =
+  typeof GET.types.ResponseOutput;
+export type ContractProfitabilityResponse = Omit<
+  ContractProfitabilityDashboardResponse,
+  "view"
+>;
 
 export default { GET };

@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
 import { companies } from "@/companies/db";
@@ -20,6 +20,11 @@ import { ProjectBillingMode } from "../enum";
 
 type Writer = Pick<typeof db, "select" | "update">;
 type Reader = Pick<typeof db, "select" | "selectDistinct">;
+
+export interface BillingWindow {
+  from?: Date;
+  to?: Date;
+}
 
 /** Clear the invoice link of entries whose invoice is VOID or gone. */
 export async function releaseVoidedEntries(
@@ -86,6 +91,7 @@ export async function projectFigures(
   reader: Reader,
   companyId: string,
   projectIds: readonly string[],
+  billingRange?: BillingWindow,
 ): Promise<Map<string, ProjectFigures>> {
   const figures = new Map<string, ProjectFigures>();
   if (projectIds.length === 0) {
@@ -111,6 +117,18 @@ export async function projectFigures(
       and(
         eq(timesheetEntries.companyId, companyId),
         inArray(timesheetEntries.projectId, [...projectIds]),
+        billingRange?.from
+          ? gte(
+              timesheetEntries.entryDate,
+              billingRange.from.toISOString().slice(0, 10),
+            )
+          : undefined,
+        billingRange?.to
+          ? lt(
+              timesheetEntries.entryDate,
+              billingRange.to.toISOString().slice(0, 10),
+            )
+          : undefined,
       ),
     )
     .groupBy(timesheetEntries.projectId);
@@ -137,6 +155,18 @@ export async function projectFigures(
       and(
         eq(timesheetEntries.companyId, companyId),
         inArray(timesheetEntries.projectId, [...projectIds]),
+        billingRange?.from
+          ? gte(
+              timesheetEntries.entryDate,
+              billingRange.from.toISOString().slice(0, 10),
+            )
+          : undefined,
+        billingRange?.to
+          ? lt(
+              timesheetEntries.entryDate,
+              billingRange.to.toISOString().slice(0, 10),
+            )
+          : undefined,
         isNotNull(timesheetEntries.invoiceLineId),
       ),
     )
@@ -239,6 +269,7 @@ export async function earnedInvoiceRevenue(
   companyId: string,
   currency: string,
   invoiceIds: readonly string[],
+  billingRange?: BillingWindow,
 ): Promise<ProjectRevenue> {
   if (invoiceIds.length === 0) {
     return { revenue: 0, currency, unconvertedDocuments: 0 };
@@ -270,6 +301,18 @@ export async function earnedInvoiceRevenue(
     .where(
       and(
         eq(paymentInvoices.companyId, companyId),
+        billingRange?.from
+          ? gte(
+              paymentInvoices.invoiceDate,
+              billingRange.from.toISOString().slice(0, 10),
+            )
+          : undefined,
+        billingRange?.to
+          ? lt(
+              paymentInvoices.invoiceDate,
+              billingRange.to.toISOString().slice(0, 10),
+            )
+          : undefined,
         or(
           inArray(paymentInvoices.id, earnedIds),
           and(

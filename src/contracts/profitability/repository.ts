@@ -8,11 +8,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { money } from "@/projects/shared/billing";
+import { type BillingWindow, money } from "@/projects/shared/billing";
 
+import { scopedTranslation } from "../i18n";
 import {
   contractCompany,
   contractFail,
@@ -20,16 +23,59 @@ import {
   loadContractHeaders,
 } from "../shared/server";
 import type {
+  ContractProfitabilityDashboardResponse,
   ContractProfitabilityRequest,
   ContractProfitabilityResponse,
 } from "./definition";
+import { contractProfitabilityDashboard } from "./layout";
 
 export class ContractProfitabilityRepository {
+  static async openDashboard(
+    data: ContractProfitabilityRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ContractProfitabilityDashboardResponse>> {
+    const report = await this.report(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const company = await contractCompany(
+      user.id,
+      data.companyId,
+      CompanyMemberRole.ACCOUNTANT,
+      logger,
+      locale,
+    );
+    if (!company.success) {
+      return company;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: contractProfitabilityDashboard,
+      title: scopedTranslation.scopedT(locale).t("profitability.title"),
+      companyId: data.companyId,
+      canShare: company.data.canSign,
+      sourceParams: {
+        ...(data.kind ? { profitabilityKind: data.kind } : {}),
+        ...(data.status ? { profitabilityStatus: data.status } : {}),
+      },
+      defaultSourceParams: { profitabilityAllTime: true },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async report(
     data: ContractProfitabilityRequest,
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    billingRange?: BillingWindow,
   ): Promise<ResponseType<ContractProfitabilityResponse>> {
     try {
       // Margins are accounting figures: accountants and above.
@@ -67,6 +113,7 @@ export class ContractProfitabilityRepository {
               currency: header.currency,
             },
             company.data.currency,
+            billingRange,
           ),
         });
       }

@@ -13,6 +13,7 @@ import {
   gte,
   ilike,
   inArray,
+  lt,
   lte,
   ne,
   or,
@@ -42,6 +43,7 @@ import {
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { projects } from "@/projects/db";
 import {
+  type BillingWindow,
   earnedInvoiceRevenue,
   figuresFor,
   money,
@@ -612,6 +614,7 @@ async function billCost(
   companyId: string,
   currency: string,
   billIds: readonly string[],
+  billingRange?: BillingWindow,
 ): Promise<{ cost: number; unconverted: number }> {
   if (billIds.length === 0) {
     return { cost: 0, unconverted: 0 };
@@ -628,6 +631,12 @@ async function billCost(
       and(
         eq(paymentBills.companyId, companyId),
         inArray(paymentBills.id, [...billIds]),
+        billingRange?.from
+          ? gte(paymentBills.billDate, billingRange.from)
+          : undefined,
+        billingRange?.to
+          ? lt(paymentBills.billDate, billingRange.to)
+          : undefined,
         inArray(paymentBills.status, [
           BillStatus.RECEIVED,
           BillStatus.APPROVED,
@@ -661,6 +670,7 @@ export async function contractProfitability(
     "id" | "companyId" | "kind" | "projectId" | "totalValue" | "currency"
   >,
   companyCurrency: string,
+  billingRange?: BillingWindow,
 ): Promise<ContractProfitability> {
   const links = await reader
     .select({
@@ -688,7 +698,12 @@ export async function contractProfitability(
       invoiceIds.add(id);
     }
     const figures = figuresFor(
-      await projectFigures(reader, contract.companyId, [contract.projectId]),
+      await projectFigures(
+        reader,
+        contract.companyId,
+        [contract.projectId],
+        billingRange,
+      ),
       contract.projectId,
     );
     labourCost = figures.costAmount;
@@ -699,12 +714,14 @@ export async function contractProfitability(
     contract.companyId,
     companyCurrency,
     [...invoiceIds],
+    billingRange,
   );
   const bills = await billCost(
     reader,
     contract.companyId,
     companyCurrency,
     billIds,
+    billingRange,
   );
   const totalCost = money(bills.cost + labourCost);
   const margin = money(revenue.revenue - totalCost);
@@ -714,6 +731,17 @@ export async function contractProfitability(
     contract.currency === companyCurrency
       ? Number(contract.totalValue)
       : null;
+  // Remaining value at the end of a reporting period includes earlier invoices.
+  const billedThroughEnd =
+    agreed !== null && billingRange?.from
+      ? await earnedInvoiceRevenue(
+          reader,
+          contract.companyId,
+          companyCurrency,
+          [...invoiceIds],
+          { to: billingRange.to },
+        )
+      : revenue;
   return {
     currency: companyCurrency,
     revenue: revenue.revenue,
@@ -725,7 +753,8 @@ export async function contractProfitability(
       revenue.revenue > 0
         ? Math.round((margin / revenue.revenue) * 10_000) / 10_000
         : null,
-    remainingValue: agreed === null ? null : money(agreed - revenue.revenue),
+    remainingValue:
+      agreed === null ? null : money(agreed - billedThroughEnd.revenue),
     unconvertedDocuments: revenue.unconvertedDocuments + bills.unconverted,
     labourHoursWithoutCost,
   };
@@ -734,7 +763,7 @@ export async function contractProfitability(
 export interface PriceCheckFilter {
   contractId?: string;
   kind?: ContractKindValue;
-  /** ISO day, inclusive: only documents dated in this window. */
+  /** ISO day, inclusive: only documents dated in this billingRange. */
   from?: string;
   to?: string;
 }

@@ -568,6 +568,44 @@ describe("contracts on the database", () => {
     );
   });
 
+  test("profitability periods separate dated revenue and cost from remaining value", async () => {
+    const { ContractFiguresRepository } = await import("./figures/repository");
+    const request = {
+      companyId: company,
+      profitabilityKind: ContractKind.CUSTOMER,
+      figures: ["profitabilityRevenue", "profitabilityCost", "profitabilityMargin", "profitabilityContracts"],
+      range: {
+        from: new Date(`${day(-10)}T00:00:00.000Z`),
+        to: new Date(`${day(-9)}T00:00:00.000Z`),
+      },
+    };
+    const dated = await ContractFiguresRepository.read(request, owner, logger, locale);
+    expect(dated.success && dated.data.profitabilityRevenue?.current.value).toBe(700);
+    expect(dated.success && dated.data.profitabilityCost?.current.value).toBe(0);
+    expect(dated.success && dated.data.profitabilityMargin?.current.value).toBe(700);
+    expect(dated.success && dated.data.profitabilityContracts?.rows.find((row) => row.key === customerContract)?.cells.remaining).toBe(9300);
+
+    const lifetime = await ContractFiguresRepository.read(
+      { ...request, profitabilityAllTime: true },
+      owner,
+      logger,
+      locale,
+    );
+    expect(lifetime.success && lifetime.data.profitabilityCost?.current.value).toBe(300);
+    expect(lifetime.success && lifetime.data.profitabilityMargin?.current.value).toBe(400);
+
+    const denied = await ContractFiguresRepository.read(request, member, logger, locale);
+    expect(denied.success).toBe(false);
+    const mixed = await ContractFiguresRepository.read(
+      { ...request, figures: ["profitabilityRevenue", "priceCheckUnderbilled"] },
+      member,
+      logger,
+      locale,
+    );
+    expect(mixed.success && mixed.data.profitabilityRevenue).toBeUndefined();
+    expect(mixed.success && mixed.data.priceCheckUnderbilled?.current.value).toBe(100);
+  });
+
   test("changing signed terms needs the owner and creates a new version", async () => {
     const { ContractTermsRepository } =
       await import("./[contractId]/terms/repository");

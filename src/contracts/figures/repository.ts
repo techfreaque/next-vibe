@@ -29,6 +29,7 @@ import type {
   ContractFiguresResponse,
 } from "./definition";
 import { priceCheckFigureKeys, priceCheckFigures } from "./price-check";
+import { profitabilityFigureKeys, profitabilityFigures } from "./profitability";
 
 export class ContractFiguresRepository {
   static async read(
@@ -48,22 +49,37 @@ export class ContractFiguresRepository {
       if (!company.success) {
         return company;
       }
-      const priceCheck = data.figures?.some((key) =>
-        priceCheckFigureKeys.has(key),
-      )
-        ? await priceCheckFigures(
-            data,
-            company.data.currency,
-            userId,
-            logger,
-            locale,
-          )
-        : success({});
-      if (
-        !priceCheck.success ||
-        !wantsFigure(data.figures, "monthlyOutgoingCosts")
-      ) {
-        return priceCheck;
+      const [priceCheck, profitability] = await Promise.all([
+        data.figures?.some((key) => priceCheckFigureKeys.has(key))
+          ? priceCheckFigures(
+              data,
+              company.data.currency,
+              userId,
+              logger,
+              locale,
+            )
+          : success({}),
+        data.figures?.some((key) => profitabilityFigureKeys.has(key))
+          ? profitabilityFigures(data, userId, logger, locale)
+          : success({}),
+      ]);
+      const reportFigures: ContractFiguresResponse = {
+        ...(priceCheck.success ? priceCheck.data : {}),
+        ...(profitability.success ? profitability.data : {}),
+      };
+      const includeMonthly = wantsFigure(data.figures, "monthlyOutgoingCosts");
+      for (const result of [priceCheck, profitability]) {
+        if (
+          !result.success &&
+          (result.errorType.errorKey !==
+            ErrorResponseTypes.FORBIDDEN.errorKey ||
+            (!includeMonthly && !Object.keys(reportFigures).length))
+        ) {
+          return result;
+        }
+      }
+      if (!includeMonthly) {
+        return success(reportFigures);
       }
 
       const active = eq(contracts.status, ContractStatus.ACTIVE);
@@ -107,7 +123,7 @@ export class ContractFiguresRepository {
         type: "currency",
       });
       return success({
-        ...priceCheck.data,
+        ...reportFigures,
         monthlyOutgoingCosts: {
           kind: "records",
           columns: [

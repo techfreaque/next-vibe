@@ -15,7 +15,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { ContractKindDB } from "../enum";
+import { ContractKindDB, ContractStatusDB } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
   companyPickerEndpoint,
@@ -95,6 +95,40 @@ const { GET } = createEndpoint({
       priceCheckDifferences: senseFigureField(scopedTranslation, "records", {
         label: "priceCheck.differences",
         description: "priceCheck.description",
+      }),
+      profitabilityKind: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.kind",
+        schema: z.enum(ContractKindDB).optional(),
+      }),
+      profitabilityStatus: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.status",
+        schema: z.enum(ContractStatusDB).optional(),
+      }),
+      profitabilityAllTime: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "figures.range",
+        schema: z.boolean().optional(),
+      }),
+      profitabilityRevenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "profitability.revenue",
+        description: "profitability.description",
+      }),
+      profitabilityCost: senseFigureField(scopedTranslation, "scalar", {
+        label: "profitability.cost",
+        description: "profitability.description",
+      }),
+      profitabilityMargin: senseFigureField(scopedTranslation, "scalar", {
+        label: "profitability.margin",
+        description: "profitability.description",
+      }),
+      profitabilityContracts: senseFigureField(scopedTranslation, "records", {
+        label: "fields.contracts",
+        description: "profitability.description",
       }),
       monthlyOutgoingCosts: senseFigureField(scopedTranslation, "records", {
         label: "figures.monthlyOutgoingCosts",
