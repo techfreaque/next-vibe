@@ -6,6 +6,7 @@
  * landing path and referral code.
  */
 
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   sanitizeAttributionValue,
   sanitizeTelemetryUrl,
@@ -528,5 +529,5 @@ export function buildCampaignUrl(
     track.set("url", link.destinationPath);
     return `${origin}/track?${track.toString()}&${utm.toString()}`;
   }
-  return `${origin}${link.destinationPath}?${utm.toString()}`;
+  return publicLink(`${link.destinationPath}?${utm.toString()}`, { origin });
 }

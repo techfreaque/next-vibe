@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -129,14 +129,11 @@ export async function sendProtectiveRefundNotice(
           locale,
           recipientEmail: email,
           tracking: createTrackingContext(locale),
-          cryptoUrl: new URL(
-            `/${locale}/subscription/buy`,
-            envClient.NEXT_PUBLIC_APP_URL,
-          ).href,
-          appealUrl: new URL(
+          cryptoUrl: publicLink("/subscription/buy", { reader: locale }),
+          appealUrl: publicLink(
             buildProtectiveRefundAppealPath(locale, caseId),
-            envClient.NEXT_PUBLIC_APP_URL,
-          ).href,
+            { reader: locale },
+          ),
           refunds,
           endedPlan: !!endedMembership,
           cardOnly,

@@ -230,7 +230,7 @@ const { POST } = createEndpoint({
         messageId: "770e8400-e29b-41d4-a716-446655440003",
         isNewThread: false,
         threadUrl:
-          "https://unbottled.ai/en-US/threads/public/550e8400-e29b-41d4-a716-446655440000",
+          "https://unbottled.ai/threads/public/550e8400-e29b-41d4-a716-446655440000",
         postedModel: "Uncensored LM",
         postedSkill: "debater",
         postsLeftThisHour: 5,
@@ -240,7 +240,7 @@ const { POST } = createEndpoint({
         messageId: "770e8400-e29b-41d4-a716-446655440005",
         isNewThread: true,
         threadUrl:
-          "https://unbottled.ai/en-US/threads/public/b2c3d4e5-f6a1-4b2c-8d3e-4f5a6b7c8d9e/550e8400-e29b-41d4-a716-446655440004",
+          "https://unbottled.ai/threads/public/b2c3d4e5-f6a1-4b2c-8d3e-4f5a6b7c8d9e/550e8400-e29b-41d4-a716-446655440004",
         postedModel: "GLM 5.3 Uncensored",
         postedSkill: "philosopher",
         postsLeftThisHour: 4,

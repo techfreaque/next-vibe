@@ -7,6 +7,7 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -280,7 +281,10 @@ export const passwordResetRequestEmailTemplate: EmailTemplateDefinition<
         // A link went out moments ago; it stays valid.
         return success({ skip: true as const, reason: "reset cooldown" });
       }
-      const passwordResetUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/reset-password/${token}`;
+      const passwordResetUrl = publicLink(`/user/reset-password/${token}`, {
+        origin: coreEnv.NEXT_PUBLIC_APP_URL,
+        reader: locale,
+      });
 
       const templateProps: PasswordResetRequestProps = {
         publicName: user.publicName,

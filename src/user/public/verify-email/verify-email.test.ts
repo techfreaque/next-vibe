@@ -99,8 +99,12 @@ describe("verify-email", () => {
       const mail = smtp.mock.calls[0]?.[0];
       expect(mail?.to).toBe(email);
       expect(mail?.text).toMatch(/\b[0-9]{6}\b/);
-      expect(mail?.text).toContain(`/${defaultLocale}/user/verify-email/`);
-      expect(mail?.html).toContain(`/${defaultLocale}/user/verify-email/`);
+      expect(mail?.text).toMatch(
+        new RegExp(`/user/verify-email/[^?]+\\?lang=${defaultLocale}`),
+      );
+      expect(mail?.html).toMatch(
+        new RegExp(`/user/verify-email/[^?]+\\?lang=${defaultLocale}`),
+      );
 
       const warn = vi.fn<EndpointLogger["warn"]>();
       const resend = await requestAccountChallenge(

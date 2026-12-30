@@ -55,7 +55,7 @@ tool_timeout_sec = 900
 | Browser (`browser-*`)                                                   | Your computer               | Free                    |
 | Desktop (`desktop-*`)                                                   | Your computer               | Free                    |
 
-No key? The browser and desktop tools still work. For the others, create one at [unbottled.ai/en-GLOBAL/user/api-keys](https://unbottled.ai/en-GLOBAL/user/api-keys). API access comes with any purchase. Uncensored models also need the 18+ box on that page ticked once.
+No key? The browser and desktop tools still work. For the others, create one at [unbottled.ai/user/api-keys](https://unbottled.ai/user/api-keys). API access comes with any purchase. Uncensored models also need the 18+ box on that page ticked once.
 
 ## Examples
 

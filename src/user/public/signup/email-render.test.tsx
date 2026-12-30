@@ -127,7 +127,7 @@ test.each(locales)(
           buildListUnsubscribeHeaders(recipientEmail, mail?.unsubscribeUrl),
         ).toEqual({});
         const { html = "", text = "" } = mail ?? {};
-        const url = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/signup?confirm=1#test-token`;
+        const url = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/user/signup?confirm=1&lang=${locale}#test-token`;
         expect(text).toContain(t("confirmation.hint"));
         expect(text.includes(t("confirmation.newsletter"))).toBe(
           subscribeToNewsletter,
@@ -135,7 +135,7 @@ test.each(locales)(
         expect(html.match(/<img\b/g)).toHaveLength(1);
         for (const body of [html, text]) {
           expect(body).toContain("123456");
-          expect(body).toContain(url);
+          expect(body.replaceAll("&amp;", "&")).toContain(url);
           expect(body).not.toContain("/tracking/pixel");
           expect(body).not.toContain("/track?");
         }

@@ -8,6 +8,7 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -132,7 +133,7 @@ export async function gateApiKeyRequest(
         402,
         t("openai.paidRequired", {
           subPrice: getApiAccessPrices(locale).subPrice,
-          url: buildApiUnlockUrl(buildPublicOrigin(request), locale),
+          url: buildApiUnlockUrl(buildPublicOrigin(request)),
         }),
         "insufficient_quota",
         "paid_plan_required",
@@ -218,7 +219,9 @@ export function keySpendLimitError(
         dateStyle: "medium",
         timeZone: "UTC",
       }).format(spendPeriodResetsAt(now)),
-      url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
+      url: publicLink(`/${API_KEYS_PAGE_PATH}`, {
+        origin: buildPublicOrigin(request),
+      }),
     }),
     "insufficient_quota",
     "key_spend_limit_reached",
@@ -238,7 +241,6 @@ export function apiUnlockRequiredError(
   const inferenceAccess = inferenceAccessRefusal(
     unlock,
     buildPublicOrigin(request),
-    locale,
   );
   const url = inferenceAccess.verificationUrl;
   const { t: accessT } = unlockTranslation.scopedT(locale);

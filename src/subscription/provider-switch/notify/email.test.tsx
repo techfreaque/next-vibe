@@ -46,7 +46,7 @@ describe("plan move notice email", () => {
       expect(subject).not.toMatch(/[–—]/);
       expect(html).not.toMatch(/[–—]/);
       expect(html).toContain(
-        `https://unbottled.ai/${locale}/subscription/overview#move-plan`,
+        `https://unbottled.ai/subscription/overview?lang=${locale}#move-plan`,
       );
       expect(html).not.toContain("/subscription/buy");
       expect(html).toContain(props.deadline);

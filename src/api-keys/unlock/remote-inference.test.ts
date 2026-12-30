@@ -190,7 +190,7 @@ it("shares the window across remote and API spending and applies the same approv
       v1Translation.scopedT(locale).t,
     );
     expect(wire.inferenceAccess?.verificationUrl).toBe(
-      `https://example.test/${locale}/user/api-keys?verify=1`,
+      `https://example.test/user/api-keys?verify=1`,
     );
     for (const result of [
       openAiErrorResponse(wire),

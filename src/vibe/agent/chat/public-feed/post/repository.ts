@@ -12,6 +12,7 @@ import { and, asc, count, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -317,10 +318,10 @@ export class ForumPostRepository {
         });
       }
 
-      const baseUrl = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-      const threadUrl = folderId
-        ? `${baseUrl}/${locale}/threads/${DefaultFolderId.PUBLIC}/${folderId}/${threadId}`
-        : `${baseUrl}/${locale}/threads/${DefaultFolderId.PUBLIC}/${threadId}`;
+      const threadUrl = publicLink(
+        `/threads/${DefaultFolderId.PUBLIC}/${folderId ? `${folderId}/` : ""}${threadId}`,
+        { origin: coreEnv.NEXT_PUBLIC_APP_URL },
+      );
 
       logger.info("Forum post published", {
         threadId,

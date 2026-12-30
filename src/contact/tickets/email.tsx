@@ -8,9 +8,9 @@
 import { Button } from "@react-email/button";
 import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
-import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { success } from "next-vibe/core/route/response.schema";
 import type { ReactElement } from "react";
 import { z } from "zod";
@@ -62,7 +62,7 @@ export interface TicketMailInput {
 }
 
 /**
- * Absolute ticket page URL in the given locale; with an access token the
+ * Absolute ticket page URL for a reader of the given locale; with an access token the
  * link opens the ticket without the requester's session.
  */
 export function ticketPageUrl(
@@ -70,8 +70,10 @@ export function ticketPageUrl(
   locale: CountryLanguage,
   accessToken?: string,
 ): string {
-  const url = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}${ticketPagePath(ticketNumber)}`;
-  return accessToken ? `${url}?token=${encodeURIComponent(accessToken)}` : url;
+  const query = accessToken ? `?token=${encodeURIComponent(accessToken)}` : "";
+  return publicLink(`${ticketPagePath(ticketNumber)}${query}`, {
+    reader: locale,
+  });
 }
 
 const ticketMailPropsSchema = z.object({

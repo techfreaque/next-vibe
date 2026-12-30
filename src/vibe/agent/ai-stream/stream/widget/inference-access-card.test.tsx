@@ -28,7 +28,7 @@ it("renders the allowance and sends a German viewer to the connected peer", () =
   expect(markup).toContain(t("inferenceAccess.remaining", { credits: "12,5" }));
   expect(markup).toContain("21.12.2026");
   expect(markup).toContain(unlockT("status.widget.remoteVerify"));
-  expect(markup).toContain(`href="${peerUrl}/de-DE/user/api-keys?verify=1"`);
+  expect(markup).toContain(`href="${peerUrl}/user/api-keys?verify=1&amp;lang=de-DE"`);
 });
 
 it("explains the ID check and leaves out the date when no unlock is scheduled", () => {
@@ -55,7 +55,7 @@ it("keeps the authenticated peer origin and leaves connection credentials out of
       "https://fixture:password@peer.example.test:8443/path?token=test",
       locale,
     ),
-  ).toBe("https://peer.example.test:8443/de-DE/user/api-keys?verify=1");
+  ).toBe("https://peer.example.test:8443/user/api-keys?verify=1&lang=de-DE");
   expect(
     inferenceVerificationUrl("javascript:alert(1)", locale),
   ).toBeUndefined();

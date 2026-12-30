@@ -504,7 +504,7 @@ export function wrapErrorResponse(
             .scopedT(locale)
             .t("errorTypes.script_refusal_public_api", {
               reason: error.message.replace(/[.!?।]\s*$/, ""),
-              docsUrl: publicApiDocsUrl(locale),
+              docsUrl: publicApiDocsUrl(),
             }),
         }
       : error;

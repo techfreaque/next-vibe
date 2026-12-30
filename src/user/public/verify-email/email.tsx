@@ -8,6 +8,7 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type {
   ErrorResponseType,
   SuccessResponseType,
@@ -172,7 +173,10 @@ async function buildVerificationEmail(
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   }
-  const verifyUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/verify-email/${encodeURIComponent(token)}`;
+  const verifyUrl = publicLink(
+    `/user/verify-email/${encodeURIComponent(token)}`,
+    { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale },
+  );
   const { NewsletterConfirmRepository } =
     await import("@/newsletter/confirm/repository");
   const newsletterPending =

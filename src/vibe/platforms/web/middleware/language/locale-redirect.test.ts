@@ -430,6 +430,44 @@ describe("middleware locale redirect", () => {
     }
   });
 
+  it("opens a link without a locale in the reader's language and keeps the rest", async () => {
+    const german = { "accept-language": "de-DE,de;q=0.9" };
+    const signed =
+      "/track?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1&sig=0aF&leadId=x%2By";
+    for (const [path, headers, expected] of [
+      // What we hand out, by the browser's language.
+      ["/threads?q=a%20b&model=x", german, "/de-DE/threads?q=a%20b&model=x"],
+      ["/skill/thea?ref=Ab_1", german, "/de-DE/skill/thea?ref=Ab_1"],
+      [signed, german, `/de-DE${signed}`],
+      // A mail names its reader's language: it wins over the browser.
+      [`${signed}&lang=pl-PL`, german, `/pl-PL${signed}`],
+      [
+        "/user/verify-email/a%2Bb%3D?lang=pl-PL",
+        german,
+        "/pl-PL/user/verify-email/a%2Bb%3D",
+      ],
+      [
+        "/story/newsletter/unsubscribe/a%40example.com?lang=fr-FR",
+        {},
+        "/fr-FR/story/newsletter/unsubscribe/a%40example.com",
+      ],
+      // The language this device already uses wins over the mail.
+      [
+        "/story?lang=pl-PL",
+        { ...german, cookie: `${LOCALE_COOKIE_NAME}=es-ES` },
+        "/es-ES/story",
+      ],
+      // Not one of our languages: ignored.
+      ["/story?lang=xx", german, "/de-DE/story?lang=xx"],
+    ] as const) {
+      const res = await middleware(request(path, headers), options);
+      expect(res.status, path).toBe(307);
+      expect(res.headers.get("location"), path).toBe(
+        `http://localhost:3000${expected}`,
+      );
+    }
+  });
+
   it("passes the model changelog feed through to the root handler", async () => {
     const res = await middleware(
       request("/models-changelog.xml?locale=de-DE"),

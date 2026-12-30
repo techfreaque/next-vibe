@@ -1,5 +1,6 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { InferenceAccessRefusal } from "next-vibe/core/route/response.schema";
 
 import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
@@ -18,7 +19,10 @@ export function inferenceVerificationUrl(
   ) {
     return undefined;
   }
-  return `${remote.origin}/${locale}/${API_KEYS_PAGE_PATH}?verify=1`;
+  return publicLink(`/${API_KEYS_PAGE_PATH}?verify=1`, {
+    origin: remote.origin,
+    reader: locale,
+  });
 }
 
 export function describeInferenceAccess(

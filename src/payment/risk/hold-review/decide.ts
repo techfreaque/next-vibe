@@ -3,8 +3,8 @@ import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -766,14 +766,10 @@ async function sendVoidNotice(
         locale: locale,
         recipientEmail: buyer.email,
         tracking: createTrackingContext(locale),
-        optionsUrl: new URL(
-          `/${locale}/subscription/buy`,
-          envClient.NEXT_PUBLIC_APP_URL,
-        ).href,
-        appealUrl: new URL(
-          buildCardPaymentAppealLink(locale),
-          envClient.NEXT_PUBLIC_APP_URL,
-        ).href,
+        optionsUrl: publicLink("/subscription/buy", { reader: locale }),
+        appealUrl: publicLink(buildCardPaymentAppealLink(locale), {
+          reader: locale,
+        }),
         amount,
         highRiskOffer,
       }),

@@ -2,6 +2,7 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -71,9 +72,9 @@ export function ThreadShareDialog({
     const currentHref = getCurrentUrl();
     const origin = currentHref ? new URL(currentHref).origin : "";
     return origin
-      ? `${origin}/${locale}/threads/shared/${threadId}`
-      : `/${locale}/threads/shared/${threadId}`;
-  }, [locale, threadId]);
+      ? publicLink(`/threads/shared/${threadId}`, { origin })
+      : `/threads/shared/${threadId}`;
+  }, [threadId]);
   /* eslint-enable i18next/no-literal-string */
 
   const handleCopy = useCallback((): void => {

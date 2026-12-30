@@ -10,6 +10,7 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 
 import { ProductIds, productsRepository } from "@/products/repository-client";
 
@@ -44,11 +45,8 @@ function formatWholePrice(formatted: string): string {
 }
 
 /** Absolute URL of the unlock page, for messages read outside the app. */
-export function buildApiUnlockUrl(
-  origin: string,
-  locale: CountryLanguage,
-): string {
-  return `${origin.replace(/\/+$/, "")}/${locale}/${API_UNLOCK_PATH}`;
+export function buildApiUnlockUrl(origin: string): string {
+  return publicLink(`/${API_UNLOCK_PATH}`, { origin });
 }
 
 /** Eligibility summary for conversational help. See paid.ts and unlock/rules.ts. */

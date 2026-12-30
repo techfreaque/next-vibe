@@ -12,6 +12,7 @@ import { getEnvAvailability } from "next-vibe/agent/availability/env-availabilit
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -317,7 +318,10 @@ function SignupWelcomeEmail({
       )}
       <Section style={{ textAlign: "center", marginBottom: "28px" }}>
         <Button
-          href={props.verifyUrl ?? `${tracking.baseUrl}/${locale}`}
+          href={
+            props.verifyUrl ??
+            publicLink("/", { origin: tracking.baseUrl, reader: locale })
+          }
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "8px",
@@ -364,7 +368,10 @@ function SignupWelcomeEmail({
           {t("email.upgrade.desc", pricingParams)}
         </Text>
         <Button
-          href={`${tracking.baseUrl}/${locale}/subscription`}
+          href={publicLink("/subscription", {
+            origin: tracking.baseUrl,
+            reader: locale,
+          })}
           style={{
             backgroundColor: "#ffffff",
             border: "1.5px solid #2563eb",
@@ -535,7 +542,10 @@ async function renderWelcomeEmailByEmail(
     ),
     ...(verifyToken
       ? {
-          verifyUrl: `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/user/verify-email/${encodeURIComponent(verifyToken)}`,
+          verifyUrl: publicLink(
+            `/user/verify-email/${encodeURIComponent(verifyToken)}`,
+            { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale },
+          ),
         }
       : {}),
   };

@@ -259,6 +259,6 @@ it("a posted referral link still leads to signup with its code", async () => {
   });
   expect(user).toMatchObject({ isPublic: true, leadId: visitor });
   expect(redirects).toEqual([
-    `/${L}/user/signup?callbackUrl=%2Fstory&ref=example-code`,
+    `/${L}/user/signup?callbackUrl=%2F${L}%2Fstory&ref=example-code`,
   ]);
 });

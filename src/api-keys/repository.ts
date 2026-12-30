@@ -9,6 +9,7 @@ import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { UiActionEvaluation } from "next-vibe/core/definition/ui-action-result";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -364,7 +365,7 @@ export class ApiKeysRepository {
               fail({
                 message: t("create.errors.paidRequired", {
                   subPrice: getApiAccessPrices(locale).subPrice,
-                  url: buildApiUnlockUrl(buildPublicOrigin(request), locale),
+                  url: buildApiUnlockUrl(buildPublicOrigin(request)),
                 }),
                 errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
               }),
@@ -381,7 +382,9 @@ export class ApiKeysRepository {
                 message: unlockTranslation
                   .scopedT(locale)
                   .t("status.widget.paymentRiskError", {
-                    url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
+                    url: publicLink(`/${API_KEYS_PAGE_PATH}`, {
+                      origin: buildPublicOrigin(request),
+                    }),
                   }),
                 errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
               }),

@@ -38,7 +38,7 @@ describe("/track", () => {
     expect(
       await open({ ref: "example-code", url: "/story/newsletter" }),
     ).toEqual([
-      "/en-US/user/signup?callbackUrl=%2Fstory%2Fnewsletter&ref=example-code",
+      "/en-US/user/signup?callbackUrl=%2Fen-US%2Fstory%2Fnewsletter&ref=example-code",
     ]);
   });
 
@@ -57,6 +57,12 @@ describe("/track", () => {
       "sec-fetch-mode": "navigate",
       "sec-fetch-dest": "document",
     });
-    expect(await open({ leadId: LEAD, url: "/story" })).toEqual(["/story"]);
+    expect(await open({ leadId: LEAD, url: "/story" })).toEqual([
+      "/en-US/story",
+    ]);
+    // The mail's language holds without a cookie; its own mark is gone.
+    expect(
+      await open({ leadId: LEAD, url: "/threads?q=a%20b&lang=en-US#x" }),
+    ).toEqual(["/en-US/threads?q=a%20b#x"]);
   });
 });

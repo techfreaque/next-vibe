@@ -9,6 +9,7 @@ import { Section } from "@react-email/section";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -188,9 +189,10 @@ function NewsletterWelcomeEmail({
             })}
           </div>
           <Button
-            href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter/confirm/${encodeURIComponent(
-              props.confirmationToken,
-            )}`}
+            href={publicLink(
+              `/story/newsletter/confirm/${encodeURIComponent(props.confirmationToken)}`,
+              { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale },
+            )}
             style={{
               backgroundColor: "#2563eb",
               color: "#ffffff",
@@ -232,9 +234,10 @@ function NewsletterWelcomeEmail({
           <>
             {t("emailTemplate.welcome.unsubscribe_text")}{" "}
             <Link
-              href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(
-                props.email,
-              )}`}
+              href={publicLink(
+                `/story/newsletter/unsubscribe/${encodeURIComponent(props.email)}`,
+                { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale },
+              )}
               style={{ color: "#2563eb" }}
             >
               {t("emailTemplate.welcome.unsubscribe_link")}

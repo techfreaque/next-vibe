@@ -55,6 +55,7 @@ import {
   type CountryLanguage,
   CountryLanguageValues,
 } from "../../../core/i18n/core/config";
+import { withoutReaderLocale } from "../../../core/i18n/core/public-link";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
 import { scopedTranslation as sharedTranslation } from "../../../core/i18n/shared";
 import { matchesAppOrigin } from "../../../core/route/csrf";
@@ -420,13 +421,18 @@ export async function middleware(
     return response;
   };
 
+  // The reader's language has done its work once the address has a locale.
+  const pageSearch = isApiPath
+    ? request.nextUrl.search
+    : withoutReaderLocale(request.nextUrl.search);
+
   const redirectComparePair = (
     locale: CountryLanguage,
     target: string,
     status: 301 | 307,
   ): NextResponse => {
     const url = new URL(`/${locale}${target}`, publicOrigin);
-    url.search = request.nextUrl.search;
+    url.search = pageSearch;
     return withCanonicalHeader(
       NextResponseClass.redirect(url, status),
       `/${canonicalSeoLocale(locale)}${target}`,
@@ -542,7 +548,7 @@ export async function middleware(
         ? `/${canonicalSeoLocale(localeRedirect.locale)}/story`
         : destination;
       const rootUrl = new URL(targetPath, publicOrigin);
-      rootUrl.search = request.nextUrl.search;
+      rootUrl.search = pageSearch;
       const response = NextResponseClass.redirect(rootUrl);
       return storyHome ? withCanonicalHeader(response, targetPath) : response;
     }
@@ -584,7 +590,7 @@ export async function middleware(
       permanentLegacyRoute;
     const targetPath = legacyTarget ?? destination;
     const redirectUrl = new URL(targetPath, publicOrigin);
-    redirectUrl.search = request.nextUrl.search;
+    redirectUrl.search = pageSearch;
     const response = NextResponseClass.redirect(
       redirectUrl,
       permanent ? 308 : 307,
@@ -1270,7 +1276,7 @@ export async function middleware(
                 {
                   ...fail({
                     message: t("errorTypes.script_use_public_api", {
-                      docsUrl: publicApiDocsUrl(locale),
+                      docsUrl: publicApiDocsUrl(),
                     }),
                     errorType: ErrorResponseTypes.AUTH_ERROR,
                   }),
@@ -2196,7 +2202,7 @@ export async function middleware(
           ...fail({
             message: scriptShaped
               ? t("errorTypes.script_use_public_api", {
-                  docsUrl: publicApiDocsUrl(locale),
+                  docsUrl: publicApiDocsUrl(),
                 })
               : t("errorTypes.auth_error"),
             errorType: ErrorResponseTypes.AUTH_ERROR,

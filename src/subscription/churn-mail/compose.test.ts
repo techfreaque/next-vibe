@@ -109,16 +109,16 @@ describe("churn alert rules", () => {
     expect(alert.subject).not.toContain("Customer Request");
     expect(alert.body).not.toContain("sub_fixture");
     const userLink = new URL(alert.actions[0]?.href ?? "");
-    expect(userLink.pathname).toBe("/en-US/tools/users-view");
+    expect(userLink.pathname).toBe("/tools/users-view");
     expect(userLink.searchParams.get("arg.userId")).toBe(subscription.userId);
     const billingLink = new URL(alert.actions[1]?.href ?? "");
-    expect(billingLink.pathname).toBe("/en-US/tools/users-view");
+    expect(billingLink.pathname).toBe("/tools/users-view");
     expect(billingLink.searchParams.get("arg.userId")).toBe(
       subscription.userId,
     );
     expect(billingLink.searchParams.get("arg.tab")).toBe("billing");
     const ticketsLink = new URL(alert.actions[2]?.href ?? "");
-    expect(ticketsLink.pathname).toBe("/en-US/tools/support-tickets-admin");
+    expect(ticketsLink.pathname).toBe("/tools/support-tickets-admin");
     expect(ticketsLink.searchParams.get("arg.customerId")).toBe(
       subscription.userId,
     );

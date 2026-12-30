@@ -21,6 +21,7 @@ import { and, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -140,7 +141,10 @@ export function buildNoticeProps(
     amount: noticeAmountLabel(recipient),
     yearly: recipient.billingInterval === BillingInterval.YEARLY,
     pastDue,
-    switchUrl: `${appUrl}/${recipient.locale}/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
+    switchUrl: publicLink(`/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`, {
+      origin: appUrl,
+      reader: recipient.locale,
+    }),
   };
 }
 
@@ -332,7 +336,10 @@ export class PlanMoveNoticeRepository {
             ? buildNoticeProps(sample, appUrl)
             : {
                 ...planMoveNoticeEmailTemplate.exampleProps,
-                switchUrl: `${appUrl}/${previewLocale}/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
+                switchUrl: publicLink(
+                  `/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
+                  { origin: appUrl, reader: previewLocale },
+                ),
               },
           previewLocale,
           sample?.email ?? "preview@example.com",

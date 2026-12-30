@@ -1103,7 +1103,7 @@ describe("unlock chain on the real DB", () => {
             reason: "id_check_required",
             remainingCredits: 0,
             unlocksAt: null,
-            verificationUrl: `http://localhost/${defaultLocale}/user/api-keys?verify=1`,
+            verificationUrl: `http://localhost/user/api-keys?verify=1`,
           },
         },
       });
@@ -1111,7 +1111,7 @@ describe("unlock chain on the real DB", () => {
         expect(blocked.error.message).toBe(
           t("status.widget.remoteErrorWithPrivacy", {
             reason: t("status.widget.paymentRiskError", {
-              url: `http://localhost/${defaultLocale}/user/api-keys?verify=1`,
+              url: `http://localhost/user/api-keys?verify=1`,
             }),
             privacy: t("status.widget.remoteReviewPrivacy"),
           }),
@@ -1287,7 +1287,7 @@ describe("unlock chain on the real DB", () => {
     expect(body.error.code).toBe("api_unlock_required");
     expect(body.error.message).toContain(String(cap));
     expect(body.error.message).toContain(
-      `http://localhost/${defaultLocale}/user/api-keys`,
+      `http://localhost/user/api-keys`,
     );
     // Two real /v1 completions: well over the 5 s default on a cold model.
   }, 60_000);

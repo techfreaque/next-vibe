@@ -19,6 +19,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
@@ -614,7 +615,10 @@ export async function sendDecisionMail(
     ...cleanup,
   ];
   const cryptoButton = {
-    href: new URL(`/${params.locale}/subscription/buy`, params.url).href,
+    href: publicLink("/subscription/buy", {
+      origin: params.url,
+      reader: params.locale,
+    }),
     label: t("mail.cta.crypto"),
   };
   const buttons = approved

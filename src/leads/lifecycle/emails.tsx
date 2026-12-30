@@ -268,7 +268,10 @@ function ctaHref(
     utm_medium: "email",
     utm_campaign: copyId,
   });
-  return publicLink(`${path}?${query.toString()}`, { origin: baseUrl || undefined, reader: locale });
+  return publicLink(`${path}?${query.toString()}`, {
+    origin: baseUrl || undefined,
+    reader: locale,
+  });
 }
 
 export interface LifecycleCopy {
@@ -854,7 +857,10 @@ export function buildUnsubscribeUrl(
   locale: CountryLanguage,
   email: string,
 ): string {
-  return publicLink(`/story/newsletter/unsubscribe/${encodeURIComponent(email)}`, { origin: baseUrl, reader: locale });
+  return publicLink(
+    `/story/newsletter/unsubscribe/${encodeURIComponent(email)}`,
+    { origin: baseUrl, reader: locale },
+  );
 }
 
 const itemTitleStyle = {

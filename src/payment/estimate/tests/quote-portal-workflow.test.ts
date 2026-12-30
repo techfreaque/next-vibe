@@ -120,7 +120,7 @@ describe("quote to order via the customer link", () => {
 
       // The customer follows the link from the email.
       const url = new URL(link);
-      expect(url.pathname).toBe(`/en-US/quote/${estimateId}`);
+      expect(url.pathname).toBe(`/quote/${estimateId}`);
       const token = url.searchParams.get("token") ?? "";
       const opened = await sendTestRequest({
         toolExecutionContext: undefined,

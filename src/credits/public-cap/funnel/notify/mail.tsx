@@ -5,6 +5,7 @@ import { Link } from "@react-email/link";
 import { Text } from "@react-email/text";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ReactElement } from "react";
 
@@ -32,8 +33,14 @@ export function buildCapacityBackMail(recipient: {
   const cheapestTier = getSubscriptionTiers(locale).reduce((best, tier) =>
     tier.price < best.price ? tier : best,
   );
-  const url = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/threads/private/new`;
-  const plansUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/subscription/buy`;
+  const url = publicLink("/threads/private/new", {
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    reader: locale,
+  });
+  const plansUrl = publicLink("/subscription/buy", {
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    reader: locale,
+  });
   const subject = t("mail.subject", { appName });
   const greeting = t("mail.greeting", { name: recipient.privateName });
   const body = t("mail.body", { appName });

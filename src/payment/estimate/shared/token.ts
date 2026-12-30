@@ -11,6 +11,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { identityEnv } from "next-vibe/identity/env";
 
 const ESTIMATE_TOKEN_CONTEXT = "estimate:";
@@ -38,11 +39,13 @@ export function verifyEstimateViewToken(
   );
 }
 
-/** The link the customer gets: /<locale>/quote/<id>?token=… on the public app URL. */
+/** The link the customer gets: /quote/<id>?token=… on the public app URL. */
 export function buildEstimateViewUrl(
   estimateId: string,
   locale: CountryLanguage,
 ): string {
-  const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return `${base}/${locale}/quote/${estimateId}?token=${generateEstimateViewToken(estimateId)}`;
+  return publicLink(
+    `/quote/${estimateId}?token=${generateEstimateViewToken(estimateId)}`,
+    { origin: coreEnv.NEXT_PUBLIC_APP_URL, reader: locale },
+  );
 }

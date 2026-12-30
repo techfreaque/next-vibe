@@ -1,3 +1,4 @@
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { z } from "zod";
 
 import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
@@ -55,10 +56,10 @@ export function projectRemoteInferenceAccess(
         ? status.unlocksAt.toISOString()
         : null,
     verificationAction: getApiVerificationAction(status),
-    verificationUrl: new URL(
-      `/${locale}/${API_KEYS_PAGE_PATH}?verify=1`,
-      origin.origin,
-    ).href,
+    verificationUrl: publicLink(`/${API_KEYS_PAGE_PATH}?verify=1`, {
+      origin: origin.origin,
+      reader: locale,
+    }),
   });
   return access.success ? access.data : null;
 }

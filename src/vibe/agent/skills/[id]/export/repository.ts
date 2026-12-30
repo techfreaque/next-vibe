@@ -9,6 +9,7 @@ import "server-only";
 import { and, eq, or } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -130,10 +131,11 @@ export class SkillExportRepository {
 
     try {
       const { t: labelsT } = skillLabelsScopedTranslation.scopedT(locale);
-      const baseUrl = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
       const isOpenToAll = skill.isPublic || isBuiltIn;
       const skillUrl = isOpenToAll
-        ? `${baseUrl}/${locale}/skill/${encodeURIComponent(skillId)}`
+        ? publicLink(`/skill/${encodeURIComponent(skillId)}`, {
+            origin: coreEnv.NEXT_PUBLIC_APP_URL,
+          })
         : null;
 
       const categoryLabel = labelsT(skill.category);

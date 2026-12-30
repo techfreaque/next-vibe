@@ -1,4 +1,5 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 
 import { withEndpointSearchParams } from "./initial-state";
 
@@ -26,7 +27,8 @@ export function adminToolUrl(
   route: string,
   args: Record<string, string> = {},
 ): string {
-  const url = new URL(toolsWorkspacePath(locale, route), base);
-  url.search = withEndpointSearchParams(url.searchParams, args).toString();
-  return url.href;
+  return publicLink(toolsWorkspaceHref(locale, route, args), {
+    origin: base,
+    reader: locale,
+  });
 }

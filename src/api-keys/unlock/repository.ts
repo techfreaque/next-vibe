@@ -18,6 +18,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -930,7 +931,10 @@ export class ApiUnlockRepository {
                   ? "confirmed"
                   : "unconfirmed",
             nextAppealAt,
-            url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
+            url: publicLink(`/${API_KEYS_PAGE_PATH}`, {
+              origin: buildPublicOrigin(request),
+              reader: locale,
+            }),
           },
           userT,
           logger,

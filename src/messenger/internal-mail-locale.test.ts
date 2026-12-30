@@ -78,7 +78,7 @@ describe("internal mail locale", () => {
       );
       const internalHtml = await render(internal.data.jsx);
       expect(internalHtml).toContain('lang="de-DE"');
-      expect(internalHtml).toContain("/de-DE/tools/newsletter-unsubscribes");
+      expect(internalHtml).toContain("/tools/newsletter-unsubscribes?lang=de-DE");
       expect(internalHtml).toContain("Englisch");
     } finally {
       cliEnv.VIBE_CLI_LOCALE = savedLocale;

@@ -2,6 +2,7 @@ import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
@@ -28,13 +29,11 @@ export function buildSevereReportEmail(
 ): Parameters<typeof EmailSendingRepository.sendEmail>[0] {
   const locale = getInternalMailLocale();
   const { t } = scopedTranslation.scopedT(locale);
-  const link = new URL(
-    `/${locale}/threads/${rootFolderId}/${threadId}`,
-    appUrl,
-  );
-  if (messageId) {
-    link.searchParams.set("message", messageId);
-  }
+  const query = messageId ? `?message=${encodeURIComponent(messageId)}` : "";
+  const link = publicLink(`/threads/${rootFolderId}/${threadId}${query}`, {
+    origin: appUrl,
+    reader: locale,
+  });
   const subject = t("message.alertSubject");
   const action = t("message.alertBody");
   const body = reportId;
@@ -42,7 +41,7 @@ export function buildSevereReportEmail(
   const label = moderationTranslation.scopedT(locale).t("get.titleShort");
   const buttons = [
     { label, href },
-    { label: t("message.report"), href: link.href },
+    { label: t("message.report"), href: link },
   ];
   return {
     toEmail: "thea@unbottled.ai",
@@ -52,7 +51,7 @@ export function buildSevereReportEmail(
     skipRateLimitCheck: true,
     singleAttempt: { fromEmail: "hi@unbottled.ai" },
     subject,
-    text: [action, body, href, link.href].join("\n\n"),
+    text: [action, body, href, link].join("\n\n"),
     html: renderBurstAlertEmailHtml({ subject, body, locale, action, buttons }),
   };
 }

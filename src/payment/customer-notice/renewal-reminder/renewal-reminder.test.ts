@@ -208,7 +208,7 @@ describe("renewal reminder", () => {
     expect(mail?.locale).toBe("de-DE");
     expect(mail?.subject).toContain("verlängert sich am");
     const html = mail ? await render(mail.jsx) : "";
-    expect(html).toContain("/de-DE/subscription");
+    expect(html).toContain("/subscription?lang=de-DE");
     expect(html).toContain("Plus");
     expect(html).toContain("20,00");
     expect(html).toContain("$");
@@ -282,7 +282,7 @@ describe("renewal reminder", () => {
     const [mail] = sent;
     const html = mail ? await render(mail.jsx) : "";
     expect(mail?.subject).not.toContain("verlängert");
-    expect(html).toContain("/de-DE/subscription/buy");
+    expect(html).toContain("/subscription/buy?lang=de-DE");
     expect(html).not.toContain("Karte");
     await setPeriodEnd(2, { interval: "month" });
   });

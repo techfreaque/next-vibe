@@ -432,7 +432,7 @@ describe("Billing notices (Whop)", () => {
     expect(sent[0]?.subject).toContain("fehlgeschlagen");
     const html = await renderMail(0);
     expect(html).toContain("14. Dezember 2026");
-    expect(html).toContain("/de-DE/subscription");
+    expect(html).toContain("/subscription?lang=de-DE");
     expect(
       await CustomerNoticeRepository.sendPaymentFailed(
         {
@@ -472,7 +472,7 @@ describe("Billing notices (Whop)", () => {
     expect(html).toContain("0.00002 BTC");
     expect(html).toContain("720 von 800 Credits");
     expect(html).toContain("Die nächste Verlängerung kostet den vollen Preis");
-    expect(html).toContain("/de-DE/user/support");
+    expect(html).toContain("/user/support?lang=de-DE");
   });
 
   it("cancellation: one mail per claim, period end date, none for disputes", async () => {

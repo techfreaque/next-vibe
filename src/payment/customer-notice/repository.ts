@@ -26,6 +26,7 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -617,7 +618,10 @@ export class CustomerNoticeRepository {
       ...content,
       privateName,
       processorName,
-      accountUrl: `${appUrl}/${locale}/${content.accountPath ?? "subscription"}`,
+      accountUrl: publicLink(`/${content.accountPath ?? "subscription"}`, {
+        origin: appUrl,
+        reader: locale,
+      }),
     };
   }
 

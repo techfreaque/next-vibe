@@ -1,5 +1,6 @@
 "use client";
 
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -30,10 +31,9 @@ export function useCopyAttachmentAddress():
   }
 
   return async (attachmentId): Promise<void> => {
-    const address = new URL(
-      attachmentPath(locale, attachmentId),
-      getCurrentOrigin(),
-    ).href;
+    const address = publicLink(attachmentPath(locale, attachmentId), {
+      origin: getCurrentOrigin(),
+    });
     const copied = await copyToClipboard(address, logger);
     if (copied) {
       toast({ title: t("filing.copied"), description: t("filing.afterCopy") });

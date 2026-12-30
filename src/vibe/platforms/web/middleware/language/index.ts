@@ -16,6 +16,7 @@ import {
   type Languages,
   LanguagesArr,
 } from "../../../../core/i18n/core/config";
+import { READER_LOCALE_PARAM } from "../../../../core/i18n/core/public-link";
 import { canonicalSeoLocale } from "../../../../core/i18n/core/seo-locales";
 
 export interface LanguageMiddlewareOptions {
@@ -173,9 +174,20 @@ function languageFallbackLocale(
   );
 }
 
+/** The language a link names for its reader, in page addresses only. */
+function readerLocale(
+  request: NextRequest,
+  supportedLocales: CountryLanguage[],
+): CountryLanguage | undefined {
+  const named = request.nextUrl.searchParams.get(READER_LOCALE_PARAM);
+  return named && !/^\/api(?:\/|$)/.test(request.nextUrl.pathname)
+    ? findLocale(supportedLocales, named)
+    : undefined;
+}
+
 /**
- * Negotiate the best supported locale: cookie, then Accept-Language, then the
- * default. With `language` set, only locales of that language qualify, and the
+ * Negotiate the best supported locale: cookie, then the reader's language in
+ * the link (publicLink), then Accept-Language, then the default. With `language` set, only locales of that language qualify, and the
  * GLOBAL variant of that language is the fallback.
  */
 function negotiateLocale(
@@ -194,6 +206,11 @@ function negotiateLocale(
     : undefined;
   if (cookieLocale && fitsLanguage(cookieLocale)) {
     return cookieLocale;
+  }
+
+  const reader = readerLocale(request, supportedLocales);
+  if (reader && fitsLanguage(reader)) {
+    return reader;
   }
 
   const geoCode = (
@@ -365,7 +382,9 @@ export function detectLocale(
     // 307 made Google index locale-less URLs (/story/blog/x) as their own
     // canonical next to /en-GLOBAL/story/blog/x. Browsers always send
     // Accept-Language and keep the temporary, negotiated redirect.
-    permanent: !hasNegotiationInput(request, cookieName),
+    permanent:
+      !hasNegotiationInput(request, cookieName) &&
+      !readerLocale(request, supportedLocales),
   };
 }
 

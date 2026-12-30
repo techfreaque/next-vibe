@@ -301,7 +301,7 @@ describe("per-key monthly spend caps", () => {
     const body = errorBody.parse(await response.json());
     expect(body.error.code).toBe("key_spend_limit_reached");
     expect(body.error.message).toContain(
-      `http://localhost/${defaultLocale}/user/api-keys`,
+      "http://localhost/user/api-keys",
     );
     // Nothing ran, nothing was added.
     expect((await keyRow(id)).spentTotal).toBe(before.spentTotal);

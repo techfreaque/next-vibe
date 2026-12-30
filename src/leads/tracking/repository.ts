@@ -12,6 +12,7 @@ import {
   getCountryFromLocale,
   getLanguageFromLocale,
 } from "next-vibe/core/i18n/core/language-utils";
+import { withLocale } from "next-vibe/core/i18n/core/public-link";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -1114,7 +1115,10 @@ export class LeadTrackingRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const { leadId: trackingLeadId, campaignId, url, ref, sig } = data;
-      const destination = resolveSafeRedirect(url, sig, locale);
+      const destination = withLocale(
+        resolveSafeRedirect(url, sig, locale),
+        locale,
+      );
       const isLoggedIn = !user.isPublic;
       let redirectUrl = destination;
       const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;

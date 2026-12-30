@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { decodeJwt } from "jose/jwt/decode";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
@@ -701,8 +702,8 @@ export function isScriptShapedCookieApiCaller(caller: HttpCaller): boolean {
 }
 
 /** The public API docs page a script is pointed at (never a /tools page). */
-export function publicApiDocsUrl(locale: CountryLanguage): string {
-  return `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/docs/api`;
+export function publicApiDocsUrl(): string {
+  return publicLink("/docs/api", { origin: coreEnv.NEXT_PUBLIC_APP_URL });
 }
 
 /**

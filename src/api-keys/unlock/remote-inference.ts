@@ -3,6 +3,7 @@ import "server-only";
 import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -36,7 +37,6 @@ export function formatUnlockDateUtc(
 export function inferenceAccessRefusal(
   decision: LockedDecision,
   baseUrl: string,
-  locale: CountryLanguage,
   remainingCredits = decision.allowanceRemaining,
 ): InferenceAccessRefusal {
   return {
@@ -47,10 +47,9 @@ export function inferenceAccessRefusal(
         : "cap_reached",
     remainingCredits,
     unlocksAt: decision.unlocksAt?.toISOString() ?? null,
-    verificationUrl: new URL(
-      `/${locale}/${API_KEYS_PAGE_PATH}?verify=1`,
-      baseUrl,
-    ).toString(),
+    verificationUrl: publicLink(`/${API_KEYS_PAGE_PATH}?verify=1`, {
+      origin: baseUrl,
+    }),
   };
 }
 
@@ -76,7 +75,6 @@ export function remoteInferenceRefused(
   const refusal = inferenceAccessRefusal(
     decision,
     coreClientEnv.NEXT_PUBLIC_APP_URL,
-    locale,
     remainingCredits,
   );
   const { t } = scopedTranslation.scopedT(locale);

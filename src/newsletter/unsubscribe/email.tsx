@@ -8,6 +8,7 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatLocaleDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -110,7 +111,10 @@ function NewsletterUnsubscribeEmail({
 
       <div style={{ textAlign: "center", marginTop: "8px" }}>
         <Link
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/story/newsletter`}
+          href={publicLink("/story/newsletter", {
+            origin: coreEnv.NEXT_PUBLIC_APP_URL,
+            reader: locale,
+          })}
           style={{ color: "#2563eb", fontSize: "14px" }}
         >
           {t("email.unsubscribe.resubscribe_button")}

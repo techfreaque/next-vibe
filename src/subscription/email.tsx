@@ -12,6 +12,7 @@ import { Text as Span } from "@react-email/text";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -343,7 +344,7 @@ function SubscriptionSuccessEmail({
       {/* Primary CTA */}
       <Section style={{ textAlign: "center", marginBottom: "28px" }}>
         <Button
-          href={`${tracking.baseUrl}/${locale}/`}
+          href={publicLink("/", { origin: tracking.baseUrl, reader: locale })}
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "8px",
@@ -409,7 +410,10 @@ function SubscriptionSuccessEmail({
           { appName },
         )}{" "}
         <Link
-          href={`${tracking.baseUrl}/${locale}/subscription`}
+          href={publicLink("/subscription", {
+            origin: tracking.baseUrl,
+            reader: locale,
+          })}
           style={{ color: "#6b7280", textDecoration: "underline" }}
         >
           {t("email.success.manageLink")}

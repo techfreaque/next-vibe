@@ -12,6 +12,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
@@ -410,14 +411,15 @@ export function renderStatusReportMail(
 ): ReturnType<typeof renderInternalMail> {
   const locale = report.locale;
   const { t: copy } = scopedTranslation.scopedT(locale);
-  const root = `${appUrl}/${locale}/ops`;
+  const page = (path: string): string =>
+    publicLink(path, { origin: appUrl, reader: locale });
   return renderInternalMail({
     locale,
     headline: subject,
     action: { title: "", text: copy("dailyMail.action") },
     buttons: [
-      { label: copy("dailyMail.errors"), href: `${root}/error-log` },
-      { label: copy("dailyMail.finance"), href: `${root}/finance` },
+      { label: copy("dailyMail.errors"), href: page("/ops/error-log") },
+      { label: copy("dailyMail.finance"), href: page("/ops/finance") },
     ],
     sections: [
       ...report.sections.map((section) => ({

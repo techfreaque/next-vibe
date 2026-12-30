@@ -7,6 +7,7 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -67,7 +68,10 @@ function PasswordResetConfirmEmail({
 }): ReactElement {
   const { t: globalT } = configScopedTranslation.scopedT(locale);
   const appName = globalT("appName");
-  const loginUrl = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/threads`;
+  const loginUrl = publicLink("/threads", {
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    reader: locale,
+  });
 
   return (
     <EmailTemplate

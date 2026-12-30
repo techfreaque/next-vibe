@@ -10,6 +10,7 @@ import { pathToAliasMap as developmentAliases } from "@/generated/endpoints/alia
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
 import { coreClientEnv } from "../core/env-client";
+import { withLocale } from "../core/i18n/core/public-link";
 import { VibeMode } from "../env/env-util";
 import type {
   JwtPayloadType,
@@ -226,7 +227,11 @@ test("operator mail links resolve to the protected tools with their input", () =
 
   for (const [route, args] of Object.entries(links)) {
     const url = new URL(
-      adminToolUrl("https://example.com", "de-DE", route, args),
+      withLocale(
+        adminToolUrl("https://example.com", "de-DE", route, args),
+        "de-DE",
+        "https://example.com",
+      ),
     );
     expect(url.pathname, route).toStartWith("/de-DE/tools/");
     expect(readEndpointSearchParams(url.searchParams), route).toEqual(args);

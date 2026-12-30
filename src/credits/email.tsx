@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import type { UndefinedType } from "next-vibe/core/definition/common.schema";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import {
   ErrorResponseTypes,
   fail,
@@ -148,7 +149,7 @@ function CreditPackUserEmail({
 
       <Section style={{ textAlign: "center", marginBottom: "28px" }}>
         <Button
-          href={`${tracking.baseUrl}/${locale}/`}
+          href={publicLink("/", { origin: tracking.baseUrl, reader: locale })}
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "8px",

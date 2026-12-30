@@ -702,8 +702,8 @@ it("points script-shaped cookie API callers at the public API, never a browser o
       requestContext: { ...nativeContext, acceptLanguagePresent: true },
     }),
   ).toBe(false);
-  expect(publicApiDocsUrl("de-DE")).toBe(
-    `${coreEnv.NEXT_PUBLIC_APP_URL}/de-DE/docs/api`,
+  expect(publicApiDocsUrl()).toBe(
+    `${coreEnv.NEXT_PUBLIC_APP_URL}/docs/api`,
   );
 });
 
