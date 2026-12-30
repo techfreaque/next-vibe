@@ -26,7 +26,7 @@ import { CampaignType } from "@/messenger/accounts/enum";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
-import { chatMessages } from "../../chat/db";
+import { chatMessages, type MessageMetadata } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { PRICE_FETCHERS } from "../model-prices/fetchers";
 import { hostTariffCatalogChanges } from "../model-prices/host-tariffs";
@@ -162,13 +162,43 @@ async function loadProviderUsdPerDay(
  * check. Incognito turns are never stored server-side, so this covers stored
  * threads only. A failed read only drops that section, never the scan.
  */
-async function loadObservedCostSamples(
+export async function loadObservedCostSamples(
   now: Date,
   logger: EndpointLogger,
 ): Promise<ObservedCostSample[]> {
+  const metadata = chatMessages.metadata;
+  const steps = sql`${metadata} #> '{turnTiming,steps}'`;
+  const attempts = sql`${steps} #> '{0,attempts}'`;
   try {
+    // Keep the sampling limit and order while leaving unrelated JSON in PostgreSQL.
     const rows = await db
-      .select({ model: chatMessages.model, metadata: chatMessages.metadata })
+      .select({
+        model: chatMessages.model,
+        sample: sql<
+          Pick<
+            MessageMetadata,
+            | "promptTokens"
+            | "completionTokens"
+            | "cachedInputTokens"
+            | "cacheWriteTokens"
+            | "creditCost"
+          > & {
+            apiProvider: string | null;
+            providerModel: string | null;
+            singleRoute: boolean | null;
+          }
+        >`jsonb_build_object(
+          'singleRoute', (${steps}) @? 'strict $ ? (@.type() == "array" && @.size() == 1)'
+            AND (${attempts}) @? 'strict $ ? (@.type() == "array" && @.size() == 1)',
+          'apiProvider', ${attempts} #> '{0,apiProvider}',
+          'providerModel', ${attempts} #> '{0,providerModel}',
+          'promptTokens', ${metadata} -> 'promptTokens',
+          'completionTokens', ${metadata} -> 'completionTokens',
+          'cachedInputTokens', ${metadata} -> 'cachedInputTokens',
+          'cacheWriteTokens', ${metadata} -> 'cacheWriteTokens',
+          'creditCost', ${metadata} -> 'creditCost'
+        )`,
+      })
       .from(chatMessages)
       .where(
         and(
@@ -178,26 +208,23 @@ async function loadObservedCostSamples(
             chatMessages.createdAt,
             new Date(now.getTime() - OBSERVED_COST_WINDOW_DAYS * DAY_MS),
           ),
-          sql`${chatMessages.metadata} ? 'creditCost'`,
-          sql`${chatMessages.metadata} ? 'promptTokens'`,
+          sql`${metadata} ? 'creditCost'`,
+          sql`${metadata} ? 'promptTokens'`,
         ),
       )
       .orderBy(desc(chatMessages.createdAt))
       .limit(OBSERVED_COST_MAX_ROWS);
-    return rows.flatMap(({ model, metadata }): ObservedCostSample[] => {
-      const steps = metadata?.turnTiming?.steps;
-      const attempts = steps?.[0]?.attempts;
-      const route = attempts?.[0];
+    return rows.flatMap(({ model, sample }): ObservedCostSample[] => {
+      const { providerModel, singleRoute } = sample;
       const apiProvider = observedCostProviderSchema.safeParse(
-        route?.apiProvider,
+        sample.apiProvider,
       ).data;
       if (
         !model ||
-        !metadata ||
-        steps?.length !== 1 ||
-        attempts?.length !== 1 ||
+        !singleRoute ||
         !apiProvider ||
-        !route?.providerModel
+        typeof providerModel !== "string" ||
+        !providerModel
       ) {
         return [];
       }
@@ -205,12 +232,12 @@ async function loadObservedCostSamples(
         {
           modelId: model,
           apiProvider,
-          providerModel: route.providerModel,
-          promptTokens: finiteOrZero(metadata.promptTokens),
-          completionTokens: finiteOrZero(metadata.completionTokens),
-          cachedInputTokens: finiteOrZero(metadata.cachedInputTokens),
-          cacheWriteTokens: finiteOrZero(metadata.cacheWriteTokens),
-          creditCost: finiteOrZero(metadata.creditCost),
+          providerModel,
+          promptTokens: finiteOrZero(sample.promptTokens),
+          completionTokens: finiteOrZero(sample.completionTokens),
+          cachedInputTokens: finiteOrZero(sample.cachedInputTokens),
+          cacheWriteTokens: finiteOrZero(sample.cacheWriteTokens),
+          creditCost: finiteOrZero(sample.creditCost),
         },
       ];
     });
