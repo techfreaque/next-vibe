@@ -7,6 +7,11 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -92,6 +97,11 @@ const appealSchema = z.object({
   decidedAt: dateSchema.nullable(),
 });
 
+const { view: dashboardView, ...settings } = dashboardFields(
+  scopedTranslation,
+  { period: "holdTiming" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -110,6 +120,30 @@ const { GET } = createEndpoint({
     render: widget,
     usage: { request: "data", response: true },
     children: {
+      ...settings,
+      dashboardView: {
+        ...dashboardView,
+        schema: dashboardView.schema.optional(),
+      },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "holdTiming",
+        figures: "holdTiming",
+      }),
+      lifetime: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "holdTiming",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      medianHoldDuration: senseFigureField(scopedTranslation, "scalar", {
+        label: "holdMedian",
+        description: "holdTiming",
+      }),
+      slowestHoldDuration: senseFigureField(scopedTranslation, "scalar", {
+        label: "holdSlowest",
+        description: "holdTiming",
+      }),
       view: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,

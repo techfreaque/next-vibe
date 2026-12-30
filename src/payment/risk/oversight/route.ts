@@ -8,7 +8,13 @@ export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, locale, logger, t }) =>
-      await PaymentRiskOversightRepository.list(data, locale, logger, t),
+    handler: ({ data, user, locale, logger, t }) =>
+      PaymentRiskOversightRepository.openDashboard(
+        data,
+        user,
+        locale,
+        logger,
+        t,
+      ),
   },
 });

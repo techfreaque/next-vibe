@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatTimestamp,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -248,20 +249,7 @@ export function PaymentRiskOversightWidget({
       )}
       <FormAlertWidget field={{}} />
       {!data && response?.success !== false && <LoadingBlock />}
-      {data?.holdTiming && (
-        <SectionGroup title={t("holdTiming")}>
-          <DetailGrid>
-            <DetailField
-              label={t("holdMedian")}
-              value={seconds.format(data.holdTiming.medianMs / 1000)}
-            />
-            <DetailField
-              label={t("holdSlowest")}
-              value={seconds.format(data.holdTiming.slowestMs / 1000)}
-            />
-          </DetailGrid>
-        </SectionGroup>
-      )}
+      {data?.dashboardView && <SenseDashboardWidget inline />}
       {empty && <EmptyBlock title={t("empty")} />}
       {payments.map((payment) => {
         const scoreLabel = t("score", { score: number.format(payment.score) });

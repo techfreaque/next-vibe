@@ -243,6 +243,13 @@ export const dashboardViewSchema = z.object({
   /** Every figure this viewer may add. Only sent while editing. */
   figures: z.array(senseFigureSchema).optional(),
 });
-/** Response of a dashboard endpoint. */
-export const dashboardAnswerSchema = z.object({ view: dashboardViewSchema });
+/** Collection endpoints can return dashboardView to keep a request filter named view. */
+export const dashboardAnswerSchema = z.union([
+  z.object({ view: dashboardViewSchema }),
+  z
+    .object({ dashboardView: dashboardViewSchema })
+    .transform(({ dashboardView }) => ({
+      view: dashboardView,
+    })),
+]);
 export type DashboardView = z.infer<typeof dashboardViewSchema>;

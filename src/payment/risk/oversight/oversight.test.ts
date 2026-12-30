@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { senseDashboards } from "next-vibe/dataflow/dashboard/db";
 import { runEndpoint } from "next-vibe/execute-tool/repository/run-endpoint";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -93,6 +94,7 @@ beforeAll(async () => {
       assessed_at timestamp not null
     );
     ${looseTable(paymentHoldReviews)}
+    ${looseTable(senseDashboards)}
     create table api_unlock_verifications (
       id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null,
       kind text not null, created_at timestamp not null, decided_at timestamp
@@ -457,6 +459,12 @@ it("denies the same oversight endpoint to a signed-in non-admin", async () => {
   expect(adminResult).toMatchObject({
     success: true,
     data: {
+      dashboardView: {
+        blocks: [
+          { id: "medianHoldDuration", result: { current: { value: 2000, state: "ready" } } },
+          { id: "slowestHoldDuration", result: { current: { value: 2000, state: "ready" } } },
+        ],
+      },
       payments: [
         { paymentTransactionId: whopId, attemptActivity },
         { paymentTransactionId: stripeId, attemptActivity: null },

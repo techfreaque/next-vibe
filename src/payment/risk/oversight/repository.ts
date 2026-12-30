@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -10,6 +10,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  coveredDays,
+  type Scalar,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -40,6 +47,7 @@ import { oversightDisputesQuery } from "./disputes";
 import { OversightView } from "./enum";
 import { describeOversightSignal } from "./evidence";
 import type { PaymentRiskOversightT } from "./i18n";
+import { paymentRiskDashboard } from "./layout";
 
 const holdDecisionMs = sql<
   number | null
@@ -80,6 +88,112 @@ async function loadLatestHolds(
 }
 
 export class PaymentRiskOversightRepository {
+  static async openDashboard(
+    data: PaymentRiskOversightRequest,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: PaymentRiskOversightT,
+  ): Promise<ResponseType<PaymentRiskOversightResponse>> {
+    if (data.figures?.length) {
+      try {
+        const requestedRange = data.lifetime ? undefined : data.range;
+        const { timing, since } = await this.holdTiming(requestedRange);
+        const range =
+          requestedRange ??
+          (since ? { from: since, to: new Date() } : undefined);
+        const figure = (value: number | undefined): Scalar => ({
+          kind: "scalar",
+          unit: { kind: "duration", scale: "ms" },
+          current:
+            value === undefined
+              ? { value: null, state: "missing" }
+              : { value, state: "ready" },
+          baseline: null,
+          range: range && coveredDays(range),
+          note: t("holdTiming"),
+          better: "lower",
+        });
+        return success({
+          resultView: data.view,
+          currentPage: data.page,
+          hasMore: false,
+          holdTiming: timing,
+          payments: [],
+          disputes: [],
+          idAppeals: [],
+          refundAppeals: [],
+          cryptoRefunds: [],
+          medianHoldDuration: wantsFigure(data.figures, "medianHoldDuration")
+            ? figure(timing?.medianMs)
+            : undefined,
+          slowestHoldDuration: wantsFigure(data.figures, "slowestHoldDuration")
+            ? figure(timing?.slowestMs)
+            : undefined,
+        });
+      } catch (error) {
+        logger.error("Failed to read payment hold timing", parseError(error));
+        return fail({
+          message: t("error.server"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+    }
+    const report = await this.list(data, locale, logger, t);
+    if (!report.success || data.view !== OversightView.PAYMENTS) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: paymentRiskDashboard,
+      title: t("holdTiming"),
+      companyId: null,
+      canShare: false,
+      range: data.range,
+      defaultSourceParams: { lifetime: true },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, dashboardView: dashboard.data.view })
+      : dashboard;
+  }
+
+  private static async holdTiming(
+    range?: PaymentRiskOversightRequest["range"],
+  ): Promise<{
+    timing: PaymentRiskOversightResponse["holdTiming"];
+    since: Date | null;
+  }> {
+    const [row] = await db
+      .select({
+        medianMs: sql<
+          number | null
+        >`percentile_cont(0.5) within group (order by ${holdDecisionMs})`,
+        slowestMs: sql<number | null>`max(${holdDecisionMs})`,
+        since:
+          sql<Date | null>`min(${paymentHoldReviews.decidedAt}) filter (where ${paymentHoldReviews.authorizedAt} is not null)`.mapWith(
+            paymentHoldReviews.decidedAt,
+          ),
+      })
+      .from(paymentHoldReviews)
+      .where(
+        range &&
+          and(
+            gte(paymentHoldReviews.decidedAt, range.from),
+            lt(paymentHoldReviews.decidedAt, range.to),
+          ),
+      );
+    return {
+      timing:
+        row && row.medianMs !== null && row.slowestMs !== null
+          ? { medianMs: row.medianMs, slowestMs: row.slowestMs }
+          : null,
+      since: row?.since ?? null,
+    };
+  }
+
   static async list(
     { view, page, limit, search }: PaymentRiskOversightRequest,
     locale: CountryLanguage,
@@ -122,24 +236,7 @@ export class PaymentRiskOversightRepository {
             .orderBy(desc(risk.assessedAt), desc(risk.paymentTransactionId))
             .limit(limit + 1)
             .offset(offset);
-          const [timing] = await db
-            .select({
-              medianMs: sql<
-                number | null
-              >`percentile_cont(0.5) within group (order by ${holdDecisionMs})`,
-              slowestMs: sql<number | null>`max(${holdDecisionMs})`,
-            })
-            .from(paymentHoldReviews);
-          if (
-            timing?.medianMs !== null &&
-            timing?.medianMs !== undefined &&
-            timing.slowestMs !== null
-          ) {
-            response.holdTiming = {
-              medianMs: timing.medianMs,
-              slowestMs: timing.slowestMs,
-            };
-          }
+          response.holdTiming = (await this.holdTiming()).timing;
           response.hasMore = rows.length > limit;
           const holds = await loadLatestHolds(
             rows.slice(0, limit).map((row) => row.paymentTransactionId),
