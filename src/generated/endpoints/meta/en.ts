@@ -32605,6 +32605,11 @@ const chunk3: EndpointMeta[] = [
             request: { unpaid: true },
           },
           {
+            id: "awaiting-bank",
+            title: "enums.billStatus.AWAITING_BANK",
+            request: { status: "enums.billStatus.AWAITING_BANK" },
+          },
+          {
             id: "due-week",
             title: "collection.dueWeek",
             request: { dueInSevenDays: true },
