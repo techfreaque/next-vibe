@@ -49,6 +49,7 @@ init)
   docker run -d --name "$NAME" --restart unless-stopped --shm-size=512m \
     --network "$NET" --network-alias pg-replica \
     -p 127.0.0.1:5434:5432 \
+    -e POSTGRES_USER=postgres \
     --log-opt max-size=20m --log-opt max-file=5 \
     -v "$DATA":/var/lib/postgresql/data \
     "$IMAGE" postgres -c hot_standby=on -c hot_standby_feedback=on \
