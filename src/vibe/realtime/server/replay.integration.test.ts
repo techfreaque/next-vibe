@@ -12,12 +12,13 @@ import { createServer } from "node:net";
 
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
-import { db } from "../../database";
+import { db, rawPool } from "../../database";
 import { leads } from "../../identity/lead/db";
 import { LeadSource, LeadStatus } from "../../identity/lead/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
@@ -166,8 +167,25 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     await db.delete(leads).where(eq(leads.id, LEAD_ID));
   });
 
-  it("WS-REPLAY-1: no token lost or duplicated across a drain (1012) and a hard socket swap", async () => {
+  it("WS-REPLAY-1: recovers the first guest subscribe and replays across a drain and socket swap", async () => {
     const client = await import("../client/client");
+    const lookupError = "Connection terminated unexpectedly";
+    const runQuery = rawPool.query.bind(rawPool);
+    const queryShape = z.object({ text: z.string() });
+    let failed = false;
+    const query = vi.spyOn(rawPool, "query").mockImplementation((...args) => {
+      const statement = queryShape.safeParse(args[0]);
+      if (
+        !failed &&
+        statement.success &&
+        statement.data.text.startsWith('select "leads"."id" from "leads"')
+      ) {
+        failed = true;
+        return Promise.reject(new Error(lookupError));
+      }
+      return runQuery(...args);
+    });
+    const warn = vi.spyOn(logger, "warn");
     const received: number[] = [];
     const resyncs: number[] = [];
     const unsubscribe = client.subscribeToChannel<AnyEndpointEventEnvelope>(
@@ -184,12 +202,19 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     );
 
     try {
-      // Socket open + subscribe acked (the ack creates the replay state).
       await waitFor(
-        () =>
-          (server?.clientCount().clients ?? 0) === 1 &&
-          getLocalBroadcast()?.isChannelLive(STREAM_CHANNEL) === true,
+        () => client.describeChannelDelivery(STREAM_CHANNEL).channelAcked === true,
         5_000,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        "[WS] Guest lead lookup failed - user channel denied",
+        expect.objectContaining({
+          error: expect.stringContaining(lookupError),
+          requestId: expect.any(String),
+        }),
+      );
+      expect(client.describeChannelDelivery(STREAM_CHANNEL).channelAcked).toBe(
+        true,
       );
       expect(server?.clientCount().clients).toBe(1);
 
@@ -250,6 +275,8 @@ describe("WS reconnect catch-up (real client + real server)", () => {
       expect(resyncs).toEqual([]);
     } finally {
       unsubscribe();
+      warn.mockRestore();
+      query.mockRestore();
     }
   }, 30_000);
 
