@@ -3513,6 +3513,18 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "coa-break-even",
+            title: "Break-even",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            blocks: [],
+            actions: [],
+            links: [],
+          },
           reportCompanyName: "Example s.r.o.",
           reportCurrency: "EUR",
           fromResponse: "2026-01-01",
