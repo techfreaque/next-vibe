@@ -152,7 +152,7 @@ export function TravelOrderCreateWidget({
         ) : undefined
       }
     >
-      <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+      <Div className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <EntityPickerFieldWidget fieldName="employeeId" field={c.employeeId} />
         <TextFieldWidget fieldName="purpose" field={c.purpose} />

@@ -210,6 +210,14 @@ export const translations = {
     chooseCar: "Choose a company car to see its trips.",
   },
   trip: {
+    chooseDate: "Choose date",
+    noOrder: "Without a business trip",
+    linkHelp:
+      "For a business drive, choose a trip that matches the vehicle, date and driver. You can also start the drive from the trip itself.",
+    orderIneligible:
+      "This business trip does not match the drive. Check the vehicle, date and driver.",
+    savedWithoutOrder:
+      "The drive was saved in the logbook without a link to a business trip.",
     title: "Log a trip",
     titleShort: "Log trip",
     description:

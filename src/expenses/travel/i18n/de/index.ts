@@ -214,6 +214,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wähle einen Firmenwagen, um seine Fahrten zu sehen.",
   },
   trip: {
+    chooseDate: "Datum wählen",
+    noOrder: "Ohne Dienstreise",
+    linkHelp:
+      "Für eine dienstliche Fahrt kannst du eine Reise zum Wagen, Datum und Fahrer auswählen. Du kannst die Fahrt auch direkt in der Dienstreise starten.",
+    orderIneligible:
+      "Diese Dienstreise passt nicht zur Fahrt. Prüfe Wagen, Datum und Fahrer.",
+    savedWithoutOrder:
+      "Die Fahrt steht ohne Zuordnung zu einer Dienstreise im Fahrtenbuch.",
     title: "Fahrt eintragen",
     titleShort: "Fahrt eintragen",
     description:

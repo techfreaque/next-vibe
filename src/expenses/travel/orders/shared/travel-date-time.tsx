@@ -96,7 +96,7 @@ export function TravelDateTime({
         const label = t(field.label);
 
         return (
-          <FormItem>
+          <FormItem className="min-w-0">
             <FormLabel>{label}</FormLabel>
             <Div className="flex min-w-0 gap-2">
               <FormControl>
@@ -106,6 +106,7 @@ export function TravelDateTime({
                   name={input.name}
                   locale={locale}
                   aria-label={label}
+                  placeholder={t("trip.chooseDate")}
                   disabled={disabled}
                   value={day}
                   onBlur={input.onBlur}

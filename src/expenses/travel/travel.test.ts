@@ -655,7 +655,7 @@ describe("company car logbook and motor tax", () => {
     }
   });
 
-  it("links company-car distance without reimbursing it and lists only registered cars", async () => {
+  it("links only eligible company-car drives and leaves manual drives separate", async () => {
     await pg.query(
       "INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Office laptop')",
       [crypto.randomUUID(), companySk],
@@ -715,6 +715,25 @@ describe("company car logbook and motor tax", () => {
     );
     expect(wrongOrder.success).toBe(false);
     expect(privateTrip.data.order.mileageCents).toBe(35 * 27);
+
+    for (const invalid of [
+      { tripDate: new Date("2026-03-11") },
+      { tripDate: new Date("2026-03-13") },
+      { driverEmployeeId: managerEmployee },
+    ]) {
+      const result = await VehicleTripAddRepository.add(
+        { ...drive, ...invalid }, travellerUser, logger, defaultLocale,
+      );
+      expect(result.success).toBe(false);
+    }
+    const standalone = await VehicleTripAddRepository.add(
+      { ...drive, travelOrderId: undefined, odometerStart: 1540, odometerEnd: 1550 },
+      travellerUser, logger, defaultLocale,
+    );
+    expect(standalone.success && standalone.data.km).toBe(10);
+    const afterStandalone = await open();
+    expect(afterStandalone.success && afterStandalone.data.loggedDistanceKm).toBeNull();
+
 
     const saved = await VehicleTripAddRepository.add(drive, travellerUser, logger, defaultLocale);
     expect(saved.success && saved.data.km).toBe(35);

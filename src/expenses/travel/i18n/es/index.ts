@@ -214,6 +214,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Elige un coche de empresa para ver sus trayectos.",
   },
   trip: {
+    chooseDate: "Elegir fecha",
+    noOrder: "Sin viaje de trabajo",
+    linkHelp:
+      "Para un trayecto de trabajo, elige un viaje que coincida con el vehículo, la fecha y el conductor. También puedes registrar el trayecto desde el propio viaje.",
+    orderIneligible:
+      "El viaje de trabajo no coincide con el trayecto. Comprueba el vehículo, la fecha y el conductor.",
+    savedWithoutOrder:
+      "El trayecto se ha guardado en el registro sin vincularlo a un viaje de trabajo.",
     title: "Registrar un trayecto",
     titleShort: "Nuevo trayecto",
     description:

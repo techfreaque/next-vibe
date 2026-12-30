@@ -212,6 +212,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Wybierz samochód służbowy, aby zobaczyć jego przejazdy.",
   },
   trip: {
+    chooseDate: "Wybierz datę",
+    noOrder: "Bez delegacji",
+    linkHelp:
+      "Przejazd służbowy możesz powiązać z delegacją, jeśli zgadzają się samochód, data i kierowca. Możesz też dodać przejazd bezpośrednio z delegacji.",
+    orderIneligible:
+      "Delegacja nie pasuje do przejazdu. Sprawdź samochód, datę i kierowcę.",
+    savedWithoutOrder:
+      "Przejazd zapisano w ewidencji bez powiązania z delegacją.",
     title: "Dodaj przejazd",
     titleShort: "Dodaj przejazd",
     description:

@@ -16,9 +16,10 @@ import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
 import { fleetVehicles, vehicleTrips } from "../../db";
-import { LogbookIssue, TravelTransport, TripPurpose } from "../../enum";
+import { LogbookIssue } from "../../enum";
 import { loadOrderAccess } from "../../orders/shared/order";
 import { loadTravelCompany, toCents, travelFail } from "../../shared/company";
+import { matchesTravelDrive } from "../trip-order";
 import type {
   VehicleTripAddRequest,
   VehicleTripAddResponse,
@@ -85,6 +86,7 @@ export class VehicleTripAddRepository {
             );
           }
         }
+        const tripDate = isoDay(data.tripDate);
         if (data.travelOrderId) {
           const access = await loadOrderAccess(
             tx,
@@ -97,20 +99,25 @@ export class VehicleTripAddRepository {
             return access;
           }
           const { order } = access.data;
+          const wrongCompany = order.companyId !== data.companyId;
           if (
-            order.companyId !== data.companyId ||
-            order.transport !== TravelTransport.COMPANY_VEHICLE ||
-            order.vehicleAssetId !== data.vehicleAssetId ||
-            data.purpose !== TripPurpose.BUSINESS
+            wrongCompany ||
+            !matchesTravelDrive(
+              {
+                ...order,
+                departAt: isoDay(order.departAt),
+                returnAt: isoDay(order.returnAt),
+              },
+              { ...data, tripDate },
+            )
           ) {
             return travelFail(
               locale,
-              "errors.orderInvalid",
+              wrongCompany ? "errors.orderInvalid" : "trip.orderIneligible",
               ErrorResponseTypes.VALIDATION_ERROR,
             );
           }
         }
-        const tripDate = isoDay(data.tripDate);
         const [previous] = await tx
           .select({ odometerEnd: vehicleTrips.odometerEnd })
           .from(vehicleTrips)

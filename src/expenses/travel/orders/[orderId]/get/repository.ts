@@ -58,7 +58,6 @@ export class TravelOrderGetRepository {
         ...toOrderRow(order, employeeName, company.country, access.data),
         companyId: order.companyId,
         decisionNote: order.decisionNote,
-        vehicleAssetId: order.vehicleAssetId,
         loggedDistanceKm: logged?.km ?? null,
       });
     } catch (error) {

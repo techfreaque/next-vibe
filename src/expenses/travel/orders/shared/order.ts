@@ -220,6 +220,7 @@ export function toOrderRow(
 ): TravelOrderRow {
   return {
     ...toOrderView(order, employeeName, companyCountry),
+    vehicleAssetId: order.vehicleAssetId,
     total: (order.perDiemCents + order.mileageCents) / 100,
     canDecide: caller.canDecide && order.status === TravelOrderStatus.REQUESTED,
     canSettle:

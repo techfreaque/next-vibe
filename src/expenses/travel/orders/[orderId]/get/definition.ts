@@ -61,11 +61,6 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
       }),
       ...travelOrderRowFields,
-      vehicleAssetId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.uuid().nullable(),
-      }),
       loggedDistanceKm: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.loggedDistance",
@@ -89,7 +84,6 @@ const { GET } = createEndpoint({
       default: {
         ...EXAMPLE_ORDER_ROW,
         companyId: EXAMPLE_COMPANY_ID,
-        vehicleAssetId: null,
         loggedDistanceKm: null,
         decisionNote: null,
       },

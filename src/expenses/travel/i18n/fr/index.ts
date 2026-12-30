@@ -214,6 +214,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Choisissez une voiture de société pour voir ses trajets.",
   },
   trip: {
+    chooseDate: "Choisir une date",
+    noOrder: "Sans déplacement professionnel",
+    linkHelp:
+      "Pour un trajet professionnel, choisis un déplacement qui correspond au véhicule, à la date et au conducteur. Tu peux aussi saisir le trajet depuis le déplacement.",
+    orderIneligible:
+      "Le déplacement ne correspond pas au trajet. Vérifie le véhicule, la date et le conducteur.",
+    savedWithoutOrder:
+      "Le trajet a été enregistré dans le carnet sans lien avec un déplacement professionnel.",
     title: "Saisir un trajet",
     titleShort: "Nouveau trajet",
     description:

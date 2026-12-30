@@ -212,6 +212,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Scegli un’auto aziendale per vedere i suoi tragitti.",
   },
   trip: {
+    chooseDate: "Scegli una data",
+    noOrder: "Senza trasferta",
+    linkHelp:
+      "Per un tragitto di lavoro, scegli una trasferta che corrisponda al veicolo, alla data e al conducente. Puoi registrare il tragitto anche dalla trasferta stessa.",
+    orderIneligible:
+      "La trasferta non corrisponde al tragitto. Controlla il veicolo, la data e il conducente.",
+    savedWithoutOrder:
+      "Il tragitto è stato salvato nel registro senza associarlo a una trasferta.",
     title: "Registra un viaggio",
     titleShort: "Nuovo viaggio",
     description:

@@ -90,12 +90,20 @@ export function VehicleLogbookWidget({
           <DateFieldWidget
             fieldName="from"
             utcCalendarDay
-            field={{ ...c.from, label: "logbook.periodFrom" }}
+            field={{
+              ...c.from,
+              label: "logbook.periodFrom",
+              placeholder: "trip.chooseDate",
+            }}
           />
           <DateFieldWidget
             fieldName="to"
             utcCalendarDay
-            field={{ ...c.to, label: "logbook.periodTo" }}
+            field={{
+              ...c.to,
+              label: "logbook.periodTo",
+              placeholder: "trip.chooseDate",
+            }}
           />
         </>
       }

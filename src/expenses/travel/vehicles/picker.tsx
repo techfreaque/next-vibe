@@ -57,7 +57,7 @@ export function FleetVehiclePicker({
       control={form.control}
       name="vehicleAssetId"
       render={({ field }) => (
-        <FormItem>
+        <FormItem className="min-w-0">
           <FormLabel>{t("fields.vehicleAssetId")}</FormLabel>
           <Select
             value={typeof field.value === "string" ? field.value : ""}
@@ -69,7 +69,10 @@ export function FleetVehiclePicker({
             name={field.name}
           >
             <FormControl>
-              <SelectTrigger ref={field.ref}>
+              <SelectTrigger
+                className="min-w-0 [&>span]:truncate [&>svg]:shrink-0"
+                ref={field.ref}
+              >
                 <SelectValue placeholder={t("logbook.chooseVehicle")} />
               </SelectTrigger>
             </FormControl>

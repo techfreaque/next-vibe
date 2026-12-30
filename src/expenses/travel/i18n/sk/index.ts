@@ -212,6 +212,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Vyberte firemné auto a uvidíte jeho jazdy.",
   },
   trip: {
+    chooseDate: "Vyber dátum",
+    noOrder: "Bez pracovnej cesty",
+    linkHelp:
+      "Pri služobnej jazde vyber pracovnú cestu, ktorá zodpovedá vozidlu, dátumu a vodičovi. Jazdu môžeš pridať aj priamo z pracovnej cesty.",
+    orderIneligible:
+      "Pracovná cesta nezodpovedá jazde. Skontroluj vozidlo, dátum a vodiča.",
+    savedWithoutOrder:
+      "Jazda je uložená v knihe jázd bez priradenia k pracovnej ceste.",
     title: "Zapísať jazdu",
     titleShort: "Nová jazda",
     description:

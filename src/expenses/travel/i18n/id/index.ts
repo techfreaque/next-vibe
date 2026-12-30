@@ -213,6 +213,14 @@ export const translations: typeof enTranslations = {
     chooseCar: "Pilih mobil perusahaan untuk melihat perjalanannya.",
   },
   trip: {
+    chooseDate: "Pilih tanggal",
+    noOrder: "Tanpa perjalanan dinas",
+    linkHelp:
+      "Untuk berkendara dalam rangka dinas, pilih perjalanan yang sesuai dengan kendaraan, tanggal, dan pengemudi. Kamu juga bisa mencatat kegiatan berkendara langsung dari perjalanan dinas.",
+    orderIneligible:
+      "Perjalanan dinas ini tidak cocok. Periksa kendaraan, tanggal, dan pengemudi.",
+    savedWithoutOrder:
+      "Catatan berkendara sudah disimpan di buku log tanpa dikaitkan dengan perjalanan dinas.",
     title: "Catat perjalanan",
     titleShort: "Catat perjalanan",
     description:
