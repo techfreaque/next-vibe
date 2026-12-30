@@ -2519,7 +2519,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
               },
             }
           : {}),
-        ...((outcome === "failed" || outcome === "caller-aborted") && {
+        // Pagehide can end the retry sequence during backoff after an attempt failed.
+        ...((diag.failedAt !== undefined || outcome === "caller-aborted") && {
           failureProgress: {
             ...requestProgress(diag),
             phase: diag.phase ?? null,
@@ -2536,8 +2537,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
                 : signal?.aborted
                   ? "aborted"
                   : null,
-            visibilityAtFailure: currentVisibility(),
-            onlineAtFailure: browserOnline(),
+            visibilityAtFailure:
+              diag.transportAttempt?.["visibility"] ?? currentVisibility(),
+            onlineAtFailure:
+              diag.transportAttempt?.["online"] ?? browserOnline(),
             ...(diag.malformedResponseShape && {
               malformedResponseShape: diag.malformedResponseShape,
             }),
@@ -2605,9 +2608,8 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         ) {
           previous.diag.unloadedReadTeardown = true;
         }
-        // The retry is still in flight. Leaving the document ends our
-        // observation of it, but provides no cancellation receipt for the
-        // first attempt, which failed before the retry began.
+        // Leaving ends observation of the retry sequence without a
+        // cancellation receipt for the original failed attempt.
         reportedOnPagehide = true;
         reportPrevious("pending", false);
       });

@@ -3397,6 +3397,11 @@ describe("request id propagation", () => {
       expect(pendingReports[0]?.metadata).toContainEqual(
         expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
       );
+      expect(pendingReports[0]?.metadata).not.toContainEqual(
+        expect.objectContaining({
+          retryFailureProgress: expect.anything(),
+        }),
+      );
       finishPagehideRetry();
       expect((await interruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
@@ -8288,7 +8293,6 @@ describe("request id propagation", () => {
     const { OperationalOutcome } =
       await import("../../logger/operational-outcomes");
     const { pageLifecycle } = await import("../../logger/page-lifecycle");
-    setConcurrentDropRetryDelaysForTests([5_000, 5_000]);
     const user = {
       isPublic: true as const,
       leadId: "00000000-0000-4000-8000-000000000002",
@@ -8296,6 +8300,7 @@ describe("request id propagation", () => {
     };
     const lose = async (
       siblingDropBeforeMs: number | null,
+      retryFailsBeforePagehide = false,
     ): Promise<{ rows: LogRow[]; sent: number }> => {
       // The unloads of earlier steps keep their timestamps: start later.
       jest.advanceTimersByTime(5);
@@ -8318,7 +8323,10 @@ describe("request id propagation", () => {
       // A request that starts right after the network came back waits
       // before its retry (interruptedOnResume), like a stalled dispatch.
       pageEvents.dispatchEvent(new Event("online"));
-      fetchFailures = 1;
+      setConcurrentDropRetryDelaysForTests(
+        retryFailsBeforePagehide ? [0, 5_000] : [5_000, 5_000],
+      );
+      fetchFailures = retryFailsBeforePagehide ? 2 : 1;
       const backoff = observeRetryBackoff(5_000);
       try {
         const pending = callApi<CreateApiEndpointAny>(
@@ -8330,6 +8338,9 @@ describe("request id propagation", () => {
           undefined,
         );
         await backoff.armed;
+        if (retryFailsBeforePagehide) {
+          jest.advanceTimersByTime(1_070);
+        }
         pageEvents.dispatchEvent(
           Object.assign(new Event("pagehide"), { persisted: false }),
         );
@@ -8368,6 +8379,28 @@ describe("request id propagation", () => {
             row.message === "Endpoint transport failed: GET request",
         ),
       ).toHaveLength(1);
+
+      // The retry failed before the document left during the next backoff.
+      const failedRetry = await lose(null, true);
+      expect(failedRetry.sent).toBe(2);
+      const failures = failedRetry.rows.filter(
+        (row) =>
+          row.level === "error" &&
+          row.message === "Endpoint transport failed: GET request",
+      );
+      expect(failures).toHaveLength(1);
+      expect(failures[0]?.metadata).toContainEqual(
+        expect.objectContaining({
+          retryOutcome: "pending",
+          retryStatus: null,
+          retryFailureProgress: expect.objectContaining({
+            phase: "fetch",
+            failureName: "TypeError",
+            visibilityAtFailure: "visible",
+            onlineAtFailure: true,
+          }),
+        }),
+      );
     } finally {
       jest.useRealTimers();
       setConcurrentDropRetryDelaysForTests();
