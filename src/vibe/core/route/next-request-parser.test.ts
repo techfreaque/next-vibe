@@ -7,6 +7,7 @@ import { describe, expect, it } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import { takeOccurrenceEvidence } from "../../logger/db-persist";
 import {
   httpValidationEvidence,
   setHttpSecurityContext,
@@ -345,6 +346,7 @@ describe("parseRequestBody diagnostic privacy", () => {
       new NextRequest(url, {
         method: "POST",
         headers: {
+          authorization: "Bearer fixture-credential",
           "content-type": "application/json; diagnostic=secret-parameter",
         },
         body: badJson,
@@ -371,10 +373,35 @@ describe("parseRequestBody diagnostic privacy", () => {
         }),
       }),
     );
+    const receipts = logs.flatMap((entry) => {
+      const { evidence } = takeOccurrenceEvidence([entry]);
+      return evidence ? [evidence] : [];
+    });
+    expect(receipts).toEqual([
+      expect.objectContaining({
+        bodyStage: "decode-json",
+        contentTypeFamily: "json",
+        receivedBytes: Buffer.byteLength(badJson),
+        receivedCharacters: badJson.length,
+        jsonInputShape: "starts-with-object",
+        jsonParserReason: "syntax",
+        authorizationPresent: true,
+        pageBuildPresent: false,
+      }),
+      expect.objectContaining({
+        bodyStage: "decode-multipart-json",
+        contentTypeFamily: "multipart",
+        receivedCharacters: badJson.length,
+        jsonInputShape: "starts-with-object",
+        jsonParserReason: "syntax",
+        authorizationPresent: false,
+      }),
+    ]);
     const diagnostics = JSON.stringify(logs);
     for (const value of [
       "unquoted-private-narration",
       "synthetic-secret",
+      "fixture-credential",
       "private-payee-name",
       "secret-parameter",
       "query-secret",

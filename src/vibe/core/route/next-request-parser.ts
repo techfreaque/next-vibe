@@ -528,6 +528,12 @@ export async function parseRequestBody(
       logger.error("Request body empty despite Content-Length", {
         ...httpRefusalForLogger(logger, "empty-declared-request-body"),
         httpCaller: httpCallerForLogger(logger) ?? describeHttpCaller(request),
+        occurrenceEvidence: {
+          bodyStage,
+          contentTypeFamily,
+          contentLength,
+          receivedBytes,
+        },
         contentLength,
         receivedBytes,
         contentTypeFamily,
@@ -654,9 +660,24 @@ export async function parseRequestBody(
           }
         : undefined;
     await beforeRejectionLog?.();
+    const caller = httpCallerForLogger(logger) ?? describeHttpCaller(request);
     logger.error("[Request Parser] Malformed request body", {
       ...httpRefusalForLogger(logger, "malformed-request-body"),
-      httpCaller: httpCallerForLogger(logger) ?? describeHttpCaller(request),
+      httpCaller: caller,
+      occurrenceEvidence: {
+        bodyStage,
+        contentTypeFamily,
+        contentLength,
+        receivedBytes,
+        receivedCharacters,
+        jsonInputShape: jsonFailure?.inputShape ?? null,
+        jsonParserReason: jsonFailure?.parserReason ?? null,
+        userAgentFamily: caller.userAgentFamily,
+        authorizationPresent: caller.authorizationPresent,
+        leadCookiePresent: caller.leadCookiePresent,
+        pageBuildPresent: caller.reportedPageBuildId !== null,
+        fetchSite: caller.requestContext?.fetchSite ?? null,
+      },
       contentTypeFamily,
       bodyStage,
       status: 400,
