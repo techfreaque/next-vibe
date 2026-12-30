@@ -106,6 +106,11 @@ import {
   agentEnvSchema,
 } from "../../vibe/agent/env";
 import {
+  refusalDatasetEnv,
+  refusalDatasetEnvExamples,
+  refusalDatasetEnvSchema,
+} from "../../vibe/agent/refusal-index/dataset/env";
+import {
   browserEnv,
   browserEnvExamples,
   browserEnvSchema,
@@ -296,6 +301,11 @@ export const envModules: Record<
     examples: cortexEnvExamples,
   },
   agent: { env: agentEnv, schema: agentEnvSchema, examples: agentEnvExamples },
+  refusalDataset: {
+    env: refusalDatasetEnv,
+    schema: refusalDatasetEnvSchema,
+    examples: refusalDatasetEnvExamples,
+  },
   browser: {
     env: browserEnv,
     schema: browserEnvSchema,
@@ -385,6 +395,7 @@ export const envSchema = apiKeysEnvSchema
   .merge(signupEnvSchema)
   .merge(cortexEnvSchema)
   .merge(agentEnvSchema)
+  .merge(refusalDatasetEnvSchema)
   .merge(browserEnvSchema)
   .merge(coreEnvSchema)
   .merge(databaseEnvSchema)

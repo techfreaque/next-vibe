@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 155
+ * routes: 156
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -16,11 +16,11 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/help": "b0ac0f18",
   "/media-studio": "1e612537",
   "/media-studio/[kind]": "1ece2adc",
-  "/models": "28b72cbb",
-  "/models/[modelId]": "33eb0cb1",
-  "/models/changelog": "0bb58b14",
-  "/models/compare": "22ee1099",
-  "/models/compare/[a]/[b]": "2d1257b2",
+  "/models": "54d5bf52",
+  "/models/[modelId]": "ce6dc05c",
+  "/models/changelog": "859da2f2",
+  "/models/compare": "b7840bdd",
+  "/models/compare/[a]/[b]": "289805bd",
   "/models/guide": "9ed829b0",
   "/quote/[estimateId]": "59090f93",
   "/skill/[skillId]": "6b8b5a7f",
@@ -29,7 +29,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "c49a3486",
   "/story/abliterated-ai-chat": "190a99d5",
   "/story/about-us": "1fe6a01b",
-  "/story/blog": "cb1d7c21",
+  "/story/blog": "bff19c84",
   "/story/blog/abliterated-model-gguf-guide": "8636dec6",
   "/story/blog/abliterated-vs-uncensored-models": "665c6308",
   "/story/blog/ai-agent-runs-a-startup": "3b6fcdd6",
@@ -37,6 +37,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/ai-fanfiction-writing-workflow": "38fa9548",
   "/story/blog/ai-music-and-voice-generators": "fea9ada9",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "d012e69e",
+  "/story/blog/ai-predictions-2027": "5a4504da",
   "/story/blog/ai-roleplay-without-filter": "514cd923",
   "/story/blog/ai-video-generators-compared": "9e9b9555",
   "/story/blog/ai-with-no-restrictions": "eed0adf9",
@@ -155,7 +156,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/newsletter/[email]": "1a15f299",
   "/story/partners": "06d653bf",
   "/story/privacy-policy": "174f191a",
-  "/story/refusal-index": "b687b3b0",
+  "/story/refusal-index": "e9843eb1",
   "/story/security": "357990f0",
   "/story/self-host": "fcfaf0d3",
   "/story/self-host/use-your-ai-subscription": "519d06f3",

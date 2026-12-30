@@ -18,6 +18,7 @@ export const NO_DEADLINE_ROUTES: readonly (readonly [string, string])[] = [
   ["POST","v1/images/generations"],
   ["POST","v1/messages"],
   ["POST","v1/responses"],
+  ["POST","v1/tools"],
   ["POST","vibe/agent/ai-stream/run"],
   ["POST","vibe/agent/ai-stream/run/follow"],
   ["POST","vibe/agent/ai-stream/stream"],
