@@ -10,7 +10,6 @@
 import "server-only";
 
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
-import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import {
   persistRunHeartbeat,
   RUN_HEARTBEAT_INTERVAL_MS,
@@ -40,7 +39,7 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { getStorageAdapter } from "../../../chat/storage";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { resolveMediaUpstreamCost } from "../../shared/media-generation";
-import { scopedTranslation } from "../i18n";
+import { recoveredJobFailure } from "../recover-job/failure";
 import { mediaJobRoutes } from "../recover-job/repository";
 import {
   cancelMediaJob,
@@ -479,13 +478,15 @@ export class MediaCallJobsRepository {
       ageMs,
       charged: false,
     });
-    const { t } = scopedTranslation.scopedT(owner.locale);
     return {
       status: "failed",
       output: TaskCompletion.failedOutput(
-        fail({
-          message: t("failed"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        await recoveredJobFailure({
+          kind,
+          modelId: job.model,
+          answer,
+          user: owner.user,
+          locale: owner.locale,
         }),
       ),
     };

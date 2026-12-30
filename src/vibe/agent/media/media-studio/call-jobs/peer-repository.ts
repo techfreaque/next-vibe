@@ -11,6 +11,7 @@ import { trackBackgroundWork } from "next-vibe/core/utils/background-work";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
+import { TaskCompletion } from "next-vibe/execute-tool/repository/completion";
 import { emitToolResult } from "next-vibe/execute-tool/repository/incoming";
 import { LocalExecutionAsync } from "next-vibe/execute-tool/repository/local-async";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -22,10 +23,12 @@ import { CreditRepository } from "@/credits/repository";
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
 
+import { parseToolFailureOutput } from "../../../ai-stream/repository/tools/tool-failure-log";
 import { getStorageAdapter } from "../../../chat/storage";
 import { withMediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { resolveMediaUpstreamCost } from "../../shared/media-generation";
 import { scopedTranslation } from "../i18n";
+import { recoveredJobFailure } from "../recover-job/failure";
 import {
   cancelMediaJob,
   isPendingRecoveredJob,
@@ -274,7 +277,6 @@ export class PeerMediaJobsRepository {
       );
 
       let outcome = job.outcome;
-      const { t } = scopedTranslation.scopedT(locale);
       if (!outcome) {
         const retrieved = await retrieveMediaJob({
           kind: job.kind,
@@ -322,7 +324,18 @@ export class PeerMediaJobsRepository {
             file: { fileId: id, threadId: id },
           };
         } else {
-          outcome = { status: "failed", output: { message: t("failed") } };
+          outcome = {
+            status: "failed",
+            output: TaskCompletion.failedOutput(
+              await recoveredJobFailure({
+                kind: job.kind,
+                modelId: job.receipt.model,
+                answer: retrieved,
+                user: owner.user,
+                locale,
+              }),
+            ),
+          };
         }
         const [saved] = await db
           .update(peerMediaJobs)
@@ -346,10 +359,11 @@ export class PeerMediaJobsRepository {
         job.userId,
         outcome.status === "completed"
           ? success({ result: outcome.output })
-          : fail({
-              message: t("failed"),
-              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-            }),
+          : (parseToolFailureOutput(outcome.output) ??
+              fail({
+                message: scopedTranslation.scopedT(locale).t("failed"),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              })),
         logger,
         job.requester,
         id,

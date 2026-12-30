@@ -1,0 +1,86 @@
+import { expect, test } from "bun:test";
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import { ApiProvider } from "../../../models/models";
+import { VideoGenModelId } from "../../video-generation/models";
+import { recoveredJobFailure } from "./failure";
+import {
+  isPendingRecoveredJob,
+  type RetrievedJob,
+  retrieveMediaJob,
+} from "./retrieve";
+
+async function veniceAnswer(
+  payload: Record<string, string | boolean>,
+  status: number,
+): Promise<RetrievedJob | null> {
+  return await retrieveMediaJob({
+    kind: "video",
+    route: {
+      apiProvider: ApiProvider.VENICE_AI,
+      providerModel: "wan-2-2-enhanced-image-to-video",
+    },
+    providerJobId: "q-1",
+    fetchImpl: Object.assign(
+      async (): Promise<Response> => Response.json(payload, { status }),
+      { preconnect: fetch.preconnect },
+    ),
+  });
+}
+
+async function failureOf(
+  modelId: string,
+  answer: RetrievedJob | null,
+): Promise<ErrorResponseType> {
+  return await recoveredJobFailure({
+    kind: "video",
+    modelId,
+    answer,
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale: "en-US",
+  });
+}
+
+// Prod pdL_mNnnQAIGaNYx 2026-12-30.
+const refusal = {
+  error: "Your input was blocked by content moderation.",
+  credits_refunded: true,
+};
+
+test("a refusal after the hand-over says so and asks for a change", async () => {
+  const answer = await veniceAnswer(refusal, 422);
+  expect(isPendingRecoveredJob(answer, 20_000)).toBe(false);
+  const failure = await failureOf(
+    VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+    answer,
+  );
+  expect(failure.errorType).toEqual(ErrorResponseTypes.BAD_REQUEST);
+  expect(failure.message).toContain(
+    "blocked by content moderation. This model will refuse the same prompt again",
+  );
+  // Nothing is less filtered than an uncensored model.
+  expect(failure.message).not.toContain("Less filtered models");
+});
+
+test("the refusal of a mainstream model names less filtered ones", async () => {
+  const failure = await failureOf(
+    VideoGenModelId.HAILUO_2_3_FAST_I2V,
+    await veniceAnswer(refusal, 422),
+  );
+  expect(failure.message).toMatch(/Less filtered models: \w/);
+});
+
+test("any other failure stays a provider failure", async () => {
+  const failure = await failureOf(
+    VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+    await veniceAnswer({ error: "Render failed", credits_refunded: true }, 500),
+  );
+  expect(failure.errorType).toEqual(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+  expect(failure.message).toMatch(/^Generation failed$/);
+});
