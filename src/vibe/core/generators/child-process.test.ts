@@ -48,6 +48,7 @@ describe("runGeneratorsInChildProcess", () => {
           logger,
           only: new Set(["tasks", "email"]),
           force: false,
+          viteOwnsRouteTree: true,
           signal: new AbortController().signal,
           entry,
         }),
@@ -62,7 +63,7 @@ describe("runGeneratorsInChildProcess", () => {
     }
     expect(ticks).toBeGreaterThan(10);
     expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({
-      args: ["--only=tasks,email", "--cached"],
+      args: ["--only=tasks,email", "--cached", "--vite-owns-route-tree"],
       preferredHost: null,
     });
   });
@@ -74,6 +75,7 @@ describe("runGeneratorsInChildProcess", () => {
       logger,
       only: new Set(["tasks"]),
       force: true,
+      viteOwnsRouteTree: false,
       signal: controller.signal,
       entry,
     });

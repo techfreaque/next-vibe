@@ -1,15 +1,22 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import definition from "@/llms.txt/definition";
 
 import { createEndpointLogger } from "../../../logger/server";
+import {
+  addDirectoryToLiveIndex,
+  buildLiveIndex,
+  clearDirtyFlags,
+  removeDirectoryRoutesFromLiveIndex,
+  updateLiveIndex,
+} from "./live-index";
 import { collectRootEndpoints } from "./root-endpoints";
 import { buildGeneratorContext } from "./shared-inputs";
 
-test("both generators serve the definition's root address with literal dots", async () => {
+test("updates root, API and page routes while Vite owns the route tree", async () => {
   const cwd = process.cwd();
   const project = mkdtempSync(join(tmpdir(), "vibe-root-endpoints-"));
   const source = join(project, "src", "llms.txt");
@@ -19,8 +26,9 @@ test("both generators serve the definition's root address with literal dots", as
     writeFileSync(join(source, "definition.ts"), "");
     writeFileSync(join(source, "route.ts"), "export function GET() {}\n");
     process.chdir(project);
+    const logger = createEndpointLogger(false, "en-GLOBAL");
     const ctx = await buildGeneratorContext({
-      logger: createEndpointLogger(false, "en-GLOBAL"),
+      logger,
       force: true,
     });
     ctx.computed.definitionModules.set(join(source, "definition.ts"), definition);
@@ -42,6 +50,78 @@ test("both generators serve the definition's root address with literal dots", as
     expect(tanstackRoute).toContain('import("@/llms.txt/route")');
     expect(readFileSync(join(project, "src/generated/routes/api-route-index.ts"), "utf8"))
       .toContain('ROOT_ENDPOINT_PATHS: readonly string[] = ["/llms.txt"]');
+    const index = buildLiveIndex();
+    clearDirtyFlags(index);
+
+    const feature = join(project, "src", "registration-probe");
+    const route = join(feature, "route.ts");
+    mkdirSync(feature);
+    writeFileSync(route, "export function GET() { return new Response('probe'); }\n");
+    expect(addDirectoryToLiveIndex(index, "registration-probe", feature)).toBe(true);
+    expect(index.dirty.apiRouteRegistration).toBe(true);
+    const watcherCtx = await buildGeneratorContext({
+      logger,
+      force: false,
+      viteOwnsRouteTree: true,
+    });
+    expect(watcherCtx.isWatcherRun).toBe(true);
+
+    const generated = join(project, "src", "generated");
+    const indexPath = join(generated, "routes", "api-route-index.ts");
+    const shell = join(generated, "app-tanstack", "routes", "api.$locale.registration-probe.ts");
+    const routeTree = join(generated, "app-tanstack", "routeTree.gen.ts");
+    expect((await next.generate(watcherCtx)).failed).toBeUndefined();
+    expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
+    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe", "GET"]');
+    expect(readFileSync(shell, "utf8")).toContain('import("@/registration-probe/route")');
+    expect(existsSync(routeTree)).toBe(false);
+
+    clearDirtyFlags(index);
+    updateLiveIndex(index, "change", route);
+    expect(index.dirty.apiRouteRegistration).toBe(false);
+
+    writeFileSync(route, "export function POST() { return new Response('probe'); }\n");
+    updateLiveIndex(index, "change", route);
+    expect(index.dirty.apiRouteRegistration).toBe(true);
+    expect((await next.generate(watcherCtx)).failed).toBeUndefined();
+    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe", "POST"]');
+
+    clearDirtyFlags(index);
+    rmSync(feature, { recursive: true });
+    removeDirectoryRoutesFromLiveIndex(index, "registration-probe", feature);
+    expect(index.dirty.apiRouteRegistration).toBe(true);
+    expect((await next.generate(watcherCtx)).failed).toBeUndefined();
+    expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
+    expect(readFileSync(indexPath, "utf8")).not.toContain("registration-probe");
+    expect(existsSync(shell)).toBe(false);
+
+    clearDirtyFlags(index);
+    const pageDir = join(project, "src", "_pages", "page-registration-probe");
+    const page = join(pageDir, "page.tsx");
+    const layout = join(pageDir, "layout.tsx");
+    mkdirSync(pageDir);
+    writeFileSync(page, "export default function Page() { return null; }\n");
+    writeFileSync(layout, "export default function Layout() { return null; }\n");
+    expect(addDirectoryToLiveIndex(index, "_pages/page-registration-probe", pageDir)).toBe(true);
+    expect(index.dirty.pageRouteMembership).toBe(true);
+    expect(index.dirty.apiRouteRegistration).toBe(false);
+    const pageShell = join(generated, "app-tanstack", "routes", "$locale.page-registration-probe.index.tsx");
+    const layoutShell = join(generated, "app-tanstack", "routes", "$locale.page-registration-probe.tsx");
+    expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
+    expect(existsSync(pageShell)).toBe(true);
+    expect(existsSync(layoutShell)).toBe(true);
+
+    clearDirtyFlags(index);
+    updateLiveIndex(index, "change", page);
+    updateLiveIndex(index, "change", layout);
+    expect(index.dirty.pageRouteMembership).toBe(false);
+    rmSync(pageDir, { recursive: true });
+    removeDirectoryRoutesFromLiveIndex(index, "_pages/page-registration-probe", pageDir);
+    expect(index.dirty.pageRouteMembership).toBe(true);
+    expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
+    expect(existsSync(pageShell)).toBe(false);
+    expect(existsSync(layoutShell)).toBe(false);
+
     mkdirSync(join(project, "public"));
     writeFileSync(join(project, "public/llms.txt"), "static");
     expect(collectRootEndpoints(ctx.computed.definitionModules).errors)

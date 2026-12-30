@@ -24,10 +24,19 @@ export async function runGeneratorsInChildProcess(options: {
   /** Regenerate even when the inputs are unchanged. */
   force: boolean;
   signal: AbortSignal;
+  /** Vite is already rebuilding the TanStack route tree from route shells. */
+  viteOwnsRouteTree: boolean;
   /** Overrides the generator entry point (tests). */
   entry?: string;
 }): Promise<boolean> {
-  const { logger, only, force, signal, entry = GENERATOR_ENTRY } = options;
+  const {
+    logger,
+    only,
+    force,
+    signal,
+    viteOwnsRouteTree,
+    entry = GENERATOR_ENTRY,
+  } = options;
   if (signal.aborted) {
     return false;
   }
@@ -44,6 +53,7 @@ export async function runGeneratorsInChildProcess(options: {
         entry,
         `--only=${[...only].join(",")}`,
         ...(force ? [] : ["--cached"]),
+        ...(viteOwnsRouteTree ? ["--vite-owns-route-tree"] : []),
       ],
       { cwd: getProjectRoot(), env, stdio: ["ignore", "pipe", "pipe"] },
     );

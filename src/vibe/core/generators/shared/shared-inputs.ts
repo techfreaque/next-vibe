@@ -91,13 +91,7 @@ export interface GeneratorContext {
   computed: GeneratorComputed;
   /** When true, ignore gen-cache and regenerate unconditionally. */
   force: boolean;
-  /**
-   * True only when this run was driven by the dev-watcher's live file index
-   * (i.e. a warm `GeneratorInputIndex` was supplied) - meaning a live
-   * TanStack Vite dev server is the caller, running concurrently with this
-   * generation pass. False for every standalone invocation (`vibe gen`,
-   * `vibe build`, setup), where no live dev server exists to race with.
-   */
+  /** True when a running Vite server owns TanStack route-tree generation. */
   isWatcherRun: boolean;
 }
 
@@ -280,6 +274,7 @@ interface BuildContextOptions {
   force: boolean;
   /** Warm index from the dev watcher; disk scan when absent. */
   live?: GeneratorInputIndex;
+  viteOwnsRouteTree?: boolean;
   /**
    * Which computed artifacts to eagerly build. `definitionModules` is parsed only
    * when requested (the endpoint generators need it; a task-only dirty run does not).
@@ -333,7 +328,7 @@ export async function buildGeneratorContext(
       definitionModules: new Map<string, DefinitionDefault>(),
     },
     force: opts.force,
-    isWatcherRun: opts.live !== undefined,
+    isWatcherRun: opts.viteOwnsRouteTree ?? false,
   };
 
   if (opts.need?.definitionModules) {

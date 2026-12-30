@@ -61,6 +61,7 @@ interface RunGeneratorsOptions {
   logger: EndpointLogger;
   force?: boolean;
   live?: GeneratorInputIndex;
+  viteOwnsRouteTree?: boolean;
   only?: ReadonlySet<string>;
   noCache?: boolean;
   /**
@@ -447,6 +448,7 @@ export class GeneratorRunner {
       logger,
       force: opts.force ?? false,
       live: opts.live,
+      viteOwnsRouteTree: opts.viteOwnsRouteTree,
       need: { definitionModules: false },
     });
 
@@ -656,6 +658,7 @@ if (isEntryPoint()) {
   void GeneratorRunner.runGenerators({
     logger,
     force: !args.includes("--cached"),
+    viteOwnsRouteTree: args.includes("--vite-owns-route-tree"),
     ...(only ? { only: new Set(only) } : {}),
   }).then((r) => {
     logger.info(r.output.join("\n"));

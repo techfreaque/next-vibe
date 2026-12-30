@@ -49,6 +49,8 @@ interface FileClass {
 /** Dirty flags - which generator groups need to run */
 interface DirtyFlags {
   endpoints: boolean;
+  apiRouteRegistration: boolean;
+  pageRouteMembership: boolean;
   clientRoutes: boolean;
   taskIndex: boolean;
   seeds: boolean;
@@ -118,6 +120,7 @@ export interface LiveIndex {
    * value = sorted array of method names e.g. ["GET", "POST"]
    */
   methodCache: Map<string, string[]>;
+  routeMethodCache: Map<string, string>;
 
   /** Which generators need to run */
   dirty: DirtyFlags;
@@ -166,6 +169,9 @@ function extractMethodsFromFile(absPath: string): string[] {
       new RegExp(`(?:^|[,{\\s])${method}\\s*:`, "m"),
       // Export destructure: `export const { GET, POST`
       new RegExp(`\\bexport\\s+const\\s+\\{[^}]*\\b${method}\\b`, "m"),
+      new RegExp(
+        `\\bexport\\s+(?:const|(?:async\\s+)?function)\\s+${method}\\b`,
+      ),
       // Methods enum: Methods.GET
       new RegExp(`Methods\\.${method}\\b`),
     ];
@@ -189,6 +195,7 @@ function extractMethodsFromFile(absPath: string): string[] {
 /** Generated, temp, dependency and hidden paths never feed a generator. */
 function isIgnoredWatchPath(normalized: string): boolean {
   return (
+    normalized.startsWith("app/") ||
     normalized.includes("node_modules") ||
     normalized.includes(".git") ||
     normalized.includes(".next") ||
@@ -312,8 +319,17 @@ export function buildLiveIndex(): LiveIndex {
     methodCache.set(defFile, extractMethodsFromFile(defFile));
   }
 
+  const routeMethodCache = new Map(
+    [...routeFiles].map((file) => [
+      file,
+      extractMethodsFromFile(file).join(","),
+    ]),
+  );
+
   const dirty: DirtyFlags = {
     endpoints: true,
+    apiRouteRegistration: false,
+    pageRouteMembership: false,
     clientRoutes: true,
     taskIndex: true,
     seeds: true,
@@ -342,6 +358,7 @@ export function buildLiveIndex(): LiveIndex {
     pageFiles,
     layoutFiles,
     methodCache,
+    routeMethodCache,
     dirty,
   };
 }
@@ -397,9 +414,18 @@ export function updateLiveIndex(
   }
 
   if (base === "route.ts") {
-    if (fileExists) {
+    const previousMethods = index.routeMethodCache.get(normalized);
+    const methods = fileExists
+      ? extractMethodsFromFile(normalized).join(",")
+      : undefined;
+    if (previousMethods !== methods) {
+      index.dirty.apiRouteRegistration = true;
+    }
+    if (methods !== undefined) {
+      index.routeMethodCache.set(normalized, methods);
       index.routeFiles.add(normalized);
     } else {
+      index.routeMethodCache.delete(normalized);
       index.routeFiles.delete(normalized);
     }
     index.dirty.endpoints = true;
@@ -511,21 +537,18 @@ export function updateLiveIndex(
     return;
   }
 
-  if (base === "page.tsx") {
-    if (fileExists) {
-      index.pageFiles.add(normalized);
-    } else {
-      index.pageFiles.delete(normalized);
+  if (
+    (base === "page.tsx" || base === "layout.tsx") &&
+    normalized.startsWith(`${toPosixPath(getUiDir())}/`)
+  ) {
+    const files = base === "page.tsx" ? index.pageFiles : index.layoutFiles;
+    if (files.has(normalized) !== fileExists) {
+      index.dirty.pageRouteMembership = true;
     }
-    index.dirty.platformRoutes = true;
-    return;
-  }
-
-  if (base === "layout.tsx") {
     if (fileExists) {
-      index.layoutFiles.add(normalized);
+      files.add(normalized);
     } else {
-      index.layoutFiles.delete(normalized);
+      files.delete(normalized);
     }
     index.dirty.platformRoutes = true;
   }
@@ -536,6 +559,8 @@ export function updateLiveIndex(
  */
 export function clearDirtyFlags(index: LiveIndex): void {
   index.dirty.endpoints = false;
+  index.dirty.apiRouteRegistration = false;
+  index.dirty.pageRouteMembership = false;
   index.dirty.clientRoutes = false;
   index.dirty.taskIndex = false;
   index.dirty.seeds = false;
@@ -580,4 +605,26 @@ export function addDirectoryToLiveIndex(
     updateLiveIndex(index, "rename", file);
   }
   return true;
+}
+
+/** Directory removal can arrive without events for its routes and layouts. */
+export function removeDirectoryRoutesFromLiveIndex(
+  index: LiveIndex,
+  watchRelativePath: string,
+  absPath: string,
+): void {
+  if (
+    isIgnoredWatchPath(toPosixPath(watchRelativePath)) ||
+    existsSync(absPath)
+  ) {
+    return;
+  }
+  const prefix = `${toPosixPath(absPath)}/`;
+  for (const routes of [index.routeFiles, index.pageFiles, index.layoutFiles]) {
+    for (const route of routes) {
+      if (route.startsWith(prefix)) {
+        updateLiveIndex(index, "rename", route);
+      }
+    }
+  }
 }
