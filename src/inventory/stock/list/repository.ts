@@ -13,7 +13,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { numberColumn, textColumn } from "next-vibe/dataflow/dashboard/figures";
+import { moneyColumns, textColumn } from "next-vibe/dataflow/dashboard/figures";
 import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -68,24 +68,13 @@ export class InventoryStockListRepository {
     const { t } = scopedTranslation.scopedT(locale);
     if (data.figures?.length) {
       const { valueTotals } = report.data;
-      const currency = valueTotals[0]?.currency;
       return success({
         ...report.data,
         stockValueByCurrency: {
           kind: "records",
           columns: [
             textColumn("code", t("stockList.get.response.currency")),
-            {
-              ...numberColumn(
-                "value",
-                t("stockList.get.widget.stockValue"),
-                currency
-                  ? { kind: "money", currency, precision: 4, scale: "decimal" }
-                  : undefined,
-              ),
-              currencyColumn: "currency",
-            },
-            textColumn("currency", t("stockList.get.response.currency")),
+            ...moneyColumns("value", t("stockList.get.widget.stockValue")),
           ],
           rows: valueTotals.map((row) => ({
             key: row.currency,
