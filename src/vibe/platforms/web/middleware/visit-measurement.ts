@@ -1,4 +1,4 @@
-import type { NextRequest } from "next-vibe/ui/lib/request";
+import { type NextRequest, NextResponse } from "next-vibe/ui/lib/request";
 
 import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
 import {
@@ -11,9 +11,17 @@ import {
 } from "@/leads/growth/attribution";
 
 import { coreEnv } from "../../../core/env";
+import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { matchesAppOrigin } from "../../../core/route/csrf";
+import { parseError } from "../../../core/utils/parse-error";
+import {
+  getLeadIdFromRequest,
+  LeadIdCheckResult,
+} from "../../../identity/middleware/lead-id/index";
+import { createEndpointLogger } from "../../../logger/server";
 import { isPublicDocumentPath } from "./public-document";
 
-export function isVisitMeasurementPage(path: string): boolean {
+function isVisitMeasurementPage(path: string): boolean {
   return /^\/[a-z]{2}-[A-Z]+\/story\/privacy-policy\/?$/.test(path);
 }
 
@@ -142,4 +150,75 @@ export function firstPageTouch(
   return touch.source === "outreach" && touch.medium === "email"
     ? { ...touch, landingPath, content: null }
     : { ...touch, landingPath };
+}
+
+export function handleVisitMeasurementObjection(
+  request: NextRequest,
+  path: string,
+  publicOrigin: string,
+  locale: CountryLanguage,
+  leadIdCheck: LeadIdCheckResult,
+): Promise<NextResponse> | undefined {
+  if (
+    request.method !== "POST" ||
+    !isVisitMeasurementPage(path) ||
+    request.nextUrl.searchParams.get("visit-measurement") !== "stop"
+  ) {
+    return undefined;
+  }
+  return respondToVisitMeasurementObjection(
+    request,
+    path,
+    publicOrigin,
+    locale,
+    leadIdCheck,
+  );
+}
+
+async function respondToVisitMeasurementObjection(
+  request: NextRequest,
+  path: string,
+  publicOrigin: string,
+  locale: CountryLanguage,
+  leadIdCheck: LeadIdCheckResult,
+): Promise<NextResponse> {
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  if (
+    matchesAppOrigin(origin, publicOrigin) !== true ||
+    (site !== null && site !== "same-origin")
+  ) {
+    return new NextResponse(null, { status: 403 });
+  }
+  const leadId = getLeadIdFromRequest(request);
+  if (leadIdCheck === LeadIdCheckResult.VALID && leadId) {
+    try {
+      const { objectToVisitMeasurement } =
+        await import("../../../identity/lead/visit-objection");
+      if (await objectToVisitMeasurement(leadId)) {
+        const response = NextResponse.redirect(
+          new URL(`${path}#visit-measurement`, publicOrigin),
+          303,
+        );
+        response.headers.set("Cache-Control", "private, no-store");
+        return response;
+      }
+    } catch (error) {
+      createEndpointLogger(false, locale).error(
+        "Could not save the visit measurement objection",
+        parseError(error),
+      );
+    }
+  }
+  const { scopedTranslation } = await import("../../../identity/lead/i18n");
+  return new NextResponse(
+    scopedTranslation.scopedT(locale).t("errors.visitObjectionFailed"),
+    {
+      status: 503,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    },
+  );
 }

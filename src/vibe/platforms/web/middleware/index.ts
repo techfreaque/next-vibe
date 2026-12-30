@@ -168,7 +168,7 @@ import {
 } from "./utils";
 import {
   firstPageTouch,
-  isVisitMeasurementPage,
+  handleVisitMeasurementObjection,
   landingTouch,
 } from "./visit-measurement";
 
@@ -739,50 +739,15 @@ export async function middleware(
     return res;
   }
 
-  if (
-    request.method === "POST" &&
-    isVisitMeasurementPage(path) &&
-    request.nextUrl.searchParams.get("visit-measurement") === "stop"
-  ) {
-    const origin = request.headers.get("origin");
-    const site = request.headers.get("sec-fetch-site");
-    if (
-      matchesAppOrigin(origin, publicOrigin) !== true ||
-      (site !== null && site !== "same-origin")
-    ) {
-      return new NextResponseClass(null, { status: 403 });
-    }
-    const leadId = getLeadIdFromRequest(request);
-    if (leadIdCheck === LeadIdCheckResult.VALID && leadId) {
-      try {
-        const { objectToVisitMeasurement } =
-          await import("../../../identity/lead/visit-objection");
-        if (await objectToVisitMeasurement(leadId)) {
-          const response = NextResponseClass.redirect(
-            new URL(`${path}#visit-measurement`, publicOrigin),
-            303,
-          );
-          response.headers.set("Cache-Control", "private, no-store");
-          return response;
-        }
-      } catch (error) {
-        createEndpointLogger(false, locale).error(
-          "Could not save the visit measurement objection",
-          parseError(error),
-        );
-      }
-    }
-    const { scopedTranslation } = await import("../../../identity/lead/i18n");
-    return new NextResponseClass(
-      scopedTranslation.scopedT(locale).t("errors.visitObjectionFailed"),
-      {
-        status: 503,
-        headers: {
-          "Cache-Control": "private, no-store",
-          "Content-Type": "text/plain; charset=utf-8",
-        },
-      },
-    );
+  const visitObjection = handleVisitMeasurementObjection(
+    request,
+    path,
+    publicOrigin,
+    locale,
+    leadIdCheck,
+  );
+  if (visitObjection) {
+    return visitObjection;
   }
 
   const isShortLinkHop =
