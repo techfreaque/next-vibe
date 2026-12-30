@@ -6,6 +6,19 @@ export const translations = {
       digital: "Digital",
     },
   },
+  variants: {
+    title: "Sizes and prices",
+    add: "Add sizes",
+    name: "Size",
+    price: "Price per item",
+    addMore: "Add another size",
+    remove: "Remove size",
+    single: "Use one price",
+    nameError: "Enter a different name for each size.",
+    priceError: "Enter a price of zero or more.",
+    saved:
+      "{{count}} sizes saved. Each has its own selling price. You can now add stock for each size.",
+  },
   tags: {
     products: "Products",
     catalog: "Catalog",

@@ -1,6 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  group: {
+    title: "Modifica i prezzi di un gruppo",
+    category: "Gruppo di prodotti",
+    percent: "Variazione del prezzo",
+    hint: "Inserisci 5 per aumentare i prezzi del 5%. Usa il segno meno per abbassarli.",
+    apply: "Modifica i prezzi di vendita",
+    saved: "Prezzi di {{count}} prodotti modificati del {{change}}.",
+    view: "Vedi i prodotti del gruppo",
+    categoryError: "Scegli un gruppo con prodotti di questa azienda.",
+    percentError:
+      "Inserisci una percentuale maggiore di −100 e fino a 1000, diversa da zero.",
+    scope:
+      "Cambiano i prezzi di vendita di tutto il gruppo. I documenti di vendita esistenti e i listini separati mantengono i loro prezzi.",
+  },
   tags: {
     products: "prodotti",
   },

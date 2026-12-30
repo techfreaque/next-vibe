@@ -1,6 +1,19 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  group: {
+    title: "Ubah harga satu kelompok",
+    category: "Kelompok produk",
+    percent: "Perubahan harga",
+    hint: "Masukkan 5 untuk menaikkan harga sebesar 5%. Gunakan tanda minus untuk menurunkannya.",
+    apply: "Ubah harga jual",
+    saved: "Harga {{count}} produk berubah sebesar {{change}}.",
+    view: "Lihat produk dalam kelompok",
+    categoryError: "Pilih kelompok yang berisi produk perusahaan ini.",
+    percentError: "Masukkan persentase di atas −100 hingga 1000, selain nol.",
+    scope:
+      "Harga jual semua produk dalam kelompok akan berubah. Dokumen penjualan lama dan daftar harga terpisah tetap memakai harga sebelumnya.",
+  },
   tags: {
     products: "produk",
   },

@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "डिजिटल",
     },
   },
+  variants: {
+    title: "आकार और कीमतें",
+    add: "आकार जोड़ें",
+    name: "आकार",
+    price: "प्रति पीस कीमत",
+    addMore: "एक और आकार जोड़ें",
+    remove: "आकार हटाएँ",
+    single: "एक ही कीमत रखें",
+    nameError: "हर आकार का अलग नाम दें।",
+    priceError: "शून्य या उससे अधिक कीमत भरें।",
+    saved:
+      "{{count}} आकार अपनी अलग बिक्री कीमत के साथ सहेजे गए। अब आप हर आकार का स्टॉक दर्ज कर सकते हैं।",
+  },
   tags: {
     products: "प्रोडक्ट",
     catalog: "कैटलॉग",

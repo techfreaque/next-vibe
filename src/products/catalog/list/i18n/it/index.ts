@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  sales: {
+    title: "Vendite per prodotto",
+    period: "Periodo",
+    description:
+      "Scopri quale prodotto ha incassato di più nel periodo selezionato.",
+    noCompany:
+      "Scegli un’azienda per vedere quanto ha incassato vendendo ogni prodotto.",
+  },
   tags: {
     products: "Prodotti",
     catalog: "Catalogo",

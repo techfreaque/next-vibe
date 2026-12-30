@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "Digital",
     },
   },
+  variants: {
+    title: "Tamanhos e preços",
+    add: "Adicionar tamanhos",
+    name: "Tamanho",
+    price: "Preço por unidade",
+    addMore: "Adicionar outro tamanho",
+    remove: "Remover tamanho",
+    single: "Usar um só preço",
+    nameError: "Dê um nome diferente a cada tamanho.",
+    priceError: "Informe um preço maior ou igual a zero.",
+    saved:
+      "Você salvou {{count}} tamanhos, cada um com seu preço de venda. Agora você pode registrar o estoque por tamanho.",
+  },
   tags: {
     products: "Produtos",
     catalog: "Catálogo",

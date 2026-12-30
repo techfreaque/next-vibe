@@ -1,4 +1,10 @@
 export const translations = {
+  sales: {
+    title: "Sales by product",
+    period: "Period",
+    description: "See what each product brought in during the selected period.",
+    noCompany: "Choose a business to see what each product brought in.",
+  },
   tags: {
     products: "Products",
     catalog: "Catalog",

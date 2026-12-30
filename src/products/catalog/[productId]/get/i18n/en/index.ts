@@ -1,4 +1,5 @@
 export const translations = {
+  otherSizes: "Other sizes",
   tags: {
     products: "Products",
     catalog: "Catalog",

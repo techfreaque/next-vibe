@@ -241,6 +241,30 @@ export function CatalogProductGetWidget({
 
       <Div className="@container/rf grid min-w-0 items-start gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <Div className="flex min-w-0 flex-col gap-4">
+          {product.otherSizes && product.otherSizes.length > 0 && (
+            <SectionGroup title={t("otherSizes")}>
+              <Div className="flex flex-col items-start gap-1">
+                {product.otherSizes.map((size) => (
+                  <Button
+                    key={size.id}
+                    type="button"
+                    variant="ghost"
+                    className="h-auto max-w-full whitespace-normal text-left"
+                    disabled={!interactive}
+                    onClick={() => {
+                      void import("./definition").then(({ default: detail }) =>
+                        push(detail.GET, {
+                          urlPathParams: { productId: size.id },
+                        }),
+                      );
+                    }}
+                  >
+                    {`${size.name} · ${formatMoney(size.price, size.currency, locale)}`}
+                  </Button>
+                ))}
+              </Div>
+            </SectionGroup>
+          )}
           <RecordSheet>
             <Div className="flex min-w-0 flex-wrap items-end gap-x-10 gap-y-3">
               <Div className="flex flex-col">
@@ -365,13 +389,7 @@ export function CatalogProductGetWidget({
                             ? "get.widget.revenueAccount"
                             : "get.widget.liabilityAccount",
                         )}
-                        value={
-                          offer.accountName
-                            ? [offer.accountCode, offer.accountName]
-                                .filter(Boolean)
-                                .join(" ")
-                            : undefined
-                        }
+                        value={offer.accountName ?? undefined}
                       />
                     </DetailGrid>
                   </Div>

@@ -1,5 +1,6 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  otherSizes: "Pozostałe rozmiary",
   tags: {
     products: "Produkty",
     catalog: "Katalog",

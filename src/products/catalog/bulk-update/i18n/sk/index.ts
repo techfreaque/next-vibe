@@ -1,6 +1,20 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  group: {
+    title: "Zmeniť ceny v skupine",
+    category: "Skupina produktov",
+    percent: "Zmena ceny",
+    hint: "Zadaj 5, ak chceš zvýšiť ceny o 5 %. Znamienkom mínus ich znížiš.",
+    apply: "Zmeniť predajné ceny",
+    saved: "Ceny {{count}} produktov sa zmenili o {{change}}.",
+    view: "Zobraziť produkty skupiny",
+    categoryError: "Vyber skupinu, ktorá obsahuje produkty tejto firmy.",
+    percentError:
+      "Zadaj percento väčšie ako −100 a najviac 1000. Nula cenu nezmení.",
+    scope:
+      "Zmenia sa predajné ceny celej skupiny. Doterajšie predajné doklady a samostatné cenníky si ponechajú pôvodné ceny.",
+  },
   tags: {
     products: "produkty",
   },

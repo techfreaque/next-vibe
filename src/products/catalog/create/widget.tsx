@@ -1,12 +1,16 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
-import { formatQuantity } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatMoney,
+  formatQuantity,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -20,7 +24,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
@@ -31,7 +34,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useCallback, useEffect, useState } from "react";
+import { useFieldArray } from "react-hook-form";
 
+import { useCompanyInvoiceAction } from "@/companies/_shared/company-invoice-action";
 import warehouseList from "@/inventory/warehouse/list/definition";
 
 import { ProductType } from "../../enum";
@@ -53,11 +58,32 @@ export function CatalogCreateWidget({
   const interactive = useWidgetIsInteractive();
   const disabled = useWidgetDisabled();
   const { setValue, getValues, setError } = form;
+  const variants = useFieldArray({ control: form.control, name: "variants" });
+  const hasVariants = variants.fields.length !== 0;
+  const variantNameError = t("variants.nameError");
   const response = useWidgetResponse();
   const warehouseErrorMessage = t("opening.warehouseError");
   const quantityErrorMessage = t("opening.quantityError");
   const warehouseError =
     response?.success === false && response.message === warehouseErrorMessage;
+  const invalidVariantNames =
+    response?.success === false && response.message === variantNameError;
+  useEffect(() => {
+    if (!invalidVariantNames) {
+      return;
+    }
+    const names = new Set<string>();
+    for (const [index, { name }] of (getValues("variants") ?? []).entries()) {
+      const normalized = name.trim().toLowerCase();
+      if (
+        names.has(normalized) ||
+        getValues("details.name").length + name.length + 3 > 255
+      ) {
+        setError(`variants.${index}.name`, { message: variantNameError });
+      }
+      names.add(normalized);
+    }
+  }, [getValues, invalidVariantNames, setError, variantNameError]);
   const openingQuantityError =
     response?.success === false && response.message === quantityErrorMessage;
   useEffect(() => {
@@ -83,7 +109,9 @@ export function CatalogCreateWidget({
   const [stockEntry] = useState(
     () => getValues("details.type") === ProductType.PHYSICAL,
   );
-  const hasOpeningStock = Boolean(companyId && type === ProductType.PHYSICAL);
+  const hasOpeningStock = Boolean(
+    companyId && type === ProductType.PHYSICAL && !hasVariants,
+  );
   const request = companyId ? { companyId, activeOnly: true } : undefined;
   const warehouseQuery = useApiQuery({
     endpoint: warehouseList.GET,
@@ -137,18 +165,14 @@ export function CatalogCreateWidget({
   const handleBrowse = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../list/definition");
-      navigate(def.default.GET, {});
+      navigate(def.default.GET, {
+        data: { filters: { companyId } },
+      });
     })();
   };
 
-  useOpenSaved(
-    stockEntry || data?.result?.openingWarehouseId
-      ? undefined
-      : data?.result?.id,
-    handleViewProduct,
-  );
-
   const result = data?.result;
+  const invoice = useCompanyInvoiceAction(result?.companyId);
 
   if (result?.id) {
     const viewStock = (): void => {
@@ -156,7 +180,7 @@ export function CatalogCreateWidget({
         ({ default: stock }) =>
           replace(stock.GET, {
             data: {
-              companyId,
+              companyId: result.companyId ?? companyId,
               productId: result.id,
               warehouseId: result.openingWarehouseId,
             },
@@ -178,9 +202,16 @@ export function CatalogCreateWidget({
                 {t("post.widget.viewProduct")}
               </Button>
             )}
-            <Button type="button" variant="outline" onClick={handleBrowse}>
-              {t("post.widget.backToList")}
-            </Button>
+            {interactive && result.companyId && result.openingWarehouseId && (
+              <Button type="button" variant="outline" onClick={invoice.open}>
+                {invoice.label}
+              </Button>
+            )}
+            {!result.variants && (
+              <Button type="button" variant="outline" onClick={handleBrowse}>
+                {t("post.widget.backToList")}
+              </Button>
+            )}
           </Div>
         }
         primaryAction={
@@ -189,13 +220,17 @@ export function CatalogCreateWidget({
             onClick={
               result.openingWarehouseId
                 ? viewStock
-                : () => handleViewProduct(result.id)
+                : result.variants
+                  ? handleBrowse
+                  : () => handleViewProduct(result.id)
             }
           >
             {t(
               result.openingWarehouseId
                 ? "opening.viewStock"
-                : "post.widget.viewProduct",
+                : result.variants
+                  ? "post.widget.backToList"
+                  : "post.widget.viewProduct",
             )}
           </Button>
         }
@@ -204,24 +239,55 @@ export function CatalogCreateWidget({
           variant="success"
           title={t("post.success.title")}
           message={
-            result.openingQuantity === undefined
-              ? t("post.success.description")
-              : t("opening.saved", {
-                  quantity: formatQuantity(result.openingQuantity, locale),
+            result.variants
+              ? t("variants.saved", {
+                  count: formatQuantity(result.variants.length, locale),
                 })
+              : result.openingQuantity === undefined
+                ? t("post.success.description")
+                : t("opening.saved", {
+                    quantity: formatQuantity(result.openingQuantity, locale),
+                  })
           }
         />
+        {result.variants && (
+          <SectionGroup title={t("variants.title")}>
+            <DetailGrid columns={2}>
+              {result.variants.map((variant) => (
+                <DetailField
+                  key={variant.id}
+                  label={variant.name}
+                  value={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleViewProduct(variant.id)}
+                    >
+                      {formatMoney(variant.price, currency, locale)}
+                    </Button>
+                  }
+                />
+              ))}
+            </DetailGrid>
+          </SectionGroup>
+        )}
       </AdminForm>
     );
   }
 
+  const variantFields = field.children.variants.child.children;
+  const addVariant = { name: "", price: Number.NaN };
   const fields = field.children.details.children;
   return (
     <AdminForm
       title={t("post.title")}
       description={stockEntry ? undefined : t("post.description")}
       stickyPrimaryAction
-      alert={warehouseError || openingQuantityError ? <></> : undefined}
+      alert={
+        warehouseError || openingQuantityError || invalidVariantNames ? (
+          <></>
+        ) : undefined
+      }
       backButton={back}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
@@ -256,23 +322,94 @@ export function CatalogCreateWidget({
             />
           </>
         )}
+        {interactive &&
+          (hasVariants ? (
+            <SectionGroup title={t("variants.title")}>
+              <Div className="flex min-w-0 flex-col gap-3">
+                {variants.fields.map(({ id }, index) => (
+                  <Div
+                    key={id}
+                    className="grid min-w-0 grid-cols-2 items-start gap-2"
+                  >
+                    <TextFieldWidget
+                      fieldName={`variants.${index}.name`}
+                      field={withValue(variantFields.name, undefined, null)}
+                    />
+                    <NumberFieldWidget
+                      fieldName={`variants.${index}.price`}
+                      presentation="money"
+                      currency={currency}
+                      field={withValue(variantFields.price, undefined, null)}
+                    />
+                    {variants.fields.length > 2 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={disabled}
+                        onClick={() => variants.remove(index)}
+                      >
+                        {t("variants.remove")}
+                      </Button>
+                    )}
+                  </Div>
+                ))}
+                <Div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={disabled || variants.fields.length >= 50}
+                    onClick={() => variants.append(addVariant)}
+                  >
+                    {t("variants.addMore")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => variants.replace([])}
+                  >
+                    {t("variants.single")}
+                  </Button>
+                </Div>
+              </Div>
+            </SectionGroup>
+          ) : (
+            <Button
+              type="button"
+              className="self-start"
+              variant="outline"
+              disabled={
+                disabled || (form.watch("details.openingQuantity") ?? 0) > 0
+              }
+              onClick={() => {
+                if (getValues("details.basePrice") === undefined) {
+                  setValue("details.basePrice", 0);
+                }
+                variants.append([addVariant, addVariant]);
+              }}
+            >
+              {t("variants.add")}
+            </Button>
+          ))}
         <Div className="grid min-w-0 gap-4 @md:grid-cols-2">
-          <NumberFieldWidget
-            fieldName="details.basePrice"
-            presentation="money"
-            currency={currency}
-            field={withValue(
-              stockEntry
-                ? {
-                    ...fields.basePrice,
-                    description: "opening.priceHint",
-                    placeholder: undefined,
-                  }
-                : fields.basePrice,
-              undefined,
-              null,
-            )}
-          />
+          {!hasVariants && (
+            <NumberFieldWidget
+              fieldName="details.basePrice"
+              presentation="money"
+              currency={currency}
+              field={withValue(
+                stockEntry
+                  ? {
+                      ...fields.basePrice,
+                      description: "opening.priceHint",
+                      placeholder: undefined,
+                    }
+                  : fields.basePrice,
+                undefined,
+                null,
+              )}
+            />
+          )}
           {interactive ? (
             <ProductVatField
               suggest

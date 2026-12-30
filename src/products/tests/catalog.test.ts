@@ -33,6 +33,7 @@ import { companies, companyMembers } from "../../companies/db";
 import { CompanyMemberRole } from "../../companies/enum";
 import getEndpoints from "../catalog/[productId]/get/definition";
 import updateEndpoints from "../catalog/[productId]/update/definition";
+import { ProductBulkUpdateRepository } from "../catalog/bulk-update/repository";
 import { CatalogCreateRepository } from "../catalog/create/repository";
 import { ProductType } from "../enum";
 import listEndpoints from "../catalog/list/definition";
@@ -152,6 +153,76 @@ describe("Catalog Product Ownership Auth", () => {
 
   // ── Personal product ──────────────────────────────────────────────────────
 
+  it("creates two separately priced sizes and raises only the selected group's prices", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const [group] = await db
+      .insert(productCategories)
+      .values({ companyId: testCompanyId, ownerUserId: adminUser.id, name: "Sizes" })
+      .returning({ id: productCategories.id });
+    if (!group) {
+      expect(group).toBeDefined();
+      return;
+    }
+    const details = {
+      name: "Catalog size test",
+      imageUrl: undefined,
+      companyId: testCompanyId,
+      categoryId: group.id,
+      type: ProductType.PHYSICAL,
+      basePrice: 0,
+      currency: "EUR",
+      isSubscription: false,
+    };
+    const products = [{ name: "Small", price: 18 }, { name: "Large", price: 25.13 }];
+    try {
+      const duplicate = await CatalogCreateRepository.createProduct(
+        { details, variants: [{ name: "Small", price: 18 }, { name: "SMALL", price: 18 }] },
+        logger, adminUser.id,
+      );
+      expect(duplicate.success).toBe(false);
+      const created = await CatalogCreateRepository.createProduct(
+        { details, variants: products }, logger, adminUser.id,
+      );
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      expect(created.data.result.variants?.map(({ price }) => price)).toEqual([18, 25.13]);
+      const request = {
+        ids: [],
+        priceGroup: { companyId: testCompanyId, categoryId: group.id, rate: 0.05 },
+      };
+      if (nonOwnerUser) {
+        const denied = await ProductBulkUpdateRepository.bulkUpdate(
+          nonOwnerUser.id, request, logger, "en-US",
+        );
+        expect(denied.success).toBe(false);
+      }
+      const updated = await ProductBulkUpdateRepository.bulkUpdate(
+        adminUser.id, request, logger, "en-US",
+      );
+      expect(updated.success).toBe(true);
+      if (updated.success) {
+        expect(updated.data.updated).toBe(2);
+      }
+      const rows = await db.select({
+        name: catalogProducts.name,
+        basePrice: catalogProducts.basePrice,
+        variantGroupId: catalogProducts.variantGroupId,
+      }).from(catalogProducts).where(eq(catalogProducts.categoryId, group.id));
+      expect(rows).toHaveLength(2);
+      expect(rows[0]?.variantGroupId).toBeTruthy();
+      expect(new Set(rows.map(({ variantGroupId }) => variantGroupId)).size).toBe(1);
+      expect(rows.map(({ basePrice }) => basePrice).sort((a, b) => a - b)).toEqual([18.9, 26.39]);
+      const [outside] = await db.select({ price: catalogProducts.basePrice })
+        .from(catalogProducts).where(eq(catalogProducts.id, companyProductId));
+      expect(outside?.price).toBe(200);
+    } finally {
+      await db.delete(catalogProducts).where(eq(catalogProducts.categoryId, group.id));
+      await db.delete(productCategories).where(eq(productCategories.id, group.id));
+    }
+  });
+
   it("creates opening stock atomically and records breakage as a positive entry", async () => {
     const warehouseId = crypto.randomUUID();
     const logger = createEndpointLogger(false, "en-US");
@@ -192,6 +263,7 @@ describe("Catalog Product Ownership Auth", () => {
       }
       const productId = saved.data.result.id;
       expect(saved.data.result.openingQuantity).toBe(20);
+      expect(saved.data.result.companyId).toBe(testCompanyId);
       const issue = { warehouseId, productId, breakage: true };
       const excessive = await InventoryStockIssueRepository.issueStock(
         { ...issue, quantity: 21 }, adminUser.id, logger,

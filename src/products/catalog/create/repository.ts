@@ -41,7 +41,22 @@ export class CatalogCreateRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      const { details } = data;
+      const { details, variants } = data;
+      if (
+        variants?.length &&
+        (variants.length < 2 ||
+          variants.length > 50 ||
+          new Set(variants.map(({ name }) => name.toLowerCase())).size !==
+            variants.length ||
+          variants.some(
+            ({ name }) => details.name.length + name.length + 3 > 255,
+          ))
+      ) {
+        return fail({
+          message: t("variants.nameError"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
 
       // Verify ADMIN+ company membership when companyId is provided
       if (details.companyId) {
@@ -67,6 +82,12 @@ export class CatalogCreateRepository {
       }
 
       const quantity = details.openingQuantity ?? 0;
+      if (variants?.length && quantity > 0) {
+        return fail({
+          message: t("opening.quantityError"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       const invalidWarehouse = fail({
         message: t("opening.warehouseError"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -113,27 +134,45 @@ export class CatalogCreateRepository {
           if (quantity > 0 && !warehouse) {
             return invalidWarehouse;
           }
-          const [product] = await tx
+          const catalogEntry = {
+            ownerUserId: userId,
+            companyId: details.companyId,
+            categoryId: details.categoryId,
+            name: details.name,
+            description: details.productDescription,
+            sku: details.sku,
+            type: details.type,
+            unit: details.unit,
+            basePrice: details.basePrice,
+            currency: details.currency ?? "EUR",
+            defaultTaxRate: details.defaultTaxRate,
+            imageUrl: details.imageUrl,
+            isSubscription: details.isSubscription ?? false,
+            billingInterval: details.isSubscription
+              ? (details.billingInterval ?? null)
+              : null,
+          };
+          const variantGroupId = variants?.length ? crypto.randomUUID() : null;
+          const rows = variants?.length
+            ? variants.map(({ name, price }, index) => ({
+                ...catalogEntry,
+                name: `${details.name} · ${name}`,
+                sku: details.sku
+                  ? `${details.sku.slice(0, 97)}-${index + 1}`
+                  : undefined,
+                basePrice: price,
+                variantGroupId,
+              }))
+            : [catalogEntry];
+          const created = await tx
             .insert(catalogProducts)
-            .values({
-              ownerUserId: userId,
-              companyId: details.companyId,
-              categoryId: details.categoryId,
-              name: details.name,
-              description: details.productDescription,
-              sku: details.sku,
-              type: details.type,
-              unit: details.unit,
-              basePrice: details.basePrice,
-              currency: details.currency ?? "EUR",
-              defaultTaxRate: details.defaultTaxRate,
-              imageUrl: details.imageUrl,
-              isSubscription: details.isSubscription ?? false,
-              billingInterval: details.isSubscription
-                ? (details.billingInterval ?? null)
-                : null,
-            })
-            .returning({ id: catalogProducts.id, name: catalogProducts.name });
+            .values(rows)
+            .returning({
+              id: catalogProducts.id,
+              name: catalogProducts.name,
+              price: catalogProducts.basePrice,
+            });
+          const [product] = created;
 
           if (!product) {
             logger.error("Failed to insert catalog product");
@@ -167,12 +206,17 @@ export class CatalogCreateRepository {
             return success({
               result: {
                 ...product,
+                companyId,
                 openingQuantity: receipt.data.quantityOnHand,
                 openingWarehouseId: warehouse.id,
               },
             });
           }
-          return success({ result: product });
+          return success({
+            result: variantGroupId
+              ? { id: product.id, name: details.name, variants: created }
+              : product,
+          });
         },
         () => failedMovement ?? invalidWarehouse,
       );

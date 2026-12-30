@@ -1,6 +1,14 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  sales: {
+    title: "Verkäufe je Produkt",
+    period: "Zeitraum",
+    description:
+      "Hier siehst du, welches Produkt im gewählten Zeitraum am meisten eingebracht hat.",
+    noCompany:
+      "Wähl ein Unternehmen, um zu sehen, wie viel du mit jedem Produkt eingenommen hast.",
+  },
   tags: {
     products: "Produkte",
     catalog: "Katalog",
@@ -93,7 +101,7 @@ export const translations: typeof enTranslations = {
       name: "Produktname",
       type: "Typ",
       sku: "Artikelnummer",
-      basePrice: "Grundpreis",
+      basePrice: "Verkaufspreis",
       currency: "Währung",
       unit: "Einheit",
       isActive: "Aktiv",
@@ -104,13 +112,13 @@ export const translations: typeof enTranslations = {
       total: "Gesamt",
     },
     widget: {
-      checkout: "Checkout-Angebote der Plattform",
+      checkout: "Zahlungsangebote der Plattform",
       checkoutHint:
         "Hier findest du die Tarife und Guthabenpakete für diesen Markt. Wähle unten ein Firmenprodukt, um das Angebot des Zahlungsanbieters mit deiner Buchhaltung zu verknüpfen.",
-      checkoutReference: "Checkout-Referenz",
-      checkoutCredits: "Enthaltene Credits",
+      checkoutReference: "Angebotsnummer",
+      checkoutCredits: "Enthaltenes Guthaben",
       oneTime: "Einmalpreis",
-      searchPage: "Name, Artikelnummer oder Grundpreis",
+      searchPage: "Name, Artikelnummer oder Verkaufspreis",
       noMatches: "Keine passenden Produkte auf dieser Seite",
       retry: "Erneut versuchen",
       previous: "Zurück",

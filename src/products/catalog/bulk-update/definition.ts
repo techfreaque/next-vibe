@@ -13,12 +13,14 @@ import {
 import {
   EndpointErrorTypes,
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  objectOptionalField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -59,6 +61,19 @@ const { PATCH } = createEndpoint({
   ui: { kind: "action", recordOf: "catalog-product", scope: "company" },
   options: {
     formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const [{ apiClient }, list, product] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../list/definition"),
+          import("../[productId]/get/definition"),
+        ]);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(list.default.GET, logger),
+          apiClient.refetchEndpointVariants(product.default.GET, logger),
+        ]);
+      },
+    },
   },
   fields: customWidgetObject({
     render: ProductBulkUpdateWidget,
@@ -69,7 +84,7 @@ const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TEXT_ARRAY,
         label: "fields.ids" as const,
         hidden: true,
-        schema: z.array(z.uuid()).min(1).max(BULK_EDIT_MAX_RECORDS),
+        schema: z.array(z.uuid()).max(BULK_EDIT_MAX_RECORDS),
       }),
       type: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -115,6 +130,37 @@ const { PATCH } = createEndpoint({
         schema: z.number().min(0).max(1).optional(),
       }),
 
+      priceGroup: objectOptionalField(scopedTranslation, {
+        usage: { request: "data" },
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        children: {
+          companyId: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "group.category",
+            hidden: true,
+            schema: z.uuid().optional(),
+          }),
+          categoryId: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.ENTITY_PICKER,
+            listEndpoint: async () =>
+              (await import("@/products/category/list/definition")).default.GET,
+            labelField: "name",
+            label: "group.category",
+            schema: z.uuid().optional(),
+          }),
+          rate: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.NUMBER,
+            label: "group.percent",
+            description: "group.hint",
+            presentation: "percent",
+            schema: z.number().gt(-1).max(10).optional(),
+          }),
+        },
+      }),
       updated: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.updated" as const,

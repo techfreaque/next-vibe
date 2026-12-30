@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "Digitálny produkt",
     },
   },
+  variants: {
+    title: "Veľkosti a ceny",
+    add: "Pridať veľkosti",
+    name: "Veľkosť",
+    price: "Cena za kus",
+    addMore: "Pridať ďalšiu veľkosť",
+    remove: "Odstrániť veľkosť",
+    single: "Použiť jednu cenu",
+    nameError: "Zadaj pre každú veľkosť iný názov.",
+    priceError: "Zadaj cenu, ktorá je aspoň nula.",
+    saved:
+      "Uložilo sa {{count}} veľkostí, každá s vlastnou predajnou cenou. Teraz môžeš zadať zásoby pre každú veľkosť.",
+  },
   tags: {
     products: "Produkty",
     catalog: "Katalóg",

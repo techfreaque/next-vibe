@@ -41,6 +41,7 @@ import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots
 import { type JSX, type ReactNode, useState } from "react";
 import { useWatch } from "react-hook-form";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { ProductType } from "../../enum";
@@ -50,6 +51,7 @@ import {
   productsRepository,
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../repository-client";
+import { scopedTranslation as bulkTranslation } from "../bulk-update/i18n";
 import type definition from "./definition";
 import type { CatalogListGetResponseOutput } from "./definition";
 
@@ -151,6 +153,17 @@ export function CatalogCollectionControls({
     control: form.control,
     name: "filters.companyId",
   });
+  const categoryId = useWatch({
+    control: form.control,
+    name: "filters.categoryId",
+  });
+  const workspaceCompanyId = useToolCompanyId();
+  const activeCompanyId = companyId ?? workspaceCompanyId;
+  const locale = useWidgetLocale();
+  const { t } = bulkTranslation.scopedT(locale);
+  const listT = useWidgetTranslation<typeof definition.GET>();
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
   const canSeeCheckout =
     !companyId &&
     data?.companyName === undefined &&
@@ -158,6 +171,48 @@ export function CatalogCollectionControls({
     user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
+      toolbarLeading={
+        interactive && (
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void import("../bulk-update/definition").then(
+                  ({ default: bulk }) =>
+                    push(bulk.PATCH, {
+                      data: {
+                        ids: [],
+                        priceGroup: {
+                          companyId: activeCompanyId,
+                          categoryId,
+                        },
+                      },
+                    }),
+                );
+              }}
+            >
+              {t("group.title")}
+            </Button>
+            {activeCompanyId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void import("../sales/definition").then(
+                    ({ default: sales }) =>
+                      push(sales.GET, {
+                        data: { companyId: activeCompanyId },
+                      }),
+                  );
+                }}
+              >
+                {listT("sales.title")}
+              </Button>
+            )}
+          </Div>
+        )
+      }
       footer={canSeeCheckout ? <PlatformCheckoutReference /> : undefined}
     >
       {children}

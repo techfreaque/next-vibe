@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "Digitales Produkt",
     },
   },
+  variants: {
+    title: "Größen und Preise",
+    add: "Größen hinzufügen",
+    name: "Größe",
+    price: "Preis pro Stück",
+    addMore: "Weitere Größe hinzufügen",
+    remove: "Größe entfernen",
+    single: "Einen Preis verwenden",
+    nameError: "Gib jeder Größe einen eigenen Namen.",
+    priceError: "Gib einen Preis ab 0 ein.",
+    saved:
+      "{{count}} Größen sind gespeichert, jede mit ihrem eigenen Verkaufspreis. Jetzt kannst du den Bestand je Größe eintragen.",
+  },
   tags: {
     products: "Produkte",
     catalog: "Katalog",
@@ -65,8 +78,8 @@ export const translations: typeof enTranslations = {
     },
     currency: {
       label: "Währung",
-      description: "3-stelliger ISO-Währungscode",
-      placeholder: "EUR",
+      description: "Währung, in der du den Preis angibst",
+      placeholder: "Währung wählen",
     },
     defaultTaxRate: {
       label: "Mehrwertsteuer",

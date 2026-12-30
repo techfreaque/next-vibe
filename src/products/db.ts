@@ -94,6 +94,7 @@ export const catalogProducts = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     sku: text("sku"),
+    variantGroupId: uuid("variant_group_id"),
     type: text("type", { enum: ProductTypeDB }).notNull(),
     unit: text("unit"), // e.g. "hour", "piece", "license"
     basePrice: numericNumber("base_price").notNull().default(0),
@@ -114,6 +115,7 @@ export const catalogProducts = pgTable(
     index("idx_catalog_products_company").on(table.companyId),
     index("idx_catalog_products_owner").on(table.ownerUserId),
     index("idx_catalog_products_category").on(table.categoryId),
+    index("idx_catalog_products_variant_group").on(table.variantGroupId),
   ],
 );
 

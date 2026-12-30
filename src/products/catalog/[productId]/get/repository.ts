@@ -3,7 +3,7 @@
  * Retrieves a single catalog product by ID
  */
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -45,6 +45,7 @@ export class CatalogGetRepository {
           name: catalogProducts.name,
           description: catalogProducts.description,
           sku: catalogProducts.sku,
+          variantGroupId: catalogProducts.variantGroupId,
           type: catalogProducts.type,
           unit: catalogProducts.unit,
           basePrice: catalogProducts.basePrice,
@@ -98,7 +99,7 @@ export class CatalogGetRepository {
         role === CompanyMemberRole.OWNER ||
         role === CompanyMemberRole.ADMIN ||
         role === CompanyMemberRole.ACCOUNTANT;
-      const [prices, companyRows, offers, categories, levels] =
+      const [prices, companyRows, offers, categories, levels, otherSizes] =
         await Promise.all([
           db
             .select({
@@ -180,6 +181,30 @@ export class CatalogGetRepository {
                   ),
                 )
             : undefined,
+          product.variantGroupId
+            ? db
+                .select({
+                  id: catalogProducts.id,
+                  name: catalogProducts.name,
+                  price: catalogProducts.basePrice,
+                  currency: catalogProducts.currency,
+                })
+                .from(catalogProducts)
+                .where(
+                  and(
+                    eq(catalogProducts.variantGroupId, product.variantGroupId),
+                    ne(catalogProducts.id, productId),
+                    companyId
+                      ? eq(catalogProducts.companyId, companyId)
+                      : and(
+                          isNull(catalogProducts.companyId),
+                          eq(catalogProducts.ownerUserId, userId),
+                        ),
+                  ),
+                )
+                .orderBy(asc(catalogProducts.name))
+                .limit(49)
+            : [],
         ]);
       const [company] = companyRows;
 
@@ -199,6 +224,7 @@ export class CatalogGetRepository {
           offers,
         },
         result: {
+          otherSizes,
           id: product.id,
           companyId: product.companyId ?? null,
           name: product.name,

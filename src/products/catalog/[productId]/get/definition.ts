@@ -114,6 +114,21 @@ const { GET } = createEndpoint({
             label: "get.response.companyId",
             schema: z.uuid().nullable(),
           }),
+          otherSizes: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "otherSizes",
+            hidden: true,
+            schema: z
+              .array(
+                z.object({
+                  id: z.uuid(),
+                  name: z.string(),
+                  price: z.number(),
+                  currency: z.string(),
+                }),
+              )
+              .optional(),
+          }),
           name: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.name",

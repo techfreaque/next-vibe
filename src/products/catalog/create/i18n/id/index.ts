@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "Digital",
     },
   },
+  variants: {
+    title: "Ukuran dan harga",
+    add: "Tambah ukuran",
+    name: "Ukuran",
+    price: "Harga per barang",
+    addMore: "Tambah ukuran lain",
+    remove: "Hapus ukuran",
+    single: "Gunakan satu harga",
+    nameError: "Beri nama yang berbeda untuk setiap ukuran.",
+    priceError: "Masukkan harga nol atau lebih.",
+    saved:
+      "{{count}} ukuran tersimpan dengan harga jual masing-masing. Sekarang kamu bisa mengisi stok setiap ukuran.",
+  },
   tags: {
     products: "Produk",
     catalog: "Katalog",

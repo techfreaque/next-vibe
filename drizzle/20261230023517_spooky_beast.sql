@@ -1,0 +1,2 @@
+ALTER TABLE "catalog_products" ADD COLUMN "variant_group_id" uuid;--> statement-breakpoint
+CREATE INDEX CONCURRENTLY "idx_catalog_products_variant_group" ON "catalog_products" USING btree ("variant_group_id");

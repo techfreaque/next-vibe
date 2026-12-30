@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       "Die eigenen Felder des Unternehmens für einen Kontakt, ein Produkt oder ein Projekt.",
     success: "Werte geladen",
     heading: "Eigene Felder",
-    noFields: "Für diese Datensatzart gibt es noch keine eigenen Felder.",
+    noFields: "Für Einträge dieser Art hast du noch keine eigenen Felder.",
     manage: "Felder verwalten",
     readOnly:
       "Du kannst die Werte ansehen. Zum Ändern brauchst du Mitgliedsrechte.",

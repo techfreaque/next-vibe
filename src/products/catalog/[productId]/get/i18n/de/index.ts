@@ -1,5 +1,6 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  otherSizes: "Weitere Größen",
   tags: {
     products: "Produkte",
     catalog: "Katalog",
@@ -63,7 +64,7 @@ export const translations: typeof enTranslations = {
       sku: "Artikelnummer",
       type: "Typ",
       unit: "Einheit",
-      basePrice: "Preis netto",
+      basePrice: "Preis ohne Mehrwertsteuer",
       currency: "Währung",
       defaultTaxRate: "MwSt.",
       categoryId: "Kategorie",
@@ -89,8 +90,8 @@ export const translations: typeof enTranslations = {
       configureOffer: "Zahlungsangebot konfigurieren",
       offerNeedsSku:
         "Aktiviere das Produkt und ergänze eine Artikelnummer, um ein Angebot zu verknüpfen.",
-      revenueAccount: "Erlöskonto",
-      liabilityAccount: "Konto für abgegrenzte Erlöse",
+      revenueAccount: "Erlöskonto für Einnahmen aus Verkäufen",
+      liabilityAccount: "Konto für bereits bezahlte, spätere Leistungen",
       edit: "Bearbeiten",
       deactivate: "Deaktivieren",
       activate: "Aktivieren",

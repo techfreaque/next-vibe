@@ -8,6 +8,19 @@ export const translations: typeof enTranslations = {
       digital: "Cyfrowy",
     },
   },
+  variants: {
+    title: "Rozmiary i ceny",
+    add: "Dodaj rozmiary",
+    name: "Rozmiar",
+    price: "Cena za sztukę",
+    addMore: "Dodaj kolejny rozmiar",
+    remove: "Usuń rozmiar",
+    single: "Ustaw jedną cenę",
+    nameError: "Nadaj każdemu rozmiarowi inną nazwę.",
+    priceError: "Wpisz cenę nie mniejszą niż 0.",
+    saved:
+      "Zapisano {{count}} rozmiarów z osobnymi cenami. Możesz teraz uzupełnić stan każdego rozmiaru.",
+  },
   tags: {
     products: "Produkty",
     catalog: "Katalog",

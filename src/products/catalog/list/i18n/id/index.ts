@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  sales: {
+    title: "Penjualan per produk",
+    period: "Periode",
+    description:
+      "Lihat produk mana yang menghasilkan penjualan terbanyak pada periode yang dipilih.",
+    noCompany: "Pilih perusahaan untuk melihat hasil penjualan setiap produk.",
+  },
   tags: {
     products: "Produk",
     catalog: "Katalog",

@@ -15,6 +15,7 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
+  requestDataArrayOptionalField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -42,6 +43,17 @@ const { POST } = createEndpoint({
   allowedRoles: productsAllowedRoles,
   icon: "package",
 
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const [{ apiClient }, { default: catalog }] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../list/definition"),
+        ]);
+        await apiClient.refetchEndpointVariants(catalog.GET, logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     usage: { request: "data", response: true },
     render: CatalogCreateWidget,
@@ -193,6 +205,29 @@ const { POST } = createEndpoint({
         },
       }),
 
+      variants: requestDataArrayOptionalField(
+        scopedTranslation,
+        { type: WidgetType.CONTAINER, title: "variants.title" },
+        objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          layoutType: LayoutType.STACKED,
+          usage: { request: "data" },
+          children: {
+            name: requestField(scopedTranslation, {
+              type: WidgetType.FORM_FIELD,
+              fieldType: FieldDataType.TEXT,
+              label: "variants.name",
+              schema: z.string().trim().min(1).max(80),
+            }),
+            price: requestField(scopedTranslation, {
+              type: WidgetType.FORM_FIELD,
+              fieldType: FieldDataType.NUMBER,
+              label: "variants.price",
+              schema: z.number().min(0).max(9_999_999_999),
+            }),
+          },
+        }),
+      ),
       // === RESPONSE FIELDS ===
       result: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -204,10 +239,29 @@ const { POST } = createEndpoint({
             label: "post.response.id",
             schema: z.uuid(),
           }),
+          variants: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "variants.title",
+            schema: z
+              .array(
+                z.object({
+                  id: z.uuid(),
+                  name: z.string(),
+                  price: z.number(),
+                }),
+              )
+              .optional(),
+          }),
           openingQuantity: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "opening.quantity",
             schema: z.number().optional(),
+          }),
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "post.companyId.label",
+            hidden: true,
+            schema: z.uuid().optional(),
           }),
           openingWarehouseId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

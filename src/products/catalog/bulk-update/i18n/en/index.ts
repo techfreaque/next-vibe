@@ -1,4 +1,18 @@
 export const translations = {
+  group: {
+    title: "Change group prices",
+    category: "Product group",
+    percent: "Price change",
+    hint: "Enter 5 for a 5% increase. Use a minus sign to lower prices.",
+    apply: "Change selling prices",
+    saved: "{{count}} products updated by {{change}}.",
+    view: "See products in this group",
+    categoryError: "Choose a group with products in this business.",
+    percentError:
+      "Enter a percentage greater than −100 and no more than 1000, other than zero.",
+    scope:
+      "This changes selling prices across the group. Existing sales records and separate price lists keep their prices.",
+  },
   tags: {
     products: "products",
   },
