@@ -123,6 +123,7 @@ export function SenseDashboardWidget({
   compactActions = false,
   compactSecondaryActions = 1,
   onOpenLink,
+  onReload,
   visibleBlock,
   footer,
 }: {
@@ -133,6 +134,8 @@ export function SenseDashboardWidget({
   /** Leading actions to show beside the last action in the compact panel. */
   compactSecondaryActions?: number;
   onOpenLink?: (link: SenseLink) => boolean;
+  /** Refresh results when a dashboard has no read mutation. */
+  onReload?: () => void | Promise<void>;
   visibleBlock?: (block: SenseBlock) => boolean;
   footer?: JSX.Element;
 } = {}): JSX.Element {
@@ -144,7 +147,14 @@ export function SenseDashboardWidget({
   const interactive = useWidgetIsInteractive();
   const embedded = useWidgetResponseOnly() === true && interactive;
   const below = useContext(LandingSlotContext);
-  const mutations = useWidgetEndpointMutations();
+  const read = useWidgetEndpointMutations()?.read;
+  const reload =
+    onReload ??
+    (read
+      ? async (): Promise<void> => {
+          await read.refetch();
+        }
+      : undefined);
   const navigate = useOpenLink();
   const open = (link: SenseLink): void => {
     if (!onOpenLink?.(link)) {
@@ -163,7 +173,6 @@ export function SenseDashboardWidget({
   const lead = firstOther > 0 ? shown.slice(0, firstOther) : shown.slice(0, 1);
   const layout = inline || embedded ? "compact" : "page";
   if (response?.success === false) {
-    const read = mutations?.read;
     const retry = controlPanelTranslation.scopedT(locale).t("retry");
     return (
       <WidgetShell
@@ -175,8 +184,8 @@ export function SenseDashboardWidget({
           title={translate(endpoint.title)}
           message={response.message}
           action={
-            interactive && read
-              ? { label: retry, onClick: () => void read.refetch() }
+            interactive && reload
+              ? { label: retry, onClick: () => void reload() }
               : undefined
           }
         />
@@ -299,13 +308,7 @@ export function SenseDashboardWidget({
             !embedded &&
             (filters ?? <PeriodChoice view={view} />)}
           {editing ? (
-            <EditableBlocks
-              view={view}
-              endpoint={endpoint}
-              reload={async (): Promise<void> => {
-                await mutations?.read?.refetch();
-              }}
-            />
+            <EditableBlocks view={view} endpoint={endpoint} reload={reload} />
           ) : view.blocks.length === 0 ? (
             <EmptyBlock
               title={t("view.noBlocks")}
@@ -468,7 +471,7 @@ function EditableBlocks({
 }: {
   view: DashboardView;
   endpoint: CreateApiEndpointAny;
-  reload: () => Promise<void>;
+  reload?: () => void | Promise<void>;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -515,7 +518,7 @@ function EditableBlocks({
     );
     waiting.current -= 1;
     if (waiting.current === 0) {
-      await reload();
+      await reload?.();
       if (waiting.current === 0) {
         setDraft(undefined);
       }
