@@ -27,6 +27,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -42,7 +44,9 @@ import {
 
 import type { StorageUsageRequest, StorageUsageResponse } from "./definition";
 import { StorageStore, type StorageStoreType } from "./enum";
+import { readStorageFigures, storageGrowthRange } from "./figures";
 import { scopedTranslation } from "./i18n";
+import { storageUsageDashboard } from "./layout";
 import { buildGrowth, BYTES_PER_MB, projectStorage } from "./model";
 
 const GROWTH_WINDOW = 12;
@@ -53,6 +57,55 @@ function bytes(column: Column): SQL<string> {
 }
 
 export class StorageUsageRepository {
+  static async dashboard(
+    data: StorageUsageRequest,
+    actor: SenseActor,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<StorageUsageResponse>> {
+    const { locale, user } = actor;
+    if (!user.id) {
+      const { t } = scopedTranslation.scopedT(locale);
+      return fail({
+        message: t("errors.unauthorized.description"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+    const report = await this.calculate(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        ...readStorageFigures(report.data, locale, data.figures, data.range),
+      });
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const { pricePerGbMonth, priceCurrency, quotaMb } = data;
+    const result = await SenseDashboardRepository.open({
+      shipped: storageUsageDashboard,
+      title: t("title"),
+      actor,
+      companyId: data.companyId,
+      canShare: false,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: storageGrowthRange(
+        report.data.growth,
+        report.data.snapshotAt,
+      ),
+      sourceParams: {
+        ...(pricePerGbMonth === undefined ? {} : { pricePerGbMonth }),
+        ...(priceCurrency === undefined ? {} : { priceCurrency }),
+        ...(quotaMb === undefined ? {} : { quotaMb }),
+      },
+      logger,
+    });
+    return result.success
+      ? success({ ...report.data, ...result.data })
+      : result;
+  }
+
   static async calculate(
     data: StorageUsageRequest,
     userId: string,

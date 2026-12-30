@@ -15,6 +15,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { QuotaStatus, StorageStore } from "./enum";
+import { readStorageFigures } from "./figures";
 import { BYTES_PER_GB, BYTES_PER_MB, projectStorage } from "./model";
 
 const pg = new PGlite();
@@ -168,6 +169,23 @@ describe("storage usage report", () => {
       bytes: 100 * MB,
     });
     expect(data.largestFiles).toHaveLength(5);
+
+    const native = readStorageFigures(data, defaultLocale, [], {
+      from: new Date("2026-11-01T00:00:00Z"),
+      to: new Date("2026-12-01T00:00:00Z"),
+    });
+    expect(native.storageSnapshot?.footer).toMatchObject({
+      files: data.totalFiles,
+      bytes: data.totalBytes,
+    });
+    expect(native.storageCostNow?.current.value).toBe(data.monthlyCost);
+    expect(native.storageGrowthAverage?.current.value).toBe(data.averageMonthlyGrowthBytes);
+    expect(native.storageGrowth?.rows).toMatchObject([
+      { key: "2026-11", cells: { added: 20 * MB, retained: 120 * MB } },
+    ]);
+    expect(native.storageLargestFiles?.rows.map(({ cells }) => cells["bytes"])).toEqual(
+      data.largestFiles.map(({ bytes }) => bytes),
+    );
   });
 
   it("refuses viewers", async () => {

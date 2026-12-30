@@ -10,7 +10,11 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: async ({ data, user, logger, locale }) =>
-      StorageUsageRepository.calculate(data, user.id, logger, locale),
+    handler: async ({ data, user, logger, locale, platform }) =>
+      StorageUsageRepository.dashboard(
+        data,
+        { user, locale, platform },
+        logger,
+      ),
   },
 });

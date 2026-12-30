@@ -11,6 +11,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -27,16 +33,20 @@ import {
 } from "./definition-shared";
 import { QuotaStatusDB, QuotaStatusOptions, StorageStoreDB } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { STORAGE_USAGE_ALIAS } from "./layout";
 
 const StorageUsageWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.StorageUsageWidget })),
 );
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.month",
+});
 
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["finance", "storage-usage"],
-  aliases: ["storage-usage", "storage-cost"],
+  aliases: [STORAGE_USAGE_ALIAS, "storage-cost"],
   allowedRoles: accountingAllowedRoles,
   title: "title" as const,
   titleShort: "titleShort" as const,
@@ -51,6 +61,39 @@ const { POST } = createEndpoint({
     render: StorageUsageWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "fields.month",
+        figures: "title",
+      }),
+      storageSnapshot: senseFigureField(scopedTranslation, "records", {
+        label: "fields.stores",
+      }),
+      storageDuplicates: senseFigureField(scopedTranslation, "status", {
+        label: "fields.duplicateFiles",
+      }),
+      storageQuota: senseFigureField(scopedTranslation, "status", {
+        label: "fields.quotaStatus",
+      }),
+      storageCostNow: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.monthlyCost",
+      }),
+      storageGrowthAverage: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.averageMonthlyGrowthBytes",
+      }),
+      storageProjectedBytes: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.projectedBytes12Months",
+      }),
+      storageProjectedCost: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.projectedMonthlyCost12Months",
+      }),
+      storageGrowth: senseFigureField(scopedTranslation, "records", {
+        label: "fields.growth",
+      }),
+      storageLargestFiles: senseFigureField(scopedTranslation, "records", {
+        label: "fields.largestFiles",
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
