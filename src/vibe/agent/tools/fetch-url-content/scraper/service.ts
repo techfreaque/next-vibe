@@ -46,8 +46,8 @@ import {
 import { fetchAlternatePage, secondaryProviderEligible } from "./second-vendor";
 import {
   policyBlocked,
-  robotsForbidsRead,
   robotsPolicyTimedOut,
+  siteAnswerIsFinal,
   validateUrl,
 } from "./site-answer";
 import { directLaneEligible } from "./stand-in";
@@ -574,7 +574,7 @@ export class FetchUrlService {
           if (targetRefusedByPolicy(own?.evidence)) {
             return policyBlocked();
           }
-          if (own && (own.ok || robotsForbidsRead(own.evidence))) {
+          if (own && (own.ok || siteAnswerIsFinal(own.evidence))) {
             scrappeyResult = { ...scrappeyResult, directStandIn: own };
           }
         }
@@ -582,7 +582,7 @@ export class FetchUrlService {
           !scrappeyResult.ok &&
           useScrapingBee &&
           scrappeyResult.directStandIn?.ok !== true &&
-          !robotsForbidsRead(scrappeyResult.directStandIn?.evidence) &&
+          !siteAnswerIsFinal(scrappeyResult.directStandIn?.evidence) &&
           secondaryProviderEligible(scrappeyResult)
         ) {
           const alternate = await Promise.race([
@@ -617,9 +617,7 @@ export class FetchUrlService {
         }
         const standInAnswered =
           standIn !== undefined &&
-          (standIn.ok ||
-            standIn.evidence.outcome === "unsupported-content-type" ||
-            robotsForbidsRead(standIn.evidence));
+          (standIn.ok || siteAnswerIsFinal(standIn.evidence));
         if (
           scraped.blockedByPolicy ||
           (tryScrappey &&

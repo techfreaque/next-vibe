@@ -59,6 +59,21 @@ export function robotsForbidsRead(
 }
 
 /**
+ * Our own fetch already has the site's final answer, so no scraper lane can
+ * read the page: a robots refusal, or a 2xx with a file that is no page
+ * (prod yM6fG744NllD3z5M 2026-12-30: a video address that our fetch had
+ * identified still went to the scrapers).
+ */
+export function siteAnswerIsFinal(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "unsupported-content-type" ||
+    robotsForbidsRead(evidence)
+  );
+}
+
+/**
  * Every scraper attempt failed the way a down site makes it fail: no
  * response before its deadline, cancelled by the other lane, or a network
  * failure reaching the target. A supplier error, a proxy status or any

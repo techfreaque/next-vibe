@@ -9,8 +9,8 @@ import { cacheKey } from "./page-cache";
 import type { FetchUrlService } from "./service";
 import {
   keepStatuslessPage,
-  robotsForbidsRead,
   shouldRetryScrapeMode,
+  siteAnswerIsFinal,
 } from "./site-answer";
 import { directStandInEligible } from "./stand-in";
 import type {
@@ -100,8 +100,7 @@ async function attemptBesideStandIn(
     if (
       standIn.ok ||
       targetRefusedByPolicy(standIn.evidence) ||
-      standIn.evidence.outcome === "unsupported-content-type" ||
-      robotsForbidsRead(standIn.evidence)
+      siteAnswerIsFinal(standIn.evidence)
     ) {
       cancel.abort();
       return { result: await run, standIn };

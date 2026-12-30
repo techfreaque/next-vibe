@@ -9,8 +9,8 @@ import { isUnsolvedRequestChallenge, premiumAnswered } from "./attempt-outcome";
 import type { FetchUrlService } from "./service";
 import {
   policyBlocked,
-  robotsForbidsRead,
   shouldRetryScrapeMode,
+  siteAnswerIsFinal,
 } from "./site-answer";
 import { directStandInEligible } from "./stand-in";
 import {
@@ -128,17 +128,17 @@ export async function hedgedScrappeyAttempts(
             ? { lane: "direct" as const, standIn }
             : neverSettles(),
         );
-  // A verified robots refusal can arrive before either vendor answers or
-  // while a fallback is running. It settles the target policy for all lanes.
-  const robotsWin: Promise<{ lane: "robots"; standIn: DirectLaneResult }> =
+  // The site's final answer to our own fetch can arrive before either vendor
+  // answers or while a fallback is running. It settles all lanes.
+  const siteWin: Promise<{ lane: "site"; standIn: DirectLaneResult }> =
     earlyDirect === undefined
       ? neverSettles()
       : earlyDirect.then((standIn) =>
-          robotsForbidsRead(standIn.evidence)
-            ? { lane: "robots" as const, standIn }
+          siteAnswerIsFinal(standIn.evidence)
+            ? { lane: "site" as const, standIn }
             : neverSettles(),
         );
-  const robotsWon = (
+  const siteWon = (
     standIn: DirectLaneResult,
     priorFailure?: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
   ): FetchResult<ScrappeyResponse> => {
@@ -164,11 +164,11 @@ export async function hedgedScrappeyAttempts(
       ? { ...browser, scraperAttempts: ordered() }
       : { ...browser, scraperAttempts: ordered(), directStandIn: standIn };
   };
-  const early = await Promise.race([browserRun, quiet, directWin, robotsWin]);
+  const early = await Promise.race([browserRun, quiet, directWin, siteWin]);
   clearTimeout(quietTimer);
   if (typeof early === "object" && "lane" in early) {
-    return early.lane === "robots"
-      ? robotsWon(early.standIn)
+    return early.lane === "site"
+      ? siteWon(early.standIn)
       : directWon(early.standIn);
   }
   if (early !== "quiet") {
@@ -186,10 +186,10 @@ export async function hedgedScrappeyAttempts(
         kept,
         requestCancel.signal,
       ),
-      robotsWin,
+      siteWin,
     ]);
     return "lane" in fallback
-      ? robotsWon(fallback.standIn, early)
+      ? siteWon(fallback.standIn, early)
       : { ...fallback, scraperAttempts: ordered() };
   }
 
@@ -215,10 +215,10 @@ export async function hedgedScrappeyAttempts(
     browserRun.then((result) => ({ lane: "browser" as const, result })),
     requestRun.then((result) => ({ lane: "request" as const, result })),
     directWin,
-    robotsWin,
+    siteWin,
   ]);
-  if (first.lane === "robots") {
-    return robotsWon(first.standIn);
+  if (first.lane === "site") {
+    return siteWon(first.standIn);
   }
   if (first.lane === "direct") {
     requestCancel.abort();
@@ -270,10 +270,10 @@ export async function hedgedScrappeyAttempts(
     const next = await Promise.race([
       browserRun.then(() => "browser" as const),
       premiumRun.then(() => "premium" as const),
-      robotsWin,
+      siteWin,
     ]);
     if (typeof next === "object") {
-      return robotsWon(next.standIn, first.result);
+      return siteWon(next.standIn, first.result);
     }
     const premium = next === "premium" ? await premiumRun : undefined;
     if (premium && premiumAnswered(premium)) {
@@ -292,9 +292,9 @@ export async function hedgedScrappeyAttempts(
         }
         return { ...browser, scraperAttempts: ordered() };
       }
-      const late = await Promise.race([premiumRun, robotsWin]);
+      const late = await Promise.race([premiumRun, siteWin]);
       if ("lane" in late) {
-        return robotsWon(late.standIn, first.result);
+        return siteWon(late.standIn, first.result);
       }
       if (premiumAnswered(late)) {
         return { ...late, scraperAttempts: ordered() };
@@ -332,8 +332,7 @@ export async function hedgedScrappeyAttempts(
       if (
         standIn.ok ||
         targetRefusedByPolicy(standIn.evidence) ||
-        standIn.evidence.outcome === "unsupported-content-type" ||
-        robotsForbidsRead(standIn.evidence)
+        siteAnswerIsFinal(standIn.evidence)
       ) {
         browserCancel.abort();
         return {
@@ -346,10 +345,10 @@ export async function hedgedScrappeyAttempts(
   }
   const other = await Promise.race([
     first.lane === "browser" ? requestRun : browserRun,
-    robotsWin,
+    siteWin,
   ]);
   if ("lane" in other) {
-    return robotsWon(other.standIn, first.result);
+    return siteWon(other.standIn, first.result);
   }
   const [browser, request] =
     first.lane === "browser" ? [first.result, other] : [other, first.result];

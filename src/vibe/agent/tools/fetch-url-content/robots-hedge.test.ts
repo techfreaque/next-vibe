@@ -131,3 +131,42 @@ it.each([false, true])(
     }
   },
 );
+
+it("ends the scrapers when the address is a file and no page", async () => {
+  const list = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockResolvedValue([]);
+  const lanes: string[] = [];
+  const fixture: typeof fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/robots.txt") {
+        return new Response("", { status: 404 });
+      }
+      if (url.hostname !== "publisher.scrappey.com") {
+        return new Response("video", {
+          headers: { "content-type": "video/mp4" },
+        });
+      }
+      lanes.push("scraper");
+      return hanging(init?.signal);
+    },
+    { preconnect: fetch.preconnect },
+  );
+  try {
+    const result = await service.fetchUrl(
+      `https://file-${crypto.randomUUID()}.test/clip`,
+      fixture,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      directOnlyReason: "unsupported-content-type",
+      directLane: { outcome: "unsupported-content-type" },
+      scraperAttempts: [{ mode: "browser", cancelledByHedge: true }],
+    });
+    expect(lanes).toEqual(["scraper"]);
+  } finally {
+    list.mockRestore();
+  }
+});
