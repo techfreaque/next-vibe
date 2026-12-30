@@ -2,9 +2,12 @@
  * E2E: a note points at a file by its id. The link opens the right file after
  * that file was moved, from the note and from a chat answer, a linked picture
  * is shown, and before a linked file is deleted the page says where it is used.
+ * A download link saves the file itself, under its name and byte for byte.
  */
 
 import { describe, expect } from "bun:test";
+import { readFile } from "node:fs/promises";
+
 import { and, eq } from "drizzle-orm";
 import {
   DefaultFolderId,
@@ -23,10 +26,12 @@ import { STORAGE_KEYS } from "../../chat/constants";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { NO_SKILL_ID } from "../../skills/constants";
+import { createE2EUser, deleteE2EUser, seedMessage, seedThread, signInAs, suppressOnboarding } from "../../chat/testing/e2e-seed";
 import { cortexNodes } from "../db";
 import moveEndpoints from "../move/definition";
 import { scopedTranslation } from "../read/i18n";
 import writeEndpoints from "../write/definition";
+import { cortexDownloadUrl } from "./document-download";
 import { fileLink } from "./file-link";
 import { saveWorkspaceFile } from "./workspace-files";
 
@@ -175,4 +180,80 @@ describe("E2E: links between Cortex files", () => {
       );
     },
   );
+
+  for (const [size, viewport] of Object.entries({
+    desktop: { width: 1280, height: 800 },
+    phone: { width: 390, height: 844 },
+  })) {
+    e2e.it(
+      `saves a file under its name, from a chat and from its page (${size})`,
+      async (fixtures) => {
+        const { page, context, gotoReady, cleanup, uniqueEmail } = fixtures;
+        const owner = await createE2EUser(uniqueEmail("file-save"));
+        cleanup(() => deleteE2EUser(owner));
+        await page.setViewportSize(viewport);
+        await suppressOnboarding(context);
+        await signInAs(fixtures, owner);
+
+        const path = "/documents/board/ducky-0.1.5.ino";
+        const bytes = Buffer.from(
+          `// \u00fc\r\nvoid setup() {}\n${"loop();\n".repeat(500)}`,
+        );
+        const saved = await saveWorkspaceFile({
+          user: owner.user,
+          locale: defaultLocale,
+          path,
+          bytes,
+          mimeType: "application/octet-stream",
+          savedFrom: "fixture",
+          platform: Platform.NEXT_API,
+          toolExecutionContext: makeHeadlessContext(
+            undefined,
+            undefined,
+            "UTC",
+          ),
+          logger: createEndpointLogger(false, defaultLocale),
+        });
+        expect(saved.success, saved.message).toBe(true);
+
+        const expectSaved = async (click: () => Promise<void>): Promise<void> => {
+          const [download] = await Promise.all([
+            // A link in a new tab reports its download there.
+            Promise.any([
+              page.waitForEvent("download"),
+              context
+                .waitForEvent("page")
+                .then((tab) => tab.waitForEvent("download")),
+            ]),
+            click(),
+          ]);
+          expect(download.suggestedFilename()).toBe("ducky-0.1.5.ino");
+          expect(bytes.equals(await readFile(await download.path()))).toBe(
+            true,
+          );
+        };
+
+        const threadId = await seedThread(owner, {
+          rootFolderId: DefaultFolderId.PRIVATE,
+          title: "Board",
+        });
+        const question = await seedMessage(owner, threadId, "The sketch?");
+        await seedMessage(
+          owner,
+          threadId,
+          `[Get the sketch](${cortexDownloadUrl("", defaultLocale, path)})`,
+          { parentId: question, role: ChatMessageRole.ASSISTANT },
+        );
+        const link = page.getByRole("link", { name: "Get the sketch" });
+        await gotoReady(`/threads/private/${threadId}`, () => link.waitFor());
+        await expectSaved(() => link.click());
+
+        const file = page.locator('a[href*="ducky-0.1.5.ino"], a[href*="/threads/files/"]').filter({ visible: true }).first();
+        await gotoReady(`/cortex?path=${encodeURIComponent(path)}`, () =>
+          file.waitFor(),
+        );
+        await expectSaved(() => file.click());
+      },
+    );
+  }
 });

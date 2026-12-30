@@ -29,6 +29,8 @@ import { chatThreads } from "../../chat/db";
 import { chatSettings } from "../../chat/settings/db";
 import { scopedTranslation as settingsT } from "../../chat/settings/i18n";
 import { ChatSettingsRepository } from "../../chat/settings/repository";
+import { THREAD_MESSAGES_ALIAS } from "../../chat/threads/[threadId]/messages/constants";
+import { scopedTranslation as messagesT } from "../../chat/threads/[threadId]/messages/i18n";
 import {
   chatReady,
   seedPublicChatConsent,
@@ -46,6 +48,7 @@ const READY_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 240_000;
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = favoritesT.scopedT(defaultLocale);
+const { t: tMessages } = messagesT.scopedT(defaultLocale);
 const { t: tTools } = toolsT.scopedT(defaultLocale);
 
 async function storedTools(userId: string): Promise<string[] | null> {
@@ -293,6 +296,51 @@ describe("E2E: favorite tool editor", () => {
         .from(chatSettings)
         .where(eq(chatSettings.userId, userId));
       expect(settings?.slot).toBe(SLUG);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  e2e.it(
+    "the reader of earlier messages is on for Uncensored Coder and can be switched (T-278)",
+    async (fixtures) => {
+      const { page, context, loginAs, cleanup } = fixtures;
+      await page.setViewportSize({ width: 1280, height: 1000 });
+      const customer = await createE2ECreditUser("tool-editor-reader", 0);
+      cleanup(customer.remove);
+      await loginAs(customer.user);
+      await suppressOnboarding(context);
+      await db.insert(chatFavorites).values({
+        userId: customer.user.id,
+        slug: SLUG,
+        skillId: "uncensored-coder",
+        variantId: "deepseek",
+        position: 0,
+      });
+      const active = await ChatSettingsRepository.upsertSettings(
+        { activeFavoriteId: SLUG, selectedSkill: "uncensored-coder" },
+        customer.user,
+        logger,
+        settingsT.scopedT(defaultLocale).t,
+      );
+      expect(active.success).toBe(true);
+
+      await fixtures.gotoReady("/threads/private/new", chatReady(page));
+      const search = await openEditor(fixtures, null, SLUG);
+      await search.fill(THREAD_MESSAGES_ALIAS);
+      await page.getByRole("button", { name: "Expand all" }).click();
+      const reader = page
+        .getByText(tMessages("get.title"), { exact: true })
+        .first()
+        .locator("xpath=ancestor::*[.//*[@role='switch']][1]")
+        .getByRole("switch")
+        .first();
+      expect(await reader.getAttribute("aria-checked")).toBe("true");
+      await reader.click();
+      expect(await reader.getAttribute("aria-checked")).toBe("false");
+      await save(page, SLUG);
+      const kept = await storedTools(customer.user.id);
+      expect(kept?.length).toBeGreaterThan(100);
+      expect(kept).not.toContain(THREAD_MESSAGES_ALIAS);
     },
     TEST_TIMEOUT_MS,
   );
