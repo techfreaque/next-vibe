@@ -53,11 +53,11 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     const index = buildLiveIndex();
     clearDirtyFlags(index);
 
-    const feature = join(project, "src", "registration-probe");
+    const feature = join(project, "src", "registration-probe.md");
     const route = join(feature, "route.ts");
     mkdirSync(feature);
     writeFileSync(route, "export function GET() { return new Response('probe'); }\n");
-    expect(addDirectoryToLiveIndex(index, "registration-probe", feature)).toBe(true);
+    expect(addDirectoryToLiveIndex(index, "registration-probe.md", feature)).toBe(true);
     expect(index.dirty.apiRouteRegistration).toBe(true);
     const watcherCtx = await buildGeneratorContext({
       logger,
@@ -68,12 +68,14 @@ test("updates root, API and page routes while Vite owns the route tree", async (
 
     const generated = join(project, "src", "generated");
     const indexPath = join(generated, "routes", "api-route-index.ts");
-    const shell = join(generated, "app-tanstack", "routes", "api.$locale.registration-probe.ts");
+    const shell = join(generated, "app-tanstack", "routes", "api.$locale.registration-probe[.]md.ts");
     const routeTree = join(generated, "app-tanstack", "routeTree.gen.ts");
     expect((await next.generate(watcherCtx)).failed).toBeUndefined();
     expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();
-    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe", "GET"]');
-    expect(readFileSync(shell, "utf8")).toContain('import("@/registration-probe/route")');
+    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe.md", "GET"]');
+    const shellSource = readFileSync(shell, "utf8");
+    expect(shellSource).toContain('createFileRoute("/api/$locale/registration-probe.md")');
+    expect(shellSource).toContain('import("@/registration-probe.md/route")');
     expect(existsSync(routeTree)).toBe(false);
 
     clearDirtyFlags(index);
@@ -84,11 +86,11 @@ test("updates root, API and page routes while Vite owns the route tree", async (
     updateLiveIndex(index, "change", route);
     expect(index.dirty.apiRouteRegistration).toBe(true);
     expect((await next.generate(watcherCtx)).failed).toBeUndefined();
-    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe", "POST"]');
+    expect(readFileSync(indexPath, "utf8")).toContain('["registration-probe.md", "POST"]');
 
     clearDirtyFlags(index);
     rmSync(feature, { recursive: true });
-    removeDirectoryRoutesFromLiveIndex(index, "registration-probe", feature);
+    removeDirectoryRoutesFromLiveIndex(index, "registration-probe.md", feature);
     expect(index.dirty.apiRouteRegistration).toBe(true);
     expect((await next.generate(watcherCtx)).failed).toBeUndefined();
     expect((await tanstack.generate(watcherCtx)).failed).toBeUndefined();

@@ -33,8 +33,11 @@ type SegmentType = "skill" | "ai-run";
  *   "research-agent-ai-run.md" → { id: "research-agent", type: "ai-run" }
  */
 function parseSkillSegment(
-  segment: string,
+  segment: string | undefined,
 ): { id: string; type: SegmentType } | null {
+  if (!segment) {
+    return null;
+  }
   if (segment.endsWith("-skill.md")) {
     const id = segment.slice(0, -"-skill.md".length);
     return id ? { id, type: "skill" } : null;
@@ -51,14 +54,14 @@ export async function GET(
   request: Request,
   {
     params,
-  }: { params: Promise<{ locale: CountryLanguage; skillSlug: string }> },
+  }: { params: Promise<{ locale: CountryLanguage; characterSkill: string }> },
 ): Promise<Response> {
-  const { locale, skillSlug } = await params.catch(() => ({
+  const { locale, characterSkill } = await params.catch(() => ({
     locale: defaultLocale,
-    skillSlug: "",
+    characterSkill: "",
   }));
 
-  const parsed = parseSkillSegment(skillSlug);
+  const parsed = parseSkillSegment(characterSkill);
   if (!parsed) {
     return new Response(
       "# Not Found\n\nInvalid file name. Expected `[skill-id]-skill.md` or `[skill-id]-ai-run.md`.",
@@ -99,7 +102,7 @@ export async function GET(
   } catch (error) {
     const parsedErr = parseError(error);
     return new Response(
-      `# Error\n\nFailed to generate \`${skillSlug}\`.\n\n\`\`\`\n${parsedErr.message}\n\`\`\``,
+      `# Error\n\nFailed to generate \`${characterSkill}\`.\n\n\`\`\`\n${parsedErr.message}\n\`\`\``,
       {
         status: 500,
         headers: { "Content-Type": "text/markdown; charset=utf-8" },

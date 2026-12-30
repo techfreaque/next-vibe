@@ -315,7 +315,9 @@ function buildPaths(
   const rawSegments = publicDir === "." ? [] : publicDir.split("/");
   const tsSegments = rawSegments
     .flatMap((s) =>
-      s.includes(".") && !s.startsWith("[") ? s.split(".") : [s],
+      kind !== "api" && s.includes(".") && !s.startsWith("[")
+        ? s.split(".")
+        : [s],
     )
     .map(convertSegment);
   const urlSegments = tsSegments.join("/");
@@ -343,7 +345,7 @@ function buildPaths(
     importSuffix = "layout";
   } else {
     routePath = endpointHttpPath({ path: tsSegments }, localePrefix);
-    flatName = routePath.slice(1).replaceAll("/", ".");
+    flatName = routePath.slice(1).replaceAll(".", "[.]").replaceAll("/", ".");
     importSuffix = "route";
   }
   const srcDirFromRoot = relative(projectRoot(), sourceDir)
