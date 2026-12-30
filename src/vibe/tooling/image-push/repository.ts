@@ -83,8 +83,10 @@ import {
   parseHostDifference,
   readHostTools,
 } from "./host-tools";
+import { hosterRefusal } from "./hoster-gate";
 import type { ImagePushT } from "./i18n";
 import {
+  guardDrains,
   type HaNode,
   type PairInspection,
   type PairRollSteps,
@@ -1548,6 +1550,7 @@ export class ImagePushRepository {
             contextDir,
             deployPrimary,
             deployed,
+            duringMaintenance: data.duringMaintenance,
           },
           logger,
           t,
@@ -2372,6 +2375,7 @@ export class ImagePushRepository {
       contextDir: string;
       deployPrimary: (waitEnv: string) => Promise<ResponseType<void>>;
       deployed: (node: HaNode) => void;
+      duringMaintenance: string | undefined;
     },
     logger: EndpointLogger,
     t: ImagePushT,
@@ -2436,14 +2440,35 @@ export class ImagePushRepository {
         logger,
         t,
       );
+      const hosterQuiet = async (): Promise<boolean> => {
+        const work = await hosterRefusal(release.duringMaintenance, logger, t);
+        return (
+          !work ||
+          passed(
+            fail({
+              message: t("post.repository.messages.hosterMaintenance", {
+                notices: work.join("; "),
+              }),
+              errorType: ErrorResponseTypes.CONFLICT,
+            }),
+          )
+        );
+      };
       let undeployed: HaNode | undefined;
       const outcome = await runPairRoll(sha, nodes, {
         ...traffic,
         read,
-        drain: async (node, alreadyDrained) =>
-          (await prepare(node)) && (await traffic.drain(node, alreadyDrained)),
-        swap: async (from, to) =>
-          (await prepare(to)) && (await traffic.swap(from, to)),
+        ...guardDrains(
+          {
+            undrain: traffic.undrain,
+            drain: async (node, alreadyDrained) =>
+              (await prepare(node)) &&
+              (await traffic.drain(node, alreadyDrained)),
+            swap: async (from, to) =>
+              (await prepare(to)) && (await traffic.swap(from, to)),
+          },
+          hosterQuiet,
+        ),
         restore: async (node) => {
           if (!(await prepare(node))) {
             return false;

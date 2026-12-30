@@ -99,6 +99,11 @@ export const translations: typeof enTranslations = {
         description:
           "Opzione esplicita per saltare il controllo di sicurezza pre-build (verifica di allineamento vibe gen e vibe check completo). Richiede un motivo non vuoto che viene registrato nei log. Non scrive il marcatore di cache .checked.",
       },
+      duringMaintenance: {
+        title: "Rilascia durante i lavori del provider",
+        description:
+          "Motivo per proseguire anche se la pagina di stato del provider annuncia lavori sui server adesso o entro due ore. Il motivo viene registrato. Se il campo è vuoto, in quel caso il rilascio si ferma.",
+      },
       takeover: {
         title: "Subentra a un rilascio morto",
         description:

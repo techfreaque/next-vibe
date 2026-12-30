@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Opsi untuk melewati pemeriksaan sebelum build (pemeriksaan perubahan hasil vibe gen dan vibe check seluruh repositori). Alasan wajib diisi dan dicatat. Penanda cache .checked tidak ditulis.",
       },
+      duringMaintenance: {
+        title: "Rilis selama pekerjaan penyedia hosting",
+        description:
+          "Alasan untuk tetap lanjut meski halaman status penyedia hosting mengumumkan pekerjaan pada server sekarang atau dalam dua jam ke depan. Alasannya dicatat. Jika kosong, rilis berhenti dalam kondisi itu.",
+      },
       takeover: {
         title: "Ambil alih rilis yang mati",
         description:

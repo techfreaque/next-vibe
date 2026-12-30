@@ -154,6 +154,14 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().int().min(300).max(86_400).default(7200),
       }),
 
+      duringMaintenance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.fields.duringMaintenance.title",
+        description: "post.fields.duringMaintenance.description",
+        schema: z.string().trim().min(1).max(500).optional(),
+      }),
+
       takeover: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

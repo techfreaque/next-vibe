@@ -57,6 +57,7 @@ export const releaseReportSchema = z.object({
   reason: z
     .enum([
       "held",
+      "hosterMaintenance",
       "commitMissing",
       "heldCommitPresent",
       "heldCommitUnknown",
@@ -75,7 +76,7 @@ export const releaseReportSchema = z.object({
       "rollbackFailed",
     ])
     .optional(),
-  /** What `reason` concerns: commits, migrations, the hold, the failed step. */
+  /** What `reason` concerns: commits, migrations, the hold, the hoster's work, the failed step. */
   details: z.array(z.string()).optional(),
   nodes: z
     .object({

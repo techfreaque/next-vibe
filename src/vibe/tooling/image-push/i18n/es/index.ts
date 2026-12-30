@@ -99,6 +99,11 @@ export const translations: typeof enTranslations = {
         description:
           "Vía explícita para omitir la puerta de seguridad previa a la compilación (comprobación de desvío de vibe gen y vibe check completo). Exige un motivo no vacío que queda registrado. No escribe el marcador de caché .checked.",
       },
+      duringMaintenance: {
+        title: "Desplegar durante los trabajos del proveedor",
+        description:
+          "Motivo para seguir aunque la página de estado del proveedor anuncie trabajos en los servidores ahora o en las próximas dos horas. El motivo queda registrado. Si lo dejas vacío, el despliegue se detiene en ese caso.",
+      },
       takeover: {
         title: "Tomar el control de un despliegue muerto",
         description:

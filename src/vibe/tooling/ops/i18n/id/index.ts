@@ -78,6 +78,11 @@ export const translations: typeof enTranslations = {
     configMissing: "Konfigurasikan kedua node HA dan perintah verifikasi.",
     locked: "Operasi rilis lain sedang berjalan.",
     noCheckpoint: "Tidak ada rilis atau rollback tersimpan untuk commit ini.",
+    duringMaintenance: "Rilis selama pekerjaan penyedia hosting",
+    duringMaintenanceDescription:
+      "Alasan untuk tetap lanjut meski halaman status penyedia hosting mengumumkan pekerjaan pada server sekarang atau dalam dua jam ke depan. Alasannya dicatat. Jika kosong, rilis berhenti dalam kondisi itu.",
+    hosterMaintenance:
+      'Penyedia hosting mengerjakan server sekarang atau dalam dua jam ke depan. Mulai lagi setelahnya, atau lanjutkan dengan --duringMaintenance="<alasan>":',
     takeover: "Ambil alih rilis yang mati",
     takeoverDescription:
       "Ambil kunci node dari rilis yang mati tanpa melepasnya. Hanya bisa jika tidak ada tanda aktif selama 2 menit dan tidak ada langkahnya yang masih berjalan di node.",

@@ -83,6 +83,11 @@ export const translations: typeof enTranslations = {
     locked: "Ein Release-Vorgang läuft bereits.",
     noCheckpoint:
       "Für diesen Commit ist weder ein Release noch ein Rollback gespeichert.",
+    duringMaintenance: "Trotz Arbeiten des Hosters ausrollen",
+    duringMaintenanceDescription:
+      "Grund, trotzdem weiterzumachen, wenn die Statusseite des Hosters Arbeiten an den Servern jetzt oder in den nächsten zwei Stunden nennt. Der Grund wird protokolliert. Bleibt das Feld leer, stoppt das Rollout in diesem Fall.",
+    hosterMaintenance:
+      'Der Hoster arbeitet jetzt oder in den nächsten zwei Stunden an den Servern. Danach neu starten oder mit --duringMaintenance="<Grund>" weitermachen:',
     takeover: "Totes Rollout übernehmen",
     takeoverDescription:
       "Übernimmt die Knotensperre eines Rollouts, das ohne Freigabe abgebrochen ist. Geht nur, wenn sein Lebenszeichen seit 2 Minuten fehlt und keiner seiner Schritte mehr auf dem Knoten läuft.",

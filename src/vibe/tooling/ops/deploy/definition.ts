@@ -73,6 +73,13 @@ const { POST } = createEndpoint({
         description: "release.takeoverDescription",
         schema: z.boolean().default(false),
       }),
+      duringMaintenance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.duringMaintenance",
+        description: "release.duringMaintenanceDescription",
+        schema: z.string().trim().min(1).max(500).optional(),
+      }),
       includes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

@@ -116,6 +116,27 @@ export interface PairRollSteps {
 }
 
 /**
+ * Asks before a node leaves rotation. After a refused swap the rolled node
+ * serves again beside its peer, so an outage of one of them stays harmless.
+ */
+export function guardDrains(
+  steps: Pick<PairRollSteps, "drain" | "swap" | "undrain">,
+  mayDrain: () => Promise<boolean>,
+): Pick<PairRollSteps, "drain" | "swap"> {
+  return {
+    drain: async (node, alreadyDrained) =>
+      (await mayDrain()) && (await steps.drain(node, alreadyDrained)),
+    swap: async (from, to) => {
+      if (await mayDrain()) {
+        return await steps.swap(from, to);
+      }
+      await steps.undrain(from);
+      return false;
+    },
+  };
+}
+
+/**
  * Rolls the planned nodes one at a time. Every round reads both nodes again,
  * so it starts wherever an interrupted run stopped: a node on its target image
  * is left alone, and one that is out of rotation is finished first.

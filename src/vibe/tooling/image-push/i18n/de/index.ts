@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ausdrücklicher Notausgang, um die Vorab-Prüfung (vibe gen und vollständiges vibe check) zu überspringen. Erfordert einen nicht-leeren Grund, der geloggt wird. Schreibt keine .checked-Markierung.",
       },
+      duringMaintenance: {
+        title: "Trotz Arbeiten des Hosters ausrollen",
+        description:
+          "Grund, trotzdem weiterzumachen, wenn die Statusseite des Hosters Arbeiten an den Servern jetzt oder in den nächsten zwei Stunden nennt. Der Grund wird protokolliert. Bleibt das Feld leer, stoppt das Rollout in diesem Fall.",
+      },
       takeover: {
         title: "Totes Rollout übernehmen",
         description:

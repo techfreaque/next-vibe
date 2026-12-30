@@ -20,6 +20,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { imagePushEnv } from "../../image-push/env";
 import type { HaDeployConfig } from "../../image-push/ha-config";
+import { hosterRefusal } from "../../image-push/hoster-gate";
+import type { ImagePushT } from "../../image-push/i18n";
 import { inspectPair } from "../../image-push/remote";
 import { ImagePushRepository } from "../../image-push/repository";
 import { execOpsCommand } from "../source-reader";
@@ -28,6 +30,7 @@ import { execOpsCommand } from "../source-reader";
 export type RolloutRefusal = {
   reason:
     | "held"
+    | "hosterMaintenance"
     | "commitMissing"
     | "heldCommitPresent"
     | "heldCommitUnknown"
@@ -44,6 +47,21 @@ export function releaseHold(root: string): RolloutRefusal | null {
   return path && existsSync(path)
     ? { reason: "held", details: [readFileSync(path, "utf8").trim()] }
     : null;
+}
+
+/** What can stop a release at any time before its first node. */
+export async function startRefusal(
+  root: string,
+  duringMaintenance: string | undefined,
+  logger: EndpointLogger,
+  t: ImagePushT,
+): Promise<RolloutRefusal | null> {
+  const hold = releaseHold(root);
+  if (hold) {
+    return hold;
+  }
+  const work = await hosterRefusal(duringMaintenance, logger, t);
+  return work && { reason: "hosterMaintenance", details: work };
 }
 
 /** Commits as typed: separated by commas or spaces. */
@@ -153,12 +171,15 @@ export async function rolloutRefusal(
     includes?: string;
     excludes?: string;
     newMigrations: number;
+    duringMaintenance?: string;
   },
+  logger: EndpointLogger,
+  t: ImagePushT,
   signal: AbortSignal,
 ): Promise<RolloutRefusal | null> {
   const { root, revision } = params;
   const early =
-    releaseHold(root) ??
+    (await startRefusal(root, params.duringMaintenance, logger, t)) ??
     (await commitRefusal(
       async (args) =>
         (await execOpsCommand("git", args, { cwd: root, signal })).stdout,

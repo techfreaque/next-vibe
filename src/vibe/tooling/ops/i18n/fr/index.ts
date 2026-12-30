@@ -83,6 +83,11 @@ export const translations: typeof enTranslations = {
     locked: "Une autre opération de déploiement est en cours.",
     noCheckpoint:
       "Aucun déploiement ni retour arrière enregistré pour ce commit.",
+    duringMaintenance: "Déployer pendant l’intervention de l’hébergeur",
+    duringMaintenanceDescription:
+      "Raison de continuer alors que la page d’état de l’hébergeur annonce une intervention sur les serveurs, en cours ou dans les deux heures. La raison est consignée. Champ vide : le déploiement s’arrête dans ce cas.",
+    hosterMaintenance:
+      'L’hébergeur intervient sur les serveurs maintenant ou dans les deux heures. Relancez ensuite, ou continuez avec --duringMaintenance="<raison>" :',
     takeover: "Reprendre la main sur un déploiement mort",
     takeoverDescription:
       "Récupère le verrou du nœud d’un déploiement mort sans l’avoir libéré. Possible seulement après 2 minutes sans signe de vie et si aucune de ses étapes ne tourne encore sur le nœud.",

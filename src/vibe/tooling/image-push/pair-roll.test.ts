@@ -3,10 +3,12 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  guardDrains,
   HA_NODES,
   type HaNode,
   type NodeInspection,
   type PairRollFailure,
+  type PairRollSteps,
   planRelease,
   type RollNodes,
   runPairRoll,
@@ -97,6 +99,7 @@ class Pair {
       s1: image("s1", NEW),
       s2: image("s2", NEW),
     }) ?? {},
+    mayDrain: () => Promise<boolean> = () => Promise.resolve(true),
   ): Promise<PairRollFailure | null> {
     const undrain = async (node: HaNode): Promise<boolean> => {
       for (const box of [node, peerOf(node)]) {
@@ -112,7 +115,7 @@ class Pair {
       }
       return true;
     };
-    return runPairRoll(NEW, nodes, {
+    const steps: PairRollSteps = {
       read: () => Promise.resolve(this.inspect()),
       drain: async (node) => {
         const peer = peerOf(node);
@@ -151,6 +154,10 @@ class Pair {
         await undrain(node);
       },
       undrain,
+    };
+    return runPairRoll(NEW, nodes, {
+      ...steps,
+      ...guardDrains(steps, mayDrain),
     });
   }
 
@@ -255,6 +262,44 @@ describe("runPairRoll", () => {
     expect(await second.run()).toBe("stepFailed");
     expect(second.boxes.s2).toMatchObject({ revision: OLD, caddy: true });
     expect(second.boxes.s1.caddy).toBe(false);
+  });
+
+  it("drains nothing during the hoster's work", async () => {
+    const pair = new Pair();
+    expect(await pair.run(undefined, () => Promise.resolve(false))).toBe(
+      "stepFailed",
+    );
+    expect(pair.commands).toEqual([]);
+  });
+
+  it("leaves both nodes serving when the work starts before the second one, and resumes", async () => {
+    const pair = new Pair();
+    const answers = [true, false];
+    expect(
+      await pair.run(undefined, () =>
+        Promise.resolve(answers.shift() ?? false),
+      ),
+    ).toBe("stepFailed");
+    expect(pair.deploys()).toEqual(["s1: deploy"]);
+    expect(pair.boxes.s1).toMatchObject({
+      revision: NEW,
+      caddy: false,
+      zone: new Set(),
+    });
+    expect(pair.boxes.s2).toMatchObject({
+      revision: OLD,
+      caddy: false,
+      zone: new Set(),
+    });
+    expect(await pair.run()).toBeNull();
+    expect(pair.deploys()).toEqual(["s1: deploy", "s2: deploy"]);
+    pair.expectFinished();
+  });
+
+  it("starts a stopped node even during the work: nothing leaves rotation for it", async () => {
+    const pair = new Pair({ revision: NEW }, { state: "exited" });
+    expect(await pair.run(undefined, () => Promise.resolve(false))).toBeNull();
+    expect(pair.deploys()).toEqual(["s2: deploy"]);
   });
 
   it("leaves a healthy peer alone when only one node is planned", async () => {

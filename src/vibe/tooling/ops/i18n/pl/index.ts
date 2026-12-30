@@ -80,6 +80,11 @@ export const translations: typeof enTranslations = {
     configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
     locked: "Trwa inna operacja wdrożeniowa.",
     noCheckpoint: "Brak zapisanego wdrożenia lub wycofania dla tego commita.",
+    duringMaintenance: "Wdrażaj mimo prac hostingu",
+    duringMaintenanceDescription:
+      "Powód, by iść dalej, choć strona statusu hostingu zapowiada prace na serwerach teraz albo w ciągu dwóch godzin. Powód trafia do logów. Gdy pole jest puste, wdrożenie wtedy się zatrzymuje.",
+    hosterMaintenance:
+      'Hosting pracuje na serwerach teraz albo zacznie w ciągu dwóch godzin. Uruchom ponownie później albo idź dalej z --duringMaintenance="<powód>":',
     takeover: "Przejmij martwe wdrożenie",
     takeoverDescription:
       "Przejmuje blokadę węzła po wdrożeniu, które padło i jej nie zwolniło. Działa tylko wtedy, gdy od 2 minut nie daje ono znaku życia i żaden jego krok nie działa już na węźle.",

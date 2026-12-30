@@ -55,8 +55,8 @@ import {
 } from "./journal";
 import {
   announceRelease,
-  releaseHold,
   rolloutRefusal,
+  startRefusal,
   waitForMemory,
 } from "./preconditions";
 import { runWithReleaseCode } from "./release-code";
@@ -196,6 +196,7 @@ async function release(
         checkOnly,
         browserTests: request.mode === "browserTests",
         takeover: request.takeover,
+        duringMaintenance: request.duringMaintenance,
         ...(tag ? { tag } : {}),
       },
     });
@@ -447,9 +448,14 @@ async function release(
         });
       }
       if (request.mode === "resume" && journal && !journal.rolledAt) {
-        const hold = releaseHold(root);
-        if (hold) {
-          return blocked({ revision, status: "blocked", ...hold });
+        const stop = await startRefusal(
+          root,
+          request.duringMaintenance,
+          logger,
+          imagePushTranslation.scopedT(locale).t,
+        );
+        if (stop) {
+          return blocked({ revision, status: "blocked", ...stop });
         }
         // Continues an interrupted rollout; the recorded built image is reused.
         const result = await push(revision, false, journal.tag);
@@ -478,6 +484,8 @@ async function release(
       if (request.mode === "roll" && !journal) {
         const refusal = await rolloutRefusal(
           { ...request, root, stateDir, config, revision },
+          logger,
+          imagePushTranslation.scopedT(locale).t,
           abortSignal,
         );
         if (refusal) {
@@ -489,10 +497,15 @@ async function release(
           return gate;
         }
         await waitForMemory(logger, abortSignal);
-        // The check and its tests take long enough for a hold to appear.
-        const hold = releaseHold(root);
-        if (hold) {
-          return blocked({ revision, status: "blocked", ...hold });
+        // The check and its tests take long enough for a hold or the hoster's work to appear.
+        const stop = await startRefusal(
+          root,
+          request.duringMaintenance,
+          logger,
+          imagePushTranslation.scopedT(locale).t,
+        );
+        if (stop) {
+          return blocked({ revision, status: "blocked", ...stop });
         }
         journal = {
           revision,

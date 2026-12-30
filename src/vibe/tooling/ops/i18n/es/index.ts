@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     locked: "Hay otra operación de despliegue en curso.",
     noCheckpoint:
       "No hay ningún despliegue ni reversión guardados para este commit.",
+    duringMaintenance: "Desplegar durante los trabajos del proveedor",
+    duringMaintenanceDescription:
+      "Motivo para seguir aunque la página de estado del proveedor anuncie trabajos en los servidores ahora o en las próximas dos horas. El motivo queda registrado. Si lo dejas vacío, el despliegue se detiene en ese caso.",
+    hosterMaintenance:
+      'El proveedor trabaja en los servidores ahora o en las próximas dos horas. Vuelve a empezar después o sigue con --duringMaintenance="<motivo>":',
     takeover: "Tomar el control de un despliegue muerto",
     takeoverDescription:
       "Toma el bloqueo del nodo de un despliegue que murió sin liberarlo. Solo funciona si lleva 2 minutos sin dar señales y ninguno de sus pasos sigue activo en el nodo.",

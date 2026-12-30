@@ -96,6 +96,11 @@ export const translations = {
         description:
           "Explicit escape hatch to bypass the pre-build safety gate (vibe gen drift check and repo-wide vibe check). Requires a non-empty reason, which is logged. Does not write the .checked cache marker.",
       },
+      duringMaintenance: {
+        title: "Roll during the hoster's work",
+        description:
+          "Reason to go on although the hoster's status page names work on the servers now or within two hours. The reason is logged. Leave it empty to stop in that case.",
+      },
       takeover: {
         title: "Take over a dead rollout",
         description:

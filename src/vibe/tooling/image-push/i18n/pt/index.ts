@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Ignore explicitamente as verificações de segurança antes do build (detecção de divergências com vibe gen e análise do repositório inteiro com vibe check). O motivo é obrigatório e fica no log. O marcador de cache .checked não é gravado.",
       },
+      duringMaintenance: {
+        title: "Implantar durante o trabalho da hospedagem",
+        description:
+          "Motivo para continuar mesmo que a página de status da hospedagem anuncie trabalho nos servidores agora ou nas próximas duas horas. O motivo fica no log. Se ficar vazio, a implantação para nesse caso.",
+      },
       takeover: {
         title: "Assumir uma implantação morta",
         description:

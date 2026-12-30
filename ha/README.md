@@ -88,9 +88,20 @@ keeps its result and is not tested again.
 - every commit in `--includes` is there, none in `--excludes`,
 - the live database has no migration the commit lacks, and the number of new
   ones equals `--newMigrations`,
+- no work of the hoster on the servers, now or within two hours,
 - enough free memory (`VIBE_OPS_DEPLOY_FREE_MEMORY_GB`), it waits for that.
 
 A rollback needs none of this.
+
+The hoster's work comes from its status page. `VIBE_OPS_HOSTER_STATUS_URL` is
+the page's `summary.json` (Statuspage format), `VIBE_OPS_HOSTER_STATUS_MATCH` a
+regular expression for the announcements that concern your servers. Without an
+address nothing is checked. Every rollout reads the page again before each
+server leaves rotation. If work has started before the second one, both servers
+stay in rotation, the first on the new release, until `--mode=resume`. An
+unreadable page is a warning and the rollout goes on. To roll during the work,
+state why with `--duringMaintenance="<reason>"`. `vibe ops-context` lists what
+is open and planned.
 
 A release brings its own host files. Before the build the rollout logs which of
 them each node lacks. It installs the routing snippets and the `edge` set

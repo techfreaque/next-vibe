@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Výslovná výnimka na obídenie kontroly pred zostavením (overenie vibe gen a úplný vibe check). Vyžaduje neprázdny dôvod, ktorý sa zapíše do záznamu. Nezapisuje značku .checked.",
       },
+      duringMaintenance: {
+        title: "Nasadiť počas prác hostingu",
+        description:
+          "Dôvod, prečo pokračovať, aj keď stránka so stavom hostingu ohlasuje práce na serveroch teraz alebo do dvoch hodín. Dôvod sa zapíše do záznamu. Ak je pole prázdne, nasadenie sa vtedy zastaví.",
+      },
       takeover: {
         title: "Prevziať mŕtve nasadenie",
         description:

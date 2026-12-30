@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Dérogation explicite pour contourner la barrière de sécurité avant build (dérive vibe gen et vibe check complet). Exige un motif non vide, consigné dans les logs. N'écrit pas le marqueur .checked.",
       },
+      duringMaintenance: {
+        title: "Déployer pendant l’intervention de l’hébergeur",
+        description:
+          "Raison de continuer alors que la page d’état de l’hébergeur annonce une intervention sur les serveurs, en cours ou dans les deux heures. La raison est consignée. Champ vide : le déploiement s’arrête dans ce cas.",
+      },
       takeover: {
         title: "Reprendre la main sur un déploiement mort",
         description:

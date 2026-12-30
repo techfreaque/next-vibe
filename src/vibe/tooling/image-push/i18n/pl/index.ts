@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         description:
           "Jawna furtka pozwalająca ominąć bramkę przed buildem (weryfikacja vibe gen i pełny vibe check). Wymaga niepustego powodu, który trafia do logów. Nie zapisuje znacznika .checked.",
       },
+      duringMaintenance: {
+        title: "Wdrażaj mimo prac hostingu",
+        description:
+          "Powód, by iść dalej, choć strona statusu hostingu zapowiada prace na serwerach teraz albo w ciągu dwóch godzin. Powód trafia do logów. Gdy pole jest puste, wdrożenie wtedy się zatrzymuje.",
+      },
       takeover: {
         title: "Przejmij martwe wdrożenie",
         description:

@@ -76,6 +76,11 @@ export const translations = {
       "Configure both HA nodes and the release verification commands.",
     locked: "Another release operation is running.",
     noCheckpoint: "No saved release or rollback for this commit.",
+    duringMaintenance: "Roll during the hoster's work",
+    duringMaintenanceDescription:
+      "Reason to go on although the hoster's status page names work on the servers now or within two hours. The reason is logged. Leave it empty to stop in that case.",
+    hosterMaintenance:
+      'The hoster works on the servers now or within two hours. Start again afterwards, or go on with --duringMaintenance="<reason>":',
     takeover: "Take over a dead rollout",
     takeoverDescription:
       "Take the node lock from a rollout that died without releasing it. Works only when its heartbeat has been silent for 2 minutes and none of its steps still runs on the node.",

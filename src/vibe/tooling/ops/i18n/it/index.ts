@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
     locked: "È in corso un’altra operazione di rilascio.",
     noCheckpoint: "Nessun rilascio o ripristino salvato per questo commit.",
+    duringMaintenance: "Rilascia durante i lavori del provider",
+    duringMaintenanceDescription:
+      "Motivo per proseguire anche se la pagina di stato del provider annuncia lavori sui server adesso o entro due ore. Il motivo viene registrato. Se il campo è vuoto, in quel caso il rilascio si ferma.",
+    hosterMaintenance:
+      'Il provider lavora sui server adesso o entro due ore. Riavvia dopo, oppure prosegui con --duringMaintenance="<motivo>":',
     takeover: "Subentra a un rilascio morto",
     takeoverDescription:
       "Prende il blocco del nodo da un rilascio terminato senza liberarlo. Funziona solo se non dà segni di vita da 2 minuti e nessuno dei suoi passaggi è ancora attivo sul nodo.",

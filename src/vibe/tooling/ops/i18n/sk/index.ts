@@ -79,6 +79,11 @@ export const translations: typeof enTranslations = {
     locked: "Prebieha iná operácia nasadenia.",
     noCheckpoint:
       "Pre tento commit nie je uložené žiadne nasadenie ani návrat.",
+    duringMaintenance: "Nasadiť počas prác hostingu",
+    duringMaintenanceDescription:
+      "Dôvod, prečo pokračovať, aj keď stránka so stavom hostingu ohlasuje práce na serveroch teraz alebo do dvoch hodín. Dôvod sa zapíše do záznamu. Ak je pole prázdne, nasadenie sa vtedy zastaví.",
+    hosterMaintenance:
+      'Hosting pracuje na serveroch teraz alebo do dvoch hodín. Spustite znova neskôr alebo pokračujte s --duringMaintenance="<dôvod>":',
     takeover: "Prevziať mŕtve nasadenie",
     takeoverDescription:
       "Prevezme zámok uzla po nasadení, ktoré spadlo a neuvoľnilo ho. Funguje, len ak 2 minúty nejaví známky života a žiadny jeho krok už na uzle nebeží.",

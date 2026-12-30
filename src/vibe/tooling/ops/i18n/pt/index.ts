@@ -81,6 +81,11 @@ export const translations: typeof enTranslations = {
     configMissing: "Configure os dois nós HA e os comandos de verificação.",
     locked: "Já há outra operação de implantação em andamento.",
     noCheckpoint: "Nenhuma implantação ou reversão salva para esse commit.",
+    duringMaintenance: "Implantar durante o trabalho da hospedagem",
+    duringMaintenanceDescription:
+      "Motivo para continuar mesmo que a página de status da hospedagem anuncie trabalho nos servidores agora ou nas próximas duas horas. O motivo fica no log. Se ficar vazio, a implantação para nesse caso.",
+    hosterMaintenance:
+      'A hospedagem mexe nos servidores agora ou nas próximas duas horas. Comece de novo depois ou continue com --duringMaintenance="<motivo>":',
     takeover: "Assumir uma implantação morta",
     takeoverDescription:
       "Assume o bloqueio do nó de uma implantação que morreu sem liberá-lo. Só funciona se ela estiver há 2 minutos sem dar sinal e nenhuma etapa dela ainda rodar no nó.",
