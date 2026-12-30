@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   enums: {
     country: {
-      AT: "Österreich (AT)",
-      DE: "Deutschland (DE)",
-      XX: "Allgemeiner Kontenrahmen (Steuersätze selbst festlegen)",
-      SK: "Slowakei (SK)",
+      AT: "Österreich",
+      DE: "Deutschland",
+      XX: "Anderes Land (Steuersätze selbst festlegen)",
+      SK: "Slowakei",
     },
   },
   tags: {
@@ -25,17 +25,17 @@ export const translations: typeof enTranslations = {
         "Legt einen allgemeinen Kontenrahmen an. Richte vor dem Ausstellen von Rechnungen die Steuersätze ein.",
       regionalPreview:
         "Verwendet den Kontenrahmen und die Umsatzsteuersätze des ausgewählten Landes.",
-      label: "Kontenrahmen",
+      label: "Land für deine Buchhaltung",
       description:
         "Wähle für ein Unternehmen mit Sitz in Österreich oder Deutschland den passenden Kontenrahmen. Für alle anderen Länder verwende den allgemeinen Kontenrahmen.",
-      placeholder: "Kontenrahmen auswählen",
+      placeholder: "Land auswählen",
     },
     period: {
-      title: "Erste Buchungsperiode",
-      open: "Diese Periode bei der Einrichtung eröffnen",
+      title: "Zeitraum für deine ersten Buchungen",
+      open: "In diesem Zeitraum Geld und Rechnungen erfassen",
       description:
         "Vorgeschlagen wird der aktuelle Monat. Passe die Daten für einen anderen Zeitraum oder ein Geschäftsjahr an.",
-      name: "Periodenname",
+      name: "Name des Zeitraums",
       start: "Startdatum",
       end: "Enddatum",
       proposal: "Vorgeschlagene Periode {{name}}, {{start}} bis {{end}}",
@@ -88,9 +88,9 @@ export const translations: typeof enTranslations = {
         "Der Kontenrahmen ist eingerichtet. Du kannst eine Buchungsperiode eröffnen und Belege anlegen.",
     },
     widget: {
-      books: "Kontenrahmen einrichten",
+      books: "Bank, Kasse und Steuern vorbereiten",
       setupCounts:
-        "Vorbereitete Konten {{accounts}} · Neue Steuersätze {{rates}}",
+        "Du kannst nun Geld und Rechnungen erfassen. Vorbereitete Buchungskategorien: {{accounts}}. Neue Steuersätze: {{rates}}.",
       invoiceHint:
         "Lege einen Entwurf für dieses Unternehmen an und prüfe ihn vor dem Ausstellen.",
       submit: "Buchhaltung einrichten",

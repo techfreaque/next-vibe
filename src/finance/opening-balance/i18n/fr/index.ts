@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Balance d'ouverture",
   description:
     "Reprenez les soldes et les factures non soldées de votre ancien logiciel. Une seule écriture d'ouverture à la date de démarrage, des pièces ouvertes prêtes à être réglées.",
+  bank: {
+    title: "Saisir le solde de départ en banque",
+    help: "Indique l’argent que tu as déjà versé sur le compte de ton entreprise. Si tu reprends une comptabilité existante, utilise l’import complet.",
+    account: "Compte bancaire",
+    funding: "D’où vient l’argent ?",
+    fundingHelp:
+      "Choisis le type d’apport indiqué dans les documents de ton entreprise. Le capital social correspond aux fonds promis lors de la création.",
+    chooseFunding: "Choisis le type d’apport",
+    chooseAccount: "Choisis ton compte bancaire",
+    amount: "Montant en banque",
+    amountError: "Saisis un montant supérieur à zéro, par exemple 125,50.",
+    date: "Solde au",
+    dateError: "Indique la date à laquelle ce montant était en banque.",
+    save: "Enregistrer le solde de départ",
+    saved: "Solde bancaire enregistré : {{amount}}",
+    next: "Indique maintenant les articles que tu as déjà en stock, puis crée ta première facture.",
+    stock: "Saisir le stock",
+    loadError: "Impossible de charger les comptes bancaires",
+    retry: "Réessayer",
+    unavailable: "Le compte bancaire reste à préparer",
+    unavailableHint:
+      "Prépare d’abord ta comptabilité. Tu pourras ensuite saisir le montant en banque.",
+    fullImport: "Importer les soldes et les factures impayées",
+  },
   previewTitle: "Contrôler la balance d'ouverture",
   previewDescription:
     "Rapproche la balance générale et les pièces non soldées de votre plan comptable. Aucun enregistrement.",

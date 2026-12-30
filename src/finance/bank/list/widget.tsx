@@ -63,6 +63,7 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
 import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
+import { scopedTranslation as openingTranslation } from "../../opening-balance/i18n";
 import autoMatchDefinition from "../auto-match/definition";
 import { scopedTranslation } from "../i18n";
 import { BankAccountPicker } from "../shared/account-picker";
@@ -98,6 +99,7 @@ export function BankListWidget(): JSX.Element {
   const accountId = requestedAccountId ?? data?.selectedAccountId ?? undefined;
   const activeStatus = form.watch("status") ?? "open";
   const { t: panelT } = panelTranslation.scopedT(locale);
+  const { t: openingT } = openingTranslation.scopedT(locale);
   const { t: privacyT } = privacyTranslation.scopedT(locale);
   const preference = useSenseView(`bank-statement-lines/${accountId ?? ""}`, {
     companyId: data?.selectedCompanyId ?? undefined,
@@ -168,6 +170,14 @@ export function BankListWidget(): JSX.Element {
     );
     form.setValue("search", undefined, { shouldDirty: true });
     submitStatus(status === "matched" || status === "all" ? status : "open");
+  };
+  const openOpeningBalance = (): void => {
+    void import("../../opening-balance/definition").then(
+      ({ default: opening }) =>
+        push(opening.GET, {
+          data: { companyId: data?.selectedCompanyId ?? companyId },
+        }),
+    );
   };
   const openImport = (): void => {
     void (async (): Promise<void> => {
@@ -609,6 +619,11 @@ export function BankListWidget(): JSX.Element {
         actions={
           interactive ? (
             <Div className="contents">
+              {data?.canManage && isEmptyAccount && (
+                <Button type="button" size="sm" onClick={openOpeningBalance}>
+                  {openingT("bank.title")}
+                </Button>
+              )}
               {!companyWide &&
                 data?.canManage &&
                 !isEmptyAccount &&
@@ -645,6 +660,15 @@ export function BankListWidget(): JSX.Element {
               <ControlPanelActionsMenu
                 locale={locale}
                 actions={[
+                  ...(data?.canManage && !isEmptyAccount
+                    ? [
+                        {
+                          id: "opening-balance",
+                          label: openingT("bank.title"),
+                          run: openOpeningBalance,
+                        },
+                      ]
+                    : []),
                   ...(lines.length > 0
                     ? [
                         {

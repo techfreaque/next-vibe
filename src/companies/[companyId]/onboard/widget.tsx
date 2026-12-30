@@ -9,6 +9,7 @@ import { Calendar } from "next-vibe/ui/components/icons/Calendar";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
+import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -39,6 +40,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useMemo, useState } from "react";
 
 import periodsDefinition from "@/chart-of-accounts/period/list/definition";
+import { scopedTranslation as openingTranslation } from "@/finance/opening-balance/i18n";
 
 import companyDefinition from "../get/definition";
 import type definition from "./definition";
@@ -167,6 +169,7 @@ export function CompanyOnboardWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
+  const { t: bankT } = openingTranslation.scopedT(useWidgetLocale());
   const form = useWidgetForm<typeof definition.POST>();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
@@ -220,6 +223,15 @@ export function CompanyOnboardWidget({
       (period) => period.companyId === companyId,
     ) ?? false;
   const completedCompanyId = data?.companyIdOut ?? companyId;
+
+  const openBank = (): void => {
+    if (completedCompanyId) {
+      void import("@/finance/opening-balance/definition").then(
+        ({ default: opening }) =>
+          push(opening.GET, { data: { companyId: completedCompanyId } }),
+      );
+    }
+  };
 
   const openInvoice = (): void => {
     if (!completedCompanyId) {
@@ -325,13 +337,20 @@ export function CompanyOnboardWidget({
               </P>
             )}
             {interactive && !responseOnly && completedCompanyId && (
-              <Div className="grid min-w-0 gap-2 @md:grid-cols-2">
+              <Div className="grid min-w-0 gap-2">
+                {data.hasPeriods && (
+                  <ActionCard
+                    icon={<Wallet className="size-4" />}
+                    title={bankT("bank.title")}
+                    onClick={openBank}
+                    variant="primary"
+                  />
+                )}
                 <ActionCard
                   icon={<FileText className="size-4" />}
                   title={t("post.widget.invoice")}
                   description={t("post.widget.invoiceHint")}
                   onClick={openInvoice}
-                  variant="primary"
                 />
                 <ActionCard
                   icon={<Calendar className="size-4" />}
@@ -344,6 +363,7 @@ export function CompanyOnboardWidget({
                       : "post.period.createHint",
                   )}
                   onClick={openPeriods}
+                  variant={data.hasPeriods ? undefined : "primary"}
                 />
               </Div>
             )}

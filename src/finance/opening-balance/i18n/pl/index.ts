@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Bilans otwarcia",
   description:
     "Przenieś salda i nierozliczone faktury z dotychczasowego systemu. Jeden zapis otwarcia na dzień startu, rozrachunki od razu gotowe do zapłaty.",
+  bank: {
+    title: "Wpisz początkowy stan konta bankowego",
+    help: "Wpisz środki, które wpłaciłeś na konto swojej firmy. Jeśli przenosisz dotychczasową księgowość, użyj pełnego importu.",
+    account: "Konto bankowe",
+    funding: "Skąd pochodzą pieniądze?",
+    fundingHelp:
+      "Wybierz rodzaj wpłaty zgodnie z dokumentami firmy. Kapitał zakładowy to środki zadeklarowane przy założeniu firmy.",
+    chooseFunding: "Wybierz rodzaj wpłaty",
+    chooseAccount: "Wybierz konto bankowe",
+    amount: "Pieniądze na koncie",
+    amountError: "Podaj kwotę większą od zera, na przykład 125,50.",
+    date: "Stan na dzień",
+    dateError: "Podaj datę, na którą ustalono tę kwotę.",
+    save: "Zapisz stan konta",
+    saved: "Stan konta zapisany: {{amount}}",
+    next: "Wpisz teraz towary, które już masz w magazynie. Potem wystaw pierwszą fakturę.",
+    stock: "Wpisz stan magazynu",
+    loadError: "Nie udało się wczytać kont bankowych",
+    retry: "Spróbuj ponownie",
+    unavailable: "Konto bankowe nie jest gotowe",
+    unavailableHint:
+      "Najpierw skonfiguruj księgowość. Potem wpisz kwotę na koncie.",
+    fullImport: "Przenieś dotychczasowe salda i niezapłacone faktury",
+  },
   previewTitle: "Sprawdź bilans otwarcia",
   previewDescription:
     "Porównuje zestawienie obrotów i sald oraz rozrachunki z planem kont. Nic nie zostaje zapisane.",

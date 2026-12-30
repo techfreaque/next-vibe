@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Saldi di apertura",
   description:
     "Importa i saldi e le fatture aperte dal tuo vecchio gestionale. Avrai una sola scrittura di apertura alla data di avvio e potrai incassare o pagare le partite aperte.",
+  bank: {
+    title: "Inserisci il saldo iniziale in banca",
+    help: "Indica quanto hai già versato sul conto dell’azienda. Se stai trasferendo una contabilità esistente, usa l’importazione completa.",
+    account: "Conto bancario",
+    funding: "Da dove arriva il denaro?",
+    fundingHelp:
+      "Scegli il tipo di versamento indicato nei documenti dell’azienda. Il capitale sociale è la somma sottoscritta alla costituzione.",
+    chooseFunding: "Scegli il tipo di versamento",
+    chooseAccount: "Scegli il conto bancario",
+    amount: "Importo in banca",
+    amountError: "Inserisci un importo maggiore di zero, per esempio 125,50.",
+    date: "Saldo al",
+    dateError: "Inserisci la data a cui si riferisce l’importo.",
+    save: "Salva il saldo iniziale",
+    saved: "Saldo bancario salvato: {{amount}}",
+    next: "Ora aggiungi la merce che hai già in magazzino. Poi crea la tua prima fattura.",
+    stock: "Inserisci la merce in magazzino",
+    loadError: "Impossibile caricare i conti bancari",
+    retry: "Riprova",
+    unavailable: "Il conto bancario va ancora configurato",
+    unavailableHint:
+      "Prima prepara la contabilità. Poi inserisci l’importo in banca.",
+    fullImport: "Importa saldi e fatture non pagate",
+  },
   previewTitle: "Verifica saldi di apertura",
   previewDescription:
     "Confronta il bilancio di verifica e le partite aperte con il piano dei conti. Non viene salvato nulla.",

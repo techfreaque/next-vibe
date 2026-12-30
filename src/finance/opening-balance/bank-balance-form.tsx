@@ -1,0 +1,291 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
+import { Div } from "next-vibe/ui/components/div";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
+import { P } from "next-vibe/ui/components/typography";
+import {
+  formatMoney,
+  formatMoneyAmount,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetLocale,
+  useWidgetLogger,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetUser,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
+import { type JSX, useState } from "react";
+
+import accountList from "@/chart-of-accounts/account/list/definition";
+import { AccountSubtype } from "@/chart-of-accounts/enum";
+import { pickOwnerContributionAccount } from "@/chart-of-accounts/shared/owner-equity";
+import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
+
+import type definition from "./definition";
+import { centsToAmount, parseCents } from "./parse";
+
+export function OpeningBankBalance({
+  companyId,
+  pending,
+  saved,
+  error,
+  onSave,
+}: {
+  companyId: string;
+  pending: boolean;
+  saved: boolean;
+  error?: string;
+  onSave: (date: Date, trialBalance: string) => Promise<void>;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const companyCurrency = useWorkspaceCompany()?.companies.find(
+    ({ id }) => id === companyId,
+  )?.currency;
+  const query = useApiQuery({
+    endpoint: accountList.GET,
+    requestData: { companyId, postableOnly: true, pageSize: 2000 },
+    options: {},
+    logger,
+    user,
+  });
+  const accounts = query.data?.accounts ?? [];
+  const bankAccounts = accounts.filter(
+    ({ subtype }) => subtype === AccountSubtype.BANK,
+  );
+  const ownerContribution = pickOwnerContributionAccount(accounts);
+  const fundingAccounts = accounts.filter(
+    ({ id, subtype }) =>
+      id === ownerContribution?.id || subtype === AccountSubtype.SHARE_CAPITAL,
+  );
+  const [fundingId, setFundingId] = useState<string>();
+  const contribution =
+    fundingAccounts.find(({ id }) => id === fundingId) ??
+    (fundingAccounts.length === 1 ? fundingAccounts[0] : ownerContribution);
+  const [pickedBankId, setPickedBankId] = useState<string>();
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
+  const [amount, setAmount] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const bank =
+    bankAccounts.find(({ id }) => id === pickedBankId) ??
+    (bankAccounts.length === 1 ? bankAccounts[0] : undefined);
+  const cents = parseCents(amount) ?? 0;
+  const amountError = submitted && cents <= 0;
+  const dateError = submitted && !date;
+  const bankError = submitted && !bank;
+  const fundingError = submitted && !contribution;
+
+  const save = (): void => {
+    setSubmitted(true);
+    const day = utcDayFromPickerDate(date);
+    if (!bank || !contribution || !day || cents <= 0 || pending) {
+      return;
+    }
+    const balance = centsToAmount(cents);
+    void onSave(
+      day,
+      JSON.stringify([
+        { accountCode: bank.code, debit: balance, credit: 0 },
+        { accountCode: contribution.code, debit: 0, credit: balance },
+      ]),
+    );
+  };
+
+  if (saved) {
+    const currency = bank?.balanceCurrency ?? companyCurrency;
+    const savedAmount = currency
+      ? formatMoney(centsToAmount(cents), currency, locale)
+      : formatMoneyAmount(centsToAmount(cents), locale);
+    return (
+      <ResultBanner
+        variant="success"
+        title={t("bank.saved", { amount: savedAmount })}
+        message={t("bank.next")}
+      >
+        <Button
+          type="button"
+          onClick={() => {
+            void import("@/inventory/dashboard/definition").then(
+              ({ default: inventory }) =>
+                navigation.push(inventory.GET, { data: { companyId } }),
+            );
+          }}
+        >
+          {t("bank.stock")}
+        </Button>
+      </ResultBanner>
+    );
+  }
+  if (query.isLoading || (query.isFetching && !query.data)) {
+    return <LoadingBlock />;
+  }
+  if (query.error) {
+    return (
+      <ResultBanner variant="danger" title={t("bank.loadError")}>
+        <Button type="button" onClick={() => void query.refetch()}>
+          {t("bank.retry")}
+        </Button>
+      </ResultBanner>
+    );
+  }
+  if (!fundingAccounts.length || !bankAccounts.length) {
+    return (
+      <ResultBanner
+        variant="info"
+        title={t("bank.unavailable")}
+        message={t("bank.unavailableHint")}
+      />
+    );
+  }
+  return (
+    <Div className="flex flex-col gap-4">
+      <P className="text-sm text-muted-foreground">{t("bank.help")}</P>
+      {bankAccounts.length > 1 && (
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="opening-bank-account">{t("bank.account")}</Label>
+          <Select
+            value={bank?.id}
+            onValueChange={setPickedBankId}
+            disabled={pending}
+          >
+            <SelectTrigger id="opening-bank-account" aria-invalid={bankError}>
+              <SelectValue placeholder={t("bank.chooseAccount")} />
+            </SelectTrigger>
+            <SelectContent>
+              {bankAccounts.map(({ id, name }) => (
+                <SelectItem key={id} value={id}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {bankError && (
+            <P role="alert" className="text-sm text-destructive">
+              {t("bank.chooseAccount")}
+            </P>
+          )}
+        </Div>
+      )}
+      {fundingAccounts.length > 1 && (
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="opening-bank-funding">{t("bank.funding")}</Label>
+          <P
+            id="opening-bank-funding-help"
+            className="text-sm text-muted-foreground"
+          >
+            {t("bank.fundingHelp")}
+          </P>
+          <Select
+            value={contribution?.id}
+            onValueChange={setFundingId}
+            disabled={pending}
+          >
+            <SelectTrigger
+              id="opening-bank-funding"
+              aria-invalid={fundingError}
+              aria-describedby={
+                fundingError
+                  ? "opening-bank-funding-error"
+                  : "opening-bank-funding-help"
+              }
+            >
+              <SelectValue placeholder={t("bank.chooseFunding")} />
+            </SelectTrigger>
+            <SelectContent>
+              {fundingAccounts.map(({ id, name }) => (
+                <SelectItem key={id} value={id}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {fundingError && (
+            <P
+              id="opening-bank-funding-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {t("bank.chooseFunding")}
+            </P>
+          )}
+        </Div>
+      )}
+      <Div className="grid gap-3 @sm:grid-cols-2">
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="opening-bank-amount">{t("bank.amount")}</Label>
+          <Input
+            id="opening-bank-amount"
+            keyboardType="decimal-pad"
+            value={amount}
+            onChangeText={setAmount}
+            disabled={pending}
+            aria-invalid={amountError}
+            aria-describedby={
+              amountError ? "opening-bank-amount-error" : undefined
+            }
+          />
+          {amountError && (
+            <P
+              id="opening-bank-amount-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {t("bank.amountError")}
+            </P>
+          )}
+        </Div>
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="opening-bank-date">{t("bank.date")}</Label>
+          <DatePicker
+            id="opening-bank-date"
+            locale={locale}
+            value={date}
+            onChange={setDate}
+            disabled={pending}
+            aria-invalid={dateError}
+            aria-describedby={dateError ? "opening-bank-date-error" : undefined}
+          />
+          {dateError && (
+            <P
+              id="opening-bank-date-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {t("bank.dateError")}
+            </P>
+          )}
+        </Div>
+      </Div>
+      {error && (
+        <P role="alert" className="text-sm text-destructive">
+          {error}
+        </P>
+      )}
+      <Button
+        type="button"
+        onClick={save}
+        disabled={pending}
+        className="min-h-11 @sm:self-start"
+      >
+        {t("bank.save")}
+      </Button>
+    </Div>
+  );
+}

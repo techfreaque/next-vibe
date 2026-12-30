@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Eröffnungsbilanz",
   description:
     "Übernimm Salden und offene Posten aus deinem bisherigen System. Du erhältst eine Eröffnungsbuchung zum Stichtag und kannst offene Rechnungen sofort bezahlen.",
+  bank: {
+    title: "Bankstand eintragen",
+    help: "Trag das Geld ein, das du selbst in den Laden gesteckt hast und das schon auf der Bank liegt. Übernimmst du eine bestehende Buchhaltung, verwende den vollständigen Import.",
+    account: "Bankkonto",
+    funding: "Wie kam das Geld in deine Firma?",
+    fundingHelp:
+      "Wähle die Art der Einzahlung, die in deinen Firmenunterlagen steht. Stammkapital ist das bei der Gründung zugesagte Geld. Kapitalrücklagen sind zusätzliche Einzahlungen.",
+    chooseFunding: "Wähle die Art der Einzahlung",
+    chooseAccount: "Wähle dein Bankkonto",
+    amount: "Betrag auf der Bank",
+    amountError: "Gib einen Betrag über null ein, zum Beispiel 125,50.",
+    date: "Stand vom",
+    dateError: "Gib an, für welchen Tag der Betrag gilt.",
+    save: "Bankstand speichern",
+    saved: "Dein Bankstand von {{amount}} ist gespeichert.",
+    next: "Trag als Nächstes ein, welche Waren du schon im Laden hast. Danach kannst du deine erste Rechnung schreiben.",
+    stock: "Warenbestand eintragen",
+    loadError: "Die Bankkonten konnten nicht geladen werden",
+    retry: "Erneut versuchen",
+    unavailable: "Die Bank ist noch nicht eingerichtet",
+    unavailableHint:
+      "Bereite zuerst deine Buchhaltung vor. Danach kannst du den Betrag auf der Bank eintragen.",
+    fullImport: "Vorhandene Kontostände und unbezahlte Rechnungen übernehmen",
+  },
   previewTitle: "Eröffnungsbilanz prüfen",
   previewDescription:
     "Die Vorschau gleicht Saldenliste und offene Posten mit deinem Kontenplan ab. Sie speichert nichts.",

@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Saldos de abertura",
   description:
     "Traga os saldos e os títulos em aberto do sistema anterior. Um único lançamento de abertura na data de início, com os títulos prontos para baixa.",
+  bank: {
+    title: "Informe o saldo inicial do banco",
+    help: "Informe o dinheiro que você já colocou na conta da empresa. Se está trazendo uma contabilidade existente, use a importação completa.",
+    account: "Conta bancária",
+    funding: "De onde veio o dinheiro?",
+    fundingHelp:
+      "Escolha o tipo de aporte que consta nos documentos da empresa. Capital social é o valor assumido na constituição.",
+    chooseFunding: "Escolha o tipo de aporte",
+    chooseAccount: "Escolha a conta bancária",
+    amount: "Valor no banco",
+    amountError: "Informe um valor acima de zero, por exemplo, 125,50.",
+    date: "Saldo em",
+    dateError: "Informe a data a que o valor se refere.",
+    save: "Salvar saldo inicial",
+    saved: "Saldo bancário salvo: {{amount}}",
+    next: "Agora registre as mercadorias que você já tem no estoque. Depois emita sua primeira fatura.",
+    stock: "Registrar estoque",
+    loadError: "Não foi possível carregar as contas bancárias",
+    retry: "Tentar de novo",
+    unavailable: "A conta bancária ainda precisa ser configurada",
+    unavailableHint:
+      "Prepare a contabilidade primeiro. Depois informe o valor que tem no banco.",
+    fullImport: "Importar saldos e faturas em aberto",
+  },
   previewTitle: "Conferir saldos de abertura",
   previewDescription:
     "Confere o balancete e os títulos em aberto com o seu plano de contas. Nada é gravado.",

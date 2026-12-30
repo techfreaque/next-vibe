@@ -5,6 +5,30 @@ export const translations: typeof enTranslations = {
   title: "Saldos de apertura",
   description:
     "Trae los saldos y las facturas pendientes de tu sistema anterior. Tendrás un solo asiento de apertura en la fecha de arranque y podrás cobrar o pagar las partidas abiertas.",
+  bank: {
+    title: "Anota el saldo inicial del banco",
+    help: "Indica el dinero que ya has ingresado en la cuenta de tu negocio. Si vienes de otra contabilidad, usa la importación completa.",
+    account: "Cuenta bancaria",
+    funding: "¿De dónde viene el dinero?",
+    fundingHelp:
+      "Elige el tipo de aportación que figura en los documentos de tu empresa. El capital social es el dinero comprometido al constituirla.",
+    chooseFunding: "Elige el tipo de aportación",
+    chooseAccount: "Elige la cuenta bancaria",
+    amount: "Importe en el banco",
+    amountError: "Introduce un importe mayor que cero, por ejemplo, 125,50.",
+    date: "Saldo a fecha de",
+    dateError: "Indica la fecha a la que corresponde el importe.",
+    save: "Guardar saldo inicial",
+    saved: "Saldo bancario guardado: {{amount}}",
+    next: "A continuación, añade los productos que ya tienes en almacén y prepara tu primera factura.",
+    stock: "Anotar existencias",
+    loadError: "No se pudieron cargar las cuentas bancarias",
+    retry: "Reintentar",
+    unavailable: "Falta configurar la cuenta bancaria",
+    unavailableHint:
+      "Prepara la contabilidad para poder anotar el dinero que tienes en el banco.",
+    fullImport: "Importar saldos y facturas pendientes de pago",
+  },
   previewTitle: "Revisar saldos de apertura",
   previewDescription:
     "La vista previa compara el balance de sumas y saldos y las partidas abiertas con tu plan de cuentas. No guarda nada.",

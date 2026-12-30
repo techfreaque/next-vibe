@@ -38,6 +38,7 @@ import { useToolCompanyId } from "@/companies/_shared/workspace-company-context"
 
 import reverseDefinition from "./[importId]/reverse/definition";
 import applyDefinition from "./apply/definition";
+import { OpeningBankBalance } from "./bank-balance-form";
 import type definition from "./definition";
 import {
   OPEN_ITEMS_TEMPLATE,
@@ -266,6 +267,8 @@ export default function OpeningBalanceWidget({
   const previewMutation = useApiMutation(previewDefinition.POST, logger, user);
   const applyMutation = useApiMutation(applyDefinition.POST, logger, user);
   const [goLiveDate, setGoLiveDate] = useState("");
+  const [fullImport, setFullImport] = useState(false);
+  const [bankSaved, setBankSaved] = useState(false);
   const [trialBalance, setTrialBalance] = useState("");
   const [balanceMode, setBalanceMode] = useState<"editor" | "paste">("editor");
   const [openItems, setOpenItems] = useState("");
@@ -290,6 +293,7 @@ export default function OpeningBalanceWidget({
   const reset = (): void => {
     setPreview(undefined);
     setReceipt(undefined);
+    setBankSaved(false);
     setConfirming(false);
   };
   const edit =
@@ -319,18 +323,19 @@ export default function OpeningBalanceWidget({
       setPending(false);
     }
   };
-  const post = async (): Promise<void> => {
-    if (!input || pending) {
+  const post = async (values = input, bankOnly = false): Promise<void> => {
+    if (!values || pending) {
       return;
     }
     setPending(true);
     setError(undefined);
     try {
       const response = await applyMutation.mutateAsync({
-        requestData: { ...input, confirmed: true },
+        requestData: { ...values, confirmed: true },
       });
       if (response.success) {
         setReceipt(response.data.receipt);
+        setBankSaved(bankOnly);
         setConfirming(false);
         void mutations?.read?.refetch();
       } else {
@@ -345,8 +350,9 @@ export default function OpeningBalanceWidget({
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={t("title")}
-        subtitle={t("description")}
+        title={t(interactive && !fullImport ? "bank.title" : "title")}
+        overrideTitle={interactive && !fullImport}
+        subtitle={interactive && !fullImport ? undefined : t("description")}
       />
       <FormAlertWidget field={{}} />
       {interactive && !workspaceCompany && (
@@ -355,7 +361,44 @@ export default function OpeningBalanceWidget({
           field={children.companyId}
         />
       )}
+      {interactive && companyId && !fullImport && (
+        <OpeningBankBalance
+          key={companyId}
+          companyId={companyId}
+          pending={pending}
+          saved={bankSaved}
+          error={error}
+          onSave={(date, table) =>
+            post(
+              {
+                companyId,
+                goLiveDate: date,
+                trialBalance: table,
+                openItems: undefined,
+                acceptDifference: false,
+                differenceReason: undefined,
+              },
+              true,
+            )
+          }
+        />
+      )}
       {interactive && companyId && (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          disabled={pending}
+          onClick={() => {
+            reset();
+            setError(undefined);
+            setFullImport(!fullImport);
+          }}
+        >
+          {t(fullImport ? "bank.title" : "bank.fullImport")}
+        </Button>
+      )}
+      {interactive && companyId && fullImport && (
         <SectionGroup
           title={t("previewTitle")}
           subtitle={t("previewDescription")}
@@ -474,7 +517,7 @@ export default function OpeningBalanceWidget({
         </SectionGroup>
       )}
       {preview && <PreviewView preview={preview} />}
-      {receipt && <ReceiptView receipt={receipt} />}
+      {receipt && !bankSaved && <ReceiptView receipt={receipt} />}
       {interactive &&
         preview &&
         !receipt &&
@@ -512,7 +555,11 @@ export default function OpeningBalanceWidget({
             )}
           </Div>
         )}
-      <SectionGroup title={t("imports.label")}>
+      <SectionGroup
+        title={t("imports.label")}
+        collapsible
+        defaultOpen={fullImport}
+      >
         <ImportHistory
           imports={imports ?? []}
           interactive={interactive}

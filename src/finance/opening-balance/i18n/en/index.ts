@@ -3,6 +3,30 @@ export const translations = {
   title: "Opening balances",
   description:
     "Bring balances and open invoices from your previous system. One opening entry on the go-live date, open items ready for payment.",
+  bank: {
+    title: "Enter your starting bank balance",
+    help: "Start with the money you put into your business that’s already in the bank. If you’re bringing over an existing set of books, use the full opening balance import.",
+    account: "Bank account",
+    funding: "Where did the money come from?",
+    fundingHelp:
+      "Choose how you put the money into the company. Use the name shown in your company records.",
+    chooseFunding: "Choose how you put in the money",
+    chooseAccount: "Choose your bank account",
+    amount: "Amount in the bank",
+    amountError: "Enter an amount above zero, for example 125.50.",
+    date: "Date of this balance",
+    dateError: "Enter the date for this amount.",
+    save: "Save starting balance",
+    saved: "Bank balance saved: {{amount}}",
+    next: "Next, enter the goods you already have in stock, then write your first invoice.",
+    stock: "Enter stock",
+    loadError: "Couldn’t load bank accounts",
+    retry: "Try again",
+    unavailable: "Bank setup is missing",
+    unavailableHint:
+      "Set up your accounts before you enter the amount at the bank.",
+    fullImport: "Import existing balances and unpaid invoices",
+  },
   previewTitle: "Check opening balances",
   previewDescription:
     "Checks the trial balance and open items against your chart of accounts. Nothing is saved.",
