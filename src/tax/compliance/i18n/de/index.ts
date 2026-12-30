@@ -11,6 +11,10 @@ export const translations: typeof enTranslations = {
       euTriangular:
         "Innergemeinschaftliches Dreiecksgeschäft (mittlerer Unternehmer)",
       export: "Ausfuhr in Drittländer (steuerfrei)",
+      servicesOutsideEu:
+        "Dienstleistung an Kunden außerhalb der EU (hier nicht steuerbar)",
+      euOss:
+        "Verkauf an EU-Verbraucher mit der Umsatzsteuer ihres Landes (OSS)",
       exempt: "Steuerfreier Umsatz",
     },
     severity: {

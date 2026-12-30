@@ -182,6 +182,7 @@ export const translations: typeof enTranslations = {
       EU_GOODS_EXEMPT: "Towary dla firmy z UE (zwolnione)",
       EU_TRIANGULAR: "Wewnątrzwspólnotowa transakcja trójstronna (pośrednik)",
       EXPORT_EXEMPT: "Eksport poza UE (zwolniony)",
+      SERVICES_OUTSIDE_EU: "Usługi dla klientów spoza UE (bez krajowego VAT)",
       EXEMPT: "Dostawa zwolniona z VAT",
     },
   },

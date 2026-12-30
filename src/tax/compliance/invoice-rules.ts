@@ -164,9 +164,18 @@ export function checkInvoiceCompliance(
     findings.push(error(ComplianceIssue.TREATMENT_NOT_ALLOWED));
   }
 
-  const zeroRated = treatment !== VatTreatment.DOMESTIC;
+  const abroad = treatment === VatTreatment.EU_OSS;
+  const zeroRated = treatment !== VatTreatment.DOMESTIC && !abroad;
   if (zeroRated && input.lineRates.some((rate) => rate > 0)) {
     findings.push(error(ComplianceIssue.TREATMENT_REQUIRES_ZERO_RATE));
+  }
+
+  const consumerCountry = customer?.country?.trim().toUpperCase();
+  if (
+    abroad &&
+    (!isEuCountry(consumerCountry) || consumerCountry === profile.country)
+  ) {
+    findings.push(error(ComplianceIssue.CUSTOMER_NOT_FOREIGN_EU));
   }
 
   const needsCustomerVatId =
@@ -209,7 +218,8 @@ export function checkInvoiceCompliance(
   }
 
   const payer = regime === CompanyTaxRegime.STANDARD;
-  if (payer && profile.invoice.enforceRates) {
+  // OSS sales carry the rates of the customer's country, not ours.
+  if (payer && profile.invoice.enforceRates && !abroad) {
     const supplyDay = input.supplyDate.toISOString().slice(0, 10);
     for (const rate of new Set(input.lineRates)) {
       if (!isVatRateValidOn(profile, rate, input.supplyDate)) {

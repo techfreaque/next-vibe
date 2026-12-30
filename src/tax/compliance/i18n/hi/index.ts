@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       euGoods: "EU के व्यवसाय को सामान (छूट)",
       euTriangular: "त्रिकोणीय ईयू लेन-देन (मध्यस्थ खरीदार)",
       export: "EU के बाहर निर्यात (छूट)",
+      servicesOutsideEu: "EU के बाहर के ग्राहकों को सेवाएँ (यहाँ VAT नहीं)",
+      euOss: "EU के उपभोक्ता को उसके देश के VAT के साथ बिक्री (OSS)",
       exempt: "VAT से छूट प्राप्त आपूर्ति",
     },
     severity: {

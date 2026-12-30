@@ -95,6 +95,11 @@ function ciiTaxCategory(
         code: "G",
         exemptionReason: "Export outside the EU exempt from VAT.",
       };
+    case VatTreatment.SERVICES_OUTSIDE_EU:
+      return {
+        code: "O",
+        exemptionReason: "Place of supply outside the seller's country.",
+      };
     default:
       return { code: "Z" };
   }

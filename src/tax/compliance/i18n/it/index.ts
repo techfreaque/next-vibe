@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       euGoods: "Cessione intracomunitaria di beni (non imponibile)",
       euTriangular: "Operazione triangolare intra-UE (operatore intermedio)",
       export: "Esportazione fuori UE (non imponibile)",
+      servicesOutsideEu: "Servizi a clienti fuori UE (senza IVA del venditore)",
+      euOss: "Vendita a un consumatore UE con l'IVA del suo paese (OSS)",
       exempt: "Operazione esente IVA",
     },
     severity: {

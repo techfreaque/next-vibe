@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       euGoods: "Mercadorias para empresa da UE (isento)",
       euTriangular: "Operação triangular na UE (intermediário)",
       export: "Exportação para fora da UE (isento)",
+      servicesOutsideEu: "Serviços a clientes fora da UE (sem IVA do vendedor)",
+      euOss: "Venda a consumidor da UE com o IVA do país dele (OSS)",
       exempt: "Operação isenta de IVA",
     },
     severity: {

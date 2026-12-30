@@ -187,6 +187,8 @@ export const translations: typeof enTranslations = {
       EU_TRIANGULAR:
         "Opération triangulaire intracommunautaire (intermédiaire)",
       EXPORT_EXEMPT: "Export hors UE (exonéré)",
+      SERVICES_OUTSIDE_EU:
+        "Services à des clients hors UE (non soumis à la TVA du vendeur)",
       EXEMPT: "Opération exonérée de TVA",
     },
   },

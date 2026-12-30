@@ -230,7 +230,10 @@ export function ublTaxCategory(
     return "O";
   }
   switch (treatment) {
+    case VatTreatment.SERVICES_OUTSIDE_EU:
+      return "O";
     case VatTreatment.DOMESTIC:
+    case VatTreatment.EU_OSS:
       return rate > 0 ? "S" : "E";
     case VatTreatment.REVERSE_CHARGE_DOMESTIC:
     case VatTreatment.EU_SERVICES_REVERSE_CHARGE:

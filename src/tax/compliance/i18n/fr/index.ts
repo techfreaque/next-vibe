@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
       euGoods: "Livraison intracommunautaire (exonérée)",
       euTriangular: "Opération triangulaire intracommunautaire (intermédiaire)",
       export: "Exportation hors UE (exonérée)",
+      servicesOutsideEu:
+        "Services à des clients hors UE (non soumis à la TVA du vendeur)",
+      euOss: "Vente à un consommateur de l'UE avec la TVA de son pays (OSS)",
       exempt: "Opération exonérée de TVA",
     },
     severity: {

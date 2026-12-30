@@ -126,6 +126,8 @@ const ALL_TREATMENTS = [
   VatTreatment.EU_GOODS_EXEMPT,
   VatTreatment.EU_TRIANGULAR,
   VatTreatment.EXPORT_EXEMPT,
+  VatTreatment.SERVICES_OUTSIDE_EU,
+  VatTreatment.EU_OSS,
   VatTreatment.EXEMPT,
 ] as const;
 
@@ -234,6 +236,8 @@ const SK_PROFILE: CountryProfile = {
       [VatTreatment.EU_TRIANGULAR]: "Prenesenie daňovej povinnosti",
       [VatTreatment.EXPORT_EXEMPT]:
         "Oslobodenie od dane podľa § 47 zákona č. 222/2004 Z. z.",
+      [VatTreatment.SERVICES_OUTSIDE_EU]:
+        "Miesto dodania služby je mimo Slovenska",
       [VatTreatment.EXEMPT]:
         "Oslobodené od dane podľa zákona č. 222/2004 Z. z.",
     },
@@ -314,6 +318,7 @@ const DE_PROFILE: CountryProfile = {
         "Innergemeinschaftliches Dreiecksgeschäft. Steuerschuldnerschaft des Leistungsempfängers.",
       [VatTreatment.EXPORT_EXEMPT]:
         "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1a UStG)",
+      [VatTreatment.SERVICES_OUTSIDE_EU]: "Nicht im Inland steuerbare Leistung",
       [VatTreatment.EXEMPT]: "Steuerfreie Leistung",
     },
   },
@@ -408,6 +413,7 @@ const AT_PROFILE: CountryProfile = {
         "Innergemeinschaftliches Dreiecksgeschäft. Steuerschuldnerschaft des Leistungsempfängers.",
       [VatTreatment.EXPORT_EXEMPT]:
         "Steuerfreie Ausfuhrlieferung (§ 6 Abs. 1 Z 1 UStG 1994)",
+      [VatTreatment.SERVICES_OUTSIDE_EU]: "Nicht im Inland steuerbare Leistung",
       [VatTreatment.EXEMPT]: "Steuerfreie Leistung",
     },
   },
@@ -479,6 +485,8 @@ const GENERIC_PROFILE: CountryProfile = {
       [VatTreatment.EU_GOODS_EXEMPT]: "Exempt intra-community supply",
       [VatTreatment.EU_TRIANGULAR]: "Triangular transaction. Reverse charge.",
       [VatTreatment.EXPORT_EXEMPT]: "Exempt export supply",
+      [VatTreatment.SERVICES_OUTSIDE_EU]:
+        "Service taxed outside the seller's country",
       [VatTreatment.EXEMPT]: "VAT exempt supply",
     },
   },

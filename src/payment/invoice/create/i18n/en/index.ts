@@ -180,6 +180,8 @@ export const translations = {
       EU_GOODS_EXEMPT: "Goods to an EU business (exempt)",
       EU_TRIANGULAR: "EU triangular transaction (intermediary)",
       EXPORT_EXEMPT: "Export outside the EU (exempt)",
+      SERVICES_OUTSIDE_EU:
+        "Services to customers outside the EU (not taxed here)",
       EXEMPT: "VAT exempt supply",
     },
   },

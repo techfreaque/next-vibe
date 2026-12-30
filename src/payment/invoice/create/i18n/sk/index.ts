@@ -186,6 +186,8 @@ export const translations: typeof enTranslations = {
       EU_GOODS_EXEMPT: "Tovar podnikateľovi z EÚ (oslobodené)",
       EU_TRIANGULAR: "Trojstranný obchod v EÚ (prvý odberateľ)",
       EXPORT_EXEMPT: "Vývoz mimo EÚ (oslobodené)",
+      SERVICES_OUTSIDE_EU:
+        "Služby zákazníkom mimo EÚ (nepodliehajú domácej DPH)",
       EXEMPT: "Oslobodené dodanie",
     },
   },

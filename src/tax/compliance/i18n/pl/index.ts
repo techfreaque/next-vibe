@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       euGoods: "Wewnątrzwspólnotowa dostawa towarów (zwolniona)",
       euTriangular: "Wewnątrzwspólnotowa transakcja trójstronna (pośrednik)",
       export: "Eksport poza UE (zwolniony)",
+      servicesOutsideEu: "Usługi dla klientów spoza UE (bez krajowego VAT)",
+      euOss: "Sprzedaż konsumentowi z UE z VAT jego kraju (OSS)",
       exempt: "Sprzedaż zwolniona z VAT",
     },
     severity: {

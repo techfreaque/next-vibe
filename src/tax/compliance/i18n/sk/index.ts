@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       euGoods: "Dodanie tovaru do iného členského štátu (oslobodené od dane)",
       euTriangular: "Trojstranný obchod v EÚ (prvý odberateľ)",
       export: "Vývoz tovaru mimo EÚ (oslobodené od dane)",
+      servicesOutsideEu: "Služby zákazníkom mimo EÚ (nepodliehajú domácej DPH)",
+      euOss: "Predaj spotrebiteľovi z EÚ s DPH jeho krajiny (OSS)",
       exempt: "Plnenie oslobodené od dane",
     },
     severity: {

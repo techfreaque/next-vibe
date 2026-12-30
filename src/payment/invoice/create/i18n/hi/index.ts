@@ -175,6 +175,7 @@ export const translations: typeof enTranslations = {
       EU_GOODS_EXEMPT: "EU के व्यवसाय को सामान (छूट)",
       EU_TRIANGULAR: "त्रिकोणीय ईयू लेन-देन (मध्यस्थ खरीदार)",
       EXPORT_EXEMPT: "EU के बाहर निर्यात (छूट)",
+      SERVICES_OUTSIDE_EU: "EU के बाहर के ग्राहकों को सेवाएँ (यहाँ VAT नहीं)",
       EXEMPT: "VAT से छूट प्राप्त आपूर्ति",
     },
   },

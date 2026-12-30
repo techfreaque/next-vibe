@@ -188,6 +188,8 @@ export const translations: typeof enTranslations = {
       EU_GOODS_EXEMPT: "Bienes a una empresa de la UE (exento)",
       EU_TRIANGULAR: "Operación triangular intracomunitaria (intermediario)",
       EXPORT_EXEMPT: "Exportación fuera de la UE (exenta)",
+      SERVICES_OUTSIDE_EU:
+        "Servicios a clientes fuera de la UE (sin IVA del vendedor)",
       EXEMPT: "Operación exenta de IVA",
     },
   },

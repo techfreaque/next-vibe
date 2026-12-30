@@ -14,6 +14,8 @@ export const {
   EU_GOODS_EXEMPT: "enums.vatTreatment.euGoods",
   EU_TRIANGULAR: "enums.vatTreatment.euTriangular",
   EXPORT_EXEMPT: "enums.vatTreatment.export",
+  SERVICES_OUTSIDE_EU: "enums.vatTreatment.servicesOutsideEu",
+  EU_OSS: "enums.vatTreatment.euOss",
   EXEMPT: "enums.vatTreatment.exempt",
 });
 
@@ -24,6 +26,8 @@ export const VatTreatmentDB = [
   VatTreatment.EU_GOODS_EXEMPT,
   VatTreatment.EU_TRIANGULAR,
   VatTreatment.EXPORT_EXEMPT,
+  VatTreatment.SERVICES_OUTSIDE_EU,
+  VatTreatment.EU_OSS,
   VatTreatment.EXEMPT,
 ] as const;
 

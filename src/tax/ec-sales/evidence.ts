@@ -79,6 +79,8 @@ const categoryByTreatment = {
   [VatTreatment.DOMESTIC]: null,
   [VatTreatment.REVERSE_CHARGE_DOMESTIC]: null,
   [VatTreatment.EXPORT_EXEMPT]: null,
+  [VatTreatment.SERVICES_OUTSIDE_EU]: null,
+  [VatTreatment.EU_OSS]: null,
   [VatTreatment.EXEMPT]: null,
 } satisfies Record<LegalSnapshot["treatment"], EcCategory | null>;
 

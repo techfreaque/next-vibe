@@ -214,7 +214,11 @@ export class OssReturnRepository {
           currency: row.currency,
           customerCountry: legal?.customer?.country ?? null,
           customerVatId: legal?.customer?.vatNumber ?? null,
-          vatCharged: legal?.treatment === VatTreatment.DOMESTIC,
+          vatCharged:
+            legal?.treatment === VatTreatment.EU_OSS ||
+            legal?.treatment === VatTreatment.DOMESTIC,
+          // Below the threshold a consumer abroad pays the seller's VAT.
+          homeVat: legal?.treatment === VatTreatment.DOMESTIC,
           supplyDate: correction.success ? row.invoiceDate : ownSupply,
           correctsSupplyDate: original
             ? (original.legal?.supplyDate ?? original.invoiceDate)

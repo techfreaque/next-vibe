@@ -105,6 +105,11 @@ export const invoiceDraftFields = {
         value: VatTreatment.EXPORT_EXEMPT,
         label: "vatTreatment.options.EXPORT_EXEMPT" as const,
       },
+      // EU_OSS is left out: a draft only knows the company's own tax rates.
+      {
+        value: VatTreatment.SERVICES_OUTSIDE_EU,
+        label: "vatTreatment.options.SERVICES_OUTSIDE_EU" as const,
+      },
       {
         value: VatTreatment.EXEMPT,
         label: "vatTreatment.options.EXEMPT" as const,

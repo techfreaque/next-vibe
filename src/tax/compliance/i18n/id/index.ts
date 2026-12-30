@@ -10,6 +10,9 @@ export const translations: typeof enTranslations = {
       euGoods: "Barang ke bisnis UE (bebas PPN)",
       euTriangular: "Transaksi segitiga intra-UE (perantara)",
       export: "Ekspor ke luar UE (bebas PPN)",
+      servicesOutsideEu:
+        "Jasa ke pelanggan di luar UE (tidak kena PPN di sini)",
+      euOss: "Penjualan ke konsumen UE dengan PPN negaranya (OSS)",
       exempt: "Penyerahan bebas PPN",
     },
     severity: {

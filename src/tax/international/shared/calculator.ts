@@ -32,6 +32,8 @@ export interface OssDocument {
   customerVatId: string | null;
   /** The document charged VAT. */
   vatCharged: boolean;
+  /** Issued as a sale with the seller's own VAT, so its rates do not count. */
+  homeVat?: boolean;
   /** Supply day of the (original) invoice, YYYY-MM-DD. */
   supplyDate: string;
   /** Credit notes: the supply day of the corrected invoice. */
@@ -183,7 +185,11 @@ export function aggregateOss(
       excluded[reason] += 1;
       continue;
     }
-    const taxed = doc.lines.filter((line) => line.taxRate > 0);
+    const homeRateBps = doc.homeVat ? EU_STANDARD_VAT_BPS[domestic] : undefined;
+    const taxed = doc.lines.filter(
+      (line) =>
+        line.taxRate > 0 && Math.round(line.taxRate * 10_000) !== homeRateBps,
+    );
     if (taxed.length === 0) {
       excluded.NOT_TAXED += 1;
       continue;
