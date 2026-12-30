@@ -29,6 +29,7 @@ const ISOLATED_DATABASE_TESTS = new Set([
   "src/finance/finance.test.ts",
   "src/newsletter/recipients/company-scope.test.ts",
   "src/payment/analytics/revenue/repository.test.ts",
+  "src/seo/summary/repository.test.ts",
   "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
   "src/subscription/provider-reconcile/reconcile.test.ts",
   "src/vibe/agent/cortex/search/search.test.ts",
