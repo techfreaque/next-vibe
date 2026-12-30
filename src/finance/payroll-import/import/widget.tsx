@@ -5,6 +5,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -45,6 +46,7 @@ import {
   inspectPayrollCsv,
   parsePayrollImportPayload,
   payrollPeople,
+  payrollPersonLabel,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
   translateParseFailure,
 } from "../parser";
@@ -312,26 +314,24 @@ export function PayrollImportWidget({
           )}
           {livePreview?.ok && (
             <SectionGroup title={t("payments.recognised")}>
-              <Div className="flex flex-col divide-y">
-                {payrollPeople(livePreview.data.lines).map((person) => (
-                  <Div
-                    key={person.employeeRef}
-                    className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm first:pt-0 last:pb-0"
-                  >
-                    <Span className="font-medium break-words">
-                      {person.employeeRef}
-                    </Span>
-                    <Div className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-                      <Span>
-                        {`${t("statement.employerCost")} · ${money(person.employerCostCents, currency)}`}
-                      </Span>
-                      <Span>
-                        {`${t("payments.payout")} · ${money(person.netPayableCents, currency)}`}
-                      </Span>
-                    </Div>
-                  </Div>
-                ))}
-              </Div>
+              <RecordTable
+                plain
+                compact={null}
+                label={t("payments.recognised")}
+                columns={[
+                  { id: "person", label: t("list.response.employeeRef") },
+                  { id: "cost", label: t("payments.costShort"), numeric: true },
+                  { id: "payout", label: t("payments.payout"), numeric: true },
+                ]}
+                rows={payrollPeople(livePreview.data.lines).map((person) => ({
+                  id: person.employeeRef,
+                  cells: {
+                    person: payrollPersonLabel(person.employeeRef),
+                    cost: money(person.employerCostCents, currency),
+                    payout: money(person.netPayableCents, currency),
+                  },
+                }))}
+              />
               <P className="text-base font-semibold">
                 {`${t("payments.totalCost")} · ${money(livePreview.data.totals.totalEmployerCostCents, currency)}`}
               </P>

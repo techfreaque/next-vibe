@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "Cofnięto wpis w księgach. Sprawdź przelewy, które już wyszły.",
   },
   payments: {
+    costShort: "Koszt",
+    deductionHelp:
+      "Plik nie wskazuje odbiorcy. Zapytaj biuro rachunkowe, komu przekazać tę kwotę.",
     open: "Do zapłaty",
     paid: "Zapłacono",
     mark: "Oznacz jako zapłacone",
@@ -406,12 +409,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Kolumna {{index}}: {{header}}",
       useColumns: "Użyj tych kolumn",
       downloadSample: "Pobierz przykładowy plik CSV",
-      liveBalanced: "Kwoty się zgadzają",
       liveUnbalanced: "Kwoty się nie zgadzają",
-      liveSummary:
-        "pracowników: {{employees}} · brutto {{gross}} · netto {{net}} · różnica {{discrepancy}}",
       liveInvalid: "Jeszcze niepełne lub nieczytelne",
-      liveInvalidMessage: "Sprawdź wiersz {{line}}.",
       chooseFile: "Wybierz plik",
       otherFile: "Wybierz inny plik",
       dropHint:

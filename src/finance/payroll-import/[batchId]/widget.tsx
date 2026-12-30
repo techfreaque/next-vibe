@@ -1,5 +1,6 @@
 "use client";
 
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -118,25 +119,6 @@ export function PayrollBatchWidget(): JSX.Element {
             ]
           : []),
       ]}
-      facts={[
-        {
-          key: "date",
-          label: t("list.response.payDate"),
-          value: formatDocDate(batch.payDate, locale),
-        },
-        {
-          key: "employees",
-          label: t("list.response.employeeCount"),
-          value: batch.employeeCount,
-        },
-        {
-          key: "balanced",
-          label: t("list.response.isBalanced"),
-          value: batch.isBalanced
-            ? t("list.widget.balancedYes")
-            : t("list.widget.balancedNo"),
-        },
-      ]}
       technicalDetails={[
         {
           key: "reference",
@@ -179,6 +161,24 @@ export function PayrollBatchWidget(): JSX.Element {
           collapsible
           defaultOpen={false}
         >
+          <DetailGrid columns={3}>
+            <DetailField
+              label={t("list.response.payDate")}
+              value={formatDocDate(batch.payDate, locale)}
+            />
+            <DetailField
+              label={t("list.response.employeeCount")}
+              value={batch.people.length || batch.employeeCount}
+            />
+            <DetailField
+              label={t("list.response.isBalanced")}
+              value={t(
+                batch.isBalanced
+                  ? "list.widget.balancedYes"
+                  : "list.widget.balancedNo",
+              )}
+            />
+          </DetailGrid>
           <Div className="grid grid-cols-2 gap-2 text-xs md:grid-cols-4">
             {(
               [

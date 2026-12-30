@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "Zápis v účtovníctve bol zrušený. Skontroluj prevody, ktoré si už poslal.",
   },
   payments: {
+    costShort: "Náklady",
+    deductionHelp:
+      "V súbore chýba príjemca. Opýtaj sa účtovníka, komu máš túto sumu zaplatiť.",
     open: "Zostáva zaplatiť",
     paid: "Zaplatené",
     mark: "Označiť ako zaplatené",
@@ -402,12 +405,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Stĺpec {{index}}: {{header}}",
       useColumns: "Použiť tieto stĺpce",
       downloadSample: "Stiahnuť vzorový súbor CSV",
-      liveBalanced: "Sumy sedia",
       liveUnbalanced: "Sumy nesedia",
-      liveSummary:
-        "zamestnanci: {{employees}} · hrubé {{gross}} · čisté {{net}} · rozdiel {{discrepancy}}",
       liveInvalid: "Zatiaľ neúplné alebo nečitateľné",
-      liveInvalidMessage: "Skontrolujte riadok {{line}}.",
       chooseFile: "Vybrať súbor",
       otherFile: "Vybrať iný súbor",
       dropHint:

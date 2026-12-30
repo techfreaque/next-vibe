@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "Pencatatan di pembukuan telah dibatalkan. Periksa transfer yang sudah kamu kirim.",
   },
   payments: {
+    costShort: "Biaya",
+    deductionHelp:
+      "Berkas tidak mencantumkan penerima. Tanyakan kepada penasihat penggajian siapa yang harus menerima jumlah ini.",
     open: "Belum dibayar",
     paid: "Dibayar",
     mark: "Tandai sudah dibayar",
@@ -399,12 +402,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Kolom {{index}}: {{header}}",
       useColumns: "Gunakan kolom ini",
       downloadSample: "Unduh contoh CSV",
-      liveBalanced: "Jumlahnya cocok",
       liveUnbalanced: "Jumlahnya tidak cocok",
-      liveSummary:
-        "Karyawan: {{employees}} · bruto {{gross}} · bersih {{net}} · selisih {{discrepancy}}",
       liveInvalid: "Belum lengkap atau tidak terbaca",
-      liveInvalidMessage: "Periksa baris {{line}}.",
       chooseFile: "Pilih berkas",
       otherFile: "Pilih berkas lain",
       dropHint:

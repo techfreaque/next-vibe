@@ -25,6 +25,9 @@ export const translations: typeof enTranslations = {
       "हिसाब की प्रविष्टि वापस ले ली गई है। जो रकम आप पहले भेज चुके हैं, उसे जाँचें।",
   },
   payments: {
+    costShort: "लागत",
+    deductionHelp:
+      "फ़ाइल में प्राप्तकर्ता का नाम नहीं है। अपने वेतन सलाहकार से पूछें कि यह राशि किसे दें।",
     open: "बकाया",
     paid: "भुगतान हो गया",
     mark: "भुगतान हुआ चिह्नित करें",
@@ -391,12 +394,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "कॉलम {{index}}: {{header}}",
       useColumns: "ये कॉलम इस्तेमाल करें",
       downloadSample: "उदाहरण CSV डाउनलोड करें",
-      liveBalanced: "रकम का जोड़ सही है",
       liveUnbalanced: "रकम का जोड़ नहीं मिलता",
-      liveSummary:
-        "कर्मचारी: {{employees}} · सकल {{gross}} · शुद्ध {{net}} · अंतर {{discrepancy}}",
       liveInvalid: "अभी अधूरा है या पढ़ा नहीं जा सका",
-      liveInvalidMessage: "पंक्ति {{line}} देखें।",
       chooseFile: "फ़ाइल चुनें",
       otherFile: "दूसरी फ़ाइल चुनें",
       dropHint: "सलाहकार से मिली तालिका (.csv) या डेटा फ़ाइल (.json या .txt) चुनें।",

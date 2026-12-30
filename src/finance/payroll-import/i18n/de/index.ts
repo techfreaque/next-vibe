@@ -27,6 +27,9 @@ export const translations: typeof enTranslations = {
       "Der Eintrag wurde in deinen Büchern aufgehoben. Prüfe Überweisungen, die du schon gemacht hast.",
   },
   payments: {
+    costShort: "Firmenkosten",
+    deductionHelp:
+      "Die Datei nennt keinen Empfänger. Frag deine Steuerberatung, an wen du den Betrag zahlst.",
     open: "Noch zu zahlen",
     paid: "Bezahlt",
     mark: "Als bezahlt markieren",
@@ -420,12 +423,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Spalte {{index}}: {{header}}",
       useColumns: "Spalten übernehmen",
       downloadSample: "Beispieltabelle herunterladen",
-      liveBalanced: "Die Beträge gehen auf",
       liveUnbalanced: "Die Beträge gehen nicht auf",
-      liveSummary:
-        "{{employees}} Lohnzeilen · Vor Abzügen {{gross}} · Auszahlung {{net}} · Unterschied {{discrepancy}}",
       liveInvalid: "Noch nicht vollständig oder nicht lesbar",
-      liveInvalidMessage: "Prüfe Zeile {{line}}.",
       chooseFile: "Datei wählen",
       otherFile: "Andere Datei wählen",
       dropHint:

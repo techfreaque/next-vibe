@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "La registrazione è stata annullata. Controlla i bonifici che hai già fatto.",
   },
   payments: {
+    costShort: "Costo",
+    deductionHelp:
+      "Il file non indica il beneficiario. Chiedi al consulente a chi versare questo importo.",
     open: "Da pagare",
     paid: "Pagato",
     mark: "Segna come pagato",
@@ -410,12 +413,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Colonna {{index}}: {{header}}",
       useColumns: "Usa queste colonne",
       downloadSample: "Scarica un CSV di esempio",
-      liveBalanced: "Gli importi tornano",
       liveUnbalanced: "Gli importi non tornano",
-      liveSummary:
-        "Dipendenti: {{employees}} · lordo {{gross}} · netto {{net}} · differenza {{discrepancy}}",
       liveInvalid: "Non ancora completo o illeggibile",
-      liveInvalidMessage: "Controlla la riga {{line}}.",
       chooseFile: "Scegli file",
       otherFile: "Scegli un altro file",
       dropHint:

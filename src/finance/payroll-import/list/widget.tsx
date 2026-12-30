@@ -194,7 +194,9 @@ export function PayrollImportListWidget(): JSX.Element {
         facts: [
           row.sourceFileName ?? row.batchNumber,
           formatDocDate(row.payDate, locale),
-          formatMoney(row.totalNetPayable, row.currency, locale),
+          row.totalOpen === null
+            ? t("list.widget.balancedNo")
+            : `${t("payments.open")} · ${formatMoney(row.totalOpen, row.currency, locale)}`,
         ],
         badges: pill(row.status),
       }))}

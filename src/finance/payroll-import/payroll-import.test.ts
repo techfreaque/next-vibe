@@ -508,6 +508,8 @@ describe("payroll import, posting and reversal (PGlite)", () => {
     expect(reopened.success && reopened.data.payments).toEqual([{ id: partial.paymentId, recipient: partial.recipient, amountCents: partial.amountCents, bankLineId, bankBookedDate: "2026-02-28", bankCounterparty: null }]);
     const viewer = await PayrollBatchRepository.get(batchId, viewerA, logger, defaultLocale);
     expect(viewer.success && viewer.data.payments).toEqual([]);
+    const list = await PayrollImportListRepository.listBatches(accountantA, { companyId: companyA, page: 1, pageSize: 20 }, logger);
+    expect(list.success && list.data.batches.find((batch) => batch.id === batchId)?.totalOpen).toBe("6436.00");
     expect((await save({ paymentId: partial.paymentId, undo: true })).success).toBe(true);
     const undone = await PayrollBatchRepository.get(batchId, accountantA, logger, defaultLocale);
     expect(undone.success && undone.data.paidCents).toBe(0);

@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "Se ha anulado el asiento en tus cuentas. Comprueba las transferencias que ya hiciste.",
   },
   payments: {
+    costShort: "Coste",
+    deductionHelp:
+      "El archivo no indica el destinatario. Pregunta a tu asesoría a quién debes pagar este importe.",
     open: "Pendiente de pago",
     paid: "Pagado",
     mark: "Marcar como pagado",
@@ -414,12 +417,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Columna {{index}}: {{header}}",
       useColumns: "Usar estas columnas",
       downloadSample: "Descargar CSV de ejemplo",
-      liveBalanced: "Los importes cuadran",
       liveUnbalanced: "Los importes no cuadran",
-      liveSummary:
-        "Empleados: {{employees}} · bruto {{gross}} · neto {{net}} · diferencia {{discrepancy}}",
       liveInvalid: "Aún incompleto o ilegible",
-      liveInvalidMessage: "Revisa la línea {{line}}.",
       chooseFile: "Elegir archivo",
       otherFile: "Elegir otro archivo",
       dropHint:

@@ -115,6 +115,20 @@ export function payrollPaymentAmounts(
   };
 }
 
+export function payrollTotalDue(
+  totals: Parameters<typeof payrollPaymentAmounts>[0],
+): number {
+  return Object.values(payrollPaymentAmounts(totals)).reduce(
+    (sum, amount) => sum + amount,
+    0,
+  );
+}
+
+/** CSV rows combine the name and original personnel reference for storage. */
+export function payrollPersonLabel(employeeRef: string): string {
+  return /^(.+) \([^()]+\)$/u.exec(employeeRef)?.[1] ?? employeeRef;
+}
+
 export const PAYROLL_PERSON_PREFIX = "person:";
 
 export function payrollPeople(

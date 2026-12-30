@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "L’écriture a été annulée dans tes comptes. Vérifie les virements que tu as déjà faits.",
   },
   payments: {
+    costShort: "Coût",
+    deductionHelp:
+      "Le fichier ne précise pas le bénéficiaire. Demandez à votre comptable à qui verser ce montant.",
     open: "Reste à payer",
     paid: "Payé",
     mark: "Marquer comme payé",
@@ -413,12 +416,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Colonne {{index}} : {{header}}",
       useColumns: "Utiliser ces colonnes",
       downloadSample: "Télécharger un exemple de CSV",
-      liveBalanced: "Les montants concordent",
       liveUnbalanced: "Les montants ne concordent pas",
-      liveSummary:
-        "Salariés : {{employees}} · brut {{gross}} · net {{net}} · écart {{discrepancy}}",
       liveInvalid: "Encore incomplet ou illisible",
-      liveInvalidMessage: "Vérifiez la ligne {{line}}.",
       chooseFile: "Choisir un fichier",
       otherFile: "Choisir un autre fichier",
       dropHint:

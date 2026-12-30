@@ -304,6 +304,11 @@ const fields = customWidgetObject({
             label: "list.response.totalNetPayable" as const,
             schema: z.string(),
           }),
+          totalOpen: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "payments.open",
+            schema: z.string().nullable(),
+          }),
           isBalanced: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "list.response.isBalanced" as const,
@@ -350,10 +355,11 @@ const { GET } = createEndpoint({
         "employeeCount",
         "totalGross",
         "totalNetPayable",
+        "totalOpen",
         "status",
       ],
       presentation: {
-        priority: ["payrollPeriod", "totalNetPayable", "status", "payDate"],
+        priority: ["payrollPeriod", "totalOpen", "status", "payDate"],
       },
       filters: ["status"],
       paging: {
@@ -370,6 +376,7 @@ const { GET } = createEndpoint({
       money: [
         { field: "totalGross", currency: "currency" },
         { field: "totalNetPayable", currency: "currency" },
+        { field: "totalOpen", currency: "currency" },
       ],
       create: false,
       controls: PayrollListControlsLazy,
@@ -435,6 +442,7 @@ const { GET } = createEndpoint({
             employeeCount: 2,
             totalGross: "5500.00",
             totalNetPayable: "3980.00",
+            totalOpen: "7436.00",
             isBalanced: true,
             status: "RECONCILED",
           },

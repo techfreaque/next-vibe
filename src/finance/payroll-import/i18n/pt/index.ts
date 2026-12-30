@@ -26,6 +26,9 @@ export const translations: typeof enTranslations = {
       "O registro na contabilidade foi desfeito. Confira as transferências que já foram feitas.",
   },
   payments: {
+    costShort: "Custo",
+    deductionHelp:
+      "O arquivo não informa o destinatário. Pergunte à sua contabilidade a quem pagar este valor.",
     open: "A pagar",
     paid: "Pago",
     mark: "Marcar como pago",
@@ -405,12 +408,8 @@ export const translations: typeof enTranslations = {
       sourceColumn: "Coluna {{index}}: {{header}}",
       useColumns: "Usar estas colunas",
       downloadSample: "Baixar CSV de exemplo",
-      liveBalanced: "Os valores batem",
       liveUnbalanced: "Os valores não batem",
-      liveSummary:
-        "Funcionários: {{employees}} · bruto {{gross}} · líquido {{net}} · diferença {{discrepancy}}",
       liveInvalid: "Ainda incompleto ou ilegível",
-      liveInvalidMessage: "Confira a linha {{line}}.",
       chooseFile: "Escolher arquivo",
       otherFile: "Escolher outro arquivo",
       dropHint:

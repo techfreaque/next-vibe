@@ -24,6 +24,9 @@ export const translations = {
       "The entry has been undone in your books. Check any transfers you already made.",
   },
   payments: {
+    costShort: "Cost",
+    deductionHelp:
+      "The file omits the recipient. Ask your payroll adviser who should receive this amount.",
     open: "Still to pay",
     paid: "Paid",
     mark: "Mark as paid",
@@ -404,12 +407,8 @@ export const translations = {
       sourceColumn: "Column {{index}}: {{header}}",
       useColumns: "Use these columns",
       downloadSample: "Download example CSV",
-      liveBalanced: "The amounts add up",
       liveUnbalanced: "The amounts do not add up",
-      liveSummary:
-        "Employees: {{employees}} · gross {{gross}} · net {{net}} · discrepancy {{discrepancy}}",
       liveInvalid: "Not complete yet, or not readable",
-      liveInvalidMessage: "Check line {{line}}.",
       chooseFile: "Choose file",
       otherFile: "Choose another file",
       dropHint:

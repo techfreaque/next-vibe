@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -32,10 +32,14 @@ import {
 } from "@/finance/document-company-scope";
 import { documentPage } from "@/finance/document-list";
 
-import { payrollAccountMappings, payrollImportBatches } from "../db";
+import {
+  payrollAccountMappings,
+  payrollImportBatches,
+  payrollPayments,
+} from "../db";
 import type { PayrollLegKey } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { formatCentsDecimal } from "../parser";
+import { formatCentsDecimal, payrollTotalDue } from "../parser";
 import { getPayrollProfile } from "../profile";
 import {
   expectedAccountType,
@@ -145,6 +149,21 @@ export class PayrollImportListRepository {
           employeeCount: payrollImportBatches.employeeCount,
           totalGrossCents: payrollImportBatches.totalGrossCents,
           totalNetPayableCents: payrollImportBatches.totalNetPayableCents,
+          totalIncomeTaxCents: payrollImportBatches.totalIncomeTaxCents,
+          totalEmployeeSocialCents:
+            payrollImportBatches.totalEmployeeSocialCents,
+          totalEmployerSocialCents:
+            payrollImportBatches.totalEmployerSocialCents,
+          totalEmployeeHealthCents:
+            payrollImportBatches.totalEmployeeHealthCents,
+          totalEmployerHealthCents:
+            payrollImportBatches.totalEmployerHealthCents,
+          totalOtherDeductionsCents:
+            payrollImportBatches.totalOtherDeductionsCents,
+          paidCents:
+            sql<number>`(select coalesce(sum(${payrollPayments.amountCents}), 0) from ${payrollPayments} where ${payrollPayments.batchId} = ${payrollImportBatches.id})`.mapWith(
+              Number,
+            ),
           isBalanced: payrollImportBatches.isBalanced,
           status: payrollImportBatches.status,
         })
@@ -232,6 +251,9 @@ export class PayrollImportListRepository {
           ...row,
           totalGross: formatCentsDecimal(row.totalGrossCents),
           totalNetPayable: formatCentsDecimal(row.totalNetPayableCents),
+          totalOpen: row.isBalanced
+            ? formatCentsDecimal(payrollTotalDue(row) - row.paidCents)
+            : null,
         })),
       });
     } catch (error) {

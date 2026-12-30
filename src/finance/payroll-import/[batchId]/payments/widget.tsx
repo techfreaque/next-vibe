@@ -12,7 +12,6 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
-  useWidgetEndpointMutations,
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
@@ -37,7 +36,10 @@ import {
   parseMajorToCents,
   PAYROLL_PERSON_PREFIX,
   payrollPaymentAmounts,
+  payrollPersonLabel,
+  payrollTotalDue,
 } from "../../parser";
+import { refreshPayroll } from "../../shared/refresh";
 import statement, { type PayrollBatchRecord } from "../definition";
 import { remainingPayrollPayment } from "./balance";
 import definition from "./definition";
@@ -80,6 +82,8 @@ interface Recipient {
   name: string;
   due: number;
   cost?: number;
+  reference?: string;
+  hint?: string;
 }
 
 export function PayrollPayments({
@@ -93,7 +97,6 @@ export function PayrollPayments({
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const mutations = useWidgetEndpointMutations();
   const mutation = useApiMutation(definition.POST, logger, user);
   const inputId = useId();
   const [editor, setEditor] = useState<{ recipient: string; value?: number }>();
@@ -110,13 +113,14 @@ export function PayrollPayments({
     message?: string;
   }>();
   const amounts = payrollPaymentAmounts(batch);
-  const total = Object.values(amounts).reduce((sum, amount) => sum + amount, 0);
+  const total = payrollTotalDue(batch);
   const money = (cents: number): string =>
     formatMoney(formatCentsDecimal(cents), batch.currency, locale);
   const linked = new Set(batch.payments.map((payment) => payment.bankLineId));
   const people = batch.people.map((person) => ({
     id: PAYROLL_PERSON_PREFIX + person.employeeRef,
-    name: person.employeeRef,
+    name: payrollPersonLabel(person.employeeRef),
+    reference: person.employeeRef,
     due: person.netPayableCents,
     cost: person.employerCostCents,
   }));
@@ -125,7 +129,21 @@ export function PayrollPayments({
       ([recipient]) => recipient === key,
     )?.[1];
     return key !== "NET_WAGES_PAYABLE" && due
-      ? [{ id: key, name: t(payrollLegLabelKey(key)), due }]
+      ? [
+          {
+            id: key,
+            name: t(
+              key === "OTHER_DEDUCTIONS_PAYABLE"
+                ? "list.response.totalOtherDeductions"
+                : payrollLegLabelKey(key),
+            ),
+            due,
+            hint:
+              key === "OTHER_DEDUCTIONS_PAYABLE"
+                ? t("payments.deductionHelp")
+                : undefined,
+          },
+        ]
       : [];
   });
   const collective = {
@@ -150,7 +168,7 @@ export function PayrollPayments({
       setNotice({ recipient, kind: "error", message: result.message });
       return;
     }
-    await mutations?.read?.refetch();
+    await refreshPayroll(logger);
     setEditor(undefined);
     setBankSearch(false);
     setSelectedBank(undefined);
@@ -170,7 +188,7 @@ export function PayrollPayments({
   };
 
   function renderRecipient(recipient: Recipient): JSX.Element {
-    const { id, name, due, cost } = recipient;
+    const { id, name, due, cost, hint, reference } = recipient;
     const records = batch.payments.filter(
       (payment) => payment.recipient === id,
     );
@@ -209,7 +227,7 @@ export function PayrollPayments({
             )}
           </Div>
           <Div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm tabular-nums">
-            {cost !== undefined && (
+            {cost !== undefined && (paid === 0 || paid < due) && (
               <Span>{`${t("payments.payout")} · ${money(due)}`}</Span>
             )}
             {!canManage && cost === undefined && <Span>{money(due)}</Span>}
@@ -220,16 +238,18 @@ export function PayrollPayments({
                     {`${t("payments.paid")} · ${money(paid)}`}
                   </Span>
                 )}
-                <Span className="font-medium">
-                  {open > 0
-                    ? `${t("payments.open")} · ${money(open)}`
-                    : t("payments.paid")}
-                </Span>
+                {open > 0 && (
+                  <Span className="font-medium">{`${t("payments.open")} · ${money(open)}`}</Span>
+                )}
               </>
             )}
           </Div>
         </Div>
-        {canManage &&
+        {hint && <P className="text-sm text-muted-foreground">{hint}</P>}
+        {editing && reference && reference !== name && (
+          <P className="text-sm text-muted-foreground">{reference}</P>
+        )}
+        {editing &&
           records.map((payment) => (
             <Div
               key={payment.id}
@@ -255,9 +275,11 @@ export function PayrollPayments({
               </Button>
             </Div>
           ))}
-        {canRecord && (
+        {(canRecord ||
+          (canManage &&
+            (records.length > 0 || (reference && reference !== name)))) && (
           <Div className="flex flex-wrap items-center gap-2">
-            {open === available && (
+            {canRecord && open === available && (
               <Button
                 type="button"
                 size="sm"
@@ -279,7 +301,7 @@ export function PayrollPayments({
                 setSelectedBank(undefined);
               }}
             >
-              {t("payments.options")}
+              {t(canRecord ? "payments.options" : "payments.more")}
             </Button>
           </Div>
         )}
