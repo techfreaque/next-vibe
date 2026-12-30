@@ -65,7 +65,11 @@ import type {
   AiStreamRunPostRequestOutput,
   AiStreamRunPostResponseOutput,
 } from "./definition";
-import { openNamedThread, readNamedThread } from "./names/repository";
+import {
+  type NamedThread,
+  openNamedThread,
+  readNamedThread,
+} from "./names/repository";
 import { resolveRunFavorite } from "./run-favorite";
 
 /** Languages whose texts this process has loaded for scheduled runs. */
@@ -146,6 +150,7 @@ export class HeadlessRun {
     t: aiStreamT,
     toolExecutionContext,
     nativeOptions,
+    namedThread,
   }: {
     data: AiStreamRunPostRequestOutput;
     locale: CountryLanguage;
@@ -155,6 +160,8 @@ export class HeadlessRun {
     toolExecutionContext: ToolExecutionContext;
     /** Folder, access and effort this run asks for on the owner's subscription. */
     nativeOptions?: NativeRunOptions;
+    /** A null value means intake already checked the name. */
+    namedThread?: NamedThread | null;
   }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
     // Generic dispatch regenerates a role-filtered schema. Validate its output
     // before any pre-call can execute, including on direct repository calls.
@@ -279,9 +286,9 @@ export class HeadlessRun {
         });
       }
       const saved =
-        data.name && !user.isPublic
+        namedThread === undefined && data.name && !user.isPublic
           ? await readNamedThread(user.id, data.name)
-          : undefined;
+          : namedThread;
       if (
         !data.model &&
         !data.favoriteId?.trim() &&

@@ -20,11 +20,13 @@ const namedSelection = {
   rootFolderId: chatThreads.rootFolderId,
   defaultModel: chatThreads.defaultModel,
   defaultSkill: chatThreads.defaultSkill,
+  streamingState: chatThreads.streamingState,
+  nativeOptions: chatThreads.nativeOptions,
   createdAt: chatThreads.createdAt,
   updatedAt: chatThreads.updatedAt,
 };
 
-type NamedThread = Pick<
+export type NamedThread = Pick<
   typeof chatThreads.$inferSelect,
   keyof typeof namedSelection
 >;

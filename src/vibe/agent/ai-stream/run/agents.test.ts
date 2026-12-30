@@ -188,6 +188,24 @@ it("continues a name with its subscription, model and folder", async () => {
   expect(other.data.model).toBe(ChatModelId.NATIVE_CLAUDE_SONNET_56);
 });
 
+it("keeps the subscription for a fresh named run without inheriting its workspace", async () => {
+  await agent("restart-native", {
+    defaultModel: ChatModelId.NATIVE_CODEX_ASTRA,
+    nativeOptions: { cwd: root, sandbox: "read-only" },
+  });
+  expect(
+    await start({ name: "restart-native", fresh: true, prompt: "New work" }),
+  ).toMatchObject({ success: true });
+  expect(runAndWait.mock.calls[0]?.[0]).toMatchObject({
+    data: {
+      fresh: true,
+      model: ChatModelId.NATIVE_CODEX_ASTRA,
+      excludeMemories: true,
+    },
+    nativeOptions: { cwd: process.cwd() },
+  });
+});
+
 it("refuses a busy name, an unknown model and options of other people's calls", async () => {
   await agent("busy", { streamingState: ThreadStreamingState.STREAMING });
   expect(await start({ name: "busy", provider: "codex", prompt: "x" })).toMatchObject(

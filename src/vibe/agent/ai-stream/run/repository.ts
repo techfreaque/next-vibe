@@ -37,8 +37,8 @@ import type { AiStreamT } from "../stream/i18n";
 import type { AiStreamRunPostResponseOutput } from "./definition";
 import { HeadlessRun } from "./headless-run";
 import { scopedTranslation as runTranslation } from "./i18n";
+import { readNamedThread } from "./names/repository";
 import { agentOwner } from "./owner";
-import { findAgentThread } from "./session";
 import {
   Subscription,
   subscriptionClis,
@@ -173,7 +173,7 @@ export class AiStreamRunRepository {
       });
     }
     const saved = data.name
-      ? await findAgentThread(owner.id, data.name)
+      ? await readNamedThread(owner.id, data.name)
       : undefined;
     if (saved && saved.streamingState !== ThreadStreamingState.IDLE) {
       return fail({
@@ -184,18 +184,25 @@ export class AiStreamRunRepository {
       });
     }
     const continued = data.fresh ? undefined : saved;
+    const requestedModel =
+      data.model ??
+      (data.provider || data.skill || data.favoriteId
+        ? undefined
+        : (saved?.defaultModel ?? undefined));
     const subscription = AiStreamRunRepository.subscriptionOf({
       ...data,
-      model:
-        data.model ??
-        (data.skill || data.favoriteId
-          ? undefined
-          : (continued?.defaultModel ?? undefined)),
+      model: requestedModel,
     });
+    if (subscription && (!isAdmin || isExposedCaller)) {
+      return fail({
+        message: t("run.post.errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     const model = subscription
       ? subscriptionModel(
           subscription,
-          data.model ??
+          requestedModel ??
             // A name keeps its model while its subscription stays the same.
             subscriptionModel(
               subscription,
@@ -254,6 +261,7 @@ export class AiStreamRunRepository {
             data.excludeMemories || Boolean(subscription && !hasPersona),
         },
         toolExecutionContext: context,
+        namedThread: saved ?? null,
         nativeOptions:
           Object.keys(nativeOptions).length > 0 ? nativeOptions : undefined,
       });
