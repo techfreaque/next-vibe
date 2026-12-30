@@ -145,6 +145,7 @@ export function PayrollListControls({
   const rows = new Map(data?.batches.map((row) => [row.id, row]));
   return (
     <CollectionButtons
+      menuLocale={locale}
       allowed={
         interactive &&
         data?.canManage === true &&
