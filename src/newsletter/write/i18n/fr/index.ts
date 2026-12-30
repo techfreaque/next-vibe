@@ -26,4 +26,46 @@ export const translations: typeof enTranslations = {
     "Ton essai reste dans cet environnement de test. Aucun e-mail n’en sortira.",
   draftSaved: "Brouillon enregistré dans cet onglet.",
   testSubject: "Essai : {{subject}}",
+  previewTitle: "Aperçu de l’e-mail",
+  previewAction: "Voir l’e-mail",
+  previewAhead:
+    "Écrivez votre message pour voir ici à quoi ressemblera l’e-mail.",
+  editDraft: "Modifier le brouillon",
+  from: "De {{sender}}",
+  chooseRecipients: "Choisir les destinataires",
+  recipientsAhead:
+    "Ouvrez d’abord l’aperçu, puis choisissez qui recevra l’e-mail.",
+  counting: "Comptage des destinataires…",
+  countZero: "Personne ne recevra cette lettre.",
+  countOne: "1 personne recevra cette lettre.",
+  countMany: "{{count}} personnes recevront cette lettre.",
+  nothingSent: "Aucun e-mail n’a été envoyé aux abonnés.",
+  testOptions: "Plus : s’envoyer un essai",
+  sendTitle: "Envoyer la lettre",
+  sendUnavailable:
+    "Les envois aux abonnés sont désactivés dans cet environnement de test.",
+  sendNext:
+    "Vérifiez une dernière fois l’objet et le nombre de destinataires avant l’envoi.",
+  reviewSend: "Vérifier avant l’envoi",
+  confirmTitle: "Envoyer cette lettre ?",
+  confirm:
+    "Mettre « {{subject}} » en file d’attente pour {{count}} personnes ?",
+  confirmOne: "Mettre « {{subject}} » en file d’attente pour 1 personne ?",
+  cancel: "Annuler",
+  confirmButton: "Confirmer la mise en file d’attente",
+  audienceChanged:
+    "Le nombre de destinataires a changé. Vérifiez la sélection avant l’envoi.",
+  queueFailed: "Impossible de mettre la lettre en file d’attente. Réessayez.",
+  queuedTitle: "Lettre en attente d’envoi",
+  queued:
+    "« {{subject}} » a été mise en file d’attente pour {{count}} destinataires.",
+  queue: "Voir les e-mails en attente",
+  tryAgain: "Réessayer",
+  individual: "Choisir des adresses une par une",
+  noAddresses: "Aucune adresse ne correspond à la recherche.",
+  previous: "Adresses précédentes",
+  nextPage: "Adresses suivantes",
+  sharedAudience:
+    "Il s’agit des abonnés de la plateforme. Pour joindre des clients précis, sélectionnez leurs adresses une par une.",
+  everyone: "Tous les abonnés de la plateforme",
 };

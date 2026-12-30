@@ -24,77 +24,98 @@ import {
 } from "@/messenger/system-mailbox/platform-send";
 
 import type { NewsletterTestInput, NewsletterTestOutput } from "./definition";
+import { prepareNewsletterEdition } from "./edition";
 import { scopedTranslation } from "./i18n";
 
-export async function sendNewsletterTest(
-  data: NewsletterTestInput,
-  user: JwtPrivatePayloadType,
-  locale: CountryLanguage,
-  logger: EndpointLogger,
-): Promise<ResponseType<NewsletterTestOutput>> {
-  const { t } = scopedTranslation.scopedT(locale);
-
-  try {
-    const [account] = await db
-      .select({ email: users.email, verified: users.emailVerified })
-      .from(users)
-      .where(eq(users.id, user.id))
-      .limit(1);
-    if (!account?.email || !account.verified) {
+export class NewsletterWriteRepository {
+  static async write(
+    data: NewsletterTestInput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<NewsletterTestOutput>> {
+    if (!data.confirmation) {
+      return this.sendTest(data, user, locale, logger);
+    }
+    if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
       return fail({
-        message: t("missingAddress"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
+        message: scopedTranslation.scopedT(locale).t("sendUnavailable"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
+    return prepareNewsletterEdition(data, data.confirmation, locale, logger);
+  }
 
-    const subject = t("testSubject", { subject: data.subject });
-    const captured = coreEnv.NODE_ENV !== Environment.PRODUCTION;
-    if (captured) {
-      // A test on a development instance must stay local even when other mail can leave it.
-      await sinkMail(
-        {
-          from: {
-            name: configScopedTranslation.scopedT(locale).t("appName"),
-            address: PLATFORM_SENDER,
-          },
-          to: account.email,
-          subject,
-          text: data.body,
-        },
-        logger,
-      );
-    } else {
-      const delivery = await sendViaPlatformMailer(
-        {
-          to: account.email,
-          subject,
-          text: data.body,
-          skipRateLimitCheck: false,
-        },
-        logger,
-        locale,
-      );
-      if (!delivery.ok) {
-        logger.error("newsletter.test.delivery.failed", {
-          detail: delivery.detail,
-        });
+  private static async sendTest(
+    data: NewsletterTestInput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<NewsletterTestOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+
+    try {
+      const [account] = await db
+        .select({ email: users.email, verified: users.emailVerified })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+      if (!account?.email || !account.verified) {
         return fail({
-          message: t("failed"),
-          errorType: ErrorResponseTypes.EMAIL_ERROR,
+          message: t("missingAddress"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-    }
 
-    return success({
-      sentSubject: data.subject,
-      recipient: account.email,
-      captured,
-    });
-  } catch (error) {
-    logger.error("newsletter.test.failed", parseError(error));
-    return fail({
-      message: t("failed"),
-      errorType: ErrorResponseTypes.INTERNAL_ERROR,
-    });
+      const subject = t("testSubject", { subject: data.subject });
+      const captured = coreEnv.NODE_ENV !== Environment.PRODUCTION;
+      if (captured) {
+        // A test on a development instance must stay local even when other mail can leave it.
+        await sinkMail(
+          {
+            from: {
+              name: configScopedTranslation.scopedT(locale).t("appName"),
+              address: PLATFORM_SENDER,
+            },
+            to: account.email,
+            subject,
+            text: data.body,
+          },
+          logger,
+        );
+      } else {
+        const delivery = await sendViaPlatformMailer(
+          {
+            to: account.email,
+            subject,
+            text: data.body,
+            skipRateLimitCheck: false,
+          },
+          logger,
+          locale,
+        );
+        if (!delivery.ok) {
+          logger.error("newsletter.test.delivery.failed", {
+            detail: delivery.detail,
+          });
+          return fail({
+            message: t("failed"),
+            errorType: ErrorResponseTypes.EMAIL_ERROR,
+          });
+        }
+      }
+
+      return success({
+        sentSubject: data.subject,
+        recipient: account.email,
+        captured,
+      });
+    } catch (error) {
+      logger.error("newsletter.test.failed", parseError(error));
+      return fail({
+        message: t("failed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
   }
 }

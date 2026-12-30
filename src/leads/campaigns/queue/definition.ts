@@ -145,6 +145,13 @@ const { GET } = createEndpoint({
         columns: 4,
         schema: dateSchema.optional(),
       }),
+      newsletterEditionId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.items",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       leadId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

@@ -2,6 +2,7 @@
 
 import { formatLanguageDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
@@ -20,6 +21,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 
 import type definition from "./definition";
+import type { NewsletterRecipientsOutput } from "./definition";
+import { scopedTranslation } from "./i18n";
 
 export function NewsletterRecipientsWidget({
   field,
@@ -42,13 +45,11 @@ export function NewsletterRecipientsWidget({
       />
       <Div className="flex w-full max-w-3xl flex-col gap-3">
         <FormAlertWidget field={{}} />
-        <Input
-          aria-label={t("search")}
-          placeholder={t("search")}
-          maxLength={254}
-          value={search}
-          onChange={(event) => {
-            form.setValue("search", event.target.value);
+        <NewsletterRecipientSearch
+          search={search}
+          locale={locale}
+          onSearch={(value) => {
+            form.setValue("search", value);
             form.setValue("paginationInfo.page", 1);
           }}
         />
@@ -66,15 +67,7 @@ export function NewsletterRecipientsWidget({
             {data.recipients.length === 0 && (
               <EmptyBlock title={t(search ? "noMatches" : "empty")} />
             )}
-            {data.recipients.map(({ email, language }) => (
-              <ListItem
-                key={email}
-                title={email}
-                wrapTitle
-                className="[overflow-wrap:anywhere]"
-                subtitle={formatLanguageDisplayName(language, locale)}
-              />
-            ))}
+            <NewsletterRecipientRows data={data} locale={locale} />
             {data.paginationInfo.pageCount > 1 && (
               <PaginationWidget
                 fieldName="paginationInfo"
@@ -88,5 +81,64 @@ export function NewsletterRecipientsWidget({
         )}
       </Div>
     </WidgetShell>
+  );
+}
+
+type RecipientLocale = ReturnType<typeof useWidgetLocale>;
+
+export function NewsletterRecipientSearch({
+  search,
+  locale,
+  onSearch,
+}: {
+  search: string;
+  locale: RecipientLocale;
+  onSearch: (value: string) => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Input
+      aria-label={t("search")}
+      placeholder={t("search")}
+      maxLength={254}
+      value={search}
+      onChange={(event) => onSearch(event.target.value)}
+    />
+  );
+}
+
+export function NewsletterRecipientRows({
+  data,
+  locale,
+  selection,
+}: {
+  data: NewsletterRecipientsOutput;
+  locale: RecipientLocale;
+  selection?: {
+    emails: ReadonlySet<string>;
+    toggle: (email: string, checked: boolean) => void;
+  };
+}): JSX.Element {
+  return (
+    <>
+      {data.recipients.map(({ email, language }) => (
+        <ListItem
+          key={email}
+          title={email}
+          wrapTitle
+          className="[overflow-wrap:anywhere]"
+          subtitle={formatLanguageDisplayName(language, locale)}
+          avatar={
+            selection && (
+              <Checkbox
+                aria-label={email}
+                checked={selection.emails.has(email)}
+                onCheckedChange={(checked) => selection.toggle(email, checked)}
+              />
+            )
+          }
+        />
+      ))}
+    </>
   );
 }

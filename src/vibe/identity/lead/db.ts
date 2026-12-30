@@ -285,8 +285,8 @@ export const emailCampaigns = pgTable(
 /**
  * Email Send Log
  * At-most-once delivery guard for campaign mail: one row per
- * (journey variant, stage, normalized recipient email). A one-off newsletter
- * is a journey variant, so its key is (variant, INITIAL, email).
+ * (send scope, stage, normalized recipient email). A scope is a journey
+ * variant for templates or a newsletter edition ID namespaced by its variant.
  *
  * The dispatcher claims the row (INSERT ... ON CONFLICT DO NOTHING) BEFORE it
  * hands a mail to SMTP. The unique index makes the claim atomic across
@@ -303,9 +303,7 @@ export const emailSendLog = pgTable(
   "email_send_log",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    journeyVariant: text("journey_variant", {
-      enum: EmailJourneyVariantDB,
-    }).notNull(),
+    journeyVariant: text("journey_variant").notNull(),
     stage: text("stage", { enum: EmailCampaignStageDB }).notNull(),
     // lower(trim(address)): the dedupe key, never the display address
     email: text("email").notNull(),

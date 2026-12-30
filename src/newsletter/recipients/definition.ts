@@ -48,6 +48,19 @@ const { GET } = createEndpoint({
         label: "search",
         schema: z.string().trim().max(254).default(""),
       }),
+      language: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "title",
+        schema: z.enum(Languages).optional(),
+      }),
+      byLanguage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "title",
+        schema: z.array(
+          z.object({ language: z.enum(Languages), count: z.number() }),
+        ),
+      }),
       audience: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -82,6 +95,7 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         audience: 1,
+        byLanguage: [{ language: Languages.EN, count: 1 }],
         recipients: [{ email: "reader@example.com", language: Languages.EN }],
         paginationInfo: { totalCount: 1, pageCount: 1 },
       },

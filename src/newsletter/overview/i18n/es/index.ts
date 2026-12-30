@@ -9,4 +9,6 @@ export const translations: typeof enTranslations = {
   write: "Escribir un boletín",
   allResults: "Resultados de todos los correos",
   failed: "No se pudo cargar el resumen. Inténtalo de nuevo.",
+  more: "Más",
+  dashboard: "Personalizar resultados",
 };

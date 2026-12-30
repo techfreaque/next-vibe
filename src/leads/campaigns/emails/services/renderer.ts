@@ -28,6 +28,7 @@ import { sideHustleJourneyTemplates } from "../journeys/side-hustle.email";
 import { signupNurtureJourneyTemplates } from "../journeys/signup-nurture.email";
 import { uncensoredConvertJourneyTemplates } from "../journeys/uncensored-convert.email";
 import { winbackJourneyTemplates } from "../journeys/winback.email";
+import { renderWrittenNewsletter } from "../journeys/written-newsletter.email";
 import type {
   EmailTemplateData,
   EmailTemplateFunction,
@@ -185,6 +186,7 @@ export class EmailRendererService {
       unsubscribeUrl: string;
       trackingUrl: string;
       baseUrl: string;
+      writtenNewsletter?: { subject: string; body: string };
     },
     logger: EndpointLogger,
   ): Promise<EmailTemplateResult | null> {
@@ -214,7 +216,7 @@ export class EmailRendererService {
 
       // Get the template function for this journey and stage
       const templateFunction = this.getTemplateFunction(journeyVariant, stage);
-      if (!templateFunction) {
+      if (!templateFunction && !context.writtenNewsletter) {
         logger.error("email.render.template.not.found", {
           journeyVariant,
           stage,
@@ -255,7 +257,16 @@ export class EmailRendererService {
       }
 
       // Render the email
-      const result = await templateFunction({
+      if (context.writtenNewsletter) {
+        return renderWrittenNewsletter({
+          ...context.writtenNewsletter,
+          unsubscribeUrl: context.unsubscribeUrl,
+          to: leadWithEmail.email,
+          locale: context.locale,
+          tracking,
+        });
+      }
+      const result = await templateFunction?.({
         data: templateData,
         locale: context.locale,
         tracking,
@@ -263,7 +274,7 @@ export class EmailRendererService {
 
       // Email template rendered with built-in tracking components
       // No HTML manipulation needed - tracking is built into React components
-      return result;
+      return result ?? null;
     } catch (error) {
       logger.error("email.render.error", parseError(error), {
         leadId: lead.id,

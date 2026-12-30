@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  CountryLanguage,
+  Languages,
+} from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
@@ -31,7 +34,15 @@ export async function listNewsletterRecipients(
     const audience =
       await campaignSchedulerService.getConsentedNewsletterAudience();
     const search = normalizeEmail(data.search);
-    const matching = audience.filter(({ key }) => key.includes(search));
+    const counts = new Map<Languages, number>();
+    const selected = audience.flatMap((recipient) => {
+      const language = getLanguageFromLocale(recipient.locale);
+      counts.set(language, (counts.get(language) ?? 0) + 1);
+      return !data.language || language === data.language
+        ? [{ ...recipient, language }]
+        : [];
+    });
+    const matching = selected.filter(({ key }) => key.includes(search));
     const limit = Math.max(
       1,
       Math.min(100, Math.trunc(data.paginationInfo?.limit ?? 50)),
@@ -43,15 +54,13 @@ export async function listNewsletterRecipients(
     );
     const offset = (page - 1) * limit;
     return success({
-      audience: audience.length,
+      audience: selected.length,
+      byLanguage: [...counts].map(([language, count]) => ({ language, count })),
       paginationInfo: { totalCount: matching.length, pageCount },
       recipients: matching
         .toSorted((a, b) => a.key.localeCompare(b.key))
         .slice(offset, offset + limit)
-        .map(({ email, locale: recipientLocale }) => ({
-          email,
-          language: getLanguageFromLocale(recipientLocale),
-        })),
+        .map(({ email, language }) => ({ email, language })),
     });
   } catch (error) {
     logger.error("newsletter.recipients.failed", parseError(error));

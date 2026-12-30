@@ -152,7 +152,9 @@ export function campaignRowsCte(filters: {
   ];
   const variant = journeyVariantFromFilter(filters.journeyVariant);
   if (variant) {
-    where.push(sql`e.journey_variant = ${variant}`);
+    where.push(
+      sql`e.journey_variant = ${variant} AND e.metadata->>'newsletterEditionId' IS NULL`,
+    );
   }
   const stage = stageFromFilter(filters.stage);
   if (stage) {

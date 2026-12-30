@@ -1,98 +1,621 @@
 "use client";
 
 import { coreClientEnv } from "next-vibe/core/env-client";
+import type { Languages } from "next-vibe/core/i18n/core/config";
+import { formatLanguageDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Environment } from "next-vibe/env/env-util";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "next-vibe/ui/components/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { P } from "next-vibe/ui/components/typography";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetIsSubmitting,
+  useWidgetLocale,
+  useWidgetLogger,
+  useWidgetOnSubmit,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import type definition from "./definition";
+import { configScopedTranslation } from "@/env/i18n";
+import { scopedTranslation as mailTranslation } from "@/messenger/providers/email/smtp-client/i18n";
+
+import recipientDefinition from "../recipients/definition";
+import {
+  NewsletterRecipientRows,
+  NewsletterRecipientSearch,
+} from "../recipients/widget";
+import definition from "./definition";
 import { useNewsletterDraft } from "./use-draft";
 
-export function WriteNewsletterWidget({
-  field,
+export function WriteNewsletterWidget(): JSX.Element {
+  return <NewsletterCompose />;
+}
+
+export function NewsletterCompose({
+  embedded = false,
 }: {
-  field: (typeof definition.POST)["fields"];
+  embedded?: boolean;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const submitTest = useWidgetOnSubmit();
+  const testing = useWidgetIsSubmitting();
   const navigate = useRelatedEntityNavigation();
-  const draftSaved = useNewsletterDraft();
+  const [draftSaved, getEditionId, clearDraft] = useNewsletterDraft();
+  const [step, setStep] = useState<"write" | "preview" | "recipients">("write");
+  const [audienceChoice, setAudienceChoice] = useState<
+    Languages | "all" | "individual"
+  >("all");
+  const [pickedEmails, setPickedEmails] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [showSend, setShowSend] = useState(false);
+  const [receipt, setReceipt] = useState<{
+    id: string;
+    subject: string;
+    count: number;
+  }>();
+  const activeSend = useRef(false);
+  const audienceId = useId();
+  const writeSection = useRef<DivRefObject>(null);
+  const previewSection = useRef<DivRefObject>(null);
+  const recipientsSection = useRef<DivRefObject>(null);
+  const focusStep = useRef(false);
+  useEffect(() => {
+    if (!focusStep.current) {
+      return;
+    }
+    focusStep.current = false;
+    const target =
+      step === "recipients"
+        ? recipientsSection
+        : step === "preview"
+          ? previewSection
+          : writeSection;
+    target.current?.focus?.({ preventScroll: true });
+    target.current?.scrollIntoView?.({ block: "nearest" });
+  }, [step]);
+
+  function openStep(next: typeof step): void {
+    focusStep.current = true;
+    setStep(next);
+  }
+
+  async function previewDraft(): Promise<void> {
+    if (await form.trigger(["subject", "body"], { shouldFocus: true })) {
+      openStep("preview");
+    }
+  }
   const localTest = coreClientEnv.NODE_ENV !== Environment.PRODUCTION;
-  const openRecipients = (): void => {
-    navigate(
-      () => import("../recipients/definition").then((m) => m.default.GET),
-      { renderInModal: true },
-    );
-  };
+  const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const recipientRead = useEndpoint(
+    recipientDefinition,
+    {
+      read: {
+        initialState: { paginationInfo: { page: 1, limit: 6 } },
+        queryOptions: { enabled: interactive && step === "recipients" },
+      },
+    },
+    logger,
+    user,
+  ).read;
+  const audience = recipientRead?.response?.success
+    ? recipientRead.response.data
+    : undefined;
+  const release = useEndpoint(definition, {}, logger, user).create;
+  const subject = form?.watch("subject") ?? "";
+  const body = form?.watch("body") ?? "";
+  const individual = audienceChoice === "individual";
+  const selectedLanguage =
+    audienceChoice === "all" || individual ? undefined : audienceChoice;
+  const count = individual
+    ? pickedEmails.size
+    : selectedLanguage
+      ? audience?.byLanguage.find(
+          ({ language }) => language === selectedLanguage,
+        )?.count
+      : audience?.audience;
+  const countLabel = number.format(count ?? 0);
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  const { t: mailT } = mailTranslation.scopedT(locale);
+  const page = recipientRead?.form.watch("paginationInfo.page") ?? 1;
+  const search = recipientRead?.form.watch("search") ?? "";
+
+  function toggleRecipient(email: string, checked: boolean): void {
+    setPickedEmails((previous) => {
+      const next = new Set(previous);
+      if (checked) {
+        next.add(email);
+      } else {
+        next.delete(email);
+      }
+      return next;
+    });
+  }
+
+  async function sendEdition(): Promise<void> {
+    if (!release || !count || activeSend.current || localTest) {
+      return;
+    }
+    activeSend.current = true;
+    try {
+      const emails = individual ? [...pickedEmails].toSorted() : undefined;
+      const editionId = getEditionId({
+        subject,
+        body,
+        audienceChoice,
+        count,
+        emails: JSON.stringify(emails ?? []),
+      });
+      release.form.reset({
+        subject,
+        body,
+        confirmation: {
+          editionId,
+          language: selectedLanguage,
+          recipientCount: count,
+          emails,
+        },
+      });
+      await release.submitForm({
+        onSuccess: ({ responseData }) => {
+          if (
+            responseData.queuedCount === undefined ||
+            !responseData.queuedEditionId
+          ) {
+            return;
+          }
+          setReceipt({
+            id: responseData.queuedEditionId,
+            subject: responseData.sentSubject,
+            count: responseData.queuedCount,
+          });
+          clearDraft();
+          form.reset({ subject: "", body: "" });
+          setStep("write");
+          setShowSend(false);
+          setAudienceChoice("all");
+          setPickedEmails(new Set());
+        },
+      });
+    } finally {
+      activeSend.current = false;
+    }
+  }
 
   return (
-    <WidgetShell>
-      <WidgetHeader
-        size="page"
-        title={t("title")}
-        subtitle={t("description")}
-      />
-      <Div className="flex w-full max-w-2xl flex-col gap-4">
-        {result && (
+    <WidgetShell
+      layout={embedded ? "compact" : "page"}
+      padding={embedded ? "none" : "md"}
+      scroll={!embedded}
+    >
+      {!embedded && <WidgetHeader size="page" title={t("title")} />}
+      <Div className="flex min-w-0 flex-col gap-3">
+        {receipt && (
           <Alert>
-            <AlertTitle>
-              {t(result.captured ? "capturedTitle" : "complete")}
-            </AlertTitle>
+            <AlertTitle>{t("queuedTitle")}</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
-              <P className="[overflow-wrap:anywhere]">
-                {t(result.captured ? "captured" : "sent", {
-                  email: result.recipient,
-                  subject: result.sentSubject,
+              <P>
+                {t("queued", {
+                  subject: receipt.subject,
+                  count: number.format(receipt.count),
                 })}
               </P>
-              <P>{t("next")}</P>
-              <Button type="button" onClick={openRecipients}>
-                {t("recipients")}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  navigate(
+                    () =>
+                      import("@/leads/campaigns/queue/definition").then(
+                        ({ default: queue }) => queue.GET,
+                      ),
+                    { data: { newsletterEditionId: receipt.id } },
+                  )
+                }
+              >
+                {t("queue")}
               </Button>
             </AlertDescription>
           </Alert>
         )}
-        {localTest && !result && (
-          <P className="text-sm text-muted-foreground">{t("localOnly")}</P>
+        <Div ref={writeSection} tabIndex={-1} ariaLabel={t("title")}>
+          <SectionGroup title={t("title")}>
+            {step === "write" ? (
+              <Div className="flex flex-col gap-3">
+                <FormAlertWidget field={{}} />
+                <Div
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void previewDraft();
+                    }
+                  }}
+                >
+                  <TextFieldWidget
+                    fieldName="subject"
+                    field={definition.POST.fields.children.subject}
+                  />
+                </Div>
+                <TextareaFieldWidget
+                  fieldName="body"
+                  field={definition.POST.fields.children.body}
+                />
+                <Div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" onClick={previewDraft}>
+                    {t("previewAction")}
+                  </Button>
+                  <P
+                    className="text-sm text-muted-foreground"
+                    aria-live="polite"
+                  >
+                    {draftSaved && t("draftSaved")}
+                  </P>
+                </Div>
+              </Div>
+            ) : (
+              <Div className="flex flex-wrap items-center justify-between gap-2">
+                <P className="min-w-0 [overflow-wrap:anywhere]">{subject}</P>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    openStep("write");
+                    setShowSend(false);
+                  }}
+                >
+                  {t("editDraft")}
+                </Button>
+              </Div>
+            )}
+          </SectionGroup>
+        </Div>
+        <Div ref={previewSection} tabIndex={-1} ariaLabel={t("previewTitle")}>
+          <SectionGroup title={t("previewTitle")}>
+            {step === "write" ? (
+              <P className="text-sm text-muted-foreground">
+                {t("previewAhead")}
+              </P>
+            ) : step === "recipients" ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openStep("preview")}
+              >
+                {t("previewAction")}
+              </Button>
+            ) : (
+              <Div className="flex flex-col gap-3">
+                <Div className="min-w-0 rounded-md border bg-background">
+                  <Div className="flex min-w-0 flex-col gap-1 border-b p-4">
+                    <H2 className="text-lg [overflow-wrap:anywhere]">
+                      {subject.trim()}
+                    </H2>
+                    <P className="text-sm text-muted-foreground">
+                      {t("from", { sender: configT("appName") })}
+                    </P>
+                  </Div>
+                  <P className="whitespace-pre-wrap p-4 [overflow-wrap:anywhere]">
+                    {body.trim()}
+                  </P>
+                  <Div className="flex flex-col border-t px-4 py-2 text-sm text-muted-foreground">
+                    <P>
+                      {mailT("components.email.footer.unsubscribeText")}{" "}
+                      <Span className="underline">
+                        {mailT("components.email.footer.unsubscribeLink")}
+                      </Span>
+                    </P>
+                    <P>
+                      {mailT("components.email.footer.legalOperator", {
+                        companyName: configT("group.name"),
+                        owner: configT("group.responsiblePerson.name"),
+                        address: configT("group.address.addressIn1Line"),
+                      })}
+                    </P>
+                  </Div>
+                </Div>
+                <Div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" onClick={() => openStep("recipients")}>
+                    {t("chooseRecipients")}
+                  </Button>
+                  <P className="text-sm text-muted-foreground">
+                    {t("nothingSent")}
+                  </P>
+                </Div>
+                <SectionGroup
+                  title={t("testOptions")}
+                  collapsible
+                  defaultOpen={false}
+                >
+                  <Div className="flex flex-col items-start gap-2">
+                    <P className="text-sm text-muted-foreground">
+                      {t(localTest ? "localOnly" : "description")}
+                    </P>
+                    <FormAlertWidget field={{}} />
+                    {result?.recipient && (
+                      <Alert>
+                        <AlertTitle>
+                          {t(result.captured ? "capturedTitle" : "complete")}
+                        </AlertTitle>
+                        <AlertDescription>
+                          {t(result.captured ? "captured" : "sent", {
+                            email: result.recipient,
+                            subject: result.sentSubject,
+                          })}
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={testing}
+                      onClick={submitTest}
+                    >
+                      {t(testing ? "sending" : "send")}
+                    </Button>
+                  </Div>
+                </SectionGroup>
+              </Div>
+            )}
+          </SectionGroup>
+        </Div>
+        {step !== "preview" && (
+          <Div
+            ref={recipientsSection}
+            tabIndex={-1}
+            ariaLabel={t("chooseRecipients")}
+          >
+            <SectionGroup title={t("chooseRecipients")}>
+              {step === "write" ? (
+                <P className="text-sm text-muted-foreground">
+                  {t("recipientsAhead")}
+                </P>
+              ) : (
+                <Div className="flex flex-col items-start gap-3">
+                  <P className="text-sm text-muted-foreground">
+                    {t("sharedAudience")}
+                  </P>
+                  <Label htmlFor={audienceId} className="sr-only">
+                    {t("chooseRecipients")}
+                  </Label>
+                  <Select<Languages | "all" | "individual">
+                    value={audienceChoice}
+                    onValueChange={(value) => {
+                      setAudienceChoice(value);
+                      setShowSend(false);
+                    }}
+                  >
+                    <SelectTrigger id={audienceId} className="w-full max-w-sm">
+                      <SelectValue>
+                        {selectedLanguage
+                          ? formatLanguageDisplayName(selectedLanguage, locale)
+                          : t(individual ? "individual" : "everyone")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("everyone")}</SelectItem>
+                      <SelectItem value="individual">
+                        {t("individual")}
+                      </SelectItem>
+                      {audience?.byLanguage
+                        .toSorted((a, b) =>
+                          formatLanguageDisplayName(
+                            a.language,
+                            locale,
+                          ).localeCompare(
+                            formatLanguageDisplayName(b.language, locale),
+                            toIntlLocale(locale),
+                          ),
+                        )
+                        .map(({ language: option }) => (
+                          <SelectItem key={option} value={option}>
+                            {formatLanguageDisplayName(option, locale)}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  {recipientRead?.response?.success === false ? (
+                    <>
+                      <P role="alert">{recipientRead.response.message}</P>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void recipientRead.refetch()}
+                      >
+                        {t("tryAgain")}
+                      </Button>
+                    </>
+                  ) : (
+                    <P className="text-base font-semibold" aria-live="polite">
+                      {count === undefined
+                        ? t("counting")
+                        : count === 0
+                          ? t("countZero")
+                          : count === 1
+                            ? t("countOne")
+                            : t("countMany", { count: countLabel })}
+                    </P>
+                  )}
+                  <P className="text-sm text-muted-foreground">
+                    {t("nothingSent")}
+                  </P>
+                  {individual && recipientRead && (
+                    <Div className="flex w-full flex-col gap-2">
+                      <Div
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                          }
+                        }}
+                      >
+                        <NewsletterRecipientSearch
+                          search={search}
+                          locale={locale}
+                          onSearch={(value) => {
+                            recipientRead.form.setValue("search", value);
+                            recipientRead.form.setValue(
+                              "paginationInfo.page",
+                              1,
+                            );
+                          }}
+                        />
+                      </Div>
+                      {audience && (
+                        <NewsletterRecipientRows
+                          data={audience}
+                          locale={locale}
+                          selection={{
+                            emails: pickedEmails,
+                            toggle: toggleRecipient,
+                          }}
+                        />
+                      )}
+                      {audience?.recipients.length === 0 && (
+                        <P className="text-sm text-muted-foreground">
+                          {t("noAddresses")}
+                        </P>
+                      )}
+                      {audience && audience.paginationInfo.pageCount > 1 && (
+                        <Div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={page <= 1}
+                            onClick={() =>
+                              recipientRead.form.setValue(
+                                "paginationInfo.page",
+                                page - 1,
+                              )
+                            }
+                          >
+                            {t("previous")}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={page >= audience.paginationInfo.pageCount}
+                            onClick={() =>
+                              recipientRead.form.setValue(
+                                "paginationInfo.page",
+                                page + 1,
+                              )
+                            }
+                          >
+                            {t("nextPage")}
+                          </Button>
+                        </Div>
+                      )}
+                    </Div>
+                  )}
+                  {!individual && !!count && (
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          () =>
+                            import("../recipients/definition").then(
+                              ({ default: recipients }) => recipients.GET,
+                            ),
+                          {
+                            data: { language: selectedLanguage },
+                            renderInModal: true,
+                          },
+                        )
+                      }
+                    >
+                      {t("recipients")}
+                    </Button>
+                  )}
+                </Div>
+              )}
+            </SectionGroup>
+          </Div>
         )}
-        <FormAlertWidget field={{}} />
-        <TextFieldWidget fieldName="subject" field={field.children.subject} />
-        <TextareaFieldWidget fieldName="body" field={field.children.body} />
-        <Div className="flex flex-wrap gap-2">
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{
-              text: "send",
-              loadingText: "sending",
-              variant: result ? "outline" : "primary",
-            }}
-          />
-          {!result && (
-            <Button type="button" variant="outline" onClick={openRecipients}>
-              {t("recipients")}
-            </Button>
-          )}
-        </Div>
-        <Div aria-live="polite" className="text-sm text-muted-foreground">
-          {draftSaved && t("draftSaved")}
-        </Div>
+        {step === "recipients" && (
+          <SectionGroup title={t("sendTitle")}>
+            <Div className="flex flex-col items-start gap-2">
+              <P className="text-sm text-muted-foreground">
+                {t(localTest ? "sendUnavailable" : "sendNext")}
+              </P>
+              {release?.response?.success === false && (
+                <P role="alert">{release.response.message}</P>
+              )}
+              {!localTest && (
+                <AlertDialog open={showSend} onOpenChange={setShowSend}>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!count || release?.isSubmitting}
+                    >
+                      {t("reviewSend")}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {t(count === 1 ? "confirmOne" : "confirm", {
+                          subject,
+                          count: countLabel,
+                        })}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => void sendEdition()}>
+                        {t("confirmButton")}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </Div>
+          </SectionGroup>
+        )}
       </Div>
     </WidgetShell>
   );

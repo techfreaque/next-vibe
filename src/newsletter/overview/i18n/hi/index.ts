@@ -8,4 +8,6 @@ export const translations: typeof enTranslations = {
   write: "समाचार पत्र लिखें",
   allResults: "सभी ईमेल के नतीजे",
   failed: "सारांश लोड नहीं हो सका। फिर से कोशिश करें।",
+  more: "और विकल्प",
+  dashboard: "नतीजों का दृश्य बदलें",
 };

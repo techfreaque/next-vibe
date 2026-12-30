@@ -7,4 +7,6 @@ export const translations = {
   write: "Write a newsletter",
   allResults: "All email results",
   failed: "Could not load the newsletter overview. Try again.",
+  more: "More",
+  dashboard: "Customize results",
 };

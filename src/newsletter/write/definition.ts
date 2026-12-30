@@ -5,6 +5,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { Languages } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -21,6 +22,18 @@ const render = lazyWidget(() =>
 );
 const failure = { title: "title", description: "failed" } as const;
 
+const subjectSchema = z
+  .string("subjectRequired")
+  .trim()
+  .min(1, "subjectRequired")
+  .max(180, "subjectTooLong")
+  .refine((value) => !/[\r\n]/.test(value), "subjectRequired");
+const bodySchema = z
+  .string("bodyRequired")
+  .trim()
+  .min(1, "bodyRequired")
+  .max(20000, "bodyTooLong");
+
 const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
@@ -34,6 +47,7 @@ const { POST } = createEndpoint({
   icon: "mail",
   tags: ["title"],
   allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
+  ui: { scope: "platform" },
   fields: customWidgetObject({
     render,
     usage: { request: "data", response: true },
@@ -42,22 +56,37 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "subject",
-        schema: z
-          .string("subjectRequired")
-          .trim()
-          .min(1, "subjectRequired")
-          .max(180, "subjectTooLong"),
+        schema: subjectSchema,
       }),
       body: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "body",
         rows: 5,
+        schema: bodySchema,
+      }),
+      confirmation: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "confirmTitle",
         schema: z
-          .string("bodyRequired")
-          .trim()
-          .min(1, "bodyRequired")
-          .max(20000, "bodyTooLong"),
+          .object({
+            editionId: z.uuid(),
+            language: z.enum(Languages).optional(),
+            emails: z.array(z.email()).min(1).optional(),
+            recipientCount: z.number().int().positive(),
+          })
+          .optional(),
+      }),
+      queuedEditionId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "queue",
+        schema: z.uuid().optional(),
+      }),
+      queuedCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "recipient",
+        schema: z.number().optional(),
       }),
       sentSubject: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -67,7 +96,7 @@ const { POST } = createEndpoint({
       recipient: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "recipient",
-        schema: z.email(),
+        schema: z.email().optional(),
       }),
       captured: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

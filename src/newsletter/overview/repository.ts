@@ -49,10 +49,7 @@ export async function openNewsletterOverview(
       canShare: false,
       period: data.period,
       editing: data.editing,
-      actions: [
-        { tool: "newsletter-recipients", label: t("recipients") },
-        { tool: "newsletter-write", label: t("write") },
-      ],
+      actions: [],
       links: [{ tool: CAMPAIGN_STATS_ALIAS, label: t("allResults") }],
       logger,
     });

@@ -120,6 +120,7 @@ function readView(answer: WidgetData | undefined): DashboardView | undefined {
 export function SenseDashboardWidget({
   filters,
   inline = false,
+  controls = true,
   compactActions = false,
   compactSecondaryActions = 1,
   onOpenLink,
@@ -130,6 +131,8 @@ export function SenseDashboardWidget({
   filters?: JSX.Element;
   /** Keep the enclosing tool’s heading and actions. */
   inline?: boolean;
+  /** Leave controls to the containing workflow while keeping figure links. */
+  controls?: boolean;
   compactActions?: boolean;
   /** Leading actions to show beside the last action in the compact panel. */
   compactSecondaryActions?: number;
@@ -288,7 +291,7 @@ export function SenseDashboardWidget({
           }
         />
       )}
-      {inline && interactive && !embedded && !view.notice && (
+      {inline && controls && interactive && !embedded && !view.notice && (
         <Div className="flex justify-end">
           <Button
             type="button"
@@ -304,7 +307,8 @@ export function SenseDashboardWidget({
         <Notice notice={view.notice} onOpen={canOpen} />
       ) : (
         <>
-          {interactive &&
+          {controls &&
+            interactive &&
             !embedded &&
             (filters ?? <PeriodChoice view={view} />)}
           {editing ? (
@@ -314,7 +318,7 @@ export function SenseDashboardWidget({
               title={t("view.noBlocks")}
               message={t("view.noBlocksHint")}
               action={
-                interactive
+                interactive && controls
                   ? { label: t("edit.start"), onClick: () => setEditing(true) }
                   : undefined
               }
@@ -331,9 +335,12 @@ export function SenseDashboardWidget({
           )}
         </>
       )}
-      {interactive && !embedded && (!view.notice || view.companyId) && (
-        <DashboardLinks links={view.links} onOpen={open} />
-      )}
+      {controls &&
+        interactive &&
+        !embedded &&
+        (!view.notice || view.companyId) && (
+          <DashboardLinks links={view.links} onOpen={open} />
+        )}
       {footer}
     </WidgetShell>
   );

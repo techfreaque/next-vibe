@@ -74,7 +74,15 @@ function drillConditions(data: CampaignQueueGetRequestOutput): SQL[] {
   const out: SQL[] = [];
   const variant = journeyVariantFromFilter(data.journeyVariant);
   if (variant) {
-    out.push(eq(emailCampaigns.journeyVariant, variant));
+    out.push(
+      eq(emailCampaigns.journeyVariant, variant),
+      sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
+    );
+  }
+  if (data.newsletterEditionId) {
+    out.push(
+      sql`${emailCampaigns.metadata}->>'newsletterEditionId' = ${data.newsletterEditionId}`,
+    );
   }
   const stage = stageFromFilter(data.stage);
   if (stage) {
@@ -243,7 +251,7 @@ export class CampaignQueueRepository {
             .as("matched_at"),
           matchedSubject: sql<
             string | null
-          >`${event ? emailCampaigns.subject : sql`NULL`}`.as(
+          >`${event || data.newsletterEditionId ? emailCampaigns.subject : sql`NULL`}`.as(
             "matched_subject",
           ),
           nextScheduledAt:

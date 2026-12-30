@@ -9,4 +9,6 @@ export const translations: typeof enTranslations = {
   write: "Tulis buletin",
   allResults: "Hasil semua email",
   failed: "Ringkasan gagal dimuat. Coba lagi.",
+  more: "Lainnya",
+  dashboard: "Atur tampilan hasil",
 };

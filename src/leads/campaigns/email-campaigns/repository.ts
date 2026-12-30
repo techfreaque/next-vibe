@@ -49,6 +49,7 @@ import { MessageStatus } from "@/messenger/messages/enum";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+import { newsletterCampaigns } from "@/newsletter/db";
 
 import { emailService } from "../emails";
 import { emailRendererService } from "../emails/services/renderer";
@@ -447,7 +448,7 @@ export class EmailCampaignsRepository {
         // Send-log claim for this row: set once claimed, so a failure before
         // SMTP releases it and a crash after SMTP keeps the address blocked.
         let claim: {
-          journeyVariant: typeof EmailJourneyVariantValue;
+          journeyVariant: string;
           stage: typeof EmailCampaignStageValue;
           email: string;
         } | null = null;
@@ -496,7 +497,12 @@ export class EmailCampaignsRepository {
           }
 
           // Use resolved email from getPendingEmails (joins users table for converted leads)
-          const resolvedEmail = fullLead.email ?? campaign.lead.email;
+          const editionId = campaign.metadata.newsletterEditionId;
+          const fixedAddress = campaign.metadata.newsletterRecipient;
+          const resolvedEmail =
+            typeof fixedAddress === "string"
+              ? fixedAddress
+              : (fullLead.email ?? campaign.lead.email);
           if (!resolvedEmail) {
             result.emailsFailed++;
             result.errors.push({
@@ -595,7 +601,8 @@ export class EmailCampaignsRepository {
             .limit(1);
 
           const variantSenderName =
-            variantRow?.senderName ?? configLocalT("appName");
+            (editionId ? null : variantRow?.senderName) ??
+            configLocalT("appName");
           const variantCompanyName =
             variantRow?.companyName ?? configLocalT("appName");
           const variantCompanyEmail =
@@ -609,6 +616,29 @@ export class EmailCampaignsRepository {
             leadLocale,
           );
 
+          const edition =
+            typeof editionId === "string"
+              ? (
+                  await db
+                    .select({ content: newsletterCampaigns.content })
+                    .from(newsletterCampaigns)
+                    .where(eq(newsletterCampaigns.id, editionId))
+                    .limit(1)
+                )[0]
+              : undefined;
+          if (editionId && !edition) {
+            await campaignSchedulerService.scheduleRetry(
+              campaign.id,
+              campaign.retryCount,
+              "Newsletter edition missing",
+              logger,
+            );
+            logger.error("campaign.process.newsletter_edition_missing", {
+              campaignId: campaign.id,
+            });
+            result.emailsFailed++;
+            continue;
+          }
           const rendered = await emailRendererService.renderEmail(
             leadWithEmail,
             campaign.journeyVariant,
@@ -621,6 +651,9 @@ export class EmailCampaignsRepository {
               unsubscribeUrl,
               trackingUrl: emailBaseUrl,
               baseUrl: emailBaseUrl,
+              writtenNewsletter: edition
+                ? { subject: campaign.subject, body: edition.content }
+                : undefined,
             },
             logger,
           );
@@ -644,9 +677,13 @@ export class EmailCampaignsRepository {
           // At-most-once per (journey, stage, address): claim before SMTP.
           // Loses when this address already got this mail via another row,
           // lead, locale, rerun, retry or a concurrent dispatcher.
+          const sendScope =
+            typeof editionId === "string"
+              ? `${campaign.journeyVariant}:${editionId}`
+              : campaign.journeyVariant;
           const claimResult = await campaignSchedulerService.claimSend(
             {
-              journeyVariant: campaign.journeyVariant,
+              journeyVariant: sendScope,
               stage: campaign.stage,
               email: resolvedEmail,
               campaignId: campaign.id,
@@ -686,7 +723,7 @@ export class EmailCampaignsRepository {
             continue;
           }
           claim = {
-            journeyVariant: campaign.journeyVariant,
+            journeyVariant: sendScope,
             stage: campaign.stage,
             email: resolvedEmail,
           };

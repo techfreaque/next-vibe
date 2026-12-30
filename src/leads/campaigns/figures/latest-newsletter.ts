@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNotNull, min, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, min, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import {
@@ -23,6 +23,7 @@ import { MessageStatus } from "@/messenger/messages/enum";
 
 import { NEWSLETTER_BLAST_VARIANTS } from "../emails/services/scheduler";
 import { journeyVariantFromFilter } from "../filter-map";
+import { CAMPAIGN_QUEUE_ALIAS } from "../queue/constants";
 import { CAMPAIGN_STATS_ALIAS } from "../stats/constants";
 import statsDefinition from "../stats/definition";
 import { scopedTranslation } from "../stats/i18n";
@@ -38,21 +39,36 @@ export async function readLatestNewsletter(
 ): Promise<ResponseType<Latest>> {
   const { t } = scopedTranslation.scopedT(locale);
   const started = min(emailCampaigns.sentAt);
+  const editionId = sql<
+    string | null
+  >`${emailCampaigns.metadata}->>'newsletterEditionId'`;
+  const eligible = and(
+    eq(emailCampaigns.campaignType, CampaignType.NEWSLETTER),
+    eq(emailCampaigns.stage, EmailCampaignStage.INITIAL),
+    inArray(emailCampaigns.journeyVariant, NEWSLETTER_BLAST_VARIANTS),
+    isNotNull(emailCampaigns.sentAt),
+    ne(emailCampaigns.status, MessageStatus.FAILED),
+  );
   const [issue] = await db
-    .select({ variant: emailCampaigns.journeyVariant, started })
+    .select({
+      variant: emailCampaigns.journeyVariant,
+      editionId,
+      started,
+      subject: sql<string>`min(${emailCampaigns.subject})`,
+      sent: sql<number>`count(*)::int`,
+      opened: sql<number>`count(${emailCampaigns.openedAt})::int`,
+      clicked: sql<number>`count(${emailCampaigns.clickedAt})::int`,
+      bounced: sql<number>`count(${emailCampaigns.bouncedAt})::int`,
+    })
     .from(emailCampaigns)
-    .where(
-      and(
-        eq(emailCampaigns.campaignType, CampaignType.NEWSLETTER),
-        eq(emailCampaigns.stage, EmailCampaignStage.INITIAL),
-        inArray(emailCampaigns.journeyVariant, NEWSLETTER_BLAST_VARIANTS),
-        isNotNull(emailCampaigns.sentAt),
-        ne(emailCampaigns.status, MessageStatus.FAILED),
-      ),
-    )
-    .groupBy(emailCampaigns.journeyVariant)
+    .where(eligible)
+    .groupBy(emailCampaigns.journeyVariant, editionId)
     // An older issue retried later is still an older issue.
-    .orderBy(desc(started), desc(emailCampaigns.journeyVariant))
+    .orderBy(
+      desc(started),
+      desc(emailCampaigns.journeyVariant),
+      desc(editionId),
+    )
     .limit(1);
 
   const columns = [
@@ -63,6 +79,33 @@ export async function readLatestNewsletter(
     numberColumn("clicked", t("widget.series.clicked")),
     numberColumn("bounced", t("widget.series.bounced")),
   ];
+  if (issue?.started && issue.editionId) {
+    return success({
+      kind: "groups",
+      columns,
+      rows: [
+        {
+          key: issue.editionId,
+          cells: {
+            issue: issue.subject,
+            date: formatDate(issue.started, locale),
+            sent: issue.sent,
+            opened: issue.opened,
+            clicked: issue.clicked,
+            bounced: issue.bounced,
+          },
+          link: {
+            tool: CAMPAIGN_QUEUE_ALIAS,
+            data: { newsletterEditionId: issue.editionId },
+            label: t("figures.newsletterDetails"),
+          },
+        },
+      ],
+      filteredTotal: 1,
+      nextCursor: null,
+    });
+  }
+
   const journeyVariant =
     issue &&
     EmailJourneyVariantFilterOptions.find(

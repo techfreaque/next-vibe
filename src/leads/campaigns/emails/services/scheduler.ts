@@ -48,7 +48,10 @@ import {
   type CampaignTypeValue,
 } from "../../../../messenger/accounts/enum";
 import { MessageStatus } from "../../../../messenger/messages/enum";
-import { newsletterSubscriptions } from "../../../../newsletter/db";
+import {
+  newsletterCampaigns,
+  newsletterSubscriptions,
+} from "../../../../newsletter/db";
 import { NewsletterSubscriptionStatus } from "../../../../newsletter/enum";
 import type { CampaignSchedulingOptions } from "../types";
 import { abTestingService } from "./ab-testing";
@@ -417,6 +420,8 @@ export class CampaignSchedulerService {
       journeyVariant: typeof EmailJourneyVariantValue;
       scheduledAt: Date;
       retryCount: number;
+      metadata: (typeof emailCampaigns.$inferSelect)["metadata"];
+      subject: string;
       lead: {
         id: string;
         email: string;
@@ -437,6 +442,8 @@ export class CampaignSchedulerService {
           journeyVariant: emailCampaigns.journeyVariant,
           scheduledAt: emailCampaigns.scheduledAt,
           retryCount: emailCampaigns.retryCount,
+          metadata: emailCampaigns.metadata,
+          subject: emailCampaigns.subject,
           lead: leads,
           userEmail: users.email,
         })
@@ -448,7 +455,10 @@ export class CampaignSchedulerService {
             eq(emailCampaigns.status, MessageStatus.PENDING),
             lt(emailCampaigns.scheduledAt, now),
             ...(journeyVariant
-              ? [eq(emailCampaigns.journeyVariant, journeyVariant)]
+              ? [
+                  eq(emailCampaigns.journeyVariant, journeyVariant),
+                  sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
+                ]
               : []),
             ...(campaignIds ? [inArray(emailCampaigns.id, campaignIds)] : []),
             isNull(emailCampaigns.sentAt),
@@ -503,6 +513,8 @@ export class CampaignSchedulerService {
         journeyVariant: campaign.journeyVariant,
         scheduledAt: campaign.scheduledAt,
         retryCount: campaign.retryCount,
+        metadata: campaign.metadata,
+        subject: campaign.subject,
         lead: {
           id: campaign.lead.id,
           email: campaign.lead.email ?? campaign.userEmail ?? "",
@@ -542,7 +554,21 @@ export class CampaignSchedulerService {
         .returning({
           leadId: emailCampaigns.leadId,
           stage: emailCampaigns.stage,
+          metadata: emailCampaigns.metadata,
         });
+
+      const editionId = sent?.metadata.newsletterEditionId;
+      if (typeof editionId === "string") {
+        await db
+          .update(newsletterCampaigns)
+          .set({ sentAt: now, updatedAt: now })
+          .where(
+            and(
+              eq(newsletterCampaigns.id, editionId),
+              isNull(newsletterCampaigns.sentAt),
+            ),
+          );
+      }
 
       // Advance lead's campaign stage and lastEmailSentAt
       if (sent) {
@@ -1006,7 +1032,7 @@ export class CampaignSchedulerService {
    */
   async claimSend(
     claim: {
-      journeyVariant: typeof EmailJourneyVariantValue;
+      journeyVariant: string;
       stage: typeof EmailCampaignStageValue;
       email: string;
       campaignId: string | null;
@@ -1086,7 +1112,7 @@ export class CampaignSchedulerService {
   /** Settle a claim after the send attempt. */
   async settleSendClaim(
     claim: {
-      journeyVariant: typeof EmailJourneyVariantValue;
+      journeyVariant: string;
       stage: typeof EmailCampaignStageValue;
       email: string;
     },
@@ -1239,6 +1265,7 @@ export class CampaignSchedulerService {
             eq(emailCampaigns.journeyVariant, journeyVariant),
             eq(emailCampaigns.stage, stage),
             ne(emailCampaigns.status, MessageStatus.FAILED),
+            sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
           ),
         )
         .orderBy(emailCampaigns.createdAt, emailCampaigns.id);
@@ -1380,6 +1407,7 @@ export class CampaignSchedulerService {
                 eq(emailCampaigns.stage, stage),
                 eq(emailCampaigns.status, MessageStatus.FAILED),
                 isNull(emailCampaigns.sentAt),
+                sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
               ),
             )
             .orderBy(emailCampaigns.createdAt)

@@ -25,4 +25,45 @@ export const translations: typeof enTranslations = {
   localOnly: "O teste fica neste ambiente de testes. Nenhum e-mail sai daqui.",
   draftSaved: "Rascunho salvo nesta aba.",
   testSubject: "Teste: {{subject}}",
+  previewTitle: "Prévia do e-mail",
+  previewAction: "Ver o e-mail",
+  previewAhead:
+    "Escreva sua mensagem para ver aqui como o e-mail vai aparecer.",
+  editDraft: "Editar rascunho",
+  from: "De {{sender}}",
+  chooseRecipients: "Escolher destinatários",
+  recipientsAhead:
+    "Abra a prévia primeiro. Depois escolha quem vai receber o e-mail.",
+  counting: "Contando destinatários…",
+  countZero: "Ninguém vai receber esta newsletter.",
+  countOne: "1 pessoa vai receber esta newsletter.",
+  countMany: "{{count}} pessoas vão receber esta newsletter.",
+  nothingSent: "Nenhum e-mail foi enviado aos inscritos.",
+  testOptions: "Mais: enviar um teste para mim",
+  sendTitle: "Enviar a newsletter",
+  sendUnavailable:
+    "O envio para inscritos está desativado neste ambiente de teste.",
+  sendNext:
+    "Antes de enviar, confira mais uma vez o assunto e o número de destinatários.",
+  reviewSend: "Revisar antes de enviar",
+  confirmTitle: "Enviar esta newsletter?",
+  confirm: "Colocar “{{subject}}” na fila para {{count}} pessoas?",
+  confirmOne: "Colocar “{{subject}}” na fila para 1 pessoa?",
+  cancel: "Cancelar",
+  confirmButton: "Confirmar e colocar na fila",
+  audienceChanged:
+    "O número de destinatários mudou. Confira a seleção antes do envio.",
+  queueFailed:
+    "Não foi possível colocar a newsletter na fila. Tente novamente.",
+  queuedTitle: "Newsletter na fila de envio",
+  queued: "“{{subject}}” está na fila para {{count}} destinatários.",
+  queue: "Ver e-mails na fila",
+  tryAgain: "Tentar novamente",
+  individual: "Escolher endereços individuais",
+  noAddresses: "Nenhum endereço corresponde à busca.",
+  previous: "Endereços anteriores",
+  nextPage: "Mais endereços",
+  sharedAudience:
+    "Estes são os inscritos da plataforma. Para falar com clientes específicos, selecione os endereços um por um.",
+  everyone: "Todos os inscritos da plataforma",
 };

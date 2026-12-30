@@ -9,4 +9,6 @@ export const translations: typeof enTranslations = {
   write: "Rédiger une lettre",
   allResults: "Résultats de tous les e-mails",
   failed: "Impossible de charger la vue d’ensemble. Réessaie.",
+  more: "Plus",
+  dashboard: "Personnaliser les résultats",
 };
