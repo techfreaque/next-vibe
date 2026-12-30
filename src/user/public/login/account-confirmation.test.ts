@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { DrizzleQueryError, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -142,6 +142,37 @@ async function legacyAccount() {
 }
 
 describe("confirmation for existing accounts", () => {
+  it("reports the notice lookup timeout without exposing the session token and can read the notice again", async () => {
+    const { email, openSessions } = await legacyAccount();
+    const [session] = await openSessions();
+    expect(session).toBeDefined();
+    const token = session!.token;
+    const warn = vi.fn<typeof logger.warn>();
+    const noticeLogger = { ...logger, warn };
+    const failure = new DrizzleQueryError(
+      "select from sessions where token = $1",
+      [token],
+      new Error("Query read timeout"),
+    );
+    const select = vi.spyOn(db, "select").mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    try {
+      expect(await sessionNoticeRecipient(token, defaultLocale, noticeLogger)).toBeNull();
+    } finally {
+      select.mockRestore();
+    }
+
+    expect(await sessionNoticeRecipient(token, defaultLocale, noticeLogger)).toMatchObject({ email });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Could not look up the email confirmation notice",
+      { payload: expect.objectContaining({ driverFailure: "Query read timeout" }) },
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(token);
+  }, 60_000);
+
   it("checks the password first, mails one code, preserves the session and requires inbox proof for a new session", async () => {
     const { user, email, inbox, login, openSessions } = await legacyAccount();
     const before = await openSessions();

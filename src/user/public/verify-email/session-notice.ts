@@ -3,20 +3,22 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { liveSessionCondition } from "next-vibe/identity/session/activity";
 import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isSignupVerificationDeferred } from "../signup/verification-deferred";
 
 export async function sessionNoticeRecipient(
   token: string,
   locale: CountryLanguage,
+  logger: EndpointLogger = createEndpointLogger(false, locale),
 ): Promise<{ user: JwtPrivatePayloadType; email: string } | null> {
-  const logger = createEndpointLogger(false, locale);
   try {
     const [account] = await db
       .select({ id: users.id, email: users.email })
@@ -39,9 +41,14 @@ export async function sessionNoticeRecipient(
     return signed.success && signed.data.id === account.id
       ? { user: signed.data, email: account.email }
       : null;
-  } catch {
+  } catch (error) {
     // A failed notice lookup must never interrupt an existing session.
-    logger.warn("Could not look up the email confirmation notice");
+    logger.warn("Could not look up the email confirmation notice", {
+      payload:
+        error instanceof Error
+          ? databaseFailureDiagnostics(error)
+          : { errorType: typeof error },
+    });
     return null;
   }
 }
