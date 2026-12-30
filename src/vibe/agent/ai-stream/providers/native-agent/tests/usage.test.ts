@@ -9,6 +9,8 @@ import { spyOn } from "bun:test";
 import { defaultSourcePacing } from "../../../../usage-policy/pacing";
 import type { UsageResponse } from "../../../../ai-providers/usage/definition";
 import * as agyRuntime from "../antigravity/run";
+import * as claudeExecutable from "../claude/executable";
+import * as codexProcess from "../codex/process";
 import * as quotaProbes from "../quota/probes";
 import { probeAgyQuota } from "../quota/probes";
 import {
@@ -104,6 +106,63 @@ test("passive quota reads do not probe an uninstalled Antigravity CLI", async ()
       delete process.env.AGY_USAGE_LIMITS_FILE;
     } else {
       process.env.AGY_USAGE_LIMITS_FILE = savedFile;
+    }
+  }
+});
+
+test("refreshing the quota overview probes only locally available CLIs", async () => {
+  const savedAgyOverride = process.env.PCV_AGY_BIN;
+  const savedCodexOverride = process.env.PCV_CODEX_BIN;
+  const missing = new AgentError("unavailable", "Fixture CLI is absent");
+  const agy = spyOn(agyRuntime, "resolveAgyBinary").mockReturnValue(missing);
+  const claude = spyOn(claudeExecutable, "resolveClaudeExecutable").mockReturnValue(null);
+  const codex = spyOn(codexProcess, "resolveCodexBinary").mockReturnValue(missing);
+  const agyProbe = spyOn(quotaProbes, "probeAgyQuota").mockResolvedValue({
+    probeFailure: "binary-unavailable",
+  });
+  const claudeProbe = spyOn(quotaProbes, "probeClaudeQuota").mockResolvedValue({
+    probeFailure: "binary-unavailable",
+  });
+  const codexProbe = spyOn(quotaProbes, "probeCodexQuota").mockResolvedValue({
+    probeFailure: "binary-unavailable",
+  });
+  try {
+    delete process.env.PCV_AGY_BIN;
+    delete process.env.PCV_CODEX_BIN;
+    const result = await getProviderUsageWithPacing(
+      { refresh: true },
+      new AbortController().signal,
+      undefined,
+      "live",
+    );
+    assert.equal(result.success, true);
+    assert.equal(agyProbe.mock.calls.length, 0);
+    assert.equal(claudeProbe.mock.calls.length, 0);
+    assert.equal(codexProbe.mock.calls.length, 0);
+
+    process.env.PCV_AGY_BIN = "/missing-agy-fixture";
+    agyProbe.mockResolvedValue({ probeFailure: "binary-override-invalid" });
+    const configured = await getProviderUsageWithPacing(
+      { refresh: true },
+      new AbortController().signal,
+      undefined,
+      "live",
+    );
+    assert.equal(configured.success, true);
+    assert.equal(agyProbe.mock.calls.length, 1);
+  } finally {
+    for (const mock of [agy, claude, codex, agyProbe, claudeProbe, codexProbe]) {
+      mock.mockRestore();
+    }
+    if (savedAgyOverride === undefined) {
+      delete process.env.PCV_AGY_BIN;
+    } else {
+      process.env.PCV_AGY_BIN = savedAgyOverride;
+    }
+    if (savedCodexOverride === undefined) {
+      delete process.env.PCV_CODEX_BIN;
+    } else {
+      process.env.PCV_CODEX_BIN = savedCodexOverride;
     }
   }
 });

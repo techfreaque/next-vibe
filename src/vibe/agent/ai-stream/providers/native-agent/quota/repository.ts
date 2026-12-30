@@ -36,6 +36,8 @@ import {
   MAIN_CLAUDE_ACCOUNT,
   usableClaudeAccounts,
 } from "../claude/accounts";
+import { resolveClaudeExecutable } from "../claude/executable";
+import { resolveCodexBinary } from "../codex/process";
 import { stateDir } from "../runtime/paths";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/state-store";
 import { claudeQuotaKey } from "./claude-meter";
@@ -742,6 +744,21 @@ export async function readCurrentQuota(
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 
+export function detectInstalledSubscriptions(): Set<UsageEntry["provider"]> {
+  const installed = new Set<UsageEntry["provider"]>();
+  if (resolveClaudeExecutable()) {
+    installed.add(QuotaProvider.CLAUDE_CODE);
+  }
+  if (typeof resolveCodexBinary(process.env) === "string") {
+    installed.add(QuotaProvider.CODEX);
+  }
+  if (typeof resolveAgyBinary() === "string") {
+    installed.add(QuotaProvider.ANTIGRAVITY_GOOGLE);
+    installed.add(QuotaProvider.ANTIGRAVITY_CLAUDE);
+  }
+  return installed;
+}
+
 /** Use one spend observation for the CLI recommendation and native auto-model routing. */
 export async function getProviderUsageWithPacing(
   data: UsageRequest,
@@ -756,19 +773,24 @@ export async function getProviderUsageWithPacing(
   }>
 > {
   const refreshSignal = data.refresh ? signal : undefined;
+  const local =
+    installed ?? (data.refresh ? detectInstalledSubscriptions() : undefined);
+  // A configured override still needs its probe to report an invalid executable.
+  const canProbeCodex =
+    local?.has(QuotaProvider.CODEX) !== false ||
+    (!installed && Boolean(process.env.PCV_CODEX_BIN));
   const canProbeAgy =
-    !installed ||
-    installed.has(QuotaProvider.ANTIGRAVITY_GOOGLE) ||
-    installed.has(QuotaProvider.ANTIGRAVITY_CLAUDE);
+    !local ||
+    local.has(QuotaProvider.ANTIGRAVITY_GOOGLE) ||
+    local.has(QuotaProvider.ANTIGRAVITY_CLAUDE) ||
+    (!installed && Boolean(process.env.PCV_AGY_BIN));
   const [claude, codex, agy, policies] = await Promise.all([
     readClaudeAccounts(
-      installed?.has(QuotaProvider.CLAUDE_CODE) === false
+      local?.has(QuotaProvider.CLAUDE_CODE) === false
         ? undefined
         : refreshSignal,
     ),
-    codexUsage(
-      installed?.has(QuotaProvider.CODEX) === false ? undefined : refreshSignal,
-    ),
+    codexUsage(canProbeCodex ? refreshSignal : undefined),
     // `/usage` costs no inference, and a week's quota can go within minutes:
     // an hour-old measurement said 0% while every turn was refused (2026-12-26).
     agyUsage(

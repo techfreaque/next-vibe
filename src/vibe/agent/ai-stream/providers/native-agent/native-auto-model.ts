@@ -24,11 +24,9 @@ import {
 } from "../../../usage-policy/pacing";
 import type { StoredSourcePolicy } from "../../../usage-policy/repository";
 import { ChatModelId } from "../../models";
-import { resolveAgyBinary } from "../../providers/native-agent/antigravity/run";
-import { resolveClaudeExecutable } from "../../providers/native-agent/claude/executable";
-import { resolveCodexBinary } from "../../providers/native-agent/codex/process";
 import {
   currentQuotaWindows,
+  detectInstalledSubscriptions,
   entryPacing,
   evaluateProviderPolicySummary,
   getProviderUsageWithPacing,
@@ -249,21 +247,6 @@ export interface ResolveAutoNativeModelOptions {
   weeklySpendBySource?: Readonly<Record<string, number | undefined>>;
   /** Optional timestamp override for deterministic tests. */
   nowMs?: number;
-}
-
-function detectInstalledSubscriptions(): Set<Subscription> {
-  const installed = new Set<Subscription>();
-  if (resolveClaudeExecutable()) {
-    installed.add(QuotaProvider.CLAUDE_CODE);
-  }
-  if (typeof resolveCodexBinary(process.env) === "string") {
-    installed.add(QuotaProvider.CODEX);
-  }
-  if (typeof resolveAgyBinary() === "string") {
-    installed.add(QuotaProvider.ANTIGRAVITY_GOOGLE);
-    installed.add(QuotaProvider.ANTIGRAVITY_CLAUDE);
-  }
-  return installed;
 }
 
 /**
