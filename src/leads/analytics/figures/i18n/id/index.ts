@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Pendaftaran dan pembeli menurut halaman masuk",
+    flaggedClusters: "Grup yang ditandai",
     burstLeads: "Prospek dalam lonjakan",
     guestCredits: "Kredit gratis yang dipakai tamu",
     guestSpenders: "Tamu yang memakai kredit",

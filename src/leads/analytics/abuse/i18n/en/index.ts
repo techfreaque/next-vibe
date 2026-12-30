@@ -56,6 +56,7 @@ export const translations = {
     },
   },
   widget: {
+    details: "Details",
     fast: "Fast",
     noIp: "No IP",
     perHour: "Leads/hour",

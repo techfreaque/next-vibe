@@ -20,6 +20,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import abuseDefinition from "../abuse/definition";
+import { leadSegmentFields } from "../filters";
 import { landingPageFilters } from "../landing-pages/definition";
 import { FUNNEL_FIGURES_ALIAS } from "./constants";
 import { scopedTranslation } from "./translations";
@@ -46,6 +48,9 @@ const { GET } = createEndpoint({
     children: {
       ...analyticsSourceFields,
       ...landingPageFilters,
+      ...leadSegmentFields,
+      abuseGroupBy: abuseDefinition.GET.fields.children.groupBy,
+      abuseMinLeads: abuseDefinition.GET.fields.children.minLeads,
       onLandingReport: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -73,6 +78,15 @@ const { GET } = createEndpoint({
       }),
       landingPages: senseFigureField(scopedTranslation, "groups", {
         label: "figures.landingPages",
+      }),
+      burstClusterCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "figures.flaggedClusters",
+      }),
+      burstTrend: senseFigureField(scopedTranslation, "series", {
+        label: "abuse.trendTitle",
+      }),
+      guestSpendByLead: senseFigureField(scopedTranslation, "records", {
+        label: "abuse.burnersTitle",
       }),
       burstLeads: senseFigureField(scopedTranslation, "scalar", {
         label: "figures.burstLeads",

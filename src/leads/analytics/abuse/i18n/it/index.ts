@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    details: "Dettagli",
     fast: "Veloce",
     noIp: "Nessun IP",
     perHour: "Lead/ora",

@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    details: "विवरण",
     fast: "तेज़",
     noIp: "IP नहीं",
     perHour: "लीड/घंटा",

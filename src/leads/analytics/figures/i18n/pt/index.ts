@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Cadastros e compradores por página de entrada",
+    flaggedClusters: "Grupos sinalizados",
     burstLeads: "Leads em picos",
     guestCredits: "Créditos grátis gastos por visitantes",
     guestSpenders: "Visitantes que gastaram créditos",

@@ -5,6 +5,7 @@ import "server-only";
  * free-credit burn by non-users.
  */
 import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -13,12 +14,18 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type { Kpi, TimeSeries } from "next-vibe/unified-ui/analytics/schema";
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import {
   fillBuckets,
+  nextBucket,
   serializeWindow,
+  toDayKey,
 } from "next-vibe/unified-ui/analytics/window";
 import {
   bucketSql,
@@ -34,7 +41,7 @@ import { resolveLeadWindow } from "../acquisition/repository";
 import { isBotFamilySql, leadIpSql, leadUserAgentSql } from "../bot-sql";
 import type { BotFamily } from "../enum";
 import { AbuseGroupBy } from "../enum";
-import type { LeadSegmentFilters } from "../filters";
+import { type LeadSegmentFilters, pickSegmentFilters } from "../filters";
 import {
   andAll,
   hideFlaggedBots,
@@ -46,6 +53,7 @@ import {
   visitorFactsSettledAt,
 } from "../visitor-facts/repository";
 import type {
+  AbuseDashboardResponse,
   AbuseReportRequestOutput,
   AbuseReportResponseOutput,
 } from "./definition";
@@ -54,6 +62,8 @@ import type { AbuseReportT } from "./i18n";
 type AbuseGroupByValue = (typeof AbuseGroupBy)[keyof typeof AbuseGroupBy];
 
 /** Default burst threshold: leads from one cluster inside the period. */
+import { abuseDashboard } from "./layout";
+
 export const DEFAULT_MIN_LEADS = 10;
 
 function groupKey(groupBy: AbuseGroupByValue): SQL {
@@ -330,6 +340,59 @@ async function burners(
 }
 
 export class AbuseReportRepository {
+  static async openDashboard(
+    data: AbuseReportRequestOutput,
+    t: AbuseReportT,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<AbuseDashboardResponse>> {
+    const chosen = data.period ? sensePeriodRange(data.period) : undefined;
+    const report = await this.getReport(
+      chosen
+        ? {
+            ...data,
+            range: AnalyticsRange.CUSTOM,
+            from: toDayKey(chosen.from),
+            to: toDayKey(new Date(chosen.to.getTime() - 1)),
+          }
+        : data,
+      t,
+      logger,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { window: reportPeriod, groupByUsed, minLeadsUsed } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: abuseDashboard,
+      title: t("get.title"),
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(reportPeriod.from),
+        to: nextBucket(new Date(reportPeriod.to), "day"),
+      },
+      defaultSourceParams: reportPeriod.previousFrom
+        ? undefined
+        : { compare: false },
+      sourceParams: {
+        ...pickSegmentFilters(data),
+        traffic: data.traffic,
+        abuseGroupBy: groupByUsed,
+        abuseMinLeads: minLeadsUsed,
+        ...(data.granularity ? { granularity: data.granularity } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: AbuseReportRequestOutput,
     t: AbuseReportT,

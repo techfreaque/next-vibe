@@ -16,6 +16,7 @@ export const translations = {
     leadFunnel: funnelTranslations.widget.funnelTitle,
     signupFunnel: funnelTranslations.widget.signupTitle,
     landingPages: "Signups and buyers by landing page",
+    flaggedClusters: "Flagged groups",
     burstLeads: "Leads in bursts",
     guestCredits: "Free credits spent by guests",
     guestSpenders: "Guests who spent credits",

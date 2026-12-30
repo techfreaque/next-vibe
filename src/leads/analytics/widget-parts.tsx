@@ -30,7 +30,6 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import { UNKNOWN_COUNTRY } from "../geo/constants";
 import {
   BotFamily,
   LeadChannelFilter,
@@ -57,25 +56,7 @@ export function useLeadAnalyticsT(locale: CountryLanguage): SharedT {
   return scopedTranslation.scopedT(locale).t;
 }
 
-/** Human label of a breakdown key. */
-export function dimensionValueLabel(key: string | null, t: SharedT): string {
-  if (key === null || key === "") {
-    return t("leadAnalytics.none");
-  }
-  if (isValidEnumValue(BotFamily, key)) {
-    return t(key);
-  }
-  if (isValidEnumValue(LeadChannelFilter, key)) {
-    return t(key);
-  }
-  if (isValidEnumValue(LeadDeviceFilter, key)) {
-    return t(key);
-  }
-  if (key === UNKNOWN_COUNTRY) {
-    return t("leadAnalytics.unknownCountry");
-  }
-  return key;
-}
+export { dimensionValueLabel } from "./dimension-label";
 
 /** Muted explanation under a "(none)" breakdown row. */
 export function noneRowHint(

@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -42,6 +43,18 @@ const AbuseReportWidget = lazyWidget(() =>
 );
 
 const exampleResponse = {
+  view: {
+    dashboard: ABUSE_REPORT_ALIAS,
+    title: "Abuse signals",
+    companyId: null,
+    origin: "default" as const,
+    canShare: true,
+    period: null,
+    range: null,
+    actions: [],
+    links: [],
+    blocks: [],
+  },
   window: {
     from: "2026-11-15",
     to: "2026-11-21",
@@ -120,6 +133,9 @@ const { GET } = createEndpoint({
     render: AbuseReportWidget,
     children: {
       ...analyticsWindowFields,
+      ...dashboardFields(scopedTranslation, {
+        period: "get.fields.minLeads.label",
+      }),
       ...leadSegmentFields,
       // Crawler ranges (Meta, Google, Bing) burst by design and are counted
       // as bots elsewhere; abuse starts on everything that is not a known bot.
@@ -280,7 +296,8 @@ const { GET } = createEndpoint({
 });
 
 export type AbuseReportRequestOutput = typeof GET.types.RequestOutput;
-export type AbuseReportResponseOutput = typeof GET.types.ResponseOutput;
+export type AbuseDashboardResponse = typeof GET.types.ResponseOutput;
+export type AbuseReportResponseOutput = Omit<AbuseDashboardResponse, "view">;
 
 const definitions = { GET } as const;
 export default definitions;

@@ -29,6 +29,8 @@ export function unitFormat(unit: SenseUnit | undefined): {
         currency: unit.currency,
         currencyPrecision: unit.precision,
       };
+    case "credits":
+      return { format: "credits" };
     case "ratio":
       return { format: "percent" };
     case "duration":
