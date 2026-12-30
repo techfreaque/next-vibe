@@ -331,7 +331,8 @@ it("uses the request header for JSON and the replacement receipt for a streamed 
     headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
   });
   expect(await result.text).toBe("streamed");
-  expect(isRouteStalled(route)).toBe(true);
+  // The re-send answered, so the route stays in use.
+  expect(isRouteStalled(route)).toBe(false);
   expect(extractLanguageModelRequestId(await result.response, await result.providerMetadata))
     .toBe("nano-replacement-receipt");
   expect((await result.providerMetadata)?.["nano-gpt"]).toMatchObject({ usage: { cost: 0.001 } });

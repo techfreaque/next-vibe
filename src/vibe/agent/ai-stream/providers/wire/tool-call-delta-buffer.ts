@@ -2573,14 +2573,6 @@ async function* transformEvents(
           retried &&
           (firstFailure?.kind === "malformed-tool-call" ||
             nanoGptAssemblyFailure);
-        // Buffered deltas are previews. Discarding them here cannot duplicate
-        // a tool call that the SDK has already received.
-        const malformedBeforeOutput =
-          nanoGptAssemblyFailure &&
-          !retried &&
-          !reportedError &&
-          !toolCallsForwarded &&
-          readProgress.finishBoundary === null;
         const failoverEligible =
           interrupted || malformed || busy || billingUncertain;
         const failoverBlocked = failoverEligible
@@ -2588,6 +2580,17 @@ async function* transformEvents(
           : null;
         const canFailOver =
           !terminalErrorFinish && failoverEligible && failoverBlocked === null;
+        // Buffered deltas are previews. Discarding them here cannot duplicate
+        // a tool call that the SDK has already received. When the same host is
+        // asked again its answer decides: a second failure reports its own
+        // stall, a good answer keeps the route.
+        const malformedBeforeOutput =
+          nanoGptAssemblyFailure &&
+          !retried &&
+          !reportedError &&
+          !toolCallsForwarded &&
+          readProgress.finishBoundary === null &&
+          (canFailOver || !canRetry);
         const stall = interrupted
           ? "interrupted"
           : upstreamTimedOut

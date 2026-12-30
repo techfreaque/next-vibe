@@ -2717,7 +2717,7 @@ describe("content-filter boundary, reasoning_details and NanoGPT malformed stall
     );
   });
 
-  it("holds NanoGPT route on explicit malformed_tool_call with zero tool input even after preliminary answer text", async () => {
+  it("keeps the NanoGPT route when its re-send of a malformed_tool_call answered", async () => {
     const stalls: Array<{ kind: string }> = [];
     const malformedAfterText = sse([
       data({
@@ -2768,7 +2768,9 @@ describe("content-filter boundary, reasoning_details and NanoGPT malformed stall
     });
     const body = await response.text();
     expect(body).toContain("call_1");
-    expect(stalls).toEqual([{ kind: "malformed-before-output" }]);
+    // Prod 2026-12-30 15:24: the re-send answered in full, yet the person's
+    // next turns went to a dearer host for 15 minutes.
+    expect(stalls).toEqual([]);
   });
 });
 
