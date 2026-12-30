@@ -84,6 +84,11 @@ export function getCurrentScript(): HTMLScriptElement | null {
   return script && "src" in script ? script : null;
 }
 
+/** The page as markup; null where there is no document. */
+export function getDocumentHtml(): string | null {
+  return globalThis.document?.documentElement?.outerHTML ?? null;
+}
+
 export function getElementById(id: string): HTMLElement | null {
   return globalThis.document?.getElementById(id) ?? null;
 }

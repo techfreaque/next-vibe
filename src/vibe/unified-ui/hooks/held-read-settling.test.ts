@@ -15,6 +15,7 @@ const saved = ["window", "document", "fetch"].map(
 );
 const savedOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
 let page = new EventTarget();
+let navigation = new EventTarget();
 let rows: string[] = [];
 let rowMetadata: LoggerMetadata[] = [];
 const log =
@@ -35,6 +36,7 @@ const logger: EndpointLogger = {
 beforeEach(() => {
   jest.useFakeTimers();
   page = new EventTarget();
+  navigation = new EventTarget();
   rows = [];
   rowMetadata = [];
   const listeners = {
@@ -55,6 +57,7 @@ beforeEach(() => {
       href: "http://localhost/en-GLOBAL/threads/incognito/abc",
       pathname: "/en-GLOBAL/threads/incognito/abc",
     },
+    navigation,
     ...listeners,
   });
   define("fetch", () => Promise.reject(new TypeError("Load failed")));
@@ -204,6 +207,37 @@ describe("a lost read that was held", () => {
         lostReadSettledBy: "page-left",
       }),
     );
+  });
+
+  // Prod 42EF_zBN5UD9H2LQ: three reads cut 45 ms after a navigation started,
+  // the next document took 1.07 s. A navigation inside the page or one that
+  // was called off did not cut anything.
+  it.each([
+    ["to another document", `info: ${OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE}`],
+    ["inside the page", failed],
+    ["called off", failed],
+  ])("cut by a navigation %s", async (kind, row) => {
+    const navigating = new AbortController();
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true,
+      writable: true,
+      value: (): Promise<Response> => {
+        navigation.dispatchEvent(
+          Object.assign(new Event("navigate"), {
+            destination: { sameDocument: kind === "inside the page" },
+            downloadRequest: null,
+            signal: navigating.signal,
+          }),
+        );
+        return Promise.reject(new TypeError("Load failed"));
+      },
+    });
+    expect(await read()).toBe(false);
+    if (kind === "called off") {
+      navigating.abort();
+    }
+    leavePage(5_000);
+    expect(rows).toEqual([row]);
   });
 
   // The answer had begun when the browser cut it. Then it refused the retry

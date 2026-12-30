@@ -393,7 +393,7 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
           keys: Object.keys(validatedData ?? {}),
         });
         // Correlation id of the HTTP call; set once callApi dispatched it.
-        const call: { requestId?: string } = {};
+        const call: { requestId?: string; reportedRequestId?: string } = {};
         // Failure path: a failed ResponseType from mutateAsync, or an
         // unexpected exception thrown while handling the result.
         const handleFailure = (
@@ -508,6 +508,9 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             requestData: validatedData,
             pathParams: urlPathParams,
             requestId: call.requestId,
+            transportFailureReported:
+              call.requestId !== undefined &&
+              call.requestId === call.reportedRequestId,
           });
         };
 
@@ -521,6 +524,9 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             urlPathParams,
             onRequestId: (id) => {
               call.requestId = id;
+            },
+            onTransportFailureReported: (id) => {
+              call.reportedRequestId = id;
             },
             // A submit the browser never started sending (ResourceTiming:
             // no request start) reached nobody, so sending it again is safe

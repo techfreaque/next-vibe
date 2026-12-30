@@ -167,29 +167,37 @@ export function isLeadlessAppPageUpgrade(input: {
 }
 
 /**
- * A browser-shaped handshake (Origin header) that carries neither a Cookie
- * header, a query credential nor our page's build stamp. Every socket our web
- * client opens stamps the document build id on the URL (`pageBuild`, read from
- * the page's own asset URLs), so this upgrade did not come from one of our
- * pages: an automation tool or script replaying /ws with a copied Origin.
- * Prod Kbwum2eucekbh8pJ (2026-12-18 17:51): Chrome/147 on ChromeOS from a
- * hosting-provider address, no cookies, no build stamp, no fetch metadata,
- * 14 s after that address accepted the consent screen through real page
- * requests (which carried their lead). Classification only; the upgrade is
- * refused either way.
+ * An upgrade with neither a cookie nor a query credential that none of our
+ * pages can have opened. One of three things gives it away:
+ * - an Origin but no build stamp, which every page of ours puts on the URL
+ *   (prod Kbwum2eucekbh8pJ 12-18: a script replaying /ws);
+ * - the Origin of another site (prod 2vA-cPxr2cGhQZXj: our URL copied);
+ * - a browser's name without the Origin every browser sends with a socket
+ *   (prod 2GxvLkIOYkzHJDp3: the same address, 11 times in 12 s). Our own
+ *   servers send no browser name, so a peer that lost its credentials stays a
+ *   warning.
+ * Classification only; the upgrade is refused either way.
  */
-export function isUnstampedCookielessUpgrade(input: {
-  browserHandshake: boolean;
+export function isForeignCookielessUpgrade(input: {
   documentBuildId: string | null;
   verifiedCrawler: boolean;
   cookieHeader: string;
   searchParams: URLSearchParams;
+  userAgent: string | undefined;
+  originRelation: string;
+  originHostMatchesUpgradeHost: boolean | null;
 }): boolean {
+  const notOpenedByOurPage =
+    input.originRelation === "absent"
+      ? input.userAgent?.startsWith("Mozilla/") === true
+      : input.documentBuildId === null ||
+        (input.originRelation === "other-web-origin" &&
+          input.originHostMatchesUpgradeHost === false);
   return (
-    input.browserHandshake &&
-    input.documentBuildId === null &&
+    notOpenedByOurPage &&
     !input.verifiedCrawler &&
-    input.cookieHeader.length === 0 &&
+    // Also a Cookie header without one readable name (prod Kbwum2eucekbh8pJ 12-29).
+    describeCookieNames(input.cookieHeader).length === 0 &&
     !input.searchParams.has("token") &&
     !input.searchParams.has("leadId") &&
     !input.searchParams.has("ticket")
@@ -422,7 +430,9 @@ export async function authenticateWsRequest(
     url.searchParams.get("leadId") ||
     null;
 
-  if (!leadId) {
+  // A browser can lose the lead cookie and keep the session cookie, which
+  // names account and lead itself (prod WL295dTzOff1FDmn).
+  if (!leadId && !cookieToken) {
     return null;
   }
 
@@ -518,6 +528,10 @@ export async function authenticateWsRequest(
     } catch {
       logger.debug("[WS] JWT verification failed during upgrade");
     }
+  }
+
+  if (!leadId) {
+    return null;
   }
 
   // Public (unauthenticated) connection

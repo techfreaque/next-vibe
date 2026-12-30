@@ -741,6 +741,7 @@ function concurrentTransportDrops(
  */
 function droppedBeforeTeardown(
   siblingDrops: readonly number[],
+  readStartedAt: number,
   cancelledByBrowser = false,
 ): boolean {
   return siblingDrops.some(
@@ -749,6 +750,7 @@ function droppedBeforeTeardown(
         startedAt: at,
         failedAt: at,
         cancelledByBrowser,
+        navigationInterruptibleSince: readStartedAt,
       })?.reason !== "teardown",
   );
 }
@@ -766,6 +768,30 @@ function navigationCutRead(diag: CallDiagnostics): boolean {
     retry?.outcome === "failed" &&
     retry.lost !== undefined &&
     retry.lost.failedAt - retry.lost.startedAt < REFUSED_IN_BROWSER_MS
+  );
+}
+
+/**
+ * Neither attempt left the browser, which refused the retry at once, and the
+ * page unloaded: the navigation had already started (prod GE0uyTcfWZPsgp-Z,
+ * nR1PgFvSiUGqA7LB: a read and a tracking event refused in 3 and 5 ms while
+ * our edge had just answered another request, page gone under 1 s later).
+ */
+function isRefusedByNavigation(
+  first: CallDiagnostics,
+  retry: CallDiagnostics,
+): boolean {
+  const startedAt = retry.fetchStartedAt ?? retry.startedAt;
+  return (
+    first.phase === "fetch" &&
+    first.transportTiming?.responseStatus === 0 &&
+    first.transportTiming.resourceTimingPhase === "no-request-start" &&
+    retry.phase === "fetch" &&
+    retry.failedAt !== undefined &&
+    retry.failedAt - startedAt < REFUSED_IN_BROWSER_MS &&
+    browserOnline() &&
+    pageLifecycle().lifecycleCause({ startedAt, failedAt: retry.failedAt })
+      ?.reason === "teardown"
   );
 }
 
@@ -822,7 +848,12 @@ function sleptOrFrozenDuring(
   );
 }
 
-/** What the page lifecycle says caused a failed read (null: nothing). */
+/**
+ * What the page lifecycle says caused a failed read (null: nothing). A
+ * document navigation that started while the read ran cuts it, however long
+ * the next document takes (prod 42EF_zBN5UD9H2LQ: three reads cut 45 ms after
+ * the navigation started, page gone 1.07 s later).
+ */
 function readFailureLifecycle(failure: {
   diag: CallDiagnostics;
   failedAt: number;
@@ -832,6 +863,7 @@ function readFailureLifecycle(failure: {
     startedAt: failure.diag.startedAt,
     failedAt: failure.failedAt,
     cancelledByBrowser: failure.abortedReadBody,
+    navigationInterruptibleSince: failure.diag.startedAt,
   });
 }
 
@@ -1921,7 +1953,11 @@ function reportApiFailure(
       if (
         settlement.reason === "page-left" &&
         (retryCutByUnload(diag) ||
-          (!droppedBeforeTeardown(diag.siblingDrops ?? [], navigationCut) &&
+          (!droppedBeforeTeardown(
+            diag.siblingDrops ?? [],
+            diag.startedAt,
+            navigationCut,
+          ) &&
             isReadTornDownByPageUnload({
               isIdempotentRead: true,
               isBrowserNetworkLoss: true,
@@ -2405,7 +2441,10 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         if (
           teardown?.abortedReadBody &&
           !previous.diag.lostResponseAdmitted &&
-          !droppedBeforeTeardown(teardown.siblingDrops) &&
+          !droppedBeforeTeardown(
+            teardown.siblingDrops,
+            previous.diag.startedAt,
+          ) &&
           isReadTornDownByPageUnload({
             isIdempotentRead: teardown.isIdempotentRead,
             isBrowserNetworkLoss: teardown.isBrowserNetworkLoss,
@@ -2422,10 +2461,33 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         ) {
           previous.diag.unloadedReadTeardown = true;
         }
+        if (
+          teardown?.isIdempotentRead === true &&
+          !droppedBeforeTeardown(
+            teardown.siblingDrops,
+            previous.diag.startedAt,
+          ) &&
+          isRefusedByNavigation(previous.diag, diag)
+        ) {
+          previous.diag.unloadedReadTeardown = true;
+        }
         // Leaving ends observation of the retry sequence without a
         // cancellation receipt for the original failed attempt.
         reportedOnPagehide = true;
-        reportPrevious("pending", false);
+        // One of the two attempts was answered with a success, so the write is
+        // done and only its answer was still arriving (prod eXKyDMbZgcowkIs_:
+        // Android froze a hidden tab, the resend got its 200 before the page
+        // left; X98nVR--M51nV_fH: Stop answered 200, its body cut, page left).
+        if (isWriteAnsweredWithSuccess(endpoint.method, previous.diag)) {
+          previous.diag.lostResponseAdmitted = true;
+        }
+        reportPrevious(
+          resendPolicy === "idempotent" &&
+            isWriteAnsweredWithSuccess(endpoint.method, diag)
+            ? "succeeded"
+            : "pending",
+          false,
+        );
       });
     }
     const result = await callApiInner(
@@ -2684,7 +2746,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         (interruptedResponse || abortedReadBody) &&
         (currentVisibility() === "hidden" ||
           (hiddenRecoveryCount === 0 &&
-            diag.visibilityAtStart === "hidden"))) ||
+            (diag.visibilityAtStart === "hidden" ||
+              // Phones cut the requests of a hidden tab, and the page only
+              // learns it once it is visible again (prod eW8QIy93gxBz_2ga: a
+              // tap's resend hidden for 46 s, lost 67 ms after the return).
+              (pageLifecycle().lastEventAt("hidden") ?? 0) >
+                diag.startedAt)))) ||
       // Safe reads and writes also wait for connectivity on visible pages.
       (hiddenRecoveryCount === 0 &&
         (retryablePreRequestLoss ||
@@ -2992,7 +3059,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       if (
         backoff.outcome === "page-unloaded" &&
         !diag.lostResponseAdmitted &&
-        !droppedBeforeTeardown(siblingDrops) &&
+        !droppedBeforeTeardown(siblingDrops, diag.startedAt) &&
         isReadTornDownByPageUnload({
           isIdempotentRead: endsWithPage || retryableTelemetryFailure,
           isBrowserNetworkLoss: interruptedResponse,
@@ -3063,6 +3130,15 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.status !== 408 &&
       diag.status !== 429 &&
       diag.foreignProxyGatewayTimeout !== true;
+    // Nobody is left to read the lost answer, and the write is done (prod
+    // FUiCT9AduQ7OwuTW: Stop answered 200, page left 39 ms after the cut).
+    if (
+      interruptedResponse &&
+      isWriteAnsweredWithSuccess(endpoint.method, diag) &&
+      pageLifecycle().pageUnloadedSince(diag.startedAt) !== null
+    ) {
+      diag.lostResponseAdmitted = true;
+    }
     const previousReported = reportPrevious(
       diag.lostResponseAdmitted || retryAnsweredCleanly
         ? "succeeded"
@@ -3127,6 +3203,21 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
     }
     return { ...result, ...admitted };
   }
+}
+
+/** Our edge or app answered this write with a 2xx: every failure of ours has 400 or more. */
+function isWriteAnsweredWithSuccess(
+  method: Methods,
+  diag: CallDiagnostics,
+): boolean {
+  return (
+    method !== Methods.GET &&
+    diag.status !== undefined &&
+    diag.status >= 200 &&
+    diag.status < 300 &&
+    (diag.responseRequestId === diag.requestId ||
+      readEdgeRequestTimingHeader(diag.responseServerTiming ?? null) !== null)
+  );
 }
 
 async function confirmLostWriteSafely(

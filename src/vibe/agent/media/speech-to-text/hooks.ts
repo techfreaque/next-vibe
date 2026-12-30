@@ -707,7 +707,7 @@ export function useEdenAISpeech({
             setIsProcessing(false);
           }
         },
-        onError: ({ error: apiError, requestId }) => {
+        onError: ({ error: apiError, requestId, transportFailureReported }) => {
           // Server already interpolated its placeholders, so the message is
           // display-ready - no client-side substitution left to do.
           const errorMessage =
@@ -738,6 +738,10 @@ export function useEdenAISpeech({
           };
           if (canRecoverCredits) {
             logger.info(OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED, details);
+          } else if (transportFailureReported) {
+            // The recording is kept for a retry, and the failed request has its
+            // own row (prod UFpplicxQ6cL9buF: the visitor's line was down).
+            logger.debug("STT: failure reported by callApi", details);
           } else {
             const logFailure = isServerFailure
               ? logger.error.bind(logger)

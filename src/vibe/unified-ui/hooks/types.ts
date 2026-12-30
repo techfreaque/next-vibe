@@ -253,5 +253,7 @@ export interface SubmitFormFunctionOptions<TRequest, TResponse, TUrlVariables> {
     pathParams: TUrlVariables;
     /** HTTP correlation ID, when a request reached the transport. */
     requestId?: string;
+    /** callApi already logged this failed request (lost or 5xx) as an error. */
+    transportFailureReported?: boolean;
   }) => void;
 }

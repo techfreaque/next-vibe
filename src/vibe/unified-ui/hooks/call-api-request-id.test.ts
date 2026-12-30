@@ -149,6 +149,53 @@ function holdNextFetch(): PromiseWithResolvers<Response> & {
   return { ...response, started: started.promise };
 }
 
+/** A same-origin request that got no response; `requestStart` 0 means never sent. */
+class FakeResourceTiming implements PerformanceResourceTiming {
+  readonly entryType = "resource";
+  readonly connectEnd = 0;
+  readonly connectStart = 0;
+  readonly contentType = "";
+  readonly decodedBodySize = 0;
+  readonly deliveryType = "";
+  readonly domainLookupEnd = 0;
+  readonly domainLookupStart = 0;
+  readonly duration = 100;
+  readonly encodedBodySize = 0;
+  readonly fetchStart: number;
+  readonly finalResponseHeadersStart = 0;
+  readonly firstInterimResponseStart = 0;
+  readonly initiatorType = "fetch";
+  readonly name: string;
+  readonly nextHopProtocol = "";
+  readonly redirectEnd = 0;
+  readonly redirectStart = 0;
+  readonly requestStart: number;
+  readonly responseEnd: number;
+  readonly responseStart = 0;
+  readonly responseStatus = 0;
+  readonly secureConnectionStart = 0;
+  readonly serverTiming: ReadonlyArray<PerformanceServerTiming>;
+  readonly startTime: number;
+  readonly transferSize = 0;
+  readonly workerStart = 0;
+  constructor(
+    url: string,
+    startTime: number,
+    requestStart: number,
+    serverTiming: ReadonlyArray<PerformanceServerTiming> = [],
+  ) {
+    this.name = url;
+    this.serverTiming = serverTiming;
+    this.startTime = startTime;
+    this.fetchStart = startTime;
+    this.requestStart = requestStart;
+    this.responseEnd = startTime + 100;
+  }
+  toJSON(): string {
+    return "";
+  }
+}
+
 function observeRetryBackoff(delayMs: number): {
   armed: Promise<void>;
   restore: () => void;
@@ -3501,6 +3548,150 @@ describe("request id propagation", () => {
       expect((await slowInterruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
 
+      // A repeated write is done once our edge answered it with a success,
+      // even if the page leaves while the answer is still arriving (prod
+      // eXKyDMbZgcowkIs_). Without the edge's receipt it stays open.
+      const { executeMutation } = await import("./mutation-executor");
+      for (const edgeAnswered of [true, false]) {
+        rows.length = 0;
+        openPage();
+        fetchFailures = 1;
+        const bodyStarted = Promise.withResolvers<void>();
+        const releaseBody = Promise.withResolvers<void>();
+        const heldWrite = holdNextFetch();
+        const write = executeMutation({
+          endpoint: signupDefinition.PATCH,
+          logger,
+          user: {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          locale: "en-GLOBAL",
+          requestData: { pendingId: "00000000-0000-4000-8000-000000000001" },
+          pathParams: undefined,
+          options: { retryIdempotentTransport: true },
+        });
+        await heldWrite.started;
+        heldWrite.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>(
+              {
+                async pull(controller) {
+                  bodyStarted.resolve();
+                  await releaseBody.promise;
+                  controller.enqueue(
+                    new TextEncoder().encode(
+                      JSON.stringify({
+                        success: true,
+                        data: {
+                          address: "fixture@example.test",
+                          message: "Check your email.",
+                        },
+                      }),
+                    ),
+                  );
+                  controller.close();
+                },
+              },
+              { highWaterMark: 0 },
+            ),
+            {
+              headers: {
+                "content-type": "application/json",
+                ...(edgeAnswered && {
+                  "server-timing":
+                    'vibe-edge;desc="s2", vibe-edge-request;desc="4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e"',
+                }),
+              },
+            },
+          ),
+        );
+        await bodyStarted.promise;
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        const lost = rows.filter((row) => row.level === "error");
+        expect(lost).toHaveLength(edgeAnswered ? 0 : 1);
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                retryOutcome: edgeAnswered ? "succeeded" : "pending",
+                retryStatus: 200,
+              }),
+            ]),
+          }),
+        );
+        releaseBody.resolve();
+        expect((await write).success).toBe(true);
+      }
+
+      // The first attempt was answered with a success and lost its body; the
+      // page left during the resend (prod X98nVR--M51nV_fH: Stop). A resend
+      // for a write nobody confirmed stays an error.
+      for (const edgeAnswered of [true, false]) {
+        rows.length = 0;
+        openPage();
+        fetchFailures = 0;
+        queuedResponses.push(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller): void {
+                controller.error(new TypeError("Failed to fetch"));
+              },
+            }),
+            {
+              headers: {
+                "content-type": "application/json",
+                ...(edgeAnswered && {
+                  "server-timing":
+                    'vibe-edge;desc="s1", vibe-edge-request;desc="c1d79745-9cc6-4a25-9da3-e64e027f4a48"',
+                }),
+              },
+            },
+          ),
+        );
+        const resend = holdNextFetch();
+        const write = executeMutation({
+          endpoint: signupDefinition.PATCH,
+          logger,
+          user: {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          locale: "en-GLOBAL",
+          requestData: { pendingId: "00000000-0000-4000-8000-000000000001" },
+          pathParams: undefined,
+          options: { retryIdempotentTransport: true },
+        });
+        await resend.started;
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+        expect(rows.filter((row) => row.level === "error")).toHaveLength(
+          edgeAnswered ? 0 : 1,
+        );
+        expect(
+          rows.filter(
+            (row) =>
+              row.message ===
+              OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+          ),
+        ).toHaveLength(edgeAnswered ? 1 : 0);
+        resend.resolve(
+          Response.json({
+            success: true,
+            data: {
+              address: "fixture@example.test",
+              message: "Check your email.",
+            },
+          }),
+        );
+        expect((await write).success).toBe(true);
+      }
+
       // 4. If Retry 1 also fails on pagehide after pagehide already reported
       // Attempt 1 with retryOutcome: "pending", do not emit a duplicate error
       // row for Retry 1 (prod 3o-uGXOeL5Iwts0q + _YWar9kTzQ1n649w).
@@ -6482,51 +6673,6 @@ describe("request id propagation", () => {
       },
     });
 
-    class FakeResourceTiming implements PerformanceResourceTiming {
-      readonly entryType = "resource";
-      readonly connectEnd = 0;
-      readonly connectStart = 0;
-      readonly contentType = "";
-      readonly decodedBodySize = 0;
-      readonly deliveryType = "";
-      readonly domainLookupEnd = 0;
-      readonly domainLookupStart = 0;
-      readonly duration = 100;
-      readonly encodedBodySize = 0;
-      readonly fetchStart: number;
-      readonly finalResponseHeadersStart = 0;
-      readonly firstInterimResponseStart = 0;
-      readonly initiatorType = "fetch";
-      readonly name: string;
-      readonly nextHopProtocol = "";
-      readonly redirectEnd = 0;
-      readonly redirectStart = 0;
-      readonly requestStart: number;
-      readonly responseEnd: number;
-      readonly responseStart = 0;
-      readonly responseStatus = 0;
-      readonly secureConnectionStart = 0;
-      readonly serverTiming: ReadonlyArray<PerformanceServerTiming>;
-      readonly startTime: number;
-      readonly transferSize = 0;
-      readonly workerStart = 0;
-      constructor(
-        url: string,
-        startTime: number,
-        requestStart: number,
-        serverTiming: ReadonlyArray<PerformanceServerTiming> = [],
-      ) {
-        this.name = url;
-        this.serverTiming = serverTiming;
-        this.startTime = startTime;
-        this.fetchStart = startTime;
-        this.requestStart = requestStart;
-        this.responseEnd = startTime + 100;
-      }
-      toJSON(): string {
-        return "";
-      }
-    }
 
     let simulatedRequestStart = 0;
     const trackingUrl = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/api/en-DE/leads/tracking`;
@@ -7147,45 +7293,6 @@ describe("request id propagation", () => {
     );
     platform.isBrowser = true;
 
-    class FakeResourceTiming implements PerformanceResourceTiming {
-      readonly entryType = "resource";
-      readonly connectEnd = 0;
-      readonly connectStart = 0;
-      readonly contentType = "";
-      readonly decodedBodySize = 0;
-      readonly deliveryType = "";
-      readonly domainLookupEnd = 0;
-      readonly domainLookupStart = 0;
-      readonly duration = 100;
-      readonly encodedBodySize = 0;
-      readonly fetchStart: number;
-      readonly finalResponseHeadersStart = 0;
-      readonly firstInterimResponseStart = 0;
-      readonly initiatorType = "fetch";
-      readonly name: string;
-      readonly nextHopProtocol = "";
-      readonly redirectEnd = 0;
-      readonly redirectStart = 0;
-      readonly requestStart: number;
-      readonly responseEnd: number;
-      readonly responseStart = 0;
-      readonly responseStatus = 0;
-      readonly secureConnectionStart = 0;
-      readonly serverTiming: ReadonlyArray<PerformanceServerTiming> = [];
-      readonly startTime: number;
-      readonly transferSize = 0;
-      readonly workerStart = 0;
-      constructor(url: string, startTime: number, requestStart: number) {
-        this.name = url;
-        this.startTime = startTime;
-        this.fetchStart = startTime;
-        this.requestStart = requestStart;
-        this.responseEnd = startTime + 100;
-      }
-      toJSON(): string {
-        return "";
-      }
-    }
 
     let simulatedRequestStart = 0;
     const appOrigin = new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin;
@@ -8362,6 +8469,11 @@ describe("request id propagation", () => {
       navigator,
       "onLine",
     );
+    const timingDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    const appOrigin = new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin;
     const pageEvents = new EventTarget();
     Object.defineProperty(globalThis, "document", {
       configurable: true,
@@ -8375,8 +8487,8 @@ describe("request id propagation", () => {
       configurable: true,
       value: {
         location: {
-          origin: "http://localhost",
-          href: "http://localhost/en-GLOBAL/threads/private/abc",
+          origin: appOrigin,
+          href: `${appOrigin}/en-GLOBAL/threads/private/abc`,
           pathname: "/en-GLOBAL/threads/private/abc",
         },
         addEventListener: pageEvents.addEventListener.bind(pageEvents),
@@ -8401,6 +8513,7 @@ describe("request id propagation", () => {
     const lose = async (
       siblingDropBeforeMs: number | null,
       retryFailsBeforePagehide = false,
+      leavesAfterMs = 1_070,
     ): Promise<{ rows: LogRow[]; sent: number }> => {
       // The unloads of earlier steps keep their timestamps: start later.
       jest.advanceTimersByTime(5);
@@ -8439,7 +8552,7 @@ describe("request id propagation", () => {
         );
         await backoff.armed;
         if (retryFailsBeforePagehide) {
-          jest.advanceTimersByTime(1_070);
+          jest.advanceTimersByTime(leavesAfterMs);
         }
         pageEvents.dispatchEvent(
           Object.assign(new Event("pagehide"), { persisted: false }),
@@ -8501,6 +8614,52 @@ describe("request id propagation", () => {
           }),
         }),
       );
+
+      // The browser sent neither attempt and refused the retry at once: a
+      // navigation had started (prod GE0uyTcfWZPsgp-Z). A page that stays
+      // longer, or a first attempt that may have left, is a real loss.
+      for (const { requestStart, leavesAfterMs, refused } of [
+        { requestStart: 0, leavesAfterMs: 900, refused: true },
+        { requestStart: 0, leavesAfterMs: 1_070, refused: false },
+        { requestStart: 1, leavesAfterMs: 900, refused: false },
+      ]) {
+        const timings = spyOn(
+          performance,
+          "getEntriesByName",
+        ).mockImplementation((name) => [
+          new FakeResourceTiming(name, performance.now(), requestStart),
+        ]);
+        Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+          configurable: true,
+          value: FakeResourceTiming,
+        });
+        try {
+          const { rows, sent } = await lose(null, true, leavesAfterMs);
+          expect(sent).toBe(2);
+          expect(rows.filter((row) => row.level === "error")).toHaveLength(
+            refused ? 0 : 1,
+          );
+          // The retry has its own row whenever the page left right after it.
+          expect(
+            rows.filter(
+              (row) =>
+                row.message ===
+                OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+            ),
+          ).toHaveLength((refused ? 1 : 0) + (leavesAfterMs < 1_000 ? 1 : 0));
+        } finally {
+          timings.mockRestore();
+          if (timingDescriptor) {
+            Object.defineProperty(
+              globalThis,
+              "PerformanceResourceTiming",
+              timingDescriptor,
+            );
+          } else {
+            Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+          }
+        }
+      }
     } finally {
       jest.useRealTimers();
       setConcurrentDropRetryDelaysForTests();
@@ -8513,6 +8672,103 @@ describe("request id propagation", () => {
         Object.defineProperty(globalThis, "window", windowDescriptor);
       } else {
         Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
+
+  it("sends a repeatable write again when its resend was cut in a hidden tab and the person is back", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const documentEvents = new EventTarget();
+    const doc = {
+      visibilityState: "visible",
+      addEventListener: documentEvents.addEventListener.bind(documentEvents),
+      removeEventListener:
+        documentEvents.removeEventListener.bind(documentEvents),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: new EventTarget(),
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    const { executeMutation } = await import("./mutation-executor");
+    const { pageLifecycle } = await import("../../logger/page-lifecycle");
+    pageLifecycle();
+    const show = (visibilityState: "visible" | "hidden"): void => {
+      jest.advanceTimersByTime(5);
+      doc.visibilityState = visibilityState;
+      documentEvents.dispatchEvent(new Event("visibilitychange"));
+    };
+    const rows: LogRow[] = [];
+    const before = sentHeaders.length;
+    jest.useFakeTimers();
+    try {
+      fetchFailures = 1;
+      const resend = holdNextFetch();
+      const afterReturn = holdNextFetch();
+      const write = executeMutation({
+        endpoint: signupDefinition.PATCH,
+        logger: recordingLogger(rows),
+        user: {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        locale: "en-GLOBAL",
+        requestData: { pendingId: "00000000-0000-4000-8000-000000000001" },
+        pathParams: undefined,
+        options: { retryIdempotentTransport: true },
+      });
+      await resend.started;
+      show("hidden");
+      show("visible");
+      resend.reject(new TypeError("Load failed"));
+      await afterReturn.started;
+      afterReturn.resolve(
+        Response.json({
+          success: true,
+          data: {
+            address: "fixture@example.test",
+            message: "Check your email.",
+          },
+        }),
+      );
+      expect((await write).success).toBe(true);
+      expect(sentHeaders.length - before).toBe(3);
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      for (const [key, descriptor] of [
+        ["document", documentDescriptor],
+        ["window", windowDescriptor],
+      ] as const) {
+        if (descriptor) {
+          Object.defineProperty(globalThis, key, descriptor);
+        } else {
+          Reflect.deleteProperty(globalThis, key);
+        }
       }
       if (navigatorDescriptor) {
         Object.defineProperty(navigator, "onLine", navigatorDescriptor);

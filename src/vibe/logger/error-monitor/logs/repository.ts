@@ -839,7 +839,8 @@ export class ErrorLogsRepository {
   /**
    * The columns a status change writes. A resolve records who, when and why
    * (a resolve without a note clears the previous one, which described an
-   * earlier fix); a reopen keeps the last resolution for the next reader.
+   * earlier fix); a reopen keeps the last resolution for the next reader,
+   * unless it brings its own note.
    */
   static statusChange(
     data: { resolved: boolean; resolutionNote?: string },
@@ -852,7 +853,12 @@ export class ErrorLogsRepository {
     resolvedAt?: Date;
   } {
     if (!data.resolved) {
-      return { resolved: false };
+      return {
+        resolved: false,
+        ...(data.resolutionNote !== undefined && {
+          resolutionNote: data.resolutionNote,
+        }),
+      };
     }
     return errorLogResolution(data.resolutionNote, userId, now);
   }
@@ -989,7 +995,12 @@ export class ErrorLogsRepository {
           .where(
             and(
               sql`${errorLogs.message} = (SELECT e.message FROM ${errorLogs} e WHERE e.fingerprint = ${data.similarTo})`,
-              eq(errorLogs.resolved, noteOnly ? false : !resolved),
+              // A note sent with "open" is also for the groups open already.
+              resolved || noteOnly
+                ? eq(errorLogs.resolved, false)
+                : note === undefined
+                  ? eq(errorLogs.resolved, true)
+                  : undefined,
             ),
           )
           .returning({ fingerprint: errorLogs.fingerprint });

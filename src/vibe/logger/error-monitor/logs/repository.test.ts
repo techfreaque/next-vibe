@@ -517,6 +517,62 @@ it("keeps the resolution note, who and when on the row through a reopen", async 
   });
 });
 
+it("saves a note that is sent together with the open status", async () => {
+  const message = "Synthetic open note case";
+  await db.insert(errorLogs).values([
+    { fingerprint: "open-note-a", message, resolutionNote: "Earlier fix" },
+    {
+      fingerprint: "open-note-b",
+      message,
+      resolved: true,
+      resolutionNote: "Reviewed",
+    },
+  ]);
+  const notes = (): Promise<
+    { resolved: boolean; resolutionNote: string | null }[]
+  > =>
+    db
+      .select({
+        resolved: errorLogs.resolved,
+        resolutionNote: errorLogs.resolutionNote,
+      })
+      .from(errorLogs)
+      .where(eq(errorLogs.message, message))
+      .orderBy(errorLogs.fingerprint);
+
+  const single = await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({
+      fingerprint: "open-note-a",
+      resolved: false,
+      handoverNote: "Still open, check the trace.",
+    }),
+    undefined,
+    t,
+    logger,
+  );
+  expect(single.success && single.data.affectedRows).toBe(1);
+  expect(await notes()).toEqual([
+    { resolved: false, resolutionNote: "Still open, check the trace." },
+    { resolved: true, resolutionNote: "Reviewed" },
+  ]);
+
+  const similar = await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({
+      similarTo: "open-note-a",
+      resolved: false,
+      resolutionNote: "Both came back.",
+    }),
+    undefined,
+    t,
+    logger,
+  );
+  expect(similar.success && similar.data.affectedRows).toBe(2);
+  expect(await notes()).toEqual([
+    { resolved: false, resolutionNote: "Both came back." },
+    { resolved: false, resolutionNote: "Both came back." },
+  ]);
+});
+
 it("saves a handover note on open members without reopening resolved siblings", async () => {
   const message = "Synthetic handover case";
   const resolvedAt = new Date("2026-11-25T10:00:00Z");

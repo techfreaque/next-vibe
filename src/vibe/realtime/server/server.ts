@@ -174,9 +174,9 @@ import {
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
   isCrawlerPageUpgradeWithoutLead,
+  isForeignCookielessUpgrade,
   isLeadlessAppPageUpgrade,
   isRequestedUidLinkedLead,
-  isUnstampedCookielessUpgrade,
   shouldRefreshSignedInSocketPage,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
@@ -2205,16 +2205,17 @@ export function startWebSocketServer(
               fetchSite,
               ...upgradeOrigin,
             });
-          const unstampedScriptUpgrade =
+          const foreignUpgrade =
             !cookiesClearedByBrowser &&
             !crawlerPageWithoutLead &&
             !leadlessAppPage &&
-            isUnstampedCookielessUpgrade({
-              browserHandshake: req.headers.has("origin"),
+            isForeignCookielessUpgrade({
               documentBuildId,
               verifiedCrawler: verifiedCrawler !== null,
               cookieHeader,
               searchParams: url.searchParams,
+              userAgent,
+              ...upgradeOrigin,
             });
           const refusalMessage = cookiesClearedByBrowser
             ? OperationalOutcome.WS_UPGRADE_SESSION_COOKIES_CLEARED
@@ -2222,8 +2223,8 @@ export function startWebSocketServer(
               ? OperationalOutcome.WS_CRAWLER_PAGE_UPGRADE_REFUSED
               : leadlessAppPage
                 ? OperationalOutcome.WS_LEADLESS_PAGE_UPGRADE_REFUSED
-                : unstampedScriptUpgrade
-                  ? OperationalOutcome.WS_UNSTAMPED_SCRIPT_UPGRADE_REFUSED
+                : foreignUpgrade
+                  ? OperationalOutcome.WS_FOREIGN_UPGRADE_REFUSED
                   : "[WS] Rejected upgrade - no lead id (cookie or query)";
           const refusalMeta = {
             endpoint: "/ws",
@@ -2261,7 +2262,7 @@ export function startWebSocketServer(
             cookiesClearedByBrowser ||
             crawlerPageWithoutLead ||
             leadlessAppPage ||
-            unstampedScriptUpgrade
+            foreignUpgrade
           ) {
             logger.info(refusalMessage, refusalMeta);
           } else {

@@ -8,6 +8,7 @@
 import {
   addDocumentListener,
   addWindowListener,
+  getDocumentHtml,
   getReadyState,
   getVisibilityState,
   querySelector,
@@ -106,6 +107,7 @@ import {
   takeRejectedServerDom,
   watchRejectedServerDom,
 } from "./hydration-mismatch-evidence";
+import { isInjectedDocumentScript } from "./injected-document-script";
 import { navigationDataEvidence } from "./navigation-data";
 import { OperationalOutcome } from "./operational-outcomes";
 import { pageLifecycle } from "./page-lifecycle";
@@ -607,6 +609,34 @@ function recordExtensionException(
     extensionName: attributed.extensionName,
     extensionScheme: attributed.extensionScheme,
     extensionFailureKind: browserExtensionFailureKind(message),
+  });
+  return true;
+}
+
+/** A script put into the page by the browser app or an add-on: none of ours ran. */
+function recordInjectedDocumentScript(
+  logger: EndpointLogger,
+  source: "window.onerror" | "unhandledrejection",
+  message: string,
+  stack: string | undefined,
+  event?: ErrorEvent,
+): boolean {
+  if (
+    !isInjectedDocumentScript({
+      pageOrigin: getCurrentOrigin(),
+      message,
+      filename: event?.filename ?? "",
+      lineno: event?.lineno ?? 0,
+      colno: event?.colno ?? 0,
+      stack: stack ?? "",
+      readDocumentHtml: getDocumentHtml,
+    })
+  ) {
+    return false;
+  }
+  logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+    source,
+    extensionFailureKind: "injected-document-script",
   });
   return true;
 }
@@ -1589,6 +1619,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ...routeRenderTransportEvidence(Date.now()),
       ...(documentExecutingScript && { documentExecutingScript }),
       ...(linkedRequestFailure && { linkedRequestFailure }),
+      // Firefox names a broken read without a stack: only the reads of the
+      // page change tell what broke (prod OP51qpf2WcT0RqpL).
+      ...(error &&
+        isRouteFetchFailure(error) && {
+          navigationData: navigationDataEvidence(Date.now()),
+        }),
     },
     // After a client navigation an inline script can still name the initial HTML URL.
     fromPageDocument,
@@ -1699,13 +1735,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       attributed.errorSource === "our-bundle" &&
       isRouteFetchFailure(error)
     ) {
-      const at = Date.now();
       logger.error(`Uncaught error: ${error.message}`, {
         ...context,
-        ...navigationTimingEvidence(),
         browserTransportDetail: {
-          ...routeRenderTransportEvidence(at),
-          navigationData: navigationDataEvidence(at),
+          ...context.browserTransportDetail,
           exceptionStackShape: readExceptionStackShape(error.stack),
         },
       });
@@ -1782,7 +1815,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       return;
     }
     if (
-      recordChromeIosTranslatorFailure(logger, "window.onerror", attributed)
+      recordChromeIosTranslatorFailure(logger, "window.onerror", attributed) ||
+      recordInjectedDocumentScript(
+        logger,
+        "window.onerror",
+        error.message,
+        error.stack,
+        event,
+      )
     ) {
       return;
     }
@@ -1984,7 +2024,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     filename: event.filename,
     lineno: event.lineno,
   });
-  if (recordChromeIosTranslatorFailure(logger, "window.onerror", attributed)) {
+  if (
+    recordChromeIosTranslatorFailure(logger, "window.onerror", attributed) ||
+    recordInjectedDocumentScript(
+      logger,
+      "window.onerror",
+      message,
+      undefined,
+      event,
+    )
+  ) {
     return;
   }
   const report = sourceReport("Uncaught error", message, attributed);
@@ -3081,7 +3130,17 @@ function handleUnhandledRejection(
       return;
     }
     if (
-      recordChromeIosTranslatorFailure(logger, "unhandledrejection", attributed)
+      recordChromeIosTranslatorFailure(
+        logger,
+        "unhandledrejection",
+        attributed,
+      ) ||
+      recordInjectedDocumentScript(
+        logger,
+        "unhandledrejection",
+        reason.message,
+        reason.stack,
+      )
     ) {
       return;
     }
@@ -3164,7 +3223,17 @@ function handleUnhandledRejection(
       return;
     }
     if (
-      recordChromeIosTranslatorFailure(logger, "unhandledrejection", attributed)
+      recordChromeIosTranslatorFailure(
+        logger,
+        "unhandledrejection",
+        attributed,
+      ) ||
+      recordInjectedDocumentScript(
+        logger,
+        "unhandledrejection",
+        details.summary,
+        details.reasonStack,
+      )
     ) {
       return;
     }

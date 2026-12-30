@@ -50,6 +50,10 @@ export function getCurrentScript(): null {
   return null;
 }
 
+export function getDocumentHtml(): null {
+  return null;
+}
+
 export const getElementById: (id: string) => null = (): null => null;
 
 export const querySelector: <T extends Element = Element>(

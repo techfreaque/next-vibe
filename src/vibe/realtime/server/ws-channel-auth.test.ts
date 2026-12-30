@@ -59,9 +59,9 @@ import {
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
+  isForeignCookielessUpgrade,
   isLeadlessAppPageUpgrade,
   isCrawlerPageUpgradeWithoutLead,
-  isUnstampedCookielessUpgrade,
   shouldRefreshSignedInSocketPage,
 } from "./ws-channel-auth";
 
@@ -203,45 +203,75 @@ describe("isCrawlerPageUpgradeWithoutLead", () => {
   });
 });
 
-describe("isUnstampedCookielessUpgrade", () => {
+describe("isForeignCookielessUpgrade", () => {
   // Prod Kbwum2eucekbh8pJ (2026-12-18 17:51): Origin header, no Cookie
   // header, no pageBuild stamp, from a hosting-provider address.
-  const script: Parameters<typeof isUnstampedCookielessUpgrade>[0] = {
-    browserHandshake: true,
+  const unstamped: Parameters<typeof isForeignCookielessUpgrade>[0] = {
     documentBuildId: null,
     verifiedCrawler: false,
     cookieHeader: "",
     searchParams: new URLSearchParams("requestId=r&rf=1&hb=1"),
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/134.0.0.0",
+    originRelation: "public-app",
+    originHostMatchesUpgradeHost: true,
   };
-  it("names a cookieless browser-shaped upgrade our page never stamped", () => {
-    expect(isUnstampedCookielessUpgrade(script)).toBe(true);
-  });
-  it("keeps our pages, credentials and non-browser clients a warning", () => {
-    expect(
-      isUnstampedCookielessUpgrade({
-        ...script,
-        documentBuildId: "c08e5efe15f1c2492d447b42599468c23ec8e951",
-      }),
-    ).toBe(false);
-    expect(
-      isUnstampedCookielessUpgrade({
-        ...script,
-        cookieHeader: "theme_v2=dark",
-      }),
-    ).toBe(false);
-    expect(
-      isUnstampedCookielessUpgrade({ ...script, browserHandshake: false }),
-    ).toBe(false);
-    expect(
-      isUnstampedCookielessUpgrade({ ...script, verifiedCrawler: true }),
-    ).toBe(false);
-    for (const query of [`leadId=${LEAD}`, "token=t", "ticket=x"]) {
+  const stamped = {
+    ...unstamped,
+    documentBuildId: "c08e5efe15f1c2492d447b42599468c23ec8e951",
+  };
+  // Prod 2vA-cPxr2cGhQZXj and 2GxvLkIOYkzHJDp3 (2026-12-30 20:44).
+  const otherSite = {
+    ...stamped,
+    originRelation: "other-web-origin",
+    originHostMatchesUpgradeHost: false,
+  };
+  const withoutOrigin = {
+    ...unstamped,
+    originRelation: "absent",
+    originHostMatchesUpgradeHost: null,
+  };
+
+  it("names what none of our pages can have opened", () => {
+    for (const upgrade of [
+      unstamped,
+      { ...unstamped, cookieHeader: "; " },
+      otherSite,
+      withoutOrigin,
+    ]) {
+      expect(isForeignCookielessUpgrade(upgrade)).toBe(true);
       expect(
-        isUnstampedCookielessUpgrade({
-          ...script,
-          searchParams: new URLSearchParams(query),
+        isForeignCookielessUpgrade({ ...upgrade, verifiedCrawler: true }),
+      ).toBe(false);
+      expect(
+        isForeignCookielessUpgrade({
+          ...upgrade,
+          cookieHeader: "theme_v2=dark",
         }),
       ).toBe(false);
+      for (const query of [`leadId=${LEAD}`, "token=t", "ticket=x"]) {
+        expect(
+          isForeignCookielessUpgrade({
+            ...upgrade,
+            searchParams: new URLSearchParams(query),
+          }),
+        ).toBe(false);
+      }
+    }
+  });
+
+  it("keeps our pages and our own servers a warning", () => {
+    expect(isForeignCookielessUpgrade(stamped)).toBe(false);
+    // A self-hosted copy whose public address is not configured.
+    expect(
+      isForeignCookielessUpgrade({
+        ...otherSite,
+        originHostMatchesUpgradeHost: true,
+      }),
+    ).toBe(false);
+    for (const userAgent of [undefined, "Bun/1.4.4"]) {
+      expect(isForeignCookielessUpgrade({ ...withoutOrigin, userAgent })).toBe(
+        false,
+      );
     }
   });
 });
@@ -634,6 +664,19 @@ describe("WebSocket browser session authorization", () => {
       UserPermissionRole.CUSTOMER,
       UserPermissionRole.PARTNER_EMPLOYEE,
     ]);
+
+    // The session cookie alone names the account (prod WL295dTzOff1FDmn: the
+    // browser had lost the lead cookie). A dead one leaves no identity.
+    const sessionOnly = (token: string): Request =>
+      new Request("http://localhost/ws", {
+        headers: { cookie: `${AUTH_TOKEN_COOKIE_NAME}=${token}` },
+      });
+    expect(
+      await authenticateWsRequest(sessionOnly(signed.data), logger),
+    ).toEqual(partner);
+    expect(
+      await authenticateWsRequest(sessionOnly("not-a-session"), logger),
+    ).toBeNull();
 
     // Cross-site page: the visitor's cookies never authenticate the socket.
     const crossSite = new Request("http://localhost/ws", {
