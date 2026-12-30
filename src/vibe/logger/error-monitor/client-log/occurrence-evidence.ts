@@ -44,6 +44,13 @@ const HOST_DIAGNOSTIC_KEYS = [
   "postgresColumnContext",
 ] as const;
 
+const REDIS_BUFFER_COUNTERS = [
+  "redisOutputBufferBytes",
+  "redisSubscriptions",
+  "redisPatternSubscriptions",
+  "redisShardSubscriptions",
+] as const;
+
 /** Copied as they are. Ids are ours (request, build), never a person's. */
 const EVIDENCE_KEYS = [
   // The page
@@ -232,6 +239,24 @@ export function clientOccurrenceEvidence(
     if (typeof sqlstate === "string" && /^[0-9A-Z]{5}$/.test(sqlstate)) {
       evidence["postgresSqlstate"] = sqlstate;
       hasHostDiagnostic = true;
+    }
+    if (evidence["redisCause"] === "client-output-buffer-limit") {
+      const connectionId = correlationId(
+        metadataField(hostReceipt, "redisRealtimeConnectionId"),
+      );
+      if (connectionId) {
+        evidence["redisRealtimeConnectionId"] = connectionId;
+      }
+      for (const key of REDIS_BUFFER_COUNTERS) {
+        const count = metadataField(hostReceipt, key);
+        if (
+          typeof count === "number" &&
+          Number.isSafeInteger(count) &&
+          count >= 0
+        ) {
+          evidence[key] = count;
+        }
+      }
     }
     if (hasHostDiagnostic) {
       const node = metadataField(record, "reportedBy");

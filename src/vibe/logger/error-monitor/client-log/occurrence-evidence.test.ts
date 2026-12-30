@@ -79,6 +79,19 @@ describe("clientOccurrenceEvidence", () => {
       },
       {
         signals: {
+          redisCause: "client-output-buffer-limit",
+          redisRealtimeConnectionId: "00000000-0000-4000-8000-000000000001",
+          redisOutputBufferBytes: 41_943_136,
+          redisSubscriptions: 120,
+          redisShardSubscriptions: 0,
+        },
+        privateFields: {
+          redisPatternSubscriptions: -1,
+          name: "private-client-name",
+        },
+      },
+      {
+        signals: {
           postgresApplication: "vibe-app",
           postgresSqlstate: "57014",
           postgresDiagnostic: "statement-timeout",

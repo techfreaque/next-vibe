@@ -1262,6 +1262,10 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             " scheduled to be closed asap for overcoming of output buffer limits."
         ):
             details = {"redisCause": "client-output-buffer-limit"}
+            # Join the native closure to the app reconnect using its generated socket ID.
+            realtime_client = re.search(r" name=vibe-realtime-(?:publisher|subscriber)-([^ ]+) ", body)
+            if realtime_client and UUID_RE.fullmatch(realtime_client[1]):
+                details["redisRealtimeConnectionId"] = realtime_client[1].lower()
             for name, field in (
                 ("omem", "redisOutputBufferBytes"),
                 ("sub", "redisSubscriptions"),
