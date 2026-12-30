@@ -360,11 +360,15 @@ test("purge deletes remove every version and delete marker of the exact key", as
     expect(batches[0]).not.toContain("v-other");
 
     versionDeleteFails = true;
-    await expect(adapter.deleteFileContent(file)).rejects.toThrow("AccessDenied");
+    await expect(adapter.deleteFileContent(file)).rejects.toThrow(
+      /S3 DeleteObjects failed \(\d+ ms for operation, \d+ ms total, list pages attempted: 1, version entries read: 2, versions confirmed deleted: 0\).*AccessDenied/,
+    );
     expect(batches).toHaveLength(2);
 
     listingNeverCompletes = true;
-    await expect(adapter.deleteFileContent(file)).rejects.toThrow("purge page limit");
+    await expect(adapter.deleteFileContent(file)).rejects.toThrow(
+      /S3 ListObjectVersions failed \(\d+ ms for operation, \d+ ms total, list pages attempted: 10, version entries read: 20, versions confirmed deleted: 0\).*purge page limit/,
+    );
     expect(batches).toHaveLength(2);
   } finally {
     await server.stop(true);

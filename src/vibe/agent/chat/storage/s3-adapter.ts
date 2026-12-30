@@ -21,6 +21,7 @@ import {
   S3ServiceException,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { assertOutsideTransaction } from "next-vibe/database/transaction-guard";
 import { z } from "zod";
 
@@ -548,82 +549,107 @@ export class S3StorageAdapter implements StorageAdapter {
     signal?: AbortSignal,
   ): Promise<void> {
     const versionIds: string[] = [];
-    let keyMarker: string | undefined;
-    let versionIdMarker: string | undefined;
-    let listingComplete = false;
-    for (let page = 0; page < MAX_VERSION_LIST_PAGES; page++) {
-      const listing = await this.client.send(
-        new ListObjectVersionsCommand({
-          Bucket: this.bucket,
-          Prefix: key,
-          KeyMarker: keyMarker,
-          VersionIdMarker: versionIdMarker,
-        }),
-        { abortSignal: signal },
-      );
-      for (const entry of [
-        ...(listing.Versions ?? []),
-        ...(listing.DeleteMarkers ?? []),
-      ]) {
-        // Prefix match: skip longer keys that merely start with this one.
-        if (entry.Key === key && entry.VersionId) {
-          versionIds.push(entry.VersionId);
+    let operation = "ListObjectVersions";
+    let listingPages = 0;
+    let deletedVersions = 0;
+    const startedAt = performance.now();
+    let operationStartedAt = startedAt;
+    try {
+      let keyMarker: string | undefined;
+      let versionIdMarker: string | undefined;
+      let listingComplete = false;
+      for (let page = 0; page < MAX_VERSION_LIST_PAGES; page++) {
+        listingPages++;
+        operationStartedAt = performance.now();
+        const listing = await this.client.send(
+          new ListObjectVersionsCommand({
+            Bucket: this.bucket,
+            Prefix: key,
+            KeyMarker: keyMarker,
+            VersionIdMarker: versionIdMarker,
+          }),
+          { abortSignal: signal },
+        );
+        for (const entry of [
+          ...(listing.Versions ?? []),
+          ...(listing.DeleteMarkers ?? []),
+        ]) {
+          // Prefix match: skip longer keys that merely start with this one.
+          if (entry.Key === key && entry.VersionId) {
+            versionIds.push(entry.VersionId);
+          }
         }
+        if (!listing.IsTruncated) {
+          listingComplete = true;
+          break;
+        }
+        keyMarker = listing.NextKeyMarker;
+        versionIdMarker = listing.NextVersionIdMarker;
       }
-      if (!listing.IsTruncated) {
-        listingComplete = true;
-        break;
-      }
-      keyMarker = listing.NextKeyMarker;
-      versionIdMarker = listing.NextVersionIdMarker;
-    }
 
-    if (!listingComplete) {
-      await Promise.reject(
-        new Error("S3 version listing exceeded the purge page limit"),
-      );
-    }
-
-    if (versionIds.length === 0) {
-      await this.client.send(
-        new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
-        {
-          abortSignal: signal,
-        },
-      );
-      return;
-    }
-    for (
-      let start = 0;
-      start < versionIds.length;
-      start += MAX_VERSION_DELETE_BATCH
-    ) {
-      const versions = versionIds.slice(
-        start,
-        start + MAX_VERSION_DELETE_BATCH,
-      );
-      const result = await this.client.send(
-        new DeleteObjectsCommand({
-          Bucket: this.bucket,
-          Delete: {
-            Objects: versions.map((versionId) => ({
-              Key: key,
-              VersionId: versionId,
-            })),
-            Quiet: true,
-          },
-        }),
-        { abortSignal: signal },
-      );
-      // S3 can report per-version failures in a successful HTTP response.
-      if (result.Errors?.length) {
-        const codes = [...new Set(result.Errors.map((error) => error.Code))];
+      if (!listingComplete) {
         await Promise.reject(
-          new Error(
-            `S3 could not delete ${result.Errors.length} object versions (${codes.join(", ")})`,
-          ),
+          new Error("S3 version listing exceeded the purge page limit"),
         );
       }
+
+      if (versionIds.length === 0) {
+        operation = "DeleteObject";
+        operationStartedAt = performance.now();
+        await this.client.send(
+          new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+          {
+            abortSignal: signal,
+          },
+        );
+        return;
+      }
+      operation = "DeleteObjects";
+      for (
+        let start = 0;
+        start < versionIds.length;
+        start += MAX_VERSION_DELETE_BATCH
+      ) {
+        const versions = versionIds.slice(
+          start,
+          start + MAX_VERSION_DELETE_BATCH,
+        );
+        operationStartedAt = performance.now();
+        const result = await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucket,
+            Delete: {
+              Objects: versions.map((versionId) => ({
+                Key: key,
+                VersionId: versionId,
+              })),
+              Quiet: true,
+            },
+          }),
+          { abortSignal: signal },
+        );
+        // S3 can report per-version failures in a successful HTTP response.
+        if (result.Errors?.length) {
+          const codes = [...new Set(result.Errors.map((error) => error.Code))];
+          await Promise.reject(
+            new Error(
+              `S3 could not delete ${result.Errors.length} object versions (${codes.join(", ")})`,
+            ),
+          );
+        }
+        deletedVersions += versions.length;
+      }
+    } catch (error) {
+      const cause = parseError(error);
+      const failedAt = performance.now();
+      const elapsedMs = Math.round(failedAt - startedAt);
+      const operationMs = Math.round(failedAt - operationStartedAt);
+      const failure = new Error(
+        `S3 ${operation} failed (${operationMs} ms for operation, ${elapsedMs} ms total, list pages attempted: ${listingPages}, version entries read: ${versionIds.length}, versions confirmed deleted: ${deletedVersions}): ${cause.message}`,
+      );
+      failure.name = cause.name;
+      failure.cause = cause.cause;
+      await Promise.reject(failure);
     }
   }
 
