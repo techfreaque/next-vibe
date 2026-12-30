@@ -729,7 +729,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Horas",
     postComment: "Publicar comentário",
     quickAdd: "Adicionar tarefa",
-    quickAddPlaceholder: "Nova tarefa: digite um título e tecle Enter",
+    quickAddPlaceholder: "Nome da tarefa",
     quickAddHint:
       "Palavras com # viram tags. A tarefa vai para o projeto e a etapa filtrados, senão para A fazer.",
     addSubtask: "Adicionar subtarefa",

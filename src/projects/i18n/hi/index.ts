@@ -653,7 +653,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "समय सीमा पार कर चुके प्रोजेक्ट",
-    projectDeadline: "प्रोजेक्ट की समय सीमा",
+    projectDeadline: "प्रोजेक्ट की तय तारीख",
     overdueWork: "समय सीमा पार कर चुके काम",
     minutesLabel: "मिनट",
     minutesHelp: "काम में लगे मिनट लिखें, जैसे 45।",
@@ -718,7 +718,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "समय",
     postComment: "कमेंट भेजें",
     quickAdd: "टास्क जोड़ें",
-    quickAddPlaceholder: "नया टास्क: टाइटल लिखें, Enter दबाएँ",
+    quickAddPlaceholder: "काम का नाम",
     quickAddHint:
       "# वाले शब्द टैग बन जाते हैं। टास्क फ़िल्टर किए गए प्रोजेक्ट और स्टेज में जाता है, वरना 'करना है' में।",
     addSubtask: "सब-टास्क जोड़ें",

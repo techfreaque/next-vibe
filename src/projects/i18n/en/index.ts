@@ -655,7 +655,7 @@ export const translations = {
   },
   widget: {
     overdueProjects: "Overdue projects",
-    projectDeadline: "Project deadline",
+    projectDeadline: "From the project",
     overdueWork: "Overdue tasks",
     minutesLabel: "Minutes",
     minutesHelp: "Enter the minutes you worked, for example 45.",
@@ -720,7 +720,7 @@ export const translations = {
     sectionTime: "Time",
     postComment: "Post comment",
     quickAdd: "Add task",
-    quickAddPlaceholder: "New task: type a title, press Enter",
+    quickAddPlaceholder: "Task name",
     quickAddHint:
       "Words with # become tags. The task goes into the filtered project and stage, else To do.",
     addSubtask: "Add sub-task",

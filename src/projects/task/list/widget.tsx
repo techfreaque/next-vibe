@@ -29,7 +29,14 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
-import { type JSX, type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   ProjectsScope,
@@ -196,7 +203,11 @@ export function parseQuickTask(line: string): {
  */
 function TaskQuickAdd({
   projects,
+  inputRef,
+  onOpenDetails,
 }: {
+  inputRef: RefObject<InputRefObject | null>;
+  onOpenDetails?: (line: string) => void;
   projects: ProjectListResponseOutput["projects"];
 }): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -207,7 +218,6 @@ function TaskQuickAdd({
   const filterProject = form?.watch("projectId");
   const filterStatus = form?.watch("status");
   const filterTag = form?.watch("tag");
-  const inputRef = useRef<InputRefObject>(null);
   const [line, setLine] = useState("");
   const [chosenProject, setChosenProject] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -265,7 +275,7 @@ function TaskQuickAdd({
             }}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "project-quick-add-error" : undefined}
-            placeholder={t("fields.title.label")}
+            placeholder={t("widget.quickAddPlaceholder")}
             aria-label={t("widget.quickAddPlaceholder")}
             readOnly={saving}
             onKeyDown={(event) => {
@@ -310,19 +320,32 @@ function TaskQuickAdd({
           {t("widget.quickAdd")}
         </Button>
       </Div>
-      {error ? (
-        <Span
-          id="project-quick-add-error"
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {error}
-        </Span>
-      ) : saved ? (
-        <Span aria-live="polite" className="text-xs text-muted-foreground">
-          {t("widget.taskAdded", { title: saved })}
-        </Span>
-      ) : null}
+      <Div className="flex flex-wrap items-baseline gap-x-3">
+        {error ? (
+          <Span
+            id="project-quick-add-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {error}
+          </Span>
+        ) : saved ? (
+          <Span aria-live="polite" className="text-xs text-muted-foreground">
+            {t("widget.taskAdded", { title: saved })}
+          </Span>
+        ) : null}
+        {onOpenDetails && (
+          <Button
+            type="button"
+            size="unset"
+            variant="link"
+            className="min-h-8 px-0 text-xs"
+            onClick={() => onOpenDetails(line)}
+          >
+            {t("widget.sectionMore")}
+          </Button>
+        )}
+      </Div>
     </Div>
   );
 }
@@ -367,6 +390,7 @@ export function TaskCollectionControls({
     | { text: string; error: false; taskId: string; projectId: string }
   >();
   const [finishing, setFinishing] = useState(false);
+  const quickTaskInput = useRef<InputRefObject>(null);
   const form = useWidgetForm<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const companyId = interactive
@@ -392,13 +416,15 @@ export function TaskCollectionControls({
         navigation.push(endpoint.POST, { data: { companyId } }),
     );
   };
-  const createTask = (): void => {
+  const createTask = (line = ""): void => {
+    const draft = parseQuickTask(line);
     void import("../create/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.POST, {
         data: {
           projectId: taskProject,
           status: filterStatus,
-          tags: filterTag ? [filterTag] : undefined,
+          title: draft.title || undefined,
+          tags: [...draft.tags, ...(filterTag ? [filterTag] : [])],
         },
       }),
     );
@@ -408,7 +434,17 @@ export function TaskCollectionControls({
       <ControlPanelNewButton
         locale={locale}
         label={firstProject ? t("widget.newProject") : t("widget.newTask")}
-        onClick={firstProject ? createProject : createTask}
+        onClick={
+          firstProject
+            ? createProject
+            : (): void => {
+                if (filterProject && !showOverdue && quickTaskInput.current) {
+                  quickTaskInput.current.focus();
+                } else {
+                  createTask();
+                }
+              }
+        }
       />
     ) : undefined;
   const finish = async (
@@ -462,7 +498,13 @@ export function TaskCollectionControls({
   };
   const quickAdd = interactive &&
     data?.canWrite &&
-    (filterProject || projects) && <TaskQuickAdd projects={projects ?? []} />;
+    (filterProject || projects) && (
+      <TaskQuickAdd
+        projects={projects ?? []}
+        inputRef={quickTaskInput}
+        onOpenDetails={filterProject && !showOverdue ? createTask : undefined}
+      />
+    );
   return (
     <CollectionSlots
       buttons={createAction}

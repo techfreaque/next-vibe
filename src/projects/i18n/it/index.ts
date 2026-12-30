@@ -673,7 +673,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "Progetti in ritardo",
-    projectDeadline: "Scadenza del progetto",
+    projectDeadline: "Ripresa dal progetto",
     overdueWork: "Attività in ritardo",
     minutesLabel: "Minuti",
     minutesHelp: "Indica quanti minuti hai lavorato, per esempio 45.",
@@ -738,7 +738,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Ore",
     postComment: "Pubblica commento",
     quickAdd: "Aggiungi attività",
-    quickAddPlaceholder: "Nuova attività: scriva un titolo e prema Invio",
+    quickAddPlaceholder: "Nome attività",
     quickAddHint:
       "Le parole con # diventano tag. L'attività finisce nel progetto e nella fase filtrati, altrimenti in Da fare.",
     addSubtask: "Aggiungi sottoattività",

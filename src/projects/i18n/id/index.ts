@@ -667,7 +667,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "Proyek lewat tenggat",
-    projectDeadline: "Tenggat proyek",
+    projectDeadline: "Mengikuti tenggat proyek",
     overdueWork: "Tugas lewat tenggat",
     minutesLabel: "Menit",
     minutesHelp: "Masukkan jumlah menit yang kamu kerjakan, misalnya 45.",
@@ -733,7 +733,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Waktu",
     postComment: "Kirim komentar",
     quickAdd: "Tambah tugas",
-    quickAddPlaceholder: "Tugas baru: ketik judul, tekan Enter",
+    quickAddPlaceholder: "Nama tugas",
     quickAddHint:
       "Kata dengan # menjadi tag. Tugas masuk ke proyek dan tahap yang difilter, kalau tidak ke Akan dikerjakan.",
     addSubtask: "Tambah subtugas",

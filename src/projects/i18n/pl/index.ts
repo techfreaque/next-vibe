@@ -666,7 +666,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "Projekty po terminie",
-    projectDeadline: "Termin projektu",
+    projectDeadline: "Termin z projektu",
     overdueWork: "Zadania po terminie",
     minutesLabel: "Minuty",
     minutesHelp: "Podaj liczbę przepracowanych minut, na przykład 45.",
@@ -731,7 +731,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Czas",
     postComment: "Wyślij komentarz",
     quickAdd: "Dodaj zadanie",
-    quickAddPlaceholder: "Nowe zadanie: wpisz tytuł, naciśnij Enter",
+    quickAddPlaceholder: "Nazwa zadania",
     quickAddHint:
       "Słowa z # stają się tagami. Zadanie trafia do filtrowanego projektu i etapu, inaczej do Do zrobienia.",
     addSubtask: "Dodaj podzadanie",

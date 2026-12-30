@@ -677,7 +677,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "Überfällige Projekte",
-    projectDeadline: "Projekttermin",
+    projectDeadline: "Vom Projekt übernommen",
     overdueWork: "Überfällige Aufgaben",
     minutesLabel: "Minuten",
     minutesHelp:
@@ -744,7 +744,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Zeit",
     postComment: "Kommentar senden",
     quickAdd: "Aufgabe anlegen",
-    quickAddPlaceholder: "Name der neuen Aufgabe",
+    quickAddPlaceholder: "Aufgabenname",
     quickAddHint:
       "Wörter mit # werden Schlagwörter. Die Aufgabe landet im gefilterten Projekt und in der gefilterten Phase, sonst unter Offen.",
     addSubtask: "Teilaufgabe anlegen",

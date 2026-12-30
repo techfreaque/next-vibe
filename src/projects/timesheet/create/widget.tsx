@@ -137,7 +137,13 @@ export function TimesheetCreateWidget({
     };
     const openOverdue = (): void => {
       void import("../../task/list/definition").then(({ default: tasks }) =>
-        navigation.replace(tasks.GET, { data: { inbox: TaskInbox.OVERDUE } }),
+        navigation.replace(tasks.GET, {
+          data: {
+            companyId: project?.companyId,
+            projectId: data.entry.projectId,
+            inbox: TaskInbox.OVERDUE,
+          },
+        }),
       );
     };
     const openLeave = (): void => {

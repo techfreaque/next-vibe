@@ -663,7 +663,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     overdueProjects: "Projekty po termíne",
-    projectDeadline: "Termín projektu",
+    projectDeadline: "Prevzaté z projektu",
     overdueWork: "Úlohy po termíne",
     minutesLabel: "Minúty",
     minutesHelp: "Zadaj počet odpracovaných minút, napríklad 45.",
@@ -728,7 +728,7 @@ export const translations: typeof enTranslations = {
     sectionTime: "Čas",
     postComment: "Odoslať komentár",
     quickAdd: "Pridať úlohu",
-    quickAddPlaceholder: "Nová úloha: napíšte názov a stlačte Enter",
+    quickAddPlaceholder: "Názov úlohy",
     quickAddHint:
       "Slová s # sa stanú štítkami. Úloha pôjde do filtrovaného projektu a fázy, inak do Na spracovanie.",
     addSubtask: "Pridať podúlohu",
