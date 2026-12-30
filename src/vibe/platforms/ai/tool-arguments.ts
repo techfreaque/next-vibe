@@ -1031,6 +1031,19 @@ export function unknownToolFields(
     return nestedIssues;
   }
   const label = unknown.length === 1 ? "Unknown key" : "Unknown keys";
+  if (
+    properties &&
+    ["query", "modelType", "contentLevel", "intelligence"].every((field) =>
+      Object.hasOwn(properties, field),
+    ) &&
+    ["'toolName'", "'category'", "'filter'"].some((key) =>
+      unknown.includes(key),
+    )
+  ) {
+    hints.push(
+      `Put only model filters in ${MODEL_LIST_ALIAS} input: query for search text, modelType for the kind of model, contentLevel for its content policy, and intelligence for its capability tier. When using ${EXECUTE_TOOL_ALIAS}, put toolName beside input`,
+    );
+  }
   const missing = (schema.required ?? []).filter(
     (field) => !Object.hasOwn(value, field),
   );

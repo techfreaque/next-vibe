@@ -3719,7 +3719,7 @@ describe("model tool arguments", () => {
     expect(validator.safeParse(input).success).toBe(true);
   });
 
-  it("guides models callers to omit unsupported pagination fields (prod 93s-qzbQ2Q9Peqhe)", () => {
+  it("guides models callers to use the declared filters (prod 93s-qzbQ2Q9Peqhe)", () => {
     const schema = z.object({
       query: z.string().optional(),
       modelType: z.enum(["text", "image", "video", "audio"]).optional(),
@@ -3738,6 +3738,14 @@ describe("model tool arguments", () => {
     expect(invalid.error?.issues[0]?.message).toContain(
       "Omit pageSize. models returns all matching models in one call; narrow with query, modelType, contentLevel, or intelligence",
     );
+    const [wrappedIssue] = unknownToolFields(
+      toolInputToJsonSchema(schema),
+      { toolName: "models", category: "image", filter: "edit", modelType: "image" },
+      "input",
+    );
+    expect(wrappedIssue).toContain("Put only model filters in models input");
+    expect(wrappedIssue).toContain("query for search text");
+    expect(wrappedIssue).toContain("put toolName beside input");
     expect(
       validator.safeParse({ query: "uncensored", modelType: "text" }).success,
     ).toBe(true);
