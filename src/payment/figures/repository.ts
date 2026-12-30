@@ -148,7 +148,7 @@ export class PaymentFiguresRepository {
         wants("recentQuotes") ? readRecentQuotes(scope) : undefined,
         wants("recentBills") ? readRecentBills(scope) : undefined,
         wants(...CREDIT_CONTROL_FIGURES)
-          ? readCreditControl(data.figures, companyId, userId, logger, locale)
+          ? readCreditControl(data, companyId, userId, logger, locale)
           : success({}),
       ]);
       if (!creditControl.success) {

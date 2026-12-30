@@ -23,6 +23,7 @@ import { z } from "zod";
 
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
+import { LATE_CHARGE_DRAFT_STATUSES } from "../credit-control/enum";
 import { PAYMENT_FIGURES_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -101,6 +102,33 @@ const { GET } = createEndpoint({
       lateInstalments: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.lateInstalments.label",
         description: "get.figures.lateInstalments.description",
+      }),
+      lateChargeAsOfDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.fields.range",
+        schema: z.iso.date().optional(),
+      }),
+      lateChargeInvoiceId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.columns.number",
+        schema: z.uuid().optional(),
+      }),
+      lateChargeStatus: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.columns.status",
+        schema: z.enum(LATE_CHARGE_DRAFT_STATUSES).optional(),
+      }),
+      lateFeesApproved: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.lateFeesApproved",
+      }),
+      lateFeesWaived: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.lateFeesWaived",
+      }),
+      lateFeeOverdueInvoices: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.lateFeeOverdueInvoices",
       }),
       lateFeesToApprove: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.lateFeesToApprove.label",

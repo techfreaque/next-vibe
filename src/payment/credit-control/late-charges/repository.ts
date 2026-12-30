@@ -10,6 +10,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
@@ -32,6 +34,7 @@ import {
   type lateChargeDraftItemSchema,
 } from "./[id]/shared/fields";
 import type {
+  LateChargesDashboardResponse,
   LateChargesGetRequest,
   LateChargesGetResponse,
   LateChargesPostRequest,
@@ -53,7 +56,41 @@ function extractInvoiceNumber(row: {
   return row.providerInvoiceId;
 }
 
+import { lateChargesDashboard } from "./layout";
+
 export class CreditControlLateChargesRepository {
+  static async openDashboard(
+    data: LateChargesGetRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<LateChargesDashboardResponse>> {
+    const report = await this.listDrafts(user.id, data, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: lateChargesDashboard,
+      title: scopedTranslation.scopedT(locale).t("lateCharges.title"),
+      companyId: data.companyId,
+      canShare: report.data.canManage,
+      sourceParams: {
+        ...(data.invoiceId ? { lateChargeInvoiceId: data.invoiceId } : {}),
+        ...(data.status ? { lateChargeStatus: data.status } : {}),
+      },
+      defaultSourceParams: {
+        lateChargeAsOfDate: report.data.evaluatedAsOfDate,
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listDrafts(
     userId: string,
     data: LateChargesGetRequest,

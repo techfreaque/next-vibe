@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
         label: "देर से चल रही किस्तें",
         description: "चालू भुगतान योजनाओं की वे किस्तें जिनकी तारीख निकल गई",
       },
+      lateFeesApproved: "जाँचे गए",
+      lateFeesWaived: "नहीं लिए गए",
+      lateFeeOverdueInvoices: "देर वाले बिल",
       lateFeesToApprove: {
         label: "मंज़ूरी के लिए विलंब शुल्क",
         description: "बकाया बिलों पर गिना गया, फ़ैसला बाकी",

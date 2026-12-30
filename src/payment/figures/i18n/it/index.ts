@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
         label: "Rate scadute",
         description: "Rate di piani attivi oltre la data",
       },
+      lateFeesApproved: "Controllati",
+      lateFeesWaived: "Non addebitati",
+      lateFeeOverdueInvoices: "Fatture scadute",
       lateFeesToApprove: {
         label: "Penali di mora da approvare",
         description: "Calcolate su fatture scadute e ancora da decidere",

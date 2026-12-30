@@ -5,6 +5,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -33,6 +34,7 @@ import {
   overdueInvoiceItemSchema,
 } from "./[id]/shared/fields";
 import { refreshLateCharges } from "./[id]/shared/refresh";
+import { LATE_CHARGES_ALIAS } from "./layout";
 
 const LateChargesGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -62,6 +64,7 @@ const fields = customWidgetObject({
   usage: { request: "data", response: true },
   children: {
     ...lateChargeFilters,
+    ...dashboardFields(scopedTranslation, { period: "fields.asOfDate" }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.SELECT,
@@ -156,7 +159,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["payment", "credit-control", "late-charges"],
-  aliases: ["credit-control-late-charges"],
+  aliases: [LATE_CHARGES_ALIAS],
   title: "lateCharges.title" as const,
   titleShort: "lateCharges.titleShort" as const,
   description: "lateCharges.description" as const,
@@ -214,6 +217,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: LATE_CHARGES_ALIAS,
+          title: "Late fees",
+          companyId: "00000000-0000-4000-8000-000000000001",
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         canManage: true,
         evaluatedAsOfDate: "2026-07-01",
@@ -501,7 +516,8 @@ const { POST } = createEndpoint({
 });
 
 export type LateChargesGetRequest = typeof GET.types.RequestOutput;
-export type LateChargesGetResponse = typeof GET.types.ResponseOutput;
+export type LateChargesDashboardResponse = typeof GET.types.ResponseOutput;
+export type LateChargesGetResponse = Omit<LateChargesDashboardResponse, "view">;
 export type LateChargesPostRequest = typeof POST.types.RequestOutput;
 export type LateChargesPostResponse = typeof POST.types.ResponseOutput;
 

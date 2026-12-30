@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
         label: "Cuotas vencidas",
         description: "Cuotas de planes de pago activos con fecha pasada",
       },
+      lateFeesApproved: "Revisados",
+      lateFeesWaived: "No cobrados",
+      lateFeeOverdueInvoices: "Facturas vencidas",
       lateFeesToApprove: {
         label: "Recargos por aprobar",
         description: "Calculados para facturas vencidas y aún sin decidir",

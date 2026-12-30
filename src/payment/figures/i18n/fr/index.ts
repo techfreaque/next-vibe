@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
         label: "Échéances en retard",
         description: "Échéances dépassées des plans de paiement en cours",
       },
+      lateFeesApproved: "Vérifiés",
+      lateFeesWaived: "Non facturés",
+      lateFeeOverdueInvoices: "Factures en retard",
       lateFeesToApprove: {
         label: "Pénalités de retard à valider",
         description: "Calculées sur des factures échues, décision en attente",

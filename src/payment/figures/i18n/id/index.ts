@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
         label: "Cicilan terlambat",
         description: "Cicilan rencana pembayaran aktif yang lewat tanggal",
       },
+      lateFeesApproved: "Sudah diperiksa",
+      lateFeesWaived: "Tidak ditagih",
+      lateFeeOverdueInvoices: "Faktur jatuh tempo",
       lateFeesToApprove: {
         label: "Denda menunggu persetujuan",
         description: "Dihitung untuk faktur lewat tempo dan belum diputuskan",

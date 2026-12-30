@@ -62,6 +62,9 @@ export const translations: typeof enTranslations = {
         label: "Überfällige Raten",
         description: "Raten laufender Ratenzahlungen, deren Termin vorbei ist",
       },
+      lateFeesApproved: "Geprüft",
+      lateFeesWaived: "Nicht berechnet",
+      lateFeeOverdueInvoices: "Überfällige Rechnungen",
       lateFeesToApprove: {
         label: "Verzugskosten zur Freigabe",
         description:

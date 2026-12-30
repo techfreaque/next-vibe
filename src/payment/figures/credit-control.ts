@@ -7,11 +7,16 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { countFigure, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import {
+  countFigure,
+  type Scalar,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../credit-control/i18n";
 import { CreditControlInstalmentsRepository } from "../credit-control/instalments/repository";
+import { LATE_CHARGES_ALIAS } from "../credit-control/late-charges/layout";
 import { CreditControlLateChargesRepository } from "../credit-control/late-charges/repository";
 import { CreditControlLimitsRepository } from "../credit-control/limits/repository";
 import type {
@@ -23,6 +28,9 @@ export const CREDIT_CONTROL_FIGURES = [
   "customersOverLimit",
   "lateInstalments",
   "lateFeesToApprove",
+  "lateFeesApproved",
+  "lateFeesWaived",
+  "lateFeeOverdueInvoices",
 ] as const;
 
 type Figures = Pick<
@@ -32,14 +40,24 @@ type Figures = Pick<
 
 /** The counts above the three lists, so that a tile and its list agree. */
 export async function readCreditControl(
-  asked: PaymentFiguresRequestOutput["figures"],
+  requested: PaymentFiguresRequestOutput,
   companyId: string,
   userId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<ResponseType<Figures>> {
   const { t } = scopedTranslation.scopedT(locale);
-  const wants = (name: keyof Figures): boolean => wantsFigure(asked, name);
+  const wants = (...names: (keyof Figures)[]): boolean =>
+    wantsFigure(requested.figures, ...names);
+  const end = requested.range
+    ? new Date(Math.min(Date.now(), requested.range.to.getTime() - 1))
+    : undefined;
+  const invoiceId = requested.lateChargeInvoiceId;
+  const asOfDate =
+    requested.lateChargeAsOfDate ??
+    (wants("lateFeeOverdueInvoices")
+      ? end?.toISOString().slice(0, 10)
+      : undefined);
   const [limits, plans, fees] = await Promise.all([
     wants("customersOverLimit")
       ? CreditControlLimitsRepository.listLimits(
@@ -57,10 +75,20 @@ export async function readCreditControl(
           locale,
         )
       : undefined,
-    wants("lateFeesToApprove")
+    wants(
+      "lateFeesToApprove",
+      "lateFeesApproved",
+      "lateFeesWaived",
+      "lateFeeOverdueInvoices",
+    )
       ? CreditControlLateChargesRepository.listDrafts(
           userId,
-          { companyId },
+          {
+            companyId,
+            asOfDate,
+            invoiceId,
+            status: requested.lateChargeStatus,
+          },
           logger,
           locale,
         )
@@ -76,6 +104,23 @@ export async function readCreditControl(
     return fees;
   }
   const data = { companyId };
+  const feeCount = (
+    value: number,
+    status: "DRAFT" | "APPROVED" | "WAIVED",
+  ): Scalar =>
+    countFigure(value, {
+      better: status === "DRAFT" ? "lower" : undefined,
+      link: {
+        tool: LATE_CHARGES_ALIAS,
+        label: t("lateCharges.title"),
+        data: {
+          companyId,
+          status,
+          ...(invoiceId ? { invoiceId } : {}),
+          ...(asOfDate ? { asOfDate } : {}),
+        },
+      },
+    });
   return success({
     customersOverLimit:
       limits &&
@@ -97,14 +142,22 @@ export async function readCreditControl(
           data: { ...data, status: "ACTIVE" },
         },
       }),
-    lateFeesToApprove:
+    lateFeesToApprove: fees && feeCount(fees.data.summary.draftCount, "DRAFT"),
+    lateFeesApproved:
+      fees && feeCount(fees.data.summary.approvedCount, "APPROVED"),
+    lateFeesWaived: fees && feeCount(fees.data.summary.waivedCount, "WAIVED"),
+    lateFeeOverdueInvoices:
       fees &&
-      countFigure(fees.data.summary.draftCount, {
+      countFigure(fees.data.summary.overdueInvoiceCount, {
         better: "lower",
         link: {
-          tool: "credit-control-late-charges",
-          label: t("lateCharges.title"),
-          data: { ...data, status: "DRAFT" },
+          tool: "credit-control-overdue-invoices",
+          label: t("lateCharges.summaryOverdueInvoices"),
+          data: {
+            companyId,
+            asOfDate: fees.data.evaluatedAsOfDate,
+            ...(invoiceId ? { invoiceId } : {}),
+          },
         },
       }),
   });

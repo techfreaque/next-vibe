@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
         label: "Zaległe raty",
         description: "Raty z trwających planów spłat po terminie",
       },
+      lateFeesApproved: "Sprawdzone",
+      lateFeesWaived: "Nienaliczone",
+      lateFeeOverdueInvoices: "Faktury po terminie",
       lateFeesToApprove: {
         label: "Opłaty za zwłokę do zatwierdzenia",
         description: "Naliczone za zaległe faktury, bez decyzji",

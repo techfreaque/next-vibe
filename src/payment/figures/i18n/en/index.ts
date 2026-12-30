@@ -59,6 +59,9 @@ export const translations = {
         label: "Late instalments",
         description: "Instalments of running payment plans past their date",
       },
+      lateFeesApproved: "Checked",
+      lateFeesWaived: "Not charged",
+      lateFeeOverdueInvoices: "Overdue invoices",
       lateFeesToApprove: {
         label: "Late fees to approve",
         description: "Calculated for overdue invoices and not decided yet",

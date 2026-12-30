@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   Alert,
   AlertDescription,
@@ -10,9 +11,6 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Scale } from "next-vibe/ui/components/icons/Scale";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
@@ -142,31 +140,7 @@ export function LateChargeControls({
         title={t("lateCharges.disclaimerTitle")}
         message={matchedData.disclaimer}
       />
-      <MetricGrid columns={4} className="grid-cols-2">
-        <MetricCard
-          label={t("lateCharges.summaryDrafts")}
-          value={matchedData.summary.draftCount}
-          variant={matchedData.summary.draftCount > 0 ? "warning" : "default"}
-          icon={<Scale className="h-4 w-4" />}
-        />
-        <MetricCard
-          label={t("lateCharges.summaryApproved")}
-          value={matchedData.summary.approvedCount}
-          variant="success"
-        />
-        <MetricCard
-          label={t("lateCharges.summaryWaived")}
-          value={matchedData.summary.waivedCount}
-          variant="muted"
-        />
-        <MetricCard
-          label={t("lateCharges.summaryOverdueInvoices")}
-          value={matchedData.summary.overdueInvoiceCount}
-          variant={
-            matchedData.summary.overdueInvoiceCount > 0 ? "danger" : "default"
-          }
-        />
-      </MetricGrid>
+      <SenseDashboardWidget inline />
     </Div>
   );
   return (
