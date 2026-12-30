@@ -10,13 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     dbPool: "long-running",
-    handler: ({ data, logger, t, locale }) =>
-      PlatformSummaryRepository.get(
-        logger,
-        t,
-        locale,
-        data.section,
-        data.profile,
-      ),
+    handler: ({ data, logger, t, locale, user }) =>
+      PlatformSummaryRepository.openDashboard(data, logger, t, locale, user),
   },
 });

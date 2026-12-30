@@ -4,6 +4,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
+import {
+  dashboardFields,
+  senseFigureField,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { categorySummarySchema } from "next-vibe/unified-ui/_shared/category-summary";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -16,6 +21,7 @@ import { z } from "zod";
 
 import overview from "../overview/definition";
 import { scopedTranslation } from "../overview/i18n";
+import { PLATFORM_SUMMARY_ALIAS } from "./layout";
 
 const summarySchema = categorySummarySchema(
   z.enum([
@@ -56,10 +62,15 @@ const render = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PlatformSummaryWidget })),
 );
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "platformSummary.period" },
+);
+
 const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["analytics", "business", "summary"],
-  aliases: ["platform-summary"],
+  aliases: [PLATFORM_SUMMARY_ALIAS],
   title: "platformSummary.title",
   titleShort: "platformSummary.title",
   description: "platformSummary.description",
@@ -73,6 +84,24 @@ const { GET } = createEndpoint({
     render,
     usage: { request: "data", response: true },
     children: {
+      ...dashboardControls,
+      ...analyticsSourceFields,
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
+      platformCost: senseFigureField(scopedTranslation, "scalar", {
+        label: "platformSummary.valuationCost",
+      }),
+      platformMargin: senseFigureField(scopedTranslation, "scalar", {
+        label: "platformSummary.valuationMargin",
+      }),
+      platformMetrics: senseFigureField(scopedTranslation, "records", {
+        label: "platformSummary.title",
+      }),
+      platformAttention: senseFigureField(scopedTranslation, "status", {
+        label: "get.widget.alerts.title",
+      }),
+      platformRecent: senseFigureField(scopedTranslation, "records", {
+        label: "platformSummary.recent",
+      }),
       section: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

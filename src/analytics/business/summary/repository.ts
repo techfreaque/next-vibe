@@ -10,6 +10,10 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { analyticsSourceWindow } from "next-vibe/dataflow/dashboard/analytics";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getUnhealthyConnectionCount } from "next-vibe/remote-connection/health-summary";
@@ -39,6 +43,8 @@ import { humanUserSql } from "@/users/audience-sql";
 
 import type { BusinessOverviewT } from "../overview/i18n";
 import type { PlatformSummaryInput, PlatformSummaryOutput } from "./definition";
+import { platformSummaryFigures } from "./figures";
+import { platformSummaryDashboard } from "./layout";
 import { getWorkspaceMetrics, isWorkspaceSection } from "./workspace-metrics";
 
 type Section = NonNullable<PlatformSummaryInput["section"]>;
@@ -401,7 +407,7 @@ export class PlatformSummaryRepository {
   ): ReturnType<typeof getSection> {
     // The fixed 30-day window changes at UTC midnight. Only recent activity
     // resolves locale-specific task names. All sections are platform-wide.
-    const key = `${win.to.getTime()}:${section}:${section === "activity" ? locale : ""}:${section === "operations" && includePaymentAlerts}`;
+    const key = `${win.from.getTime()}:${win.to.getTime()}:${section}:${section === "activity" ? locale : ""}:${section === "operations" && includePaymentAlerts}`;
     const pending = PlatformSummaryRepository.pendingSections.get(key);
     if (pending) {
       return pending;
@@ -415,17 +421,75 @@ export class PlatformSummaryRepository {
     return load;
   }
 
+  static async openDashboard(
+    data: PlatformSummaryInput,
+    logger: EndpointLogger,
+    t: BusinessOverviewT,
+    locale: CountryLanguage,
+    user: JwtPrivatePayloadType,
+  ): Promise<ResponseType<PlatformSummaryOutput>> {
+    const chosen =
+      data.range ?? (data.period ? sensePeriodRange(data.period) : undefined);
+    const win = chosen
+      ? analyticsSourceWindow({ range: chosen, granularity: data.granularity })
+      : resolveAnalyticsWindow({
+          range: AnalyticsRange.LAST_30_DAYS,
+          granularity: AnalyticsGranularity.AUTO,
+        });
+    const report = await this.get(
+      logger,
+      t,
+      locale,
+      data.section,
+      data.profile,
+      win,
+    );
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        ...platformSummaryFigures(
+          report.data.summary,
+          new Set(data.figures),
+          t,
+          locale,
+          win,
+        ),
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: platformSummaryDashboard(data.section, data.profile),
+      actor: { user, locale },
+      title: t("platformSummary.title"),
+      companyId: null,
+      canShare: true,
+      editing: data.editing,
+      period: data.period,
+      defaultRange: { from: win.from, to: win.to },
+      sourceParams: {
+        ...(data.section ? { section: data.section } : {}),
+        ...(data.profile ? { profile: data.profile } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async get(
     logger: EndpointLogger,
     t: BusinessOverviewT,
     locale: CountryLanguage,
     section?: Section,
     profile?: PlatformSummaryInput["profile"],
-  ): Promise<ResponseType<PlatformSummaryOutput>> {
-    const win = resolveAnalyticsWindow({
+    win = resolveAnalyticsWindow({
       range: AnalyticsRange.LAST_30_DAYS,
       granularity: AnalyticsGranularity.AUTO,
-    });
+    }),
+  ): Promise<ResponseType<PlatformSummaryOutput>> {
     const { from, to } = serializeWindow(win);
     const sections: Section[] = section
       ? [section]

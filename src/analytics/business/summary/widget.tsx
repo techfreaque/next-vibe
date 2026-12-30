@@ -1,5 +1,8 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
+import { BlockResult } from "next-vibe/dataflow/dashboard/widget/results";
+import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
@@ -126,6 +129,60 @@ function SummaryPanel({
   );
 }
 
+function SummaryBlocks({
+  view,
+  section,
+}: {
+  view: NonNullable<PlatformSummaryOutput["view"]>;
+  section: Section;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const open = async (link: SenseLink): Promise<void> => {
+    const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+    const target = await getEndpoint(link.tool);
+    if (target) {
+      navigation.push(target, {
+        data: link.data,
+        urlPathParams: link.urlPathParams,
+      });
+    }
+  };
+  const full = [
+    "operations",
+    "activity",
+    "payments",
+    "referral",
+    "instances",
+  ].includes(section);
+  return (
+    <Div className={full ? "grid min-w-0 grid-cols-2 gap-2" : "contents"}>
+      {view.blocks.map((block) => (
+        <Div
+          key={block.id}
+          className={
+            block.display === "tile" ? "min-w-0" : "col-span-full min-w-0"
+          }
+        >
+          <BlockResult
+            block={block}
+            period={view.period}
+            locale={locale}
+            onOpen={
+              interactive
+                ? (link) => {
+                    void open(link);
+                  }
+                : undefined
+            }
+          />
+        </Div>
+      ))}
+    </Div>
+  );
+}
+
 function SummarySection({
   section,
   profile,
@@ -157,6 +214,10 @@ function SummarySection({
     const timer = setTimeout(() => setExpired(attempt), SUMMARY_TIMEOUT_MS);
     return (): void => clearTimeout(timer);
   }, [attempt, ready, read.isError]);
+  const view = read.isLoadingFresh ? undefined : read.data?.view;
+  if (view?.blocks.length && view.blocks.every((block) => block.result)) {
+    return <SummaryBlocks view={view} section={section} />;
+  }
   if (ready && section === "payments") {
     return (
       <Div className="min-w-0 space-y-3">
@@ -264,6 +325,9 @@ export function PlatformSummaryWidget(): JSX.Element {
   const section = form?.getValues("section");
   const home = form?.getValues("profile") === "home";
   const interactive = useWidgetIsInteractive();
+  if (response?.view) {
+    return <SenseDashboardWidget inline />;
+  }
   if (response?.summary) {
     return <SummaryPanel summary={response.summary} />;
   }
