@@ -60,6 +60,15 @@ Each box runs its OWN pdns + its OWN health daemon, independently. When S1 dies:
 
 Caddy checks every 2 seconds and also checks admission before dispatch. The DNS sweep takes the two sequential public probe durations plus a 2-second interval. Install `ha-dns-publish.path` and `ha-dns-publish.service` under `/etc/systemd/system` on each host and enable the path unit. An atomic zone rename triggers an immediate zone reload and an exact cache purge for apex and www. PowerDNS also checks the zone at 5-second intervals. Apex/www records carry a 10-second TTL. Resolver floors and existing connections can extend client convergence. Verify the actual server via `X-HA-Upstream` on a request pinned to the old edge. Tune `EDGE_CHECK_INTERVAL`, `EDGE_FAIL_THRESHOLD` and `EDGE_APEX_TTL` in the health Compose file.
 
+## Update the installed watcher script
+
+Run `bash ha/install.sh dns-watcher check` on each host to compare the
+running watcher's settings with its Compose configuration. Drain one host
+with a healthy peer, then run `bash ha/install.sh dns-watcher install` from
+the release files on the drained host. This restarts the existing watcher
+and verifies the script it runs. Pass the saved script path after `install`
+to restore it. Verify the authoritative answers before lifting the drain.
+
 ## Files
 
 | File                          | What                                                                                                                        |

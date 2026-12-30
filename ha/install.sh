@@ -7,6 +7,7 @@ Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-
                           [--dry-run] [--no-dns-follow]
        bash ha/install.sh routing <s1|s2> [--stock | <file.caddy>...]
        bash ha/install.sh dns <s1|s2> [--dry-run]
+       bash ha/install.sh dns-watcher <check|install> [script]
        bash ha/install.sh test
 
 The default monitoring set installs browser smoke and network path evidence.
@@ -45,6 +46,17 @@ case "$action" in
     exec bash "$here/edge-lb/install-routing.sh" "$node" "$@"
     ;;
   dns) shift; exec bash "$here/edge-dns/edge-up.sh" "$@" ;;
+  dns-watcher)
+    set +x
+    shift
+    . /etc/ha-failover/ha.env
+    case "${HA_NODE:-}" in s1|s2) ;; *) die "HA_NODE must be s1 or s2" ;; esac
+    export HA_DOMAIN NODE_PUBLIC_IP="${HA_SELF_PUBLIC:?}" NODE_WG_IP="${HA_SELF_WG:?}" EDGE_SELF_NODE="$HA_NODE"
+    if [ "${1:-}" = install ] && [ "$#" -eq 1 ]; then
+      set -- install "$here/edge-dns/health/ha-dns-health.sh"
+    fi
+    exec python3 -I "$here/edge-dns/health/install-watcher.py" "$@"
+    ;;
   test)
     [ "$#" -eq 1 ] || die "test takes no arguments"
     python3 -B "$here/edge-smoke/test-edge-smoke.py"
