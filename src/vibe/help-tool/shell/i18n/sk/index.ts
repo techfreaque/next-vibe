@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   searchShortcut: "Ctrl K",
   you: "Menu účtu",
   youDestination: "Ty",
-  searchPlaceholder: "Nájdi akciu alebo záznam",
+  searchPlaceholder: "Aplikácie, akcie alebo záznamy",
   customerSearchPlaceholder: "Hľadaj svoje kľúče, médiá a faktúry",
   profileSettings: "Nastavenia profilu",
   preferences: "Predvoľby",

@@ -32,7 +32,9 @@ import {
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { scopedTranslation as numberCopy } from "next-vibe/unified-ui/widgets/form-fields/i18n";
 import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
+import { decimalInputText } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-value";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -119,6 +121,7 @@ export function VendorCreditCreateWidget({
       ? (chosenMode ?? (bill.purchaseOrderId ? "items" : "amount"))
       : undefined;
   const { t: tCredit } = customerCreditCopy.scopedT(locale);
+  const { t: numberT } = numberCopy.scopedT(locale);
   const companyList = useMemo(
     () => (companyId ? { companyId } : undefined),
     [companyId],
@@ -276,6 +279,8 @@ export function VendorCreditCreateWidget({
       </Span>
     ) : undefined;
 
+  const invalidCreditAmount = Number.isNaN(asked);
+
   const supplierMissing =
     form.formState.isSubmitted && billId === "" && !supplierName;
   const pickSupplier = (choice: PickedCustomer): void => {
@@ -411,18 +416,29 @@ export function VendorCreditCreateWidget({
                 presentation="money"
                 currency={noteCurrency}
                 disabled={disabled}
-                aria-invalid={total > creditable}
+                aria-invalid={invalidCreditAmount || total > creditable}
+                aria-describedby="supplier-credit-amount-hint"
                 onChange={(value) => creditAmount(value)}
                 onClear={() => creditAmount(undefined)}
               />
-              {overLimit ?? (
-                <Span className="text-sm text-muted-foreground">
-                  {tCredit("post.widget.amountLabel", {
-                    label: tCredit("post.widget.available"),
-                    amount: money(creditable),
-                  })}
-                </Span>
-              )}
+              <Div id="supplier-credit-amount-hint">
+                {invalidCreditAmount ? (
+                  <Span className="text-sm text-destructive" role="alert">
+                    {numberT("numberFormat", {
+                      example: decimalInputText(23.8, locale, "money", true),
+                    })}
+                  </Span>
+                ) : (
+                  (overLimit ?? (
+                    <Span className="text-sm text-muted-foreground">
+                      {tCredit("post.widget.amountLabel", {
+                        label: tCredit("post.widget.available"),
+                        amount: money(creditable),
+                      })}
+                    </Span>
+                  ))
+                )}
+              </Div>
             </Div>
           ) : null}
         </Div>

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   searchShortcut: "Ctrl K",
   you: "खाता मेन्यू",
   youDestination: "आप",
-  searchPlaceholder: "कार्रवाई या रिकॉर्ड खोजें",
+  searchPlaceholder: "ऐप, कार्रवाई या रिकॉर्ड खोजें",
   customerSearchPlaceholder: "अपनी कुंजियाँ, मीडिया और इनवॉइस खोजें",
   profileSettings: "प्रोफ़ाइल सेटिंग",
   preferences: "पसंद",

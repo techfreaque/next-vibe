@@ -14,7 +14,7 @@ export const translations = {
   searchShortcut: "Ctrl K",
   you: "Account menu",
   youDestination: "You",
-  searchPlaceholder: "Find an action or record",
+  searchPlaceholder: "Apps, actions or records",
   customerSearchPlaceholder: "Search your keys, media and invoices",
   profileSettings: "Profile settings",
   preferences: "Preferences",
