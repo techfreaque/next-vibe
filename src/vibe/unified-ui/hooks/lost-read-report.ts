@@ -165,17 +165,32 @@ export function watchLostReads(): void {
   }
   globalThis.__vibeLostReadPageWatch = true;
   pageLifecycle();
+  let hiddenTask: ReturnType<typeof setTimeout> | undefined;
+  const cancelHiddenTask = (): void => {
+    clearTimeout(hiddenTask);
+    hiddenTask = undefined;
+  };
   addDocumentListener("visibilitychange", () => {
     if (getVisibilityState() === "hidden") {
       // Wait one task: a non-persisted pagehide that follows decides how
       // the page left (iOS fires hidden just before pagehide).
-      setTimeout(onPageHidden, 0);
+      hiddenTask ??= setTimeout(() => {
+        hiddenTask = undefined;
+        onPageHidden();
+      }, 0);
     } else {
+      // The page can return before the deferred task runs. Apply its hidden
+      // transition first so the held read receives the return notification.
+      if (hiddenTask !== undefined) {
+        cancelHiddenTask();
+        onPageHidden();
+      }
       onPageVisible();
     }
   });
   if (typeof window !== "undefined") {
     addWindowListener("pagehide", (event) => {
+      cancelHiddenTask();
       onPagehide(event.persisted);
     });
   }

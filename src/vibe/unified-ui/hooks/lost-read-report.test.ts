@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 import {
   holdLostReadReport,
@@ -18,6 +18,7 @@ describe("held lost-read reports", () => {
   beforeEach(() => {
     settlements = [];
     globalThis.__vibeLostReadReports = undefined;
+    globalThis.__vibeLostReadPageWatch = undefined;
     globalThis.__vibeLostReadReturnListeners = undefined;
     Object.defineProperty(globalThis, "document", {
       value: {
@@ -39,6 +40,7 @@ describe("held lost-read reports", () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     Object.defineProperty(globalThis, "document", { value: undefined, configurable: true, writable: true });
     Object.defineProperty(globalThis, "window", { value: undefined, configurable: true, writable: true });
   });
@@ -70,6 +72,40 @@ describe("held lost-read reports", () => {
     expect(settlements).toMatchObject([
       { recovered: true, requestId: "r2", hiddenBeforeSettle: true },
     ]);
+  });
+
+  it("retries a held read when the page returns before the hidden task runs", () => {
+    jest.useFakeTimers();
+    const page = new EventTarget();
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        get visibilityState() {
+          return visibility;
+        },
+        addEventListener: page.addEventListener.bind(page),
+        removeEventListener: page.removeEventListener.bind(page),
+      },
+    });
+    const onReturn = jest.fn();
+    const stop = onLostReadPageReturn(onReturn);
+    try {
+      holdLostReadReport(KEY, (s) => settlements.push(s));
+      visibility = "hidden";
+      page.dispatchEvent(new Event("visibilitychange"));
+      visibility = "visible";
+      page.dispatchEvent(new Event("visibilitychange"));
+      jest.runOnlyPendingTimers();
+
+      expect(onReturn).toHaveBeenCalledTimes(1);
+      settleLostRead(KEY, { recovered: true, requestId: "r2" });
+      expect(settlements).toMatchObject([
+        { recovered: true, requestId: "r2", hiddenBeforeSettle: true },
+      ]);
+    } finally {
+      stop();
+    }
   });
 
   it("keeps holding a read lost again right after the return", () => {
