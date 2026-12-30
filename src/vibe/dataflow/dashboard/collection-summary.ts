@@ -89,6 +89,7 @@ export function collectionSummaryResult({
   currencyPrecision,
   locale,
   range,
+  supportsPeriod,
 }: {
   amounts?: ResourceFooterTotals;
   counts?: readonly {
@@ -102,6 +103,7 @@ export function collectionSummaryResult({
   currencyPrecision?: number;
   locale: CountryLanguage;
   range?: TimeRange;
+  supportsPeriod?: true;
 }): Records {
   const { t } = scopedTranslation.scopedT(locale);
   const sums = Object.entries(amounts?.cells ?? {});
@@ -171,6 +173,7 @@ export function collectionSummaryResult({
     rows,
     filteredTotal: rows.length,
     nextCursor: null,
+    ...(supportsPeriod ? { supportsPeriod } : {}),
     ...context({ range }),
   };
 }

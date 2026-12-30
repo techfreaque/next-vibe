@@ -199,7 +199,7 @@ function BlockSettings({
           onSelect={(display) => onChange({ display })}
         />
       )}
-      {block.result?.range && (
+      {(block.result?.range || block.result?.supportsPeriod) && (
         <Choice
           label={t("edit.period")}
           value={block.period ?? NONE}

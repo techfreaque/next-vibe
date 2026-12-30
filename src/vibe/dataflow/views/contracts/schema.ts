@@ -185,6 +185,8 @@ const resultContext = {
   link: senseLinkSchema.optional(),
   /** Set only when the figure depends on the chosen period. */
   range: senseIntervalSchema.optional(),
+  /** The source can apply a period even when this result covers all time. */
+  supportsPeriod: z.literal(true).optional(),
   /** What else belongs to the figure, such as how many documents. */
   note: z.string().max(400).optional(),
 };

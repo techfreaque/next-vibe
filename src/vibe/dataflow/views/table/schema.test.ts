@@ -33,6 +33,7 @@ test("keeps record totals and linked detail rows in a Sense block", () => {
       },
     ],
     footer: { amount: 25 },
+    supportsPeriod: true,
     filteredTotal: 1,
     nextCursor: null,
   } satisfies Extract<SenseResult, { kind: "records" }>;
