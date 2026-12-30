@@ -51,6 +51,45 @@ describe("Revolut X read-only transactions", () => {
     });
   });
 
+  it("ends the list at an empty cursor", async () => {
+    const client = createRevolutXClient(apiKey, signingKey, async () =>
+      Response.json({
+        ...list,
+        metadata: { ...list.metadata, next_cursor: "" },
+      }),
+    );
+    const result = await client?.readTransactions(start, end);
+    expect(result?.success && result.data).toHaveLength(2);
+  });
+
+  it("waits as long as the provider asks and then goes on", async () => {
+    let calls = 0;
+    const client = createRevolutXClient(apiKey, signingKey, async () => {
+      calls++;
+      return calls === 1
+        ? new Response(null, { status: 429, headers: { "Retry-After": "20" } })
+        : Response.json(send);
+    });
+    const started = Date.now();
+    expect((await client?.readTransaction(send.id))?.success).toBe(true);
+    expect(calls).toBe(2);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(15);
+  });
+
+  it("accepts the external account name the live API uses", async () => {
+    const live = {
+      ...send,
+      destination: { ...send.destination, account: { type: "external_crypto" } },
+    };
+    const client = createRevolutXClient(apiKey, signingKey, async () =>
+      Response.json(live),
+    );
+    expect(await client?.readTransaction(send.id)).toMatchObject({
+      success: true,
+      data: live,
+    });
+  });
+
   it("keeps all coin decimals and rejects a response for a different transaction", async () => {
     const precise = {
       ...send,

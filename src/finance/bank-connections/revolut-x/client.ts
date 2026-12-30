@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createPrivateKey, sign } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { z } from "zod";
 
@@ -11,6 +12,9 @@ const transactionPath = "/api/1.0/transactions";
 const dayMillis = 86_400_000;
 const maxRange = 30 * dayMillis;
 const maxPages = 32;
+/** A year of details passes the provider's request limit several times. */
+const maxWaits = 20;
+const maxWaitMillis = 60_000;
 
 const transactionId = z.guid();
 const millis = z.number().int().min(0).max(8_640_000_000_000_000);
@@ -33,12 +37,8 @@ const type = z.enum([
   "reward",
 ]);
 const account = z.object({
-  type: z.enum([
-    "revolut",
-    "revolut_x",
-    "external_bank_account",
-    "external_crypto_wallet",
-  ]),
+  // The live API answers "external_crypto" where its spec says "external_crypto_wallet".
+  type: z.string().min(1),
   display_name: z.string().optional(),
   crypto_address: z.string().optional(),
 });
@@ -70,7 +70,8 @@ const transactionPage = z.object({
   data: z.array(transactionSchema).max(1900),
   metadata: z.object({
     timestamp: millis,
-    next_cursor: z.string().min(1).nullish(),
+    // The last page carries an empty cursor.
+    next_cursor: z.string().nullish(),
   }),
 });
 
@@ -107,6 +108,8 @@ export function createRevolutXClient(
       return null;
     }
 
+    let waits = 0;
+
     async function read<T>(
       path: string,
       schema: z.ZodType<T>,
@@ -116,22 +119,39 @@ export function createRevolutXClient(
       try {
         const url = new URL(path, origin);
         url.search = query.toString();
-        const timestamp = Date.now().toString();
-        const message = Buffer.from(
-          `${timestamp}GET${url.pathname}${url.search.slice(1)}`,
-        );
-        const response = await transport(url, {
-          method: "GET",
-          redirect: "error",
-          signal: AbortSignal.timeout(15_000),
-          headers: authenticated
-            ? {
-                "X-Revx-API-Key": apiKey,
-                "X-Revx-Timestamp": timestamp,
-                "X-Revx-Signature": sign(null, message, key).toString("base64"),
-              }
-            : undefined,
-        });
+        const request = (): Promise<Response> => {
+          const timestamp = Date.now().toString();
+          const message = Buffer.from(
+            `${timestamp}GET${url.pathname}${url.search.slice(1)}`,
+          );
+          return transport(url, {
+            method: "GET",
+            redirect: "error",
+            signal: AbortSignal.timeout(15_000),
+            headers: authenticated
+              ? {
+                  "X-Revx-API-Key": apiKey,
+                  "X-Revx-Timestamp": timestamp,
+                  "X-Revx-Signature": sign(null, message, key).toString(
+                    "base64",
+                  ),
+                }
+              : undefined,
+          });
+        };
+        let response = await request();
+        while (response.status === 429 && waits < maxWaits) {
+          // Revolut X gives this delay in milliseconds, not in seconds.
+          const delay = Number(
+            response.headers.get("Retry-After") || Number.NaN,
+          );
+          if (!(delay >= 0 && delay <= maxWaitMillis)) {
+            break;
+          }
+          waits++;
+          await sleep(delay);
+          response = await request();
+        }
         if (response.status === 401 || response.status === 403) {
           return { success: false, reason: "consent" };
         }
