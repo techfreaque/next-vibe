@@ -5137,7 +5137,7 @@ export const ENV_KEYS = [
     key: "DEV_WATCHER_CONTINUOUS",
     module: "devWatcher",
     comment:
-      "Enable continuous file watching during development. When false (default), generators run once on startup and again when you press 'r' in the terminal - no CPU overhead. When true, generators re-run automatically on every file change. WARNING: continuous mode requires a high-end workstation (64 GB+ RAM, fast multi-core CPU). On less powerful machines it will cause noticeable slowdowns and may make the dev server unresponsive.",
+      "Watch all generator inputs during development. The default regenerates when routes are added or removed, or API methods change. Press 'r' to regenerate the other inputs. Watching all inputs requires a fast workstation.",
     example: "false",
     sensitive: false,
     fieldType: "boolean",

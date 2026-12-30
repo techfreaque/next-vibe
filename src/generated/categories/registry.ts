@@ -93,9 +93,7 @@ export type SubCategoryKey =
   | "appMenuSkills"
   | "appMenuFavorites"
   | "appMenuModeration"
-  | "appMenuCampaigns"
-  | "appMenuJourneys"
-  | "appMenuNewsletter"
+  | "appMenuMore"
   | "emailCampaignsStats"
   | "emailCampaignsProcessing"
   | "emailCampaignsJourneys"
@@ -1606,8 +1604,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     defaultEntryAlias: "newsletter-overview",
     landing: {
       destinations: [
-        "newsletter-write",
-        "newsletter-recipients",
         "campaign-stats",
         "campaign-queue",
         "lifecycle",
@@ -1924,7 +1920,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Visão geral",
           "id-ID": "Ringkasan",
         },
-        items: ["newsletter-overview", "campaign-stats"],
+        items: ["newsletter-overview"],
       },
       emailCampaignsStats: {
         icon: "bar-chart-2",
@@ -1944,24 +1940,27 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Statistik Kampanye",
         },
       },
-      appMenuCampaigns: {
-        icon: "send",
+      appMenuMore: {
+        icon: "list",
         order: 1,
-        label: "Campaigns",
+        label: "More",
         labels: {
-          "en-US": "Campaigns",
-          "en-GLOBAL": "Campaigns",
-          "de-DE": "Kampagnen",
-          "pl-PL": "Kampanie",
-          "fr-FR": "Campagnes",
-          "it-IT": "Campagne",
-          "es-ES": "Campañas",
-          "sk-SK": "Kampane",
-          "hi-IN": "कैंपेन",
-          "pt-BR": "Campanhas",
-          "id-ID": "Kampanye",
+          "en-US": "More",
+          "en-GLOBAL": "More",
+          "de-DE": "Mehr",
+          "pl-PL": "Więcej",
+          "fr-FR": "Plus",
+          "it-IT": "Altro",
+          "es-ES": "Más",
+          "sk-SK": "Viac",
+          "hi-IN": "और विकल्प",
+          "pt-BR": "Mais",
+          "id-ID": "Lainnya",
         },
         items: [
+          "campaign-stats",
+          "lifecycle",
+          "campaign-journey-variants",
           "leads_campaigns_email-campaigns_GET",
           {
             alias: "leads_campaigns_campaign-starter_GET",
@@ -1996,6 +1995,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Penanganan bounce",
             },
           },
+          "newsletter-blast",
+          "leads_campaigns_emails_test-mail_POST",
+          "newsletter-status",
+          "newsletter-credit-bonus",
+          "newsletter-admin-remove",
         ],
       },
       emailCampaignsProcessing: {
@@ -2016,25 +2020,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Kampanye",
         },
       },
-      appMenuJourneys: {
-        icon: "git-branch",
-        order: 2,
-        label: "Journeys",
-        labels: {
-          "en-US": "Journeys",
-          "en-GLOBAL": "Journeys",
-          "de-DE": "Strecken",
-          "pl-PL": "Ścieżki",
-          "fr-FR": "Parcours",
-          "it-IT": "Percorsi",
-          "es-ES": "Recorridos",
-          "sk-SK": "Cesty",
-          "hi-IN": "जर्नी",
-          "pt-BR": "Jornadas",
-          "id-ID": "Alur",
-        },
-        items: ["lifecycle", "campaign-journey-variants"],
-      },
       emailCampaignsJourneys: {
         icon: "git-branch",
         order: 2,
@@ -2052,33 +2037,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Fluxos",
           "id-ID": "Alur",
         },
-      },
-      appMenuNewsletter: {
-        icon: "mail",
-        order: 3,
-        label: "Newsletter",
-        labels: {
-          "en-US": "Newsletter",
-          "en-GLOBAL": "Newsletter",
-          "de-DE": "Rundbriefe",
-          "pl-PL": "Newsletter",
-          "fr-FR": "Newsletter",
-          "it-IT": "Newsletter",
-          "es-ES": "Newsletter",
-          "sk-SK": "Newsletter",
-          "hi-IN": "न्यूज़लेटर",
-          "pt-BR": "Newsletter",
-          "id-ID": "Buletin",
-        },
-        items: [
-          "newsletter-write",
-          "newsletter-recipients",
-          "newsletter-blast",
-          "leads_campaigns_emails_test-mail_POST",
-          "newsletter-status",
-          "newsletter-credit-bonus",
-          "newsletter-admin-remove",
-        ],
       },
       emailCampaignsQueue: {
         icon: "list",
@@ -9071,38 +9029,21 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       appMenuArchive: {
         icon: "archive",
         order: 2,
-        label: "Archive",
+        label: "Bill archive",
         labels: {
-          "en-US": "Archive",
-          "en-GLOBAL": "Archive",
-          "de-DE": "Archiv",
-          "pl-PL": "Archiwum",
-          "fr-FR": "Archives",
-          "it-IT": "Archivio",
-          "es-ES": "Archivo",
-          "sk-SK": "Archív",
-          "hi-IN": "आर्काइव",
-          "pt-BR": "Arquivo",
-          "id-ID": "Arsip",
+          "en-US": "Bill archive",
+          "en-GLOBAL": "Bill archive",
+          "de-DE": "Belegarchiv",
+          "pl-PL": "Archiwum dokumentów",
+          "fr-FR": "Archive des factures",
+          "it-IT": "Archivio fatture",
+          "es-ES": "Archivo de facturas",
+          "sk-SK": "Archív dokladov",
+          "hi-IN": "बिल आर्काइव",
+          "pt-BR": "Arquivo de faturas",
+          "id-ID": "Arsip tagihan",
         },
-        items: [
-          {
-            alias: "document-archive",
-            labels: {
-              "en-US": "Originals archive",
-              "en-GLOBAL": "Originals archive",
-              "de-DE": "Originalbelege",
-              "pl-PL": "Archiwum oryginałów",
-              "fr-FR": "Archive des originaux",
-              "it-IT": "Archivio originali",
-              "es-ES": "Archivo de originales",
-              "sk-SK": "Archív originálov",
-              "hi-IN": "मूल दस्तावेज़ आर्काइव",
-              "pt-BR": "Arquivo de originais",
-              "id-ID": "Arsip dokumen asli",
-            },
-          },
-        ],
+        items: ["document-archive"],
       },
     },
   },
