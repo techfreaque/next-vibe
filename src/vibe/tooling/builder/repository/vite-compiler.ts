@@ -77,6 +77,7 @@ import {
   createDevPulseRenderer,
   ownDevServerSignals,
 } from "./dev-pulse-renderer";
+import { devDataScope, scopedDevDataHmr } from "./dev-scoped-hmr";
 import { batchEnvironmentSsrImports } from "./dev-ssr-import-batch";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
 import {
@@ -1646,7 +1647,7 @@ class ViteCompiler {
       // until a dev restart: HMR only soft-invalidates importers.
       const clientRoutesDirectory = `${sourceWatchPrefix}generated/routes/`;
       const watchedRouteRegistries = new Set(
-        ["client", "handlers", "handlers-dev"].map(
+        ["api-route-index", "client", "handlers", "handlers-dev"].map(
           (name) => `${clientRoutesDirectory}${name}.ts`,
         ),
       );
@@ -1800,6 +1801,7 @@ class ViteCompiler {
             // so we get importer info in the error message instead of a generic proxy mock.
           }),
           react(),
+          scopedDevDataHmr(sourceWatchPrefix),
           nitro({
             buildDir: resolve(
               ROOT_DIR,
@@ -2472,6 +2474,7 @@ class ViteCompiler {
                 // server-only updates and stripped them from `modules`.
                 if (
                   recoveredImporters.length === 0 &&
+                  !devDataScope(sourceFile, sourceWatchPrefix) &&
                   shouldSkipRedundantNitroReload({
                     isRunnable: false,
                     type,
@@ -2672,8 +2675,8 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
               // accept boundary here, edits to any definition/repository/i18n
               // file bubble through them to the entry and full-reload every
               // open tab. Re-evaluating them in place is safe: consumers
-              // resolve entries lazily per lookup. The router captures its
-              // route tree at creation, so tree changes need a full reload.
+              // resolve entries lazily per lookup. The route tree itself has
+              // a dependency accept handler in the TanStack router.
               const isRoute =
                 cleanId.includes("/app-tanstack/routes/") ||
                 cleanId.includes("/src/generated/endpoints/") ||
