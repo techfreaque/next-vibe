@@ -142,27 +142,44 @@ function isInsufficientCreditsRefusal(errorText: string): boolean {
   return INSUFFICIENT_CREDITS_PATTERN.test(errorText);
 }
 
-/** This proxy wraps its upstream admission refusal in an HTTP 400. */
-async function isWrappedConcurrencyRefusal(
+interface WrappedUpstreamRefusal {
+  status: number;
+  payload: string;
+}
+
+/** This proxy answers HTTP 400 for every refusal of the host behind it. */
+async function readWrappedUpstreamRefusal(
   response: Response,
-): Promise<boolean> {
+): Promise<WrappedUpstreamRefusal | null> {
   if (response.status !== 400) {
-    return false;
+    return null;
   }
   try {
     const envelope = providerErrorEnvelope.safeParse(
       await response.clone().json(),
     );
-    if (!envelope.success) {
-      return false;
-    }
-    const upstream = /^[^:\n]{1,80}: 429 - (\{[\s\S]*\})$/.exec(
-      envelope.data.error.message,
-    )?.[1];
-    return (
-      upstream !== undefined &&
-      upstreamConcurrencyError.safeParse(JSON.parse(upstream)).success
-    );
+    const match = envelope.success
+      ? /^[^:\n]{1,80}: (429|5\d\d) - (\{[\s\S]*\})$/.exec(
+          envelope.data.error.message,
+        )
+      : null;
+    return match?.[1] && match[2]
+      ? { status: Number(match[1]), payload: match[2] }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function isWrappedConcurrencyRefusal(
+  wrapped: WrappedUpstreamRefusal | null,
+): boolean {
+  if (wrapped?.status !== 429) {
+    return false;
+  }
+  try {
+    return upstreamConcurrencyError.safeParse(JSON.parse(wrapped.payload))
+      .success;
   } catch {
     return false;
   }
@@ -177,7 +194,8 @@ async function isProviderConcurrencyRefusal(
   response: Response,
 ): Promise<boolean> {
   return (
-    response.status === 546 || (await isWrappedConcurrencyRefusal(response))
+    response.status === 546 ||
+    isWrappedConcurrencyRefusal(await readWrappedUpstreamRefusal(response))
   );
 }
 
@@ -1220,6 +1238,15 @@ export function createUncensoredAI(
           status: 429,
           statusText: "Too Many Requests",
           headers,
+        });
+      }
+      const wrapped = await readWrappedUpstreamRefusal(response);
+      if (wrapped && wrapped.status >= 500) {
+        // A 400 is final for the AI SDK. The host's own status lets its normal
+        // retry re-send a request that only met a temporary outage.
+        return new Response(response.body, {
+          status: wrapped.status,
+          headers: response.headers,
         });
       }
       return response;

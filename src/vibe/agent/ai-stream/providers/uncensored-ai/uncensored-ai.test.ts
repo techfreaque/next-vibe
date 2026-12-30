@@ -147,6 +147,34 @@ it("retries a rejected pre-stream concurrency limit and logs the recovery once",
   );
 });
 
+// Prod 2026-12-29: the host's 503 arrived as a final HTTP 400 and ended the turn.
+it("re-sends a request whose host was temporarily unavailable behind the proxy's 400", async () => {
+  const absorbed = mock(() => Promise.resolve());
+  const outage = Response.json(
+    {
+      error: {
+        type: "invalid_request_error",
+        code: "api_error",
+        message: `Parasail API error: 503 - ${JSON.stringify({
+          error: {
+            message: "The upstream model server is temporarily unavailable.",
+            type: "upstream_error",
+            code: "503",
+          },
+        })}`,
+      },
+    },
+    { status: 400, headers: { "retry-after-ms": "1" } },
+  );
+  const { model, send } = modelWith(outage, 1, absorbed);
+  const result = streamText({ model, prompt: "offline fixture", onError: () => undefined });
+  expect(await result.text).toBe("Recovered");
+  expect(send).toHaveBeenCalledTimes(2);
+  // The rejected request keeps the status the proxy billed it under.
+  expect(absorbed).toHaveBeenCalledTimes(1);
+  expect(absorbed).toHaveBeenCalledWith(expect.objectContaining({ httpStatus: 400 }));
+});
+
 it("does not dispatch another concurrency attempt after the user stops", async () => {
   const refusal = concurrencyRefusal();
   refusal.headers.set("retry-after-ms", "1000");
