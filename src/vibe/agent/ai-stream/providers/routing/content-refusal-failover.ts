@@ -109,9 +109,21 @@ const genericInvalidRequestErrorSchema = z.object({
   error: z.object({
     message: z.string().regex(/^invalid request parameters\b/i),
     type: z.literal("invalid_request_error"),
-    code: z.null().optional(),
+    // Prod 2026-12-23 U1YZPxqex4VrhhCv: the code can repeat the type.
+    code: z.literal("invalid_request_error").nullish(),
     param: z.null().optional(),
   }),
+});
+
+/**
+ * A 400 that speaks about the host's own suppliers: none of them takes this
+ * request right now. It names a parameter, but the request is valid. Prod
+ * 2026-12-30 bd0XqlN4M0BtAF-F: NanoGPT refused MiniMax M4 with the 524,288
+ * output tokens its own catalog lists, and the turn ended although the model
+ * has two more hosts.
+ */
+const noSupplierErrorSchema = z.object({
+  error: z.object({ code: z.literal("no_allowed_provider_for_model") }),
 });
 
 const regionRestrictedErrorSchema = z.object({
@@ -171,9 +183,9 @@ export type RouteRefusalKind =
   // HTTP 403 `restricted_jurisdiction`: the provider's upstream for this
   // route refused our region for this request.
   | "region-restricted"
-  // HTTP 400 `invalid_request_error` without a named reason (no code, no
-  // param, only the host's generic "Invalid request parameters"): this host
-  // refused something another host of the same model may accept.
+  // HTTP 400 without a named reason (no code, no param, only the host's
+  // generic "Invalid request parameters") or for want of a supplier: this
+  // host refused something another host of the same model may accept.
   | "request-rejected"
   // No answer at all, or a provider-side 5xx (AI/ML API: by status).
   | "provider-unreachable"
@@ -376,9 +388,9 @@ export function classifyRouteRefusal(
   }
   if (error.statusCode === 400) {
     try {
-      return genericInvalidRequestErrorSchema.safeParse(
-        JSON.parse(error.responseBody),
-      ).success
+      return z
+        .union([genericInvalidRequestErrorSchema, noSupplierErrorSchema])
+        .safeParse(JSON.parse(error.responseBody)).success
         ? "request-rejected"
         : null;
     } catch {

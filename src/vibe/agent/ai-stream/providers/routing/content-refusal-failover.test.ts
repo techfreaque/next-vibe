@@ -250,6 +250,23 @@ describe("content-policy failover", () => {
       },
     });
     expect(classifyRouteRefusal(apiError(400, generic))).toBe("request-rejected");
+    // The code only repeats the type (prod U1YZPxqex4VrhhCv).
+    expect(
+      classifyRouteRefusal(
+        apiError(
+          400,
+          JSON.stringify({
+            error: {
+              message: "Invalid request parameters. Please check your input and try again.",
+              status: 400,
+              type: "invalid_request_error",
+              code: "invalid_request_error",
+              param: null,
+            },
+          }),
+        ),
+      ),
+    ).toBe("request-rejected");
     for (const named of [
       { code: "context_length_exceeded" },
       { param: "tools" },
@@ -279,6 +296,32 @@ describe("content-policy failover", () => {
         ),
       ),
     ).toBeNull();
+  });
+
+  it("continues on the next route when the host has no supplier for the output limit (prod bd0XqlN4M0BtAF-F)", async () => {
+    const refusal = apiError(
+      400,
+      JSON.stringify({
+        error: {
+          message: "No permitted provider supports the requested 524288 output tokens for this model.",
+          type: "invalid_request_error",
+          code: "no_allowed_provider_for_model",
+          param: "max_tokens",
+        },
+        failure: { code: "request_rejected", retryable: false },
+      }),
+    );
+    const alternate = fakeModel("other-host", ["ok"]);
+    const resolveNext = mock(async () => ({
+      model: alternate,
+      onFailover: (): void => undefined,
+    }));
+    await withContentRefusalFailover(
+      fakeModel("first-host", [refusal]),
+      resolveNext,
+    ).doStream(options);
+    expect(resolveNext).toHaveBeenCalledTimes(1);
+    expect(classifyRouteRefusal(refusal)).toBe("request-rejected");
   });
 
   it("replays the NanoGPT free offer refusal and continues on the same build’s next route", async () => {
