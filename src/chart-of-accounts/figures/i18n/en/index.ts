@@ -16,6 +16,16 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      ledgerTrend: {
+        currency: "Currency",
+        dimension: "Cost centre or project",
+        revenue: "Revenue",
+        expenses: "Expenses",
+        result: "Profit",
+        summary: "Direction",
+        monthly: "Month by month",
+        movers: "Biggest changes: last 3 months against the 3 before",
+      },
       cashBalance: {
         label: "Cash and bank",
         description: "Posted balance of all cash and bank accounts today",

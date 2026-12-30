@@ -45,6 +45,10 @@ export interface Scope {
     currency?: string;
     dimensionId?: string;
   };
+  ledgerTrend?: {
+    currency?: string;
+    dimensionId?: string;
+  };
   now: Date;
   /** Entries dated later are planned, not earned. */
   tomorrow: Date;

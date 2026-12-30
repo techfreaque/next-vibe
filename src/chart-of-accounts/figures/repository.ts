@@ -32,10 +32,12 @@ import { ratioReaders } from "./ratios";
 import { bookedResultReaders, resultReaders } from "./result";
 import { reviewReaders } from "./review";
 import type { FigureReader, Figures, Scope } from "./shared";
+import { ledgerTrendReader } from "./trend";
 
 const READERS: readonly FigureReader[] = [
   ...cashReaders,
   ...resultReaders,
+  ledgerTrendReader,
   ...openItemReaders,
   ...ratioReaders,
   ...reviewReaders,
@@ -83,6 +85,10 @@ export class AccountingFiguresRepository {
           horizonMonths: data.ledgerForecastHorizonMonths,
           currency: data.ledgerForecastCurrency,
           dimensionId: data.ledgerForecastDimension,
+        },
+        ledgerTrend: {
+          currency: data.ledgerTrendCurrency,
+          dimensionId: data.ledgerTrendDimension,
         },
         now,
         tomorrow: nextAccountingDay(now),

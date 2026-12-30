@@ -18,6 +18,16 @@ export const translations: typeof enTranslations = {
       figures: "Nur diese Zahlen",
     },
     figures: {
+      ledgerTrend: {
+        currency: "Währung",
+        dimension: "Kostenstelle oder Projekt",
+        revenue: "Umsatz",
+        expenses: "Aufwand",
+        result: "Ergebnis",
+        summary: "Richtung",
+        monthly: "Monat für Monat",
+        movers: "Größte Veränderungen: letzte 3 Monate gegenüber den 3 davor",
+      },
       cashBalance: {
         label: "Kasse und Bank",
         description: "Gebuchter Bestand aller Kassen- und Bankkonten von heute",

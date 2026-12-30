@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -28,6 +29,7 @@ import {
 } from "../definition-shared";
 import { TrendDirectionDB } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { LEDGER_TREND_ALIAS } from "./layout";
 
 const LedgerTrendWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LedgerTrendWidget })),
@@ -82,7 +84,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["finance", "ledger-trends", "trend"],
-  aliases: ["finance-trends", "ledger-trends"],
+  aliases: [LEDGER_TREND_ALIAS, "ledger-trends"],
   allowedRoles: accountingAllowedRoles,
   title: "trend.title" as const,
   titleShort: "trend.titleShort" as const,
@@ -101,6 +103,7 @@ const { POST } = createEndpoint({
     render: LedgerTrendWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "fields.endMonth" }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -216,6 +219,18 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: LEDGER_TREND_ALIAS,
+          title: "Revenue and expense trends",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         reportCompanyName: "Example s.r.o.",
         reportCurrency: "EUR",
         fromMonth: "2025-12",
@@ -274,6 +289,7 @@ const { POST } = createEndpoint({
 });
 
 export type LedgerTrendRequest = typeof POST.types.RequestOutput;
-export type LedgerTrendResponse = typeof POST.types.ResponseOutput;
+export type LedgerTrendDashboardResponse = typeof POST.types.ResponseOutput;
+export type LedgerTrendResponse = Omit<LedgerTrendDashboardResponse, "view">;
 
 export default { POST };

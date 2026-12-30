@@ -18,6 +18,16 @@ export const translations: typeof enTranslations = {
       figures: "Só estes números",
     },
     figures: {
+      ledgerTrend: {
+        currency: "Moeda",
+        dimension: "Centro de custo ou projeto",
+        revenue: "Receita",
+        expenses: "Despesas",
+        result: "Lucro",
+        summary: "Tendência",
+        monthly: "Mês a mês",
+        movers: "Maiores variações: últimos 3 meses contra os 3 anteriores",
+      },
       cashBalance: {
         label: "Caixa e bancos",
         description: "Saldo efetivado hoje de todas as contas de caixa e banco",

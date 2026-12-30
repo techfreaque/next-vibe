@@ -18,6 +18,17 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
+      ledgerTrend: {
+        currency: "Mata uang",
+        dimension: "Pusat biaya atau proyek",
+        revenue: "Pendapatan",
+        expenses: "Beban",
+        result: "Laba",
+        summary: "Arah",
+        monthly: "Per bulan",
+        movers:
+          "Perubahan terbesar: 3 bulan terakhir dibanding 3 bulan sebelumnya",
+      },
       cashBalance: {
         label: "Kas dan bank",
         description: "Saldo terbukukan semua rekening kas dan bank hari ini",

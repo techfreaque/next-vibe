@@ -18,6 +18,16 @@ export const translations: typeof enTranslations = {
       figures: "Len tieto čísla",
     },
     figures: {
+      ledgerTrend: {
+        currency: "Mena",
+        dimension: "Nákladové stredisko alebo projekt",
+        revenue: "Výnosy",
+        expenses: "Náklady",
+        result: "Zisk",
+        summary: "Smer",
+        monthly: "Mesiac po mesiaci",
+        movers: "Najväčšie zmeny: posledné 3 mesiace oproti 3 predchádzajúcim",
+      },
       cashBalance: {
         label: "Pokladnica a bankové účty",
         description:

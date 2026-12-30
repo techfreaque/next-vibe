@@ -113,6 +113,39 @@ const { GET } = createEndpoint({
         label: "get.figures.ledgerForecast.dimension",
         schema: z.uuid().optional(),
       }),
+      ledgerTrendCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.ledgerTrend.currency",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      ledgerTrendDimension: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.figures.ledgerTrend.dimension",
+        schema: z.uuid().optional(),
+      }),
+      ledgerTrendRevenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerTrend.revenue",
+      }),
+      ledgerTrendExpenses: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerTrend.expenses",
+      }),
+      ledgerTrendResult: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerTrend.result",
+      }),
+      ledgerTrendSummary: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerTrend.summary",
+      }),
+      ledgerTrendMonthly: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerTrend.monthly",
+      }),
+      ledgerTrendMovers: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerTrend.movers",
+      }),
       cashBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashBalance.label",
         description: "get.figures.cashBalance.description",

@@ -18,6 +18,16 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
+      ledgerTrend: {
+        currency: "मुद्रा",
+        dimension: "कॉस्ट सेंटर या प्रोजेक्ट",
+        revenue: "आय",
+        expenses: "खर्च",
+        result: "मुनाफ़ा",
+        summary: "दिशा",
+        monthly: "महीने दर महीने",
+        movers: "सबसे बड़े बदलाव: पिछले 3 महीने बनाम उससे पहले के 3 महीने",
+      },
       cashBalance: {
         label: "कैश और बैंक",
         description: "आज सभी कैश और बैंक खातों का पोस्ट किया गया बैलेंस",

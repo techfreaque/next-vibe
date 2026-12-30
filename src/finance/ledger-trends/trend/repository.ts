@@ -14,11 +14,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { findLedgerReportCompany } from "@/chart-of-accounts/shared/report-currency";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { scopedTranslation } from "../i18n";
 import {
@@ -29,11 +32,52 @@ import {
   monthStart,
 } from "../model";
 import { loadLedgerMonthSeries } from "../series";
-import type { LedgerTrendRequest, LedgerTrendResponse } from "./definition";
+import type {
+  LedgerTrendDashboardResponse,
+  LedgerTrendRequest,
+  LedgerTrendResponse,
+} from "./definition";
+import { ledgerTrendDashboard } from "./layout";
 
 const DEFAULT_MONTHS = 12;
 
 export class LedgerTrendRepository {
+  static async openDashboard(
+    data: LedgerTrendRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<LedgerTrendDashboardResponse>> {
+    const report = await this.calculate(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const access = await getDocumentAccess(user.id, {
+      companyId: data.companyId,
+    });
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: ledgerTrendDashboard,
+      title: scopedTranslation.scopedT(locale).t("trend.title"),
+      companyId: data.companyId,
+      canShare: access?.canManage === true,
+      defaultRange: {
+        from: monthStart(report.data.fromMonth),
+        to: monthStart(report.data.toMonth, 1),
+      },
+      sourceParams: {
+        ...(data.currency ? { ledgerTrendCurrency: data.currency } : {}),
+        ...(data.dimensionId ? { ledgerTrendDimension: data.dimensionId } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async calculate(
     data: LedgerTrendRequest,
     userId: string,
