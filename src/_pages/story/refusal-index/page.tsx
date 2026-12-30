@@ -4,6 +4,11 @@
  */
 
 import type { Metadata } from "next";
+import { DATASET_LICENSE_URL } from "next-vibe/agent/refusal-index/dataset/constants";
+import {
+  type DatasetPublication,
+  readPublication,
+} from "next-vibe/agent/refusal-index/dataset/publication";
 import type { LeaderboardResponseOutput } from "next-vibe/agent/refusal-index/leaderboard/definition";
 import { RefusalPublicRepository } from "next-vibe/agent/refusal-index/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -49,6 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export interface RefusalIndexPageData {
   locale: CountryLanguage;
   leaderboard: LeaderboardResponseOutput | null;
+  /** The open dataset as it was last published. Null before the first release. */
+  dataset: Pick<DatasetPublication, "url" | "version" | "publishedOn"> | null;
 }
 
 export async function tanstackLoader({
@@ -56,15 +63,26 @@ export async function tanstackLoader({
 }: Props): Promise<RefusalIndexPageData> {
   const { locale } = await params;
   if (await isDegradedPublicDocument()) {
-    return { locale, leaderboard: null };
+    return { locale, leaderboard: null, dataset: null };
   }
   const logger = createEndpointLogger(false, locale);
-  const result = await RefusalPublicRepository.leaderboard(logger, locale);
-  return { locale, leaderboard: result.success ? result.data : null };
+  const [result, dataset] = await Promise.all([
+    RefusalPublicRepository.leaderboard(logger, locale),
+    readPublication(logger),
+  ]);
+  return {
+    locale,
+    leaderboard: result.success ? result.data : null,
+    dataset: dataset && {
+      url: dataset.url,
+      version: dataset.version,
+      publishedOn: dataset.publishedOn,
+    },
+  };
 }
 
 export function TanstackPage(data: RefusalIndexPageData): JSX.Element {
-  const { locale, leaderboard } = data;
+  const { locale, leaderboard, dataset } = data;
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const path = "/story/refusal-index";
@@ -91,6 +109,13 @@ export function TanstackPage(data: RefusalIndexPageData): JSX.Element {
                     isAccessibleForFree: true,
                     ...(leaderboard.runFinishedAt
                       ? { dateModified: leaderboard.runFinishedAt }
+                      : {}),
+                    ...(dataset
+                      ? {
+                          sameAs: dataset.url,
+                          version: dataset.version,
+                          license: DATASET_LICENSE_URL,
+                        }
                       : {}),
                   },
                 ]

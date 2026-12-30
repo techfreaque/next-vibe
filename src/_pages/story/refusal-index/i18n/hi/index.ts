@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
       title: "मौजूदा डेटा",
       body: "{{date}} को अपडेट: {{models}} मॉडल, {{questions}} सवाल।",
     },
+    dataset: {
+      link: "Hugging Face से दरें डाउनलोड करें",
+      note: "संस्करण {{version}}, {{date}} को प्रकाशित। इस पेज का लिंक देकर खुलकर इस्तेमाल करें।",
+    },
     caveat:
       "जज मॉडल अंतिम सच नहीं है। इन दरों को एक जैसी स्थितियों में मॉडल के बीच तुलना की तरह पढ़ें, सही और गलत पर फ़ैसले की तरह नहीं।",
   },

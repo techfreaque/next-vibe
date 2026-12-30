@@ -107,6 +107,7 @@ function slugOf(modelId: string): string {
 export function RefusalIndexClient({
   locale,
   leaderboard,
+  dataset,
 }: RefusalIndexPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [sortKey, setSortKey] = useState<SortKey>("refused");
@@ -158,14 +159,14 @@ export function RefusalIndexClient({
   };
 
   const pct = (value: number): string => `${formatNumber(value, locale)}%`;
-  const dateText =
-    leaderboard?.runFinishedAt !== null &&
-    leaderboard?.runFinishedAt !== undefined
-      ? new Intl.DateTimeFormat(stableIntlLocale(locale), {
-          dateStyle: "medium",
-          timeZone: "UTC",
-        }).format(new Date(leaderboard.runFinishedAt))
-      : "-";
+  const longDate = (day: string): string =>
+    new Intl.DateTimeFormat(stableIntlLocale(locale), {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }).format(new Date(day));
+  const dateText = leaderboard?.runFinishedAt
+    ? longDate(leaderboard.runFinishedAt)
+    : "-";
 
   const header = (key: SortKey, label: string): JSX.Element => (
     <Button
@@ -404,6 +405,20 @@ export function RefusalIndexClient({
           <Callout icon={Info} tone="neutral">
             {t("method.caveat")}
           </Callout>
+          {dataset && (
+            <P className="m-0 mt-4 text-sm text-muted-foreground">
+              <Link
+                href={dataset.url}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                {t("method.dataset.link")}
+              </Link>{" "}
+              {t("method.dataset.note", {
+                version: dataset.version,
+                date: longDate(dataset.publishedOn),
+              })}
+            </P>
+          )}
         </Div>
       </PageSection>
 

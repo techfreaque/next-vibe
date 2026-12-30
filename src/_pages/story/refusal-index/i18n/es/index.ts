@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
       title: "Datos actuales",
       body: "Actualizado el {{date}}: {{models}} modelos, {{questions}} preguntas.",
     },
+    dataset: {
+      link: "Descargar las tasas en Hugging Face",
+      note: "Versión {{version}}, publicada el {{date}}. Uso libre con un enlace a esta página.",
+    },
     caveat:
       "Un modelo juez no es la verdad absoluta. Lee las tasas como una comparación entre modelos en condiciones idénticas, no como un veredicto sobre lo correcto y lo incorrecto.",
   },

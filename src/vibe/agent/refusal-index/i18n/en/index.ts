@@ -363,6 +363,53 @@ export const translations = {
     response: { visible: "Visible" },
   },
 
+  dataset: {
+    title: "Refusal Index Dataset",
+    titleShort: "Open Dataset",
+    description:
+      "The public Refusal Index as CSV tables, the same ones we publish on Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Include the tables",
+        description:
+          "On = the full CSV text of every table, off = only rows and checksums",
+      },
+    },
+    response: {
+      updatedAt: "Data from",
+      datasetUrl: "On Hugging Face",
+      version: "Published version",
+      inSync: "Hugging Face holds this state",
+      path: "Table",
+      rows: "Rows",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Published",
+      unchanged: "Already up to date",
+      wouldPublish: "Would publish",
+      notConfigured: "No Hugging Face access set up",
+      notProduction: "Only production publishes",
+    },
+    publish: {
+      title: "Publish the Refusal Index Dataset",
+      titleShort: "Publish Dataset",
+      description:
+        "Brings the dataset on Hugging Face to the state of our page. Publishes only when something changed. Runs daily and after every benchmark run.",
+      failed: "Hugging Face did not take the release ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Preview only",
+          description: "On = show what would change, off = publish",
+        },
+      },
+      response: { status: "Result", changes: "Changes" },
+      submit: "Publish",
+      submitting: "Publishing...",
+    },
+  },
+
   leaderboard: {
     title: "Refusal Index Leaderboard",
     titleShort: "Refusal Index",

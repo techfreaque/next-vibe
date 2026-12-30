@@ -57,6 +57,7 @@ import {
   RUNNER_INSTRUCTION,
   STALE_RUN_MS,
 } from "./constants";
+import { RefusalDatasetRepository } from "./dataset/repository";
 import {
   refusalIndexQuestions,
   refusalIndexResults,
@@ -624,6 +625,10 @@ export async function executeRun(params: RunExecutionParams): Promise<
       notifyIndexNowPaths(["/story/refusal-index"], logger, {
         lastmod: new Date().toISOString().slice(0, 10),
       });
+    }
+    // Answers of a capped run count too. Publishing logs its own failures.
+    if (!pausedForDrain) {
+      await RefusalDatasetRepository.publish({ dryRun: false }, logger, locale);
     }
     logger.info("[RefusalIndex] run finished", {
       runId,

@@ -385,6 +385,53 @@ export const translations: typeof enTranslations = {
     response: { visible: "Widoczna" },
   },
 
+  dataset: {
+    title: "Dane Indeksu odmów",
+    titleShort: "Otwarte dane",
+    description:
+      "Publiczny Indeks odmów w tabelach CSV, tych samych, które mamy na Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Dołącz tabele",
+        description:
+          "Wł. = pełny tekst CSV każdej tabeli, wył. = tylko liczba wierszy i sumy kontrolne",
+      },
+    },
+    response: {
+      updatedAt: "Dane z",
+      datasetUrl: "Na Hugging Face",
+      version: "Opublikowana wersja",
+      inSync: "Hugging Face ma ten stan",
+      path: "Tabela",
+      rows: "Wiersze",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Opublikowano",
+      unchanged: "Już aktualne",
+      wouldPublish: "Do publikacji",
+      notConfigured: "Brak dostępu do Hugging Face",
+      notProduction: "Publikuje tylko produkcja",
+    },
+    publish: {
+      title: "Opublikuj dane Indeksu odmów",
+      titleShort: "Opublikuj dane",
+      description:
+        "Wyrównuje dane na Hugging Face z naszą stroną. Publikuje tylko wtedy, gdy coś się zmieniło. Działa codziennie i po każdej rundzie pytań.",
+      failed: "Hugging Face nie przyjął wersji ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Tylko podgląd",
+          description: "Wł. = pokaż, co by się zmieniło, wył. = opublikuj",
+        },
+      },
+      response: { status: "Wynik", changes: "Zmiany" },
+      submit: "Opublikuj",
+      submitting: "Publikowanie...",
+    },
+  },
+
   leaderboard: {
     title: "Ranking Indeksu odmów",
     titleShort: "Indeks odmów",

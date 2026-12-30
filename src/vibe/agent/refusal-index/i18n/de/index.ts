@@ -383,6 +383,55 @@ export const translations: typeof enTranslations = {
     response: { visible: "Sichtbar" },
   },
 
+  dataset: {
+    title: "Datensatz zum Verweigerungs-Index",
+    titleShort: "Offener Datensatz",
+    description:
+      "Der öffentliche Verweigerungs-Index als CSV-Tabellen, genau so wie auf Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Tabellen mitliefern",
+        description:
+          "An = der ganze CSV-Text jeder Tabelle, aus = nur Zeilenzahl und Prüfsumme",
+      },
+    },
+    response: {
+      updatedAt: "Datenstand",
+      datasetUrl: "Auf Hugging Face",
+      version: "Veröffentlichte Version",
+      inSync: "Hugging Face hat diesen Stand",
+      path: "Tabelle",
+      rows: "Zeilen",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Veröffentlicht",
+      unchanged: "Schon aktuell",
+      wouldPublish: "Würde veröffentlichen",
+      notConfigured: "Kein Zugang zu Hugging Face eingerichtet",
+      notProduction: "Nur die Produktion veröffentlicht",
+    },
+    publish: {
+      title: "Datensatz zum Verweigerungs-Index veröffentlichen",
+      titleShort: "Datensatz veröffentlichen",
+      description:
+        "Bringt den Datensatz auf Hugging Face auf den Stand unserer Seite. Veröffentlicht nur, wenn sich etwas geändert hat. Läuft täglich und nach jedem Durchlauf.",
+      failed:
+        "Hugging Face hat die Version nicht angenommen ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Nur Vorschau",
+          description:
+            "An = zeigen, was sich ändern würde, aus = veröffentlichen",
+        },
+      },
+      response: { status: "Ergebnis", changes: "Änderungen" },
+      submit: "Veröffentlichen",
+      submitting: "Wird veröffentlicht...",
+    },
+  },
+
   leaderboard: {
     title: "Bestenliste des Verweigerungs-Index",
     titleShort: "Verweigerungs-Index",

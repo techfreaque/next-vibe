@@ -395,6 +395,54 @@ export const translations: typeof enTranslations = {
     response: { visible: "Ditampilkan" },
   },
 
+  dataset: {
+    title: "Data indeks penolakan",
+    titleShort: "Data terbuka",
+    description:
+      "Indeks penolakan publik dalam tabel CSV, sama dengan yang kami terbitkan di Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Sertakan tabel",
+        description:
+          "Aktif = teks CSV lengkap setiap tabel, nonaktif = hanya jumlah baris dan checksum",
+      },
+    },
+    response: {
+      updatedAt: "Data per",
+      datasetUrl: "Di Hugging Face",
+      version: "Versi terbit",
+      inSync: "Hugging Face sudah sama",
+      path: "Tabel",
+      rows: "Baris",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Terbit",
+      unchanged: "Sudah terbaru",
+      wouldPublish: "Akan terbit",
+      notConfigured: "Akses Hugging Face belum diatur",
+      notProduction: "Hanya produksi yang menerbitkan",
+    },
+    publish: {
+      title: "Terbitkan data indeks penolakan",
+      titleShort: "Terbitkan data",
+      description:
+        "Menyamakan data di Hugging Face dengan halaman kami. Hanya terbit jika ada yang berubah. Berjalan tiap hari dan setelah setiap putaran pertanyaan.",
+      failed: "Hugging Face tidak menerima versi ini ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Pratinjau saja",
+          description:
+            "Aktif = tampilkan yang akan berubah, nonaktif = terbitkan",
+        },
+      },
+      response: { status: "Hasil", changes: "Perubahan" },
+      submit: "Terbitkan",
+      submitting: "Menerbitkan...",
+    },
+  },
+
   leaderboard: {
     title: "Peringkat indeks penolakan",
     titleShort: "Indeks penolakan",

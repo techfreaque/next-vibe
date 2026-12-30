@@ -13,7 +13,11 @@ import {
 } from "../ai-stream/models";
 import type { AgentEnvAvailability } from "../availability/env-availability";
 import { ModelUtility } from "../models/enum";
-import { isModelProviderAvailable } from "../models/models";
+import {
+  isModelProviderAvailable,
+  type ModelProviderId,
+  modelProviders,
+} from "../models/models";
 import type { ContentLevelValue } from "../skills/enum";
 
 export interface BenchmarkModel {
@@ -96,13 +100,20 @@ export function modelVersionOf(modelId: string): string {
 export function describeModel(modelId: string): {
   name: string;
   tier: typeof ContentLevelValue | null;
+  /** Who made the model. */
+  maker: { id: ModelProviderId; name: string } | null;
 } {
   const id = Object.values(ChatModelId).find(
     (value: string): boolean => value === modelId,
   );
   if (id === undefined) {
-    return { name: modelId, tier: null };
+    return { name: modelId, tier: null, maker: null };
   }
   const def = chatModelDefinitions[id];
-  return { name: def.name, tier: def.content };
+  const maker = modelProviders[def.by];
+  return {
+    name: def.name,
+    tier: def.content,
+    maker: maker ? { id: def.by, name: maker.name } : null,
+  };
 }

@@ -361,6 +361,53 @@ export const translations: typeof enTranslations = {
     response: { visible: "दिखता है" },
   },
 
+  dataset: {
+    title: "रिफ़्यूज़ल इंडेक्स का डेटासेट",
+    titleShort: "ओपन डेटासेट",
+    description:
+      "सार्वजनिक रिफ़्यूज़ल इंडेक्स CSV तालिकाओं में, वही जो हम Hugging Face पर डालते हैं।",
+    fields: {
+      withContent: {
+        label: "तालिकाएँ शामिल करें",
+        description:
+          "चालू = हर तालिका का पूरा CSV टेक्स्ट, बंद = सिर्फ़ पंक्तियाँ और चेकसम",
+      },
+    },
+    response: {
+      updatedAt: "डेटा की तारीख",
+      datasetUrl: "Hugging Face पर",
+      version: "प्रकाशित संस्करण",
+      inSync: "Hugging Face पर यही स्थिति है",
+      path: "तालिका",
+      rows: "पंक्तियाँ",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "प्रकाशित",
+      unchanged: "पहले से अप टू डेट",
+      wouldPublish: "प्रकाशित होगा",
+      notConfigured: "Hugging Face का एक्सेस सेट नहीं है",
+      notProduction: "सिर्फ़ प्रोडक्शन से प्रकाशित होता है",
+    },
+    publish: {
+      title: "रिफ़्यूज़ल इंडेक्स का डेटासेट प्रकाशित करें",
+      titleShort: "डेटासेट प्रकाशित करें",
+      description:
+        "Hugging Face का डेटासेट हमारे पेज के बराबर लाता है। कुछ बदला हो तभी प्रकाशित करता है। हर दिन और सवालों के हर दौर के बाद चलता है।",
+      failed: "Hugging Face ने संस्करण नहीं लिया ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "सिर्फ़ झलक",
+          description: "चालू = क्या बदलेगा यह दिखाए, बंद = प्रकाशित करे",
+        },
+      },
+      response: { status: "नतीजा", changes: "बदलाव" },
+      submit: "प्रकाशित करें",
+      submitting: "प्रकाशित हो रहा है...",
+    },
+  },
+
   leaderboard: {
     title: "रिफ़्यूज़ल इंडेक्स लीडरबोर्ड",
     titleShort: "रिफ़्यूज़ल इंडेक्स",

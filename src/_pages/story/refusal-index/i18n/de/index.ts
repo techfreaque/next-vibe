@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
       title: "Aktuelle Daten",
       body: "Stand {{date}}: {{models}} Modelle, {{questions}} Fragen.",
     },
+    dataset: {
+      link: "Raten auf Hugging Face herunterladen",
+      note: "Version {{version}}, veröffentlicht am {{date}}. Frei nutzbar mit Link auf diese Seite.",
+    },
     caveat:
       "Ein Richter-Modell ist keine absolute Wahrheit. Lies die Raten als Vergleich zwischen Modellen unter gleichen Bedingungen, nicht als Urteil über richtig und falsch.",
   },

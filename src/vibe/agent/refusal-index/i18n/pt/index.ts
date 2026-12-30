@@ -390,6 +390,53 @@ export const translations: typeof enTranslations = {
     response: { visible: "Visível" },
   },
 
+  dataset: {
+    title: "Dados do Índice de Recusas",
+    titleShort: "Dados abertos",
+    description:
+      "O Índice de Recusas público em tabelas CSV, as mesmas que publicamos no Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Incluir as tabelas",
+        description:
+          "Ligado = o texto CSV completo de cada tabela, desligado = só linhas e somas de verificação",
+      },
+    },
+    response: {
+      updatedAt: "Dados de",
+      datasetUrl: "No Hugging Face",
+      version: "Versão publicada",
+      inSync: "O Hugging Face tem este estado",
+      path: "Tabela",
+      rows: "Linhas",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Publicado",
+      unchanged: "Já está em dia",
+      wouldPublish: "Seria publicado",
+      notConfigured: "Acesso ao Hugging Face não configurado",
+      notProduction: "Só a produção publica",
+    },
+    publish: {
+      title: "Publicar os dados do Índice de Recusas",
+      titleShort: "Publicar dados",
+      description:
+        "Deixa os dados no Hugging Face iguais aos da nossa página. Só publica se algo mudou. Roda todo dia e depois de cada rodada de perguntas.",
+      failed: "O Hugging Face não aceitou a versão ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Só prévia",
+          description: "Ligado = mostra o que mudaria, desligado = publica",
+        },
+      },
+      response: { status: "Resultado", changes: "Mudanças" },
+      submit: "Publicar",
+      submitting: "Publicando...",
+    },
+  },
+
   leaderboard: {
     title: "Ranking do Índice de Recusas",
     titleShort: "Índice de Recusas",

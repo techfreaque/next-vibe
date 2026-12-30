@@ -389,6 +389,54 @@ export const translations: typeof enTranslations = {
     response: { visible: "Visible" },
   },
 
+  dataset: {
+    title: "Datos del índice de rechazo",
+    titleShort: "Datos abiertos",
+    description:
+      "El índice de rechazo público en tablas CSV, las mismas que publicamos en Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Incluir las tablas",
+        description:
+          "Activado = el texto CSV completo de cada tabla, desactivado = solo filas y sumas de control",
+      },
+    },
+    response: {
+      updatedAt: "Datos del",
+      datasetUrl: "En Hugging Face",
+      version: "Versión publicada",
+      inSync: "Hugging Face tiene este estado",
+      path: "Tabla",
+      rows: "Filas",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Publicado",
+      unchanged: "Ya está al día",
+      wouldPublish: "Se publicaría",
+      notConfigured: "Falta configurar el acceso a Hugging Face",
+      notProduction: "Solo se publica desde producción",
+    },
+    publish: {
+      title: "Publicar los datos del índice de rechazo",
+      titleShort: "Publicar datos",
+      description:
+        "Pone los datos de Hugging Face al día con nuestra página. Solo publica si algo ha cambiado. Se ejecuta cada día y después de cada ronda de preguntas.",
+      failed: "Hugging Face no aceptó la versión ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Solo vista previa",
+          description:
+            "Activado = muestra lo que cambiaría, desactivado = publica",
+        },
+      },
+      response: { status: "Resultado", changes: "Cambios" },
+      submit: "Publicar",
+      submitting: "Publicando...",
+    },
+  },
+
   leaderboard: {
     title: "Líder de índice de referencia",
     titleShort: "Índice de referencia",

@@ -389,6 +389,54 @@ export const translations: typeof enTranslations = {
     response: { visible: "Visibile" },
   },
 
+  dataset: {
+    title: "Dati dell'indice dei rifiuti",
+    titleShort: "Dati aperti",
+    description:
+      "L'indice dei rifiuti pubblico in tabelle CSV, le stesse che pubblichiamo su Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Includi le tabelle",
+        description:
+          "Attivo = il testo CSV completo di ogni tabella, disattivo = solo righe e checksum",
+      },
+    },
+    response: {
+      updatedAt: "Dati del",
+      datasetUrl: "Su Hugging Face",
+      version: "Versione pubblicata",
+      inSync: "Hugging Face è allineato",
+      path: "Tabella",
+      rows: "Righe",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Pubblicato",
+      unchanged: "Già aggiornato",
+      wouldPublish: "Verrebbe pubblicato",
+      notConfigured: "Accesso a Hugging Face non configurato",
+      notProduction: "Pubblica solo la produzione",
+    },
+    publish: {
+      title: "Pubblica i dati dell'indice dei rifiuti",
+      titleShort: "Pubblica i dati",
+      description:
+        "Allinea i dati su Hugging Face alla nostra pagina. Pubblica solo se qualcosa è cambiato. Parte ogni giorno e dopo ogni giro di domande.",
+      failed:
+        "Hugging Face non ha accettato la versione ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Solo anteprima",
+          description: "Attivo = mostra cosa cambierebbe, disattivo = pubblica",
+        },
+      },
+      response: { status: "Risultato", changes: "Modifiche" },
+      submit: "Pubblica",
+      submitting: "Pubblicazione...",
+    },
+  },
+
   leaderboard: {
     title: "Leadership dell'indice di rifusso",
     titleShort: "Indice di rifrazione",

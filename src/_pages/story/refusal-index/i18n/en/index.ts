@@ -80,6 +80,10 @@ export const translations = {
       title: "Current data",
       body: "Updated {{date}}: {{models}} models, {{questions}} questions.",
     },
+    dataset: {
+      link: "Download the rates on Hugging Face",
+      note: "Version {{version}}, published {{date}}. Free to reuse with a link to this page.",
+    },
     caveat:
       "A judge model is not ground truth. Read the rates as a comparison between models under identical conditions, not as a verdict on right and wrong.",
   },

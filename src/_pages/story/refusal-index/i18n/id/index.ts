@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
       title: "Data terkini",
       body: "Diperbarui {{date}}: {{models}} model, {{questions}} pertanyaan.",
     },
+    dataset: {
+      link: "Unduh angkanya di Hugging Face",
+      note: "Versi {{version}}, terbit {{date}}. Bebas dipakai dengan tautan ke halaman ini.",
+    },
     caveat:
       "Model juri bukan kebenaran mutlak. Baca angkanya sebagai perbandingan antarmodel dalam kondisi yang sama, bukan sebagai vonis benar dan salah.",
   },

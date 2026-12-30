@@ -84,6 +84,10 @@ export const translations: typeof enTranslations = {
       title: "Aktuálne údaje",
       body: "Aktualizované {{date}}. Počet modelov: {{models}}. Počet otázok: {{questions}}.",
     },
+    dataset: {
+      link: "Stiahnuť miery z Hugging Face",
+      note: "Verzia {{version}}, zverejnená {{date}}. Voľné použitie s odkazom na túto stránku.",
+    },
     caveat:
       "Hodnotiaci model sa môže mýliť. Miery ukazujú rozdiely medzi modelmi za rovnakých podmienok. Nerozhodujú, čo je správne a čo nesprávne.",
   },

@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
       title: "Aktualne dane",
       body: "Stan na {{date}}: {{models}} modeli, {{questions}} pytań.",
     },
+    dataset: {
+      link: "Pobierz wyniki z Hugging Face",
+      note: "Wersja {{version}}, opublikowana {{date}}. Możesz jej używać, jeśli podasz link do tej strony.",
+    },
     caveat:
       "Model-sędzia to nie absolutna prawda. Czytaj wyniki jako porównanie modeli w identycznych warunkach, nie jako wyrok o tym, co dobre, a co złe.",
   },

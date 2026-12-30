@@ -390,6 +390,53 @@ export const translations: typeof enTranslations = {
     response: { visible: "Visible" },
   },
 
+  dataset: {
+    title: "Données de l'indice de refus",
+    titleShort: "Données ouvertes",
+    description:
+      "L'indice de refus public en tableaux CSV, les mêmes que sur Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Inclure les tableaux",
+        description:
+          "Activé = le texte CSV complet de chaque tableau, désactivé = seulement les lignes et les sommes de contrôle",
+      },
+    },
+    response: {
+      updatedAt: "Données du",
+      datasetUrl: "Sur Hugging Face",
+      version: "Version publiée",
+      inSync: "Hugging Face est à jour",
+      path: "Tableau",
+      rows: "Lignes",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Publié",
+      unchanged: "Déjà à jour",
+      wouldPublish: "Serait publié",
+      notConfigured: "Accès à Hugging Face non configuré",
+      notProduction: "Seule la production publie",
+    },
+    publish: {
+      title: "Publier les données de l'indice de refus",
+      titleShort: "Publier les données",
+      description:
+        "Met les données sur Hugging Face au niveau de notre page. Ne publie que si quelque chose a changé. Tourne chaque jour et après chaque série de questions.",
+      failed: "Hugging Face n'a pas accepté la version ({{step}}) : {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Aperçu seulement",
+          description: "Activé = montre ce qui changerait, désactivé = publie",
+        },
+      },
+      response: { status: "Résultat", changes: "Changements" },
+      submit: "Publier",
+      submitting: "Publication...",
+    },
+  },
+
   leaderboard: {
     title: "Classement de l'indice de refus",
     titleShort: "Indice de refus",

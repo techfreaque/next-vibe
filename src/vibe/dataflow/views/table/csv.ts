@@ -7,7 +7,8 @@ const FORMULA_START =
 const SIGNED_DECIMAL = /^-\d+(?:\.\d+)?$/;
 const CONTROL_START = /^[\p{Zs}\p{Default_Ignorable_Code_Point}]*[\t\r\n]/u;
 
-function quoteCsv(value: string): string {
+/** One CSV cell, letter by letter: quoted when it has to be, never altered. */
+export function quoteCsv(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 

@@ -393,6 +393,53 @@ export const translations: typeof enTranslations = {
     response: { visible: "Viditeľné" },
   },
 
+  dataset: {
+    title: "Dáta indexu odmietnutí",
+    titleShort: "Otvorené dáta",
+    description:
+      "Verejný index odmietnutí v tabuľkách CSV, rovnakých ako na Hugging Face.",
+    fields: {
+      withContent: {
+        label: "Pridať tabuľky",
+        description:
+          "Zap. = celý text CSV každej tabuľky, vyp. = iba počet riadkov a kontrolné súčty",
+      },
+    },
+    response: {
+      updatedAt: "Dáta z",
+      datasetUrl: "Na Hugging Face",
+      version: "Zverejnená verzia",
+      inSync: "Hugging Face má tento stav",
+      path: "Tabuľka",
+      rows: "Riadky",
+      sha256: "SHA-256",
+      content: "CSV",
+    },
+    status: {
+      published: "Zverejnené",
+      unchanged: "Už je aktuálne",
+      wouldPublish: "Zverejnilo by sa",
+      notConfigured: "Prístup k Hugging Face nie je nastavený",
+      notProduction: "Zverejňuje iba produkcia",
+    },
+    publish: {
+      title: "Zverejniť dáta indexu odmietnutí",
+      titleShort: "Zverejniť dáta",
+      description:
+        "Zosúladí dáta na Hugging Face s našou stránkou. Zverejní ich, len keď sa niečo zmenilo. Beží každý deň a po každom kole otázok.",
+      failed: "Hugging Face verziu neprijal ({{step}}): {{detail}}",
+      fields: {
+        dryRun: {
+          label: "Iba náhľad",
+          description: "Zap. = ukáže, čo by sa zmenilo, vyp. = zverejní",
+        },
+      },
+      response: { status: "Výsledok", changes: "Zmeny" },
+      submit: "Zverejniť",
+      submitting: "Zverejňuje sa...",
+    },
+  },
+
   leaderboard: {
     title: "Rebríček indexu odmietnutí",
     titleShort: "Index odmietnutí",
