@@ -10,9 +10,18 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CSRF_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
+import trackingEndpoints from "../tracking/definition";
+import eventEndpoints from "./definition";
+
 const appOrigin = "https://app.example";
 
 describe("engagement URL compatibility", () => {
+  it("only lists the canonical engagement action in the web catalog", () => {
+    expect(eventEndpoints.POST.navigation?.web).toBe(false);
+    expect(trackingEndpoints.POST.navigation?.web).not.toBe(false);
+    expect(trackingEndpoints.POST.aliases).toContain("record-engagement");
+  });
+
   it.each(["leads/events", "leads/tracking"])(
     "applies the same guest POST policy to %s",
     (path) => {
