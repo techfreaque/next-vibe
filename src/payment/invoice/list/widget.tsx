@@ -1,6 +1,7 @@
 "use client";
 
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
@@ -446,6 +447,11 @@ export function InvoiceListWidget(): JSX.Element {
         companyId || searchField.value?.trim() || customerId,
       )}
       scopeSummary={data?.selectedCompanyName}
+      summary={
+        !onPick && data?.dashboardView ? (
+          <SenseDashboardWidget inline filters={<></>} />
+        ) : undefined
+      }
       selecting={Boolean(onPick)}
       statusTabs={
         isInteractive && onSubmit && !selection ? (

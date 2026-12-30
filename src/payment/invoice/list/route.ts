@@ -15,6 +15,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      InvoiceListRepository.listInvoices(user.id, data, logger, locale),
+      InvoiceListRepository.openDashboard(data, user, logger, locale),
   },
 });

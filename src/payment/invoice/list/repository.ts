@@ -5,7 +5,18 @@
 
 import "server-only";
 
-import { and, count, desc, eq, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { CurrenciesArr, defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -16,6 +27,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryAmounts,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -40,11 +58,72 @@ import type {
   InvoiceListRequestOutput,
   InvoiceListResponseOutput,
 } from "./definition";
+import summaryDefinition from "./definition";
 import { deriveInvoiceDisplayStatus } from "./display-status";
 import { OVERDUE_INVOICE_FILTER } from "./filters";
 import { scopedTranslation } from "./i18n";
 
 export class InvoiceListRepository {
+  static async openDashboard(
+    data: InvoiceListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InvoiceListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = collectionSummaryPeriod(data);
+
+    return await openCollectionSummary({
+      read: () =>
+        InvoiceListRepository.listInvoices(
+          user.id,
+          { ...data, range },
+          logger,
+          locale,
+        ),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: "payment-invoice-list",
+      title: t("get.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId ?? null,
+      sourceParams: {
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.selection === undefined ? {} : { selection: data.selection }),
+        ...(data.customerId === undefined
+          ? {}
+          : { customerId: data.customerId }),
+        ...(data.partnerId === undefined ? {} : { partnerId: data.partnerId }),
+        ...(data.page === undefined ? {} : { page: data.page }),
+        ...(data.pageSize === undefined ? {} : { pageSize: data.pageSize }),
+      },
+      logger,
+      result: (result) =>
+        collectionSummaryResult({
+          locale,
+          labels: {
+            amount: t("get.response.amount"),
+            amountDue: t("get.response.amountDue"),
+          },
+          range,
+          amounts: collectionSummaryAmounts(result.invoices, result.total, [
+            {
+              id: "amount",
+              currency: "currency",
+              server: result.collectionTotals,
+            },
+            {
+              id: "amountDue",
+              currency: "currency",
+              server: result.collectionOpenTotals,
+            },
+          ]),
+        }),
+    });
+  }
+
   static async listInvoices(
     userId: string,
     data: InvoiceListRequestOutput,
@@ -135,6 +214,18 @@ export class InvoiceListRepository {
             )
           : undefined,
         selectedStatus ? eq(paymentInvoices.status, selectedStatus) : undefined,
+        data.range
+          ? gte(
+              paymentInvoices.invoiceDate,
+              data.range.from.toISOString().slice(0, 10),
+            )
+          : undefined,
+        data.range
+          ? lt(
+              paymentInvoices.invoiceDate,
+              data.range.to.toISOString().slice(0, 10),
+            )
+          : undefined,
         openList ? sql`${openAmount} > 0` : undefined,
         overdueOnly ? lt(paymentInvoices.dueDate, today) : undefined,
         data.customerId ? sql`${customerId} = ${data.customerId}` : undefined,
