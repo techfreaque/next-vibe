@@ -1,3 +1,4 @@
+import { scopedTranslation as senseTranslation } from "next-vibe/dataflow/dashboard/i18n";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -6,6 +7,8 @@ import { describe, expect } from "vitest";
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
 import definition from "./definition";
+import { publicCapFigures } from "./figures";
+import { publicCapDashboard } from "./layout";
 import { scopedTranslation } from "./i18n";
 
 describe("E2E: update the free-tier cap", () => {
@@ -81,41 +84,71 @@ describe("E2E: update the free-tier cap", () => {
       const current = definition.GET.responseSchema.parse(
         definition.GET.examples.responses?.default,
       );
+      const { t: senseT } = senseTranslation.scopedT(locale);
+      const range = {
+        from: new Date("2026-12-08T00:00:00.000Z"),
+        to: new Date("2026-12-15T00:00:00.000Z"),
+      };
       let limited = false;
       const switchedAt = "2026-12-14T09:15:00.000Z";
       await page.route(
         `**/api/${locale}/credits/public-cap*`,
         async (route) => {
+          const cap = limited
+            ? {
+                ...current,
+                stage: "limited" as const,
+                slotSpend: 80,
+                slotPressurePercent: 75.2,
+                stageSwitchedAt: new Date(switchedAt),
+                recentEvents: [
+                  {
+                    kind: "tier-limit",
+                    leadId: "lead-1",
+                    ipHash: "",
+                    model: "gpt-5",
+                    cost: 5,
+                    createdAt: new Date("2026-12-14T09:30:00.000Z"),
+                  },
+                  {
+                    kind: "stage-limited",
+                    leadId: "lead-1",
+                    ipHash: "",
+                    model: "",
+                    cost: 10,
+                    createdAt: new Date(switchedAt),
+                  },
+                ],
+              }
+            : { ...current, stageSwitchedAt: null };
+          const figures = publicCapFigures(cap, locale, undefined, range);
+          const blocks = publicCapDashboard.blocks.map((block) => {
+            const figure = Object.entries(figures).find(([key]) => key === block.id)?.[1];
+            const field = Object.entries(definition.GET.fields.children).find(([key]) => key === block.id)?.[1];
+            return {
+              ...block,
+              heading: field && "label" in field && field.label ? t(field.label) : block.id,
+              result: figure ?? null,
+            };
+          });
           await route.fulfill({
             json: {
               success: true,
-              data: limited
-                ? {
-                    ...current,
-                    stage: "limited",
-                    slotSpend: 80,
-                    slotPressurePercent: 75.2,
-                    stageSwitchedAt: switchedAt,
-                    recentEvents: [
-                      {
-                        kind: "tier-limit",
-                        leadId: "lead-1",
-                        ipHash: "",
-                        model: "gpt-5",
-                        cost: 5,
-                        createdAt: "2026-12-14T09:30:00.000Z",
-                      },
-                      {
-                        kind: "stage-limited",
-                        leadId: "lead-1",
-                        ipHash: "",
-                        model: "",
-                        cost: 10,
-                        createdAt: switchedAt,
-                      },
-                    ],
-                  }
-                : { ...current, stageSwitchedAt: null },
+              data: {
+                ...cap,
+                view: {
+                  dashboard: publicCapDashboard.dashboard,
+                  blocks,
+                  companyId: null,
+                  title: t("get.container.title"),
+                  origin: "default",
+                  canShare: false,
+                  period: null,
+                  range: { from: range.from.toISOString(), to: range.to.toISOString() },
+                  actions: [],
+                  links: [],
+                },
+              },
             },
           });
         },
@@ -124,21 +157,20 @@ describe("E2E: update the free-tier cap", () => {
 
       // Prompt stage: thresholds hint, no switch time yet.
       await fixture.goto("/tools/credits/public-cap", locale);
-      const slotRow = page.getByTestId("public-cap-slot");
-      await slotRow.waitFor();
-      expect(await slotRow.textContent()).toContain(t("get.stages.prompt"));
-      expect(await slotRow.textContent()).toContain("50%");
-      await page.getByTestId("public-cap-funnel").waitFor();
+      const stage = page.locator('[data-sense-block="capStage"]');
+      const funnel = page.locator('[data-sense-block="stageConversions"]');
+      const events = page.locator('[data-sense-block="capEvents"]');
+      await stage.getByText(t("get.stages.prompt"), { exact: true }).waitFor();
+      await stage.getByText("Prompts at 50%", { exact: false }).waitFor();
+      await funnel.getByRole("table").filter({ visible: true }).waitFor();
 
-      // Limit stage with switch timestamp and event labels.
       limited = true;
-      await page.reload();
-      await slotRow.waitFor();
-      const limitedText = await slotRow.textContent();
-      expect(limitedText).toContain(t("get.stages.limited"));
-      expect(limitedText).toContain("Stage since");
-      await page.getByText(t("get.tierLimit"), { exact: true }).waitFor();
-      await page.getByText(t("get.stageLimited"), { exact: true }).waitFor();
+      await page.getByRole("combobox", { name: senseT("view.period") }).click();
+      await page.getByRole("option", { name: senseT("view.periods.last-month") }).click();
+      await stage.getByText(t("get.stages.limited"), { exact: true }).waitFor();
+      await stage.getByText("Stage since", { exact: false }).waitFor();
+      await events.getByText(t("get.tierLimit"), { exact: false }).filter({ visible: true }).waitFor();
+      await events.getByText(t("get.stageLimited"), { exact: true }).filter({ visible: true }).waitFor();
     },
   );
 });

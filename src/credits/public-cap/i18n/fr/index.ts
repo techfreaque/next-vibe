@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     stageSwitchedAt: { content: "Étape depuis" },
     stageThresholds: { content: "Seuils des étapes" },
     tierDailyLimits: { content: "Limites quotidiennes par palier" },
-    funnel: { content: "Conversion par étape (7 derniers jours)" },
+    funnel: { content: "Conversion par étape" },
     stages: {
       normal: "Normale",
       prompt: "Chargé : invitations",

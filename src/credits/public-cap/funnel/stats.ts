@@ -11,7 +11,7 @@
 
 import "server-only";
 
-import { and, gte, like, sql } from "drizzle-orm";
+import { and, gte, like, lt, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
@@ -64,8 +64,12 @@ export class FunnelStatsRepository {
   static async read(
     now: Date,
     logger: EndpointLogger,
+    range?: { from: Date; to: Date },
   ): Promise<FunnelStageStats[]> {
-    const since = new Date(now.getTime() - FUNNEL_STATS_DAYS * DAY_MS);
+    const since =
+      range?.from ?? new Date(now.getTime() - FUNNEL_STATS_DAYS * DAY_MS);
+    const until =
+      range && new Date(Math.min(range.to.getTime(), now.getTime()));
     const byStage = new Map(
       FREE_TIER_STAGES.map((stage) => [stage, emptyStats(stage)]),
     );
@@ -80,6 +84,7 @@ export class FunnelStatsRepository {
           and(
             like(publicCapEvents.kind, `${FUNNEL_EVENT_PREFIX}%`),
             gte(publicCapEvents.createdAt, since),
+            until && lt(publicCapEvents.createdAt, until),
           ),
         )
         .groupBy(publicCapEvents.kind);
@@ -131,15 +136,16 @@ export class FunnelStatsRepository {
           FROM ${publicCapEvents}
           WHERE ${publicCapEvents.kind} LIKE ${`${shownPrefix}%`}
             AND ${publicCapEvents.createdAt} >= ${since}
+            ${until ? sql`AND ${publicCapEvents.createdAt} < ${until}` : sql``}
             AND ${publicCapEvents.leadId} IS NOT NULL
           GROUP BY 1, 2
         ), steps AS (
           SELECT s.stage, s.first_at, conversions.*
           FROM shown s
           CROSS JOIN LATERAL (
-            SELECT max(j.signed_up_at) AS signed_up_at,
-                   max(j.newsletter_confirmed_at) AS newsletter_confirmed_at,
-                   max(j.last_checkout_at) AS last_checkout_at
+            SELECT max(j.signed_up_at) ${until ? sql`FILTER (WHERE j.signed_up_at < ${until})` : sql``} AS signed_up_at,
+                   max(j.newsletter_confirmed_at) ${until ? sql`FILTER (WHERE j.newsletter_confirmed_at < ${until})` : sql``} AS newsletter_confirmed_at,
+                   max(j.last_checkout_at) ${until ? sql`FILTER (WHERE j.last_checkout_at < ${until})` : sql``} AS last_checkout_at
             FROM (
               SELECT signed_up_at, newsletter_confirmed_at, last_checkout_at
               FROM ${growthJourneys}

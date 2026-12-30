@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     stageSwitchedAt: { content: "चरण कब से" },
     stageThresholds: { content: "चरणों के थ्रेशोल्ड" },
     tierDailyLimits: { content: "टियर के हिसाब से दैनिक सीमाएँ" },
-    funnel: { content: "चरण के हिसाब से कन्वर्ज़न (पिछले 7 दिन)" },
+    funnel: { content: "चरण के हिसाब से कन्वर्ज़न" },
     stages: {
       normal: "सामान्य",
       prompt: "व्यस्त: प्रॉम्प्ट",

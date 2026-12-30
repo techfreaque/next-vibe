@@ -14,7 +14,8 @@ import { PublicCapRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: async ({ logger, t }) => PublicCapRepository.getStatus(logger, t),
+    handler: ({ data, user, logger, locale, t }) =>
+      PublicCapRepository.openDashboard(data, user, logger, locale, t),
   },
   [Methods.POST]: {
     handler: async ({ data: { capAmount, ...settings }, logger, t }) =>

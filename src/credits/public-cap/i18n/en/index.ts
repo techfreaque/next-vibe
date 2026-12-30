@@ -74,7 +74,7 @@ export const translations = {
     stageSwitchedAt: { content: "Stage since" },
     stageThresholds: { content: "Stage thresholds" },
     tierDailyLimits: { content: "Daily limits by tier" },
-    funnel: { content: "Conversion by stage (last 7 days)" },
+    funnel: { content: "Conversion by stage" },
     stages: {
       normal: "Normal",
       prompt: "Busy: prompts",

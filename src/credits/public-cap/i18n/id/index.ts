@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     stageSwitchedAt: { content: "Tahap sejak" },
     stageThresholds: { content: "Ambang tahap" },
     tierDailyLimits: { content: "Batas harian per tingkat" },
-    funnel: { content: "Konversi per tahap (7 hari terakhir)" },
+    funnel: { content: "Konversi per tahap" },
     stages: {
       normal: "Normal",
       prompt: "Ramai: ajakan",

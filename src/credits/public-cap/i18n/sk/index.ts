@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     stageSwitchedAt: { content: "Fáza od" },
     stageThresholds: { content: "Prahy fáz" },
     tierDailyLimits: { content: "Denné limity podľa úrovne" },
-    funnel: { content: "Konverzie podľa fázy (posledných 7 dní)" },
+    funnel: { content: "Konverzie podľa fázy" },
     stages: {
       normal: "Normálna",
       prompt: "Vyťažené: výzvy",

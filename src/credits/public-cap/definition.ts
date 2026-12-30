@@ -12,6 +12,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -59,6 +64,10 @@ const alertSchemas = {
   hourlyDigestHours: z.number().int().min(1).max(24),
 };
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.funnel.content",
+});
+
 // ── GET ───────────────────────────────────────────────────────────────────
 
 const { GET } = createEndpoint({
@@ -78,8 +87,45 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: PublicCapContainer,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.funnel.content",
+        figures: "get.title",
+      }),
+      dailyBudget: senseFigureField(scopedTranslation, "goal", {
+        label: "get.capAmount.content",
+      }),
+      hourlyBudget: senseFigureField(scopedTranslation, "goal", {
+        label: "get.slotPressurePercent.content",
+      }),
+      capStage: senseFigureField(scopedTranslation, "status", {
+        label: "get.stage.content",
+      }),
+      spentCredits: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.spendToday.content",
+      }),
+      remainingCredits: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.remainingToday.content",
+      }),
+      visitorLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.perLeadCap.content",
+      }),
+      ipLimit: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.perIpCap.content",
+      }),
+      stageConversions: senseFigureField(scopedTranslation, "records", {
+        label: "get.funnel.content",
+      }),
+      spenders: senseFigureField(scopedTranslation, "records", {
+        label: "get.topSpenders.content",
+      }),
+      capEvents: senseFigureField(scopedTranslation, "records", {
+        label: "get.recentEvents.content",
+      }),
+
       spendToday: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.spendToday.content" as const,
@@ -298,6 +344,7 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         spendToday: 123,
@@ -563,6 +610,7 @@ const { POST } = createEndpoint({
 const definitions = { GET, POST } as const;
 export default definitions;
 
+export type PublicCapGetRequestOutput = typeof GET.types.RequestOutput;
 export type PublicCapGetResponseOutput = typeof GET.types.ResponseOutput;
 export type PublicCapPostRequestOutput = typeof POST.types.RequestOutput;
 export type PublicCapPostResponseOutput = typeof POST.types.ResponseOutput;

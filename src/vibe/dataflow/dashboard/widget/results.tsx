@@ -186,7 +186,8 @@ function Goal({
   const target = t("view.target", {
     target: formatUnit(result.target, result.unit, locale),
   });
-  const reached = result.current >= result.target;
+  const hasTarget = result.target > 0;
+  const reached = hasTarget && result.current >= result.target;
   if (display === "tile") {
     const tone: AnalyticsTone = alert
       ? "warning"
@@ -215,8 +216,8 @@ function Goal({
     >
       <Div className="p-4">
         <ProgressBlock
-          value={result.current}
-          max={result.target}
+          value={hasTarget ? result.current : 0}
+          max={hasTarget ? result.target : 1}
           label={`${formatUnit(result.current, result.unit, locale)} ${target}`}
           variant={alert ? "warning" : reached ? "success" : "default"}
         />
