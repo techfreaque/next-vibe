@@ -5772,22 +5772,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           {
-            alias: "coa-receivables-aging",
-            labels: {
-              "en-US": "Unpaid customer invoices",
-              "en-GLOBAL": "Unpaid customer invoices",
-              "de-DE": "Offene Kundenrechnungen",
-              "pl-PL": "Niezapłacone faktury klientów",
-              "fr-FR": "Factures clients impayées",
-              "it-IT": "Fatture clienti non pagate",
-              "es-ES": "Facturas de clientes pendientes",
-              "sk-SK": "Neuhradené faktúry zákazníkov",
-              "hi-IN": "बकाया ग्राहक इनवॉइस",
-              "pt-BR": "Faturas de clientes em aberto",
-              "id-ID": "Faktur pelanggan belum dibayar",
-            },
-          },
-          {
             alias: "coa-payables-aging",
             labels: {
               "en-US": "Unpaid supplier bills",
