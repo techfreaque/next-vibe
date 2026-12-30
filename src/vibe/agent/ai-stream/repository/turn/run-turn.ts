@@ -512,6 +512,9 @@ export async function runTurn(
     // Compaction, tool steps and finalization all charge this run's writer.
     // Capture even when the provider returned before an assistant row existed.
     outcome.settle(ctx);
+    // Every ending passes here, also a refusal before the first model call. A
+    // wake-up handler left behind would take results for a turn that is over.
+    ctx.cleanup();
     if (incognitoDelivery) {
       logIncognitoPageContact(
         logger,

@@ -64,7 +64,6 @@ export async function shortenHistory({
 
   const saveCompactingState = await decideCompaction?.(effectiveCompactTrigger);
   if (streamAbortController.signal.aborted) {
-    ctx.cleanup();
     return null;
   }
   logger.debug("[Compacting] Starting compacting operation", {
@@ -122,7 +121,6 @@ export async function shortenHistory({
     if (preparedSummary) {
       void absorbUnusedSummary(preparedSummary, "cancelled", logger);
     }
-    ctx.cleanup();
     return null;
   }
 
@@ -260,7 +258,6 @@ export async function shortenHistory({
         model: data.model,
         parentAbortReason,
       });
-      ctx.cleanup();
       return null;
     }
     const summaryFailure = {
@@ -313,7 +310,6 @@ export async function shortenHistory({
             : "[AI Stream] Turn ended during its summary",
         summaryFailure,
       );
-      ctx.cleanup();
       return null;
     }
     // Every other failure costs the person nothing but the shorter
@@ -391,7 +387,6 @@ export async function shortenHistory({
       );
 
       // STOP - don't continue with broken state
-      ctx.cleanup();
       return null;
     }
 

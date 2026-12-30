@@ -129,5 +129,4 @@ export async function refuseTooLong({
   // Headless callers (ai-run on CLI/MCP, cron, sub-agents) get the
   // same answer as the bubble instead of an empty result.
   outcome.refusal = contextRefusalError;
-  ctx.cleanup();
 }
