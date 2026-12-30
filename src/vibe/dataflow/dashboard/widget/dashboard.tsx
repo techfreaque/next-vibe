@@ -163,7 +163,11 @@ export function SenseDashboardWidget({
   const layout = inline || embedded ? "compact" : "page";
   if (response?.success === false) {
     return (
-      <WidgetShell layout={layout} padding={inline || embedded ? "none" : "md"}>
+      <WidgetShell
+        layout={layout}
+        padding={inline || embedded ? "none" : "md"}
+        scroll={!inline}
+      >
         <EmptyBlock
           title={translate(endpoint.title)}
           message={response.message}
@@ -182,7 +186,11 @@ export function SenseDashboardWidget({
   const canOpen = interactive ? open : undefined;
   const grid = { period: view.period, locale, onOpen: canOpen };
   return (
-    <WidgetShell layout={layout} padding={inline || embedded ? "none" : "md"}>
+    <WidgetShell
+      layout={layout}
+      padding={inline || embedded ? "none" : "md"}
+      scroll={!inline}
+    >
       {!inline && !embedded && (
         <ControlPanel
           locale={locale}
