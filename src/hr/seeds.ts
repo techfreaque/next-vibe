@@ -4,7 +4,7 @@
  * the studio lead), paid leave allocations and time off requests in every state.
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -56,7 +56,7 @@ interface DemoEmployee {
   hourlyCost: number;
   startDate: string;
   managerKey: string | null;
-  isDemoUser?: boolean;
+  demoLogin?: string;
 }
 
 const DEMO_EMPLOYEES: DemoEmployee[] = [
@@ -71,7 +71,7 @@ const DEMO_EMPLOYEES: DemoEmployee[] = [
     hourlyCost: 48,
     startDate: "2021-03-01",
     managerKey: null,
-    isDemoUser: true,
+    demoLogin: DEV_SEED_DEMO_USER_EMAIL,
   },
   {
     key: "jonas",
@@ -132,6 +132,7 @@ const DEMO_EMPLOYEES: DemoEmployee[] = [
     hourlyCost: 29,
     startDate: "2024-10-01",
     managerKey: "lena",
+    demoLogin: "user1@example.com",
   },
 ];
 
@@ -148,11 +149,15 @@ export async function dev(logger: EndpointLogger): Promise<void> {
     return;
   }
   const companyId = company.id;
-  const [demoUser] = await db
-    .select({ id: users.id })
+  const logins = await db
+    .select({ id: users.id, email: users.email })
     .from(users)
-    .where(eq(users.email, DEV_SEED_DEMO_USER_EMAIL))
-    .limit(1);
+    .where(
+      inArray(
+        users.email,
+        DEMO_EMPLOYEES.flatMap((employee) => employee.demoLogin ?? []),
+      ),
+    );
 
   for (const department of DEPARTMENTS) {
     await db
@@ -167,12 +172,14 @@ export async function dev(logger: EndpointLogger): Promise<void> {
   }
 
   for (const employee of DEMO_EMPLOYEES) {
+    const userId = logins.find(({ email }) => email === employee.demoLogin)?.id;
+    const id = demoEmployeeId(companyId, employee.key);
     await db
       .insert(hrEmployees)
       .values({
-        id: demoEmployeeId(companyId, employee.key),
+        id,
         companyId,
-        userId: employee.isDemoUser ? (demoUser?.id ?? null) : null,
+        userId: userId ?? null,
         name: employee.name,
         employeeNumber: employee.number,
         jobTitle: employee.jobTitle,
@@ -191,6 +198,24 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         country: "DE",
       })
       .onConflictDoNothing();
+    if (userId) {
+      const [alreadyLinked] = await db
+        .select({ id: hrEmployees.id })
+        .from(hrEmployees)
+        .where(
+          and(
+            eq(hrEmployees.companyId, companyId),
+            eq(hrEmployees.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (!alreadyLinked) {
+        await db
+          .update(hrEmployees)
+          .set({ userId })
+          .where(and(eq(hrEmployees.id, id), isNull(hrEmployees.userId)));
+      }
+    }
   }
 
   for (const department of DEPARTMENTS) {

@@ -112,6 +112,7 @@ export class ExpenseReportListRepository {
         ...documentPage(0, data.page, data.pageSize),
         selectedCompanyId: member?.companyId ?? null,
         canWrite,
+        canMarkPaid: finance,
         canCreate,
         canFileForSelf: Boolean(ownEmployee),
         canFileForOthers: finance && canCreate,
@@ -258,8 +259,9 @@ export class ExpenseReportListRepository {
             total: fromCents(toCents(row.report.total)),
             reimbursableTotal: fromCents(toCents(row.report.reimbursableTotal)),
             openAmount:
-              row.report.status === ExpenseReportStatus.APPROVED ||
-              row.report.status === ExpenseReportStatus.POSTED
+              !row.report.paidAt &&
+              (row.report.status === ExpenseReportStatus.APPROVED ||
+                row.report.status === ExpenseReportStatus.POSTED)
                 ? fromCents(toCents(row.report.reimbursableTotal))
                 : null,
             currency: row.report.currency,

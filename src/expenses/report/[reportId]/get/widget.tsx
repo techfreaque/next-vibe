@@ -2,6 +2,12 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -30,7 +36,7 @@ import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-contex
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
@@ -165,24 +171,6 @@ export function ExpenseReportGetWidget({
     );
   };
 
-  const button = (
-    action: Action,
-    label: string,
-    variant: "default" | "outline" | "ghost" = "outline",
-    disabled = false,
-  ): JSX.Element => (
-    <Button
-      key={action}
-      type="button"
-      size="sm"
-      variant={variant}
-      disabled={disabled}
-      className={action === "cancel" ? "text-destructive" : undefined}
-      onClick={() => run(action)}
-    >
-      {label}
-    </Button>
-  );
   const missingReceipt = report.receiptsRequired && report.receiptCount === 0;
   const mainAction =
     report.canEdit && report.lines.length === 0
@@ -191,33 +179,54 @@ export function ExpenseReportGetWidget({
         ? "submit"
         : report.canDecide
           ? "approve"
-          : report.canPost
-            ? "post"
-            : report.canReimburse
-              ? "reimburse"
-              : undefined;
+          : undefined;
   const primary =
-    interactive && mainAction
-      ? button(
-          mainAction,
-          t(
-            mainAction === "lineAdd"
-              ? "widget.addLine"
-              : `widget.${mainAction}`,
-          ),
-          "default",
-        )
-      : null;
-  const buttons: ReactNode = interactive ? (
-    <>
-      {report.canDecide && button("refuse", t("widget.refuse"))}
-      {report.canEdit &&
-        mainAction !== "lineAdd" &&
-        button("lineAdd", t("widget.addLine"))}
-      {report.canEdit && button("update", t("widget.edit"))}
-      {report.canCancel && button("cancel", t("widget.cancel"), "ghost")}
-    </>
-  ) : null;
+    interactive && mainAction ? (
+      <Button type="button" size="sm" onClick={() => run(mainAction)}>
+        {t(
+          mainAction === "lineAdd" ? "widget.addLine" : `widget.${mainAction}`,
+        )}
+      </Button>
+    ) : null;
+  const moreActions: { action: Action; label: string }[] = [];
+  if (report.canDecide) {
+    moreActions.push({ action: "refuse", label: t("widget.refuse") });
+  }
+  if (report.canPost) {
+    moreActions.push({ action: "post", label: t("widget.post") });
+  }
+  if (report.canReimburse) {
+    moreActions.push({
+      action: "reimburse",
+      label: t(report.paidAt ? "repayment.book" : "widget.reimburse"),
+    });
+  }
+  if (report.canEdit) {
+    if (mainAction !== "lineAdd") {
+      moreActions.push({ action: "lineAdd", label: t("widget.addLine") });
+    }
+    moreActions.push({ action: "update", label: t("widget.edit") });
+  }
+  if (report.canCancel) {
+    moreActions.push({ action: "cancel", label: t("widget.cancel") });
+  }
+  const menu =
+    interactive && moreActions.length > 0 ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="sm" variant="outline">
+            {t("create.widget.more")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {moreActions.map(({ action, label }) => (
+            <DropdownMenuItem key={action} onSelect={() => run(action)}>
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : null;
 
   const stages =
     report.status === ExpenseReportStatus.REFUSED
@@ -245,11 +254,14 @@ export function ExpenseReportGetWidget({
           : undefined,
       }
     : {};
+  const visibleStatus = report.paidAt
+    ? ExpenseReportStatus.PAID
+    : report.status;
   const statusbar = (
     <RecordStatusbar
       locale={locale}
       options={stages.map((value) => ({ value, label: t(value) }))}
-      value={report.status}
+      value={visibleStatus}
       onSelect={(value) => {
         const action = stageActions[value];
         if (action) {
@@ -343,7 +355,7 @@ export function ExpenseReportGetWidget({
       <RecordSheetTitle
         title={report.title}
         subtitle={`${report.employeeName} · ${report.reportNumber}`}
-        badges={<ExpenseStatusPill status={report.status} />}
+        badges={<ExpenseStatusPill status={visibleStatus} />}
       />
       {report.status === ExpenseReportStatus.SUBMITTED && !report.canDecide && (
         <ExpenseApprovalHandoff report={report} />
@@ -516,7 +528,7 @@ export function ExpenseReportGetWidget({
         locale={locale}
         title={report.title}
         primary={primary}
-        buttons={buttons}
+        menu={menu}
         statusbar={statusbar}
         chatter={attachments}
       >
@@ -539,10 +551,10 @@ export function ExpenseReportGetWidget({
         </Button>
       )}
       <Div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
-        {(primary || buttons) && (
+        {(primary || menu) && (
           <Div className="flex flex-wrap gap-1.5">
             {primary}
-            {buttons}
+            {menu}
           </Div>
         )}
         {statusbar}

@@ -127,7 +127,7 @@ export function ExpenseApprovalHandoff({
   }
   return (
     <ResultBanner
-      variant={names.length ? "info" : "warning"}
+      variant={report.hasEligibleApprover ? "info" : "warning"}
       title={t("widget.approvers")}
       message={
         names.length
@@ -136,7 +136,11 @@ export function ExpenseApprovalHandoff({
                 names,
               ),
             })
-          : t("widget.noApprover")
+          : t(
+              report.hasEligibleApprover
+                ? "widget.unnamedApprover"
+                : "widget.noApprover",
+            )
       }
     >
       {names.length === 0 && report.canManageApprovers && (
@@ -283,14 +287,16 @@ export function ExpenseActionPage({
               {report.employeeName}
             </Span>
           </Div>
-          <Div className="flex flex-col @md:items-end">
-            <Span className="text-xs text-muted-foreground">
-              {t("response.total")}
-            </Span>
-            <Span className="text-lg font-semibold tabular-nums">
-              {formatMoney(report.total, report.currency, locale)}
-            </Span>
-          </Div>
+          {report.total !== report.reimbursableTotal && (
+            <Div className="flex flex-col @md:items-end">
+              <Span className="text-xs text-muted-foreground">
+                {t("response.total")}
+              </Span>
+              <Span className="text-lg font-semibold tabular-nums">
+                {formatMoney(report.total, report.currency, locale)}
+              </Span>
+            </Div>
+          )}
           <Div className="flex flex-col @md:items-end">
             <Span className="text-xs text-muted-foreground">
               {t("response.reimbursableTotal")}

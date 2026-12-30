@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Reembolsos em aberto",
       all: "Todos os relatórios",
       mine: "Meus relatórios",
-      toApprove: "Para aprovar",
+      toApprove: "Aguardando sua aprovação",
       toPost: "Para lançar",
       toReimburse: "Para reembolsar",
     },
@@ -207,8 +207,12 @@ export const translations: typeof enTranslations = {
       description: "Inclua as despesas e anexe os comprovantes.",
     },
     widget: {
+      send: "Enviar para aprovação",
+      receiptRequired: "Adicione uma foto ou um PDF do recibo.",
+      forWhom: "Quem pagou?",
+      forMe: "Eu",
       receipt: "Comprovante",
-      more: "Outros dados",
+      more: "Mais",
       titleHelp: "Informe o que você pagou.",
       amountHelp: "Informe um valor de pelo menos 0,01.",
       taxHelp: "Informe uma alíquota entre 0 e 100%.",
@@ -220,9 +224,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "Seu comprovante foi anexado. Informe o valor antes de enviar a despesa.",
       savedNeedsReceipt: "Anexe o comprovante antes de enviar a despesa.",
-      submit: "Criar relatório",
-      selfHint:
-        "Deixe o funcionário em branco para abrir em seu nome. Seu login precisa estar vinculado a um funcionário.",
+      submit: "Salvar rascunho",
     },
   },
   list: {
@@ -376,7 +378,20 @@ export const translations: typeof enTranslations = {
       submit: "Cancelar relatório",
     },
   },
+  repayment: {
+    mark: "Marcar como pago",
+    explain:
+      "Marque esta opção depois de pagar o valor indicado. A data será guardada. Você pode lançar o pagamento na contabilidade separadamente.",
+    marked: "Marcado como pago",
+    markedDescription: "O pagamento foi registrado.",
+    markedAmount: "O pagamento de {{amount}} para {{name}} foi registrado.",
+    changed:
+      "O valor em aberto mudou. Abra a lista novamente e confira o novo valor.",
+    book: "Lançar pagamento na contabilidade",
+  },
   widget: {
+    unnamedApprover:
+      "Uma pessoa autorizada pode conferir a despesa. Pergunte na empresa quem aprova os reembolsos.",
     approvers: "Quem pode aprovar a despesa?",
     approverNames: "Podem aprovar esta despesa: {{names}}.",
     noApprover:

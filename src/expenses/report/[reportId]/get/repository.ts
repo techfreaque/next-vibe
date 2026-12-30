@@ -42,13 +42,14 @@ export class ExpenseReportGetRepository {
       if (!view) {
         return expensesServerError(locale);
       }
-      const approverNames =
+      const approvers =
         report.status === ExpenseReportStatus.SUBMITTED
           ? await expenseApproverNames(db, report.companyId, employee)
           : undefined;
       return success({
         ...view,
-        approverNames,
+        approverNames: approvers?.names,
+        hasEligibleApprover: approvers?.hasEligibleApprover,
         canManageApprovers: isExpensesAdmin(access.data.member.role),
       });
     } catch (error) {

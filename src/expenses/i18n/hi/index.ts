@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "पैसे लौटाने बाकी हैं",
       all: "सभी रिपोर्ट",
       mine: "मेरी रिपोर्ट",
-      toApprove: "मंज़ूरी बाकी",
+      toApprove: "आपकी मंज़ूरी का इंतज़ार",
       toPost: "पोस्ट करना बाकी",
       toReimburse: "भुगतान वापसी बाकी",
     },
@@ -199,8 +199,12 @@ export const translations: typeof enTranslations = {
       description: "अब खर्च की लाइनें जोड़ें और रसीदें लगाएं।",
     },
     widget: {
+      send: "मंज़ूरी के लिए भेजें",
+      receiptRequired: "रसीद की फ़ोटो या PDF जोड़ें।",
+      forWhom: "भुगतान किसने किया?",
+      forMe: "मैंने",
       receipt: "रसीद",
-      more: "अन्य जानकारी",
+      more: "और विकल्प",
       titleHelp: "बताएँ कि आपने किस चीज़ के लिए पैसे दिए।",
       amountHelp: "कम से कम 0.01 की राशि डालें।",
       taxHelp: "कर की दर 0 से 100% के बीच डालें।",
@@ -210,9 +214,7 @@ export const translations: typeof enTranslations = {
       savedReady: "रसीद जुड़ गई है। खर्च मंज़ूरी के लिए भेजें।",
       savedNeedsAmount: "रसीद जुड़ गई है। खर्च भेजने से पहले रकम डालें।",
       savedNeedsReceipt: "खर्च भेजने से पहले रसीद जोड़ें।",
-      submit: "रिपोर्ट बनाएं",
-      selfHint:
-        "अपने लिए बनानी हो तो कर्मचारी खाली छोड़ें। आपका लॉगिन किसी कर्मचारी से जुड़ा होना चाहिए।",
+      submit: "ड्राफ़्ट सहेजें",
     },
   },
   list: {
@@ -358,7 +360,19 @@ export const translations: typeof enTranslations = {
       submit: "रिपोर्ट रद्द करें",
     },
   },
+  repayment: {
+    mark: "भुगतान हो गया",
+    explain:
+      "यह रकम देने के बाद ही भुगतान दर्ज करें। तारीख सहेजी जाएगी। खाते में इसे अलग से दर्ज कर सकते हैं।",
+    marked: "भुगतान दर्ज हुआ",
+    markedDescription: "भुगतान दर्ज कर लिया गया है।",
+    markedAmount: "{{name}} के लिए {{amount}} का भुगतान दर्ज हुआ।",
+    changed: "बकाया रकम बदल गई है। सूची फिर से खोलकर नई रकम देखें।",
+    book: "खाते में भुगतान दर्ज करें",
+  },
   widget: {
+    unnamedApprover:
+      "कंपनी में मंज़ूरी देने का अधिकार रखने वाला व्यक्ति इसे देख सकता है। पूछें कि खर्चों की मंज़ूरी कौन देता है।",
     approvers: "कौन मंज़ूरी दे सकता है?",
     approverNames: "मंज़ूरी दे सकते हैं: {{names}}।",
     noApprover:

@@ -36,6 +36,7 @@ import reportPost from "../report/[reportId]/post/definition";
 import reportReimburse from "../report/[reportId]/reimburse/definition";
 import reportSubmit from "../report/[reportId]/submit/definition";
 import reportCreate from "../report/create/definition";
+import markPaid from "../repayment/mark-paid/definition";
 import reportList from "../report/list/definition";
 import {
   createExpensesCompany,
@@ -309,7 +310,7 @@ describe("expense report workflow", () => {
     TIMEOUT,
   );
   it(
-    "saves one privately paid taxi receipt in a draft ready to submit",
+    "sends a taxi receipt and tracks repayment separately from the books",
     async () => {
       const created = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -320,6 +321,7 @@ describe("expense report workflow", () => {
           expenseDate: new Date("2026-03-10T00:00:00Z"),
           amount: 24.5,
           taxRate: 7,
+          sendForApproval: true,
           receiptName: "taxi.pdf",
           receiptType: "application/pdf",
           receiptBase64: Buffer.from("%PDF-1.4\n% taxi receipt\n").toString("base64"),
@@ -335,15 +337,7 @@ describe("expense report workflow", () => {
       expect(created.data.report.reimbursableTotal).toBe(24.5);
 
       const reportId = created.data.report.id;
-      const submitted = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: reportSubmit.POST,
-        urlPathParams: { reportId },
-        user: worker,
-      });
-      expect(submitted.success && submitted.data.report.status).toBe(
-        ExpenseReportStatus.SUBMITTED,
-      );
+      expect(created.data.report.status).toBe(ExpenseReportStatus.SUBMITTED);
       expect(await inScope(manager, ExpenseReportScope.TO_APPROVE)).toContain(
         reportId,
       );
@@ -358,6 +352,45 @@ describe("expense report workflow", () => {
         "Rosa Owner",
       ]);
       expect(handoff.success && handoff.data.canDecide).toBe(false);
+      expect(handoff.success && handoff.data.hasEligibleApprover).toBe(true);
+
+      const approved = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportApprove.POST,
+        urlPathParams: { reportId },
+        user: manager,
+      });
+      expect(approved.success && approved.data.report.status).toBe(ExpenseReportStatus.APPROVED);
+      expect(await inScope(accountant, ExpenseReportScope.OPEN_REPAYMENTS)).toContain(reportId);
+      const mark = (user: JwtPrivatePayloadType, expectedAmount: number) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: markPaid.POST,
+          data: {
+            companyId: fx.companyId,
+            employeeId: fx.workerEmployeeId,
+            currency: "EUR",
+            expectedAmount,
+            search: "Taxi to a customer",
+          },
+          user,
+        });
+      expect((await mark(worker, 24.5)).success).toBe(false);
+      expect((await mark(accountant, 24)).success).toBe(false);
+      const concurrent = await Promise.all([mark(accountant, 24.5), mark(accountant, 24.5)]);
+      expect(concurrent.filter((result) => result.success)).toHaveLength(1);
+      expect((await mark(accountant, 24.5)).success).toBe(false);
+      expect(await inScope(accountant, ExpenseReportScope.OPEN_REPAYMENTS)).not.toContain(reportId);
+      expect(await inScope(accountant, ExpenseReportScope.TO_POST)).toContain(reportId);
+      const paid = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportGet.GET,
+        urlPathParams: { reportId },
+        user: worker,
+      });
+      expect(paid.success && paid.data.paidAt).toBeTruthy();
+      expect(paid.success && paid.data.paymentJournalEntryId).toBeNull();
+      expect(paid.success && paid.data.canCancel).toBe(false);
     },
     TIMEOUT,
   );

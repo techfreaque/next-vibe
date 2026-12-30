@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Ešte treba preplatiť",
       all: "Všetky vyúčtovania",
       mine: "Moje vyúčtovania",
-      toApprove: "Na schválenie",
+      toApprove: "Čaká na teba",
       toPost: "Na zaúčtovanie",
       toReimburse: "Na preplatenie",
     },
@@ -205,8 +205,12 @@ export const translations: typeof enTranslations = {
       description: "Pridajte položky a priložte doklady.",
     },
     widget: {
+      send: "Odoslať na schválenie",
+      receiptRequired: "Pridaj fotku alebo PDF dokladu.",
+      forWhom: "Kto zaplatil?",
+      forMe: "Ja",
       receipt: "Doklad",
-      more: "Ďalšie údaje",
+      more: "Viac",
       titleHelp: "Napíš, za čo si zaplatil.",
       amountHelp: "Zadaj sumu aspoň 0,01.",
       taxHelp: "Zadaj sadzbu dane od 0 do 100 %.",
@@ -217,9 +221,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "Doklad je priložený. Pred odoslaním výdavku doplň sumu.",
       savedNeedsReceipt: "Pred odoslaním výdavku prilož doklad.",
-      submit: "Vytvoriť vyúčtovanie",
-      selfHint:
-        "Ak vyúčtovávate vlastné výdavky, nechajte zamestnanca prázdneho. Váš účet musí byť prepojený so zamestnancom.",
+      submit: "Uložiť koncept",
     },
   },
   list: {
@@ -371,7 +373,20 @@ export const translations: typeof enTranslations = {
       submit: "Zrušiť vyúčtovanie",
     },
   },
+  repayment: {
+    mark: "Označiť ako zaplatené",
+    explain:
+      "Označ sumu až po úhrade. Dátum platby sa uloží. Platbu môžeš zaúčtovať samostatne.",
+    marked: "Označené ako zaplatené",
+    markedDescription: "Platba je zaznamenaná.",
+    markedAmount: "Suma {{amount}} pre {{name}} je označená ako zaplatená.",
+    changed:
+      "Dlžná suma sa zmenila. Znova otvor zoznam a skontroluj novú sumu.",
+    book: "Zaúčtovať platbu",
+  },
   widget: {
+    unnamedApprover:
+      "Výdavok môže skontrolovať osoba s právom na schvaľovanie. Opýtaj sa vo firme, kto schvaľuje výdavky.",
     approvers: "Kto môže schváliť výdavok?",
     approverNames: "Výdavok môžu schváliť: {{names}}.",
     noApprover:

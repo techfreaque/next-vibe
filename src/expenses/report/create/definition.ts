@@ -174,6 +174,19 @@ const { POST } = createEndpoint({
         schema: z.string().trim().max(120).optional(),
         hidden: true,
       }),
+      sendForApproval: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "create.widget.send",
+        schema: z.boolean().optional(),
+        hidden: true,
+      }),
+      sendProblem: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "create.widget.send",
+        schema: z.string().optional(),
+        hidden: true,
+      }),
       report: expenseReportSummaryResponse,
       receiptSaved: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

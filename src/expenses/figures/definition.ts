@@ -49,13 +49,14 @@ const { GET } = createEndpoint({
     layoutType: LayoutType.STACKED,
     usage: { request: "data", response: true },
     children: {
-      companyId: expensesCompanyFilterField,
-      figures: source.figures,
+      companyId: { ...expensesCompanyFilterField, includeInCacheKey: true },
+      figures: { ...source.figures, includeInCacheKey: true },
       range: { ...source.range, hidden: true },
       employeeId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.employeeId.label",
+        includeInCacheKey: true,
         schema: z.uuid().optional(),
         listEndpoint: async () =>
           (await import("@/hr/employee/list/definition")).default.GET,
@@ -65,6 +66,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.search.label",
+        includeInCacheKey: true,
         schema: z.string().trim().max(160).optional(),
       }),
       status: requestField(scopedTranslation, {
@@ -72,6 +74,7 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.SELECT,
         label: "fields.status.label",
         options: ExpenseReportStatusOptions,
+        includeInCacheKey: true,
         schema: z.enum(ExpenseReportStatusDB).optional(),
       }),
       openRepaymentsTotal: senseFigureField(scopedTranslation, "scalar", {

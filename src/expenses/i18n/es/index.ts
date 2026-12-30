@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Pendiente de devolver",
       all: "Todos los informes",
       mine: "Mis informes",
-      toApprove: "Pendientes de aprobar",
+      toApprove: "Pendiente de ti",
       toPost: "Pendientes de contabilizar",
       toReimburse: "Pendientes de reembolsar",
     },
@@ -205,8 +205,12 @@ export const translations: typeof enTranslations = {
       description: "Añade los gastos y adjunta los justificantes.",
     },
     widget: {
+      send: "Enviar para aprobación",
+      receiptRequired: "Añade una foto o un PDF del recibo.",
+      forWhom: "¿Quién pagó?",
+      forMe: "Yo",
       receipt: "Justificante",
-      more: "Otros datos",
+      more: "Más",
       titleHelp: "Indica qué pagaste.",
       amountHelp: "Introduce un importe de al menos 0,01.",
       taxHelp: "Indica un tipo de impuesto entre el 0 y el 100 %.",
@@ -218,9 +222,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "El justificante está adjunto. Añade el importe antes de enviar el gasto.",
       savedNeedsReceipt: "Adjunta el justificante antes de enviar el gasto.",
-      submit: "Crear informe",
-      selfHint:
-        "Deja vacío el campo del empleado si presentas el informe a tu nombre. Tu cuenta debe estar vinculada a un empleado.",
+      submit: "Guardar borrador",
     },
   },
   list: {
@@ -373,7 +375,21 @@ export const translations: typeof enTranslations = {
       submit: "Cancelar informe",
     },
   },
+  repayment: {
+    mark: "Marcar como pagado",
+    explain:
+      "Marca el importe cuando lo hayas pagado. Se guardará la fecha del pago. Puedes anotarlo en los libros por separado.",
+    marked: "Marcado como pagado",
+    markedDescription: "Se ha anotado el pago.",
+    markedAmount:
+      "Se ha marcado como pagado el importe de {{amount}} para {{name}}.",
+    changed:
+      "El importe pendiente ha cambiado. Vuelve a abrir la lista y comprueba el importe.",
+    book: "Anotar el pago en los libros",
+  },
   widget: {
+    unnamedApprover:
+      "Puede revisar este gasto alguien con permiso para aprobarlo. Pregunta en tu empresa quién se encarga.",
     approvers: "¿Quién puede aprobar el gasto?",
     approverNames: "Pueden aprobar este gasto: {{names}}.",
     noApprover:

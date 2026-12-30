@@ -3,7 +3,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 /** Refetch the report list variants and, when given, the report record. */
 export async function refreshExpenseReports(
   logger: EndpointLogger,
-  reportId?: string,
+  reportId?: string | true,
 ): Promise<void> {
   const [{ apiClient }, list, detail, figures] = await Promise.all([
     import("next-vibe/unified-ui/hooks/store"),
@@ -14,10 +14,12 @@ export async function refreshExpenseReports(
   await Promise.all([
     apiClient.refetchEndpointVariants(list.default.GET, logger),
     apiClient.refetchEndpointVariants(figures.default.GET, logger),
-    reportId
+    typeof reportId === "string"
       ? apiClient.refetchEndpoint(detail.default.GET, logger, {
           urlPathParams: { reportId },
         })
-      : undefined,
+      : reportId
+        ? apiClient.refetchEndpointVariants(detail.default.GET, logger)
+        : undefined,
   ]);
 }

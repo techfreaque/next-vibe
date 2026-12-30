@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Do zwrotu pracownikom",
       all: "Wszystkie rozliczenia",
       mine: "Moje rozliczenia",
-      toApprove: "Do zatwierdzenia",
+      toApprove: "Czeka na Ciebie",
       toPost: "Do zaksięgowania",
       toReimburse: "Do zwrotu",
     },
@@ -204,8 +204,12 @@ export const translations: typeof enTranslations = {
       description: "Dodaj pozycje i załącz paragony.",
     },
     widget: {
+      send: "Wyślij do zatwierdzenia",
+      receiptRequired: "Dodaj zdjęcie lub PDF dowodu zakupu.",
+      forWhom: "Kto zapłacił?",
+      forMe: "Ja",
       receipt: "Dowód zakupu",
-      more: "Pozostałe dane",
+      more: "Więcej",
       titleHelp: "Wpisz, za co zapłaciłeś.",
       amountHelp: "Wpisz kwotę co najmniej 0,01.",
       taxHelp: "Wpisz stawkę podatku od 0 do 100%.",
@@ -217,9 +221,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "Dowód zakupu jest dołączony. Wpisz kwotę przed wysłaniem wydatku.",
       savedNeedsReceipt: "Dołącz dowód zakupu przed wysłaniem wydatku.",
-      submit: "Utwórz rozliczenie",
-      selfHint:
-        "Zostaw pole pracownika puste, aby rozliczyć własne wydatki. Twoje konto musi być powiązane z pracownikiem.",
+      submit: "Zapisz szkic",
     },
   },
   list: {
@@ -372,7 +374,20 @@ export const translations: typeof enTranslations = {
       submit: "Anuluj rozliczenie",
     },
   },
+  repayment: {
+    mark: "Oznacz jako zapłacone",
+    explain:
+      "Oznacz tę kwotę po jej wypłaceniu. Zapiszemy datę płatności. Wpis do ksiąg możesz dodać osobno.",
+    marked: "Oznaczono jako zapłacone",
+    markedDescription: "Zapisano informację o płatności.",
+    markedAmount: "Oznaczono {{amount}} dla {{name}} jako zapłacone.",
+    changed:
+      "Kwota do zwrotu się zmieniła. Otwórz listę ponownie i sprawdź nową kwotę.",
+    book: "Zapisz płatność w księgach",
+  },
   widget: {
+    unnamedApprover:
+      "Wydatek może sprawdzić osoba z uprawnieniami do zatwierdzania. Zapytaj w firmie, kto się tym zajmuje.",
     approvers: "Kto może zatwierdzić wydatek?",
     approverNames: "Wydatek mogą zatwierdzić: {{names}}.",
     noApprover:

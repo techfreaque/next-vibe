@@ -24,7 +24,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -266,11 +265,10 @@ export async function expenseApproverNames(
   reader: ExpensesReader,
   companyId: string,
   employee: Pick<HrEmployee, "managerId" | "userId">,
-): Promise<string[]> {
+): Promise<{ names: string[]; hasEligibleApprover: boolean }> {
   const eligible = await reader
-    .select({ workName: hrEmployees.name, publicName: users.publicName })
+    .select({ workName: hrEmployees.name })
     .from(companyMembers)
-    .innerJoin(users, eq(users.id, companyMembers.userId))
     .leftJoin(
       hrEmployees,
       and(
@@ -295,9 +293,12 @@ export async function expenseApproverNames(
       ),
     );
   const names = eligible
-    .map(({ workName, publicName }) => workName?.trim() || publicName.trim())
+    .flatMap(({ workName }) => workName?.trim() || [])
     .toSorted((left, right) => left.localeCompare(right));
-  return [...new Set(names.filter(Boolean))];
+  return {
+    names: [...new Set(names)],
+    hasEligibleApprover: eligible.length > 0,
+  };
 }
 
 export interface ReportRights {
@@ -329,7 +330,8 @@ const CANCELLABLE: readonly string[] = [
 
 /** What the caller may do with a report, from status, role and relation. */
 export function reportRights(
-  report: Pick<ExpenseReport, "status" | "reimbursableTotal">,
+  report: Pick<ExpenseReport, "status" | "reimbursableTotal"> &
+    Partial<Pick<ExpenseReport, "paidAt">>,
   employee: Pick<HrEmployee, "userId">,
   member: Pick<CompanyMember, "role" | "userId">,
   manages: boolean,
@@ -353,7 +355,7 @@ export function reportRights(
       report.status === ExpenseReportStatus.POSTED &&
       finance &&
       Number(report.reimbursableTotal) > 0,
-    canCancel: CANCELLABLE.includes(report.status) && worker,
+    canCancel: CANCELLABLE.includes(report.status) && !report.paidAt && worker,
     own,
     canWrite: writer,
   };

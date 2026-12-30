@@ -36,7 +36,7 @@ import {
   linkedEmployee,
   requireExpensesMember,
 } from "../../shared/access";
-import { summaryResult } from "../../shared/actions";
+import { changeReportStatus, summaryResult } from "../../shared/actions";
 import { isoDay } from "../../shared/endpoint-basics";
 import { appendExpenseLine, nextReportNumber } from "../../shared/report";
 import type {
@@ -61,6 +61,22 @@ export class ExpenseReportCreateRepository {
       );
       if (!member.success) {
         return member;
+      }
+      if (data.sendForApproval) {
+        if (data.amount === undefined) {
+          return expensesFail(
+            locale,
+            "create.widget.amountHelp",
+            ErrorResponseTypes.VALIDATION_ERROR,
+          );
+        }
+        if (!data.receiptBase64 || !data.receiptName) {
+          return expensesFail(
+            locale,
+            "create.widget.receiptRequired",
+            ErrorResponseTypes.VALIDATION_ERROR,
+          );
+        }
       }
       const draft = await db.transaction(async (tx) => {
         const [company] = await tx
@@ -166,10 +182,23 @@ export class ExpenseReportCreateRepository {
         logger,
         locale,
       );
+      const submitted =
+        receipt.success && data.sendForApproval
+          ? await changeReportStatus(
+              "submit",
+              draft.data.report.id,
+              undefined,
+              userId,
+              logger,
+              locale,
+            )
+          : undefined;
       return success({
-        ...draft.data,
+        ...(submitted?.success ? submitted.data : draft.data),
         receiptSaved: receipt.success,
         receiptProblem: receipt.success ? undefined : receipt.message,
+        sendProblem:
+          submitted?.success === false ? submitted.message : undefined,
       });
     } catch (error) {
       logger.error("Failed to create expense report", parseError(error));

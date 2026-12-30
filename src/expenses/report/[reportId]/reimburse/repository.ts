@@ -246,7 +246,7 @@ export class ExpenseReportReimburseRepository {
           .set({
             status: ExpenseReportStatus.PAID,
             paymentJournalEntryId,
-            paidAt: date,
+            paidAt: report.paidAt ?? date,
             updatedAt: now,
           })
           .where(eq(expenseReports.id, report.id));

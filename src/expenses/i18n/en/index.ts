@@ -21,7 +21,7 @@ export const translations = {
       openRepayments: "Still to pay back",
       all: "All reports",
       mine: "My reports",
-      toApprove: "To approve",
+      toApprove: "Waiting for you",
       toPost: "To post",
       toReimburse: "To reimburse",
     },
@@ -202,8 +202,12 @@ export const translations = {
       description: "Add the expense lines and attach the receipts.",
     },
     widget: {
+      send: "Send for approval",
+      receiptRequired: "Add a photo or PDF of the receipt.",
+      forWhom: "Who paid?",
+      forMe: "Me",
       receipt: "Receipt",
-      more: "Other details",
+      more: "More",
       titleHelp: "Enter what you paid for.",
       amountHelp: "Enter an amount of at least 0.01.",
       taxHelp: "Enter a tax rate from 0 to 100%.",
@@ -214,9 +218,7 @@ export const translations = {
       savedNeedsAmount:
         "Your receipt is attached. Add the amount before you send the claim.",
       savedNeedsReceipt: "Attach the receipt before you send the claim.",
-      submit: "Create report",
-      selfHint:
-        "Leave the employee empty to file it for yourself. Your login must be linked to an employee.",
+      submit: "Save draft",
     },
   },
   list: {
@@ -368,7 +370,20 @@ export const translations = {
       submit: "Cancel report",
     },
   },
+  repayment: {
+    mark: "Mark as paid",
+    explain:
+      "Use this after you have paid the amount shown. This records the payment date. You can enter it in the books separately.",
+    marked: "Marked as paid",
+    markedDescription: "The payment has been recorded.",
+    markedAmount: "{{amount}} for {{name}} is marked as paid.",
+    changed:
+      "The amount owed changed. Open the list again and check the new amount.",
+    book: "Record payment in the books",
+  },
   widget: {
+    unnamedApprover:
+      "Someone with company approval access can review this. Ask your company who handles expenses.",
     approvers: "Who can approve this?",
     approverNames: "Can approve: {{names}}.",
     noApprover:

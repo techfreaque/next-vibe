@@ -336,6 +336,7 @@ export function ExpenseReportCollectionControls({
             <ExpenseRepaymentBlocks
               key={JSON.stringify([companyId, employeeId, search, status])}
               companyId={companyId}
+              canMarkPaid={data?.canMarkPaid}
               employeeId={employeeId}
               search={search}
               status={status}

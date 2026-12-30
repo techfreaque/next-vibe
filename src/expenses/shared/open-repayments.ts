@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, eq, exists, gt, ilike, inArray, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "next-vibe/database";
 
@@ -53,6 +63,7 @@ export function openRepaymentReportWhere(
       ExpenseReportStatus.APPROVED,
       ExpenseReportStatus.POSTED,
     ]),
+    isNull(expenseReports.paidAt),
     gt(expenseReports.reimbursableTotal, "0"),
     status ? eq(expenseReports.status, status) : undefined,
     employeeId ? eq(expenseReports.employeeId, employeeId) : undefined,

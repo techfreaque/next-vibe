@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Noch zurückzuzahlen",
       all: "Alle Abrechnungen",
       mine: "Meine Auslagen",
-      toApprove: "Zu genehmigen",
+      toApprove: "Wartet auf dich",
       toPost: "Für die Bücher erfassen",
       toReimburse: "Bereit zur Rückzahlung",
     },
@@ -205,8 +205,12 @@ export const translations: typeof enTranslations = {
       description: "Erfasse die Ausgaben und hänge die Belege an.",
     },
     widget: {
+      send: "Zur Freigabe senden",
+      receiptRequired: "Füge ein Foto oder PDF vom Beleg hinzu.",
+      forWhom: "Wer hat bezahlt?",
+      forMe: "Ich selbst",
       receipt: "Beleg",
-      more: "Weitere Angaben",
+      more: "Mehr",
       titleHelp: "Schreib kurz, wofür du bezahlt hast.",
       amountHelp: "Gib einen Betrag von mindestens 0,01 ein.",
       taxHelp: "Gib einen Steuersatz von 0 bis 100 % ein.",
@@ -219,8 +223,6 @@ export const translations: typeof enTranslations = {
         "Dein Beleg ist dabei. Trag den Betrag ein, bevor du die Auslage einreichst.",
       savedNeedsReceipt: "Hänge den Beleg an, bevor du die Auslage einreichst.",
       submit: "Entwurf speichern",
-      selfHint:
-        "Wenn du für dich einreichst, lass das Mitarbeiterfeld leer. Sonst wähle, wer bezahlt hat.",
     },
   },
   list: {
@@ -379,7 +381,20 @@ export const translations: typeof enTranslations = {
       submit: "Abrechnung stornieren",
     },
   },
+  repayment: {
+    mark: "Als bezahlt markieren",
+    explain:
+      "Markiere den Betrag erst, wenn du ihn überwiesen oder ausgezahlt hast. Das Datum wird gespeichert. Den Eintrag für die Bücher kannst du getrennt erfassen.",
+    marked: "Als bezahlt markiert",
+    markedDescription: "Die Zahlung ist vermerkt.",
+    markedAmount: "{{amount}} für {{name}} sind als bezahlt markiert.",
+    changed:
+      "Der offene Betrag hat sich geändert. Öffne die Liste erneut und prüfe den neuen Betrag.",
+    book: "Zahlung in den Büchern erfassen",
+  },
   widget: {
+    unnamedApprover:
+      "Jemand mit Freigaberecht kann den Beleg prüfen. Frag in deiner Firma, wer die Auslagen freigibt.",
     approvers: "Wer kann genehmigen?",
     approverNames: "Diese Auslage kann von {{names}} genehmigt werden.",
     noApprover:

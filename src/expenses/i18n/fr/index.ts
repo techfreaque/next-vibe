@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Remboursements en attente",
       all: "Toutes les notes",
       mine: "Mes notes",
-      toApprove: "À valider",
+      toApprove: "En attente de ta validation",
       toPost: "À comptabiliser",
       toReimburse: "À rembourser",
     },
@@ -209,8 +209,12 @@ export const translations: typeof enTranslations = {
       description: "Ajoutez les dépenses et joignez les justificatifs.",
     },
     widget: {
+      send: "Envoyer pour validation",
+      receiptRequired: "Ajoute une photo ou un PDF du reçu.",
+      forWhom: "Qui a payé ?",
+      forMe: "Moi",
       receipt: "Justificatif",
-      more: "Autres informations",
+      more: "Plus",
       titleHelp: "Indiquez ce que vous avez payé.",
       amountHelp: "Saisissez un montant d’au moins 0,01.",
       taxHelp: "Saisissez un taux de taxe de 0 à 100 %.",
@@ -222,9 +226,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "Votre justificatif est joint. Ajoutez le montant avant d’envoyer la note.",
       savedNeedsReceipt: "Joignez le justificatif avant d’envoyer la note.",
-      submit: "Créer la note",
-      selfHint:
-        "Laissez le salarié vide pour une note à votre nom. Votre compte doit être lié à une fiche salarié.",
+      submit: "Enregistrer le brouillon",
     },
   },
   list: {
@@ -378,7 +380,20 @@ export const translations: typeof enTranslations = {
       submit: "Annuler la note",
     },
   },
+  repayment: {
+    mark: "Marquer comme payé",
+    explain:
+      "Marque le montant une fois le paiement effectué. La date sera enregistrée. Tu peux ensuite saisir le paiement dans les comptes.",
+    marked: "Marqué comme payé",
+    markedDescription: "Le paiement a été noté.",
+    markedAmount: "Le paiement de {{amount}} à {{name}} a été noté.",
+    changed:
+      "Le montant à rembourser a changé. Rouvre la liste pour vérifier le nouveau montant.",
+    book: "Inscrire le paiement dans les comptes",
+  },
   widget: {
+    unnamedApprover:
+      "Une personne habilitée peut vérifier cette dépense. Demande à ton entreprise qui valide les frais.",
     approvers: "Qui peut valider cette note ?",
     approverNames: "Peuvent valider cette note : {{names}}.",
     noApprover:

@@ -1,7 +1,9 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import {
   useWidgetForm,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -11,12 +13,14 @@ import type { JSX } from "react";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
+import { ExpenseReportScope } from "../../../enum";
 import { ExpenseActionPage } from "../../../shared/widget-parts";
 import type definition from "./definition";
 
 export function ExpenseReportApproveWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const navigation = useWidgetNavigation();
   const reportId =
     useWidgetForm<typeof definition.POST>()?.watch("reportId") ?? "";
 
@@ -35,6 +39,28 @@ export function ExpenseReportApproveWidget(): JSX.Element {
       done={data?.report !== undefined}
       doneTitle={t("approve.success.title")}
       doneMessage={t("approve.success.description")}
+      afterDone={
+        data?.report &&
+        data.report.reimbursableTotal > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            onClick={() => {
+              void import("../../list/definition").then(({ default: list }) =>
+                navigation.replace(list.GET, {
+                  data: {
+                    companyId: data.report.companyId,
+                    scope: ExpenseReportScope.OPEN_REPAYMENTS,
+                  },
+                }),
+              );
+            }}
+          >
+            {t(ExpenseReportScope.OPEN_REPAYMENTS)}
+          </Button>
+        )
+      }
     >
       {(report) => (
         <RecordAttachmentsPanel

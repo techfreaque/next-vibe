@@ -145,6 +145,12 @@ const fields = customWidgetObject({
       hidden: true,
       schema: z.string().nullable(),
     }),
+    canMarkPaid: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "repayment.mark",
+      schema: z.boolean(),
+      hidden: true,
+    }),
     canWrite: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "response.canWrite" as const,
@@ -282,6 +288,7 @@ type ReportListPreset = NonNullable<
 const presets: ReportListPreset[] = [
   {
     id: "to-approve",
+    default: true,
     title: "enums.reportScope.toApprove",
     request: { scope: ExpenseReportScope.TO_APPROVE },
   },
@@ -384,8 +391,6 @@ const { GET } = createEndpoint({
           { urlPathParams: { reportId: "id" } },
           {
             openForm: true,
-            placement: "button",
-            showOnPhone: true,
             when: { field: "canPost", in: [true] },
           },
         ),
@@ -396,8 +401,6 @@ const { GET } = createEndpoint({
           { urlPathParams: { reportId: "id" } },
           {
             openForm: true,
-            placement: "button",
-            showOnPhone: true,
             when: { field: "canReimburse", in: [true] },
           },
         ),
@@ -433,6 +436,7 @@ const { GET } = createEndpoint({
         pageCount: 1,
         selectedCompanyId: EXPENSES_EXAMPLE_IDS.company,
         canWrite: true,
+        canMarkPaid: true,
         canCreate: true,
         canFileForSelf: true,
         canFileForOthers: true,

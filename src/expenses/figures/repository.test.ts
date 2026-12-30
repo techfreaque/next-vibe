@@ -28,7 +28,7 @@ beforeAll(async () => {
     create table companies(id uuid primary key, is_active boolean, currency text);
     create table company_members(id uuid, company_id uuid, user_id uuid, role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp, created_at timestamp, updated_at timestamp);
     create table hr_employees(id uuid primary key, company_id uuid, user_id uuid, manager_id uuid, name text);
-    create table expense_reports(id uuid primary key default gen_random_uuid(), company_id uuid, employee_id uuid, report_number text, title text, status text, reimbursable_total numeric(14,4), currency text);
+    create table expense_reports(id uuid primary key default gen_random_uuid(), company_id uuid, employee_id uuid, report_number text, title text, status text, reimbursable_total numeric(14,4), currency text, paid_at timestamp);
     insert into companies values ('${companyId}', true, 'EUR'), ('${otherCompany}', true, 'EUR');
     insert into company_members(company_id, user_id, role, is_active) values
       ('${companyId}', '${manager}', '${CompanyMemberRole.MEMBER}', true),
@@ -51,13 +51,15 @@ beforeAll(async () => {
       ('${companyId}', '${unrelatedEmployee}', 'R-8', 'Books', '${APPROVED}', 25, 'EUR'),
       ('${otherCompany}', '${foreignEmployee}', 'R-9', 'Other company', '${APPROVED}', 1000, 'EUR'),
       ('${companyId}', '${inconsistentEmployee}', 'R-10', 'Other department', '${POSTED}', 5, 'EUR');
+    insert into expense_reports(company_id, employee_id, report_number, title, status, reimbursable_total, currency, paid_at) values
+      ('${companyId}', '${directReport}', 'R-11', 'Repaid before booking', '${APPROVED}', 1000, 'EUR', now());
   `);
 });
 afterAll(() => pg.close());
 
 const expenseFiguresModule = import("./repository");
 
-test("repayment figures sum only visible approved and posted reports by employee and currency", async () => {
+test("repayment figures sum only visible, unpaid reports by employee and currency", async () => {
   const { ExpenseFiguresRepository } = await expenseFiguresModule;
   const result = await ExpenseFiguresRepository.read({ companyId }, manager, logger, defaultLocale);
   expect(result.success && result.data.openRepaymentsTotal).toMatchObject({

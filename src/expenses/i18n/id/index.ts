@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       openRepayments: "Belum diganti",
       all: "Semua laporan",
       mine: "Laporan saya",
-      toApprove: "Perlu disetujui",
+      toApprove: "Menunggu persetujuanmu",
       toPost: "Perlu diposting",
       toReimburse: "Perlu diganti",
     },
@@ -204,8 +204,12 @@ export const translations: typeof enTranslations = {
       description: "Tambahkan baris pengeluaran dan lampirkan struknya.",
     },
     widget: {
+      send: "Kirim untuk persetujuan",
+      receiptRequired: "Tambahkan foto atau PDF bukti pembayaran.",
+      forWhom: "Siapa yang membayar?",
+      forMe: "Saya",
       receipt: "Bukti pembayaran",
-      more: "Rincian lainnya",
+      more: "Lainnya",
       titleHelp: "Tulis untuk apa kamu membayar.",
       amountHelp: "Masukkan jumlah minimal 0,01.",
       taxHelp: "Masukkan tarif pajak antara 0 dan 100%.",
@@ -216,9 +220,7 @@ export const translations: typeof enTranslations = {
       savedNeedsAmount:
         "Bukti pembayaran terlampir. Tambahkan jumlah sebelum mengajukan biaya.",
       savedNeedsReceipt: "Lampirkan bukti pembayaran sebelum mengajukan biaya.",
-      submit: "Buat laporan",
-      selfHint:
-        "Kosongkan karyawan untuk membuat laporan atas nama Anda. Akun login Anda harus terhubung ke data karyawan.",
+      submit: "Simpan draf",
     },
   },
   list: {
@@ -370,7 +372,20 @@ export const translations: typeof enTranslations = {
       submit: "Batalkan laporan",
     },
   },
+  repayment: {
+    mark: "Tandai sudah dibayar",
+    explain:
+      "Tandai setelah kamu membayar jumlah yang tertera. Tanggal pembayaran akan disimpan. Kamu dapat mencatatnya di pembukuan secara terpisah.",
+    marked: "Ditandai sudah dibayar",
+    markedDescription: "Pembayaran telah dicatat.",
+    markedAmount: "Pembayaran {{amount}} untuk {{name}} telah dicatat.",
+    changed:
+      "Jumlah terutang berubah. Buka kembali daftar dan periksa jumlah terbaru.",
+    book: "Catat pembayaran di pembukuan",
+  },
   widget: {
+    unnamedApprover:
+      "Orang yang berwenang dapat memeriksa pengeluaran ini. Tanyakan siapa yang menangani persetujuan di perusahaanmu.",
     approvers: "Siapa yang bisa menyetujui?",
     approverNames: "Pengajuan ini bisa disetujui oleh {{names}}.",
     noApprover:
