@@ -93,7 +93,7 @@ export const conversionMailPropsSchema = z.object({
   signupNetwork: networkSchema.optional(),
   paymentNetwork: networkSchema.optional(),
   attemptActivity: paymentAttemptActivitySchema.optional(),
-  highPaymentRisk: z.boolean().optional(),
+  highPaymentRisk: z.boolean(),
   cardholderAttemptCounts: z
     .record(z.enum(["failed", "open", "paid", "refunded"]), z.number())
     .optional(),

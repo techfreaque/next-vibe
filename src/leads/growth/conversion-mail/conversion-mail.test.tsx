@@ -73,6 +73,7 @@ const empty: ConversionMailProps = {
   firstModel: "",
   topModel: "",
   abuse: "",
+  highPaymentRisk: false,
   adminUserUrl: "",
   adminBillingUrl: "",
 };

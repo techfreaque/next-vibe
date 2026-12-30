@@ -92,6 +92,7 @@ export const conversionMailExample: ConversionMailProps = {
   firstModel: "glm-5.3-uncensored",
   topModel: "glm-5.3-uncensored (412 credits)",
   abuse: "",
+  highPaymentRisk: false,
   adminUserUrl: adminUserUrl(USER_ID, APP),
   adminBillingUrl: adminUserUrl(USER_ID, APP, "billing"),
 };
