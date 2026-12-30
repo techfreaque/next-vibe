@@ -31,6 +31,12 @@ import { EXPORT_VOLUME_SIZE, MAX_ORIGINAL_BYTES } from "./limits";
 import original from "./original/definition";
 import { archiveRetention } from "./retention";
 
+test("gives archive searches a meaningful placeholder", () => {
+  expect(archive.GET.fields.children.search).toMatchObject({
+    placeholder: "list.search",
+  });
+});
+
 test("keeps the supplier visible on compact archive records", () => {
   expect(archive.GET.ui).toMatchObject({
     view: { presentation: { priority: ["supplier", "documentDate", "amount", "held"] } },

@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   attachBillFile: "Allega il file o la foto della fattura",
   list: {
+    search: "Fornitore, numero di fattura o file",
     title: "Archivio fatture",
     description:
       "I file originali delle fatture dei fornitori, conservati al sicuro.",

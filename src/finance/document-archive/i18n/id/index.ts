@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   attachBillFile: "Lampirkan berkas atau foto tagihan",
   list: {
+    search: "Pemasok, nomor tagihan atau berkas",
     title: "Arsip tagihan",
     description: "File asli tagihan pemasok Anda, tersimpan dengan aman.",
     empty: "Belum ada file tagihan untuk tahun ini.",

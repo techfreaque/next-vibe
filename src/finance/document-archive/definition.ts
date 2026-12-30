@@ -64,6 +64,7 @@ const fields = customWidgetObject({
     }),
     search: {
       ...textInput("fields.search", z.string().trim().max(120).optional()),
+      placeholder: "list.search",
       includeInCacheKey: true,
     },
     before: requestField(scopedTranslation, {

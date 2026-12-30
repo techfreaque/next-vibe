@@ -1,5 +1,6 @@
 "use client";
 
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -36,6 +37,9 @@ import {
 } from "next-vibe/unified-ui/templates/control-panel";
 import type { JSX, ReactNode } from "react";
 
+import { archiveRoles } from "@/finance/document-archive/fields";
+import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
+
 import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
 import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../shared/limits";
 import {
@@ -58,7 +62,18 @@ export function AttachmentCollectionControls({
   const interactive = useWidgetIsInteractive();
   const navigation = useWidgetNavigation();
   const copyAddress = useCopyAttachmentAddress();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
   const companyId = data?.selectedCompanyId;
+  const { t: archiveT } = archiveTranslation.scopedT(locale);
+  const canOpenArchive =
+    interactive &&
+    companyId &&
+    permissionsRegistry.validateEndpointAccess(
+      { allowedRoles: archiveRoles },
+      user,
+      platform,
+    ).allowed;
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const folder = form.watch("folder");
@@ -101,13 +116,13 @@ export function AttachmentCollectionControls({
           : []
       }
       buttons={
-        interactive && data?.canWrite && companyId ? (
-          <ControlPanelNewButton
-            locale={locale}
-            label={t("list.widget.upload")}
-            onClick={() => {
-              void import("../upload/definition").then(
-                ({ default: endpoint }) => {
+        <>
+          {interactive && data?.canWrite && companyId && (
+            <ControlPanelNewButton
+              locale={locale}
+              label={t("list.widget.upload")}
+              onClick={() => {
+                void import("../upload/definition").then(({ default: endpoint }) => {
                   saveDirectoryHistory();
                   return navigation.push(endpoint.POST, {
                     data: {
@@ -116,11 +131,27 @@ export function AttachmentCollectionControls({
                       recordType: AttachmentRecordType.COMPANY,
                     },
                   });
-                },
-              );
-            }}
-          />
-        ) : undefined
+                });
+              }}
+            />
+          )}
+          {canOpenArchive && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="lg:hidden"
+              onClick={() =>
+                void import("@/finance/document-archive/definition").then(
+                  ({ default: endpoint }) =>
+                    navigation.push(endpoint.GET, { data: { companyId } }),
+                )
+              }
+            >
+              {archiveT("list.title")}
+            </Button>
+          )}
+        </>
       }
       renderCell={(column, value, row) => {
         if (column === "folder" && typeof value === "string" && interactive) {

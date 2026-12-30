@@ -3,6 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   attachBillFile: "बिल की फ़ाइल या फ़ोटो जोड़ें",
   list: {
+    search: "आपूर्तिकर्ता, बिल नंबर या फ़ाइल",
     title: "बिल आर्काइव",
     description: "आपके सप्लायर बिलों की असली फ़ाइलें, सुरक्षित रखी हुई।",
     empty: "इस साल की कोई बिल फ़ाइल अभी नहीं है।",

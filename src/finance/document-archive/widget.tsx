@@ -108,17 +108,19 @@ export function ArchiveListControls({
   };
   const canAttach =
     supportsTextFileDownload && Boolean(selected?.selectedBillId);
+  const searching = Boolean(selected?.selectedSearch);
+  const exportAction = { label: t("export.title"), onClick: exportArchive };
   return (
     <CollectionButtons
       allowed={Boolean(selected)}
       main={
         canAttach
           ? { label: t("attachBillFile"), onClick: attach }
-          : { label: t("export.title"), onClick: exportArchive }
+          : searching
+            ? undefined
+            : exportAction
       }
-      more={
-        canAttach ? [{ label: t("export.title"), onClick: exportArchive }] : []
-      }
+      more={canAttach || searching ? [exportAction] : []}
       renderCell={(column, value) =>
         column === "held"
           ? t(value === true ? "fields.held" : "hold.clear")
