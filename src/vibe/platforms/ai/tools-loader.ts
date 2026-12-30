@@ -915,10 +915,20 @@ export function createToolFromEndpoint(
       const nested = nestedTargetName(normalized);
       if (nested !== undefined) {
         const name = JSON.stringify(nested);
+        const inner = normalized["input"];
+        const argumentArray =
+          inner &&
+          typeof inner === "object" &&
+          "input" in inner &&
+          Object.hasOwn(inner, "input") &&
+          Array.isArray(inner.input);
+        const inputHint = argumentArray
+          ? " Replace the nested input array with one JSON object. Put each argument in its named field, including any fields sent beside the array."
+          : "";
         ctx.addIssue({
           code: "custom",
           path: ["toolName"],
-          message: `The tool name belongs at the top level, not inside input. No tool ran. To run it, send {"toolName":${name},"input":{...}} with its fields, or "input":{} if it takes none. To read what it takes, send {"toolName":"${TOOL_HELP_ALIAS}","input":{"toolName":${name}}}.`,
+          message: `The tool name belongs at the top level, not inside input. No tool ran. To run it, send {"toolName":${name},"input":{...}} with its fields, or "input":{} if it takes none.${inputHint} To read what it takes, send {"toolName":"${TOOL_HELP_ALIAS}","input":{"toolName":${name}}}.`,
         });
       }
       return;

@@ -2413,6 +2413,42 @@ it("asks for both the target and an object when the dispatcher input is broken J
   ]);
 });
 
+it("corrects a nested dispatcher target and array input without losing sibling fields", async () => {
+  const { loop, dispatch, stored, requestBodies, warnings } = makeRenameReplay([
+    {
+      answer: "Hello!",
+      args: {
+        input: {
+          toolName: rename.toolName,
+          title: rename.input.title,
+          input: [rename.input.description],
+        },
+      },
+    },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  const correction =
+    "Replace the nested input array with one JSON object. Put each argument in its named field, including any fields sent beside the array.";
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    correction,
+  );
+  expect(requestBodies[1]).toContain(correction);
+  expect(warnings.mock.calls).toContainEqual([
+    "[AI Stream] Invalid model tool arguments",
+    expect.objectContaining({
+      issueKind: "wrapper-target-missing",
+      toolValidationTurnEvidence: expect.objectContaining({
+        nestedExecuteToolSiblingFields: true,
+        wrapperInputSingletonEncoding: "plain-text",
+      }),
+    }),
+  ]);
+});
+
 it("rejects a Cortex read that is only named inside input before dispatch and links the failed call", async () => {
   const corrected = {
     toolName: "cortex-read",
