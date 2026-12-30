@@ -750,7 +750,7 @@ export const translations: typeof enTranslations = {
       "Crie um projeto para um cliente para planejar tarefas e apontar horas.",
     emptyTasks: "Nenhuma tarefa aqui",
     emptyTasksHint:
-      "Escreve um nome acima ou escolhe Nova tarefa para acrescentar mais detalhes.",
+      "Dê um nome à primeira tarefa. Você pode definir um prazo próprio nos detalhes adicionais.",
     emptyTimesheets: "Nenhuma hora apontada",
     emptyTimesheetsHint: "Aponte horas em um projeto ou mude o período.",
   },

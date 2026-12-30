@@ -751,7 +751,7 @@ export const translations: typeof enTranslations = {
       "Załóż projekt dla klienta, aby planować zadania i rejestrować godziny.",
     emptyTasks: "Brak zadań",
     emptyTasksHint:
-      "Wpisz nazwę powyżej albo wybierz Nowe zadanie, aby dodać szczegóły.",
+      "Nadaj nazwę pierwszemu zadaniu. W dodatkowych danych możesz ustawić dla niego osobny termin.",
     emptyTimesheets: "Brak zarejestrowanych godzin",
     emptyTimesheetsHint: "Zarejestruj czas w projekcie albo zmień okres.",
   },

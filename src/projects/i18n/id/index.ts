@@ -754,7 +754,7 @@ export const translations: typeof enTranslations = {
       "Buat proyek untuk pelanggan agar bisa merencanakan tugas dan mencatat jam.",
     emptyTasks: "Tidak ada tugas di sini",
     emptyTasksHint:
-      "Ketik nama tugas di atas atau pilih Tugas baru untuk mengisi detailnya.",
+      "Beri nama tugas pertamamu. Kamu bisa menetapkan tenggat tersendiri di rincian tambahan.",
     emptyTimesheets: "Belum ada jam yang dicatat",
     emptyTimesheetsHint: "Catat waktu di sebuah proyek, atau ubah periodenya.",
   },

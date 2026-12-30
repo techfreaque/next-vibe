@@ -749,7 +749,7 @@ export const translations: typeof enTranslations = {
       "Založte projekt pre zákazníka, aby ste mohli plánovať úlohy a vykazovať hodiny.",
     emptyTasks: "Žiadne úlohy",
     emptyTasksHint:
-      "Napíš názov vyššie alebo vyber Nová úloha, ak chceš pridať ďalšie údaje.",
+      "Pomenuj prvú úlohu. V ďalších údajoch jej môžeš nastaviť vlastný termín.",
     emptyTimesheets: "Žiadne vykázané hodiny",
     emptyTimesheetsHint: "Vykážte čas na projekt alebo zmeňte obdobie.",
   },

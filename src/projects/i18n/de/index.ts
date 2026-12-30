@@ -765,7 +765,7 @@ export const translations: typeof enTranslations = {
       "Leg ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
     emptyTasks: "Noch keine Aufgaben",
     emptyTasksHint:
-      "Gib oben einen Aufgabennamen ein oder wähle „Neue Aufgabe“ für weitere Angaben.",
+      "Gib der ersten Aufgabe einen Namen. Einen eigenen Termin kannst du in den weiteren Angaben festlegen.",
     emptyTimesheets: "Keine Stunden erfasst",
     emptyTimesheetsHint: "Erfass Zeit auf ein Projekt oder änder den Zeitraum.",
   },

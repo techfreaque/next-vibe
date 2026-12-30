@@ -760,7 +760,7 @@ export const translations: typeof enTranslations = {
       "Créez un projet pour un client afin de planifier les tâches et saisir les heures.",
     emptyTasks: "Aucune tâche ici",
     emptyTasksHint:
-      "Saisis un nom ci-dessus ou choisis Nouvelle tâche pour ajouter des détails.",
+      "Donne un nom à ta première tâche. Tu peux choisir sa propre échéance dans les autres détails.",
     emptyTimesheets: "Aucune heure saisie",
     emptyTimesheetsHint:
       "Saisissez du temps sur un projet, ou changez de période.",

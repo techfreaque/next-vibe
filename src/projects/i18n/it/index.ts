@@ -759,7 +759,7 @@ export const translations: typeof enTranslations = {
       "Crei un progetto per un cliente per pianificare le attività e registrare le ore.",
     emptyTasks: "Nessuna attività qui",
     emptyTasksHint:
-      "Scrivi un nome qui sopra o scegli Nuova attività per aggiungere altri dettagli.",
+      "Dai un nome alla prima attività. Puoi scegliere una scadenza diversa nei dettagli aggiuntivi.",
     emptyTimesheets: "Nessuna ora registrata",
     emptyTimesheetsHint: "Registra le ore su un progetto o cambia periodo.",
   },

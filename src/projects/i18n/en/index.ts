@@ -740,7 +740,7 @@ export const translations = {
       "Create a project for a customer to plan tasks and log hours.",
     emptyTasks: "No tasks here",
     emptyTasksHint:
-      "Type a name above to add a task, or choose New task to enter more details.",
+      "Name your first task. You can set a separate deadline in the additional details.",
     emptyTimesheets: "No hours logged",
     emptyTimesheetsHint: "Log time on a project, or change the period.",
   },

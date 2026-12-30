@@ -737,7 +737,8 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "टास्क प्लान करने और घंटे दर्ज करने के लिए किसी ग्राहक का प्रोजेक्ट बनाएं।",
     emptyTasks: "यहां कोई टास्क नहीं",
-    emptyTasksHint: "ऊपर काम का नाम लिखें या बाकी जानकारी भरने के लिए नया काम चुनें।",
+    emptyTasksHint:
+      "पहले काम को नाम दें। बाकी जानकारी में उसकी अलग तारीख तय कर सकते हैं।",
     emptyTimesheets: "कोई घंटे दर्ज नहीं",
     emptyTimesheetsHint: "किसी प्रोजेक्ट पर समय दर्ज करें, या अवधि बदलें।",
   },
