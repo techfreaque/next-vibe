@@ -40,7 +40,9 @@ import {
   endedChatModelRoute,
   freeOfferEndedMessage,
 } from "../../../models/selection/model-retirement";
+import { unavailableModelMessage } from "../../../models/selection/unavailable-model-message";
 import {
+  chatModelDefinitions,
   type ChatModelOption,
   chatModelRoutesForUser,
   findChatModelRouteForUser,
@@ -77,7 +79,11 @@ import {
   type SetupCreditRefusal,
 } from "../billing/credit-validator-handler";
 import { estimateTextTokens } from "../billing/token-estimator";
-import { modelDownMessage } from "../model-choice/route-refusal-failover";
+import {
+  activeFamilyHoldForModel,
+  modelDownMessage,
+} from "../model-choice/route-refusal-failover";
+import { suggestChatModels } from "../model-choice/suggest-models";
 import type { ModelCreditStage } from "../timing/turn-evidence";
 import { historyHoldsPicture } from "./history-picture";
 
@@ -519,6 +525,24 @@ export async function runModelCreditPhase(params: {
   // it getChatModelForUser hands back the static primary route and the turn
   // goes to a provider that cannot run the picked model.
   if (!fixtureReplay && !isChatModelServable(data.model, user, availability)) {
+    if (activeFamilyHoldForModel(data.model)) {
+      return fail({
+        message: unavailableModelMessage({
+          locale,
+          user,
+          modelId: data.model,
+          model: chatModelDefinitions[data.model],
+          offered: suggestChatModels({
+            current: modelConfig,
+            user,
+            availability,
+            qualifies: (option) => !skipsImageRoute(option),
+          }),
+          availability,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
     const hold = activeProviderModelHold(
       modelConfig.apiProvider,
       modelConfig.providerModel,

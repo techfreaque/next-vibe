@@ -43,6 +43,7 @@ import {
 import {
   clearRouteStalls,
   recordProviderAccountHold,
+  recordProviderFamilyHold,
   recordProviderModelHold,
 } from "../../providers/routing/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
@@ -320,6 +321,68 @@ it("keeps a model paused until its last applicable provider hold expires", async
       ),
     ).toBeUndefined();
   } finally {
+    clearRouteStalls();
+  }
+});
+
+it("offers available models when both suppliers refuse a chat model", async () => {
+  const model = ChatModelId.GPT_6_LUNA;
+  const providerModel = "openai/gpt-6-luna";
+  const until = Date.now() + 60_000;
+  const refusal = {
+    status: 403,
+    statusText: "Forbidden",
+    body: "synthetic",
+    contentType: null,
+  };
+  recordProviderFamilyHold(ApiProvider.NANO_GPT, providerModel, {
+    until,
+    familyLabel: "OpenAI",
+    refusal,
+  });
+  recordProviderFamilyHold(ApiProvider.AIMLAPI, providerModel, {
+    until,
+    familyLabel: "openai",
+    modelOnly: true,
+    refusal,
+  });
+  const providerKey = spyOn(
+    agentEnvironment,
+    "resolveWalletProviderApiKey",
+  ).mockReturnValue("fixture-provider-key");
+
+  try {
+    const snapshot = await getEnvAvailability();
+    const availability = { ...prodLike, heldRoutes: snapshot.heldRoutes };
+    const selection = {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: model,
+    };
+    expect(filterChatModels(selection, customer, availability)).toEqual([]);
+    expect(isChatModelServable(ChatModelId.GPT_6_1_TERRA, customer, availability)).toBe(true);
+
+    const result = await runModelCreditPhase({
+      data: request(model),
+      user: customer,
+      userId: customer.id,
+      leadId: customer.leadId,
+      ipAddress: undefined,
+      isIncognito: false,
+      relayReceiver: false,
+      locale: defaultLocale,
+      logger,
+      aiStreamT,
+      availability,
+      onCreditRefusal: () =>
+        expect.unreachable("A held model does not reach credit admission"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      message: expect.stringMatching(/GPT-6 Luna.*Available now: /),
+    });
+  } finally {
+    providerKey.mockRestore();
     clearRouteStalls();
   }
 });
