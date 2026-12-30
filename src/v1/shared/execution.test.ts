@@ -54,6 +54,7 @@ import {
   type InferenceRunner,
   type InferenceStreamEvent,
 } from "./inference";
+import { toolOutput } from "./model-messages";
 import { openAiErrorResponse } from "./openai";
 
 it("keeps one provider error group for a receipted NanoGPT stream failure", async () => {
@@ -451,6 +452,25 @@ it("rejects image input for a text-only route before consent and billing", async
         param: "model",
         message: t("openai.imagesUnsupportedByModel"),
       },
+    });
+    // A picture a tool returned is the same input (prod 2026-12-30: an agent
+    // sent one to GLM-5.3 38 times and the provider refused each request).
+    const fromTool: V1CallInput["messages"] = [
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "call_view",
+            toolName: "view_image",
+            output: toolOutput([{ imageUrl: "data:image/png;base64,YQ==" }], false),
+          },
+        ],
+      },
+    ];
+    expect(await prepareV1Call({ ...input, messages: fromTool })).toMatchObject({
+      ok: false,
+      error: { status: 400, code: "images_not_supported" },
     });
     expect(gate).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenCalledWith(

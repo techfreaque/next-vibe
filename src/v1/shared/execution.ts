@@ -143,6 +143,7 @@ import type {
   OpenAiFinishReason,
 } from "./inference";
 import { buildToolSet } from "./inference";
+import { messagesHoldImage } from "./model-messages";
 import { getUserTextChatRoute, requestedChatModelId } from "./models";
 import { sseResponse } from "./openai";
 import { CHARS_PER_TOKEN } from "./tokens";
@@ -376,15 +377,7 @@ export async function prepareV1Call(
       ),
     };
   }
-  const needsImageInput = input.messages.some(
-    ({ content }) =>
-      Array.isArray(content) &&
-      content.some(
-        (part) =>
-          part.type === "image" ||
-          (part.type === "file" && part.mediaType.startsWith("image/")),
-      ),
-  );
+  const needsImageInput = messagesHoldImage(input.messages);
   if (needsImageInput && routeLacksImageInput(model)) {
     // A text-only route of a vision model (compute.cheap drops image parts):
     // the same model's image route takes the call, never another model.

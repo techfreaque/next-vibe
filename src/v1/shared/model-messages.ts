@@ -180,6 +180,29 @@ export function toolOutput(
   return { type: "content", value };
 }
 
+function isImagePart(part: { type: string; mediaType?: string }): boolean {
+  return (
+    part.type === "image" ||
+    (part.type === "file" &&
+      (part.mediaType === "image" ||
+        part.mediaType?.startsWith("image/") === true))
+  );
+}
+
+/** Whether the call carries a picture: one the user sent or a tool returned. */
+export function messagesHoldImage(messages: readonly ModelMessage[]): boolean {
+  return messages.some(
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some((part) =>
+        part.type === "tool-result"
+          ? part.output.type === "content" &&
+            part.output.value.some(isImagePart)
+          : isImagePart(part),
+      ),
+  );
+}
+
 /** Tool ids some providers reject (".", ":") are normalized consistently. */
 export function safeToolCallId(id: string): string {
   return /^[a-zA-Z0-9_-]+$/.test(id)
