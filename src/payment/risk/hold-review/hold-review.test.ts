@@ -773,6 +773,27 @@ describe.skipIf(!secret)("held Whop payments", () => {
     },
   );
 
+  it("reads an authorization again while Whop still completes it", async () => {
+    await withHeldPack(async ({ paymentId, held, paid }) => {
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      const transition = { ...held, substatus: "incomplete" };
+      let reads = 0;
+      answers.get = () => {
+        reads += 1;
+        return Response.json(reads < 3 ? transition : held);
+      };
+      answers.capture = () => Response.json(paid);
+      expect((await deliver("payment.authorized", transition)).success).toBe(
+        true,
+      );
+      expect(reads).toBe(3);
+      expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.CAPTURED);
+      expect(calls.filter(({ path }) => path.endsWith("/capture"))).toHaveLength(
+        1,
+      );
+    });
+  });
+
   it("leaves a transitioning authorization unprocessed until Whop supplies current state", async () => {
     await withHeldPack(async ({ paymentId, held, paid }) => {
       nextScore = assessment(PaymentRiskLevel.LOW);
@@ -798,7 +819,7 @@ describe.skipIf(!secret)("held Whop payments", () => {
       );
       expect(calls.filter(({ method }) => method === "POST")).toHaveLength(1);
     });
-  });
+  }, 20_000);
 
   it.each([
     { status: "paid", substatus: "succeeded" },

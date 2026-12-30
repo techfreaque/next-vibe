@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -851,6 +853,36 @@ export function reconcileSettledWhopHold(
   );
 }
 
+const isReadyForDecision = (payment: WhopPayment): boolean =>
+  isWhopPaymentHeld(payment) && payment.substatus === WHOP_HELD_SUBSTATUS;
+
+/** Waits before each further read of an authorization Whop still completes. */
+const AUTHORIZATION_READ_DELAYS_MS = [500, 1_000, 2_000];
+
+/**
+ * Whop sends `payment.authorized` before its own API has finished the
+ * authorization (prod 2026-12-30 W6JO-nWC: `authorized` / `incomplete`, ready
+ * on the redelivery 36 s later). Read again for a moment. A payment that stays
+ * incomplete still fails, and Whop redelivers the event.
+ */
+async function readAuthorizedPayment(
+  paymentId: string,
+): ReturnType<typeof getWhopPayment> {
+  let read = await getWhopPayment(paymentId);
+  for (const delay of AUTHORIZATION_READ_DELAYS_MS) {
+    if (
+      !read.ok ||
+      !isWhopPaymentHeld(read.data) ||
+      isReadyForDecision(read.data)
+    ) {
+      break;
+    }
+    await sleep(delay);
+    read = await getWhopPayment(paymentId);
+  }
+  return read;
+}
+
 async function completeWhopHold(
   event: HeldPaymentEvent,
   logger: EndpointLogger,
@@ -869,7 +901,7 @@ async function completeWhopHold(
     // A redelivery can lag a capture or void. Verify current state before
     // issuing a new action. Recovery already supplies an authenticated read.
     const refreshed =
-      "body" in event ? await getWhopPayment(event.paymentId) : null;
+      "body" in event ? await readAuthorizedPayment(event.paymentId) : null;
     const payment = refreshed?.ok
       ? refreshed.data
       : "payment" in event
@@ -895,10 +927,7 @@ async function completeWhopHold(
       });
     }
     const settled = isPaid(payment) || isReleased(payment);
-    if (
-      !settled &&
-      (!isWhopPaymentHeld(payment) || payment.substatus !== WHOP_HELD_SUBSTATUS)
-    ) {
+    if (!settled && !isReadyForDecision(payment)) {
       logger.error("Whop authorization is not ready for a decision", {
         paymentId: event.paymentId,
         status: payment.status,
