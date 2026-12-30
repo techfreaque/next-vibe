@@ -163,6 +163,7 @@ export interface SystemPromptParams {
   toolsDisabled?: boolean;
   /** The model cannot call a tool after its answer (ModelFeatures). */
   answerEndsTurn?: boolean;
+  /** Tokens of memory this prompt may carry (getMemoryBudget), null = default. */
   memoryLimit?: number | null;
   mediaCapabilities?: MediaCapabilitiesParams;
   /** Fired user-message embed — awaited by the cortex search (see server params). */

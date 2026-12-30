@@ -112,28 +112,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Ansichtsmodus",
     },
-    contextMemory: {
-      title: "Kontextgedächtnis",
+    conversationLength: {
+      title: "Gesprächslänge",
       description:
-        "Sobald eine Anfrage mehr Token umfasst, werden ältere Nachrichten zusammengefasst. Gezählt wird alles, was die KI liest: Gespräch, Anhänge, Erinnerungen, Skill und Tools.",
-      costNote: "Ein höherer Wert merkt sich mehr und kostet mehr pro Antwort,",
-      costExplain: "ein niedrigerer merkt sich weniger und kostet weniger.",
+        "Über diesem Limit werden ältere Nachrichten zusammengefasst: Ein höherer Wert behält mehr vom Chat im Wortlaut und kostet mehr pro Antwort.",
       tooltipTitle: "Was zum Limit zählt",
       tooltipBody:
-        "Alles, was die KI für eine Antwort liest, nicht nur deine Nachrichten. Gespeicherte Erinnerungen, angeheftete Dateien, der Skill und die Tool-Liste belegen einen Teil davon. Würde eine Zusammenfassung zu wenig einsparen, wartet sie.",
+        "Alles, was die KI für eine Antwort liest, nicht nur deine Nachrichten. Anhänge, der Skill und die Tool-Liste belegen einen Teil davon. Würde eine Zusammenfassung zu wenig einsparen, wartet sie.",
       tooltipModelCap: "Das aktuelle Modell unterstützt bis zu {cap} Token.",
       default: "Standard",
       tokens: "Token",
       modelMax: "Modell-Maximum",
       resetToDefault: "Auf Standard zurücksetzen ({value})",
       cheaper: "günstiger",
-      moreMemory: "mehr Gedächtnis",
-      barCheap: "Niedrigere Kosten · kürzeres Gedächtnis",
-      barBalanced: "Ausgewogene Kosten & Gedächtnis",
-      barRich: "Reicheres Gedächtnis · höhere Kosten",
-      barMax: "Maximales Gedächtnis · höchste Kosten",
-      tools: "Tools",
-      toolsInherited: "geerbt",
+      longer: "länger",
+      barCheap: "Niedrigere Kosten · kürzeres Gespräch",
+      barBalanced: "Kosten und Länge ausgewogen",
+      barRich: "Längeres Gespräch · höhere Kosten",
+      barMax: "Längstes Gespräch · höchste Kosten",
     },
     detailsDisplay: {
       label: "Denkprozess und Werkzeugaufrufe",

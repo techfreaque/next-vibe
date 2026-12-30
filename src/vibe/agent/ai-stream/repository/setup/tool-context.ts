@@ -23,6 +23,8 @@ export function buildToolContext({
   abortSignal,
   confirmationSetWaitingForRemote,
   resolvedToolConfig,
+  memoryDisabled,
+  memoryLimit,
   favorite,
   resolvedMediaSelections,
   pickedMediaModels,
@@ -35,12 +37,16 @@ export function buildToolContext({
   aiMessageId: string;
   abortSignal: AbortSignal;
   confirmationSetWaitingForRemote: boolean;
+  memoryDisabled: boolean;
+  memoryLimit: number | null;
   resolvedToolConfig: Awaited<ReturnType<typeof resolveAgentContext>>;
   favorite: Awaited<ReturnType<typeof resolveTurnSlot>>;
   resolvedMediaSelections: ToolExecutionContext["resolvedMediaSelections"];
   pickedMediaModels: ToolExecutionContext["pickedMediaModels"];
 }): ToolExecutionContext {
   return {
+    memoryDisabled,
+    memoryLimit,
     // Ownership token for this stream's 'streaming' claim — only the owner
     // may clear the state later (clearStreamingState guard).
     streamRunId,

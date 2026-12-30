@@ -41,3 +41,8 @@ export const CORTEX_PREVIEWED_ALIASES: readonly string[] = [
 ];
 export const CORTEX_PIN_ALIAS = "cortex-pin";
 export const CORTEX_RULES_ALIAS = "cortex-rules";
+
+/** Every tool of this module: what a favorite with memory off cannot call. */
+export function isCortexToolId(toolId: string): boolean {
+  return /^(cortex-|vibe_agent_cortex_)/.test(toolId);
+}

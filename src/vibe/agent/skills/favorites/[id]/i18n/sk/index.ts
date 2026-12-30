@@ -366,10 +366,17 @@ export const translations: typeof enTranslations = {
       description:
         "Počet tokenov, pri ktorom sa má rozhovor v tejto konfigurácii zhrnúť. Hodnota null použije nastavenie zručnosti alebo globálne nastavenie.",
     },
-    memoryLimit: {
-      label: "Limit pamäte (tokeny)",
+    memoryEnabled: {
+      label: "Pamäť",
       description:
-        "Najvyšší počet tokenov spomienok pridaných do jedného kroku tejto konfigurácie. Hodnota null použije nastavenie zručnosti alebo globálne nastavenie.",
+        "AI používa, čo o vás vie z iných chatov, a ukladá si nové veci.",
+      offDescription:
+        "AI tu o vás nič nepoužíva ani neukladá. Čo je už uložené, zostáva.",
+    },
+    memoryLimit: {
+      label: "Pamäť na odpoveď (tokeny)",
+      description:
+        "Koľko tokenov z uložených poznámok ide do každej odpovede. Model a dĺžka konverzácie to môžu obmedziť. Null použije predvolených 7500.",
     },
     changeSkill: {
       label: "Zmeniť zručnosť",

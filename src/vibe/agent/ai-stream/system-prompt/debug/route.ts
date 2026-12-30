@@ -11,6 +11,8 @@ export const { GET, tools } = endpointsHandler({
     handler: ({ data, user, locale, logger, toolExecutionContext }) =>
       buildDebugSystemPrompt({
         rootFolderId: data.rootFolderId,
+        memoryDisabled: data.memoryDisabled,
+        memoryLimit: data.memoryLimit,
         userMessage: data.userMessage,
         threadId: data.threadId,
         skillId: data.skillId,

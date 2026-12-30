@@ -369,10 +369,17 @@ export const translations: typeof enTranslations = {
       description:
         "Anula el número de fichas que activa la compactación de conversación para esta ranura. Pase null para caer a través de la habilidad o por defecto global.",
     },
-    memoryLimit: {
-      label: "Límite de memoria (tokens)",
+    memoryEnabled: {
+      label: "Memoria",
       description:
-        "Superar las fichas totales máximas del contenido de memoria inyectadas por turno para esta ranura. Pase null para caer a través de la habilidad o por defecto global.",
+        "La IA usa lo que sabe de ti por otros chats y guarda lo nuevo.",
+      offDescription:
+        "Aquí la IA no usa ni guarda nada sobre ti. Lo que ya está guardado se conserva.",
+    },
+    memoryLimit: {
+      label: "Memoria por respuesta (tokens)",
+      description:
+        "Cuántos tokens de notas guardadas entran en cada respuesta. El modelo y la longitud de la conversación pueden limitarlo. Null usa el valor predeterminado de 7500.",
     },
     changeSkill: {
       label: "Cambiar la habilidad",

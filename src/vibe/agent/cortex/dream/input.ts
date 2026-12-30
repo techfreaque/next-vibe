@@ -138,6 +138,7 @@ const RUN_CHANNELS = [
  */
 function ownWord(message: SQL, userId: string): SQL {
   return sql`${message}.author_id = ${userId}
+    AND ${message}.metadata->>'memoryDisabled' IS DISTINCT FROM 'true'
     AND ${message}.metadata->>'isRunOrder' IS DISTINCT FROM 'true'
     AND NOT EXISTS (
       SELECT 1 FROM chat_messages answered
@@ -211,6 +212,9 @@ export async function dreamInput(
         lt(chatMessages.createdAt, nextMillisecond),
         after(chatMessages.createdAt, chatMessages.id, since),
         isNotNull(chatMessages.content),
+        sql`${chatMessages.metadata}->>'isQueued' IS DISTINCT FROM 'true'`,
+        sql`${chatMessages.metadata}->>'startingRunId' IS NULL`,
+        sql`${chatMessages.metadata}->>'memoryDisabled' IS DISTINCT FROM 'true'`,
         ne(chatMessages.content, ""),
         // Others write in a shared chat, too, and an assistant can start a run.
         or(
@@ -336,11 +340,13 @@ export async function answerBefore(
       SELECT m.id, m.parent_id, m.role, m.content, 1 AS step
       FROM chat_messages m JOIN chat_threads t ON t.id = m.thread_id
       WHERE m.id = ${reply.parentId}::uuid AND m.thread_id = ${reply.threadId}::uuid
+        AND m.metadata->>'memoryDisabled' IS DISTINCT FROM 'true'
         AND t.user_id = ${userId}::uuid
       UNION ALL
       SELECT m.id, m.parent_id, m.role, m.content, step + 1
       FROM before JOIN chat_messages m ON m.id = before.parent_id
       WHERE before.role <> ${ChatMessageRole.USER} AND step < 200
+        AND m.metadata->>'memoryDisabled' IS DISTINCT FROM 'true'
         AND NOT (before.role = ${ChatMessageRole.ASSISTANT} AND coalesce(before.content, '') <> '')
     )
     SELECT content AS text FROM before

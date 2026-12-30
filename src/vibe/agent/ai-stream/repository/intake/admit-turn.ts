@@ -95,6 +95,8 @@ export async function admitTurn(
     originInstanceId,
     t: aiStreamT,
     extraInstructions,
+    memoryDisabled,
+    memoryLimit,
     favoriteIdOverride,
     subAgentDepth,
     availableToolsOverride,
@@ -604,6 +606,8 @@ export async function admitTurn(
         availableToolsOverride,
         pinnedToolsOverride,
         extraInstructions,
+        memoryDisabled,
+        memoryLimit,
       }),
     );
     if (relayResult !== null) {

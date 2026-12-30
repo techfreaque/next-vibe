@@ -367,10 +367,17 @@ export const translations: typeof enTranslations = {
       description:
         "Defina quantos tokens acionam o resumo da conversa neste favorito. Passe null para usar o padrão da habilidade ou o global.",
     },
-    memoryLimit: {
-      label: "Limite de memória (tokens)",
+    memoryEnabled: {
+      label: "Memória",
       description:
-        "Defina o total máximo de tokens de memória que entram no contexto a cada turno neste favorito. Passe null para usar o padrão da habilidade ou o global.",
+        "A IA usa o que sabe sobre você de outras conversas e salva o que é novo.",
+      offDescription:
+        "Aqui a IA não usa nem salva nada sobre você. O que já foi salvo continua lá.",
+    },
+    memoryLimit: {
+      label: "Memória por resposta (tokens)",
+      description:
+        "Quantos tokens das notas salvas entram em cada resposta. O modelo e a duração da conversa podem limitar isso. Null usa o padrão de 7500.",
     },
     changeSkill: {
       label: "Trocar habilidade",

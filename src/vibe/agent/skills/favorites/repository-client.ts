@@ -78,6 +78,8 @@ interface StoredLocalFavorite extends Partial<
     | "imageGenModelSelection"
     | "musicGenModelSelection"
     | "videoGenModelSelection"
+    | "memoryEnabled"
+    | "memoryLimit"
   >
 > {
   id: string;
@@ -108,6 +110,8 @@ const storedLocalFavoriteSchema: z.ZodType<StoredLocalFavorite> = z.object({
     )
     .nullable(),
   position: z.number(),
+  memoryEnabled: z.boolean().optional(),
+  memoryLimit: z.number().nullable().optional(),
   sttModelSelection: z
     .custom<FavoriteConfig["sttModelSelection"]>(() => true)
     .optional(),
@@ -170,7 +174,8 @@ export class ChatFavoritesRepositoryClient {
       pinnedTools: null,
       deniedTools: null,
       compactTrigger: null,
-      memoryLimit: null,
+      memoryLimit: stored.memoryLimit ?? null,
+      memoryEnabled: stored.memoryEnabled ?? true,
       promptAppend: null,
     };
   }
@@ -543,6 +548,11 @@ export class ChatFavoritesRepositoryClient {
 
       const updated: StoredLocalFavorite = {
         ...existing,
+        memoryEnabled: data.memoryEnabled ?? existing.memoryEnabled,
+        memoryLimit:
+          data.memoryLimit === undefined
+            ? existing.memoryLimit
+            : data.memoryLimit,
         skillId,
         customIcon: customIconToStore,
         voiceModelSelection:
@@ -782,7 +792,8 @@ export class ChatFavoritesRepositoryClient {
         pinnedTools: null,
         deniedTools: null,
         promptAppend: null,
-        memoryLimit: null,
+        memoryLimit: stored.memoryLimit ?? null,
+        memoryEnabled: stored.memoryEnabled ?? true,
       };
     }
 
@@ -811,7 +822,8 @@ export class ChatFavoritesRepositoryClient {
       pinnedTools: null,
       deniedTools: null,
       promptAppend: null,
-      memoryLimit: null,
+      memoryLimit: stored.memoryLimit ?? null,
+      memoryEnabled: stored.memoryEnabled ?? true,
     };
   }
 

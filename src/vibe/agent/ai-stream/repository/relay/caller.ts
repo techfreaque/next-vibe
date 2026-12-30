@@ -50,6 +50,7 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { openingTitle } from "../../../chat/threads/rename/opening-title";
 import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
+import { getMemoryBudget } from "../../../cortex/memory-budget";
 import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { ApiProvider } from "../../../models/models";
 import { resolveAgentContext } from "../../../skills/resolve/resolve-context";
@@ -88,6 +89,7 @@ import {
   registerOwnedRun,
 } from "../run-state/run-heartbeat";
 import { StreamControl } from "../run-state/stream-control";
+import { resolveEffectiveCompactTrigger } from "../setup/compact-trigger";
 import { stoppedBeforeListening } from "../setup/early-stop";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
@@ -145,6 +147,8 @@ async function buildRelayToolSchemas(
 
 export interface RelayBranchParams {
   inboundRemoteLoad?: boolean;
+  memoryDisabled?: boolean;
+  memoryLimit?: number | null;
   /**
    * The thread as this request's access check just read it, null when there is
    * none yet. Left out when the thread can have been created since.
@@ -470,7 +474,11 @@ export async function runRelayBranch(
     model: data.model,
     logger,
   });
+  const memoryDisabled =
+    params.memoryDisabled === true || slot?.memoryEnabled === false;
+  toolExecutionContext.memoryDisabled = memoryDisabled;
   const agentContext = await resolveAgentContext({
+    memoryDisabled,
     favoriteConfig: slot,
     skillId: data.skill,
     user,
@@ -479,6 +487,8 @@ export async function runRelayBranch(
     availableToolsOverride,
     pinnedToolsOverride,
   });
+  const memoryLimit = agentContext.memoryLimit ?? params.memoryLimit ?? null;
+  toolExecutionContext.memoryLimit = memoryLimit;
   const shipClientPromptAndTools = !isRemoteFolderRelay;
   const plainHeadless =
     headless && usesPlainHeadlessPrompt(relayModelInfo, data.skill);
@@ -507,6 +517,19 @@ export async function runRelayBranch(
         subAgentDepth,
         threadId: localThreadId,
         sentToRelay: true,
+        excludeMemories: memoryDisabled,
+        memoryLimit: relayModelInfo
+          ? getMemoryBudget({
+              memoryLimit,
+              conversationLength: resolveEffectiveCompactTrigger({
+                modelConfig: relayModelInfo,
+                favorite: agentContext,
+                customSkill: null,
+                skill: data.skill,
+              }),
+              model: relayModelInfo,
+            }).usedTokens
+          : null,
       }),
       plainHeadless
         ? []
@@ -689,6 +712,7 @@ export async function runRelayBranch(
         storedAttachments: data.storedAttachments,
         logger,
         t: aiStreamT,
+        toolExecutionContext,
       });
     }
   }
@@ -730,6 +754,8 @@ export async function runRelayBranch(
   const relayExecutionContext = isRemoteFolderRelay
     ? {
         mode: "relay" as const,
+        memoryDisabled,
+        memoryLimit,
         instanceId: selfInstanceId ?? "",
         threadMirrorMode,
         folderChain: mirrorRow?.syncScope?.threads ? folderChain : undefined,
@@ -737,6 +763,7 @@ export async function runRelayBranch(
       }
     : {
         mode: "inference-provider" as const,
+        memoryDisabled,
         instanceId: selfInstanceId ?? "",
         systemPrompt: relaySystemPrompt,
         tools: relayToolSchemas,

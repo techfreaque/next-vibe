@@ -217,6 +217,7 @@ export class SingleFavoriteRepository {
         deniedTools: storedTools(favorite.deniedTools),
         promptAppend: favorite.promptAppend ?? null,
         memoryLimit: favorite.memoryLimit ?? null,
+        memoryEnabled: favorite.memoryEnabled,
       });
     } catch (error) {
       logger.error("Failed to fetch favorite", parseError(error));
@@ -397,6 +398,7 @@ export class SingleFavoriteRepository {
             : {}),
           promptAppend: data.promptAppend,
           memoryLimit: data.memoryLimit,
+          memoryEnabled: data.memoryEnabled,
           updatedAt: new Date(),
         })
         .where(
@@ -505,6 +507,7 @@ export class SingleFavoriteRepository {
             deniedTools: storedTools(updated.deniedTools),
             promptAppend: updated.promptAppend ?? null,
             memoryLimit: updated.memoryLimit ?? null,
+            memoryEnabled: updated.memoryEnabled,
           },
         });
       }

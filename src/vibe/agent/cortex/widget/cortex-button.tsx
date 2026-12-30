@@ -11,8 +11,15 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import {
+  useWidgetLogger,
+  useWidgetUser,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { type JSX, useRef } from "react";
 
+import { useChatSettings } from "../../chat/settings/hooks";
+import favoriteDefinition from "../../skills/favorites/[id]/definition";
 import { scopedTranslation } from "../i18n";
 import { useCortexModalStore } from "./store";
 
@@ -32,7 +39,8 @@ const CORTEX_ALLOWED_FOLDERS = new Set<string>([
 /**
  * Cortex Button
  * Opens the cortex browser modal from the chat input bar.
- * Shows an explanatory popover for incognito, public, and unauthenticated contexts.
+ * Shows an explanatory popover for incognito, public, and unauthenticated contexts,
+ * and for a favorite with memory off.
  */
 export function CortexButton({
   disabled = false,
@@ -43,10 +51,24 @@ export function CortexButton({
   const openCortexModal = useCortexModalStore((state) => state.open);
   const { t } = scopedTranslation.scopedT(locale);
 
-  const cortexUnavailable =
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const { settings } = useChatSettings(user, logger);
+  const favoriteId = settings?.activeFavoriteId ?? "";
+  const favorite = useApiQuery({
+    endpoint: favoriteDefinition.GET,
+    urlPathParams: { id: favoriteId },
+    logger,
+    user,
+    options: { enabled: !user.isPublic && favoriteId !== "" },
+  }).data;
+
+  const folderUnavailable =
     folderId !== null &&
     folderId !== undefined &&
     !CORTEX_ALLOWED_FOLDERS.has(folderId);
+  const memoryOff = !folderUnavailable && favorite?.memoryEnabled === false;
+  const cortexUnavailable = folderUnavailable || memoryOff;
 
   const self = useRef<{ focus: () => void } | null>(null);
   const button = (
@@ -87,9 +109,15 @@ export function CortexButton({
     <Popover>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
       <PopoverContent className="w-72 text-sm">
-        <P className="font-semibold mb-1">{t("button.unavailableTitle")}</P>
+        <P className="font-semibold mb-1">
+          {memoryOff
+            ? t("button.memoryOffTitle")
+            : t("button.unavailableTitle")}
+        </P>
         <P className="text-muted-foreground">
-          {t("button.unavailableDescription")}
+          {memoryOff
+            ? t("button.memoryOffDescription")
+            : t("button.unavailableDescription")}
         </P>
       </PopoverContent>
     </Popover>

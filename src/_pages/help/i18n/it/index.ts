@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
           longChats: {
             question: "Come conservo una chat lunga o una campagna?",
             answer:
-              "Inizia in Privato per salvare la chat nel tuo account. Le chat in incognito restano nel browser che hai usato. Scarica una copia prima di cancellare i dati del sito o cambiare browser. Dal menu della chat scegli Esporta, poi Markdown (leggibile) o JSON (tutti i dati). Quando l’IA riassume i messaggi precedenti, puoi ancora leggere gli originali nella chat. Tieni un diario della campagna in Documenti, dentro Cortex. Chiedi all’IA di leggerlo all’inizio di ogni sessione e di aggiornarlo alla fine. Puoi aumentare il limite della memoria della conversazione di un preferito o di una skill personalizzata fino al limite del modello. Inviare più cronologia può aumentare il costo di ogni risposta.",
+              "Inizia in Privato per salvare la chat nel tuo account. Le chat in incognito restano nel browser che hai usato. Scarica una copia prima di cancellare i dati del sito o cambiare browser. Dal menu della chat scegli Esporta, poi Markdown (leggibile) o JSON (tutti i dati). Quando l’IA riassume i messaggi precedenti, puoi ancora leggere gli originali nella chat. Tieni un diario della campagna in Documenti, dentro Cortex. Chiedi all’IA di leggerlo all’inizio di ogni sessione e di aggiornarlo alla fine. Puoi aumentare la «Lunghezza della conversazione» di un preferito o di una skill personalizzata fino al limite del modello. Inviare più cronologia può aumentare il costo di ogni risposta.",
           },
           q7: {
             question: "Come ottengo l'accesso all'API?",

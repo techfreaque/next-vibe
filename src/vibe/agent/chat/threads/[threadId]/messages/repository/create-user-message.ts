@@ -87,6 +87,9 @@ export async function createUserMessage(params: {
           })),
         }
       : {}),
+    ...(params.toolExecutionContext?.memoryDisabled && {
+      memoryDisabled: true,
+    }),
     ...(params.toolExecutionContext?.headless && { isRunOrder: true }),
     ...params.extraMetadata,
   };
@@ -231,13 +234,13 @@ export async function createUserMessage(params: {
     await db
       .update(chatMessages)
       .set({
-        metadata: sql`${chatMessages.metadata} - 'isQueued' - 'queuedSettings'`,
+        metadata: sql`(${chatMessages.metadata} - 'isQueued' - 'queuedSettings') || ${JSON.stringify(metadata.memoryDisabled ? { memoryDisabled: true } : {})}::jsonb`,
       })
       .where(
         and(
           eq(chatMessages.id, params.messageId),
           eq(chatMessages.threadId, params.threadId),
-          sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+          sql`(${chatMessages.metadata}->>'isQueued' = 'true' OR ${chatMessages.metadata} ? 'startingRunId')`,
         ),
       );
   }

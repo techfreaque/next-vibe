@@ -305,9 +305,29 @@ export const translations = {
     task: "Task",
     favorite: "Favorite",
   },
+  memoryBudget: {
+    title: "Memory per answer",
+    start:
+      "Before each answer the AI reads the first lines of up to {{notes}} notes. What does not fit stays saved, and the AI can look it up.",
+    full: "Before each answer the AI reads the first lines of your notes and up to {{words}} words of them in full, the best matches first.",
+    cost: "With this model that adds up to {{credits}} credits per answer, less if you have few notes.",
+    free: "With this model that costs nothing extra.",
+    limited:
+      "You set {{chosen}} tokens, but only {{used}} fit: your messages and the answer need the rest. Raise the conversation length or choose a larger model to use your full setting.",
+    off: "Memory is off, so the AI reads none of it. Your setting stays saved.",
+    infoTitle: "What counts",
+    infoBody:
+      "Your saved notes, and passages from your documents in step with them. Pinned notes are always read. If the AI works in several steps, the cost counts for each step.",
+    infoMax:
+      "At most {{max}} tokens fit here. The rest stays free for instructions, tools, your messages and the answer.",
+    max: "max at this length",
+  },
   button: {
     label: "Cortex",
     title: "Cortex - AI memory",
+    memoryOffTitle: "Memory is off",
+    memoryOffDescription:
+      "This favorite does not use or save memories or Cortex files. Everything saved stays. To use it, turn on Memory in the favorite.",
     unavailableTitle: "Cortex unavailable",
     unavailableDescription:
       "Cortex is only available in private and shared threads. Start a private thread to use your AI memory.",

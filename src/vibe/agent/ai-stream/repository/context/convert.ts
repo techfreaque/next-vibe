@@ -1390,7 +1390,7 @@ export function withoutEarlierThinking(
  * Adds cache_control to enable Anthropic prompt caching via OpenRouter
  */
 export async function toAiSdkMessages(
-  messages: ChatMessage[],
+  chatHistory: ChatMessage[],
   logger: EndpointLogger,
   timezone: string,
   rootFolderId: DefaultFolderId,
@@ -1408,6 +1408,16 @@ export async function toAiSdkMessages(
   onMediaPrepared?: (preparation: MediaPreparation) => void,
   onAttachmentPrepared?: (timing: AttachmentPreparationTiming) => void,
 ): Promise<ModelMessage[]> {
+  let messages = chatHistory;
+  if (toolExecutionContext.memoryDisabled) {
+    const { cortexToolNames, isCortexToolCall } =
+      await import("../../../cortex/_shared/tool-names");
+    const names = await cortexToolNames();
+    messages = chatHistory.filter(
+      ({ metadata }) =>
+        !metadata?.toolCall || !isCortexToolCall(metadata.toolCall, names),
+    );
+  }
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   const result: ModelMessage[] = [];

@@ -264,6 +264,8 @@ export type MessageMetadata = {
    * program started. Nobody typed it, so it is not the person's word.
    */
   isRunOrder?: boolean;
+  /** The originating turn opted out of memory while this message was written. */
+  memoryDisabled?: boolean;
   usageMeter?: UsageMeterMetadata;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;

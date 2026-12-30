@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     toolBlocked: "AI के लिए बंद: इस स्लॉट में ब्लॉक है या आपकी टूल लाइब्रेरी में बंद है",
+    toolMemoryOff: "मेमोरी बंद है",
     toolAlwaysOn: "AI के लिए हमेशा उपलब्ध",
     tools: "टूल्स",
     overrideForSlot: "इस स्लॉट के लिए टूल सेटिंग्स बदलें",

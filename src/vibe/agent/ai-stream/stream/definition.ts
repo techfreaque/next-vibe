@@ -321,6 +321,7 @@ const { POST: postEndpoint } = createEndpoint({
               .nullable(),
             compactTrigger: z.number().nullable(),
             memoryLimit: z.number().nullable(),
+            memoryEnabled: z.boolean().optional(),
             promptAppend: z.string().nullable(),
           })
           .nullable()
@@ -571,6 +572,7 @@ const { POST: postEndpoint } = createEndpoint({
             }),
             z.object({
               mode: z.literal("inference-provider"),
+              memoryDisabled: z.boolean().optional(),
               instanceId: z.string(),
               turnStepLimit: turnStepLimitSchema.optional(),
               turnCreditLimit: turnCreditLimitSchema.optional(),
@@ -598,6 +600,8 @@ const { POST: postEndpoint } = createEndpoint({
             }),
             z.object({
               mode: z.literal("relay"),
+              memoryDisabled: z.boolean().optional(),
+              memoryLimit: z.number().nullish(),
               instanceId: z.string(),
               turnStepLimit: turnStepLimitSchema.optional(),
               turnCreditLimit: turnCreditLimitSchema.optional(),

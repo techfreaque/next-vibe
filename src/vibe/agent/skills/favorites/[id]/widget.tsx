@@ -5,6 +5,7 @@
 "use client";
 
 import { useToolList } from "next-vibe/help-tool/hooks";
+import { scopedTranslation as toolsScopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -26,8 +27,10 @@ import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
+import { Switch } from "next-vibe/ui/components/switch";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -48,7 +51,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { z } from "zod";
 
 import {
@@ -64,6 +67,7 @@ import {
   chatModelSelectionSchema,
   getBestChatModel,
 } from "../../../ai-stream/models";
+import { COMPACT_TRIGGER } from "../../../ai-stream/repository/run-state/constants";
 import {
   type AudioVisionModelSelection,
   audioVisionModelSelectionSchema,
@@ -80,6 +84,8 @@ import { useChatSettings } from "../../../chat/settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../chat/settings/repository-client";
 import { CompactTriggerEdit } from "../../../chat/settings/widget";
 import { formatSkillId, parseSkillId } from "../../../chat/slugify";
+import { isCortexToolId } from "../../../cortex/constants";
+import { MemoryBudgetEdit } from "../../../cortex/widget/memory-budget-edit";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../media/image-generation/constants";
 import {
   getBestImageGenModel,
@@ -156,7 +162,9 @@ export function FavoriteEditContainer({
   field,
 }: PatchWidgetProps): React.JSX.Element {
   const children = field.children;
+  const memorySwitchId = useId();
   const form = useWidgetForm<typeof definitionPatch.PATCH>();
+  const memoryOn = form.watch("memoryEnabled") ?? true;
   const t = useWidgetTranslation<typeof definitionPatch.PATCH>();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -222,6 +230,17 @@ export function FavoriteEditContainer({
   const characterVariant = pickSkillVariant(characterData?.variants, variantId);
   const skillDefaults = pickSkillVariant(characterData?.variants, null);
   const characterModelSelection = characterVariant?.modelSelection;
+  // The model and the length limit how much memory fits into an answer.
+  const answeringModel = getBestChatModelForFavorite(
+    favoriteModelSelection ?? null,
+    favoriteCharacterModelSelection ?? characterModelSelection,
+    user,
+    availability,
+  );
+  const defaultConversationLength =
+    getBuiltInCompactTrigger(formatSkillId(baseSkillId, variantId)) ??
+    characterData?.compactTrigger ??
+    null;
 
   // Community/public skills can be voted on; built-in (SYSTEM) and the user's
   // own private skills cannot.
@@ -1290,7 +1309,7 @@ export function FavoriteEditContainer({
                 </ModelGroup>
               )}
 
-              {/* Context Memory Budget - per-slot override */}
+              {/* Conversation length - per-slot override */}
               {form && (
                 <CompactTriggerEdit
                   value={form.watch("compactTrigger") ?? null}
@@ -1303,18 +1322,59 @@ export function FavoriteEditContainer({
                     characterModelSelection ??
                     null
                   }
-                  defaultValue={
-                    getBuiltInCompactTrigger(
-                      formatSkillId(baseSkillId, variantId),
-                    ) ??
-                    characterData?.compactTrigger ??
-                    null
-                  }
+                  defaultValue={defaultConversationLength}
                   label={t("patch.slotOverride.label")}
                   user={user}
                   locale={locale}
                 />
               )}
+
+              {/* Memory - the switch also locks the Cortex tools below */}
+              <Div className="rounded-xl border bg-card flex flex-col">
+                <Div className="flex items-center gap-3 p-4">
+                  <Brain className="h-4 w-4 text-primary flex-shrink-0" />
+                  <Div className="flex-1 flex flex-col gap-0.5">
+                    <Label
+                      htmlFor={memorySwitchId}
+                      className="text-sm font-semibold leading-normal"
+                    >
+                      {t("patch.memoryEnabled.label")}
+                    </Label>
+                    <Span className="text-xs text-muted-foreground">
+                      {memoryOn
+                        ? t("patch.memoryEnabled.description")
+                        : t("patch.memoryEnabled.offDescription")}
+                    </Span>
+                  </Div>
+                  <Switch
+                    id={memorySwitchId}
+                    checked={memoryOn}
+                    onCheckedChange={(checked) =>
+                      form.setValue("memoryEnabled", checked, {
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+                </Div>
+                {answeringModel && (
+                  <MemoryBudgetEdit
+                    value={form.watch("memoryLimit") ?? null}
+                    onChange={(limit) =>
+                      form.setValue("memoryLimit", limit, {
+                        shouldDirty: true,
+                      })
+                    }
+                    memoryOn={memoryOn}
+                    model={answeringModel}
+                    conversationLength={
+                      form.watch("compactTrigger") ??
+                      defaultConversationLength ??
+                      COMPACT_TRIGGER
+                    }
+                    locale={locale}
+                  />
+                )}
+              </Div>
 
               {/* Tool configuration - per-slot override */}
               {form && (
@@ -1328,6 +1388,7 @@ export function FavoriteEditContainer({
                   skillAvailableTools={characterData?.availableTools ?? null}
                   skillPinnedTools={characterData?.pinnedTools ?? null}
                   deniedTools={watchedDeniedTools}
+                  memoryOff={!memoryOn}
                 />
               )}
 
@@ -1335,6 +1396,7 @@ export function FavoriteEditContainer({
               {form && (
                 <DeniedToolsEdit
                   value={watchedDeniedTools}
+                  memoryOff={!memoryOn}
                   onChange={handleDeniedToolsChange}
                   user={user}
                   logger={logger}
@@ -1374,6 +1436,7 @@ export function FavoriteEditContainer({
 
 function DeniedToolsEdit({
   value,
+  memoryOff,
   onChange,
   user,
   logger,
@@ -1382,6 +1445,8 @@ function DeniedToolsEdit({
   t,
 }: {
   value: ToolEntry[] | null;
+  /** Memory is off: its Cortex tools are listed but cannot be changed. */
+  memoryOff: boolean;
   onChange: (denied: ToolEntry[] | null) => void;
   user: ReturnType<typeof useWidgetUser>;
   logger: ReturnType<typeof useWidgetLogger>;
@@ -1389,6 +1454,7 @@ function DeniedToolsEdit({
   label: string;
   description: string;
 }): JSX.Element {
+  const { t: toolsT } = toolsScopedTranslation.scopedT(useWidgetLocale());
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -1421,11 +1487,14 @@ function DeniedToolsEdit({
     }
   };
 
-  const handleReset = (): void => {
-    onChange(null);
-  };
-
+  const isLocked = (toolId: string): boolean =>
+    memoryOff && isCortexToolId(toolId);
   const deniedCount = value?.length ?? 0;
+  const lockedEntries = (value ?? []).filter(({ toolId }) => isLocked(toolId));
+
+  const handleReset = (): void => {
+    onChange(lockedEntries.length === 0 ? null : lockedEntries);
+  };
 
   return (
     <Div className="rounded-xl border bg-card flex flex-col">
@@ -1462,7 +1531,7 @@ function DeniedToolsEdit({
               onChange={(e) => setSearchQuery(e.target.value)}
               className="flex-1"
             />
-            {deniedCount > 0 && (
+            {deniedCount > lockedEntries.length && (
               <Button
                 type="button"
                 variant="outline"
@@ -1483,21 +1552,29 @@ function DeniedToolsEdit({
               filteredTools.map((tool) => {
                 const toolId = tool.id ?? "";
                 const isDenied = deniedSet.has(toolId);
+                const locked = isLocked(toolId);
                 return (
                   <Div
                     key={toolId}
-                    className="flex items-center gap-3 px-3 py-2 hover:bg-accent/20 cursor-pointer transition-colors"
-                    onClick={() => handleToggle(toolId)}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 transition-colors",
+                      locked
+                        ? "opacity-60"
+                        : "hover:bg-accent/20 cursor-pointer",
+                    )}
+                    onClick={locked ? undefined : () => handleToggle(toolId)}
                   >
                     <Div className="flex-1 min-w-0">
                       <Span className="text-xs font-medium block truncate">
                         {tool.title || tool.aliases?.[0] || tool.id}
                       </Span>
                       <Span className="text-xs text-muted-foreground block truncate">
-                        {tool.description}
+                        {locked
+                          ? toolsT("widget.toolMemoryOff")
+                          : tool.description}
                       </Span>
                     </Div>
-                    {isDenied && (
+                    {isDenied && !locked && (
                       <Span className="text-xs text-destructive font-medium shrink-0">
                         {t("patch.deniedTools.blocked")}
                       </Span>

@@ -111,29 +111,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Tryb widoku",
     },
-    contextMemory: {
-      title: "Budżet pamięci kontekstu",
+    conversationLength: {
+      title: "Długość rozmowy",
       description:
-        "Gdy do odpowiedzi AI musi przeczytać więcej tokenów, niż wynosi ten limit, najpierw streszcza starsze wiadomości. Liczy się wszystko, co czyta: rozmowa, załączniki, wspomnienia, skill i narzędzia.",
-      costNote:
-        "Przy wyższej wartości AI pamięta więcej, a każda odpowiedź kosztuje więcej,",
-      costExplain: "przy niższej pamięta mniej i kosztuje to mniej.",
+        "Powyżej tego limitu starsze wiadomości są streszczane: wyższa wartość zachowuje więcej czatu słowo w słowo, ale każda odpowiedź kosztuje więcej.",
       tooltipTitle: "Co wlicza się do limitu",
       tooltipBody:
-        "Wszystko, co AI czyta przed odpowiedzią, nie tylko Twoje wiadomości. Zapisane wspomnienia, przypięte pliki, skill i lista narzędzi też zajmują część limitu. Jeśli streszczenie zwolniłoby za mało miejsca, AI z nim czeka.",
+        "Wszystko, co AI czyta przed odpowiedzią, nie tylko Twoje wiadomości. Załączniki, skill i lista narzędzi też zajmują część limitu. Jeśli streszczenie zwolniłoby za mało miejsca, AI z nim czeka.",
       tooltipModelCap: "Aktualny model obsługuje do {cap} tokenów.",
       default: "domyślny",
       tokens: "tokeny",
       modelMax: "maks. modelu",
       resetToDefault: "Przywróć domyślne ({value})",
       cheaper: "taniej",
-      moreMemory: "więcej pamięci",
-      barCheap: "Niższy koszt · krótsza pamięć",
-      barBalanced: "Zrównoważony koszt i pamięć",
-      barRich: "Bogatsza pamięć · wyższy koszt",
-      barMax: "Maksymalna pamięć · najwyższy koszt",
-      tools: "Narzędzia",
-      toolsInherited: "odziedziczone",
+      longer: "dłużej",
+      barCheap: "Niższy koszt · krótsza rozmowa",
+      barBalanced: "Koszt i długość w równowadze",
+      barRich: "Dłuższa rozmowa · wyższy koszt",
+      barMax: "Najdłuższa rozmowa · najwyższy koszt",
     },
     detailsDisplay: {
       label: "Rozumowanie i narzędzia",

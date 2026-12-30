@@ -6,6 +6,7 @@ import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { getMemoryBudget } from "../../../cortex/memory-budget";
 import type { resolveAgentContext } from "../../../skills/resolve/resolve-context";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
@@ -30,6 +31,7 @@ export async function buildTurnPrompt({
   modelConfig,
   mediaModels,
   resolvedToolConfig,
+  conversationLength,
   toolExecutionContext,
 }: {
   params: AiStreamSetupParams;
@@ -40,6 +42,8 @@ export async function buildTurnPrompt({
   modelConfig: ChatModelOption;
   mediaModels: TurnMediaModels;
   resolvedToolConfig: Awaited<ReturnType<typeof resolveAgentContext>>;
+  /** The effective compact trigger of this turn. */
+  conversationLength: number;
   toolExecutionContext: ToolExecutionContext;
 }): Promise<
   ResponseType<{
@@ -88,13 +92,18 @@ export async function buildTurnPrompt({
     suppressSelfIdentity: params.suppressSelfIdentity,
     relayCallerInstanceId: params.relayCallerInstanceId ?? null,
     subAgentDepth: params.subAgentDepth,
-    excludeMemories: params.excludeMemories,
+    excludeMemories:
+      toolExecutionContext.memoryDisabled || params.excludeMemories,
     answerEndsTurn: modelConfig.features.answerEndsTurn,
     toolsDisabled:
       !modelConfig.supportsTools ||
       (params.toolsOverride !== undefined &&
         Object.keys(params.toolsOverride).length === 0),
-    memoryLimit: resolvedToolConfig.memoryLimit,
+    memoryLimit: getMemoryBudget({
+      memoryLimit: toolExecutionContext.memoryLimit,
+      conversationLength,
+      model: modelConfig,
+    }).usedTokens,
     mediaCapabilities: describeMediaModels(modelConfig, mediaModels),
     threadId: thread.threadId,
     // Incognito threads have no DB row - the client sends the current
@@ -130,6 +139,8 @@ export async function buildTurnPrompt({
     relayReceiver: params.relayReceiver,
     effectiveContent,
     localPrompt: initialPrompt.systemPrompt,
+    memoryDisabled: toolExecutionContext.memoryDisabled === true,
+    memoryLimit: systemPromptParams.memoryLimit,
     user,
     locale,
     logger,

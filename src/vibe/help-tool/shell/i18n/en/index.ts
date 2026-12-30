@@ -73,6 +73,7 @@ export const translations = {
   widget: {
     toolBlocked:
       "Off for the AI: blocked for this slot or switched off in your tool library",
+    toolMemoryOff: "Memory is off",
     toolAlwaysOn: "Always available to the AI",
     tools: "Tools",
     overrideForSlot: "Override tool settings for this slot",

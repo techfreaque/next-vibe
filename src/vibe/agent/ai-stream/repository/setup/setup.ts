@@ -183,6 +183,7 @@ export interface StreamSetupResult {
   } | null;
   /** User message metadata (including attachments) to include in MESSAGE_CREATED event */
   userMessageMetadata?: {
+    memoryDisabled?: boolean;
     attachments?: Array<{
       id: string;
       url: string;
@@ -319,6 +320,9 @@ export interface AiStreamSetupParams {
   extraInstructions: string | undefined;
   systemPromptOverride?: string;
   excludeMemories: boolean | undefined;
+  memoryDisabled?: boolean;
+  /** Memory budget of the turn that delegated this run. */
+  memoryLimit?: number | null;
   headless: boolean | undefined;
   allowGuestBackgroundCreation: boolean;
   /** The streaming claim taken before setup (turn lease, drain revival). */
@@ -634,6 +638,10 @@ async function prepareAiStream(
   }
 
   const resolvedFavoriteConfig = await turnSlot;
+  const memoryDisabled =
+    params.memoryDisabled === true ||
+    resolvedFavoriteConfig?.memoryEnabled === false;
+  threadFixtureContext.memoryDisabled = memoryDisabled;
 
   // ONE skill/favorite context resolution (skills domain) for the three
   // cascade resolutions below (compact trigger, tool config, bridge models).
@@ -849,6 +857,7 @@ async function prepareAiStream(
   const resolvedToolConfig = await resolveAgentContext({
     skillId: data.skill,
     favoriteConfig: resolvedFavoriteConfig,
+    memoryDisabled,
     skillFavoriteContext,
     user,
     rootFolderId: data.rootFolderId,
@@ -860,6 +869,9 @@ async function prepareAiStream(
     "agent-context",
     performance.now() - agentContextStartedAt,
   );
+  const memoryLimit =
+    resolvedToolConfig.memoryLimit ?? params.memoryLimit ?? null;
+  threadFixtureContext.memoryLimit = memoryLimit;
 
   const prompt = await buildTurnPrompt({
     params,
@@ -870,6 +882,7 @@ async function prepareAiStream(
     modelConfig,
     mediaModels,
     resolvedToolConfig,
+    conversationLength: effectiveCompactTrigger,
     toolExecutionContext: threadFixtureContext,
   });
   endSystemPrompt();
@@ -915,6 +928,8 @@ async function prepareAiStream(
     abortSignal: streamAbortController.signal,
     confirmationSetWaitingForRemote,
     resolvedToolConfig,
+    memoryDisabled,
+    memoryLimit,
     favorite: resolvedFavoriteConfig,
     resolvedMediaSelections,
     pickedMediaModels,

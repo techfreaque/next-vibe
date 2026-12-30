@@ -624,6 +624,8 @@ export class HeadlessRun {
           isRevival: false,
           extraInstructions: effectiveInstructions,
           excludeMemories,
+          memoryDisabled: toolExecutionContext.memoryDisabled,
+          memoryLimit: toolExecutionContext.memoryLimit,
           favoriteIdOverride: effectiveFavoriteId,
           subAgentDepth: subAgentDepth + 1,
           onThreadCreated,

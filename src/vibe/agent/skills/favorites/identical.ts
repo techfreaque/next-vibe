@@ -37,6 +37,7 @@ export function favoriteSettingsKey(settings: FavoriteSettings): string {
       settings.deniedTools,
       settings.compactTrigger,
       settings.memoryLimit,
+      settings.memoryEnabled ?? true,
       settings.promptAppend,
       settings.subAgentFavoriteId,
     ].map((value) => value ?? null),

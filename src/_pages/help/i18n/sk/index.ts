@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
           longChats: {
             question: "Ako si uchovám dlhý chat alebo kampaň?",
             answer:
-              "Začni v priečinku Súkromné, aby sa chat uložil do tvojho účtu. Chaty v režime inkognito zostávajú v prehliadači, ktorý si použil. Stiahni si kópiu pred vymazaním údajov webu alebo prechodom do iného prehliadača. V ponuke chatu vyber Exportovať a potom Markdown (na čítanie) alebo JSON (všetky dáta). Keď AI zhrnie staršie správy, ich pôvodné znenie si stále môžeš prečítať v chate. V časti Dokumenty v Cortexe si veď denník kampane. Požiadaj AI, aby ho na začiatku každého hrania prečítala a na konci doplnila. Obľúbenej položke alebo vlastnej zručnosti môžeš zvýšiť rozsah pamäte konverzácie až po limit modelu. Odoslanie dlhšej histórie môže zvýšiť cenu každej odpovede.",
+              "Začni v priečinku Súkromné, aby sa chat uložil do tvojho účtu. Chaty v režime inkognito zostávajú v prehliadači, ktorý si použil. Stiahni si kópiu pred vymazaním údajov webu alebo prechodom do iného prehliadača. V ponuke chatu vyber Exportovať a potom Markdown (na čítanie) alebo JSON (všetky dáta). Keď AI zhrnie staršie správy, ich pôvodné znenie si stále môžeš prečítať v chate. V časti Dokumenty v Cortexe si veď denník kampane. Požiadaj AI, aby ho na začiatku každého hrania prečítala a na konci doplnila. Obľúbenej položke alebo vlastnej zručnosti môžeš zvýšiť nastavenie „Dĺžka konverzácie“ až po limit modelu. Odoslanie dlhšej histórie môže zvýšiť cenu každej odpovede.",
           },
           q7: {
             question: "Ako získam prístup k API?",

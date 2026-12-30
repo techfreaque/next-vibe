@@ -110,6 +110,7 @@ export class RouteExecutionExecutor {
       rootFolderId: context.rootFolderId,
       permissions: await ExecuteToolGuards.resolveToolPermissions({
         favoriteId: context.favoriteId,
+        memoryDisabled: context.memoryDisabled,
         skillId: context.skillId,
         availableToolsOverride: context.availableToolsOverride,
         pinnedToolsOverride: context.pinnedToolsOverride,

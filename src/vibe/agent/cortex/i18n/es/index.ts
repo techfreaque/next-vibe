@@ -309,9 +309,29 @@ export const translations: typeof enTranslations = {
     task: "Tarea",
     favorite: "Favorito",
   },
+  memoryBudget: {
+    title: "Memoria por respuesta",
+    start:
+      "Antes de cada respuesta, la IA lee las primeras líneas de hasta {{notes}} notas. Lo que no cabe sigue guardado y la IA puede consultarlo.",
+    full: "Antes de cada respuesta, la IA lee las primeras líneas de tus notas y hasta {{words}} palabras completas, empezando por las que mejor encajan.",
+    cost: "Con este modelo son hasta {{credits}} créditos más por respuesta, menos si tienes pocas notas.",
+    free: "Con este modelo no cuesta nada extra.",
+    limited:
+      "Elegiste {{chosen}} tokens, pero solo caben {{used}}: el resto hace falta para tus mensajes y la respuesta. Sube la longitud de la conversación o elige un modelo más grande para usar todo tu ajuste.",
+    off: "La memoria está desactivada, así que la IA no lee nada de ella. Tu ajuste sigue guardado.",
+    infoTitle: "Qué cuenta",
+    infoBody:
+      "Tus notas guardadas y, en la misma medida, pasajes de tus documentos. Las notas fijadas se leen siempre. Si la IA trabaja en varios pasos, el costo cuenta en cada paso.",
+    infoMax:
+      "Aquí caben como máximo {{max}} tokens. El resto queda libre para las instrucciones, las herramientas, tus mensajes y la respuesta.",
+    max: "máx. con esta longitud",
+  },
   button: {
     label: "Cortex",
     title: "Cortex, memoria de la IA",
+    memoryOffTitle: "La memoria está desactivada",
+    memoryOffDescription:
+      "Este favorito no usa ni guarda memorias ni archivos de Cortex. Todo lo guardado se conserva. Para usarlo, activa Memoria en el favorito.",
     unavailableTitle: "Cortex no disponible",
     unavailableDescription:
       "Cortex está disponible en conversaciones privadas y compartidas. Abre una conversación privada para usar la memoria de la IA.",

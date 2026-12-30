@@ -72,6 +72,9 @@ export interface CreateAiStreamParams {
   extraInstructions?: string;
   systemPromptOverride?: string;
   excludeMemories?: boolean;
+  memoryDisabled?: boolean;
+  /** Memory budget of the turn that delegated this run. */
+  memoryLimit?: number | null;
   favoriteIdOverride?: string;
   sequenceIdOverride?: string;
   subAgentDepth: number;

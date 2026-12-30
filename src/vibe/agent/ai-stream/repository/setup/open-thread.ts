@@ -43,7 +43,7 @@ export interface OpenedThread {
   userMessageCreatedAt: Date;
   userMessage: UserMessage;
   userMessageMetadata:
-    | { attachments: NonNullable<UserMessage["attachmentMetadata"]> }
+    | { attachments?: UserMessage["attachmentMetadata"]; memoryDisabled?: true }
     | undefined;
   /** Time spent on the message's embedding, for the prompt warning. */
   userEmbedStages: ReadonlyMap<string, number>;
@@ -245,10 +245,14 @@ export async function openThread({
   const messageEmbedReady =
     userMessageResult.data.userEmbedPromise ?? Promise.resolve();
 
-  // Use attachment metadata from user message handler
-  const userMessageMetadata = userMessageResult.data.attachmentMetadata
-    ? { attachments: userMessageResult.data.attachmentMetadata }
-    : undefined;
+  const attachments = userMessageResult.data.attachmentMetadata;
+  const userMessageMetadata: OpenedThread["userMessageMetadata"] =
+    attachments || toolExecutionContext.memoryDisabled
+      ? {
+          ...(attachments && { attachments }),
+          ...(toolExecutionContext.memoryDisabled && { memoryDisabled: true }),
+        }
+      : undefined;
 
   return success({
     thread,

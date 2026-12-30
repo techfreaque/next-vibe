@@ -52,6 +52,10 @@ import {
 import type { AgentEnvAvailability } from "../../../availability/env-availability";
 import { getClientAvailability } from "../../../availability/env-availability-state";
 import { parseSkillId } from "../../../chat/slugify";
+import {
+  MEMORY_LIMIT_MAX,
+  MEMORY_LIMIT_MIN,
+} from "../../../cortex/memory-budget";
 import { imageGenModelSelectionSchema } from "../../../media/image-generation/models";
 import { musicGenModelSelectionSchema } from "../../../media/music-generation/models";
 import { sttModelSelectionSchema } from "../../../media/speech-to-text/models";
@@ -795,14 +799,29 @@ const { PATCH } = createEndpoint({
         schema: z.string().nullable().optional(),
       }),
 
-      // Memory budget limit (null = fall through to skill or global default)
+      memoryEnabled: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.memoryEnabled.label",
+        description: "patch.memoryEnabled.description",
+        columns: 12,
+        schema: z.boolean().optional(),
+      }),
+
+      // Memory per answer (null = custom skill, then DEFAULT_MEMORY_LIMIT)
       memoryLimit: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "patch.memoryLimit.label" as const,
         description: "patch.memoryLimit.description" as const,
         columns: 6,
-        schema: z.number().int().min(100).max(100000).nullable().optional(),
+        schema: z
+          .number()
+          .int()
+          .min(MEMORY_LIMIT_MIN)
+          .max(MEMORY_LIMIT_MAX)
+          .nullable()
+          .optional(),
       }),
 
       backButton: backButton(scopedTranslation, {
@@ -896,6 +915,7 @@ const { PATCH } = createEndpoint({
         "deniedTools",
         "promptAppend",
         "memoryLimit",
+        "memoryEnabled",
       ] as const,
       urlPathParamsFields: ["id"] as const,
       onEvent: async ({ requestData, urlPathParams, logger, locale, user }) => {
@@ -1272,6 +1292,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string().nullable(),
       }),
+      memoryEnabled: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().default(true),
+      }),
       memoryLimit: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -1377,6 +1402,7 @@ const { GET } = createEndpoint({
         deniedTools: null,
         promptAppend: null,
         memoryLimit: null,
+        memoryEnabled: true,
       },
     },
     urlPathParams: {

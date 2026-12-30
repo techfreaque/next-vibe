@@ -64,6 +64,8 @@ export interface ResolveAgentContextParams {
    * Pass `null` for "resolved, none"; leave undefined to resolve from favoriteId.
    */
   favoriteConfig?: FavoriteConfig | null;
+  /** Memory is off for the turn, whatever this favorite says. */
+  memoryDisabled?: boolean;
   /** Skill id. Absent / NO_SKILL_ID → the NO_SKILL terminal (role defaults). */
   skillId?: string | null;
   /**
@@ -114,6 +116,8 @@ export interface ResolvedAgentContext {
   deniedToolIds: Set<string>;
   promptAppend: string | null;
   memoryLimit: number | null;
+  /** Conversation length of the favorite, else of the custom skill. */
+  compactTrigger: number | null;
   /**
    * The PRE-UNION skill base for available — needed by the help tool to
    * "materialize from null" (toggle-off) without the role-default union.
@@ -250,6 +254,12 @@ export async function resolveAgentContext(
   for (const t of storedTools(ctx.favorite?.deniedTools) ?? []) {
     deniedToolIds.add(getPreferredName(t.toolId));
   }
+  if (params.memoryDisabled || ctx.favorite?.memoryEnabled === false) {
+    const { cortexToolNames } = await import("../../cortex/_shared/tool-names");
+    for (const name of await cortexToolNames()) {
+      deniedToolIds.add(name);
+    }
+  }
   for (const toolId of FOLDER_DENIED_TOOL_IDS[rootFolderId] ?? []) {
     deniedToolIds.add(getPreferredName(toolId));
   }
@@ -340,6 +350,8 @@ export async function resolveAgentContext(
     deniedToolIds,
     promptAppend,
     memoryLimit,
+    compactTrigger:
+      ctx.favorite?.compactTrigger ?? ctx.customSkill?.compactTrigger ?? null,
     cascadeBase,
     pinnedBase,
   };

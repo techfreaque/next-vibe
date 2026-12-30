@@ -50,6 +50,7 @@ import type { CountryLanguage } from "@/vibe/core/i18n/core/config";
 import { getDefaultToolIdsForUser } from "../../../chat/constants";
 import type { EnabledTool } from "../../../chat/hooks/store";
 import settingsDefinition from "../../../chat/settings/definition";
+import { isCortexToolId } from "../../../cortex/constants";
 import {
   effectiveTools,
   fromEnabledTools,
@@ -78,6 +79,8 @@ export interface ToolsConfigEditProps {
   skillPinnedTools?: ToolEntry[] | null;
   /** Tools blocked for this slot: the AI cannot use them, listed or not. */
   deniedTools?: ToolEntry[] | null;
+  /** Memory is off for this slot: its Cortex tools stay listed but locked. */
+  memoryOff?: boolean;
 }
 
 // ─── Label helpers ──────────────────────────────────────────────────────────
@@ -137,6 +140,7 @@ export function ToolsConfigEdit({
   skillAvailableTools,
   skillPinnedTools,
   deniedTools,
+  memoryOff = false,
   locale,
 }: ToolsConfigEditProps): JSX.Element {
   const { t: toolsT } = scopedTranslation.scopedT(locale);
@@ -176,6 +180,11 @@ export function ToolsConfigEdit({
         defaultPinnedIds: getDefaultToolIdsForUser(user),
         blockedIds: [
           ...(deniedTools ?? []).map(({ toolId }) => toolId),
+          ...(memoryOff
+            ? availableTools
+                .map((tool) => tool.id ?? tool.name)
+                .filter(isCortexToolId)
+            : []),
           ...Object.entries(personalTools ?? {})
             .filter(([, enabled]) => !enabled)
             .map(([id]) => id),
@@ -186,6 +195,7 @@ export function ToolsConfigEdit({
       skillAvailableTools,
       skillPinnedTools,
       deniedTools,
+      memoryOff,
       personalTools,
       availableTools,
       user,
@@ -345,6 +355,9 @@ export function ToolsConfigEdit({
     tool: HelpToolMetadataSerialized,
   ): string | undefined => {
     const id = tool.id ?? tool.name;
+    if (memoryOff && isCortexToolId(id)) {
+      return toolsT("widget.toolMemoryOff");
+    }
     if (blocked.has(id)) {
       return toolsT("widget.toolBlocked");
     }
@@ -590,6 +603,9 @@ export function ToolsConfigEdit({
                               >
                                 <Switch
                                   checked={allCategoryEnabled}
+                                  disabled={tools.every((tool) =>
+                                    blocked.has(tool.id ?? tool.name),
+                                  )}
                                   onCheckedChange={() =>
                                     toggleCategoryTools(tools)
                                   }

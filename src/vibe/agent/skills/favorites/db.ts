@@ -5,6 +5,7 @@
 
 import { relations } from "drizzle-orm";
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -111,8 +112,9 @@ export const chatFavorites = pgTable(
     // Auto-compacting token threshold (null = fall through to character/settings default)
     compactTrigger: integer("compact_trigger"),
 
-    // Memory budget in chars (null = inherit from skill → user settings; overrides for this favorite)
+    // Memory per answer in tokens (null = custom skill, then DEFAULT_MEMORY_LIMIT)
     memoryLimit: integer("memory_limit"),
+    memoryEnabled: boolean("memory_enabled").default(true).notNull(),
 
     // Tool configuration - null = fall through to character/settings default
     availableTools: jsonb("active_tools").$type<ToolConfigItem[] | null>(),
@@ -198,7 +200,8 @@ export type FavoriteConfig = Pick<
   | "compactTrigger"
   | "memoryLimit"
   | "promptAppend"
->;
+> &
+  Partial<Pick<ChatFavorite, "memoryEnabled">>;
 
 export const FAVORITE_CONFIG_COLUMNS = {
   id: chatFavorites.id,
@@ -223,5 +226,6 @@ export const FAVORITE_CONFIG_COLUMNS = {
   deniedTools: chatFavorites.deniedTools,
   compactTrigger: chatFavorites.compactTrigger,
   memoryLimit: chatFavorites.memoryLimit,
+  memoryEnabled: chatFavorites.memoryEnabled,
   promptAppend: chatFavorites.promptAppend,
 } as const;

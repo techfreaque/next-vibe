@@ -14,6 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_MEMORY_LIMIT, getMemoryCharBudget } from "./memory-budget";
 import {
   buildMemoriesDir,
   cleanExcerpt,
@@ -622,7 +623,7 @@ describe("buildMemoriesDir - pinned files", () => {
         templateCount: 0,
       },
       [],
-      30000,
+      getMemoryCharBudget(),
       "/memories",
     );
     expect(
@@ -635,6 +636,65 @@ describe("buildMemoriesDir - pinned files", () => {
       ["/memories/context/preferences.md", "", true],
       ["/memories/recent.md", "recent fact", undefined],
     ]);
+  });
+});
+
+describe("buildMemoriesDir - memory per answer", () => {
+  const note = (index: number): Parameters<typeof buildMemoriesDir>[0]["recent"][number] => ({
+    path: `/memories/life/note-${String(index).padStart(3, "0")}.md`,
+    content: `# Note ${index}\n${`Fact ${index} of many. `.repeat(100)}`,
+    priority: 0,
+    pinned: false,
+  });
+  const excerpts = (dir: CortexDirEntry): string[] =>
+    dir.children.flatMap((c) => (c.kind === "file" ? [c.excerpt] : []));
+  const chars = (dir: CortexDirEntry): number =>
+    excerpts(dir).reduce((sum, excerpt) => sum + excerpt.length + 30, 0);
+  const build = (count: number, tokens?: number, relevant: string[] = []): CortexDirEntry =>
+    buildMemoriesDir(
+      {
+        pinned: [],
+        recent: Array.from({ length: count }, (_, index) => note(index)),
+        totalCount: count,
+        archivedCount: 0,
+        templateCount: 0,
+      },
+      relevant.map((path) => ({ path, excerpt: "Fact", score: 0.9 })),
+      getMemoryCharBudget(tokens),
+      "/memories",
+    );
+
+  it("sends the same with the default stored or left out", () => {
+    expect(build(200, DEFAULT_MEMORY_LIMIT)).toEqual(build(200));
+    // First lines only, as before there was a setting.
+    expect(excerpts(build(3)).map(({ length }) => length)).toEqual([400, 400, 400]);
+  });
+
+  it("loads less with a small budget and says how much is left out", () => {
+    const dir = build(200, 500);
+    // The entry that crosses the limit is the last one.
+    expect(chars(dir)).toBeLessThanOrEqual(2_000 + 70);
+    expect(dir.hiddenCount).toBe(200 - dir.children.length);
+    expect(dir.totalCount).toBe(200);
+  });
+
+  it("opens notes in full above the default, best matches first, within the budget", () => {
+    const dir = build(200, 10_000, [note(150).path]);
+    expect(dir.children[0]?.path).toBe(note(150).path);
+    expect(excerpts(dir)[0]?.length).toBeGreaterThan(1_500);
+    expect(chars(dir)).toBeLessThanOrEqual(40_000 + 70);
+    expect(
+      excerpts(build(3, 10_000)).every((excerpt) => excerpt.length > 1_500 && !excerpt.endsWith("…")),
+    ).toBe(true);
+  });
+});
+
+describe("a small memory budget", () => {
+  const dir = makeDir({ path: "/memories", displayName: "memories/", totalCount: 9 });
+
+  it("tells the model that there is more, and only then", () => {
+    expect(buildFragment({ tree: [dir], memoriesShortened: true })).toContain("none is lost");
+    expect(buildFragment({ tree: [dir] })).not.toContain("none is lost");
   });
 });
 

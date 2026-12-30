@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
   widget: {
     toolBlocked:
       "Mati untuk AI: diblokir di slot ini atau dimatikan di pustaka alatmu",
+    toolMemoryOff: "Memori dimatikan",
     toolAlwaysOn: "Selalu tersedia untuk AI",
     tools: "Alat",
     overrideForSlot: "Ubah pengaturan alat untuk slot ini",

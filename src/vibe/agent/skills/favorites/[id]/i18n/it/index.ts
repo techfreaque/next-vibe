@@ -371,10 +371,17 @@ export const translations: typeof enTranslations = {
       description:
         "Override il conteggio di token che innesca la compattazione di conversazione per questa slot. Passare null a cadere attraverso a abilità o default globale.",
     },
-    memoryLimit: {
-      label: "Limite di memoria (token)",
+    memoryEnabled: {
+      label: "Memoria",
       description:
-        "Sovrascrivi i token totali massimi di contenuto di memoria iniettati per turno per questa slot. Passare null a cadere attraverso a abilità o default globale.",
+        "L’IA usa ciò che sa di te dalle altre chat e salva le novità.",
+      offDescription:
+        "Qui l’IA non usa e non salva nulla su di te. Ciò che è già salvato resta.",
+    },
+    memoryLimit: {
+      label: "Memoria per risposta (token)",
+      description:
+        "Quanti token delle note salvate entrano in ogni risposta. Il modello e la lunghezza della conversazione possono limitarli. Null usa il valore predefinito di 7500.",
     },
     changeSkill: {
       label: "Cambiare abilità",

@@ -447,7 +447,7 @@ export function SkillEditContainer({
             )}
           />
 
-          {/* Context Memory Budget */}
+          {/* Conversation length */}
           <FormField
             control={form.control}
             name="compactTrigger"

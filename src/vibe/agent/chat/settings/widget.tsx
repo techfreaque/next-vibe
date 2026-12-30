@@ -3,7 +3,7 @@
  * Custom widget for the settings POST endpoint, plus standalone reusable components.
  *
  * - ChatSettingsWidget: Full settings panel rendered via customWidgetObject
- * - CompactTriggerEdit: Reusable context memory budget slider
+ * - CompactTriggerEdit: Reusable conversation length slider
  * - SettingsModelSelectorsSection: Model selector grid for all 9 model slots
  */
 
@@ -28,15 +28,13 @@ import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
-import { DollarSign } from "next-vibe/ui/components/icons/DollarSign";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
-import { Info } from "next-vibe/ui/components/icons/Info";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Monitor } from "next-vibe/ui/components/icons/Monitor";
 import { Moon } from "next-vibe/ui/components/icons/Moon";
 import { Play } from "next-vibe/ui/components/icons/Play";
-import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
 import {
@@ -46,21 +44,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
-import {
-  Slider,
-  SliderRange,
-  SliderThumb,
-  SliderTrack,
-} from "next-vibe/ui/components/slider";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { Textarea } from "next-vibe/ui/components/textarea";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -97,14 +83,14 @@ import {
   getModelCompactTriggerCap,
 } from "../../ai-stream/repository/run-state/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
-import cortexDreamDefinitions from "../../cortex/dream/definition";
-import { MemoryRunReceipt } from "../../cortex/dream/receipt";
 import type { AgentEnvAvailability } from "../../availability/env-availability";
 import { useProviderAvailability } from "../../availability/env-availability-store";
-import { formatContextWindow } from "../../models/limits/context-window";
-import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
+import cortexDreamDefinitions from "../../cortex/dream/definition";
+import { MemoryRunReceipt } from "../../cortex/dream/receipt";
 import { SpeechLanguageSelect } from "../../media/shared/speech-language-select";
 import { TurnCreditLimitInput } from "../../media/shared/turn-credit-limit-input";
+import { formatContextWindow } from "../../models/limits/context-window";
+import { ViewerModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { getBestChatModelForFavorite } from "../../skills/favorites/[id]/definition";
 import { useFavoriteCreate } from "../../skills/favorites/create/hooks";
@@ -115,7 +101,10 @@ import { useChatFavorites } from "../../skills/favorites/hooks/hooks";
 import { scopedTranslation as skillsScopedTranslation } from "../../skills/i18n";
 import { pickSkillVariant } from "../../skills/variants/pick-variant";
 import { getSkillVariantLabel } from "../../skills/variants/variant-label";
-import { SearchProvider, SearchProviderOptions } from "../../tools/web-search/enum";
+import {
+  SearchProvider,
+  SearchProviderOptions,
+} from "../../tools/web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../tools/web-search/i18n";
 import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
@@ -141,6 +130,7 @@ import {
   MAMA_DEFAULT_SCHEDULE,
   PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
+import { TokenSlider } from "./token-slider";
 
 /**
  * Per-run credit cap the task guard enforces on every background session
@@ -179,101 +169,6 @@ function selectedModelTriggerCap(
     availability,
   );
   return best ? getModelCompactTriggerCap(best) : MAX_COMPACT_TRIGGER;
-}
-
-// ---------------------------------------------------------------------------
-// Shared internal card wrapper
-// ---------------------------------------------------------------------------
-
-function CardWrapper({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}): JSX.Element {
-  return (
-    <Div
-      className={cn(
-        "rounded-xl border bg-card p-4 flex flex-col gap-3",
-        className,
-      )}
-    >
-      {children}
-    </Div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Header row (shared between edit + view)
-// ---------------------------------------------------------------------------
-
-function CardHeader({
-  modelCap,
-  isDefault,
-  label,
-  locale,
-}: {
-  modelCap: number;
-  isDefault: boolean;
-  label?: ReactNode;
-  locale: CountryLanguage;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  return (
-    <Div className="flex items-start justify-between gap-2">
-      <Div className="flex items-center gap-2">
-        <Brain className="h-4 w-4 text-primary flex-shrink-0" />
-        <Div className="flex flex-col">
-          <Span className="text-sm font-semibold">
-            {t("post.contextMemory.title")}
-          </Span>
-          {label !== undefined && label !== null && label !== "" && (
-            <Span className="text-xs text-muted-foreground">{label}</Span>
-          )}
-        </Div>
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground"
-              >
-                <Info className="h-3.5 w-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-[280px] text-sm" side="top">
-              <Div className="flex flex-col gap-1.5">
-                <Span className="font-medium">
-                  {t("post.contextMemory.tooltipTitle")}
-                </Span>
-                <Span className="text-muted-foreground">
-                  {t("post.contextMemory.tooltipBody")}
-                </Span>
-                <Span className="text-muted-foreground">
-                  {t("post.contextMemory.tooltipModelCap").replace(
-                    "{cap}",
-                    formatContextWindow(modelCap, locale),
-                  )}
-                </Span>
-              </Div>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </Div>
-
-      {isDefault && (
-        <Badge
-          variant="secondary"
-          className="text-xs shrink-0 bg-muted text-muted-foreground"
-        >
-          {t("post.contextMemory.default")}
-        </Badge>
-      )}
-    </Div>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -344,103 +239,42 @@ export function CompactTriggerEdit({
   const isDefault =
     value === null || value === undefined || value === fallbackValue;
 
-  const handleChange = (values: number[]): void => {
-    const v = values[0];
-    if (v === undefined) {
-      return;
-    }
-    // If user drags back to the default, store null (saves nothing, falls through)
-    onChange(v === fallbackValue ? null : v);
-  };
-
-  const handleReset = (): void => {
-    onChange(null);
-  };
-
   return (
-    <CardWrapper className={className}>
-      <CardHeader
-        modelCap={modelCap}
-        isDefault={isDefault}
-        label={label}
-        locale={locale}
-      />
-
-      {/* Description */}
-      <Div className="text-xs text-muted-foreground leading-relaxed">
-        {`${t("post.contextMemory.description")} `}
-        <Span className="inline-flex items-center gap-0.5 font-medium text-foreground/80">
-          <DollarSign className="h-3 w-3" />
-          {t("post.contextMemory.costNote")}
-        </Span>
-        {` ${t("post.contextMemory.costExplain")}`}
-      </Div>
-
-      {/* Slider */}
-      <Div className="space-y-3 pt-1">
-        <Slider
-          value={[cappedValue]}
-          onValueChange={handleChange}
-          min={COMPACT_TRIGGER_MIN}
-          max={modelCap}
-          step={STEP}
-        >
-          <SliderTrack>
-            <SliderRange />
-          </SliderTrack>
-          <SliderThumb />
-        </Slider>
-
-        {/* Value readout + scale */}
-        <Div className="flex items-center justify-between text-xs text-muted-foreground">
-          <Span>{formatContextWindow(COMPACT_TRIGGER_MIN, locale)}</Span>
-          <Div className="flex flex-col items-center gap-0.5">
-            <Span
-              className={cn(
-                "text-base font-bold tabular-nums",
-                isDefault ? "text-muted-foreground" : "text-foreground",
-              )}
-            >
-              {formatContextWindow(cappedValue, locale)}
-            </Span>
-            <Span className="text-[10px]">
-              {t("post.contextMemory.tokens")}
-            </Span>
-          </Div>
-          <Div className="flex flex-col items-end gap-0.5">
-            <Span>{formatContextWindow(modelCap, locale)}</Span>
-            <Span className="text-[10px]">
-              {t("post.contextMemory.modelMax")}
-            </Span>
-          </Div>
-        </Div>
-      </Div>
-
-      {/* Cost / memory trade-off visual indicator */}
-      <CostMemoryBar value={cappedValue} modelCap={modelCap} locale={locale} />
-
-      {/* Reset button */}
-      {!isDefault && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleReset}
-          className="self-start gap-1.5 h-7 text-xs text-muted-foreground hover:text-foreground px-2"
-        >
-          <RotateCcw className="h-3 w-3" />
-          {t("post.contextMemory.resetToDefault").replace(
-            "{value}",
-            formatContextWindow(Math.min(fallbackValue, modelCap), locale),
-          )}
-        </Button>
-      )}
-    </CardWrapper>
+    <TokenSlider
+      icon={<MessageSquare className="h-4 w-4 text-primary flex-shrink-0" />}
+      title={t("post.conversationLength.title")}
+      label={label}
+      info={{
+        title: t("post.conversationLength.tooltipTitle"),
+        lines: [
+          t("post.conversationLength.tooltipBody"),
+          t("post.conversationLength.tooltipModelCap").replace(
+            "{cap}",
+            formatContextWindow(modelCap, locale),
+          ),
+        ],
+      }}
+      description={t("post.conversationLength.description")}
+      value={cappedValue}
+      min={COMPACT_TRIGGER_MIN}
+      max={modelCap}
+      maxLabel={t("post.conversationLength.modelMax")}
+      step={STEP}
+      isDefault={isDefault}
+      resetValue={Math.min(fallbackValue, modelCap)}
+      format={(tokens) => formatContextWindow(tokens, locale)}
+      // Dragged back to the default: store nothing, so it falls through.
+      onChange={(next) => onChange(next === fallbackValue ? null : next)}
+      className={className}
+      locale={locale}
+    >
+      <CostLengthBar value={cappedValue} modelCap={modelCap} locale={locale} />
+    </TokenSlider>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Cost/Memory trade-off bar
+// Cost/length trade-off bar
 // ---------------------------------------------------------------------------
 
 // Color values for the progress bar (inline style - cannot mix className + style on Div)
@@ -451,7 +285,7 @@ const BAR_COLORS = {
   max: "#ef4444", // red-500
 } as const;
 
-function CostMemoryBar({
+function CostLengthBar({
   value,
   modelCap,
   locale,
@@ -477,21 +311,21 @@ function CostMemoryBar({
 
   const barLabel =
     pct < 30
-      ? t("post.contextMemory.barCheap")
+      ? t("post.conversationLength.barCheap")
       : pct < 60
-        ? t("post.contextMemory.barBalanced")
+        ? t("post.conversationLength.barBalanced")
         : pct < 85
-          ? t("post.contextMemory.barRich")
-          : t("post.contextMemory.barMax");
+          ? t("post.conversationLength.barRich")
+          : t("post.conversationLength.barMax");
 
   return (
     <Div className="flex flex-col gap-1">
       <Div className="flex justify-between text-[10px] text-muted-foreground">
-        <Span>{`💸 ${t("post.contextMemory.cheaper")}`}</Span>
+        <Span>{`💸 ${t("post.conversationLength.cheaper")}`}</Span>
         <Span className="text-center font-medium text-foreground/70">
           {barLabel}
         </Span>
-        <Span>{`🧠 ${t("post.contextMemory.moreMemory")}`}</Span>
+        <Span>{`💬 ${t("post.conversationLength.longer")}`}</Span>
       </Div>
       <Div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
         {/* Inner bar: use style-only (StyleType constraint - no mixing style+className on Div) */}

@@ -365,10 +365,17 @@ export const translations = {
       description:
         "Override the token count that triggers conversation compaction for this slot. Pass null to fall through to skill or global default.",
     },
-    memoryLimit: {
-      label: "Memory Limit (tokens)",
+    memoryEnabled: {
+      label: "Memory",
       description:
-        "Override the maximum total tokens of memory content injected per turn for this slot. Pass null to fall through to skill or global default.",
+        "The AI uses what it knows about you from other chats and saves new things.",
+      offDescription:
+        "The AI uses and saves nothing about you here. What is already saved stays.",
+    },
+    memoryLimit: {
+      label: "Memory per answer (tokens)",
+      description:
+        "How many tokens of saved notes go into each answer. The model and the conversation length can limit it. Null uses the default of 7500.",
     },
     changeSkill: {
       label: "Change Skill",

@@ -46,6 +46,7 @@ export async function createTextMessage(params: {
   createdAt?: Date;
   writePhase: "first-content" | "placeholder";
   priorLandedWrites: number;
+  memoryDisabled?: boolean;
   /** What the run knows about parentId (see ParentWriteEvidence). */
   parentEvidence?: ParentWriteEvidence;
 }): Promise<ResponseType<void>> {
@@ -177,6 +178,9 @@ export async function createTextMessage(params: {
               isAI: true,
               model: params.model,
               skill: params.skill,
+              metadata: params.memoryDisabled
+                ? { memoryDisabled: true }
+                : undefined,
               ...(params.createdAt
                 ? { createdAt: params.createdAt, updatedAt: params.createdAt }
                 : {}),

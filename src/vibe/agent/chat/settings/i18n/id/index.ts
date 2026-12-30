@@ -111,30 +111,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Mode tampilan",
     },
-    contextMemory: {
-      title: "Batas memori percakapan",
+    conversationLength: {
+      title: "Panjang percakapan",
       description:
-        "Kalau AI harus membaca lebih banyak token dari batas ini untuk menjawab, pesan lama diringkas dulu. Semua yang dibaca AI dihitung: percakapan, lampiran, memori, skill, dan alat.",
-      costNote:
-        "Nilai lebih tinggi membuat AI mengingat lebih banyak dan tiap jawaban lebih mahal,",
-      costExplain:
-        "nilai lebih rendah membuatnya mengingat lebih sedikit dan lebih murah.",
+        "Di atas batas ini pesan lama diringkas: nilai lebih tinggi mempertahankan lebih banyak isi obrolan kata demi kata dan tiap jawaban lebih mahal.",
       tooltipTitle: "Apa saja yang dihitung",
       tooltipBody:
-        "Semua yang dibaca AI untuk menjawab, bukan cuma pesan Anda. Memori tersimpan, file yang disematkan, skill, dan daftar alat ikut memakai sebagian batas ini. Kalau ringkasan hanya menghemat sedikit, peringkasan ditunda.",
+        "Semua yang dibaca AI untuk menjawab, bukan cuma pesan Anda. Lampiran, skill, dan daftar alat ikut memakai sebagian batas ini. Kalau ringkasan hanya menghemat sedikit, peringkasan ditunda.",
       tooltipModelCap: "Model saat ini mendukung hingga {cap} token.",
       default: "bawaan",
       tokens: "token",
       modelMax: "maksimum model",
       resetToDefault: "Kembalikan ke bawaan ({value})",
       cheaper: "lebih hemat",
-      moreMemory: "memori lebih besar",
-      barCheap: "Biaya lebih rendah · memori lebih pendek",
-      barBalanced: "Biaya dan memori seimbang",
-      barRich: "Memori lebih besar · biaya lebih tinggi",
-      barMax: "Memori maksimum · biaya tertinggi",
-      tools: "Alat",
-      toolsInherited: "diwarisi",
+      longer: "lebih panjang",
+      barCheap: "Biaya lebih rendah · percakapan lebih pendek",
+      barBalanced: "Biaya dan panjang seimbang",
+      barRich: "Percakapan lebih panjang · biaya lebih tinggi",
+      barMax: "Percakapan terpanjang · biaya tertinggi",
     },
     detailsDisplay: {
       label: "Penalaran dan alat",

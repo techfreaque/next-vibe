@@ -362,10 +362,17 @@ export const translations: typeof enTranslations = {
         "Zusätzliche Anweisungen, die nur für diesen Slot an den System-Prompt des Skills angehängt werden. Damit können Sie das Verhalten der KI personalisieren, ohne den gemeinsamen Skill zu ändern.",
       placeholder: "z. B. Antworte immer in einem freundlichen, lockeren Ton.",
     },
-    memoryLimit: {
-      label: "Speicherlimit (Token)",
+    memoryEnabled: {
+      label: "Gedächtnis",
       description:
-        "Maximale Gesamttoken des Speicherinhalts für diesen Slot. Null = Skill oder globaler Standard.",
+        "Die KI nutzt, was sie aus anderen Chats über dich weiß, und merkt sich Neues.",
+      offDescription:
+        "Die KI nutzt und speichert hier nichts über dich. Was schon gespeichert ist, bleibt.",
+    },
+    memoryLimit: {
+      label: "Gedächtnis pro Antwort (Token)",
+      description:
+        "Wie viele Token aus gespeicherten Notizen in jede Antwort einfließen. Modell und Gesprächslänge können das begrenzen. Null nutzt den Standard von 7500.",
     },
     changeSkill: {
       label: "Skill wechseln",

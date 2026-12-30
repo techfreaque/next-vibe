@@ -111,28 +111,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Modo de visualización",
     },
-    contextMemory: {
-      title: "Límite de memoria de la conversación",
+    conversationLength: {
+      title: "Longitud de la conversación",
       description:
-        "Cuando una respuesta necesita leer más tokens que este límite, primero se resumen los mensajes antiguos. Cuenta todo lo que lee la IA: conversación, archivos adjuntos, memorias, skill y herramientas.",
-      costNote: "Un valor más alto recuerda más y cuesta más por respuesta;",
-      costExplain: "uno más bajo recuerda menos y cuesta menos.",
+        "Por encima de este límite se resumen los mensajes antiguos: un valor más alto conserva más del chat palabra por palabra y cuesta más por respuesta.",
       tooltipTitle: "Qué cuenta para el límite",
       tooltipBody:
-        "Todo lo que la IA lee para responder, no solo tus mensajes. Las memorias guardadas, los archivos fijados, el skill y la lista de herramientas ocupan una parte. Si resumir ahorra muy poco, se deja para más adelante.",
+        "Todo lo que la IA lee para responder, no solo tus mensajes. Los archivos adjuntos, el skill y la lista de herramientas ocupan una parte. Si resumir ahorra muy poco, se deja para más adelante.",
       tooltipModelCap: "El modelo actual admite hasta {cap} tokens.",
       default: "predeterminado",
       tokens: "tokens",
       modelMax: "límite del modelo",
       resetToDefault: "Restablecer valor predeterminado ({value})",
       cheaper: "menor costo",
-      moreMemory: "más memoria",
-      barCheap: "Menor costo · menos memoria",
-      barBalanced: "Equilibrio entre costo y memoria",
-      barRich: "Más memoria · mayor costo",
-      barMax: "Memoria máxima · costo más alto",
-      tools: "Herramientas",
-      toolsInherited: "heredadas",
+      longer: "más larga",
+      barCheap: "Menor costo · conversación más corta",
+      barBalanced: "Equilibrio entre costo y longitud",
+      barRich: "Conversación más larga · mayor costo",
+      barMax: "Conversación más larga posible · costo más alto",
     },
     detailsDisplay: {
       label: "Razonamiento y herramientas",

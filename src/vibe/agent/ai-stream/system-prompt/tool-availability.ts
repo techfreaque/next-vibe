@@ -58,6 +58,7 @@ export function resolvePromptToolPermissions(
       await import("next-vibe/execute-tool/repository/guards");
     return ExecuteToolGuards.resolveToolPermissions({
       favoriteId: tec.favoriteId,
+      memoryDisabled: tec.memoryDisabled,
       skillId: tec.skillId ?? params.skillId ?? undefined,
       availableToolsOverride: tec.availableToolsOverride,
       pinnedToolsOverride: tec.pinnedToolsOverride,

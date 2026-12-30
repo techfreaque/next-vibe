@@ -114,6 +114,16 @@ const { GET } = createEndpoint({
             "Folder context: private | public | incognito | cron | shared | support",
           ),
       }),
+      memoryDisabled: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        schema: z.boolean().optional(),
+      }),
+      memoryLimit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        schema: z.number().optional(),
+      }),
       userMessage: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

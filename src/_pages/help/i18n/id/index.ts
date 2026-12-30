@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
           longChats: {
             question: "Bagaimana cara menyimpan chat panjang atau kampanye?",
             answer:
-              "Mulai di folder Pribadi agar chat tersimpan di akun Anda. Chat di folder Samaran tetap tersimpan di browser yang Anda gunakan. Unduh salinannya sebelum menghapus data situs atau pindah browser. Di menu chat, pilih Ekspor, lalu Markdown (mudah dibaca) atau JSON (semua data). Saat AI meringkas pesan lama, kamu masih bisa membaca pesan aslinya di chat. Simpan catatan kampanye di bagian Dokumen pada Cortex. Minta AI membacanya di awal setiap sesi dan memperbaruinya di akhir. Anda bisa menaikkan batas memori percakapan untuk favorit atau skill buatan sendiri hingga batas model. Mengirim lebih banyak riwayat bisa menambah biaya setiap balasan.",
+              "Mulai di folder Pribadi agar chat tersimpan di akun Anda. Chat di folder Samaran tetap tersimpan di browser yang Anda gunakan. Unduh salinannya sebelum menghapus data situs atau pindah browser. Di menu chat, pilih Ekspor, lalu Markdown (mudah dibaca) atau JSON (semua data). Saat AI meringkas pesan lama, kamu masih bisa membaca pesan aslinya di chat. Simpan catatan kampanye di bagian Dokumen pada Cortex. Minta AI membacanya di awal setiap sesi dan memperbaruinya di akhir. Anda bisa menaikkan “Panjang percakapan” untuk favorit atau skill buatan sendiri hingga batas model. Mengirim lebih banyak riwayat bisa menambah biaya setiap balasan.",
           },
           q7: {
             question: "Bagaimana cara mendapat akses API?",

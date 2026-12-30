@@ -111,29 +111,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Modo de exibição",
     },
-    contextMemory: {
-      title: "Limite da memória da conversa",
+    conversationLength: {
+      title: "Duração da conversa",
       description:
-        "Quando a IA precisa ler mais tokens do que este limite para responder, ela resume antes as mensagens mais antigas. Conta tudo o que ela lê: conversa, anexos, memórias, skill e ferramentas.",
-      costNote:
-        "Com um valor maior, a IA lembra mais e cada resposta custa mais;",
-      costExplain: "com um menor, ela lembra menos e custa menos.",
+        "Acima deste limite, as mensagens mais antigas são resumidas: um valor maior mantém mais da conversa palavra por palavra e cada resposta custa mais.",
       tooltipTitle: "O que conta para o limite",
       tooltipBody:
-        "Tudo o que a IA lê para responder, não só as suas mensagens. Memórias salvas, arquivos fixados, a skill e a lista de ferramentas ocupam uma parte. Se o resumo liberar pouco espaço, ele fica para depois.",
+        "Tudo o que a IA lê para responder, não só as suas mensagens. Anexos, a skill e a lista de ferramentas ocupam uma parte. Se o resumo liberar pouco espaço, ele fica para depois.",
       tooltipModelCap: "O modelo atual aceita até {cap} tokens.",
       default: "padrão",
       tokens: "tokens",
       modelMax: "limite do modelo",
       resetToDefault: "Restaurar padrão ({value})",
       cheaper: "menor custo",
-      moreMemory: "mais memória",
-      barCheap: "Menor custo · menos memória",
-      barBalanced: "Equilíbrio entre custo e memória",
-      barRich: "Mais memória · custo maior",
-      barMax: "Memória máxima · custo máximo",
-      tools: "Ferramentas",
-      toolsInherited: "herdado",
+      longer: "mais longa",
+      barCheap: "Menor custo · conversa mais curta",
+      barBalanced: "Equilíbrio entre custo e duração",
+      barRich: "Conversa mais longa · custo maior",
+      barMax: "Conversa mais longa possível · custo máximo",
     },
     detailsDisplay: {
       label: "Raciocínio e ferramentas",

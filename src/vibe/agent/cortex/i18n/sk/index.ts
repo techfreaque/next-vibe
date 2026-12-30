@@ -330,9 +330,29 @@ export const translations: typeof enTranslations = {
     task: "Úloha",
     favorite: "Obľúbená položka",
   },
+  memoryBudget: {
+    title: "Pamäť na odpoveď",
+    start:
+      "Pred každou odpoveďou si AI prečíta prvé riadky najviac {{notes}} poznámok. Čo sa nezmestí, zostáva uložené a AI si to môže vyhľadať.",
+    full: "Pred každou odpoveďou si AI prečíta prvé riadky vašich poznámok a až {{words}} slov celého textu, najprv tie, ktoré sa hodia najviac.",
+    cost: "S týmto modelom je to až o {{credits}} kreditov viac za odpoveď, pri pár poznámkach menej.",
+    free: "S týmto modelom to nestojí nič navyše.",
+    limited:
+      "Nastavené tokeny: {{chosen}}, ale zmestí sa len {{used}}. Zvyšok treba na vaše správy a odpoveď. Zvýšte dĺžku konverzácie alebo vyberte väčší model a bude platiť celé nastavenie.",
+    off: "Pamäť je vypnutá, AI z nej nič nečíta. Vaše nastavenie zostáva uložené.",
+    infoTitle: "Čo sa počíta",
+    infoBody:
+      "Uložené poznámky a v rovnakom pomere úryvky z vašich dokumentov. Pripnuté poznámky AI číta vždy. Ak pracuje vo viacerých krokoch, cena sa počíta pri každom kroku.",
+    infoMax:
+      "Zmestí sa sem najviac {{max}} tokenov. Zvyšok zostáva voľný pre pokyny, nástroje, vaše správy a odpoveď.",
+    max: "max. pri tejto dĺžke",
+  },
   button: {
     label: "Cortex",
     title: "Cortex, pamäť AI",
+    memoryOffTitle: "Pamäť je vypnutá",
+    memoryOffDescription:
+      "Táto obľúbená konfigurácia nepoužíva ani neukladá spomienky a súbory Cortexu. Všetko uložené zostáva. Ak ich chcete používať, zapnite v nej Pamäť.",
     unavailableTitle: "Cortex nie je dostupný",
     unavailableDescription:
       "Cortex funguje iba v súkromných a zdieľaných vláknach. Ak chceš použiť pamäť AI, otvor súkromné vlákno.",

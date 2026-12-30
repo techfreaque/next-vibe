@@ -26,6 +26,7 @@ import {
   chatThreads,
 } from "../../../chat/db";
 import { canViewThread } from "../../../chat/permissions/permissions";
+import { getMemoryBudget } from "../../../cortex/memory-budget";
 import { loadRawEmbeddingScores } from "../../../cortex/system-prompt";
 import {
   getBestImageGenModel,
@@ -49,17 +50,20 @@ import { getModelPrice } from "../../../models/models";
 import { mediaRefusalQuote } from "../../../models/pricing/media-refusal";
 import { resolveSkillFavoriteContext } from "../../../skills/resolve/resolver";
 import { resolveTurnSlot } from "../../../skills/resolve/turn-slot";
-import type { ChatModelId } from "../../models";
+import { type ChatModelId, getChatModelById } from "../../models";
 import {
   type BridgeContext,
   ModalityResolver,
 } from "../../repository/model-choice/modality-resolver";
+import { resolveEffectiveCompactTrigger } from "../../repository/setup/compact-trigger";
 import { buildSystemPrompt, createMetadataSystemMessage } from "../builder";
 import type { SystemPromptDebugResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export async function buildDebugSystemPrompt({
   rootFolderId,
+  memoryDisabled,
+  memoryLimit,
   userMessage,
   threadId,
   skillId,
@@ -73,6 +77,9 @@ export async function buildDebugSystemPrompt({
   toolExecutionContext,
 }: {
   rootFolderId: DefaultFolderId;
+  memoryDisabled?: boolean;
+  /** Already held to the model that asks (a chat in a remote folder). */
+  memoryLimit?: number;
   userMessage?: string;
   threadId?: string;
   skillId?: string;
@@ -134,7 +141,7 @@ export async function buildDebugSystemPrompt({
       getEnvAvailability(),
     ]);
 
-    const [{ skill }, studioModels] = await Promise.all([
+    const [{ skill, customSkill }, studioModels] = await Promise.all([
       resolveSkillFavoriteContext({
         favoriteId: null,
         skillId,
@@ -169,15 +176,34 @@ export async function buildDebugSystemPrompt({
       availability,
     );
 
+    const chosenMemory =
+      favorite?.memoryLimit ?? customSkill?.memoryLimit ?? null;
+    const chatModel = threadModel ? getChatModelById(threadModel) : undefined;
+    const chatMemoryLimit = chatModel
+      ? getMemoryBudget({
+          memoryLimit: chosenMemory,
+          conversationLength: resolveEffectiveCompactTrigger({
+            modelConfig: chatModel,
+            favorite,
+            customSkill,
+            skill: skillId,
+          }),
+          model: chatModel,
+        }).usedTokens
+      : chosenMemory;
+    const memoryOff = memoryDisabled || favorite?.memoryEnabled === false;
     const [{ systemPrompt, trailingSystemMessage }, rawScores, threadMsgs] =
       await Promise.all([
         buildSystemPrompt({
           // Thread-less, but keeps an E2E fixture scope for any provider call.
           toolExecutionContext: {
             ...rootlessToolExecutionContext(),
+            memoryDisabled: memoryOff,
             fixtureScopeId: toolExecutionContext.fixtureScopeId,
           },
           skillId: skillId ?? null,
+          excludeMemories: memoryOff,
+          memoryLimit: memoryLimit ?? chatMemoryLimit,
           user,
           logger,
           locale,

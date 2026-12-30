@@ -188,6 +188,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   creditCost: tolerant(z.number()),
   usageChannel: tolerant(z.enum(CreditUsageChannel)),
   isRunOrder: tolerant(z.boolean()),
+  memoryDisabled: tolerant(z.boolean()),
   usageMeter: tolerant(usageMeterMetadataSchema),
   stepCreditCost: tolerant(z.number()),
   finishReason: tolerant(z.string()),

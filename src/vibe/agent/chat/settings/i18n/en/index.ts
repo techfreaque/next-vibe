@@ -110,28 +110,24 @@ export const translations = {
     viewMode: {
       label: "View Mode",
     },
-    contextMemory: {
-      title: "Context Memory Budget",
+    conversationLength: {
+      title: "Conversation length",
       description:
-        "When a message would send more tokens than this, older messages are summarised first. The whole prompt counts: conversation, attachments, memories, skill and tools.",
-      costNote: "A higher value remembers more and costs more per answer,",
-      costExplain: "a lower one remembers less and costs less.",
+        "Above this limit older messages are summarised: a higher value keeps more of the chat word for word and costs more per answer.",
       tooltipTitle: "What counts towards the limit",
       tooltipBody:
-        "Everything the AI reads for a reply, not only your messages. Saved memories, pinned files, the skill and the tool list use part of it. If a summary would free too little, it waits.",
+        "Everything the AI reads for a reply, not only your messages. Attachments, the skill and the tool list use part of it. If a summary would free too little, it waits.",
       tooltipModelCap: "Current model supports up to {cap} tokens.",
       default: "default",
       tokens: "tokens",
       modelMax: "model max",
       resetToDefault: "Reset to default ({value})",
       cheaper: "cheaper",
-      moreMemory: "more memory",
-      barCheap: "Lower cost · shorter memory",
-      barBalanced: "Balanced cost & memory",
-      barRich: "Richer memory · higher cost",
-      barMax: "Maximum memory · highest cost",
-      tools: "Tools",
-      toolsInherited: "inherited",
+      longer: "longer",
+      barCheap: "Lower cost · shorter conversation",
+      barBalanced: "Balanced cost and length",
+      barRich: "Longer conversation · higher cost",
+      barMax: "Longest conversation · highest cost",
     },
     detailsDisplay: {
       label: "Thinking and tool calls",

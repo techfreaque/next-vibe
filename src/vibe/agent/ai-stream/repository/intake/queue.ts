@@ -510,6 +510,9 @@ export async function runAutoQueueBranch(params: {
     },
   };
   const extraMetadata: MessageMetadata = {
+    ...(data.favoriteConfig?.memoryEnabled === false && {
+      memoryDisabled: true,
+    }),
     ...(!stoppedBefore && waiting),
     ...(queuedFiles.data.attachments.length > 0 && {
       attachments: queuedFiles.data.attachments,
@@ -867,6 +870,7 @@ export async function processNextQueuedMessage(
     skipUncensoredConsentGate: true,
     turnClaim: next.claim,
     queuedStart: start,
+    memoryDisabled: queuedMessage.metadata?.memoryDisabled,
   });
 
   if (!streamResult.success) {

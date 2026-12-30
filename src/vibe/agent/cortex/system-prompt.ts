@@ -52,6 +52,13 @@ import {
   type CortexNodeType as cortexNodeTypeValue,
   CortexProtectionMode,
 } from "./enum";
+import {
+  DEFAULT_MEMORY_LIMIT,
+  getMemoryCharBudget,
+  type MemoryCharBudget,
+  NOTE_ENTRY_CHARS,
+  NOTE_START_CHARS,
+} from "./memory-budget";
 import type { WorkspaceEntry } from "./store/workspace-index";
 
 // Type-only imports above give vectorSearchPglite's parameters real types
@@ -238,6 +245,9 @@ async function cortexUnavailableNote(
   params: SystemPromptServerParams,
 ): Promise<string | null> {
   const { user, rootFolderId } = params;
+  if (params.toolExecutionContext.memoryDisabled) {
+    return "Memory is off for this chat. Cortex tools are unavailable to the assistant.";
+  }
   if (params.isIncognito || rootFolderId === DefaultFolderId.INCOGNITO) {
     return user.isPublic
       ? "Not available in incognito. Create a free account and use the private folder to get persistent memory across conversations."
@@ -470,12 +480,13 @@ export const cortexFragment: SystemPromptFragment = {
       const endMemoryPhase = RunningTaskRegistry.beginPhase(
         "ai-prompt:cortex-memory-tree",
       );
+      const memoryBudget = getMemoryCharBudget(params.memoryLimit ?? undefined);
       const memoriesDir = ((): CortexDirEntry => {
         try {
           return buildMemoriesDir(
             memCtx,
             memRelevant,
-            CHAR_BUDGET.memories,
+            memoryBudget,
             localeRoots.memories,
           );
         } finally {
@@ -483,12 +494,13 @@ export const cortexFragment: SystemPromptFragment = {
         }
       })();
       const memoriesUsed = memoriesDir.children.reduce(
-        (sum, c) => sum + (c.kind === "file" ? c.excerpt.length + 30 : 0),
+        (sum, c) =>
+          sum + (c.kind === "file" ? c.excerpt.length + NOTE_ENTRY_CHARS : 0),
         0,
       );
       const docBudget = Math.min(
-        CHAR_BUDGET.memoriesAndDocuments - memoriesUsed,
-        CHAR_BUDGET.documents,
+        memoryBudget.memoriesAndDocuments - memoriesUsed,
+        memoryBudget.documents,
       );
       const documentsDir = buildDocumentsDir(
         docRelevant,
@@ -504,7 +516,7 @@ export const cortexFragment: SystemPromptFragment = {
           skillsFaved,
           skillsCreated,
           skillRelevant,
-          CHAR_BUDGET.skills,
+          SKILLS_CHAR_BUDGET,
           countFiles(skillIndex.entries),
         ),
         buildTasksDir(tasks, taskCount),
@@ -522,6 +534,10 @@ export const cortexFragment: SystemPromptFragment = {
         hasSearches: counts.hasSearches,
         hasGenerations: counts.hasGenerations,
         taskCount,
+        memoriesShortened:
+          !params.excludeMemories &&
+          !params.toolsDisabled &&
+          (params.memoryLimit ?? DEFAULT_MEMORY_LIMIT) < DEFAULT_MEMORY_LIMIT,
       };
 
       return renderCortexFragment(data);
@@ -564,6 +580,8 @@ export interface CortexRenderData {
   hasSearches: boolean;
   hasGenerations: boolean;
   taskCount: number;
+  /** Fewer notes than usual are loaded: the model has to know there is more. */
+  memoriesShortened?: boolean;
   localeRoots: { memories: string; documents: string };
 }
 
@@ -617,9 +635,14 @@ export function renderCortexFragment(data: CortexRenderData): string {
           .map((line) => `- ${line}`)
           .join("\n")}`;
 
+  const shortenedNotice =
+    data.memoriesShortened && memDir && memDir.totalCount > 0
+      ? `\n\nOnly a small part of ${memoriesPath}/ is loaded here: notes are cut short or left out, none is lost. Before you say that something is not saved, look it up with \`${CORTEX_SEARCH_ALIAS}\` or \`${CORTEX_READ_ALIAS}\`.`
+      : "";
+
   return `## Cortex: your files now
 ${emptyNotice}
-${renderCortexTree(data)}${agreedNotice}`;
+${renderCortexTree(data)}${shortenedNotice}${agreedNotice}`;
 }
 
 /** Pure renderer of the fixed part, exported for tests */
@@ -823,19 +846,8 @@ function renderFileEntryLines(entry: CortexFileEntry): string[] {
 }
 
 // ─── Budget (chars, ~4 chars/token) ──────────────────────────────────────────
-// Total cortex context target ≈ 30k tokens (~120k chars) spread across domains.
-// Memories (the user's own facts) get the largest slice; docs share a combined
-// cap with memories; threads (conversation recall) and skills follow; tasks are
-// a small always-current slice. Sum of individual caps ≈ 113k chars ≈ 28k
-// tokens, with memoriesAndDocuments holding that pair to 45k chars.
-const CHAR_BUDGET = {
-  memories: 30000,
-  documents: 20000,
-  memoriesAndDocuments: 45000,
-  threads: 30000,
-  skills: 25000,
-  tasks: 8000,
-} as const;
+// Memories and documents follow the favorite's memory budget (memory-budget.ts).
+const SKILLS_CHAR_BUDGET = 25_000;
 
 // ─── Shared Vector Search ─────────────────────────────────────────────────────
 
@@ -1572,9 +1584,10 @@ async function loadFavoritesForCortex(
 export function buildMemoriesDir(
   memCtx: Awaited<ReturnType<typeof loadMemoryContext>>,
   relevant: RelevantNode[],
-  budgetChars: number,
+  { memories, fullText }: MemoryCharBudget,
   memoriesPath: string,
 ): CortexDirEntry {
+  const budgetChars = memories - fullText;
   const { pinned, recent, totalCount, archivedCount, templateCount } = memCtx;
 
   const notes = [
@@ -1643,7 +1656,7 @@ export function buildMemoriesDir(
       remainingRecentItems--;
       excerpt = cleanExcerpt(item.content).slice(
         0,
-        Math.min(400, Math.max(40, perBudget)),
+        Math.min(NOTE_START_CHARS, Math.max(40, perBudget)),
       );
     }
     children.push({
@@ -1658,7 +1671,22 @@ export function buildMemoriesDir(
       pinned: item.kind === "pinned" || undefined,
       score: relevantByPath.get(item.path)?.score,
     });
-    usedChars += excerpt.length + 30;
+    usedChars += excerpt.length + NOTE_ENTRY_CHARS;
+  }
+
+  // A budget above the default opens notes in full, best matches first.
+  const contentByPath = new Map(recent.map((m) => [m.path, m.content]));
+  let fullTextLeft = fullText;
+  for (const child of children) {
+    if (fullTextLeft <= 0) {
+      break;
+    }
+    const text = cleanExcerpt(contentByPath.get(child.path) ?? "");
+    const shown = child.excerpt.length;
+    if (text.length > shown) {
+      child.excerpt = truncateContent(text, shown + fullTextLeft);
+      fullTextLeft -= child.excerpt.length - shown;
+    }
   }
 
   // Show all files that fit within budget - no arbitrary hard cap

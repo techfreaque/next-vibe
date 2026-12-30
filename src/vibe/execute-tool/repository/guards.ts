@@ -229,6 +229,7 @@ export class ExecuteToolGuards {
    */
   static async resolveToolPermissions(params: {
     favoriteId: string | undefined;
+    memoryDisabled?: boolean;
     skillId: string | undefined;
     availableToolsOverride?: ToolConfigItem[] | null;
     pinnedToolsOverride?: ToolConfigItem[] | null;
@@ -241,6 +242,7 @@ export class ExecuteToolGuards {
       await import("../../agent/skills/resolve/resolve-context");
     const resolved = await resolveAgentContext({
       favoriteId: params.favoriteId,
+      memoryDisabled: params.memoryDisabled,
       skillId: params.skillId,
       availableToolsOverride: params.availableToolsOverride,
       pinnedToolsOverride: params.pinnedToolsOverride,
@@ -469,6 +471,7 @@ export class ExecuteToolGuards {
     const tec = params.toolExecutionContext;
     const permissions = await ExecuteToolGuards.resolveToolPermissions({
       favoriteId: tec.favoriteId,
+      memoryDisabled: tec.memoryDisabled,
       skillId: tec.skillId,
       availableToolsOverride: tec.availableToolsOverride,
       pinnedToolsOverride: tec.pinnedToolsOverride,
@@ -685,6 +688,7 @@ export class ExecuteToolGuards {
     // favoriteId/skillId set by the AI loop that called us; folder blocks fold in.
     const permissions = await ExecuteToolGuards.resolveToolPermissions({
       favoriteId: toolExecutionContext.favoriteId,
+      memoryDisabled: toolExecutionContext.memoryDisabled,
       skillId: toolExecutionContext.skillId,
       availableToolsOverride: toolExecutionContext.availableToolsOverride,
       pinnedToolsOverride: toolExecutionContext.pinnedToolsOverride,

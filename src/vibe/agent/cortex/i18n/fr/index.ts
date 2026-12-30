@@ -312,9 +312,29 @@ export const translations: typeof enTranslations = {
     task: "Tâche",
     favorite: "Favori",
   },
+  memoryBudget: {
+    title: "Mémoire par réponse",
+    start:
+      "Avant chaque réponse, l’IA lit les premières lignes de vos notes, {{notes}} au maximum. Ce qui n’entre pas reste enregistré, et l’IA peut le consulter.",
+    full: "Avant chaque réponse, l’IA lit les premières lignes de vos notes et jusqu’à {{words}} mots en entier, en commençant par les plus pertinentes.",
+    cost: "Avec ce modèle, cela ajoute jusqu’à {{credits}} crédits par réponse, moins si vous avez peu de notes.",
+    free: "Avec ce modèle, cela ne coûte rien de plus.",
+    limited:
+      "Vous avez choisi {{chosen}} tokens, mais seuls {{used}} tiennent : le reste sert à vos messages et à la réponse. Augmentez la longueur de la conversation ou prenez un modèle plus grand pour profiter de tout votre réglage.",
+    off: "La mémoire est désactivée, l’IA n’y lit rien. Votre réglage reste enregistré.",
+    infoTitle: "Ce qui compte",
+    infoBody:
+      "Vos notes enregistrées et, dans la même proportion, des passages de vos documents. Les notes épinglées sont toujours lues. Si l’IA travaille en plusieurs étapes, le coût compte à chaque étape.",
+    infoMax:
+      "{{max}} tokens au maximum tiennent ici. Le reste est réservé aux instructions, aux outils, à vos messages et à la réponse.",
+    max: "max. à cette longueur",
+  },
   button: {
     label: "Cortex",
     title: "Cortex : la mémoire de l'IA",
+    memoryOffTitle: "La mémoire est désactivée",
+    memoryOffDescription:
+      "Ce favori n’utilise et n’enregistre ni mémoires ni fichiers Cortex. Tout ce qui est enregistré reste. Pour vous en servir, activez Mémoire dans le favori.",
     unavailableTitle: "Cortex indisponible",
     unavailableDescription:
       "Le Cortex n'est disponible que dans les fils privés et partagés. Lancez un fil privé pour utiliser la mémoire de votre IA.",

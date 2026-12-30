@@ -118,6 +118,9 @@ export async function emitMessageCreated(
           model: model ?? null,
           skill: skill ?? null,
           createdAt,
+          metadata: w.toolExecutionContext.memoryDisabled
+            ? { memoryDisabled: true }
+            : undefined,
         }),
       ],
     },
@@ -141,6 +144,7 @@ export async function emitMessageCreated(
       locale: w.deps.locale,
       createdAt,
       writePhase: "first-content",
+      memoryDisabled: w.toolExecutionContext.memoryDisabled,
       priorLandedWrites: w.landedWrites,
       parentEvidence: parentWriteEvidence(w, parentId),
     });
@@ -391,6 +395,9 @@ export async function emitPlaceholderAssistantMessage(
           sequenceId: sequenceId ?? null,
           model: model ?? null,
           skill: skill ?? null,
+          metadata: w.toolExecutionContext.memoryDisabled
+            ? { memoryDisabled: true }
+            : undefined,
         }),
       ],
     },
@@ -410,6 +417,7 @@ export async function emitPlaceholderAssistantMessage(
       logger: w.deps.logger,
       locale: w.deps.locale,
       writePhase: "placeholder",
+      memoryDisabled: w.toolExecutionContext.memoryDisabled,
       priorLandedWrites: w.landedWrites,
       parentEvidence: parentWriteEvidence(w, parentId),
     });

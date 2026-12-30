@@ -96,7 +96,7 @@ export interface SystemPromptServerParams {
   incognitoThreadDescription?: string | null;
   /** The stream run this prompt is built for (same-turn incognito renames). */
   streamRunId?: string;
-  /** Resolved memory token limit from cascade: favorite → skill → settings → null (use default) */
+  /** Tokens of memory this prompt may carry (getMemoryBudget), null = default. */
   memoryLimit?: number | null;
   /** Resolved media generation capabilities for the current request */
   mediaCapabilities?: MediaCapabilitiesParams;

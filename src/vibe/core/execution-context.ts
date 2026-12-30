@@ -235,6 +235,10 @@ export function runningTaskId(
 }
 
 export interface ToolExecutionContext {
+  /** This turn and runs delegated from it may not access Cortex memory. */
+  memoryDisabled?: boolean;
+  /** Memory budget chosen for this turn (tokens), also for runs it delegates. */
+  memoryLimit?: number | null;
   /** The CLI selected this tool directly and will save its private file fields. */
   privateCliFileViewer?: true;
   /**

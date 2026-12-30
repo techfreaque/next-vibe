@@ -309,9 +309,29 @@ export const translations: typeof enTranslations = {
     task: "Tugas",
     favorite: "Favorit",
   },
+  memoryBudget: {
+    title: "Memori per jawaban",
+    start:
+      "Sebelum tiap jawaban, AI membaca baris awal dari paling banyak {{notes}} catatan. Yang tidak muat tetap tersimpan dan bisa dicari AI.",
+    full: "Sebelum tiap jawaban, AI membaca baris awal catatan Anda dan hingga {{words}} kata secara utuh, mulai dari yang paling cocok.",
+    cost: "Dengan model ini, tiap jawaban bertambah hingga {{credits}} kredit, lebih sedikit kalau catatan Anda sedikit.",
+    free: "Dengan model ini tidak ada biaya tambahan.",
+    limited:
+      "Anda mengatur {{chosen}} token, tetapi hanya {{used}} yang muat: sisanya diperlukan untuk pesan Anda dan jawabannya. Naikkan panjang percakapan atau pilih model lebih besar agar pengaturan Anda berlaku penuh.",
+    off: "Memori nonaktif, jadi AI tidak membaca apa pun darinya. Pengaturan Anda tetap tersimpan.",
+    infoTitle: "Apa saja yang dihitung",
+    infoBody:
+      "Catatan tersimpan Anda dan, dengan porsi yang sama, kutipan dari dokumen Anda. Catatan yang disematkan selalu dibaca. Kalau AI bekerja dalam beberapa langkah, biayanya dihitung di tiap langkah.",
+    infoMax:
+      "Paling banyak {{max}} token muat di sini. Sisanya disediakan untuk instruksi, alat, pesan Anda, dan jawabannya.",
+    max: "maks. di panjang ini",
+  },
   button: {
     label: "Cortex",
     title: "Cortex (memori AI)",
+    memoryOffTitle: "Memori dimatikan",
+    memoryOffDescription:
+      "Favorit ini tidak memakai atau menyimpan memori dan file Cortex. Semua yang tersimpan tetap ada. Untuk memakainya, aktifkan Memori di favorit.",
     unavailableTitle: "Cortex tidak tersedia",
     unavailableDescription:
       "Cortex tersedia di utas pribadi dan bersama. Mulai utas pribadi untuk memakai memori AI.",

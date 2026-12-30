@@ -308,9 +308,29 @@ export const translations: typeof enTranslations = {
     task: "Zadanie",
     favorite: "Ulubiony",
   },
+  memoryBudget: {
+    title: "Pamięć na odpowiedź",
+    start:
+      "Przed każdą odpowiedzią AI czyta pierwsze linijki notatek, najwyżej {{notes}}. To, co się nie mieści, zostaje zapisane i AI może to sprawdzić.",
+    full: "Przed każdą odpowiedzią AI czyta pierwsze linijki Twoich notatek i do {{words}} słów w całości, zaczynając od najlepiej pasujących.",
+    cost: "Przy tym modelu to do {{credits}} kredytów więcej za odpowiedź, a przy kilku notatkach mniej.",
+    free: "Przy tym modelu nic to dodatkowo nie kosztuje.",
+    limited:
+      "Ustawione tokeny: {{chosen}}, ale mieści się tylko {{used}}. Reszta jest potrzebna na Twoje wiadomości i odpowiedź. Zwiększ długość rozmowy albo wybierz większy model, a zadziała całe ustawienie.",
+    off: "Pamięć jest wyłączona, więc AI nic z niej nie czyta. Twoje ustawienie zostaje zapisane.",
+    infoTitle: "Co się wlicza",
+    infoBody:
+      "Zapisane notatki i w tej samej proporcji fragmenty Twoich dokumentów. Przypięte notatki AI czyta zawsze. Gdy pracuje w kilku krokach, koszt liczy się przy każdym kroku.",
+    infoMax:
+      "Mieści się tu najwyżej {{max}} tokenów. Reszta zostaje na instrukcje, narzędzia, Twoje wiadomości i odpowiedź.",
+    max: "maks. przy tej długości",
+  },
   button: {
     label: "Korteks",
     title: "Korteks - pamięć AI",
+    memoryOffTitle: "Pamięć jest wyłączona",
+    memoryOffDescription:
+      "Ten ulubiony nie używa ani nie zapisuje wspomnień i plików Korteksu. Wszystko, co zapisane, zostaje. Aby z nich korzystać, włącz w ulubionym Pamięć.",
     unavailableTitle: "Korteks niedostępny",
     unavailableDescription:
       "Korteks działa tylko w prywatnych i udostępnionych wątkach. Utwórz prywatny wątek, żeby używać pamięci AI.",

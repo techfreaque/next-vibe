@@ -105,6 +105,7 @@ export interface SyncedFavorite {
   color: string | null;
   compactTrigger: number | null;
   memoryLimit: number | null;
+  memoryEnabled?: boolean;
   availableTools?: ToolRef[] | null;
   pinnedTools?: ToolRef[] | null;
   deniedTools?: ToolRef[] | null;
@@ -140,6 +141,7 @@ export const syncedFavoriteSchema: z.ZodType<SyncedFavorite> = z.object({
   color: z.string().nullable(),
   compactTrigger: z.number().int().nullable(),
   memoryLimit: z.number().int().nullable(),
+  memoryEnabled: z.boolean().optional(),
   availableTools: z.array(toolRefSchema).nullable().optional(),
   pinnedTools: z.array(toolRefSchema).nullable().optional(),
   deniedTools: z.array(toolRefSchema).nullable().optional(),
@@ -222,6 +224,7 @@ export const favoritesSyncProvider: SyncProvider = {
         color: r.color ?? null,
         compactTrigger: r.compactTrigger ?? null,
         memoryLimit: r.memoryLimit ?? null,
+        memoryEnabled: r.memoryEnabled,
         availableTools: r.availableTools ?? null,
         pinnedTools: r.pinnedTools ?? null,
         deniedTools: r.deniedTools ?? null,
@@ -330,6 +333,7 @@ export const favoritesSyncProvider: SyncProvider = {
                 color: remoteFav.color,
                 compactTrigger: remoteFav.compactTrigger,
                 memoryLimit: remoteFav.memoryLimit,
+                memoryEnabled: remoteFav.memoryEnabled,
                 availableTools: remoteFav.availableTools,
                 pinnedTools: remoteFav.pinnedTools,
                 deniedTools: remoteFav.deniedTools,
@@ -376,6 +380,7 @@ export const favoritesSyncProvider: SyncProvider = {
             color: remoteFav.color,
             compactTrigger: remoteFav.compactTrigger,
             memoryLimit: remoteFav.memoryLimit,
+            memoryEnabled: remoteFav.memoryEnabled,
             availableTools: remoteFav.availableTools,
             pinnedTools: remoteFav.pinnedTools,
             deniedTools: remoteFav.deniedTools,

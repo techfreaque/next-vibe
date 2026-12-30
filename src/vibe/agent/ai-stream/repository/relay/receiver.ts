@@ -405,6 +405,7 @@ export async function runWsProviderStream(params: {
         ...makeHeadlessContext(undefined, threadId, data.timezone),
         skillId: data.skill ?? undefined,
         favoriteId: data.favoriteConfig?.id ?? undefined,
+        memoryDisabled: ctx.memoryDisabled,
       };
       receiverToolsContext = headlessCtx;
       // Identity execute-tool runs under:
@@ -693,6 +694,8 @@ export async function runWsProviderStream(params: {
       t,
       extraInstructions,
       systemPromptOverride,
+      memoryDisabled: ctx.memoryDisabled,
+      memoryLimit: ctx.mode === "relay" ? ctx.memoryLimit : undefined,
       // No skip: the loop runs as the connection-owner (loopUser), who has a wallet
       // on THIS node, so normal validation + billing applies for BOTH modes. This is
       // what makes inference-provider bill on both sides (each hop bills its own

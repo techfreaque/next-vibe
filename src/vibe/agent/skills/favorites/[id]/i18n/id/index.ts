@@ -368,10 +368,17 @@ export const translations: typeof enTranslations = {
       description:
         "Atur jumlah token yang memicu peringkasan percakapan untuk slot ini. Gunakan null untuk mengikuti pengaturan bawaan keahlian atau global.",
     },
-    memoryLimit: {
-      label: "Batas memori (token)",
+    memoryEnabled: {
+      label: "Memori",
       description:
-        "Atur jumlah maksimum token memori yang ditambahkan pada tiap giliran untuk slot ini. Gunakan null untuk mengikuti pengaturan bawaan keahlian atau global.",
+        "AI memakai yang diketahuinya tentang Anda dari obrolan lain dan menyimpan hal baru.",
+      offDescription:
+        "Di sini AI tidak memakai atau menyimpan apa pun tentang Anda. Yang sudah tersimpan tetap ada.",
+    },
+    memoryLimit: {
+      label: "Memori per jawaban (token)",
+      description:
+        "Berapa token catatan tersimpan yang masuk ke tiap jawaban. Model dan panjang percakapan bisa membatasinya. Null memakai bawaan 7500.",
     },
     changeSkill: {
       label: "Ganti keahlian",

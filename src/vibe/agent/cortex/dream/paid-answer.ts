@@ -1,6 +1,6 @@
 import "server-only";
 
-import { aliasedTable, and, desc, eq, gt, like } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, gt, like, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 
@@ -50,6 +50,8 @@ export async function paidAnswers(userId: string): Promise<PaidAnswer[]> {
         eq(chatThreads.userId, userId),
         eq(chatThreads.rootFolderId, DefaultFolderId.BACKGROUND),
         eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        sql`${request.metadata}->>'memoryDisabled' IS DISTINCT FROM 'true'`,
+        sql`${chatMessages.metadata}->>'memoryDisabled' IS DISTINCT FROM 'true'`,
         eq(request.role, ChatMessageRole.USER),
         like(request.content, "%\n\nThe mark is %"),
         stored ? gt(chatMessages.createdAt, stored.at) : undefined,

@@ -308,9 +308,29 @@ export const translations: typeof enTranslations = {
     task: "Aufgabe",
     favorite: "Favorit",
   },
+  memoryBudget: {
+    title: "Gedächtnis pro Antwort",
+    start:
+      "Vor jeder Antwort liest die KI die ersten Zeilen von bis zu {{notes}} Notizen. Was nicht hineinpasst, bleibt gespeichert, und die KI kann es nachschlagen.",
+    full: "Vor jeder Antwort liest die KI die ersten Zeilen deiner Notizen und bis zu {{words}} Wörter davon vollständig, die passendsten zuerst.",
+    cost: "Mit diesem Modell kostet das bis zu {{credits}} Credits mehr pro Antwort, bei wenigen Notizen weniger.",
+    free: "Mit diesem Modell kostet das nichts extra.",
+    limited:
+      "Eingestellt sind {{chosen}} Token, aber nur {{used}} passen: Den Rest brauchen deine Nachrichten und die Antwort. Mit mehr Gesprächslänge oder einem größeren Modell gilt wieder dein voller Wert.",
+    off: "Das Gedächtnis ist aus, die KI liest nichts daraus. Deine Einstellung bleibt gespeichert.",
+    infoTitle: "Was dazu zählt",
+    infoBody:
+      "Deine gespeicherten Notizen und im gleichen Maß Stellen aus deinen Dokumenten. Angeheftete Notizen liest die KI immer. Arbeitet sie in mehreren Schritten, fallen die Kosten bei jedem Schritt an.",
+    infoMax:
+      "Höchstens {{max}} Token passen hier hinein. Der Rest bleibt frei für Anweisungen, Werkzeuge, deine Nachrichten und die Antwort.",
+    max: "Maximum bei dieser Länge",
+  },
   button: {
     label: "Cortex",
     title: "Cortex - KI-Gedächtnis",
+    memoryOffTitle: "Gedächtnis ist aus",
+    memoryOffDescription:
+      "Dieser Favorit nutzt und speichert keine Erinnerungen und keine Cortex-Dateien. Alles Gespeicherte bleibt. Zum Nutzen schalte im Favoriten das Gedächtnis ein.",
     unavailableTitle: "Cortex nicht verfügbar",
     unavailableDescription:
       "Cortex steht nur in privaten und geteilten Unterhaltungen zur Verfügung. Starte einen privaten Thread, um dein KI-Gedächtnis zu nutzen.",

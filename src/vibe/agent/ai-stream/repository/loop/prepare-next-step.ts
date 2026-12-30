@@ -208,6 +208,7 @@ export async function prepareStep(
     state,
     activeMessages,
     stepNumber,
+    state.p.toolExecutionContext.memoryDisabled,
   ).finally(() => queueDone?.());
   if (
     forcedAnswer === "yield-to-queue" &&

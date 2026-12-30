@@ -111,29 +111,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Režim zobrazenia",
     },
-    contextMemory: {
-      title: "Rozsah pamäte konverzácie",
+    conversationLength: {
+      title: "Dĺžka konverzácie",
       description:
-        "Ak má AI na odpoveď prečítať viac tokenov, ako dovoľuje tento limit, najprv zhrnie staršie správy. Počíta sa všetko, čo číta: konverzácia, prílohy, uložená pamäť, skill aj nástroje.",
-      costNote:
-        "Pri vyššej hodnote si AI pamätá viac a každá odpoveď stojí viac,",
-      costExplain: "pri nižšej si pamätá menej a stojí to menej.",
+        "Nad týmto limitom sa staršie správy zhrnú: vyššia hodnota zachová viac z chatu doslovne a každá odpoveď stojí viac.",
       tooltipTitle: "Čo sa počíta do limitu",
       tooltipBody:
-        "Všetko, čo AI číta pred odpoveďou, nielen vaše správy. Časť limitu zaberá aj uložená pamäť, pripnuté súbory, skill a zoznam nástrojov. Ak by zhrnutie ušetrilo primálo, AI s ním počká.",
+        "Všetko, čo AI číta pred odpoveďou, nielen vaše správy. Časť limitu zaberajú aj prílohy, skill a zoznam nástrojov. Ak by zhrnutie ušetrilo primálo, AI s ním počká.",
       tooltipModelCap: "Aktuálny model podporuje až {cap} tokenov.",
       default: "predvolené",
       tokens: "tokeny",
       modelMax: "maximum modelu",
       resetToDefault: "Obnoviť predvolenú hodnotu ({value})",
       cheaper: "nižšia cena",
-      moreMemory: "dlhšia pamäť",
-      barCheap: "Nižšia cena · kratšia pamäť",
-      barBalanced: "Rovnováha medzi cenou a pamäťou",
-      barRich: "Dlhšia pamäť · vyššia cena",
-      barMax: "Najdlhšia pamäť · najvyššia cena",
-      tools: "Nástroje",
-      toolsInherited: "zdedené",
+      longer: "dlhšia",
+      barCheap: "Nižšia cena · kratšia konverzácia",
+      barBalanced: "Rovnováha medzi cenou a dĺžkou",
+      barRich: "Dlhšia konverzácia · vyššia cena",
+      barMax: "Najdlhšia konverzácia · najvyššia cena",
     },
     detailsDisplay: {
       label: "Uvažovanie a nástroje",

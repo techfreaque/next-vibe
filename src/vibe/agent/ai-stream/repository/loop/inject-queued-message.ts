@@ -52,6 +52,7 @@ export async function injectQueuedMessage(
   state: QueuedInjectState,
   activeMessages: ModelMessage[],
   stepNumber: number,
+  memoryDisabled = false,
 ): Promise<{ messages: ModelMessage[] } | "skip-cortex" | null> {
   const { ctx, threadId, logger, model, skill } = state.p;
   if (!QueueRegistry.hasQueued(threadId)) {
@@ -78,6 +79,7 @@ export async function injectQueuedMessage(
   const startsOwnRun = dequeuesSql`(
     coalesce(${queuedSettings}->>'model', ${model}) <> ${model}
     or coalesce(${queuedSettings}->>'skill', ${skill}) <> ${skill}
+    or coalesce(${dequeueMessages.metadata}->>'memoryDisabled' = 'true', false) <> ${memoryDisabled}
     or ${dequeueMessages.metadata}->>'queueDelivery' = 'after-reply'
     or exists (
       select 1 from ${dequeueMessages} as earlier

@@ -358,10 +358,17 @@ export const translations: typeof enTranslations = {
         "Dodatkowe instrukcje dołączane do systemowego promptu skilla tylko dla tego slotu. Pozwala spersonalizować zachowanie AI bez zmiany wspólnego skilla.",
       placeholder: "np. Zawsze odpowiadaj w przyjaznym, swobodnym tonie.",
     },
-    memoryLimit: {
-      label: "Limit pamięci (tokeny)",
+    memoryEnabled: {
+      label: "Pamięć",
       description:
-        "Maksymalna łączna liczba tokenów treści pamięci dla tego slotu. Null = skill lub domyślna globalna.",
+        "AI korzysta z tego, co wie o Tobie z innych czatów, i zapamiętuje nowe rzeczy.",
+      offDescription:
+        "AI nie używa tu ani nie zapisuje niczego o Tobie. To, co już zapisane, zostaje.",
+    },
+    memoryLimit: {
+      label: "Pamięć na odpowiedź (tokeny)",
+      description:
+        "Ile tokenów z zapisanych notatek trafia do każdej odpowiedzi. Model i długość rozmowy mogą to ograniczyć. Null oznacza domyślne 7500.",
     },
     changeSkill: {
       label: "Zmień skill",

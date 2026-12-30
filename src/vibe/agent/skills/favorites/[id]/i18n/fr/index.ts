@@ -370,10 +370,17 @@ export const translations: typeof enTranslations = {
       description:
         "Remplace le nombre de tokens qui déclenche la compaction de la conversation pour cet emplacement. Passez null pour reprendre la valeur de la compétence ou la valeur globale.",
     },
-    memoryLimit: {
-      label: "Limite de mémoire (tokens)",
+    memoryEnabled: {
+      label: "Mémoire",
       description:
-        "Remplace le nombre total maximal de tokens de mémoire injectés à chaque tour pour cet emplacement. Passez null pour reprendre la valeur de la compétence ou la valeur globale.",
+        "L’IA utilise ce qu’elle sait de vous grâce aux autres chats et retient ce qui est nouveau.",
+      offDescription:
+        "Ici, l’IA n’utilise et n’enregistre rien sur vous. Ce qui est déjà enregistré reste.",
+    },
+    memoryLimit: {
+      label: "Mémoire par réponse (tokens)",
+      description:
+        "Nombre de tokens de notes enregistrées ajoutés à chaque réponse. Le modèle et la longueur de la conversation peuvent le limiter. Null utilise la valeur par défaut, 7500.",
     },
     changeSkill: {
       label: "Changer de compétence",

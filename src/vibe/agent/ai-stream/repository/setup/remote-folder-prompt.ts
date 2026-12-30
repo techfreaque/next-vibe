@@ -32,6 +32,9 @@ export async function resolveRemoteFolderPrompt(params: {
   relayReceiver: boolean | undefined;
   effectiveContent: string;
   localPrompt: string;
+  memoryDisabled: boolean;
+  /** Tokens of memory that fit the model running the loop here. */
+  memoryLimit: number | null | undefined;
   user: JwtPayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -86,6 +89,8 @@ export async function resolveRemoteFolderPrompt(params: {
     platform: Platform.AI,
     input: {
       skillId: data.skill ?? undefined,
+      memoryDisabled: params.memoryDisabled,
+      memoryLimit: params.memoryLimit ?? undefined,
       rootFolderId: DefaultFolderId.PRIVATE,
       userMessage: effectiveContent.slice(0, 800),
     },

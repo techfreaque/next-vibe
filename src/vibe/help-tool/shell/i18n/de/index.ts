@@ -76,6 +76,7 @@ export const translations: typeof enTranslations = {
   widget: {
     toolBlocked:
       "Für die KI aus: für diesen Slot blockiert oder in deiner Werkzeugübersicht ausgeschaltet",
+    toolMemoryOff: "Gedächtnis ist aus",
     toolAlwaysOn: "Steht der KI immer zur Verfügung",
     tools: "Werkzeuge",
     overrideForSlot: "Werkzeugregeln für diesen Slot überschreiben",

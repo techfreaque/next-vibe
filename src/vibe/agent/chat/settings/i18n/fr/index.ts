@@ -115,28 +115,24 @@ export const translations: typeof enTranslations = {
     viewMode: {
       label: "Mode d'affichage",
     },
-    contextMemory: {
-      title: "Budget de mémoire du contexte",
+    conversationLength: {
+      title: "Longueur de la conversation",
       description:
-        "Dès qu'une réponse demande de lire plus de tokens que cette limite, les anciens messages sont d'abord résumés. Tout ce que lit l'IA compte : conversation, pièces jointes, mémoires, skill et outils.",
-      costNote: "Une valeur plus haute retient plus et coûte plus par réponse,",
-      costExplain: "une valeur plus basse retient moins et coûte moins.",
+        "Au-delà de cette limite, les anciens messages sont résumés : une valeur plus haute garde davantage du chat mot pour mot et coûte plus par réponse.",
       tooltipTitle: "Ce qui compte dans la limite",
       tooltipBody:
-        "Tout ce que l'IA lit pour répondre, pas seulement vos messages. Les mémoires enregistrées, les fichiers épinglés, le skill et la liste des outils en occupent une partie. Si un résumé libère trop peu de place, il attend.",
+        "Tout ce que l'IA lit pour répondre, pas seulement vos messages. Les pièces jointes, le skill et la liste des outils en occupent une partie. Si un résumé libère trop peu de place, il attend.",
       tooltipModelCap: "Le modèle actuel accepte jusqu'à {cap} tokens.",
       default: "par défaut",
       tokens: "tokens",
       modelMax: "max. du modèle",
       resetToDefault: "Rétablir la valeur par défaut ({value})",
       cheaper: "moins cher",
-      moreMemory: "plus de mémoire",
-      barCheap: "Coût réduit · mémoire courte",
-      barBalanced: "Coût et mémoire équilibrés",
-      barRich: "Mémoire étendue · coût plus élevé",
-      barMax: "Mémoire maximale · coût le plus élevé",
-      tools: "Outils",
-      toolsInherited: "hérité",
+      longer: "plus longue",
+      barCheap: "Coût réduit · conversation courte",
+      barBalanced: "Coût et longueur équilibrés",
+      barRich: "Conversation longue · coût plus élevé",
+      barMax: "Longueur maximale · coût le plus élevé",
     },
     detailsDisplay: {
       label: "Raisonnement et outils",
