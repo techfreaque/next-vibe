@@ -122,7 +122,7 @@ export class InventoryFiguresRepository {
           ? readValuation(scope, data, logger, locale)
           : undefined,
         wants(...PREPAID_FIGURES)
-          ? readPrepaid(scope, logger, locale)
+          ? readPrepaid(scope, logger, locale, data)
           : success({}),
       ]);
       if (!prepaid.success) {

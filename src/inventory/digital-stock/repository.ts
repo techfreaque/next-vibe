@@ -32,6 +32,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -88,6 +90,7 @@ import type {
   DigitalStockResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { digitalStockDashboard } from "./layout";
 
 type ProviderSource = (typeof ProviderSources)[number];
 
@@ -127,6 +130,48 @@ function reorderPointUnits(
 }
 
 export class DigitalStockRepository {
+  static async open(
+    data: DigitalStockRequestOutput,
+    actor: { user: JwtPrivatePayloadType; locale: CountryLanguage },
+    logger: EndpointLogger,
+  ): Promise<ResponseType<DigitalStockResponseOutput>> {
+    const report = await this.getDigitalStock(
+      data,
+      actor.user.id,
+      logger,
+      actor.locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(actor.locale);
+    const { yearOut } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: digitalStockDashboard,
+      title: t("get.title"),
+      actor,
+      companyId: data.companyId,
+      canShare: false,
+      period: data.period,
+      defaultRange: {
+        from: new Date(Date.UTC(yearOut, 0, 1)),
+        to: new Date(Date.UTC(yearOut + 1, 0, 1)),
+      },
+      sourceParams: {
+        ...(data.provider ? { digitalStockProvider: data.provider } : {}),
+        ...(data.productPage
+          ? { digitalStockProductPage: data.productPage }
+          : {}),
+      },
+      defaultSourceParams: { digitalStockYear: yearOut },
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getDigitalStock(
     data: DigitalStockRequestOutput,
     userId: string,

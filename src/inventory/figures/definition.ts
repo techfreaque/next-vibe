@@ -24,7 +24,7 @@ import { z } from "zod";
 import { inventoryAllowedRoles } from "../allowed-roles";
 import { valuationScopeFields } from "../valuation/definition";
 import { INVENTORY_FIGURES_ALIAS } from "./constants";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation } from "./translations";
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -107,6 +107,36 @@ const { GET } = createEndpoint({
       stockByAge: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.stockByAge.label",
         description: "get.figures.stockByAge.description",
+      }),
+      digitalStockYear: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "digitalStock.fields.year",
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+      }),
+      digitalStockProvider: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "digitalStock.fields.provider",
+        schema: z.string().max(120).optional(),
+      }),
+      digitalStockProductPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "digitalStock.get.productsSection",
+        schema: z.coerce.number().int().min(1).optional(),
+      }),
+      prepaidLedger: senseFigureField(scopedTranslation, "scalar", {
+        label: "digitalStock.fields.prepaidLedgerBalance",
+      }),
+      prepaidDifference: senseFigureField(scopedTranslation, "scalar", {
+        label: "digitalStock.fields.unbookedPrepaid",
+      }),
+      prepaidMovements: senseFigureField(scopedTranslation, "records", {
+        label: "digitalStock.get.movementsSection",
+      }),
+      digitalProducts: senseFigureField(scopedTranslation, "records", {
+        label: "digitalStock.get.productsSection",
       }),
       prepaidValue: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.prepaidValue.label",

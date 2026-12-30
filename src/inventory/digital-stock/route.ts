@@ -16,6 +16,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      DigitalStockRepository.getDigitalStock(data, user.id, logger, locale),
+      DigitalStockRepository.open(data, { user, locale }, logger),
   },
 });

@@ -13,6 +13,8 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -23,6 +25,9 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { DIGITAL_STOCK_ALIAS } from "./layout";
+
+const dashboard = dashboardFields(scopedTranslation, { period: "fields.year" });
 
 const DigitalStockWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DigitalStockWidget })),
@@ -89,7 +94,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["inventory", "digital-stock"],
-  aliases: ["inventory-digital-stock"] as const,
+  aliases: [DIGITAL_STOCK_ALIAS] as const,
   allowedRoles,
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
@@ -108,6 +113,24 @@ const { GET } = createEndpoint({
     render: DigitalStockWidgetLazy,
     usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      provider: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.provider",
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.string().max(120).optional(),
+      }),
+      productPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.productsSection",
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.coerce.number().int().min(1).optional(),
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

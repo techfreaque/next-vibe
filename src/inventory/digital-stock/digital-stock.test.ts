@@ -207,6 +207,20 @@ describe("Platform catalog sync and digital stock", () => {
         return;
       }
       const result = response.data;
+      const blocks = result.view?.blocks;
+      const products = blocks?.find(({ id }) => id === "digitalProducts")?.result;
+      expect(products?.kind === "records" ? products.rows.map(({ key, cells }) => [key, cells["unitsSold"]]) : null)
+        .toEqual(result.products.map(({ productId, unitsSold }) => [productId, unitsSold]));
+      if (result.wallets.length > 0) {
+        const tiles = blocks?.slice(0, 4).map(({ result: figure }) =>
+          figure?.kind === "scalar" ? figure.current.value : null,
+        );
+        expect(tiles).toEqual([result.walletValue, result.prepaidLedgerBalance, result.unbookedPrepaid, result.lowCount]);
+        const wallet = result.wallets[0];
+        const movements = blocks?.find(({ id }) => id === "prepaidMovements")?.result;
+        expect(movements?.kind === "records" ? movements.rows.map(({ cells }) => cells["closing"]) : null)
+          .toEqual(result.movements.filter(({ source }) => source === wallet?.source).map(({ closing }) => closing));
+      }
       const starter = result.products.find(
         (p) => p.sku === ProductIds.SUBSCRIPTION,
       );
