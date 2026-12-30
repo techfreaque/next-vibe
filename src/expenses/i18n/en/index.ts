@@ -18,6 +18,7 @@ export const translations = {
       company: "Company",
     },
     reportScope: {
+      openRepayments: "Still to pay back",
       all: "All reports",
       mine: "My reports",
       toApprove: "To approve",
@@ -149,6 +150,7 @@ export const translations = {
     },
   },
   response: {
+    openAmount: "Still owed",
     id: "ID",
     count: "Reports",
     currentPage: "Page",
@@ -200,6 +202,18 @@ export const translations = {
       description: "Add the expense lines and attach the receipts.",
     },
     widget: {
+      receipt: "Receipt",
+      more: "Other details",
+      titleHelp: "Enter what you paid for.",
+      amountHelp: "Enter an amount of at least 0.01.",
+      taxHelp: "Enter a tax rate from 0 to 100%.",
+      receiptTooLarge: "Choose a smaller file.",
+      receiptUnreadable: "Choose a readable photo or PDF.",
+      savedAmount: "Saved {{amount}} as a draft",
+      savedReady: "Your receipt is attached. Send the claim for approval.",
+      savedNeedsAmount:
+        "Your receipt is attached. Add the amount before you send the claim.",
+      savedNeedsReceipt: "Attach the receipt before you send the claim.",
       submit: "Create report",
       selfHint:
         "Leave the employee empty to file it for yourself. Your login must be linked to an employee.",

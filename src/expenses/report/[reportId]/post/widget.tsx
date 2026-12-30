@@ -58,6 +58,7 @@ export function ExpenseReportPostWidget({
                 message={t("post.widget.companyPaidHint")}
               />
               <AccountFieldWidget
+                presentation="payment"
                 fieldName="companyPaidAccountId"
                 field={withValue(
                   field.children.companyPaidAccountId,

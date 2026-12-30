@@ -203,6 +203,24 @@ describe("expense report workflow", () => {
         ExpenseReportStatus.APPROVED,
       );
 
+      const openRepayments = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportList.GET,
+        data: {
+          companyId: fx.companyId,
+          scope: ExpenseReportScope.OPEN_REPAYMENTS,
+          page: 1,
+          pageSize: 50,
+        },
+        user: owner,
+      });
+      expect(openRepayments.success && openRepayments.data.reports).toEqual([
+        expect.objectContaining({ id: reportId, openAmount: 119, total: 172.5 }),
+      ]);
+      expect(
+        await inScope(accountant, ExpenseReportScope.TO_REIMBURSE),
+      ).not.toContain(reportId);
+
       // 5. Accounting posts it from "to post".
       expect(await inScope(accountant, ExpenseReportScope.TO_POST)).toContain(
         reportId,
@@ -232,6 +250,10 @@ describe("expense report workflow", () => {
       });
       expect(paid.success && paid.data.report.status).toBe(
         ExpenseReportStatus.PAID,
+      );
+
+      expect(await inScope(owner, ExpenseReportScope.OPEN_REPAYMENTS)).not.toContain(
+        reportId,
       );
 
       // 7. The record shows both entries and the receipt.
@@ -280,4 +302,47 @@ describe("expense report workflow", () => {
     },
     TIMEOUT,
   );
+  it(
+    "saves one privately paid taxi receipt in a draft ready to submit",
+    async () => {
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportCreate.POST,
+        data: {
+          companyId: fx.companyId,
+          title: "Taxi to a customer",
+          expenseDate: new Date("2026-03-10T00:00:00Z"),
+          amount: 24.5,
+          taxRate: 7,
+          receiptName: "taxi.pdf",
+          receiptType: "application/pdf",
+          receiptBase64: Buffer.from("%PDF-1.4\n% taxi receipt\n").toString("base64"),
+        },
+        user: worker,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      expect(created.data.receiptSaved).toBe(true);
+      expect(created.data.report.total).toBe(24.5);
+      expect(created.data.report.reimbursableTotal).toBe(24.5);
+
+      const reportId = created.data.report.id;
+      const submitted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportSubmit.POST,
+        urlPathParams: { reportId },
+        user: worker,
+      });
+      expect(submitted.success && submitted.data.report.status).toBe(
+        ExpenseReportStatus.SUBMITTED,
+      );
+      expect(await inScope(manager, ExpenseReportScope.TO_APPROVE)).toContain(
+        reportId,
+      );
+    },
+    TIMEOUT,
+  );
+
 });

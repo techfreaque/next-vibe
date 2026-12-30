@@ -133,12 +133,21 @@ export function ExpenseReportListWidget(): JSX.Element {
   };
 
   const reports = data?.reports ?? [];
+  const repayments =
+    scope === ExpenseReportScope.OPEN_REPAYMENTS ||
+    scope === ExpenseReportScope.TO_REIMBURSE;
+  const amount = (report: Report): string =>
+    formatMoney(
+      repayments ? report.reimbursableTotal : report.total,
+      report.currency,
+      locale,
+    );
   const emptyTitle =
     scope === ExpenseReportScope.TO_APPROVE
       ? t("widget.nothingToApprove")
       : scope === ExpenseReportScope.TO_POST
         ? t("widget.nothingToPost")
-        : scope === ExpenseReportScope.TO_REIMBURSE
+        : repayments
           ? t("widget.nothingToReimburse")
           : t("widget.empty");
   const canCreate = interactive && !onPick && data?.canCreate === true;
@@ -164,7 +173,7 @@ export function ExpenseReportListWidget(): JSX.Element {
             </Span>
           )}
           <Span className="text-muted-foreground">
-            {`${report.employeeName} · ${formatMoney(report.total, report.currency, locale)} · ${t(report.status)}`}
+            {`${report.employeeName} · ${amount(report)} · ${t(report.status)}`}
           </Span>
           {actionsFor(report)}
         </Div>
@@ -258,7 +267,11 @@ export function ExpenseReportListWidget(): JSX.Element {
             { id: "employee", label: t("response.employeeName") },
             { id: "title", label: t("response.title") },
             { id: "date", label: t("response.firstExpenseDate") },
-            { id: "total", label: t("response.total"), numeric: true },
+            {
+              id: "total",
+              label: t(repayments ? "response.openAmount" : "response.total"),
+              numeric: true,
+            },
             { id: "status", label: t("response.status") },
             { id: "actions", label: "" },
           ]}
@@ -272,7 +285,7 @@ export function ExpenseReportListWidget(): JSX.Element {
               date: report.firstExpenseDate
                 ? formatDocDate(report.firstExpenseDate, locale)
                 : "",
-              total: formatMoney(report.total, report.currency, locale),
+              total: amount(report),
               status: renderStatusPill(report.status),
               actions: actionsFor(report),
             },
@@ -297,7 +310,11 @@ export function ExpenseReportCollectionControls({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   return (
-    <CollectionSlots header={data && <ExpenseReportPrerequisite data={data} />}>
+    <CollectionSlots
+      wrapPresetTabs
+      compactRowDetail
+      header={data && <ExpenseReportPrerequisite data={data} />}
+    >
       {children}
     </CollectionSlots>
   );

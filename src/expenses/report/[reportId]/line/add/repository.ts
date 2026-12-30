@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -21,7 +21,6 @@ import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { AccountType } from "@/chart-of-accounts/enum";
 import { projects } from "@/projects/db";
 
-import { expenseLines } from "../../../../db";
 import { expensesFail } from "../../../../shared/access";
 import {
   requireEditable,
@@ -29,11 +28,7 @@ import {
   withReportForWrite,
 } from "../../../../shared/actions";
 import { isoDay } from "../../../../shared/endpoint-basics";
-import {
-  fromCents,
-  lineTaxCents,
-  refreshReportTotals,
-} from "../../../../shared/report";
+import { appendExpenseLine } from "../../../../shared/report";
 import type {
   ExpenseLineAddRequestOutput,
   ExpenseLineAddResponseOutput,
@@ -135,29 +130,11 @@ export class ExpenseLineAddRepository {
           projectDimensionId = project.dimensionId;
         }
 
-        const grossCents = Math.round(data.amount * 100);
-        const taxCents = lineTaxCents(grossCents, data.taxRate);
-        const [last] = await tx
-          .select({
-            value: sql<number>`coalesce(max(${expenseLines.sortOrder}), -1)`,
-          })
-          .from(expenseLines)
-          .where(eq(expenseLines.reportId, report.id));
-        await tx.insert(expenseLines).values({
-          reportId: report.id,
+        await appendExpenseLine(tx, report.id, {
+          ...data,
           expenseDate: isoDay(data.expenseDate),
-          description: data.description,
-          merchant: data.merchant?.trim() ? data.merchant.trim() : null,
-          accountId: data.accountId ?? null,
-          amount: fromCents(grossCents).toFixed(2),
-          taxRate: String(data.taxRate),
-          taxAmount: fromCents(taxCents).toFixed(2),
-          paidBy: data.paidBy,
           dimensionId: data.dimensionId ?? projectDimensionId,
-          projectId: data.projectId ?? null,
-          sortOrder: (last?.value ?? -1) + 1,
         });
-        await refreshReportTotals(tx, report.id);
         logger.info("Expense line added", { reportId: report.id });
         return summaryResult(tx, report.id, locale);
       },

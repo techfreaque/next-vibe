@@ -16,6 +16,7 @@ import { type JSX, useEffect } from "react";
 
 import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
+import { currentAccountingDay } from "@/chart-of-accounts/shared/calendar-date";
 
 import { ExpenseActionPage } from "../../../../shared/widget-parts";
 import type definition from "./definition";
@@ -32,11 +33,7 @@ export function ExpenseLineAddWidget({
   const expenseDate = form.watch("expenseDate");
   useEffect(() => {
     if (expenseDate === undefined) {
-      const now = new Date();
-      form.setValue(
-        "expenseDate",
-        new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),
-      );
+      form.setValue("expenseDate", currentAccountingDay());
     }
   }, [expenseDate, form]);
   const c = field.children;
@@ -79,7 +76,6 @@ export function ExpenseLineAddWidget({
           />
           <NumberFieldWidget
             fieldName="taxRate"
-            presentation="quantity"
             field={withValue(c.taxRate, undefined, null)}
           />
           <SelectFieldWidget
@@ -87,6 +83,7 @@ export function ExpenseLineAddWidget({
             field={withValue(c.paidBy, undefined, null)}
           />
           <AccountFieldWidget
+            presentation="cost"
             fieldName="accountId"
             field={withValue(c.accountId, undefined, null)}
             companyId={report.companyId}

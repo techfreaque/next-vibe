@@ -22,7 +22,7 @@ export const category: CategoryDefinition = {
   label: {
     "en-US": "Expenses",
     "en-GLOBAL": "Expenses",
-    "de-DE": "Spesen",
+    "de-DE": "Auslagen",
     "pl-PL": "Wydatki",
     "fr-FR": "Notes de frais",
     "it-IT": "Note spese",
@@ -37,7 +37,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL":
       "Employee receipts, approval by the manager, posting and payback.",
     "de-DE":
-      "Belege der Mitarbeiter, Freigabe durch die Führungskraft, Buchung und Erstattung.",
+      "Reiche Belege für privat bezahlte Ausgaben ein und sieh, wem die Firma noch Geld schuldet.",
     "pl-PL":
       "Paragony pracowników, akceptacja przełożonego, księgowanie i zwrot.",
     "fr-FR":
@@ -66,7 +66,7 @@ export const category: CategoryDefinition = {
         "en-US": "Your reports, those to approve, to post and to pay back.",
         "en-GLOBAL": "Your reports, those to approve, to post and to pay back.",
         "de-DE":
-          "Eigene Abrechnungen und alles, was auf Freigabe, Buchung oder Erstattung wartet.",
+          "Sieh, was auf deine Genehmigung wartet und wem die Firma noch Geld zurückzahlen muss.",
         "pl-PL":
           "Twoje rozliczenia oraz te do akceptacji, zaksięgowania i zwrotu.",
         "fr-FR":
@@ -96,7 +96,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Expense reports",
-        de: "Spesenabrechnungen",
+        de: "Auslagen",
         pl: "Rozliczenia wydatków",
         fr: "Notes de frais",
         it: "Note spese",
@@ -148,7 +148,7 @@ export const category: CategoryDefinition = {
       label: {
         "en-US": "Expense reports",
         "en-GLOBAL": "Expense reports",
-        "de-DE": "Spesenabrechnungen",
+        "de-DE": "Auslagen",
         "pl-PL": "Rozliczenia wydatków",
         "fr-FR": "Notes de frais",
         "it-IT": "Note spese",

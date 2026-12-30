@@ -15,6 +15,7 @@ import {
 import {
   ErrorResponseTypes,
   type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -22,10 +23,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { AttachmentUploadRepository } from "@/documents/attachment/upload/repository";
+import { AttachmentRecordType } from "@/documents/enum";
 import { hrEmployees } from "@/hr/db";
 
 import { expenseReports } from "../../db";
-import { ExpenseReportStatus } from "../../enum";
+import { ExpensePaidBy, ExpenseReportStatus } from "../../enum";
 import {
   expensesFail,
   expensesServerError,
@@ -34,7 +37,8 @@ import {
   requireExpensesMember,
 } from "../../shared/access";
 import { summaryResult } from "../../shared/actions";
-import { nextReportNumber } from "../../shared/report";
+import { isoDay } from "../../shared/endpoint-basics";
+import { appendExpenseLine, nextReportNumber } from "../../shared/report";
 import type {
   ExpenseReportCreateRequestOutput,
   ExpenseReportCreateResponseOutput,
@@ -58,7 +62,7 @@ export class ExpenseReportCreateRepository {
       if (!member.success) {
         return member;
       }
-      return await db.transaction(async (tx) => {
+      const draft = await db.transaction(async (tx) => {
         const [company] = await tx
           .select({ currency: companies.currency })
           .from(companies)
@@ -131,11 +135,41 @@ export class ExpenseReportCreateRepository {
         if (!created) {
           return expensesServerError(locale);
         }
+        if (data.amount !== undefined) {
+          await appendExpenseLine(tx, created.id, {
+            expenseDate: isoDay(data.expenseDate ?? new Date()),
+            description: data.title,
+            amount: data.amount,
+            taxRate: data.taxRate ?? 0,
+            paidBy: data.paidBy ?? ExpensePaidBy.EMPLOYEE,
+          });
+        }
         logger.info("Expense report created", {
           reportId: created.id,
           reportNumber,
         });
         return summaryResult(tx, created.id, locale);
+      });
+      if (!draft.success || !data.receiptBase64 || !data.receiptName) {
+        return draft;
+      }
+      const receipt = await AttachmentUploadRepository.upload(
+        userId,
+        {
+          companyId: data.companyId,
+          recordType: AttachmentRecordType.EXPENSE_REPORT,
+          recordId: draft.data.report.id,
+          filename: data.receiptName,
+          mimeType: data.receiptType || "application/octet-stream",
+          contentBase64: data.receiptBase64,
+        },
+        logger,
+        locale,
+      );
+      return success({
+        ...draft.data,
+        receiptSaved: receipt.success,
+        receiptProblem: receipt.success ? undefined : receipt.message,
       });
     } catch (error) {
       logger.error("Failed to create expense report", parseError(error));

@@ -42,6 +42,7 @@ export const {
   TO_APPROVE: "enums.reportScope.toApprove",
   TO_POST: "enums.reportScope.toPost",
   TO_REIMBURSE: "enums.reportScope.toReimburse",
+  OPEN_REPAYMENTS: "enums.reportScope.openRepayments",
 });
 
 // DB enum arrays for Drizzle (stored values are the enum translation keys)
@@ -64,4 +65,5 @@ export const ExpenseReportScopeDB = [
   ExpenseReportScope.TO_APPROVE,
   ExpenseReportScope.TO_POST,
   ExpenseReportScope.TO_REIMBURSE,
+  ExpenseReportScope.OPEN_REPAYMENTS,
 ] as const;

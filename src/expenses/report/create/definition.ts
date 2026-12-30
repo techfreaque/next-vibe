@@ -14,11 +14,23 @@ import {
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import {
+  ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_BASE64_LENGTH,
+  MAX_ATTACHMENT_BYTES,
+  MAX_FILENAME_LENGTH,
+} from "@/documents/attachment/shared/limits";
+
+import { ExpensePaidByDB, ExpensePaidByOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
+  expenseDateSchema,
   EXPENSES_EXAMPLE_IDS,
   expensesAllowedRoles,
   expensesErrorTypes,
@@ -89,7 +101,11 @@ const { POST } = createEndpoint({
         description: "fields.title.description" as const,
         placeholder: "fields.title.placeholder" as const,
         columns: 8,
-        schema: z.string().trim().min(1).max(200),
+        schema: z
+          .string()
+          .trim()
+          .min(1, { error: "create.widget.titleHelp" })
+          .max(200),
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -101,7 +117,76 @@ const { POST } = createEndpoint({
         schema: z.enum(CurrenciesArr).optional(),
       }),
 
+      expenseDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "fields.expenseDate.label",
+        schema: expenseDateSchema.optional(),
+      }),
+      amount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "fields.amount.label",
+        schema: z.coerce
+          .number<number>({ error: "create.widget.amountHelp" })
+          .min(0.01, { error: "create.widget.amountHelp" })
+          .max(99_999_999, { error: "create.widget.amountHelp" })
+          .optional(),
+      }),
+      taxRate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        presentation: "percent-points",
+        label: "fields.taxRate.label",
+        description: "fields.taxRate.description",
+        schema: z.coerce
+          .number<number>({ error: "create.widget.taxHelp" })
+          .min(0, { error: "create.widget.taxHelp" })
+          .max(100, { error: "create.widget.taxHelp" })
+          .optional(),
+      }),
+      paidBy: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "fields.paidBy.label",
+        options: ExpensePaidByOptions,
+        schema: z.enum(ExpensePaidByDB).optional(),
+      }),
+      receiptBase64: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.FILE,
+        label: "create.widget.receipt",
+        accept: ATTACHMENT_ACCEPT,
+        maxSize: MAX_ATTACHMENT_BYTES,
+        schema: z.string().max(MAX_ATTACHMENT_BASE64_LENGTH).optional(),
+      }),
+      receiptName: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "create.widget.receipt",
+        schema: z.string().trim().max(MAX_FILENAME_LENGTH).optional(),
+        hidden: true,
+      }),
+      receiptType: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "create.widget.receipt",
+        schema: z.string().trim().max(120).optional(),
+        hidden: true,
+      }),
       report: expenseReportSummaryResponse,
+      receiptSaved: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "create.widget.receipt",
+        schema: z.boolean().optional(),
+        hidden: true,
+      }),
+      receiptProblem: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "create.widget.receipt",
+        schema: z.string().optional(),
+        hidden: true,
+      }),
     },
   }),
 

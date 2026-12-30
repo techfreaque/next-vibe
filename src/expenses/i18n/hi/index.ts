@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "कंपनी",
     },
     reportScope: {
+      openRepayments: "पैसे लौटाने बाकी हैं",
       all: "सभी रिपोर्ट",
       mine: "मेरी रिपोर्ट",
       toApprove: "मंज़ूरी बाकी",
@@ -146,6 +147,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "बाकी रकम",
     id: "ID",
     count: "रिपोर्ट",
     currentPage: "पेज",
@@ -197,6 +199,17 @@ export const translations: typeof enTranslations = {
       description: "अब खर्च की लाइनें जोड़ें और रसीदें लगाएं।",
     },
     widget: {
+      receipt: "रसीद",
+      more: "अन्य जानकारी",
+      titleHelp: "बताएँ कि आपने किस चीज़ के लिए पैसे दिए।",
+      amountHelp: "कम से कम 0.01 की राशि डालें।",
+      taxHelp: "कर की दर 0 से 100% के बीच डालें।",
+      receiptTooLarge: "छोटी फ़ाइल चुनें।",
+      receiptUnreadable: "साफ़ फ़ोटो या पढ़ने योग्य PDF चुनें।",
+      savedAmount: "{{amount}} का मसौदा सहेजा गया",
+      savedReady: "रसीद जुड़ गई है। खर्च मंज़ूरी के लिए भेजें।",
+      savedNeedsAmount: "रसीद जुड़ गई है। खर्च भेजने से पहले रकम डालें।",
+      savedNeedsReceipt: "खर्च भेजने से पहले रसीद जोड़ें।",
       submit: "रिपोर्ट बनाएं",
       selfHint:
         "अपने लिए बनानी हो तो कर्मचारी खाली छोड़ें। आपका लॉगिन किसी कर्मचारी से जुड़ा होना चाहिए।",

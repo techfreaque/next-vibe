@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Empresa",
     },
     reportScope: {
+      openRepayments: "Pendiente de devolver",
       all: "Todos los informes",
       mine: "Mis informes",
       toApprove: "Pendientes de aprobar",
@@ -152,6 +153,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Por devolver",
     id: "ID",
     count: "Informes",
     currentPage: "Página",
@@ -203,6 +205,19 @@ export const translations: typeof enTranslations = {
       description: "Añade los gastos y adjunta los justificantes.",
     },
     widget: {
+      receipt: "Justificante",
+      more: "Otros datos",
+      titleHelp: "Indica qué pagaste.",
+      amountHelp: "Introduce un importe de al menos 0,01.",
+      taxHelp: "Indica un tipo de impuesto entre el 0 y el 100 %.",
+      receiptTooLarge: "Elige un archivo más pequeño.",
+      receiptUnreadable: "Elige una foto legible o un PDF.",
+      savedAmount: "Borrador de {{amount}} guardado",
+      savedReady:
+        "El justificante está adjunto. Ya puedes enviar el gasto para que lo aprueben.",
+      savedNeedsAmount:
+        "El justificante está adjunto. Añade el importe antes de enviar el gasto.",
+      savedNeedsReceipt: "Adjunta el justificante antes de enviar el gasto.",
       submit: "Crear informe",
       selfHint:
         "Deja vacío el campo del empleado si presentas el informe a tu nombre. Tu cuenta debe estar vinculada a un empleado.",

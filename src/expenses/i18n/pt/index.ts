@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Empresa",
     },
     reportScope: {
+      openRepayments: "Reembolsos em aberto",
       all: "Todos os relatórios",
       mine: "Meus relatórios",
       toApprove: "Para aprovar",
@@ -154,6 +155,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Falta reembolsar",
     id: "ID",
     count: "Relatórios",
     currentPage: "Página",
@@ -205,6 +207,19 @@ export const translations: typeof enTranslations = {
       description: "Inclua as despesas e anexe os comprovantes.",
     },
     widget: {
+      receipt: "Comprovante",
+      more: "Outros dados",
+      titleHelp: "Informe o que você pagou.",
+      amountHelp: "Informe um valor de pelo menos 0,01.",
+      taxHelp: "Informe uma alíquota entre 0 e 100%.",
+      receiptTooLarge: "Escolha um arquivo menor.",
+      receiptUnreadable: "Escolha uma foto legível ou um PDF.",
+      savedAmount: "Rascunho de {{amount}} salvo",
+      savedReady:
+        "Seu comprovante foi anexado. Envie a despesa para aprovação.",
+      savedNeedsAmount:
+        "Seu comprovante foi anexado. Informe o valor antes de enviar a despesa.",
+      savedNeedsReceipt: "Anexe o comprovante antes de enviar a despesa.",
       submit: "Criar relatório",
       selfHint:
         "Deixe o funcionário em branco para abrir em seu nome. Seu login precisa estar vinculado a um funcionário.",

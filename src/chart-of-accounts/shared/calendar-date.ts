@@ -27,6 +27,12 @@ export function accountingCalendarDay(value: string | number | Date): Date {
   return new Date(value);
 }
 
+/** Local calendar day represented at UTC midnight for date-only fields. */
+export function currentAccountingDay(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
 export const accountingDateSchema = z
   .union([z.string(), z.date(), z.coerce.number()])
   .transform((value, ctx): Date => {

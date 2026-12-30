@@ -154,13 +154,16 @@ export function ExpenseActionPage({
     retry,
   } = useExpenseReport(reportId);
 
-  const backToReport = (): void => {
+  const openReport = (): void => {
+    if (validReport) {
+      navigation.replace(getDefinition.GET, { urlPathParams: { reportId } });
+    }
+  };
+  const back = (): void => {
     if (navigation.canGoBack) {
       navigation.pop();
-      return;
-    }
-    if (reportId) {
-      navigation.push(getDefinition.GET, { urlPathParams: { reportId } });
+    } else {
+      openReport();
     }
   };
   const isAllowed = report !== undefined && allowed(report);
@@ -168,9 +171,8 @@ export function ExpenseActionPage({
   return (
     <AdminForm
       title={title}
-      description={
-        report ? [report.reportNumber, report.title].join(" · ") : undefined
-      }
+      about={report?.title}
+      stickyPrimaryAction
       backButton={
         interactive &&
         (navigation.canGoBack || validReport) && (
@@ -178,7 +180,7 @@ export function ExpenseActionPage({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={backToReport}
+            onClick={back}
             className="-ml-1 gap-1.5 self-start"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -188,7 +190,7 @@ export function ExpenseActionPage({
       }
       primaryAction={
         interactive && (done || (report && (!isAllowed || needsLine))) ? (
-          <Button type="button" onClick={backToReport}>
+          <Button type="button" onClick={openReport}>
             {t("widget.openReport")}
           </Button>
         ) : interactive && isAllowed ? (
@@ -215,10 +217,9 @@ export function ExpenseActionPage({
           <LoadingBlock message={t("widget.loading")} />
         )
       ) : null}
-      {report ? (
+      {report && !done ? (
         <Div className="grid gap-4 rounded-sm border bg-card p-4 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
           <Div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Span className="font-semibold">{report.reportNumber}</Span>
             <ExpenseStatusPill status={report.status} />
             <Span className="text-sm text-muted-foreground">
               {report.employeeName}
@@ -242,7 +243,6 @@ export function ExpenseActionPage({
           </Div>
         </Div>
       ) : null}
-      {report && isAllowed && !done && children ? children(report) : null}
       {done ? (
         <ResultBanner
           variant="success"
@@ -261,8 +261,13 @@ export function ExpenseActionPage({
           title={t("lineRemove.widget.chooseExpense")}
         />
       ) : isAllowed && consequence ? (
-        <ResultBanner variant={tone} title={title} message={consequence} />
+        tone === "info" ? (
+          <Span className="text-sm text-muted-foreground">{consequence}</Span>
+        ) : (
+          <ResultBanner variant={tone} title={title} message={consequence} />
+        )
       ) : null}
+      {report && isAllowed && !done && children ? children(report) : null}
     </AdminForm>
   );
 }

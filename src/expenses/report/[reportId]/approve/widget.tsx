@@ -8,6 +8,9 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+
 import { ExpenseActionPage } from "../../../shared/widget-parts";
 import type definition from "./definition";
 
@@ -32,6 +35,14 @@ export function ExpenseReportApproveWidget(): JSX.Element {
       done={data?.report !== undefined}
       doneTitle={t("approve.success.title")}
       doneMessage={t("approve.success.description")}
-    ></ExpenseActionPage>
+    >
+      {(report) => (
+        <RecordAttachmentsPanel
+          companyId={report.companyId}
+          recordType={AttachmentRecordType.EXPENSE_REPORT}
+          recordId={report.id}
+        />
+      )}
+    </ExpenseActionPage>
   );
 }

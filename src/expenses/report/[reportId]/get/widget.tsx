@@ -95,7 +95,6 @@ export function ExpenseReportGetWidget({
     formatMoney(amount, report.currency, locale);
   const pushOptions = {
     urlPathParams: { reportId: report.id },
-    popNavigationOnSuccess: 1,
   };
   const run = (action: Action): void => {
     switch (action) {
@@ -182,21 +181,36 @@ export function ExpenseReportGetWidget({
     </Button>
   );
   const missingReceipt = report.receiptsRequired && report.receiptCount === 0;
+  const mainAction =
+    report.canEdit && report.lines.length === 0
+      ? "lineAdd"
+      : report.canSubmit && !missingReceipt
+        ? "submit"
+        : report.canDecide
+          ? "approve"
+          : report.canPost
+            ? "post"
+            : report.canReimburse
+              ? "reimburse"
+              : undefined;
+  const primary =
+    interactive && mainAction
+      ? button(
+          mainAction,
+          t(
+            mainAction === "lineAdd"
+              ? "widget.addLine"
+              : `widget.${mainAction}`,
+          ),
+          "default",
+        )
+      : null;
   const buttons: ReactNode = interactive ? (
     <>
-      {report.canSubmit &&
-        button(
-          "submit",
-          t("widget.submit"),
-          "default",
-          report.lines.length === 0 || missingReceipt,
-        )}
-      {report.canDecide && button("approve", t("widget.approve"), "default")}
       {report.canDecide && button("refuse", t("widget.refuse"))}
-      {report.canPost && button("post", t("widget.post"), "default")}
-      {report.canReimburse &&
-        button("reimburse", t("widget.reimburse"), "default")}
-      {report.canEdit && button("lineAdd", t("widget.addLine"))}
+      {report.canEdit &&
+        mainAction !== "lineAdd" &&
+        button("lineAdd", t("widget.addLine"))}
       {report.canEdit && button("update", t("widget.edit"))}
       {report.canCancel && button("cancel", t("widget.cancel"), "ghost")}
     </>
@@ -324,8 +338,8 @@ export function ExpenseReportGetWidget({
   const sheet = (
     <RecordSheet>
       <RecordSheetTitle
-        title={report.reportNumber}
-        subtitle={`${report.title} · ${report.employeeName}`}
+        title={report.title}
+        subtitle={`${report.employeeName} · ${report.reportNumber}`}
         badges={<ExpenseStatusPill status={report.status} />}
       />
       {report.status === ExpenseReportStatus.REFUSED && report.refusedReason ? (
@@ -494,7 +508,8 @@ export function ExpenseReportGetWidget({
     return (
       <RecordFormView
         locale={locale}
-        title={report.reportNumber}
+        title={report.title}
+        primary={primary}
         buttons={buttons}
         statusbar={statusbar}
         chatter={attachments}
@@ -518,7 +533,12 @@ export function ExpenseReportGetWidget({
         </Button>
       )}
       <Div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
-        {buttons && <Div className="flex flex-wrap gap-1.5">{buttons}</Div>}
+        {(primary || buttons) && (
+          <Div className="flex flex-wrap gap-1.5">
+            {primary}
+            {buttons}
+          </Div>
+        )}
         {statusbar}
       </Div>
       {sheet}

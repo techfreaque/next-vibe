@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Entreprise",
     },
     reportScope: {
+      openRepayments: "Remboursements en attente",
       all: "Toutes les notes",
       mine: "Mes notes",
       toApprove: "À valider",
@@ -156,6 +157,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Reste à rembourser",
     id: "ID",
     count: "Notes",
     currentPage: "Page",
@@ -207,6 +209,19 @@ export const translations: typeof enTranslations = {
       description: "Ajoutez les dépenses et joignez les justificatifs.",
     },
     widget: {
+      receipt: "Justificatif",
+      more: "Autres informations",
+      titleHelp: "Indiquez ce que vous avez payé.",
+      amountHelp: "Saisissez un montant d’au moins 0,01.",
+      taxHelp: "Saisissez un taux de taxe de 0 à 100 %.",
+      receiptTooLarge: "Choisissez un fichier plus petit.",
+      receiptUnreadable: "Choisissez une photo lisible ou un PDF.",
+      savedAmount: "Brouillon de {{amount}} enregistré",
+      savedReady:
+        "Votre justificatif est joint. Vous pouvez envoyer la note pour validation.",
+      savedNeedsAmount:
+        "Votre justificatif est joint. Ajoutez le montant avant d’envoyer la note.",
+      savedNeedsReceipt: "Joignez le justificatif avant d’envoyer la note.",
       submit: "Créer la note",
       selfHint:
         "Laissez le salarié vide pour une note à votre nom. Votre compte doit être lié à une fiche salarié.",

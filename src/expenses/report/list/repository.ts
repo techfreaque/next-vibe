@@ -173,6 +173,15 @@ export class ExpenseReportListRepository {
           nothing = !finance;
           scopeFilter = eq(expenseReports.status, ExpenseReportStatus.APPROVED);
           break;
+        case ExpenseReportScope.OPEN_REPAYMENTS:
+          scopeFilter = and(
+            inArray(expenseReports.status, [
+              ExpenseReportStatus.APPROVED,
+              ExpenseReportStatus.POSTED,
+            ]),
+            gt(expenseReports.reimbursableTotal, "0"),
+          );
+          break;
         case ExpenseReportScope.TO_REIMBURSE:
           nothing = !finance;
           scopeFilter = and(
@@ -253,6 +262,11 @@ export class ExpenseReportListRepository {
             firstExpenseDate: row.firstExpenseDate,
             total: fromCents(toCents(row.report.total)),
             reimbursableTotal: fromCents(toCents(row.report.reimbursableTotal)),
+            openAmount:
+              row.report.status === ExpenseReportStatus.APPROVED ||
+              row.report.status === ExpenseReportStatus.POSTED
+                ? fromCents(toCents(row.report.reimbursableTotal))
+                : null,
             currency: row.report.currency,
             status: row.report.status,
             canDecide: rights.canDecide,

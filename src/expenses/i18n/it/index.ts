@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Azienda",
     },
     reportScope: {
+      openRepayments: "Da rimborsare",
       all: "Tutte le note",
       mine: "Le mie note",
       toApprove: "Da approvare",
@@ -152,6 +153,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Rimborso dovuto",
     id: "ID",
     count: "Note",
     currentPage: "Pagina",
@@ -203,6 +205,19 @@ export const translations: typeof enTranslations = {
       description: "Aggiungi le spese e allega i giustificativi.",
     },
     widget: {
+      receipt: "Ricevuta",
+      more: "Altri dati",
+      titleHelp: "Scrivi per cosa hai pagato.",
+      amountHelp: "Inserisci un importo di almeno 0,01.",
+      taxHelp: "Inserisci un’aliquota tra 0 e 100%.",
+      receiptTooLarge: "Scegli un file più piccolo.",
+      receiptUnreadable: "Scegli una foto leggibile o un PDF.",
+      savedAmount: "Bozza da {{amount}} salvata",
+      savedReady:
+        "La ricevuta è allegata. Ora puoi inviare la spesa per l’approvazione.",
+      savedNeedsAmount:
+        "La ricevuta è allegata. Aggiungi l’importo prima di inviare la spesa.",
+      savedNeedsReceipt: "Allega la ricevuta prima di inviare la spesa.",
       submit: "Crea nota",
       selfHint:
         "Lascia vuoto il campo del dipendente se la nota è a tuo nome. Il tuo account deve essere collegato a un dipendente.",

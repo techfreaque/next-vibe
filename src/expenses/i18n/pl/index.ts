@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Firma",
     },
     reportScope: {
+      openRepayments: "Do zwrotu pracownikom",
       all: "Wszystkie rozliczenia",
       mine: "Moje rozliczenia",
       toApprove: "Do zatwierdzenia",
@@ -151,6 +152,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Pozostało do zwrotu",
     id: "ID",
     count: "Rozliczenia",
     currentPage: "Strona",
@@ -202,6 +204,19 @@ export const translations: typeof enTranslations = {
       description: "Dodaj pozycje i załącz paragony.",
     },
     widget: {
+      receipt: "Dowód zakupu",
+      more: "Pozostałe dane",
+      titleHelp: "Wpisz, za co zapłaciłeś.",
+      amountHelp: "Wpisz kwotę co najmniej 0,01.",
+      taxHelp: "Wpisz stawkę podatku od 0 do 100%.",
+      receiptTooLarge: "Wybierz mniejszy plik.",
+      receiptUnreadable: "Wybierz czytelne zdjęcie lub plik PDF.",
+      savedAmount: "Zapisano szkic na {{amount}}",
+      savedReady:
+        "Dowód zakupu jest dołączony. Możesz wysłać wydatek do zatwierdzenia.",
+      savedNeedsAmount:
+        "Dowód zakupu jest dołączony. Wpisz kwotę przed wysłaniem wydatku.",
+      savedNeedsReceipt: "Dołącz dowód zakupu przed wysłaniem wydatku.",
       submit: "Utwórz rozliczenie",
       selfHint:
         "Zostaw pole pracownika puste, aby rozliczyć własne wydatki. Twoje konto musi być powiązane z pracownikiem.",

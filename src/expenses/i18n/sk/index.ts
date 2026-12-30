@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Firma",
     },
     reportScope: {
+      openRepayments: "Ešte treba preplatiť",
       all: "Všetky vyúčtovania",
       mine: "Moje vyúčtovania",
       toApprove: "Na schválenie",
@@ -152,6 +153,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Zostáva preplatiť",
     id: "ID",
     count: "Vyúčtovania",
     currentPage: "Strana",
@@ -203,6 +205,18 @@ export const translations: typeof enTranslations = {
       description: "Pridajte položky a priložte doklady.",
     },
     widget: {
+      receipt: "Doklad",
+      more: "Ďalšie údaje",
+      titleHelp: "Napíš, za čo si zaplatil.",
+      amountHelp: "Zadaj sumu aspoň 0,01.",
+      taxHelp: "Zadaj sadzbu dane od 0 do 100 %.",
+      receiptTooLarge: "Vyber menší súbor.",
+      receiptUnreadable: "Vyber čitateľnú fotku alebo PDF.",
+      savedAmount: "Rozpracovaný výdavok {{amount}} je uložený",
+      savedReady: "Doklad je priložený. Výdavok môžeš poslať na schválenie.",
+      savedNeedsAmount:
+        "Doklad je priložený. Pred odoslaním výdavku doplň sumu.",
+      savedNeedsReceipt: "Pred odoslaním výdavku prilož doklad.",
       submit: "Vytvoriť vyúčtovanie",
       selfHint:
         "Ak vyúčtovávate vlastné výdavky, nechajte zamestnanca prázdneho. Váš účet musí byť prepojený so zamestnancom.",

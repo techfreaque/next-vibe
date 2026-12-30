@@ -46,6 +46,47 @@ export function lineTaxCents(grossCents: number, ratePercent: number): number {
   return Math.round((grossCents * ratePercent) / (100 + ratePercent));
 }
 
+type NewExpenseLine = Pick<
+  ExpenseLine,
+  "expenseDate" | "description" | "paidBy"
+> &
+  Partial<
+    Pick<ExpenseLine, "merchant" | "accountId" | "dimensionId" | "projectId">
+  > & {
+    amount: number;
+    taxRate: number;
+  };
+
+/** Inserts and totals a line while its parent report is locked for writing. */
+export async function appendExpenseLine(
+  tx: ExpensesTransaction,
+  reportId: string,
+  line: NewExpenseLine,
+): Promise<void> {
+  const grossCents = toCents(line.amount);
+  const [last] = await tx
+    .select({
+      value: sql<number>`coalesce(max(${expenseLines.sortOrder}), -1)`,
+    })
+    .from(expenseLines)
+    .where(eq(expenseLines.reportId, reportId));
+  await tx.insert(expenseLines).values({
+    reportId,
+    expenseDate: line.expenseDate,
+    description: line.description,
+    merchant: line.merchant?.trim() || null,
+    accountId: line.accountId ?? null,
+    amount: fromCents(grossCents).toFixed(2),
+    taxRate: String(line.taxRate),
+    taxAmount: fromCents(lineTaxCents(grossCents, line.taxRate)).toFixed(2),
+    paidBy: line.paidBy,
+    dimensionId: line.dimensionId ?? null,
+    projectId: line.projectId ?? null,
+    sortOrder: (last?.value ?? -1) + 1,
+  });
+  await refreshReportTotals(tx, reportId);
+}
+
 export interface ReportTotals {
   totalCents: number;
   taxCents: number;

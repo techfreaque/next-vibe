@@ -1,13 +1,18 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
+import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -15,17 +20,26 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
+import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileBox } from "next-vibe/unified-ui/widgets/form-fields/file-field/file-box";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, useEffect, useMemo } from "react";
 
+import { currentAccountingDay } from "@/chart-of-accounts/shared/calendar-date";
+import { ATTACHMENT_ACCEPT } from "@/documents/attachment/shared/limits";
+import { useFileReader } from "@/documents/attachment/shared/use-file-reader";
+import { DocumentField } from "@/finance/document-form";
+
+import { ExpensePaidBy } from "../../enum";
 import { ExpensesBackButton } from "../../shared/widget-parts";
 import expenseReports from "../list/definition";
 import { ExpenseReportPrerequisite } from "../list/widget";
@@ -41,6 +55,29 @@ export function ExpenseReportCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const companyId = form?.watch("companyId");
+  const [currency, expenseDate, paidBy, taxRate] = form.watch([
+    "currency",
+    "expenseDate",
+    "paidBy",
+    "taxRate",
+  ]);
+  const locale = useWidgetLocale();
+  useEffect(() => {
+    if (expenseDate === undefined) {
+      form.setValue("expenseDate", currentAccountingDay());
+    }
+    if (paidBy === undefined) {
+      form.setValue("paidBy", ExpensePaidBy.EMPLOYEE);
+    }
+    if (taxRate === undefined) {
+      form.setValue("taxRate", 0);
+    }
+  }, [expenseDate, form, paidBy, taxRate]);
+  const receipt = useFileReader((file) => {
+    form.setValue("receiptBase64", file?.contentBase64);
+    form.setValue("receiptName", file?.filename);
+    form.setValue("receiptType", file?.mimeType);
+  });
   const c = field.children;
   const interactive = useWidgetIsInteractive();
   const logger = useWidgetLogger();
@@ -75,25 +112,64 @@ export function ExpenseReportCreateWidget({
     );
   };
 
-  useOpenSaved(data?.report.id, openReport);
-
   if (data !== undefined) {
+    const { report } = data;
+    const ready = report.total > 0 && data.receiptSaved === true;
+    const continueReport = (): void => {
+      if (!ready) {
+        openReport();
+        return;
+      }
+      void import("../[reportId]/submit/definition").then((def) =>
+        navigation.push(def.default.POST, {
+          urlPathParams: { reportId: report.id },
+        }),
+      );
+    };
     return (
       <AdminForm
-        title={data.report.reportNumber}
-        description={`${data.report.title} · ${data.report.employeeName}`}
+        title={report.title}
+        overrideTitle
         backButton={<ExpensesBackButton />}
         primaryAction={
-          <Button type="button" onClick={openReport}>
-            {t("widget.openReport")}
+          <Button type="button" onClick={continueReport}>
+            {t(ready ? "widget.submit" : "widget.openReport")}
           </Button>
+        }
+        secondaryActions={
+          ready && (
+            <Button type="button" variant="outline" onClick={openReport}>
+              {t("widget.openReport")}
+            </Button>
+          )
         }
       >
         <ResultBanner
           variant="success"
-          title={t("create.success.title")}
-          message={t("create.success.description")}
+          title={
+            report.total > 0
+              ? t("create.widget.savedAmount", {
+                  amount: formatMoney(report.total, report.currency, locale),
+                })
+              : t("create.success.title")
+          }
+          message={t(
+            ready
+              ? "create.widget.savedReady"
+              : report.total > 0
+                ? "create.widget.savedNeedsReceipt"
+                : data.receiptSaved
+                  ? "create.widget.savedNeedsAmount"
+                  : "create.success.description",
+          )}
         />
+        {data.receiptProblem && (
+          <ResultBanner
+            variant="warning"
+            title={t("create.widget.receipt")}
+            message={data.receiptProblem}
+          />
+        )}
       </AdminForm>
     );
   }
@@ -132,38 +208,108 @@ export function ExpenseReportCreateWidget({
       title={t("create.title")}
       description={t("create.description")}
       backButton={<ExpensesBackButton />}
+      stickyPrimaryAction
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
+          disabled={receipt.pending || Boolean(receipt.problem)}
           field={{ text: "create.widget.submit" }}
         />
       }
     >
-      <AdminFormSection title={t("widget.details")} columns={2}>
-        <TextFieldWidget
-          fieldName="title"
-          field={withValue(c.title, undefined, null)}
+      <TextFieldWidget
+        fieldName="title"
+        field={withValue(c.title, undefined, null)}
+      />
+      <Div className="grid min-w-0 items-start gap-4 @lg:grid-cols-2">
+        <NumberFieldWidget
+          fieldName="amount"
+          presentation="money"
+          currency={currency}
+          field={withValue(c.amount, undefined, null)}
         />
+        <DateFieldWidget
+          fieldName="expenseDate"
+          utcCalendarDay
+          localizedDate
+          field={withValue(c.expenseDate, undefined, null)}
+        />
+      </Div>
+      <DocumentField
+        label={t("create.widget.receipt")}
+        error={
+          receipt.problem
+            ? t(
+                receipt.problem === "tooLarge"
+                  ? "create.widget.receiptTooLarge"
+                  : "create.widget.receiptUnreadable",
+              )
+            : undefined
+        }
+      >
+        <FileBox
+          aria-label={t("create.widget.receipt")}
+          accept={ATTACHMENT_ACCEPT}
+          onFiles={([file]) => receipt.pick(file)}
+        />
+      </DocumentField>
+      {reportAccess?.canFileForOthers && !reportAccess.canFileForSelf && (
+        <EntityPickerFieldWidget
+          fieldName="employeeId"
+          field={withValue(c.employeeId, undefined, null)}
+          listData={companyId ? { companyId } : undefined}
+        />
+      )}
+      {!companyId && (
         <EntityPickerFieldWidget
           fieldName="companyId"
           field={withValue(c.companyId, undefined, null)}
         />
-        {(!interactive || reportAccess?.canFileForOthers) && (
-          <EntityPickerFieldWidget
-            fieldName="employeeId"
-            field={withValue(c.employeeId, undefined, null)}
-            listData={companyId ? { companyId } : undefined}
-          />
-        )}
-        <CurrencySelectFieldWidget
-          fieldName="currency"
-          field={withValue(c.currency, undefined, null)}
-        />
-      </AdminFormSection>
-      {reportAccess?.canFileForOthers && reportAccess.canFileForSelf && (
-        <Span className="text-sm text-muted-foreground">
-          {t("create.widget.selfHint")}
-        </Span>
       )}
+      <Details className="rounded-md border p-3">
+        <Summary className="cursor-pointer text-sm font-medium">
+          {t("create.widget.more")}{" "}
+          <Span className="ml-2 font-normal text-muted-foreground">
+            {t(paidBy ?? ExpensePaidBy.EMPLOYEE)}
+          </Span>
+        </Summary>
+        <Div className="flex flex-col gap-4 pt-4">
+          <AdminFormSection title={t("widget.details")} columns={2}>
+            {companyId && (
+              <EntityPickerFieldWidget
+                fieldName="companyId"
+                field={withValue(c.companyId, undefined, null)}
+              />
+            )}
+            {(!interactive ||
+              (reportAccess?.canFileForOthers &&
+                reportAccess.canFileForSelf)) && (
+              <EntityPickerFieldWidget
+                fieldName="employeeId"
+                field={withValue(c.employeeId, undefined, null)}
+                listData={companyId ? { companyId } : undefined}
+              />
+            )}
+            <SelectFieldWidget
+              fieldName="paidBy"
+              field={withValue(c.paidBy, undefined, null)}
+            />
+            <CurrencySelectFieldWidget
+              fieldName="currency"
+              field={withValue(c.currency, undefined, null)}
+              emptyIsCompanyCurrency
+            />
+            <NumberFieldWidget
+              fieldName="taxRate"
+              field={withValue(c.taxRate, undefined, null)}
+            />
+          </AdminFormSection>
+          {reportAccess?.canFileForOthers && reportAccess.canFileForSelf && (
+            <Span className="text-sm text-muted-foreground">
+              {t("create.widget.selfHint")}
+            </Span>
+          )}
+        </Div>
+      </Details>
     </AdminForm>
   );
 }

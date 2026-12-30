@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
       company: "Perusahaan",
     },
     reportScope: {
+      openRepayments: "Belum diganti",
       all: "Semua laporan",
       mine: "Laporan saya",
       toApprove: "Perlu disetujui",
@@ -151,6 +152,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    openAmount: "Sisa penggantian",
     id: "ID",
     count: "Laporan",
     currentPage: "Halaman",
@@ -202,6 +204,18 @@ export const translations: typeof enTranslations = {
       description: "Tambahkan baris pengeluaran dan lampirkan struknya.",
     },
     widget: {
+      receipt: "Bukti pembayaran",
+      more: "Rincian lainnya",
+      titleHelp: "Tulis untuk apa kamu membayar.",
+      amountHelp: "Masukkan jumlah minimal 0,01.",
+      taxHelp: "Masukkan tarif pajak antara 0 dan 100%.",
+      receiptTooLarge: "Pilih berkas yang lebih kecil.",
+      receiptUnreadable: "Pilih foto yang jelas atau PDF.",
+      savedAmount: "Draf sebesar {{amount}} tersimpan",
+      savedReady: "Bukti pembayaran terlampir. Ajukan biaya untuk disetujui.",
+      savedNeedsAmount:
+        "Bukti pembayaran terlampir. Tambahkan jumlah sebelum mengajukan biaya.",
+      savedNeedsReceipt: "Lampirkan bukti pembayaran sebelum mengajukan biaya.",
       submit: "Buat laporan",
       selfHint:
         "Kosongkan karyawan untuk membuat laporan atas nama Anda. Akun login Anda harus terhubung ke data karyawan.",

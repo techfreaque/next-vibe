@@ -233,6 +233,12 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.number(),
           }),
+          openAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            fieldType: FieldDataType.NUMBER,
+            label: "response.openAmount",
+            schema: z.number().nullable().optional(),
+          }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.currency" as const,
@@ -280,6 +286,11 @@ const presets: ReportListPreset[] = [
     request: { scope: ExpenseReportScope.TO_APPROVE },
   },
   {
+    id: "open-repayments",
+    title: "enums.reportScope.openRepayments",
+    request: { scope: ExpenseReportScope.OPEN_REPAYMENTS },
+  },
+  {
     id: "to-post",
     title: "enums.reportScope.toPost",
     request: { scope: ExpenseReportScope.TO_POST },
@@ -320,20 +331,22 @@ const { GET } = createEndpoint({
       controls: ExpenseReportCollectionControls,
       rows: "reports",
       identity: "id",
-      title: "reportNumber",
+      title: "title",
       presentation: {
-        heading: "employeeName",
-        reference: "reportNumber",
-        priority: ["title", "status", "total"],
+        heading: "title",
+        wrapTitle: true,
+        priority: ["employeeName", "status", "openAmount", "total"],
       },
       columns: [
-        "reportNumber",
-        "employeeName",
         "title",
+        "employeeName",
+        "openAmount",
         "total",
+        "reportNumber",
         "firstExpenseDate",
         "status",
       ],
+      sums: [{ field: "openAmount", currency: "currency" }],
       money: [{ field: "total", currency: "currency" }],
       filters: ["scope", "status", "employeeId", "search"],
       paging: {
@@ -361,6 +374,7 @@ const { GET } = createEndpoint({
           {
             openForm: true,
             placement: "button",
+            showOnPhone: true,
             when: { field: "canDecide", in: [true] },
           },
         ),
@@ -379,6 +393,7 @@ const { GET } = createEndpoint({
           {
             openForm: true,
             placement: "button",
+            showOnPhone: true,
             when: { field: "canPost", in: [true] },
           },
         ),
@@ -390,6 +405,7 @@ const { GET } = createEndpoint({
           {
             openForm: true,
             placement: "button",
+            showOnPhone: true,
             when: { field: "canReimburse", in: [true] },
           },
         ),
@@ -440,6 +456,7 @@ const { GET } = createEndpoint({
             firstExpenseDate: "2026-03-10",
             total: 172.5,
             reimbursableTotal: 119,
+            openAmount: null,
             currency: "EUR",
             status: ExpenseReportStatus.SUBMITTED,
             canDecide: true,

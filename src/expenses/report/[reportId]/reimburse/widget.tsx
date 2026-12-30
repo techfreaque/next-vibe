@@ -44,6 +44,7 @@ export function ExpenseReportReimburseWidget({
       {(report) => (
         <>
           <AccountFieldWidget
+            presentation="payment"
             fieldName="bankAccountId"
             field={withValue(field.children.bankAccountId, undefined, null)}
             companyId={report.companyId}
