@@ -9,7 +9,9 @@ export const translations = {
     account: "Bank account",
     funding: "Where did the money come from?",
     fundingHelp:
-      "Choose how you put the money into the company. Use the name shown in your company records.",
+      "If you promised this amount when forming your company, choose the first kind of payment. Choose the other kind for extra money you put into the business.",
+    foundingMoney: "Money promised when you founded the company ({{account}})",
+    additionalMoney: "Extra money you put in ({{account}})",
     chooseFunding: "Choose how you put in the money",
     chooseAccount: "Choose your bank account",
     amount: "Amount in the bank",

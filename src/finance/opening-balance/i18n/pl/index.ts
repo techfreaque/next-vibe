@@ -11,7 +11,10 @@ export const translations: typeof enTranslations = {
     account: "Konto bankowe",
     funding: "Skąd pochodzą pieniądze?",
     fundingHelp:
-      "Wybierz rodzaj wpłaty zgodnie z dokumentami firmy. Kapitał zakładowy to środki zadeklarowane przy założeniu firmy.",
+      "Wybierz, czy zobowiązałeś się wpłacić te pieniądze przy zakładaniu firmy, czy dołożyłeś je z własnej kieszeni.",
+    foundingMoney:
+      "Pieniądze zadeklarowane przy zakładaniu firmy ({{account}})",
+    additionalMoney: "Dodatkowe pieniądze z własnej kieszeni ({{account}})",
     chooseFunding: "Wybierz rodzaj wpłaty",
     chooseAccount: "Wybierz konto bankowe",
     amount: "Pieniądze na koncie",

@@ -218,9 +218,14 @@ export function OpeningBankBalance({
               <SelectValue placeholder={t("bank.chooseFunding")} />
             </SelectTrigger>
             <SelectContent>
-              {fundingAccounts.map(({ id, name }) => (
+              {fundingAccounts.map(({ id, name, subtype }) => (
                 <SelectItem key={id} value={id}>
-                  {name}
+                  {t(
+                    subtype === AccountSubtype.SHARE_CAPITAL
+                      ? "bank.foundingMoney"
+                      : "bank.additionalMoney",
+                    { account: name },
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>

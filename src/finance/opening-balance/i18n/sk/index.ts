@@ -11,7 +11,9 @@ export const translations: typeof enTranslations = {
     account: "Bankový účet",
     funding: "Odkiaľ pochádzajú peniaze?",
     fundingHelp:
-      "Vyber druh vkladu podľa dokladov firmy. Základné imanie je suma, ku ktorej sa spoločníci zaviazali pri založení.",
+      "Vyber, či ide o peniaze prisľúbené pri založení firmy, alebo o vlastné peniaze vložené navyše.",
+    foundingMoney: "Peniaze prisľúbené pri založení firmy ({{account}})",
+    additionalMoney: "Vlastné peniaze vložené navyše ({{account}})",
     chooseFunding: "Vyber druh vkladu",
     chooseAccount: "Vyber bankový účet",
     amount: "Suma v banke",

@@ -11,7 +11,9 @@ export const translations: typeof enTranslations = {
     account: "Cuenta bancaria",
     funding: "¿De dónde viene el dinero?",
     fundingHelp:
-      "Elige el tipo de aportación que figura en los documentos de tu empresa. El capital social es el dinero comprometido al constituirla.",
+      "Elige si te comprometiste a poner ese dinero al crear la empresa o si lo aportaste después como dinero extra.",
+    foundingMoney: "Dinero comprometido al crear la empresa ({{account}})",
+    additionalMoney: "Dinero propio aportado de más ({{account}})",
     chooseFunding: "Elige el tipo de aportación",
     chooseAccount: "Elige la cuenta bancaria",
     amount: "Importe en el banco",

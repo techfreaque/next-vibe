@@ -11,7 +11,9 @@ export const translations: typeof enTranslations = {
     account: "Bankkonto",
     funding: "Wie kam das Geld in deine Firma?",
     fundingHelp:
-      "Wähle die Art der Einzahlung, die in deinen Firmenunterlagen steht. Stammkapital ist das bei der Gründung zugesagte Geld. Kapitalrücklagen sind zusätzliche Einzahlungen.",
+      "Wähle, ob du das Geld bei der Gründung zugesagt oder zusätzlich eingezahlt hast.",
+    foundingMoney: "Bei der Gründung zugesagtes Geld ({{account}})",
+    additionalMoney: "Zusätzlich eingezahltes eigenes Geld ({{account}})",
     chooseFunding: "Wähle die Art der Einzahlung",
     chooseAccount: "Wähle dein Bankkonto",
     amount: "Betrag auf der Bank",

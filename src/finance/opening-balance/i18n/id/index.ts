@@ -11,7 +11,9 @@ export const translations: typeof enTranslations = {
     account: "Rekening bank",
     funding: "Dari mana uangnya berasal?",
     fundingHelp:
-      "Pilih jenis setoran yang tercantum di dokumen perusahaan. Modal saham adalah dana yang dijanjikan saat perusahaan didirikan.",
+      "Pilih apakah uang ini sudah kamu janjikan saat mendirikan usaha atau kamu setorkan sebagai tambahan.",
+    foundingMoney: "Uang yang dijanjikan saat mendirikan usaha ({{account}})",
+    additionalMoney: "Uang pribadi yang kamu tambahkan ({{account}})",
     chooseFunding: "Pilih jenis setoran",
     chooseAccount: "Pilih rekening bank",
     amount: "Jumlah uang di bank",

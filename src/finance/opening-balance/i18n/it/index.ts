@@ -11,7 +11,9 @@ export const translations: typeof enTranslations = {
     account: "Conto bancario",
     funding: "Da dove arriva il denaro?",
     fundingHelp:
-      "Scegli il tipo di versamento indicato nei documenti dell’azienda. Il capitale sociale è la somma sottoscritta alla costituzione.",
+      "Scegli se avevi promesso di versare questa somma alla nascita dell’impresa o se l’hai aggiunta come denaro tuo.",
+    foundingMoney: "Somma promessa alla nascita dell’impresa ({{account}})",
+    additionalMoney: "Denaro tuo versato in più ({{account}})",
     chooseFunding: "Scegli il tipo di versamento",
     chooseAccount: "Scegli il conto bancario",
     amount: "Importo in banca",
