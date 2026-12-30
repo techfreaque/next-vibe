@@ -2,6 +2,12 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
@@ -246,33 +252,33 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
       <Button type="button" size="sm" variant="outline" onClick={edit}>
         {t("widget.edit")}
       </Button>
-      <Button type="button" size="sm" variant="outline" onClick={addSubtask}>
-        {t("widget.addSubtask")}
-      </Button>
-      {!closed && (
-        <Button type="button" size="sm" variant="outline" onClick={logTime}>
-          {t("widget.logTime")}
-        </Button>
-      )}
-      {closed ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => void move(ProjectTaskStatus.TODO)}
-        >
-          {t("widget.reopen")}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => void move(ProjectTaskStatus.CANCELLED)}
-        >
-          {t("widget.cancelTask")}
-        </Button>
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="sm" variant="ghost">
+            {t("widget.moreTaskActions")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {!closed && (
+            <DropdownMenuItem onSelect={logTime}>
+              {t("widget.logTime")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={addSubtask}>
+            {t("widget.addSubtask")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={pendingStatus !== undefined}
+            onSelect={() =>
+              void move(
+                closed ? ProjectTaskStatus.TODO : ProjectTaskStatus.CANCELLED,
+              )
+            }
+          >
+            {closed ? t("widget.reopen") : t("widget.cancelTask")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   ) : null;
 
@@ -390,7 +396,7 @@ function TaskRecord({ data }: { data: Task }): JSX.Element {
   const savedNotice = savedStatus === ProjectTaskStatus.DONE &&
     data.status === ProjectTaskStatus.DONE && (
       <Span aria-live="polite" className="text-sm text-muted-foreground">
-        {t("widget.taskFinished")}
+        {t("widget.taskFinished", { title: data.title })}
       </Span>
     );
   const sheet = (

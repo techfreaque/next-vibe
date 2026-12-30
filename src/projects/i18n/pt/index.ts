@@ -452,7 +452,7 @@ export const translations: typeof enTranslations = {
       title: "Não dá para fazer isso agora",
       description: "O registro mudou ou entra em conflito com outro.",
     },
-    nameRequired: "Informe um nome.",
+    nameRequired: "Dê um nome ao seu projeto.",
     titleRequired: "Informe um título.",
     invalidDates: "A data de término é anterior à de início.",
     unknownPartner: "Escolha um contato desta empresa.",
@@ -672,8 +672,7 @@ export const translations: typeof enTranslations = {
     useHours: "Introduzir em horas",
     useMinutes: "Introduzir em minutos",
     finishTask: "Marcar como concluída",
-    taskFinished:
-      "Tarefa concluída. Já podes registar o tempo que lhe dedicaste.",
+    taskFinished: "A tarefa “{{title}}” foi concluída.",
     taskAdded: "«{{title}}» foi adicionada. Podes escrever a próxima tarefa.",
     timeSaved:
       "O teu tempo foi guardado. Podes voltar à tarefa ou consultar as horas registadas.",
@@ -721,6 +720,7 @@ export const translations: typeof enTranslations = {
     sectionProject: "Projeto",
     sectionBilling: "Cobrança",
     notInvoicedYet: "Faltam aqui {{amount}} ainda não faturados.",
+    moreTaskActions: "Mais ações",
     sectionMore: "Mais detalhes",
     sectionPlanning: "Planejamento",
     sectionInvoices: "Faturas",

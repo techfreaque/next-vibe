@@ -456,7 +456,7 @@ export const translations: typeof enTranslations = {
       title: "Belum bisa sekarang",
       description: "Data sudah berubah atau bentrok dengan data lain.",
     },
-    nameRequired: "Isi nama.",
+    nameRequired: "Beri nama proyekmu.",
     titleRequired: "Isi judul.",
     invalidDates: "Tanggal selesai lebih awal dari tanggal mulai.",
     unknownPartner: "Pilih kontak dari perusahaan ini.",
@@ -675,8 +675,7 @@ export const translations: typeof enTranslations = {
     useHours: "Masukkan dalam jam",
     useMinutes: "Masukkan dalam menit",
     finishTask: "Tandai selesai",
-    taskFinished:
-      "Tugas selesai. Sekarang kamu bisa mencatat waktu yang kamu habiskan.",
+    taskFinished: "Tugas “{{title}}” sudah selesai.",
     taskAdded:
       "“{{title}}” sudah ditambahkan. Kamu bisa memasukkan tugas berikutnya.",
     timeSaved:
@@ -725,6 +724,7 @@ export const translations: typeof enTranslations = {
     sectionProject: "Proyek",
     sectionBilling: "Penagihan",
     notInvoicedYet: "{{amount}} belum ditagihkan, jadi belum dihitung di sini.",
+    moreTaskActions: "Tindakan lain",
     sectionMore: "Detail lainnya",
     sectionPlanning: "Perencanaan",
     sectionInvoices: "Faktur",

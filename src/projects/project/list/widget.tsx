@@ -159,7 +159,6 @@ export function ProjectCollectionControls({
   const interactive = useWidgetIsInteractive();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
-  const onlyOverdue = form?.watch("onlyOverdue");
   const openOverdueTasks = (): void => {
     void import("../../task/list/definition").then(({ default: tasks }) =>
       navigation.push(tasks.GET, {
@@ -173,8 +172,7 @@ export function ProjectCollectionControls({
   return (
     <CollectionSlots
       toolbarLeading={
-        interactive &&
-        onlyOverdue && (
+        interactive && (
           <Button
             type="button"
             size="sm"

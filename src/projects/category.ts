@@ -34,7 +34,7 @@ export const category: CategoryDefinition = {
     "en-US": "Projects, task boards, timesheets and invoicing of hours.",
     "en-GLOBAL": "Projects, task boards, timesheets and invoicing of hours.",
     "de-DE":
-      "Projekte, Aufgaben-Boards, Zeiterfassung und Abrechnung nach Aufwand.",
+      "Plane Projekte, verteile Aufgaben und halte fest, wie lange du gearbeitet hast.",
     "pl-PL": "Projekty, tablice zadań, ewidencja czasu i fakturowanie godzin.",
     "fr-FR":
       "Projets, tableaux de tâches, feuilles de temps et facturation des heures.",
@@ -71,7 +71,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Every customer project with hours, budget and what is left to bill.",
         "de-DE":
-          "Alle Kundenprojekte mit Stunden, Budget und offenem Abrechnungsbetrag.",
+          "Sieh geplante und erfasste Stunden und welche Beträge noch auf eine Rechnung gehören.",
         "pl-PL":
           "Wszystkie projekty klientów z godzinami, budżetem i kwotą do zafakturowania.",
         "fr-FR":
@@ -91,7 +91,7 @@ export const category: CategoryDefinition = {
       [PROJECTS_TASKS_ALIAS]: {
         "en-US": "Tasks by stage on a board, or by deadline on a calendar.",
         "en-GLOBAL": "Tasks by stage on a board, or by deadline on a calendar.",
-        "de-DE": "Aufgaben nach Phase im Board oder nach Termin im Kalender.",
+        "de-DE": "Sieh Aufgaben nach Phase oder nach Termin im Kalender.",
         "pl-PL":
           "Zadania według etapu na tablicy lub według terminu w kalendarzu.",
         "fr-FR":

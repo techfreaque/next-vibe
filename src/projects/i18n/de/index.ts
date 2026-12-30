@@ -458,7 +458,7 @@ export const translations: typeof enTranslations = {
       description:
         "Der Datensatz wurde geändert oder steht im Konflikt mit einem anderen.",
     },
-    nameRequired: "Gib einen Namen ein.",
+    nameRequired: "Gib deinem Projekt einen Namen.",
     titleRequired: "Gib einen Titel ein.",
     invalidDates: "Das Enddatum liegt vor dem Beginn.",
     unknownPartner: "Wähl einen Kontakt dieses Unternehmens.",
@@ -473,10 +473,10 @@ export const translations: typeof enTranslations = {
     hoursToInvoice:
       "{{hours}} abrechenbare Stunden sind noch nicht abgerechnet. Rechne sie zuerst ab oder markier sie als nicht abrechenbar.",
     noLinkedEmployee:
-      "Dein Login ist mit keinem Mitarbeiter verknüpft. Bitte einen Administrator, ihn unter Mitarbeiter zu verknüpfen, oder wähl den Mitarbeiter aus.",
+      "Dein Benutzerkonto ist mit keinem Mitarbeitereintrag verknüpft. Wähl die Person aus, für die du Zeit erfasst, oder lass dein Benutzerkonto unter Personal verknüpfen.",
     employeeInactive: "{{name}} ist archiviert.",
     rateManagersOnly:
-      "Einen eigenen Stundensatz dürfen nur Inhaber, Admins und die Projektleitung eintragen. Lass das Feld leer, dann gilt der Projektsatz.",
+      "Einen eigenen Stundensatz dürfen nur Inhaber, die Verwaltung und die Projektleitung eintragen. Lass das Feld leer, dann gilt der Projektsatz.",
     projectClosed:
       "{{name}} ist abgeschlossen. Öffne das Projekt wieder, um Stunden zu erfassen.",
     dayFull:
@@ -512,7 +512,7 @@ export const translations: typeof enTranslations = {
     title: "Projekte",
     titleShort: "Projekte",
     description:
-      "Alle Projekte mit Kunde, Projektleiter, Stunden im Vergleich zum Budget und offenem Abrechnungsbetrag.",
+      "Sieh für jedes Projekt, wer es leitet, wie viele Stunden geplant und erfasst sind und welcher Betrag noch auf eine Rechnung gehört.",
     success: {
       title: "Projekte geladen",
       description: "Die Projektliste ist aktuell.",
@@ -522,7 +522,7 @@ export const translations: typeof enTranslations = {
     title: "Projekt",
     titleShort: "Projekt",
     description:
-      "Ein Projekt im Überblick: offene Aufgaben, Stunden im Vergleich zum Budget, noch abzurechnender Betrag und für Inhaber, Administratoren und Buchhalter der Deckungsbeitrag.",
+      "Sieh offene Aufgaben, geplante und erfasste Stunden sowie Beträge, die noch auf eine Rechnung gehören. Mit den passenden Rechten siehst du auch die Einnahmen abzüglich der Kosten.",
     success: {
       title: "Projekt geladen",
       description: "Das Projekt ist aktuell.",
@@ -532,7 +532,7 @@ export const translations: typeof enTranslations = {
     title: "Projekt bearbeiten",
     titleShort: "Projekt bearbeiten",
     description:
-      "Kunde, Projektleiter, Abrechnung, Budget oder Termine ändern.",
+      "Ändere den Kunden, die Projektleitung, Preise, geplante Stunden oder Termine.",
     success: {
       title: "Projekt gespeichert",
       description: "Die Änderungen sind gespeichert.",
@@ -638,7 +638,8 @@ export const translations: typeof enTranslations = {
     description: "Für ein Projekt geleistete Stunden erfassen.",
     success: {
       title: "Stunden erfasst",
-      description: "Sie zählen auf Budget und Abrechnung des Projekts.",
+      description:
+        "Die erfassten Stunden zählen für die Planung und können auf der Rechnung erscheinen.",
     },
   },
   timesheetList: {
@@ -668,7 +669,7 @@ export const translations: typeof enTranslations = {
       "Versehentlich erfasste Stunden entfernen. Abgerechnete Stunden sind gesperrt.",
     success: {
       title: "Stunden gelöscht",
-      description: "Sie zählen nicht mehr für das Projekt.",
+      description: "Die gelöschten Stunden zählen nicht mehr für das Projekt.",
     },
     widget: {
       consequence: "Die Stunden werden endgültig entfernt.",
@@ -685,7 +686,7 @@ export const translations: typeof enTranslations = {
     useHours: "In Stunden eingeben",
     useMinutes: "In Minuten eingeben",
     finishTask: "Als erledigt markieren",
-    taskFinished: "Aufgabe erledigt. Jetzt kannst du deine Zeit erfassen.",
+    taskFinished: "„{{title}}“ ist erledigt.",
     taskAdded:
       "„{{title}}“ angelegt. Du kannst direkt die nächste Aufgabe eingeben.",
     timeSaved:
@@ -734,6 +735,7 @@ export const translations: typeof enTranslations = {
     sectionProject: "Projekt",
     sectionBilling: "Abrechnung",
     notInvoicedYet: "{{amount}} sind noch nicht abgerechnet und fehlen hier.",
+    moreTaskActions: "Weitere Aktionen",
     sectionMore: "Weitere Angaben",
     sectionPlanning: "Planung",
     sectionInvoices: "Rechnungen",

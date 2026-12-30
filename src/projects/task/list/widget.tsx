@@ -2,8 +2,9 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Check } from "next-vibe/ui/components/icons/Check";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
-import { Input } from "next-vibe/ui/components/input";
+import { Input, type InputRefObject } from "next-vibe/ui/components/input";
 import {
   Select,
   SelectContent,
@@ -28,7 +29,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
-import { type JSX, type ReactNode, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useMemo, useRef, useState } from "react";
 
 import {
   ProjectsScope,
@@ -49,6 +50,8 @@ import type definition from "./definition";
 import type { TaskListResponseOutput } from "./definition";
 
 type Task = TaskListResponseOutput["tasks"][number];
+
+const finishIcon = <Check className="size-4" aria-hidden="true" />;
 
 function statusPill(status: Task["status"]): JSX.Element {
   return <TaskStatusPill status={status} />;
@@ -204,6 +207,7 @@ function TaskQuickAdd({
   const filterProject = form?.watch("projectId");
   const filterStatus = form?.watch("status");
   const filterTag = form?.watch("tag");
+  const inputRef = useRef<InputRefObject>(null);
   const [line, setLine] = useState("");
   const [chosenProject, setChosenProject] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -244,6 +248,7 @@ function TaskQuickAdd({
     }
     setLine("");
     setSaved(response.data.task.title);
+    inputRef.current?.focus();
     const list = await import("./definition");
     await apiClient.refetchEndpointVariants(list.default.GET, logger);
   };
@@ -252,6 +257,7 @@ function TaskQuickAdd({
       <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
         <Div className="min-w-32 flex-1">
           <Input
+            ref={inputRef}
             value={line}
             onChangeText={(value) => {
               setLine(value);
@@ -261,7 +267,7 @@ function TaskQuickAdd({
             aria-describedby={error ? "project-quick-add-error" : undefined}
             placeholder={t("fields.title.label")}
             aria-label={t("widget.quickAddPlaceholder")}
-            disabled={saving}
+            readOnly={saving}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -405,7 +411,11 @@ export function TaskCollectionControls({
         onClick={firstProject ? createProject : createTask}
       />
     ) : undefined;
-  const finish = async (id: string, projectId: string): Promise<void> => {
+  const finish = async (
+    id: string,
+    projectId: string,
+    title: string,
+  ): Promise<void> => {
     setFinishing(true);
     setNotice(undefined);
     try {
@@ -421,7 +431,7 @@ export function TaskCollectionControls({
       setNotice(
         result.success
           ? {
-              text: t("widget.taskFinished"),
+              text: t("widget.taskFinished", { title }),
               error: false,
               taskId: id,
               projectId,
@@ -450,9 +460,9 @@ export function TaskCollectionControls({
       data: { companyId, onlyOverdue: true },
     });
   };
-  const quickAdd = interactive && data?.canWrite && projects && (
-    <TaskQuickAdd projects={projects} />
-  );
+  const quickAdd = interactive &&
+    data?.canWrite &&
+    (filterProject || projects) && <TaskQuickAdd projects={projects ?? []} />;
   return (
     <CollectionSlots
       buttons={createAction}
@@ -469,12 +479,13 @@ export function TaskCollectionControls({
         )
       }
       rowActions={(row) => {
-        const { id, projectId } = row;
+        const { id, projectId, title } = row;
         return !interactive ||
           !data?.canWrite ||
           finishing ||
           typeof id !== "string" ||
           typeof projectId !== "string" ||
+          typeof title !== "string" ||
           row.status === ProjectTaskStatus.DONE ||
           row.status === ProjectTaskStatus.CANCELLED
           ? []
@@ -482,9 +493,10 @@ export function TaskCollectionControls({
               {
                 id: "finish",
                 label: t("widget.finishTask"),
-                placement: "menu",
-                showOnPhone: showOverdue ? undefined : true,
-                run: () => void finish(id, projectId),
+                placement: "button",
+                phoneIcon: finishIcon,
+                showOnPhone: true,
+                run: () => void finish(id, projectId, title),
               },
             ];
       }}

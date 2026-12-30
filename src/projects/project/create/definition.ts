@@ -72,7 +72,11 @@ const { POST } = createEndpoint({
         description: "fields.name.description" as const,
         placeholder: "fields.name.placeholder" as const,
         columns: 6,
-        schema: z.string().trim().min(1).max(200),
+        schema: z
+          .string({ error: "errors.nameRequired" })
+          .trim()
+          .min(1, { error: "errors.nameRequired" })
+          .max(200),
       }),
       ...projectEditableFields,
       createDimension: requestField(scopedTranslation, {
