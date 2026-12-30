@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     },
   },
   linkCustomer: {
+    pick: "Scegli un cliente",
+    search: "Cerca un cliente per nome",
     title: "Collega al cliente",
     description: "Scegli il cliente a cui appartiene questo file.",
     done: "{{filename}} è ora associato a {{customerName}}.",
@@ -49,6 +51,8 @@ export const translations: typeof enTranslations = {
     extras: "Nota e parole chiave",
     share: "Copia il collegamento per un collega",
     copied: "Collegamento copiato",
+    shareAccess:
+      "I colleghi che hanno già accesso al file possono aprire questo indirizzo.",
     afterCopy:
       "Incollalo in un messaggio a un collega che ha già accesso al file.",
     copyError: "Riprova a copiare il collegamento.",

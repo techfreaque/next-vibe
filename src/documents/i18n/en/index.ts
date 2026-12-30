@@ -22,6 +22,8 @@ export const translations = {
     },
   },
   linkCustomer: {
+    pick: "Choose a customer",
+    search: "Find a customer by name",
     title: "Link to customer",
     description: "Choose the customer this file belongs to.",
     done: "{{filename}} is now attached to {{customerName}}.",
@@ -48,6 +50,8 @@ export const translations = {
     extras: "Notes and keywords",
     share: "Copy link for a colleague",
     copied: "Link copied",
+    shareAccess:
+      "Colleagues who already have access to this file can open the address.",
     afterCopy:
       "Paste it into a message to a colleague who already has access to this file.",
     copyError: "Try copying the link again.",

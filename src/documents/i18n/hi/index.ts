@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     },
   },
   linkCustomer: {
+    pick: "ग्राहक चुनें",
+    search: "नाम से ग्राहक खोजें",
     title: "ग्राहक से जोड़ें",
     description: "वह ग्राहक चुनें जिससे यह फ़ाइल जुड़ी है।",
     done: "{{filename}} अब {{customerName}} से जुड़ी है।",
@@ -49,6 +51,7 @@ export const translations: typeof enTranslations = {
     extras: "नोट और खोज-शब्द",
     share: "सहकर्मी के लिए लिंक कॉपी करें",
     copied: "लिंक कॉपी हो गया",
+    shareAccess: "इस फ़ाइल की अनुमति वाले सहकर्मी यह पता खोल सकते हैं।",
     afterCopy: "इसे ऐसे सहकर्मी को संदेश में भेजें जिसे फ़ाइल खोलने की अनुमति पहले से है।",
     copyError: "लिंक फिर से कॉपी करें।",
     keepExtension: "फ़ाइल के नाम का मूल एक्सटेंशन रहने दें।",

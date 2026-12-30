@@ -56,6 +56,8 @@ export function CustomerPicker({
   placeholder,
   alternatePlaceholder,
   suggestedLabel,
+  searchPlaceholder,
+  existingOnly = false,
   primary = false,
   invalid = false,
   disabled = false,
@@ -71,6 +73,9 @@ export function CustomerPicker({
   placeholder?: string;
   alternatePlaceholder?: string;
   suggestedLabel?: (customer: PickedCustomer) => string;
+  searchPlaceholder?: string;
+  /** Keep selection within the requested role and omit contact creation. */
+  existingOnly?: boolean;
   primary?: boolean;
   invalid?: boolean;
   disabled?: boolean;
@@ -102,7 +107,7 @@ export function CustomerPicker({
       // Without a search the customers come first to mind; a search finds
       // every contact, and the document makes them a customer.
       role:
-        search && !searchAcrossCompanies
+        search && !searchAcrossCompanies && !existingOnly
           ? PartnerRoleFilter.ALL
           : partnerRole === "supplier"
             ? PartnerRoleFilter.VENDOR
@@ -117,7 +122,7 @@ export function CustomerPicker({
         (open || prefetchSuggestion) &&
         (Boolean(companyId) || searchAcrossCompanies),
       // One result per search, apart from the contact list's own page.
-      queryKey: `${partnerRole}-picker:${companyId ?? ""}:${searchAcrossCompanies}:${search}`,
+      queryKey: `${partnerRole}-picker:${companyId ?? ""}:${searchAcrossCompanies}:${existingOnly}:${search}`,
     },
     logger,
     user,
@@ -247,10 +252,10 @@ export function CustomerPicker({
           <CommandInput
             value={text}
             onValueChange={setText}
-            placeholder={t("widget.pickSearch")}
+            placeholder={searchPlaceholder ?? t("widget.pickSearch")}
           />
           <CommandList>
-            {companyId && !typedName && createOption}
+            {!existingOnly && companyId && !typedName && createOption}
             {waitingForSearch ? (
               <Span
                 className="block px-3 py-2 text-sm text-muted-foreground"
@@ -285,7 +290,11 @@ export function CustomerPicker({
                 ))}
               </CommandGroup>
             )}
-            {companyId && typedName && !waitingForSearch && createOption}
+            {!existingOnly &&
+              companyId &&
+              typedName &&
+              !waitingForSearch &&
+              createOption}
             {!waitingForSearch && onClear && selected && (
               <CommandGroup>
                 <CommandItem
@@ -320,7 +329,7 @@ export function CustomerPicker({
         </Button>
       )}
       <Div className="w-full">{picker}</Div>
-      {!selected && !disabled && companyId && (
+      {!existingOnly && !selected && !disabled && companyId && (
         <Button
           type="button"
           size="sm"

@@ -91,3 +91,18 @@ function attachmentRecordAction(
       return undefined;
   }
 }
+
+export function openAttachmentCustomerForm(
+  navigation: ReturnType<typeof useWidgetNavigation>,
+  companyId: string,
+  attachmentId: string,
+): void {
+  void import("../[attachmentId]/link-customer/definition").then(
+    ({ default: link }) =>
+      navigation.push(link.POST, {
+        urlPathParams: { attachmentId },
+        data: { companyId },
+        renderInModal: true,
+      }),
+  );
+}

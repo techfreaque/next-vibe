@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     },
   },
   linkCustomer: {
+    pick: "Pilih pelanggan",
+    search: "Cari pelanggan berdasarkan nama",
     title: "Tautkan ke pelanggan",
     description: "Pilih pelanggan yang terkait dengan berkas ini.",
     done: "{{filename}} kini terlampir pada {{customerName}}.",
@@ -50,6 +52,8 @@ export const translations: typeof enTranslations = {
     extras: "Catatan dan kata kunci",
     share: "Salin tautan untuk rekan kerja",
     copied: "Tautan disalin",
+    shareAccess:
+      "Rekan yang sudah punya akses ke berkas ini dapat membuka alamatnya.",
     afterCopy:
       "Tempel tautan di pesan untuk rekan yang sudah punya akses ke berkas ini.",
     copyError: "Coba salin tautan sekali lagi.",

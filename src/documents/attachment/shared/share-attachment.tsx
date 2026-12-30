@@ -2,6 +2,8 @@
 
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { Span } from "next-vibe/ui/components/span";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { getCurrentOrigin } from "next-vibe/ui/lib/location";
@@ -52,14 +54,19 @@ export function ShareAttachmentButton({
   const copy = useCopyAttachmentAddress();
 
   return copy ? (
-    <Button
-      type="button"
-      variant={primary ? "default" : "outline"}
-      size={primary ? "sm" : "default"}
-      className="h-auto min-h-9 whitespace-normal"
-      onClick={() => void copy(attachmentId)}
-    >
-      {t("filing.share")}
-    </Button>
+    <Div className="flex min-w-0 flex-col items-start gap-1">
+      <Button
+        type="button"
+        variant={primary ? "default" : "outline"}
+        size={primary ? "sm" : "default"}
+        className="h-auto min-h-9 whitespace-normal"
+        onClick={() => void copy(attachmentId)}
+      >
+        {t("filing.share")}
+      </Button>
+      <Span className="text-sm text-muted-foreground">
+        {t("filing.shareAccess")}
+      </Span>
+    </Div>
   ) : null;
 }

@@ -45,7 +45,10 @@ import {
   formatFileSize,
   MAX_ATTACHMENT_BYTES,
 } from "../shared/limits";
-import { AttachmentRecordLink } from "../shared/record-link";
+import {
+  AttachmentRecordLink,
+  openAttachmentCustomerForm,
+} from "../shared/record-link";
 import { ShareAttachmentButton } from "../shared/share-attachment";
 import { useFileReader } from "../shared/use-file-reader";
 import type definition from "./definition";
@@ -177,7 +180,18 @@ export function AttachmentUploadWidget({
             <Button type="button" onClick={backToDocuments}>
               {t("filing.back")}
             </Button>
-            <ShareAttachmentButton attachmentId={saved.id} />
+            {companyId &&
+              saved.savedRecordType === AttachmentRecordType.COMPANY && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    openAttachmentCustomerForm(navigation, companyId, saved.id)
+                  }
+                >
+                  {t("linkCustomer.title")}
+                </Button>
+              )}
             <Button
               type="button"
               variant="outline"
@@ -206,6 +220,7 @@ export function AttachmentUploadWidget({
               {t("upload.widget.another")}
             </Button>
           </Div>
+          <ShareAttachmentButton attachmentId={saved.id} />
         </Div>
       </WidgetShell>
     );
@@ -294,7 +309,13 @@ export function AttachmentUploadWidget({
                 )}
               </Div>
             )}
-            <TextFieldWidget fieldName="folder" field={field.children.folder} />
+            <TextFieldWidget
+              fieldName="folder"
+              field={{
+                ...field.children.folder,
+                theme: { descriptionStyle: "inline" },
+              }}
+            />
             {!recordGiven && (
               <Details className="rounded-md border px-3 py-2">
                 <Summary className="cursor-pointer text-sm font-medium">

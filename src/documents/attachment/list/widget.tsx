@@ -38,7 +38,10 @@ import type { JSX, ReactNode } from "react";
 
 import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
 import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../shared/limits";
-import { AttachmentRecordLink } from "../shared/record-link";
+import {
+  AttachmentRecordLink,
+  openAttachmentCustomerForm,
+} from "../shared/record-link";
 import type { AttachmentRecordTypeKey } from "../shared/record-resolver";
 import { useCopyAttachmentAddress } from "../shared/share-attachment";
 import { ATTACHMENTS_ALIAS } from "./constants";
@@ -87,18 +90,10 @@ export function AttachmentCollectionControls({
                     {
                       id: "link-customer",
                       label: t("linkCustomer.title"),
-                      placement: "menu" as const,
+                      placement: "button" as const,
                       showOnPhone: true as const,
-                      run: () => {
-                        void import("../[attachmentId]/link-customer/definition").then(
-                          ({ default: link }) =>
-                            navigation.push(link.POST, {
-                              urlPathParams: { attachmentId: id },
-                              data: { companyId },
-                              renderInModal: true,
-                            }),
-                        );
-                      },
+                      run: () =>
+                        openAttachmentCustomerForm(navigation, companyId, id),
                     },
                   ]
                 : []),

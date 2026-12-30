@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     },
   },
   linkCustomer: {
+    pick: "Vyber zákazníka",
+    search: "Vyhľadaj zákazníka podľa mena",
     title: "Priradiť k zákazníkovi",
     description: "Vyber zákazníka, ktorému patrí tento súbor.",
     done: "Súbor {{filename}} je teraz priradený k zákazníkovi {{customerName}}.",
@@ -49,6 +51,7 @@ export const translations: typeof enTranslations = {
     extras: "Poznámka a kľúčové slová",
     share: "Skopírovať odkaz pre kolegu",
     copied: "Odkaz je skopírovaný",
+    shareAccess: "Adresu otvoria kolegovia, ktorí už majú prístup k súboru.",
     afterCopy: "Vlož ho do správy kolegovi, ktorý už má k súboru prístup.",
     copyError: "Skús odkaz skopírovať znova.",
     keepExtension: "Ponechaj pôvodnú príponu súboru.",

@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     },
   },
   linkCustomer: {
+    pick: "Kunden auswählen",
+    search: "Kunden nach Namen suchen",
     title: "Kunden zuordnen",
     description: "Wähle den Kunden, zu dem diese Datei gehört.",
     done: "{{filename}} ist jetzt bei {{customerName}} abgelegt.",
@@ -46,10 +48,12 @@ export const translations: typeof enTranslations = {
     save: "Datei speichern",
     saved: "„{{filename}}“ ist gespeichert.",
     back: "Zurück zu den Dokumenten",
-    linkRecord: "Mit einem Kunden oder Vorgang verknüpfen",
+    linkRecord: "Andere Ablage wählen oder Vorgang zuordnen",
     extras: "Notiz und Schlagwörter",
     share: "Dateiadresse für Kollegen kopieren",
     copied: "Dateiadresse kopiert",
+    shareAccess:
+      "Die Adresse funktioniert für Kollegen, die diese Datei bereits öffnen dürfen.",
     afterCopy:
       "Schick die Adresse an Kollegen, die diese Datei bereits öffnen dürfen.",
     copyError: "Versuch noch einmal, die Dateiadresse zu kopieren.",
@@ -176,9 +180,9 @@ export const translations: typeof enTranslations = {
     filename: "Dateiname",
     mimeType: "Typ",
     length: "Größe",
-    recordType: "Gehört zu",
+    recordType: "Art der Ablage",
     recordId: "Datensatz-ID",
-    recordLabel: "Verknüpft mit",
+    recordLabel: "Kunde oder Vorgang",
     note: "Notiz",
     tags: "Schlagwörter",
     uploadedBy: "Hochgeladen von",
@@ -188,7 +192,7 @@ export const translations: typeof enTranslations = {
     total: "Dateien",
     canWrite: "Darf hochladen",
     contentBase64: "Inhalt",
-    bytesNote: "Download",
+    bytesNote: "Dateiabruf",
     isEvidence: "Buchungsbeleg",
   },
   upload: {

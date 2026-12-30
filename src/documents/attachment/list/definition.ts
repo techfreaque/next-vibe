@@ -328,6 +328,8 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "filename",
       presentation: {
+        wrapTitle: true,
+        defaultHidden: ["length", "uploadedBy", "note"],
         priority: [
           "folder",
           "recordLabel",
