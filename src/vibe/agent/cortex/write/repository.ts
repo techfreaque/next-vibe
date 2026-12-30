@@ -34,6 +34,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import { cortexDownloadUrl } from "../_shared/document-download";
+import { withOwnMedia } from "../_shared/own-media";
 import {
   describePin,
   type PinStatus,
@@ -390,6 +391,17 @@ export class CortexWriteRepository {
     }
 
     try {
+      // A relayed write names a file of the other instance.
+      const media = relayed
+        ? null
+        : await withOwnMedia({
+            text: content,
+            user,
+            locale,
+            logger,
+            toolExecutionContext,
+          });
+      content = media?.text ?? content;
       const committed = await commitCortex(caller, (store) =>
         store.put(
           path,
@@ -430,6 +442,7 @@ export class CortexWriteRepository {
         ),
       );
       if (!committed.success) {
+        await media?.discard?.();
         return committed;
       }
       const {

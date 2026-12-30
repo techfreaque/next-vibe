@@ -83,6 +83,48 @@ describe("run_code sandbox isolation", () => {
     });
   }, 35_000);
 
+  it("says that a long printout has a gap, not the file (T-285)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: 'for i in range(1000):\n    print(f"{i:04d}" + "x" * 45)',
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+      },
+      logger,
+    );
+    const lines = outcome.ok ? outcome.result.stdout.split("\n") : [];
+    const gap = lines.findIndex((line) => line.startsWith("[..."));
+    // Every line is 49 characters and its line break.
+    const missing = 1000 - (lines.length - 1);
+    expect(missing).toBeGreaterThan(0);
+    expect(lines[gap]).toBe(
+      `[... ${missing * 50} characters of this printout left out here. Files are not affected. ...]`,
+    );
+    expect(lines[0]?.slice(0, 5)).toBe("0000x");
+    expect(lines.at(-1)?.slice(0, 5)).toBe("0999x");
+  }, 35_000);
+
+  it("marks no gap while the whole printout fits (T-285)", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: 'for i in range(300):\n    print(f"{i:04d}" + "x" * 45)',
+        cwd: "/work",
+        files: [],
+        writableRoots: [],
+      },
+      logger,
+    );
+    const lines = Array.from(
+      { length: 300 },
+      (_, line) => `${String(line).padStart(4, "0")}${"x".repeat(45)}`,
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      result: { stdout: lines.join("\n"), stdoutTruncated: false },
+    });
+  }, 35_000);
+
   it("has no network, no host files, no JS globals and no environment", async () => {
     const hostPaths = [
       "/etc/passwd",

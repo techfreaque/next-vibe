@@ -29,6 +29,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../../ai-stream/testing/e2e-credit-user";
+import { chatThreads } from "../../chat/db";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { findReferencedNamespaces } from "../../chat/storage/thread-orphan-sweep/references";
@@ -38,6 +39,7 @@ import { cortexNodes } from "../db";
 import deleteEndpoint from "../delete/definition";
 import { scopedTranslation as deleteTranslation } from "../delete/i18n";
 import { CortexDeleteRepository } from "../delete/repository";
+import editEndpoint from "../edit/definition";
 import * as cortexEmbeddings from "../embeddings/auto-embed";
 import { CortexProtectionMode } from "../enum";
 import moveEndpoint from "../move/definition";
@@ -872,5 +874,112 @@ describe("cortex-save-media", () => {
       denialCode: "cortex-save-media-file-unavailable",
       evidence: { referenceFailure: expect.any(String), storedFilesShown: 0 },
     });
+  }, 60_000);
+
+  it("gives a note its own copy when it is written or edited with a chat's file", async () => {
+    if (!owner) {
+      expect.unreachable("test account not created");
+    }
+    const user = owner.user;
+    const threadId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId: user.id,
+      leadId: user.leadId,
+      title: "Own media",
+      rootFolderId: DefaultFolderId.PRIVATE,
+    });
+    const upload = await getStorageAdapter().uploadFile(PNG, {
+      filename: "scene.png",
+      mimeType: "image/png",
+      threadId,
+      userId: user.id,
+    });
+    const filename = parseStorageFileRef(upload.url)?.filename ?? "";
+    const path = "/documents/shots/scene.md";
+    const readCopy = async (): Promise<string> => {
+      const [node] = await db
+        .select()
+        .from(cortexNodes)
+        .where(
+          and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)),
+        );
+      const url = String(node?.frontmatter["mediaUrl"]);
+      const copy = parseStorageFileRef(url);
+      if (!copy) {
+        expect.unreachable("the note points at no stored file");
+      }
+      stored.push({
+        fileId: copy.filename.split(".")[0] ?? "",
+        threadId: copy.threadId,
+      });
+      expect(copy.threadId).not.toBe(threadId);
+      expect(node?.content).toContain(`![Scene](${url})`);
+      expect(node?.content).not.toContain(threadId);
+      const file = await ChatFileRepository.getFile(
+        copy,
+        user,
+        logger,
+        defaultLocale,
+      );
+      expect(file.buffer.equals(PNG)).toBe(true);
+      return url;
+    };
+
+    const note = `---\nshot: 1\nmediaUrl: "${upload.url}"\nmimeType: "image/webp"\nsize: 0\n---\n\n![Scene](${upload.url})\n`;
+    expect(await sendTestRequest({
+      endpoint: writeEndpoint.POST,
+      data: { path, content: note, createParents: true },
+      user,
+      toolExecutionContext: undefined,
+    })).toMatchObject({ success: true });
+    const firstCopy = await readCopy();
+    const [written] = await db
+      .select({ frontmatter: cortexNodes.frontmatter })
+      .from(cortexNodes)
+      .where(and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)));
+    expect(written?.frontmatter).toMatchObject({
+      shot: 1,
+      mimeType: "image/png",
+      size: PNG.length,
+    });
+
+    // Writing the note again keeps the copy it has.
+    expect(await sendTestRequest({
+      endpoint: writeEndpoint.POST,
+      data: {
+        path,
+        content: note.replaceAll(upload.url, firstCopy),
+        createParents: true,
+      },
+      user,
+      toolExecutionContext: undefined,
+    })).toMatchObject({ success: true });
+    expect(await readCopy()).toBe(firstCopy);
+
+    // An edit that points the note back at the chat's file.
+    const body = `---\n\n![Scene](${firstCopy})`;
+    expect(await sendTestRequest({
+      endpoint: editEndpoint.PATCH,
+      data: {
+        path,
+        find: `mediaUrl: "${firstCopy}"\nmimeType: "image/webp"\nsize: 0\n${body}`,
+        replace: `mediaUrl: "${upload.url}"\nmimeType: "image/webp"\nsize: 0\n${body.replace(firstCopy, upload.url)}`,
+      },
+      user,
+      toolExecutionContext: undefined,
+    })).toMatchObject({ success: true });
+    expect(await readCopy()).not.toBe(firstCopy);
+
+    // Deleting the chat deletes its file, not the note's.
+    await getStorageAdapter().deleteFile(upload.fileId, threadId);
+    await readCopy();
+    const gone = await ChatFileRepository.getFile(
+      { threadId, filename },
+      user,
+      logger,
+      defaultLocale,
+    );
+    expect(gone.buffer.length).toBe(0);
   }, 60_000);
 });

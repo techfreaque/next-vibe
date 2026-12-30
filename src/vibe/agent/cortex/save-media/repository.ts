@@ -27,19 +27,18 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
-import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { collectMediaFailure } from "../../media/shared/media-generation";
 import { loadOwnMediaFile } from "../../media/shared/own-media-file";
 import { linkedFileId } from "../_shared/file-link";
 import { linkedFilePath, linkToFile } from "../_shared/file-links";
+import { storeOwnMediaCopy } from "../_shared/own-media";
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
 import { resolveGenMedia } from "../mounts/gens";
@@ -317,33 +316,14 @@ export class CortexSaveMediaRepository {
       });
     }
 
-    // The copy: its own namespace, owned by the account (never a lead).
-    const namespace = crypto.randomUUID();
-    let stored: { url: string; fileId: string };
-    try {
-      const uploaded = await getStorageAdapter().uploadFile(file.bytes, {
-        filename: `${slugify(title)}.${extension}`,
-        mimeType,
-        threadId: namespace,
-        userId: user.id,
-      });
-      stored = { url: uploaded.url, fileId: uploaded.fileId };
-    } catch (error) {
-      logger.error(`${LOG_TAG} Failed to store the copy`, {
-        error: parseError(error).message,
-        bytes: file.bytes.length,
-        mimeType,
-      });
-      return fail({
-        message: t("post.errors.storeFailed"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-    if (!stored.url) {
-      logger.error(`${LOG_TAG} Storage returned no URL for the copy`, {
-        bytes: file.bytes.length,
-        mimeType,
-      });
+    const stored = await storeOwnMediaCopy({
+      bytes: file.bytes,
+      filename: `${slugify(title)}.${extension}`,
+      mimeType,
+      userId: user.id,
+      logger,
+    });
+    if (!stored) {
       return fail({
         message: t("post.errors.storeFailed"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -373,14 +353,7 @@ export class CortexSaveMediaRepository {
       platform,
     });
     if (!written.success) {
-      // No Cortex file points to the copy: remove it right away.
-      await getStorageAdapter()
-        .deleteFile(stored.fileId, namespace)
-        .catch((error: Error) => {
-          logger.warn(`${LOG_TAG} Unused copy not removed`, {
-            error: parseError(error).message,
-          });
-        });
+      await stored.discard();
       return written;
     }
 

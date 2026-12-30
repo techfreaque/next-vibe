@@ -49,7 +49,7 @@ const EXTENSION_BY_MIME: Readonly<Record<string, string>> = Object.fromEntries(
     .map(([extension, mime]) => [mime, extension]),
 );
 
-/** Extensions stored as Cortex text content when small and valid UTF-8. */
+/** Known types that are text. A type missing above is decided by its bytes. */
 const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   "csv",
   "tsv",
@@ -92,15 +92,33 @@ export function extensionForMimeType(mimeType: string): string | undefined {
   return EXTENSION_BY_MIME[bare];
 }
 
-export function isTextExtension(path: string): boolean {
+/**
+ * Whether a file of this name can be text. Only known binary types cannot: no
+ * list holds every source file (.ino, .cs, .toml), and one taken for binary
+ * was a file no model could read (T-285).
+ */
+export function mayBeText(path: string): boolean {
   const extension = fileExtension(path);
-  return extension !== undefined && TEXT_EXTENSIONS.has(extension);
+  return (
+    extension === undefined ||
+    MIME_BY_EXTENSION[extension] === undefined ||
+    TEXT_EXTENSIONS.has(extension)
+  );
 }
 
-/** UTF-8 text, or null when the bytes are not valid UTF-8. */
+/**
+ * The text that gives exactly these bytes back, or null when they are no
+ * UTF-8 text. A byte order mark stays: Excel needs it to read umlauts.
+ */
 export function decodeUtf8(bytes: Uint8Array): string | null {
+  // PostgreSQL text cannot hold a NUL byte, and no text file has one.
+  if (bytes.includes(0)) {
+    return null;
+  }
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    );
   } catch {
     return null;
   }

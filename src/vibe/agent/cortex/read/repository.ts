@@ -53,6 +53,7 @@ import {
 import { cortexViewerPath, cortexViewerRoots } from "../_shared/viewer-link";
 import {
   loadWorkspaceFileBytes,
+  loadWorkspaceStoredText,
   readStoredMediaPreview,
   readWorkspaceMediaPreview,
   streamWorkspaceStoredFile,
@@ -577,9 +578,16 @@ export class CortexReadRepository {
       return refusal;
     }
 
-    const mediaPreview = includeMediaPreview
-      ? await readWorkspaceMediaPreview({ node, user, locale, logger })
-      : undefined;
+    // A text file kept in file storage reads as its text, not as the note
+    // that points to it. A download streams the stored file itself.
+    const storedText =
+      fileProbe || maxBytes === Number.POSITIVE_INFINITY
+        ? null
+        : await loadWorkspaceStoredText({ node, user, locale, logger });
+    const mediaPreview =
+      includeMediaPreview && storedText === null
+        ? await readWorkspaceMediaPreview({ node, user, locale, logger })
+        : undefined;
     // The editor and the model read here which lines never reach a prompt.
     const pin = fileProbe
       ? null
@@ -602,14 +610,15 @@ export class CortexReadRepository {
       ...(links.length > 0 && { links }),
       ...(usedIn.length > 0 && { usedIn }),
       ...CortexReadRepository.preview(
-        node.content ?? "",
+        storedText ?? node.content ?? "",
         range,
         fileProbe,
         toolExecutionContext,
       ),
       ...(mediaPreview && { mediaPreview }),
       ...pin,
-      size: node.size,
+      size:
+        storedText === null ? node.size : Buffer.byteLength(storedText, "utf8"),
       readonly: false,
       protectionMode: node.protectionMode,
       nodeType: "file",

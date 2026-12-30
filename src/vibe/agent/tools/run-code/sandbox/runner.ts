@@ -218,31 +218,40 @@ function createStream(maxChars: number): {
   const tail: string[] = [];
   let headChars = 0;
   let tailChars = 0;
-  let dropped = false;
+  let headFull = false;
+  let leftOut = 0;
   const headLimit = Math.floor(maxChars * 0.6);
   const tailLimit = maxChars - headLimit;
   return {
     push(line: string): void {
-      if (!dropped && headChars + line.length + 1 <= headLimit) {
+      if (!headFull && headChars + line.length + 1 <= headLimit) {
         head.push(line);
         headChars += line.length + 1;
         return;
       }
-      dropped = dropped || headChars + line.length + 1 > headLimit;
+      headFull = true;
       tail.push(line);
       tailChars += line.length + 1;
       while (tailChars > tailLimit && tail.length > 1) {
-        tailChars -= (tail.shift() ?? "").length + 1;
+        const chars = (tail.shift() ?? "").length + 1;
+        tailChars -= chars;
+        leftOut += chars;
       }
     },
     text(): string {
       if (tail.length === 0) {
         return head.join("\n");
       }
-      return `${head.join("\n")}\n[... output truncated ...]\n${tail.join("\n")}`;
+      // Only a real gap is marked, and as one of the printout: models took the
+      // mark for a gap in the file they printed (T-285).
+      const gap =
+        leftOut > 0
+          ? `\n[... ${leftOut} characters of this printout left out here. Files are not affected. ...]\n`
+          : "\n";
+      return `${head.join("\n")}${gap}${tail.join("\n")}`;
     },
     truncated(): boolean {
-      return dropped;
+      return leftOut > 0;
     },
   };
 }

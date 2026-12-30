@@ -43,6 +43,7 @@ import {
   textToCopy,
 } from "../_shared/edit-operations";
 import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
+import { withOwnMedia } from "../_shared/own-media";
 import { serializeCortexPath } from "../_shared/path-serializer";
 import {
   describePin,
@@ -314,8 +315,9 @@ export class CortexEditRepository {
 
     // A platform template the user never wrote (e.g. /memories/context/
     // projects.md) is shown by read and list: it can be edited like a file.
+    const storedNode = await getNode(userId, path);
     const node =
-      (await getNode(userId, path)) ??
+      storedNode ??
       (await getVirtualTemplateEntries(userId, locale, path)).find(
         (entry) => entry.path === path,
       );
@@ -345,7 +347,33 @@ export class CortexEditRepository {
     // step (prod 2026-12-19 AYqn: 7 cortex-edits on one file within 200 ms)
     // each apply to the content their predecessor wrote.
     let replacements = 0;
+    let before = "";
     let unmatchedText: string | undefined;
+    // A text file kept in file storage: the edit goes to its text, which then
+    // becomes the file's content. Loaded before the commit, which must not
+    // wait for storage while it holds the user's files.
+    const { loadWorkspaceStoredText, workspaceBinaryPointer } =
+      await import("../_shared/workspace-files");
+    const pointer = storedNode && workspaceBinaryPointer(storedNode);
+    const storedText =
+      storedNode && pointer
+        ? await loadWorkspaceStoredText({
+            node: storedNode,
+            user,
+            locale,
+            logger,
+          })
+        : null;
+    // A relayed edit names a file of the other instance.
+    const media = relayed
+      ? null
+      : await withOwnMedia({
+          text: replace,
+          user,
+          locale,
+          logger,
+          toolExecutionContext,
+        });
     const committed = await commitCortex(caller, (store) =>
       store.put(path, CortexRevisionOperation.EDIT, (existing) => {
         if (existing === null) {
@@ -358,11 +386,14 @@ export class CortexEditRepository {
             { reason: "gone-before-commit" },
           );
         }
-        const current = existing.content ?? "";
+        const isLoadedFile =
+          storedText !== null &&
+          existing.frontmatter["mediaUrl"] === pointer?.mediaUrl;
+        const current = isLoadedFile ? storedText : (existing.content ?? "");
         const applied = CortexEditRepository.applyEdit({
           current,
           find,
-          replace,
+          replace: media?.text ?? replace,
           replaceAll,
           path,
           logger,
@@ -378,6 +409,7 @@ export class CortexEditRepository {
           return applied.failure;
         }
         replacements = applied.replacements;
+        before = current;
         return success({
           content: applied.content,
           frontmatter: resolvePinFlags({
@@ -398,6 +430,7 @@ export class CortexEditRepository {
       });
     });
     if (!committed.success) {
+      await media?.discard?.();
       if (
         unmatchedText !== undefined &&
         "id" in node &&
@@ -428,7 +461,6 @@ export class CortexEditRepository {
     }
     const { id, content, size, frontmatter, updatedAt, revisionId } =
       committed.data;
-    const before = committed.data.before ?? "";
     recordOwnChange(toolExecutionContext, {
       path,
       content,
@@ -459,7 +491,12 @@ export class CortexEditRepository {
         logger,
         user,
       )("node-written", {
-        requestData: { path, find, replace, replaceAll },
+        requestData: {
+          path,
+          find,
+          replace: media?.text ?? replace,
+          replaceAll,
+        },
       });
     }
 

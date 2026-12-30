@@ -4,14 +4,15 @@ import "server-only";
  * Cortex workspace files of any type (run_code, fetch save-as-file, the
  * download link).
  *
- * A Cortex file is text. A small UTF-8 text file (CSV, JSON, Markdown...) is
- * stored as the node's content: searchable, editable, versioned. Anything
+ * A Cortex file is text. A small UTF-8 text file (CSV, Markdown, source code)
+ * is stored as the node's content: searchable, editable, versioned. Anything
  * else (XLSX, DOCX, PDF, images, ZIP, large CSV) is stored once in our file
  * storage under its own namespace owned by the account, and the node at the
  * file's own path (/documents/shops.xlsx) holds a short pointer note with
  * `mediaUrl` + `mimeType` frontmatter, the same format cortex-save-media
  * writes. A pointer node whose path has a non-.md extension IS that file:
- * the download link and run_code read the stored bytes, not the note.
+ * the download link and run_code read the stored bytes, not the note, and
+ * cortex-read and cortex-edit work on its text when it is text.
  *
  * Writes go through CortexWriteRepository (path rules, revisions, embedding,
  * realtime events); the orphan sweep keeps every namespace a live Cortex file
@@ -44,7 +45,7 @@ import {
 import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
 import {
   decodeUtf8,
-  isTextExtension,
+  mayBeText,
   mimeTypeForPath,
 } from "../../tools/run-code/file-types";
 import type { CortexNode } from "../db";
@@ -59,9 +60,13 @@ import { buildSavedMediaNode } from "../save-media/repository";
 import { scopedTranslation as writeScopedTranslation } from "../write/i18n";
 import { CortexWriteRepository } from "../write/repository";
 import { cortexDownloadUrl } from "./document-download";
+import { storeOwnMediaCopy } from "./own-media";
 
 /** Text files up to this size are stored as the node's content. */
 export const WORKSPACE_INLINE_TEXT_MAX_BYTES = 256 * 1024;
+
+/** Stored text up to this size is read and edited like the node's content. */
+const WORKSPACE_STORED_TEXT_MAX_BYTES = 1024 * 1024;
 
 export interface WorkspaceBinaryPointer {
   mediaUrl: string;
@@ -322,6 +327,37 @@ export async function loadWorkspaceFileBytes(
   }
 }
 
+/**
+ * The text of a file stored behind a pointer node. null = the node is no
+ * pointer, or its file is no text, too large or gone.
+ */
+export async function loadWorkspaceStoredText(
+  params: WorkspaceMediaReader,
+): Promise<string | null> {
+  const { node, logger } = params;
+  const pointer = workspaceBinaryPointer(node);
+  if (!pointer || !mayBeText(node.path)) {
+    return null;
+  }
+  try {
+    const file = await openWorkspaceStoredFile(pointer, params);
+    if (!file) {
+      return null;
+    }
+    if (file.length > WORKSPACE_STORED_TEXT_MAX_BYTES) {
+      await file.body.cancel();
+      return null;
+    }
+    const bytes = await bufferStoredFile(file, logger);
+    return bytes && decodeUtf8(bytes);
+  } catch (error) {
+    logger.error("[CortexFile] Stored text read failed", {
+      error: parseError(error).message,
+    });
+    return null;
+  }
+}
+
 export interface SavedWorkspaceFile {
   path: string;
   size: number;
@@ -335,8 +371,8 @@ export interface SavedWorkspaceFile {
 
 /**
  * Save bytes as a Cortex file at `path` (/documents/... or /memories/...).
- * Small UTF-8 text with a text extension is stored inline; everything else
- * goes to file storage behind a pointer node.
+ * Small UTF-8 text is stored inline; everything else goes to file storage
+ * behind a pointer node.
  */
 export async function saveWorkspaceFile(params: {
   user: JwtPrivatePayloadType;
@@ -365,7 +401,7 @@ export async function saveWorkspaceFile(params: {
   );
 
   const text =
-    isTextExtension(path) && bytes.byteLength <= WORKSPACE_INLINE_TEXT_MAX_BYTES
+    mayBeText(path) && bytes.byteLength <= WORKSPACE_INLINE_TEXT_MAX_BYTES
       ? decodeUtf8(bytes)
       : null;
   if (text !== null) {
@@ -408,35 +444,15 @@ export async function saveWorkspaceFile(params: {
     });
   }
 
-  // Own namespace, owned by the account: the file outlives any chat.
-  const namespace = crypto.randomUUID();
-  let stored: { url: string; fileId: string };
-  try {
-    // Both adapters read the bytes during this awaited call, so borrow the view.
-    const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const uploaded = await getStorageAdapter().uploadFile(body, {
-      filename: basename(path),
-      mimeType,
-      threadId: namespace,
-      userId: user.id,
-    });
-    stored = { url: uploaded.url, fileId: uploaded.fileId };
-  } catch (error) {
-    logger.error("[CortexFile] Failed to store the file", {
-      error: parseError(error).message,
-      bytes: bytes.byteLength,
-      mimeType,
-    });
-    return fail({
-      message: writeT("post.errors.server.title"),
-      errorType: ErrorResponseTypes.INTERNAL_ERROR,
-    });
-  }
-  if (!stored.url) {
-    logger.error("[CortexFile] Storage returned no URL", {
-      bytes: bytes.byteLength,
-      mimeType,
-    });
+  // Both adapters read the bytes during this awaited call, so borrow the view.
+  const stored = await storeOwnMediaCopy({
+    bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+    filename: basename(path),
+    mimeType,
+    userId: user.id,
+    logger,
+  });
+  if (!stored) {
     return fail({
       message: writeT("post.errors.server.title"),
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -465,13 +481,7 @@ export async function saveWorkspaceFile(params: {
     platform: params.platform,
   });
   if (!written.success) {
-    await getStorageAdapter()
-      .deleteFile(stored.fileId, namespace)
-      .catch((error: Error) => {
-        logger.warn("[CortexFile] Unused copy not removed", {
-          error: parseError(error).message,
-        });
-      });
+    await stored.discard();
     return written;
   }
   return success({
