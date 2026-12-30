@@ -1201,7 +1201,7 @@ export function ResourceWorkspace({
                 />
                 {(row.reference ??
                   (compactRowDetail ? undefined : row.summary)) && (
-                  <Span className="block break-words text-xs text-muted-foreground">
+                  <Span className="block text-xs text-muted-foreground wrap-anywhere">
                     {row.reference ?? row.summary}
                   </Span>
                 )}
@@ -1341,7 +1341,7 @@ export function ResourceWorkspace({
           </>
         )}
         {row.actions
-          ?.filter(({ showOnPhone }) => showOnPhone)
+          ?.filter(({ showOnPhone, phoneIcon }) => showOnPhone && !phoneIcon)
           .map((action) => (
             <Button
               key={action.id}
@@ -1378,7 +1378,20 @@ export function ResourceWorkspace({
           </Div>
         ))}
       </Div>
-      <Div className="col-start-3 row-start-1">{previewButton(row, true)}</Div>
+      <Div className="relative z-10 col-start-3 row-start-1 flex items-center gap-1">
+        {row.actions && (
+          <ResourceRowActions
+            actions={row.actions.filter(
+              ({ showOnPhone, phoneIcon }) =>
+                showOnPhone === true && phoneIcon !== undefined,
+            )}
+            name={row.title}
+            locale={locale}
+            phone
+          />
+        )}
+        {previewButton(row, true)}
+      </Div>
     </Div>
   );
 
@@ -1492,7 +1505,7 @@ export function ResourceWorkspace({
                 <TableHead
                   key={column.id}
                   className={cn(
-                    "h-10 px-2 text-sm font-medium whitespace-nowrap text-foreground",
+                    "h-10 px-2 text-sm font-medium text-foreground",
                     column.align === "end" && "text-end",
                   )}
                 >

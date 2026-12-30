@@ -55,6 +55,8 @@ export interface ResourceRowAction {
   destructive?: boolean;
   /** Keep this action on the compact list row, even when there is a preview. */
   showOnPhone?: true;
+  /** Optional icon for an inline phone action with the full label accessible. */
+  phoneIcon?: JSX.Element;
   run: () => void;
 }
 
@@ -100,11 +102,13 @@ export function ResourceRowActions({
   name,
   locale,
   compact,
+  phone,
 }: {
   actions: readonly ResourceRowAction[];
   name: string;
   locale: CountryLanguage;
   compact?: boolean;
+  phone?: boolean;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   if (actions.length === 0) {
@@ -133,10 +137,13 @@ export function ResourceRowActions({
           className={cn(
             "h-7 px-2 text-xs whitespace-nowrap",
             compact && "h-10 px-3 text-sm",
+            phone && "size-11 p-0",
           )}
           onClick={action.run}
+          aria-label={phone ? action.label : undefined}
+          title={phone ? action.label : undefined}
         >
-          {action.label}
+          {phone ? action.phoneIcon : action.label}
         </Button>
       ))}
       {menu.length > 0 && (
