@@ -16,6 +16,14 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      productRevenue: {
+        label: "Money from sales before tax and after credits",
+        description:
+          "Ranks products within each currency by posted invoice and till sales during the selected period, less credits and refunds. Costs are excluded. Credits without a product appear separately.",
+        product: "Product",
+        rank: "Rank",
+        unallocated: "Credits without a product",
+      },
       openQuotes: {
         label: "Open quotes",
       },

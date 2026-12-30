@@ -18,6 +18,15 @@ export const translations: typeof enTranslations = {
       figures: "Só estes números",
     },
     figures: {
+      productRevenue: {
+        label:
+          "Receita de vendas antes de impostos, descontadas as notas de crédito",
+        description:
+          "Ordena os produtos por moeda segundo as vendas faturadas e de caixa contabilizadas no período selecionado, descontando notas de crédito e reembolsos. Os custos ficam de fora. As notas de crédito sem produto aparecem em separado.",
+        product: "Produto",
+        rank: "Posição",
+        unallocated: "Notas de crédito sem produto",
+      },
       openQuotes: {
         label: "Orçamentos em aberto",
       },

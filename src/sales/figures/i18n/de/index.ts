@@ -19,6 +19,14 @@ export const translations: typeof enTranslations = {
       figures: "Nur diese Zahlen",
     },
     figures: {
+      productRevenue: {
+        label: "Verkaufserlöse vor Steuern nach Gutschriften",
+        description:
+          "Sortiert Produkte je Währung nach gebuchten Rechnungs- und Kassenumsätzen im gewählten Zeitraum, abzüglich Gutschriften und Erstattungen. Kosten bleiben außen vor. Gutschriften ohne Produkt stehen separat.",
+        product: "Produkt",
+        rank: "Rang",
+        unallocated: "Gutschriften ohne Produkt",
+      },
       openQuotes: {
         label: "Offene Angebote",
       },

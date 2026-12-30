@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       figures: "Tylko te liczby",
     },
     figures: {
+      productRevenue: {
+        label: "Przychód ze sprzedaży przed podatkiem, po korektach",
+        description:
+          "Ranking produktów w każdej walucie według zaksięgowanych faktur i sprzedaży kasowej w wybranym okresie, po odjęciu korekt i zwrotów. Koszty są pomijane. Korekty bez produktu są osobno.",
+        product: "Produkt",
+        rank: "Miejsce",
+        unallocated: "Korekty bez produktu",
+      },
       openQuotes: {
         label: "Otwarte oferty",
       },

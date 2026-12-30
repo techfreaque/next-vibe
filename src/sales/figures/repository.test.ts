@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { JournalEntryStatus, JournalSourceType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { OpportunityStatus } from "@/crm/enum";
 import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
@@ -44,6 +45,14 @@ beforeAll(async () => {
     create table pos_sessions(id uuid primary key,terminal_id uuid);
     create table pos_orders(id uuid primary key,session_id uuid,customer_id uuid,status text,order_number text,currency text,total numeric,created_at timestamp);
     create table pos_refunds(id uuid primary key default gen_random_uuid(),order_id uuid,refund_number text,currency text,total numeric,created_at timestamp);
+    alter table payment_invoices add column journal_entry_id uuid;
+    alter table pos_orders add column journal_entry_id uuid;
+    alter table pos_refunds add column journal_entry_id uuid;
+    create table journal_entries(id uuid primary key, company_id uuid, source_id uuid, source_type text, status text, date timestamp, reversal_of_id uuid);
+    create table payment_invoice_lines(invoice_id uuid, product_id uuid, line_total numeric, tax_amount numeric);
+    create table pos_order_items(id uuid primary key, order_id uuid, product_id uuid, line_total numeric, tax_amount numeric);
+    create table pos_refund_lines(refund_id uuid, order_item_id uuid, line_total numeric, tax_amount numeric);
+    create table catalog_products(id uuid primary key, company_id uuid, name text, currency text);
     insert into payment_invoices(company_id,partner_id,invoice_number,invoice_date,amount,currency,status,metadata) values
       ('${company}','${partner}','INV-1',current_date,150,'EUR','${InvoiceStatus.PAID}','{}'),
       ('${company}','${partner}','INV-2',(date_trunc('year',now()) - interval '1 day')::date,40,'EUR','${InvoiceStatus.PAID}','{}'),
@@ -73,12 +82,13 @@ beforeAll(async () => {
 });
 afterAll(() => pg.close());
 
-const { SalesFiguresRepository } = await import("./repository");
+const salesFiguresModule = import("./repository");
 
 async function read(
   figures: string[] | undefined,
   data: { companyId?: string; range?: { from: Date; to: Date } } = {},
 ): Promise<SalesFiguresResponseOutput> {
+  const { SalesFiguresRepository } = await salesFiguresModule;
   const result = await SalesFiguresRepository.read(
     viewer,
     { figures, ...data },
@@ -165,6 +175,7 @@ test("only the figures asked for are read", async () => {
 });
 
 test("another company is refused", async () => {
+  const { SalesFiguresRepository } = await salesFiguresModule;
   const result = await SalesFiguresRepository.read(
     viewer,
     { companyId: other },
@@ -172,4 +183,82 @@ test("another company is refused", async () => {
     defaultLocale,
   );
   expect(result.success).toBe(false);
+});
+
+test("product revenue ranks by currency and follows posted sales and credits", async () => {
+  const notebook = crypto.randomUUID();
+  const pencil = crypto.randomUUID();
+  const foreignProduct = crypto.randomUUID();
+  const order = crypto.randomUUID();
+  const tillLine = crypto.randomUUID();
+  const tillPosting = crypto.randomUUID();
+  const refund = crypto.randomUUID();
+  const refundPosting = crypto.randomUUID();
+  const posted = JournalEntryStatus.POSTED;
+  const invoiceSource = JournalSourceType.AR_INVOICE;
+  const tillSource = JournalSourceType.POS_ORDER;
+  await pg.exec(`
+    insert into catalog_products values
+      ('${notebook}','${company}','Notebook','EUR'),
+      ('${pencil}','${company}','Pencil','EUR'),
+      ('${foreignProduct}','${other}','Foreign','EUR');
+    insert into pos_orders(id, currency, journal_entry_id)
+      values ('${order}','EUR','${tillPosting}');
+    insert into pos_order_items values
+      ('${tillLine}','${order}','${notebook}',120,20);
+    insert into pos_refunds(id, order_id, currency, journal_entry_id)
+      values ('${refund}','${order}','EUR','${refundPosting}');
+    insert into pos_refund_lines values ('${refund}','${tillLine}',24,4);
+    insert into journal_entries values
+      ('${tillPosting}','${company}','${order}','${tillSource}','${posted}','2024-06-02',null),
+      ('${refundPosting}','${company}','${order}','${tillSource}','${posted}','2024-06-03',null);
+    with cases as (
+      select gen_random_uuid() as invoice, gen_random_uuid() as entry, *
+      from (values
+        ('${notebook}'::uuid,'${company}'::uuid,'EUR',60,10,'2024-06-01'::timestamp,'${posted}'),
+        ('${pencil}','${company}','EUR',48,8,'2024-06-01','${posted}'),
+        ('${notebook}','${company}','EUR',-12,-2,'2024-06-02','${posted}'),
+        ('${notebook}','${company}','USD',72,12,'2024-06-02','${posted}'),
+        (null,'${company}','EUR',-6,-1,'2024-06-02','${posted}'),
+        ('${notebook}','${company}','EUR',120,20,'2024-07-01','${posted}'),
+        ('${notebook}','${company}','EUR',120,20,'2024-06-02','${JournalEntryStatus.DRAFT}'),
+        ('${notebook}','${other}','EUR',120,20,'2024-06-02','${posted}'),
+        ('${foreignProduct}','${company}','EUR',120,20,'2024-06-02','${posted}')
+      ) as input(product, company_id, currency, gross, tax, posted_at, status)
+    ), docs as (
+      insert into payment_invoices(id, company_id, invoice_date, currency, amount, journal_entry_id)
+        select invoice, company_id, '2024-05-01', currency, gross, entry from cases
+    ), entries as (
+      insert into journal_entries
+        select entry, company_id, invoice, '${invoiceSource}', status, posted_at, null from cases
+    )
+    insert into payment_invoice_lines
+      select invoice, product, gross, tax from cases;
+    with duplicate as (
+      insert into payment_invoices(company_id, invoice_date, currency, amount, journal_entry_id)
+        values ('${company}', '2024-06-02', 'EUR', 120, '${tillPosting}') returning id
+    )
+    insert into payment_invoice_lines
+      select id, '${notebook}', 120, 20 from duplicate;
+  `);
+  const range = {
+    from: new Date("2024-06-01T00:00:00Z"),
+    to: new Date("2024-07-01T00:00:00Z"),
+  };
+  const { productRevenue } = await read(["productRevenue"], { range });
+  expect(productRevenue?.range).toEqual({
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+  });
+  expect(productRevenue?.rows.map(({ cells }) => ({
+    product: cells.product,
+    rank: cells.rank,
+    currency: cells.currency,
+    amount: Number(cells.amount),
+  }))).toEqual([
+    { product: "Notebook", rank: 1, currency: "EUR", amount: 120 },
+    { product: "Pencil", rank: 2, currency: "EUR", amount: 40 },
+    { product: "Credits without a product", rank: null, currency: "EUR", amount: -5 },
+    { product: "Notebook", rank: 1, currency: "USD", amount: 60 },
+  ]);
 });

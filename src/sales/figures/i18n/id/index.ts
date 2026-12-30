@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
+      productRevenue: {
+        label: "Pendapatan penjualan sebelum pajak setelah dikurangi kredit",
+        description:
+          "Mengurutkan produk per mata uang berdasarkan penjualan faktur dan kasir yang dibukukan pada periode terpilih, dikurangi nota kredit dan pengembalian dana. Biaya tidak dihitung. Kredit tanpa produk ditampilkan terpisah.",
+        product: "Produk",
+        rank: "Peringkat",
+        unallocated: "Kredit tanpa produk",
+      },
       openQuotes: {
         label: "Penawaran terbuka",
       },

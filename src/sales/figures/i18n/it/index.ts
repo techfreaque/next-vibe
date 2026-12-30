@@ -18,6 +18,15 @@ export const translations: typeof enTranslations = {
       figures: "Solo questi dati",
     },
     figures: {
+      productRevenue: {
+        label:
+          "Ricavi dalle vendite prima delle imposte e al netto delle note di credito",
+        description:
+          "Ordina i prodotti per valuta in base alle vendite fatturate e di cassa contabilizzate nel periodo scelto, al netto di note di credito e rimborsi. I costi sono esclusi. Le note di credito senza prodotto sono a parte.",
+        product: "Prodotto",
+        rank: "Posizione",
+        unallocated: "Note di credito senza prodotto",
+      },
       openQuotes: {
         label: "Preventivi aperti",
       },

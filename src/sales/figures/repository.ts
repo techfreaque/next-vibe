@@ -64,6 +64,7 @@ import type {
   SalesFiguresResponseOutput,
 } from "./definition";
 import { type SalesFiguresT, scopedTranslation } from "./i18n";
+import { readProductRevenue } from "./product-revenue";
 
 const QUEUE_LIMIT = 5;
 const RECENT_LIMIT = 8;
@@ -143,6 +144,7 @@ export class SalesFiguresRepository {
         orderToInvoiceList,
         latestDocuments,
         commission,
+        productRevenue,
       ] = await Promise.all([
         wants("openQuotes", "quotedAmount") ? readQuotes(scope) : {},
         wants("ordersToShip", "ordersToInvoice", "confirmedOrders")
@@ -160,6 +162,7 @@ export class SalesFiguresRepository {
         role !== CompanyMemberRole.VIEWER
           ? readCommission(scope, userId, logger)
           : success({}),
+        wants("productRevenue") ? readProductRevenue(scope) : undefined,
       ]);
       if (!commission.success) {
         return commission;
@@ -173,6 +176,7 @@ export class SalesFiguresRepository {
         orderToInvoiceList,
         latestDocuments,
         ...commission.data,
+        productRevenue,
       });
     } catch (error) {
       logger.error("Failed to read sales figures", parseError(error));

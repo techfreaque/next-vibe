@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       figures: "Len tieto čísla",
     },
     figures: {
+      productRevenue: {
+        label: "Tržby z predaja pred daňou po odpočítaní dobropisov",
+        description:
+          "Zoradí produkty podľa meny a zaúčtovaného predaja z faktúr a pokladne za zvolené obdobie po odpočítaní dobropisov a vratiek. Náklady sa nezapočítavajú. Dobropisy bez produktu sa zobrazujú samostatne.",
+        product: "Produkt",
+        rank: "Poradie",
+        unallocated: "Dobropisy bez produktu",
+      },
       openQuotes: {
         label: "Otvorené ponuky",
       },

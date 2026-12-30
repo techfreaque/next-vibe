@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       figures: "Solo estas cifras",
     },
     figures: {
+      productRevenue: {
+        label: "Ingresos por ventas antes de impuestos y después de abonos",
+        description:
+          "Ordena los productos por moneda según las ventas de factura y caja contabilizadas en el periodo elegido, menos los abonos y reembolsos. No incluye costes. Los abonos sin producto se muestran aparte.",
+        product: "Producto",
+        rank: "Puesto",
+        unallocated: "Abonos sin producto",
+      },
       openQuotes: {
         label: "Presupuestos abiertos",
       },

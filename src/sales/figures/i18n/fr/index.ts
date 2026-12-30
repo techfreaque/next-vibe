@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       figures: "Seulement ces chiffres",
     },
     figures: {
+      productRevenue: {
+        label: "Recettes des ventes hors taxes, déduction faite des avoirs",
+        description:
+          "Classe les produits par devise selon les ventes facturées et en caisse comptabilisées sur la période choisie, après déduction des avoirs et remboursements. Les coûts sont exclus. Les avoirs sans produit figurent à part.",
+        product: "Produit",
+        rank: "Rang",
+        unallocated: "Avoirs sans produit",
+      },
       openQuotes: {
         label: "Devis en attente",
       },
