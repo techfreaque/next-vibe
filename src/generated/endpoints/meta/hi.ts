@@ -36941,6 +36941,11 @@ const chunk3: EndpointMeta[] = [
         savable: ["status"],
         presets: [
           {
+            id: "draft",
+            title: "enums.invoiceStatus.draft",
+            request: { status: "enums.invoiceStatus.draft" },
+          },
+          {
             id: "unpaid",
             title: "unpaid",
             request: { status: "enums.invoiceStatus.open" },
