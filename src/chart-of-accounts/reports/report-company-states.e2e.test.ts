@@ -9,6 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { scopedTranslation as analyticsTranslation } from "next-vibe/unified-ui/analytics/i18n";
+import { currencyDisplayNames } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/currencies";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
@@ -461,14 +462,21 @@ describe("Ledger report company selection", () => {
             expect(
               outputVat && inputVat && Math.abs(outputVat.y - inputVat.y) <= 1,
             ).toBe(true);
-            const filters = view.getByRole("button", {
-              name: t("taxReport.widget.filters"),
+            const dates = view.getByRole("combobox", {
+              name: t("reports.widget.quickDates"),
               exact: true,
             });
-            expect(await filters.getAttribute("aria-expanded")).toBe("false");
-            await filters.click();
-            expect(await filters.getAttribute("aria-expanded")).toBe("true");
-            await filters.click();
+            await dates.click();
+            await page.getByRole("option", {
+              name: t("reports.widget.yearToDate"),
+              exact: true,
+              selected: true,
+            }).waitFor();
+            await page.keyboard.press("Escape");
+            await view.getByRole("combobox", {
+              name: t("reports.currency"),
+              exact: true,
+            }).waitFor();
             await page.unroute(api);
           } else if (firstResult) {
             const [selectedReport] = await firstResult;
@@ -478,11 +486,12 @@ describe("Ledger report company selection", () => {
             });
           }
 
+          const currencyLabel = currencyDisplayNames(locale).of("EUR") ?? "EUR";
           const currency = isTax
             ? view.getByText(`${t("reports.currency")} EUR`, { exact: true })
             : view
                 .locator('[data-ui-read-caption="true"]')
-                .getByText("EUR", { exact: true });
+                .getByText(currencyLabel, { exact: true });
           await currency.filter({ visible: true }).first().waitFor();
           expect(await prompt.count()).toBe(0);
           expect(
@@ -532,10 +541,10 @@ describe("Ledger report company selection", () => {
         if (locale === "en-US") {
           const { t: reportT } = reportTranslation.scopedT(locale);
           const width = page.viewportSize()?.width ?? 1440;
-          for (const [definition, account, code, expected, rowAmounts] of [
-            [balance.GET, "Fixture bank", "1000", 85.5, [120, -30, -6, 1.5]],
-            [profit.GET, "Fixture sales", "4000", 95, [100, -5]],
-            [trial.GET, "Fixture bank", "1000", 85.5, [120, -30, -6, 1.5]],
+          for (const [definition, account, expected, rowAmounts] of [
+            [balance.GET, "Fixture bank", 85.5, [120, -30, -6, 1.5]],
+            [profit.GET, "Fixture sales", 95, [100, -5]],
+            [trial.GET, "Fixture bank", 85.5, [120, -30, -6, 1.5]],
           ] as const) {
             const alias = endpointToUrlSegment(definition);
             await goto(`/tools/${alias}?arg.companyId=${companyId}`, locale);
@@ -589,7 +598,7 @@ describe("Ledger report company selection", () => {
             );
             await current
               .getByRole("button", {
-                name: `${account} ${reportT("accountCode", { code })}`,
+                name: account,
                 exact: true,
               })
               .click();
