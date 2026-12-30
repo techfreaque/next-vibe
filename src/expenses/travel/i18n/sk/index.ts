@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     accountHelp: "Nechajte prázdne, účet vyberie účtovník pri zaúčtovaní.",
     orderNumber: "Cesta",
     perDiem: "Stravné",
-    mileage: "Náhrada za použitie súkromného vozidla",
+    mileage: "Kilometrovné (súkromné auto)",
     total: "Spolu",
     netDue: "Doplatok zamestnancovi",
     expenseReport: "Vyúčtovanie výdavkov",
@@ -145,6 +145,10 @@ export const translations: typeof enTranslations = {
     empty: "Zatiaľ žiadne pracovné cesty.",
   },
   get: {
+    openTrip: "Otvoriť pracovnú cestu",
+    loggedDistance: "Kilometre v knihe jázd",
+    noLoggedDistance: "Zatiaľ bez záznamu o jazde",
+    companyCarHelp: "Za jazdu firemným autom sa kilometrovné nevypláca.",
     title: "Pracovná cesta",
     titleShort: "Cesta",
     description:
@@ -156,6 +160,7 @@ export const translations: typeof enTranslations = {
     back: "Späť",
   },
   create: {
+    clock: "{{label}} (čas v 24-hodinovom formáte)",
     title: "Žiadosť o pracovnú cestu",
     titleShort: "Nová cesta",
     description:
@@ -192,6 +197,10 @@ export const translations: typeof enTranslations = {
     submit: "Uložiť auto",
   },
   logbook: {
+    chooseVehicle: "Vyber firemné auto",
+    noVehicles: "Najprv zaeviduj firemné auto.",
+    periodFrom: "Začiatok obdobia",
+    periodTo: "Koniec obdobia",
     title: "Kniha jázd",
     titleShort: "Kniha jázd",
     description:

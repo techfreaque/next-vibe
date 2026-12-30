@@ -58,13 +58,10 @@ const { GET } = createEndpoint({
       }),
       vehicleAssetId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
+        fieldType: FieldDataType.UUID,
         label: "fields.vehicleAssetId" as const,
-        schema: z.uuid(),
+        schema: z.uuid().optional(),
         includeInCacheKey: true,
-        listEndpoint: async () =>
-          (await import("@/assets/list/definition")).default.GET,
-        labelField: "name",
       }),
       from: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -81,6 +78,13 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
       }),
 
+      vehicles: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.vehicleAssetId",
+        schema: z.array(
+          z.object({ id: z.uuid(), name: z.string(), plate: z.string() }),
+        ),
+      }),
       vehicleName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.vehicleName" as const,
@@ -168,6 +172,9 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        vehicles: [
+          { id: EXAMPLE_ASSET_ID, name: "Škoda Octavia", plate: "BA-123AB" },
+        ],
         vehicleName: "Škoda Octavia",
         plate: "BA-123AB",
         currency: "EUR",

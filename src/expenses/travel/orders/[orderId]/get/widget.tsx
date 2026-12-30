@@ -28,7 +28,7 @@ import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import type { JSX } from "react";
 
-import { TravelOrderStatus } from "../../../enum";
+import { TravelOrderStatus, TravelTransport, TripPurpose } from "../../../enum";
 import { money, wallClock } from "../../../shared/format";
 import type definition from "./definition";
 
@@ -95,9 +95,31 @@ export function TravelOrderGetWidget({
     );
   };
 
+  const companyCar = trip.transport === TravelTransport.COMPANY_VEHICLE;
+  const openLogEntry = (): void => {
+    void import("../../../logbook/add/definition").then(({ default: def }) =>
+      push(def.POST, {
+        data: {
+          companyId: trip.companyId,
+          travelOrderId: trip.id,
+          vehicleAssetId: trip.vehicleAssetId ?? undefined,
+          tripDate: new Date(trip.departAt.slice(0, 10)),
+          purpose: TripPurpose.BUSINESS,
+          route: trip.destination,
+        },
+      }),
+    );
+  };
   const reportId = trip.expenseReportId;
   const buttons = interactive ? (
     <>
+      {companyCar &&
+        trip.vehicleAssetId &&
+        trip.status !== TravelOrderStatus.REJECTED && (
+          <Button type="button" size="sm" onClick={openLogEntry}>
+            {t("trip.titleShort")}
+          </Button>
+        )}
       {trip.canDecide && (
         <Button type="button" size="sm" onClick={decide}>
           {t("decide.titleShort")}
@@ -144,6 +166,18 @@ export function TravelOrderGetWidget({
         <RecordFieldGroup
           title={t("get.trip")}
           fields={[
+            ...(companyCar
+              ? [
+                  {
+                    id: "loggedDistanceKm",
+                    label: t("get.loggedDistance"),
+                    value:
+                      typeof trip.loggedDistanceKm !== "number"
+                        ? t("get.noLoggedDistance")
+                        : `${new Intl.NumberFormat(toIntlLocale(locale)).format(trip.loggedDistanceKm)} km`,
+                  },
+                ]
+              : []),
             {
               id: "purpose",
               label: t("fields.purpose"),
@@ -163,7 +197,7 @@ export function TravelOrderGetWidget({
               id: "transport",
               label: t("fields.transport"),
               value:
-                trip.distanceKm > 0
+                !companyCar && trip.distanceKm > 0
                   ? `${t(trip.transport)}, ${trip.distanceKm} km`
                   : t(trip.transport),
             },
@@ -199,6 +233,9 @@ export function TravelOrderGetWidget({
           ]}
         />
       </RecordFieldGroups>
+      {companyCar && (
+        <ResultBanner variant="info" title={t("get.companyCarHelp")} />
+      )}
       {interactive ? (
         <Button
           type="button"

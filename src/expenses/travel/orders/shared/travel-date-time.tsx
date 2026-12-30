@@ -1,0 +1,139 @@
+"use client";
+
+import { FieldDataType } from "next-vibe/core/definition/enums";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
+import { Div } from "next-vibe/ui/components/div";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "next-vibe/ui/components/form/form";
+import { Input } from "next-vibe/ui/components/input";
+import {
+  useWidgetDisabled,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { FieldValue } from "next-vibe/unified-ui/widgets/form-fields/_shared/field-value";
+import { pickerDateFromUtcDay } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
+import { type JSX, useState } from "react";
+
+import { scopedTranslation } from "../../i18n";
+import type settle from "../[orderId]/settle/definition";
+import type create from "../create/definition";
+
+type TravelDateField =
+  | (typeof create.POST)["fields"]["children"]["departAt" | "returnAt"]
+  | (typeof settle.POST)["fields"]["children"]["returnAt"];
+
+export function TravelDateTime({
+  fieldName,
+  field,
+}: {
+  fieldName: "departAt" | "returnAt";
+  field: TravelDateField;
+}): JSX.Element {
+  const form = useWidgetForm();
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const interactive = useWidgetIsInteractive();
+  const disabled = useWidgetDisabled();
+  const [pickedDay, setPickedDay] = useState<Date>();
+  const [typedTime, setTypedTime] = useState<string>();
+  if (!interactive) {
+    return (
+      <FieldValue
+        label={t(field.label)}
+        fieldType={FieldDataType.DATETIME}
+        field={field}
+      />
+    );
+  }
+
+  return (
+    <FormField
+      control={form.control}
+      name={fieldName}
+      render={({ field: input }) => {
+        const day =
+          pickedDay ??
+          pickerDateFromUtcDay(
+            input.value instanceof Date || typeof input.value === "string"
+              ? input.value
+              : undefined,
+          );
+        const initial =
+          input.value instanceof Date
+            ? input.value
+            : typeof input.value === "string"
+              ? new Date(input.value)
+              : undefined;
+        const time =
+          typedTime ??
+          (initial && Number.isFinite(initial.getTime())
+            ? initial.toISOString().slice(11, 16)
+            : "");
+        const update = (date: Date | undefined, clock: string): void => {
+          if (!date || !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(clock)) {
+            input.onChange(null);
+            return;
+          }
+          input.onChange(
+            new Date(
+              Date.UTC(
+                date.getFullYear(),
+                date.getMonth(),
+                date.getDate(),
+                Number(clock.slice(0, 2)),
+                Number(clock.slice(3)),
+              ),
+            ),
+          );
+        };
+        const label = t(field.label);
+
+        return (
+          <FormItem>
+            <FormLabel>{label}</FormLabel>
+            <Div className="flex min-w-0 gap-2">
+              <FormControl>
+                <DatePicker
+                  className="min-w-0 flex-1"
+                  ref={input.ref}
+                  name={input.name}
+                  locale={locale}
+                  aria-label={label}
+                  disabled={disabled}
+                  value={day}
+                  onBlur={input.onBlur}
+                  onChange={(date) => {
+                    setPickedDay(date);
+                    update(date, time);
+                  }}
+                />
+              </FormControl>
+              <Input
+                className="h-10 w-24 shrink-0"
+                aria-label={t("create.clock", { label })}
+                placeholder="08:30"
+                disabled={disabled}
+                maxLength={5}
+                value={time}
+                onBlur={input.onBlur}
+                onChange={(event) => {
+                  setPickedDay(day);
+                  setTypedTime(event.target.value);
+                  update(day, event.target.value);
+                }}
+              />
+            </Div>
+            <FormMessage t={t} />
+          </FormItem>
+        );
+      }}
+    />
+  );
+}

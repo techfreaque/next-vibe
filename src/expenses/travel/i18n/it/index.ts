@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       "Lascia vuoto e il conto lo sceglie il contabile in fase di registrazione.",
     orderNumber: "Trasferta",
     perDiem: "Diaria",
-    mileage: "Rimborso chilometrico",
+    mileage: "Rimborso chilometrico (auto privata)",
     total: "Totale",
     netDue: "Ancora da rimborsare al dipendente",
     expenseReport: "Nota spese",
@@ -145,6 +145,10 @@ export const translations: typeof enTranslations = {
     empty: "Ancora nessuna trasferta.",
   },
   get: {
+    openTrip: "Apri la trasferta",
+    loggedDistance: "Chilometri nel registro",
+    noLoggedDistance: "Nessun tragitto registrato",
+    companyCarHelp: "L’auto aziendale non dà diritto al rimborso chilometrico.",
     title: "Trasferta",
     titleShort: "Trasferta",
     description:
@@ -156,6 +160,7 @@ export const translations: typeof enTranslations = {
     back: "Indietro",
   },
   create: {
+    clock: "{{label}} (orario in formato 24 ore)",
     title: "Richiedi una trasferta",
     titleShort: "Nuova trasferta",
     description:
@@ -192,6 +197,10 @@ export const translations: typeof enTranslations = {
     submit: "Salva l'auto",
   },
   logbook: {
+    chooseVehicle: "Scegli un’auto aziendale",
+    noVehicles: "Prima registra un’auto aziendale.",
+    periodFrom: "Inizio del periodo",
+    periodTo: "Fine del periodo",
     title: "Libro di bordo",
     titleShort: "Libro di bordo",
     description:

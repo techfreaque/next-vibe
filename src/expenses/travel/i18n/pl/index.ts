@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     accountHelp: "Zostaw puste, a księgowość wybierze konto przy księgowaniu.",
     orderNumber: "Delegacja",
     perDiem: "Dieta",
-    mileage: "Kilometrówka",
+    mileage: "Kilometrówka (auto prywatne)",
     total: "Razem",
     netDue: "Do wypłaty pracownikowi",
     expenseReport: "Rozliczenie wydatków",
@@ -145,6 +145,10 @@ export const translations: typeof enTranslations = {
     empty: "Brak delegacji.",
   },
   get: {
+    openTrip: "Otwórz podróż",
+    loggedDistance: "Kilometry w ewidencji",
+    noLoggedDistance: "Nie zapisano jeszcze przejazdu",
+    companyCarHelp: "Za jazdę autem firmowym kilometrówka nie przysługuje.",
     title: "Delegacja",
     titleShort: "Delegacja",
     description:
@@ -156,6 +160,7 @@ export const translations: typeof enTranslations = {
     back: "Wstecz",
   },
   create: {
+    clock: "{{label}} (godzina w formacie 24-godzinnym)",
     title: "Zgłoś delegację",
     titleShort: "Nowa delegacja",
     description:
@@ -192,6 +197,10 @@ export const translations: typeof enTranslations = {
     submit: "Zapisz samochód",
   },
   logbook: {
+    chooseVehicle: "Wybierz samochód firmowy",
+    noVehicles: "Najpierw zarejestruj samochód firmowy.",
+    periodFrom: "Początek okresu",
+    periodTo: "Koniec okresu",
     title: "Ewidencja przebiegu pojazdu",
     titleShort: "Ewidencja przebiegu",
     description:

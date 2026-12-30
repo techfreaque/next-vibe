@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     accountHelp: "Deixe em branco e o contador escolhe a conta no lançamento.",
     orderNumber: "Viagem",
     perDiem: "Diárias",
-    mileage: "Quilometragem",
+    mileage: "Reembolso por quilometragem (carro próprio)",
     total: "Total",
     netDue: "A pagar ao colaborador",
     expenseReport: "Relatório de despesas",
@@ -145,6 +145,11 @@ export const translations: typeof enTranslations = {
     empty: "Nenhuma viagem a trabalho ainda.",
   },
   get: {
+    openTrip: "Abrir viagem",
+    loggedDistance: "Distância no diário de bordo",
+    noLoggedDistance: "Ainda não há trajetos registrados",
+    companyCarHelp:
+      "O carro da empresa não dá direito a reembolso por quilometragem.",
     title: "Viagem a trabalho",
     titleShort: "Viagem",
     description:
@@ -156,6 +161,7 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
   },
   create: {
+    clock: "{{label}} (horário no formato de 24 horas)",
     title: "Solicitar viagem a trabalho",
     titleShort: "Nova viagem",
     description:
@@ -192,6 +198,10 @@ export const translations: typeof enTranslations = {
     submit: "Salvar carro",
   },
   logbook: {
+    chooseVehicle: "Escolha um carro da empresa",
+    noVehicles: "Cadastre primeiro um carro da empresa.",
+    periodFrom: "Início do período",
+    periodTo: "Fim do período",
     title: "Diário de bordo",
     titleShort: "Diário de bordo",
     description:

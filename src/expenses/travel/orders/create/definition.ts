@@ -122,12 +122,9 @@ const { POST } = createEndpoint({
       }),
       vehicleAssetId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
+        fieldType: FieldDataType.UUID,
         label: "fields.vehicleAssetId" as const,
         schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/assets/list/definition")).default.GET,
-        labelField: "name",
       }),
       distanceKm: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -68,7 +68,7 @@ export const translations = {
     accountHelp: "Leave empty to let the accountant pick it when posting.",
     orderNumber: "Trip",
     perDiem: "Daily allowance",
-    mileage: "Mileage",
+    mileage: "Mileage allowance (private car)",
     total: "Total",
     netDue: "Still to pay the traveller",
     expenseReport: "Expense report",
@@ -143,6 +143,10 @@ export const translations = {
     empty: "No business trips yet.",
   },
   get: {
+    openTrip: "Open trip",
+    loggedDistance: "Distance in logbook",
+    noLoggedDistance: "No drive recorded yet",
+    companyCarHelp: "Company cars have no mileage allowance.",
     title: "Business trip",
     titleShort: "Trip",
     description:
@@ -154,6 +158,7 @@ export const translations = {
     back: "Back",
   },
   create: {
+    clock: "{{label}} (24-hour time)",
     title: "Request a business trip",
     titleShort: "New trip",
     description:
@@ -190,6 +195,10 @@ export const translations = {
     submit: "Save car",
   },
   logbook: {
+    chooseVehicle: "Choose a company car",
+    noVehicles: "Register a company car first.",
+    periodFrom: "Period start",
+    periodTo: "Period end",
     title: "Vehicle logbook",
     titleShort: "Logbook",
     description:

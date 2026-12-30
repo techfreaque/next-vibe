@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Deja el campo vacío para que el contable elija la cuenta al registrar el asiento.",
     orderNumber: "Viaje",
     perDiem: "Dietas",
-    mileage: "Kilometraje",
+    mileage: "Compensación por kilometraje (coche particular)",
     total: "Total",
     netDue: "Pendiente de pagar al empleado",
     expenseReport: "Nota de gastos",
@@ -146,6 +146,11 @@ export const translations: typeof enTranslations = {
     empty: "Aún no hay viajes de trabajo.",
   },
   get: {
+    openTrip: "Abrir viaje",
+    loggedDistance: "Distancia en el registro",
+    noLoggedDistance: "Aún no hay trayectos registrados",
+    companyCarHelp:
+      "El coche de empresa no da derecho a compensación por kilometraje.",
     title: "Viaje de trabajo",
     titleShort: "Viaje",
     description:
@@ -157,6 +162,7 @@ export const translations: typeof enTranslations = {
     back: "Atrás",
   },
   create: {
+    clock: "{{label}} (hora en formato de 24 horas)",
     title: "Solicitar un viaje de trabajo",
     titleShort: "Nuevo viaje",
     description:
@@ -193,6 +199,10 @@ export const translations: typeof enTranslations = {
     submit: "Guardar coche",
   },
   logbook: {
+    chooseVehicle: "Elige un coche de empresa",
+    noVehicles: "Primero registra un coche de empresa.",
+    periodFrom: "Inicio del periodo",
+    periodTo: "Fin del periodo",
     title: "Libro de ruta",
     titleShort: "Libro de ruta",
     description:

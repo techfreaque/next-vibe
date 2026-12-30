@@ -21,6 +21,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import type { JSX } from "react";
 
 import { money } from "../../shared/format";
+import { FleetVehiclePicker } from "../../vehicles/picker";
 import type definition from "./definition";
 
 export function VehicleLogbookWidget({
@@ -74,7 +75,7 @@ export function VehicleLogbookWidget({
         interactive ? (
           <>
             <Button type="button" variant="outline" onClick={openCar}>
-              {t("vehicle.titleShort")}
+              {t("vehicle.title")}
             </Button>
             <Button type="button" onClick={openAdd}>
               {t("trip.titleShort")}
@@ -85,14 +86,17 @@ export function VehicleLogbookWidget({
       filters={
         <>
           <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-          <EntityPickerFieldWidget
-            fieldName="vehicleAssetId"
-            field={c.vehicleAssetId}
-            showPrefilled
-            selectedLabel={data?.vehicleName}
+          <FleetVehiclePicker companyId={companyId} />
+          <DateFieldWidget
+            fieldName="from"
+            utcCalendarDay
+            field={{ ...c.from, label: "logbook.periodFrom" }}
           />
-          <DateFieldWidget fieldName="from" utcCalendarDay field={c.from} />
-          <DateFieldWidget fieldName="to" utcCalendarDay field={c.to} />
+          <DateFieldWidget
+            fieldName="to"
+            utcCalendarDay
+            field={{ ...c.to, label: "logbook.periodTo" }}
+          />
         </>
       }
     >
@@ -103,7 +107,7 @@ export function VehicleLogbookWidget({
           action={{ label: t("vehicle.title"), onClick: openCar }}
         />
       ) : null}
-      {data ? (
+      {data && vehicleAssetId ? (
         <>
           <DetailGrid columns={2}>
             <DetailField

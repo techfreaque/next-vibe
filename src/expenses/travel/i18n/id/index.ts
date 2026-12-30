@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     accountHelp: "Kosongkan agar akuntan memilih akunnya saat posting.",
     orderNumber: "Perjalanan",
     perDiem: "Uang harian",
-    mileage: "Penggantian kilometer",
+    mileage: "Penggantian per kilometer (mobil pribadi)",
     total: "Total",
     netDue: "Sisa yang dibayar ke pegawai",
     expenseReport: "Laporan biaya",
@@ -145,6 +145,11 @@ export const translations: typeof enTranslations = {
     empty: "Belum ada perjalanan dinas.",
   },
   get: {
+    openTrip: "Buka perjalanan dinas",
+    loggedDistance: "Jarak di buku catatan kendaraan",
+    noLoggedDistance: "Belum ada perjalanan yang dicatat",
+    companyCarHelp:
+      "Mobil perusahaan tidak mendapat penggantian biaya per kilometer.",
     title: "Perjalanan dinas",
     titleShort: "Perjalanan",
     description:
@@ -156,6 +161,7 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
   },
   create: {
+    clock: "{{label}} (format waktu 24 jam)",
     title: "Ajukan perjalanan dinas",
     titleShort: "Perjalanan baru",
     description:
@@ -192,6 +198,10 @@ export const translations: typeof enTranslations = {
     submit: "Simpan mobil",
   },
   logbook: {
+    chooseVehicle: "Pilih mobil perusahaan",
+    noVehicles: "Daftarkan mobil perusahaan terlebih dahulu.",
+    periodFrom: "Awal periode",
+    periodTo: "Akhir periode",
     title: "Buku perjalanan kendaraan",
     titleShort: "Buku perjalanan",
     description:

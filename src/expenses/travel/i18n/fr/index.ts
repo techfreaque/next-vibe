@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Laissez vide : le comptable choisira le compte lors de la saisie.",
     orderNumber: "Déplacement",
     perDiem: "Indemnités journalières",
-    mileage: "Indemnités kilométriques",
+    mileage: "Indemnités kilométriques (véhicule personnel)",
     total: "Total",
     netDue: "Reste à verser au salarié",
     expenseReport: "Note de frais",
@@ -146,6 +146,11 @@ export const translations: typeof enTranslations = {
     empty: "Aucun déplacement pour l'instant.",
   },
   get: {
+    openTrip: "Ouvrir le déplacement",
+    loggedDistance: "Distance dans le carnet de bord",
+    noLoggedDistance: "Aucun trajet enregistré",
+    companyCarHelp:
+      "Un véhicule de société ne donne pas droit aux indemnités kilométriques.",
     title: "Déplacement professionnel",
     titleShort: "Déplacement",
     description:
@@ -157,6 +162,7 @@ export const translations: typeof enTranslations = {
     back: "Retour",
   },
   create: {
+    clock: "{{label}} (heure au format 24 h)",
     title: "Demander un ordre de mission",
     titleShort: "Nouveau déplacement",
     description:
@@ -193,6 +199,10 @@ export const translations: typeof enTranslations = {
     submit: "Enregistrer le véhicule",
   },
   logbook: {
+    chooseVehicle: "Choisir un véhicule de société",
+    noVehicles: "Enregistre d’abord un véhicule de société.",
+    periodFrom: "Début de la période",
+    periodTo: "Fin de la période",
     title: "Carnet de bord",
     titleShort: "Carnet de bord",
     description:

@@ -41,7 +41,16 @@ const { POST } = createEndpoint({
   icon: "wrench" as const,
   tags: ["tags.fleet" as const],
   ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+        const { default: logbook } = await import("../logbook/list/definition");
+        await apiClient.refetchEndpointVariants(logbook.GET, logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     render: FleetVehicleWidgetLazy,
     usage: { request: "data", response: true },

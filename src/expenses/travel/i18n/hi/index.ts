@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     accountHelp: "खाली छोड़ें, पोस्टिंग के समय अकाउंटेंट खाता चुनेंगे।",
     orderNumber: "यात्रा",
     perDiem: "दैनिक भत्ता",
-    mileage: "माइलेज भत्ता",
+    mileage: "किलोमीटर भत्ता (निजी कार)",
     total: "कुल",
     netDue: "यात्री को अभी देना बाकी",
     expenseReport: "खर्च रिपोर्ट",
@@ -144,6 +144,10 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई व्यावसायिक यात्रा नहीं।",
   },
   get: {
+    openTrip: "यात्रा खोलें",
+    loggedDistance: "लॉगबुक में दूरी",
+    noLoggedDistance: "अभी कोई सफ़र दर्ज नहीं है",
+    companyCarHelp: "कंपनी की कार के लिए किलोमीटर भत्ता नहीं मिलता।",
     title: "व्यावसायिक यात्रा",
     titleShort: "यात्रा",
     description:
@@ -155,6 +159,7 @@ export const translations: typeof enTranslations = {
     back: "वापस",
   },
   create: {
+    clock: "{{label}} (24 घंटे के प्रारूप में समय)",
     title: "व्यावसायिक यात्रा का अनुरोध",
     titleShort: "नई यात्रा",
     description:
@@ -191,6 +196,10 @@ export const translations: typeof enTranslations = {
     submit: "कार सेव करें",
   },
   logbook: {
+    chooseVehicle: "कंपनी की कार चुनें",
+    noVehicles: "पहले कंपनी की कार पंजीकृत करें।",
+    periodFrom: "अवधि की शुरुआत",
+    periodTo: "अवधि का अंत",
     title: "वाहन लॉगबुक",
     titleShort: "लॉगबुक",
     description:

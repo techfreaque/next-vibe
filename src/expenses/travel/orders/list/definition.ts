@@ -112,9 +112,9 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "orderNumber",
       presentation: {
-        heading: "employeeName",
+        heading: "destination",
         reference: "orderNumber",
-        priority: ["destination", "departAt", "status", "total"],
+        priority: ["purpose", "departAt", "status", "total", "employeeName"],
       },
       columns: [
         "orderNumber",

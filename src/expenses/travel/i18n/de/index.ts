@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       "Leer lassen, dann wählt die Buchhaltung das Konto beim Buchen.",
     orderNumber: "Reise",
     perDiem: "Verpflegungspauschale",
-    mileage: "Kilometerpauschale",
+    mileage: "Kilometergeld (Privatwagen)",
     total: "Gesamt",
     netDue: "Noch an Reisende auszuzahlen",
     expenseReport: "Spesenabrechnung",
@@ -147,6 +147,10 @@ export const translations: typeof enTranslations = {
     empty: "Noch keine Dienstreisen.",
   },
   get: {
+    openTrip: "Reise öffnen",
+    loggedDistance: "Kilometer im Fahrtenbuch",
+    noLoggedDistance: "Noch keine Fahrt eingetragen",
+    companyCarHelp: "Für den Firmenwagen gibt es kein Kilometergeld.",
     title: "Dienstreise",
     titleShort: "Reise",
     description:
@@ -158,6 +162,7 @@ export const translations: typeof enTranslations = {
     back: "Zurück",
   },
   create: {
+    clock: "{{label}} (Uhrzeit im 24-Stunden-Format)",
     title: "Dienstreise beantragen",
     titleShort: "Neue Reise",
     description:
@@ -194,6 +199,10 @@ export const translations: typeof enTranslations = {
     submit: "Fahrzeug speichern",
   },
   logbook: {
+    chooseVehicle: "Firmenwagen auswählen",
+    noVehicles: "Erfasse zuerst einen Firmenwagen.",
+    periodFrom: "Zeitraum ab",
+    periodTo: "Zeitraum bis",
     title: "Fahrtenbuch",
     titleShort: "Fahrtenbuch",
     description:

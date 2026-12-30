@@ -1,6 +1,7 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -10,6 +11,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -18,7 +20,6 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
-import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -31,7 +32,9 @@ import companyDefinition from "@/companies/[companyId]/get/definition";
 
 import { TravelTransport } from "../../enum";
 import { money } from "../../shared/format";
+import { FleetVehiclePicker } from "../../vehicles/picker";
 import { PerDiemDayTable } from "../shared/day-table";
+import { TravelDateTime } from "../shared/travel-date-time";
 import type definition from "./definition";
 
 export function TravelOrderCreateWidget({
@@ -44,6 +47,7 @@ export function TravelOrderCreateWidget({
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const c = field.children;
+  const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.POST>();
   const [companyId, transport, destinationCountry] = form.watch([
@@ -61,9 +65,12 @@ export function TravelOrderCreateWidget({
   const abroad = Boolean(
     homeCountry && destinationCountry && destinationCountry !== homeCountry,
   );
-  const byCar =
-    transport === TravelTransport.COMPANY_VEHICLE ||
-    transport === TravelTransport.PRIVATE_CAR;
+  const companyCar = transport === TravelTransport.COMPANY_VEHICLE;
+  const openTrip = (orderId: string): void => {
+    void import("../[orderId]/get/definition").then(({ default: def }) =>
+      push(def.GET, { urlPathParams: { orderId } }),
+    );
+  };
   // Most trips stay in the company's own country.
   useEffect(() => {
     if (homeCountry && !form.getValues("destinationCountry")) {
@@ -94,7 +101,18 @@ export function TravelOrderCreateWidget({
             <ResultBanner
               variant="success"
               title={`${data.order.orderNumber}: ${t(data.order.status)}`}
-            />
+              message={
+                data.order.transport === TravelTransport.COMPANY_VEHICLE
+                  ? t("get.companyCarHelp")
+                  : undefined
+              }
+            >
+              {interactive && (
+                <Button type="button" onClick={() => openTrip(data.order.id)}>
+                  {t("get.openTrip")}
+                </Button>
+              )}
+            </ResultBanner>
             <DetailGrid columns={2}>
               <DetailField
                 label={t("fields.perDiem")}
@@ -143,24 +161,32 @@ export function TravelOrderCreateWidget({
           fieldName="destinationCountry"
           field={{ ...c.destinationCountry, description: undefined }}
         />
-        <DateTimeFieldWidget
-          utcWallClock
-          fieldName="departAt"
-          field={c.departAt}
-        />
-        <DateTimeFieldWidget
-          utcWallClock
-          fieldName="returnAt"
-          field={c.returnAt}
-        />
+        <TravelDateTime fieldName="departAt" field={c.departAt} />
+        <TravelDateTime fieldName="returnAt" field={c.returnAt} />
         <SelectFieldWidget fieldName="transport" field={c.transport} />
-        {!interactive || transport === TravelTransport.COMPANY_VEHICLE ? (
-          <EntityPickerFieldWidget
-            fieldName="vehicleAssetId"
-            field={c.vehicleAssetId}
-          />
+        {companyCar && interactive ? (
+          <Div className="flex flex-col gap-2">
+            <FleetVehiclePicker companyId={companyId} />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => {
+                void import("../../vehicles/definition").then(
+                  ({ default: def }) =>
+                    push(def.POST, {
+                      data: { companyId },
+                      popNavigationOnSuccess: 1,
+                    }),
+                );
+              }}
+            >
+              {t("vehicle.title")}
+            </Button>
+          </Div>
         ) : null}
-        {!interactive || byCar ? (
+        {!interactive || transport === TravelTransport.PRIVATE_CAR ? (
           <IntFieldWidget
             fieldName="distanceKm"
             field={withValue(c.distanceKm, undefined, null)}

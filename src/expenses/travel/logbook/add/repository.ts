@@ -15,8 +15,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
-import { fleetVehicles, travelOrders, vehicleTrips } from "../../db";
-import { LogbookIssue } from "../../enum";
+import { fleetVehicles, vehicleTrips } from "../../db";
+import { LogbookIssue, TravelTransport, TripPurpose } from "../../enum";
+import { loadOrderAccess } from "../../orders/shared/order";
 import { loadTravelCompany, toCents, travelFail } from "../../shared/company";
 import type {
   VehicleTripAddRequest,
@@ -85,16 +86,23 @@ export class VehicleTripAddRepository {
           }
         }
         if (data.travelOrderId) {
-          const [order] = await tx
-            .select({ id: travelOrders.id })
-            .from(travelOrders)
-            .where(
-              and(
-                eq(travelOrders.id, data.travelOrderId),
-                eq(travelOrders.companyId, data.companyId),
-              ),
-            );
-          if (!order) {
+          const access = await loadOrderAccess(
+            tx,
+            data.travelOrderId,
+            userId,
+            logger,
+            locale,
+          );
+          if (!access.success) {
+            return access;
+          }
+          const { order } = access.data;
+          if (
+            order.companyId !== data.companyId ||
+            order.transport !== TravelTransport.COMPANY_VEHICLE ||
+            order.vehicleAssetId !== data.vehicleAssetId ||
+            data.purpose !== TripPurpose.BUSINESS
+          ) {
             return travelFail(
               locale,
               "errors.orderInvalid",

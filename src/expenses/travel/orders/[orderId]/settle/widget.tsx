@@ -18,7 +18,6 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { DateTimeFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/datetime-field/widget";
 import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
@@ -28,6 +27,7 @@ import { AccountFieldWidget } from "@/chart-of-accounts/account/account-field";
 import { money } from "../../../shared/format";
 import { PerDiemDayTable } from "../../shared/day-table";
 import { TravelOrderSummary, useTravelOrder } from "../../shared/order-summary";
+import { TravelDateTime } from "../../shared/travel-date-time";
 import type definition from "./definition";
 
 export function TravelOrderSettleWidget({
@@ -142,11 +142,7 @@ export function TravelOrderSettleWidget({
     >
       {order ? <TravelOrderSummary order={order} /> : null}
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <DateTimeFieldWidget
-          utcWallClock
-          fieldName="returnAt"
-          field={c.returnAt}
-        />
+        <TravelDateTime fieldName="returnAt" field={c.returnAt} />
         <IntFieldWidget
           fieldName="distanceKm"
           field={withValue(c.distanceKm, undefined, null)}

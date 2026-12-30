@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { fixedAssets } from "@/assets/db";
 import { isoDay } from "@/expenses/shared/endpoint-basics";
 import { hrEmployees } from "@/hr/db";
 
@@ -47,42 +48,62 @@ export class VehicleLogbookRepository {
       if (!company.success) {
         return company;
       }
-      const asset = await companyAssetExists(
-        db,
-        data.companyId,
-        data.vehicleAssetId,
-      );
-      if (!asset) {
+      const vehicles = data.vehicleAssetId
+        ? []
+        : await db
+            .select({
+              id: fleetVehicles.assetId,
+              name: fixedAssets.name,
+              plate: fleetVehicles.plate,
+            })
+            .from(fleetVehicles)
+            .innerJoin(
+              fixedAssets,
+              and(
+                eq(fixedAssets.id, fleetVehicles.assetId),
+                eq(fixedAssets.companyId, fleetVehicles.companyId),
+              ),
+            )
+            .where(eq(fleetVehicles.companyId, data.companyId))
+            .orderBy(asc(fixedAssets.name), asc(fleetVehicles.plate));
+      const asset = data.vehicleAssetId
+        ? await companyAssetExists(db, data.companyId, data.vehicleAssetId)
+        : null;
+      if (data.vehicleAssetId && !asset) {
         return travelFail(
           locale,
           "errors.vehicleInvalid",
           ErrorResponseTypes.NOT_FOUND,
         );
       }
-      const [vehicle] = await db
-        .select({ plate: fleetVehicles.plate })
-        .from(fleetVehicles)
-        .where(eq(fleetVehicles.assetId, asset.id));
-      const filters: SQL[] = [
-        eq(vehicleTrips.companyId, data.companyId),
-        eq(vehicleTrips.vehicleAssetId, asset.id),
-      ];
+      const [vehicle] = asset
+        ? await db
+            .select({ plate: fleetVehicles.plate })
+            .from(fleetVehicles)
+            .where(eq(fleetVehicles.assetId, asset.id))
+        : [];
+      const filters: SQL[] = [eq(vehicleTrips.companyId, data.companyId)];
       if (data.from) {
         filters.push(gte(vehicleTrips.tripDate, isoDay(data.from)));
       }
       if (data.to) {
         filters.push(lte(vehicleTrips.tripDate, isoDay(data.to)));
       }
-      const rows = await db
-        .select({ trip: vehicleTrips, driverName: hrEmployees.name })
-        .from(vehicleTrips)
-        .leftJoin(
-          hrEmployees,
-          eq(hrEmployees.id, vehicleTrips.driverEmployeeId),
-        )
-        .where(and(...filters))
-        .orderBy(asc(vehicleTrips.tripDate), asc(vehicleTrips.odometerStart))
-        .limit(TRIP_LIMIT);
+      const rows = asset
+        ? await db
+            .select({ trip: vehicleTrips, driverName: hrEmployees.name })
+            .from(vehicleTrips)
+            .leftJoin(
+              hrEmployees,
+              eq(hrEmployees.id, vehicleTrips.driverEmployeeId),
+            )
+            .where(and(eq(vehicleTrips.vehicleAssetId, asset.id), ...filters))
+            .orderBy(
+              asc(vehicleTrips.tripDate),
+              asc(vehicleTrips.odometerStart),
+            )
+            .limit(TRIP_LIMIT)
+        : [];
       const summary = summarizeLogbook(
         rows.map(({ trip }) => ({
           id: trip.id,
@@ -95,7 +116,8 @@ export class VehicleLogbookRepository {
         })),
       );
       return success({
-        vehicleName: asset.name,
+        vehicles,
+        vehicleName: asset?.name ?? "",
         plate: vehicle?.plate ?? null,
         currency: company.data.currency,
         trips: rows.map(({ trip, driverName }) => ({

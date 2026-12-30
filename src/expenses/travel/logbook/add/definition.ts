@@ -41,7 +41,21 @@ const { POST } = createEndpoint({
   icon: "plus" as const,
   tags: ["tags.fleet" as const],
   ui: { kind: "action", scope: "company" },
-  options: { formOptions: { persistForm: false } },
+  options: {
+    formOptions: { persistForm: false },
+    mutationOptions: {
+      onSuccess: async ({ requestData, logger }) => {
+        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+        const { default: logbook } = await import("../list/definition");
+        await apiClient.refetchEndpointVariants(logbook.GET, logger);
+        if (requestData.travelOrderId) {
+          const { refreshTravelOrders } =
+            await import("../../orders/shared/refresh");
+          await refreshTravelOrders(logger, requestData.travelOrderId);
+        }
+      },
+    },
+  },
   fields: customWidgetObject({
     render: VehicleTripAddWidgetLazy,
     usage: { request: "data", response: true },
@@ -57,12 +71,9 @@ const { POST } = createEndpoint({
       }),
       vehicleAssetId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
+        fieldType: FieldDataType.UUID,
         label: "fields.vehicleAssetId" as const,
         schema: z.uuid(),
-        listEndpoint: async () =>
-          (await import("@/assets/list/definition")).default.GET,
-        labelField: "name",
       }),
       driverEmployeeId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

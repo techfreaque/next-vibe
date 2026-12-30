@@ -655,6 +655,78 @@ describe("company car logbook and motor tax", () => {
     }
   });
 
+  it("links company-car distance without reimbursing it and lists only registered cars", async () => {
+    await pg.query(
+      "INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Office laptop')",
+      [crypto.randomUUID(), companySk],
+    );
+    const register = await FleetVehicleRepository.save(
+      {
+        companyId: companySk, assetId: car, plate: "ba-123ab",
+        fuel: VehicleFuel.DIESEL, powerKw: 110,
+        firstRegistration: new Date("2024-06-01"),
+        annualTaxBase: 1000, businessUseFrom: new Date("2024-06-01"),
+      }, ownerUser, logger, defaultLocale,
+    );
+    expect(register.success).toBe(true);
+    const fleet = await VehicleLogbookRepository.list(
+      { companyId: companySk }, travellerUser, logger, defaultLocale,
+    );
+    expect(fleet.success && fleet.data.vehicles).toEqual([
+      { id: car, name: "Octavia", plate: "BA-123AB" },
+    ]);
+
+    const plan = {
+      companyId: companySk,
+      purpose: "Site visit", destination: "Košice", destinationCountry: "SK",
+      departAt: new Date("2026-03-12T06:00:00Z"),
+      returnAt: new Date("2026-03-12T19:00:00Z"),
+      breakfasts: 0, lunches: 0, dinners: 0, distanceKm: 35,
+      advance: 0,
+    };
+    const companyTrip = await TravelOrderCreateRepository.create(
+      { ...plan, transport: TravelTransport.COMPANY_VEHICLE, vehicleAssetId: car },
+      travellerUser, logger, defaultLocale,
+    );
+    const privateTrip = await TravelOrderCreateRepository.create(
+      { ...plan, transport: TravelTransport.PRIVATE_CAR },
+      travellerUser, logger, defaultLocale,
+    );
+    expect(companyTrip.success).toBe(true);
+    expect(privateTrip.success).toBe(true);
+    if (!companyTrip.success || !privateTrip.success) {
+      return;
+    }
+    const orderId = companyTrip.data.order.id;
+    const drive = {
+      companyId: companySk, vehicleAssetId: car, travelOrderId: orderId,
+      tripDate: new Date("2026-03-12"), route: "Košice",
+      purpose: TripPurpose.BUSINESS, odometerStart: 1550, odometerEnd: 1585,
+    };
+    const open = async () => TravelOrderGetRepository.get(
+      { orderId }, travellerUser, logger, defaultLocale,
+    );
+    const before = await open();
+    expect(before.success && before.data.loggedDistanceKm).toBeNull();
+
+    const wrongOrder = await VehicleTripAddRepository.add(
+      { ...drive, travelOrderId: privateTrip.data.order.id },
+      travellerUser, logger, defaultLocale,
+    );
+    expect(wrongOrder.success).toBe(false);
+    expect(privateTrip.data.order.mileageCents).toBe(35 * 27);
+
+    const saved = await VehicleTripAddRepository.add(drive, travellerUser, logger, defaultLocale);
+    expect(saved.success && saved.data.km).toBe(35);
+    const reopened = await open();
+    expect(reopened.success && reopened.data.loggedDistanceKm).toBe(35);
+    expect(reopened.success && reopened.data.mileageCents).toBe(0);
+    expect(reopened.success && reopened.data.total).toBe(
+      companyTrip.data.order.perDiemCents / 100,
+    );
+    expect(reopened.success && reopened.data.expenseReportId).toBeNull();
+  });
+
   it("works out the yearly motor tax for the registered car", async () => {
     const tax = await MotorTaxRepository.calculate(
       { companyId: companySk, taxYear: 2026, advancesPaid: 100 },

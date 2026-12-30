@@ -28,6 +28,8 @@ import { type JSX, useEffect } from "react";
 import { billDateToday } from "@/payment/bill/create/dates";
 
 import { TripPurpose } from "../../enum";
+import { useTravelOrder } from "../../orders/shared/order-summary";
+import { FleetVehiclePicker } from "../../vehicles/picker";
 import logbookDefinition from "../list/definition";
 import type definition from "./definition";
 
@@ -42,10 +44,12 @@ export function VehicleTripAddWidget({
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.POST>();
-  const [companyId, vehicleAssetId] = form.watch([
+  const [companyId, vehicleAssetId, travelOrderId] = form.watch([
     "companyId",
     "vehicleAssetId",
+    "travelOrderId",
   ]);
+  const { order } = useTravelOrder(travelOrderId);
   const book = useApiQuery({
     endpoint: logbookDefinition.GET,
     requestData: {
@@ -84,8 +88,19 @@ export function VehicleTripAddWidget({
       });
     })();
   };
+  const openSaved = (): void => {
+    if (travelOrderId) {
+      void import("../../orders/[orderId]/get/definition").then(
+        ({ default: def }) =>
+          push(def.GET, { urlPathParams: { orderId: travelOrderId } }),
+      );
+    } else {
+      push(logbookDefinition.GET, { data: { companyId, vehicleAssetId } });
+    }
+  };
   return (
     <AdminForm
+      about={order ? `${order.destination} · ${order.orderNumber}` : undefined}
       title={t("trip.title")}
       description={t("trip.description")}
       primaryAction={
@@ -100,7 +115,14 @@ export function VehicleTripAddWidget({
             <ResultBanner
               variant="success"
               title={`${t("trip.success")}: ${data.km} km`}
-            />
+              message={travelOrderId ? t("get.companyCarHelp") : undefined}
+            >
+              {interactive && (
+                <Button type="button" onClick={openSaved}>
+                  {travelOrderId ? t("get.openTrip") : t("logbook.show")}
+                </Button>
+              )}
+            </ResultBanner>
             {data.finding ? (
               <ResultBanner
                 variant="warning"
@@ -112,10 +134,14 @@ export function VehicleTripAddWidget({
         ) : undefined
       }
     >
-      {interactive && book && book.plate === null ? (
+      {interactive && (!vehicleAssetId || (book && book.plate === null)) ? (
         <ResultBanner
           variant="warning"
-          title={t("errors.vehicleNotRegistered")}
+          title={t(
+            book && vehicleAssetId
+              ? "errors.vehicleNotRegistered"
+              : "logbook.chooseCar",
+          )}
         >
           <Button type="button" size="sm" onClick={openCar}>
             {t("vehicle.title")}
@@ -123,20 +149,32 @@ export function VehicleTripAddWidget({
         </ResultBanner>
       ) : null}
       <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
-        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
-        <EntityPickerFieldWidget
-          fieldName="vehicleAssetId"
-          field={c.vehicleAssetId}
-          showPrefilled
-          selectedLabel={book?.vehicleName}
-        />
+        {!travelOrderId && (
+          <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        )}
+        {travelOrderId && book?.vehicleName ? (
+          <Div className="text-sm">
+            {t("fields.vehicleAssetId")}: {book.vehicleName}
+            {book.plate ? ` (${book.plate})` : ""}
+          </Div>
+        ) : (
+          <FleetVehiclePicker
+            companyId={companyId}
+            onVehicleChange={() => {
+              form.resetField("odometerStart");
+              form.resetField("odometerEnd");
+            }}
+          />
+        )}
         <DateFieldWidget
           fieldName="tripDate"
           utcCalendarDay
           field={c.tripDate}
         />
         <TextFieldWidget fieldName="route" field={c.route} />
-        <SelectFieldWidget fieldName="purpose" field={c.purpose} />
+        {!travelOrderId && (
+          <SelectFieldWidget fieldName="purpose" field={c.purpose} />
+        )}
         <IntFieldWidget
           fieldName="odometerStart"
           field={withValue(c.odometerStart, undefined, null)}
