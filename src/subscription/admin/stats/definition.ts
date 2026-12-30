@@ -105,7 +105,7 @@ const { GET } = createEndpoint({
         label: "get.response.subscriptionStats.canceledCount.label",
       }),
       churnRate: senseFigureField(scopedTranslation, "scalar", {
-        label: "widget.canceledShare",
+        label: "get.response.subscriptionStats.churnRate.label",
       }),
       monthlyCount: senseFigureField(scopedTranslation, "scalar", {
         label: "get.response.intervalStats.monthlyCount.label",

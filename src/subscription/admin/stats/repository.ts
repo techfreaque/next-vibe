@@ -590,10 +590,7 @@ export class SubscriptionAdminStatsRepository {
       canceledCount: scalar("canceledCount", canceledCount, numberUnit, {
         link: subscriptionListLink(SubscriptionStatusAdminFilter.CANCELED),
       }),
-      churnRate: scalar("churnRate", churnRate, ratio, {
-        flow: true,
-        note: t("widget.churnHint"),
-      }),
+      churnRate: scalar("churnRate", churnRate, ratio, { flow: true }),
       monthlyCount: scalar("monthlyCount", monthlyCount, numberUnit),
       yearlyCount: scalar("yearlyCount", yearlyCount, numberUnit),
       yearlyRevenuePct: scalar("yearlyRevenuePct", yearlyRevenuePct, ratio, {
