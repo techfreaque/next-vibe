@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Použi predplatné ChatGPT, Claude alebo Google na čet, agentov a plánované úlohy. V rámci limitu predplatného za tokeny neplatíš.",
     ctaStart: "Stiahnuť",
     ctaGithub: "Zobraziť na GitHube",
+    shareLink: "Zdieľať odkaz na inštalátor",
     copyLink: "Skopírovať odkaz pre počítač",
     copied: "Skopírované. Otvor ho na počítači.",
     ctaMeta:
@@ -25,8 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "Necenzurované modely od {{subPrice}} mesačne",
     creditBilling: "Požiadavky čerpajú kredity.",
     receipt: {
-      caption:
-        "Príklad: {{cost}} navyše k predplatnému ChatGPT. Pri sadzbách API: {{value}}.",
+      calculationTitle: "Ako sa počíta odhad ceny API",
+      calculation:
+        "Príklad s {{model}} používa {{inputTokens}} vstupných a {{outputTokens}} výstupných tokenov. Sadzba za milión: {{inputRate}} na vstupe a {{outputRate}} na výstupe.",
       question:
         "Každé ráno o {{time}} {{timezone}} prejdi moju schránku. Povedz mi, na ktoré e-maily treba odpovedať, a priprav mi návrhy odpovedí.",
       answer:

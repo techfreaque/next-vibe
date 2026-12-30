@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Uruchamiaj czat, agentów i zadania cykliczne w ramach abonamentu ChatGPT, Claude lub Google. W granicach limitu abonamentu nie płacisz za tokeny.",
     ctaStart: "Pobierz",
     ctaGithub: "Zobacz na GitHubie",
+    shareLink: "Udostępnij link do instalatora",
     copyLink: "Skopiuj link na komputer",
     copied: "Skopiowano. Otwórz go na komputerze.",
     ctaMeta:
@@ -25,8 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "Modele bez cenzury od {{subPrice}} miesięcznie",
     creditBilling: "Zapytania zużywają kredyty.",
     receipt: {
-      caption:
-        "Przykład: {{cost}} ponad abonament ChatGPT. Według stawek API: {{value}}.",
+      calculationTitle: "Skąd bierze się szacunek kosztu API",
+      calculation:
+        "Przykład z {{model}} używa {{inputTokens}} tokenów wejścia i {{outputTokens}} tokenów wyjścia. Za milion: {{inputRate}} na wejściu i {{outputRate}} na wyjściu.",
       question:
         "Codziennie rano o {{time}} {{timezone}} sprawdź moją skrzynkę. Wskaż maile, na które trzeba odpisać, i przygotuj odpowiedzi.",
       answer:

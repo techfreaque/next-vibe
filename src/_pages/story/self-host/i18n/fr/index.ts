@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Utilisez votre abonnement ChatGPT, Claude ou Google pour les chats, les agents et les tâches planifiées. Aucun frais par jeton dans la limite de votre quota.",
     ctaStart: "Télécharger",
     ctaGithub: "Voir sur GitHub",
+    shareLink: "Partager le lien d’installation",
     copyLink: "Copier le lien pour votre ordinateur",
     copied: "Copié. Ouvrez-le sur votre ordinateur.",
     ctaMeta:
@@ -25,8 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "Modèles non censurés dès {{subPrice}} par mois",
     creditBilling: "Les appels consomment des crédits.",
     receipt: {
-      caption:
-        "Exemple : {{cost}} en plus de votre abonnement ChatGPT. Au tarif API : {{value}}.",
+      calculationTitle: "Comment le tarif API est estimé",
+      calculation:
+        "L’exemple utilise {{inputTokens}} jetons en entrée et {{outputTokens}} en sortie sur {{model}}. Par million : {{inputRate}} en entrée et {{outputRate}} en sortie.",
       question:
         "Fais le tri dans ma boîte mail chaque matin à {{time}} {{timezone}}. Dis-moi à quels messages je dois répondre et prépare les réponses.",
       answer:

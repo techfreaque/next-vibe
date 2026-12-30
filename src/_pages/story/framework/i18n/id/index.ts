@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     cta: "Siapkan langganan di server Anda",
   },
   mcp: {
-    title: "Setiap endpoint jadi tool untuk coding agent Anda.",
+    title: "Endpoint sebagai alat untuk agen coding",
     intro:
       "`bun i` menulis konfigurasi MCP untuk Claude Code, Cursor, VS Code, OpenCode, dan Codex. Buka repo di agent Anda, tool-nya sudah tersedia.",
     points: {

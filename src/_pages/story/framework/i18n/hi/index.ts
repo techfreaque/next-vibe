@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     cta: "अपने सर्वर पर प्लान सेट करें",
   },
   mcp: {
-    title: "हर endpoint आपके कोडिंग एजेंट के लिए एक टूल है।",
+    title: "कोडिंग एजेंट के लिए एंडपॉइंट टूल",
     intro:
       "`bun i` Claude Code, Cursor, VS Code, OpenCode और Codex के लिए MCP कॉन्फ़िग लिख देता है। repo को अपने एजेंट में खोलिए, टूल वहीं मिलेंगे।",
     points: {

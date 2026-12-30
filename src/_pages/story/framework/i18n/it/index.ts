@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     cta: "Configura l’abbonamento sulla tua istanza",
   },
   mcp: {
-    title: "Ogni endpoint è uno strumento per il tuo agente di coding.",
+    title: "Gli endpoint come strumenti per il tuo agente di codice",
     intro:
       "`bun i` scrive la configurazione MCP per Claude Code, Cursor, VS Code, OpenCode e Codex. Apri il repo nel tuo agente e gli strumenti sono già lì.",
     points: {

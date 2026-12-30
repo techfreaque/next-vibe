@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Use seu plano do ChatGPT, Claude ou Google para conversas, agentes e tarefas agendadas. Dentro da cota do plano, você não paga por token.",
     ctaStart: "Baixar",
     ctaGithub: "Ver no GitHub",
+    shareLink: "Compartilhar link do instalador",
     copyLink: "Copiar link para seu computador",
     copied: "Copiado. Abra no seu computador.",
     ctaMeta:
@@ -25,8 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "Modelos sem censura a partir de {{subPrice}} por mês",
     creditBilling: "As chamadas consomem créditos.",
     receipt: {
-      caption:
-        "Exemplo: {{cost}} a mais no seu plano ChatGPT. Pela tarifa da API: {{value}}.",
+      calculationTitle: "Como calculamos o custo da API",
+      calculation:
+        "O exemplo com {{model}} usa {{inputTokens}} tokens de entrada e {{outputTokens}} de saída. Por milhão de tokens: {{inputRate}} na entrada e {{outputRate}} na saída.",
       question:
         "Confira minha caixa de entrada toda manhã às {{time}} {{timezone}}. Me diga quais e-mails precisam de resposta e prepare os rascunhos.",
       answer:

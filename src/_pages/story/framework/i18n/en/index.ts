@@ -126,7 +126,7 @@ export const translations = {
     cta: "Set up your subscription for self-hosting",
   },
   mcp: {
-    title: "Every endpoint is a tool for your coding agent.",
+    title: "Endpoints as tools for your coding agent",
     intro:
       "`bun i` writes the MCP config for Claude Code, Cursor, VS Code, OpenCode and Codex. Open the repo in your agent and the tools are there.",
     points: {

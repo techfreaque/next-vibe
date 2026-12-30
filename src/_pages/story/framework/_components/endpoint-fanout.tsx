@@ -36,7 +36,7 @@ export function EndpointFanout({
 }): JSX.Element {
   return (
     <Div className="relative flex min-w-0 flex-col gap-3">
-      <Div className="vibe-static-code order-2 overflow-hidden sm:order-none rounded-xl border border-slate-800 bg-slate-950 shadow-sm [&_.token.comment]:text-slate-400!">
+      <Div className="vibe-static-code hidden overflow-hidden sm:block rounded-xl border border-slate-800 bg-slate-950 shadow-sm [&_.token.comment]:text-slate-400!">
         <Div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
           <Span className="font-mono text-xs text-slate-300">{filename}</Span>
         </Div>
@@ -45,6 +45,15 @@ export function EndpointFanout({
           <Span className="text-slate-100">{genLabel}</Span>
           <Span className="text-slate-400">{genNote}</Span>
         </Div>
+      </Div>
+      <Div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 sm:hidden">
+        <Div className="border-b border-slate-800 bg-slate-900 px-4 py-2 font-mono text-xs text-slate-300">
+          {filename}
+        </Div>
+        <StaticCode
+          code={code.split("\n").slice(0, 2).join("\n")}
+          language="typescript"
+        />
       </Div>
       <Div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {surfaces.map(({ key, icon: Icon, title, detail, mono }) => (
@@ -67,7 +76,7 @@ export function EndpointFanout({
           </Div>
         ))}
       </Div>
-      <Div className="order-3 flex flex-wrap items-center gap-1.5 sm:order-none">
+      <Div className="flex flex-wrap items-center gap-1.5">
         <Span className="mr-0.5 text-xs font-medium text-muted-foreground">
           {more.label}
         </Span>

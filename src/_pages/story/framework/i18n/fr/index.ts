@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     cta: "Configurer votre abonnement sur votre instance",
   },
   mcp: {
-    title: "Chaque endpoint devient un outil pour votre agent de code.",
+    title: "Des points d’accès utilisables par votre agent de code",
     intro:
       "`bun i` écrit la config MCP pour Claude Code, Cursor, VS Code, OpenCode et Codex. Ouvrez le dépôt dans votre agent : les outils sont là.",
     points: {

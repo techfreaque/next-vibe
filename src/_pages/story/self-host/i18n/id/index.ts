@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Jalankan chat, agen, dan tugas terjadwal dengan paket ChatGPT, Claude, atau Google Anda. Selama masih dalam kuota paket, Anda tidak dikenai biaya per token.",
     ctaStart: "Unduh",
     ctaGithub: "Lihat di GitHub",
+    shareLink: "Bagikan tautan penginstal",
     copyLink: "Salin tautan untuk komputer Anda",
     copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta:
@@ -25,8 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "Model tanpa sensor mulai {{subPrice}} per bulan",
     creditBilling: "Panggilan memakai kredit.",
     receipt: {
-      caption:
-        "Contoh: tambahan {{cost}} pada paket ChatGPT Anda. Dengan tarif API: {{value}}.",
+      calculationTitle: "Cara menghitung biaya API",
+      calculation:
+        "Contoh dengan {{model}} memakai {{inputTokens}} token masukan dan {{outputTokens}} token keluaran. Tarif per juta token: {{inputRate}} untuk masukan dan {{outputRate}} untuk keluaran.",
       question:
         "Cek kotak masuk saya setiap pagi pukul {{time}} {{timezone}}. Beri tahu email mana yang perlu dibalas dan siapkan drafnya.",
       answer:

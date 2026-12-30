@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "चैट, एजेंट और शेड्यूल किए गए काम अपने ChatGPT, Claude या Google प्लान पर चलाएँ। प्लान के कोटे के भीतर हर टोकन की लागत $0 है।",
     ctaStart: "डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
+    shareLink: "इंस्टॉलर लिंक शेयर करें",
     copyLink: "अपने कंप्यूटर के लिए लिंक कॉपी करें",
     copied: "कॉपी हो गया। इसे अपने कंप्यूटर पर खोलें।",
     ctaMeta:
@@ -25,7 +26,9 @@ export const translations: typeof enTranslations = {
     noPlan: "बिना सेंसर वाले मॉडल {{subPrice}} प्रति माह से",
     creditBilling: "अनुरोधों में क्रेडिट खर्च होते हैं।",
     receipt: {
-      caption: "उदाहरण: ChatGPT प्लान के अलावा {{cost}}। API दर पर: {{value}}।",
+      calculationTitle: "API लागत कैसे निकाली गई",
+      calculation:
+        "{{model}} के उदाहरण में {{inputTokens}} इनपुट और {{outputTokens}} आउटपुट टोकन हैं। प्रति दस लाख टोकन दर: इनपुट {{inputRate}} और आउटपुट {{outputRate}}।",
       question:
         "रोज़ सुबह {{time}} {{timezone}} पर मेरा इनबॉक्स देखो। बताओ किन ईमेल का जवाब देना है और उनके ड्राफ़्ट बना दो।",
       answer:

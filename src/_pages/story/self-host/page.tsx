@@ -76,9 +76,8 @@ import { SITE_CONTAINER } from "../constants";
 import { CopyDownloadLink, HeroDownload } from "./hero-download";
 import { scopedTranslation } from "./i18n";
 import {
-  getReceiptListValueUsd,
+  getReceiptExamplePricing,
   getSubscriptionModels,
-  RECEIPT_CASH_COST_USD,
   SUBSCRIPTION_ACCOUNTS,
   type SubscriptionAccount,
   type SubscriptionModel,
@@ -90,7 +89,7 @@ export interface SelfHostPageData {
   locale: CountryLanguage;
   /** Cheapest monthly plan, formatted for the locale. */
   subPrice: string;
-  receiptValueUsd: number;
+  receiptPricing: ReturnType<typeof getReceiptExamplePricing>;
   subscriptionModels: Record<SubscriptionAccount, SubscriptionModel[]>;
   downloads: InstallerDownloads;
 }
@@ -104,7 +103,7 @@ export async function tanstackLoader({
   return {
     locale,
     subPrice: getSubscriptionTiers(locale)[0]?.priceLabel ?? "",
-    receiptValueUsd: getReceiptListValueUsd(),
+    receiptPricing: getReceiptExamplePricing(),
     subscriptionModels: {
       chatgpt: getSubscriptionModels("chatgpt"),
       claude: getSubscriptionModels("claude"),
@@ -220,11 +219,11 @@ function formatReceiptValue(locale: CountryLanguage, usd: number): string {
 function Hero({
   locale,
   subPrice,
-  receiptValueUsd,
+  receiptPricing,
 }: {
   locale: CountryLanguage;
   subPrice: string;
-  receiptValueUsd: number;
+  receiptPricing: ReturnType<typeof getReceiptExamplePricing>;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
@@ -253,6 +252,7 @@ function Hero({
               label={t("hero.ctaStart")}
               copyLabel={t("hero.copyLink")}
               copiedLabel={t("hero.copied")}
+              shareLabel={t("hero.shareLink")}
             />
             <Cta
               href={GITHUB_REPO_URL}
@@ -310,16 +310,37 @@ function Hero({
             <Div className="pb-4">
               <SubscriptionReceipt
                 locale={locale}
-                listValueUsd={receiptValueUsd}
+                listValueUsd={receiptPricing.listValueUsd}
               />
             </Div>
-            <P className="flex items-start gap-2 border-t border-border px-4 py-3 text-sm leading-relaxed text-foreground">
-              <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              {t("hero.receipt.caption", {
-                cost: formatReceiptValue(locale, RECEIPT_CASH_COST_USD),
-                value: formatReceiptValue(locale, receiptValueUsd),
-              })}
-            </P>
+            <Details className="group border-t border-border [&_summary::-webkit-details-marker]:hidden">
+              <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-medium">
+                <Span className="flex items-center gap-2">
+                  <Receipt className="size-4 shrink-0 text-primary" />
+                  {t("hero.receipt.calculationTitle")}
+                </Span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </Summary>
+              <P className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">
+                {t("hero.receipt.calculation", {
+                  model: receiptPricing.model,
+                  inputTokens: new Intl.NumberFormat(
+                    toIntlLocale(locale),
+                  ).format(receiptPricing.inputTokens),
+                  outputTokens: new Intl.NumberFormat(
+                    toIntlLocale(locale),
+                  ).format(receiptPricing.outputTokens),
+                  inputRate: formatReceiptValue(
+                    locale,
+                    receiptPricing.inputRate,
+                  ),
+                  outputRate: formatReceiptValue(
+                    locale,
+                    receiptPricing.outputRate,
+                  ),
+                })}
+              </P>
+            </Details>
           </Div>
         </Div>
       </Div>
@@ -879,7 +900,7 @@ function FaqSection({
 export function TanstackPage({
   locale,
   subPrice,
-  receiptValueUsd,
+  receiptPricing,
   subscriptionModels,
   downloads,
 }: SelfHostPageData): JSX.Element {
@@ -893,7 +914,7 @@ export function TanstackPage({
       <Hero
         locale={locale}
         subPrice={subPrice}
-        receiptValueUsd={receiptValueUsd}
+        receiptPricing={receiptPricing}
       />
 
       <PowerSection
@@ -951,6 +972,7 @@ export function TanstackPage({
                 label={t("hero.ctaStart")}
                 copyLabel={t("hero.copyLink")}
                 copiedLabel={t("hero.copied")}
+                shareLabel={t("hero.shareLink")}
               />
               <Cta
                 href={GITHUB_REPO_URL}

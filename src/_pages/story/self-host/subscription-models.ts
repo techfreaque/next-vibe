@@ -95,17 +95,28 @@ export const RECEIPT_CASH_COST_USD = 0;
 const RECEIPT_TOKENS = { input: 18_400, output: 1_150 };
 
 /** What the demo turn would cost at the route's list price, in USD. */
-export function getReceiptListValueUsd(): number {
+export function getReceiptExamplePricing(): {
+  model: string;
+  inputRate: number;
+  outputRate: number;
+  inputTokens: number;
+  outputTokens: number;
+  listValueUsd: number;
+} {
   const route = chatModelOptionsPool.find(
     ({ id, apiProvider }) =>
       id === RECEIPT_MODEL_ID && apiProvider === ApiProvider.NATIVE_AGENT,
   );
-  if (route === undefined) {
-    return 0;
-  }
-  const input = route.inputTokenCost ?? 0;
-  const output = route.outputTokenCost ?? 0;
-  return (
-    (input * RECEIPT_TOKENS.input + output * RECEIPT_TOKENS.output) / 1_000_000
-  );
+  const inputRate = route?.inputTokenCost ?? 0;
+  const outputRate = route?.outputTokenCost ?? 0;
+  return {
+    model: route?.name ?? RECEIPT_MODEL_ID,
+    inputRate,
+    outputRate,
+    inputTokens: RECEIPT_TOKENS.input,
+    outputTokens: RECEIPT_TOKENS.output,
+    listValueUsd:
+      (inputRate * RECEIPT_TOKENS.input + outputRate * RECEIPT_TOKENS.output) /
+      1_000_000,
+  };
 }

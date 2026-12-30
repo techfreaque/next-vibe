@@ -52,36 +52,95 @@ const { POST } = createEndpoint({
   examples: { /* typed request + response samples */ },
 });`;
 
-export const CONTACT_REPOSITORY = `// src/contact/repository.ts (trimmed)
+export const CONTACT_REPOSITORY = `// src/contact/repository.ts (excerpts)
 export class ContactRepository {
   static async submitContactForm(
-    data: ContactRequest, // typed from the definition
+    input: ContactRequest,
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: ContactT,
+    request?: Pick<NextRequest, "headers" | "nextUrl">,
+    /** The chat the call runs in (AI tool calls): "share this chat" target. */
+    currentChat?: Pick<ToolExecutionContext, "threadId" | "rootFolderId">,
   ): Promise<ResponseType<ContactResponse>> {
-    if (isContactMessageEmpty(data.message)) {
-      return fail({ // no throw, anywhere
-        message: t("errors.validation.messageEmpty"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+    const data = currentChat
+      ? withCurrentChatThread(input, currentChat)
+      : input;
+    if (data.shareThread && !data.threadId) {
+      return withRouteFailureSource(
+        fail({
+          message: t("threadAttachment.errors.invalidUpload"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "contact-missing-shared-thread",
+      );
     }
-    const [contact] = await db
-      .insert(contacts) // Drizzle table from ./db.ts
-      .values({
-        name: data.name,
-        message: data.message,
-        status: ContactStatus.NEW,
-        // email, subject, priority, locale, ...
-      })
-      .returning();
-    // no row: fail({ errorType: DATABASE_ERROR, ... })
-    return success({
-      success: t("response.success"),
-      messageId: contact.id,
-      status: [ContactStatus.NEW],
-    });
+    if (isContactMessageMissing(data)) {
+      logger.warn("Rejected contact form submission with an empty message", {
+        leadId: user.leadId,
+        subject: data.subject,
+      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.validation.messageEmpty"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "contact-empty-message",
+      );
+    }
+
+    try {
+      // … permissions, rate limits and attachment preparation
+      // The ticket, opening message and consented snapshot commit together.
+      const attachmentId = attachment ? crypto.randomUUID() : undefined;
+      const contact = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(contacts)
+          .values({
+            name: data.name,
+            email: email ?? null,
+            subject: data.subject,
+            category: ticketCategoryForSubject(data.subject),
+            message: data.message,
+            status: ContactStatus.NEW,
+            priority: data.priority,
+            userId,
+            leadId,
+            // Keep the opening locale as a regional hint for later replies.
+            locale: localeForTicketMessages(
+              [data.message],
+              locale,
+              accountLocale,
+            ),
+            page,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lastActivityAt: new Date(),
+          })
+          .returning();
+        if (created) {
+          await tx
+            .insert(contactTicketMessages)
+            .values(
+              SupportTicketRepository.openingMessage(created, userId ?? null),
+            );
+          if (attachment && attachmentId) {
+            await tx.insert(contactThreadAttachments).values({
+              ...attachment,
+              id: attachmentId,
+              contactId: created.id,
+            });
+          }
+        }
+        return created;
+      });
+      // … ticket notifications and response
+    } catch (error) {
+      // … return a database failure response
+    }
   }
 }`;
 
@@ -89,36 +148,69 @@ export const CONTACT_ROUTE = `// src/contact/route.ts (imports omitted)
 export const { POST, tools } = endpointsHandler({
   endpoint: contactEndpoints,
   [Methods.POST]: {
-    handler: ({ data, user, locale, logger, t, request }) =>
-      ContactRepository.submitContactForm(data, user, locale, logger, t, request),
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      request,
+      toolExecutionContext,
+    }) =>
+      ContactRepository.submitContactForm(
+        data,
+        user,
+        locale,
+        logger,
+        t,
+        request,
+        toolExecutionContext,
+      ),
+    requestDefaults: (ctx, { requestData }) =>
+      ContactRepository.getRequestDefaults(ctx, requestData),
   },
 });`;
 
-export const CONTACT_WIDGET = `// src/contact/widget.tsx (trimmed)
+export const CONTACT_WIDGET = `// src/contact/widget.tsx (excerpts)
 export function ContactFormWidget({
   field,
   embedded = false,
   incognitoExport,
 }: ContactFormWidgetProps): React.JSX.Element {
+  const children = field.children;
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  // ... form state and handlers
+  const form = useWidgetForm<typeof definition.POST>();
+  const onSubmit = useWidgetOnSubmit();
+  const platform = useWidgetPlatform();
+  const isGuest = useWidgetUser().isPublic;
+  const isCli = platform === Platform.CLI || platform === Platform.MCP;
+  // … form state and success response
 
-  if (data?.success) {
-    // ... CLI and MCP success layout
+  // CLI form: no header (outer frame has it), tight spacing
+  if (isCli) {
     return (
-      <Div className="flex flex-col gap-4 p-4">
-        <Div className="rounded-lg border border-success/30 bg-success/10 p-6 flex flex-col items-center gap-3 text-center">
-          {/* ... success icon */}
-          <Span className="font-semibold text-base">{t("success.title")}</Span>
-          <Span className="text-sm text-muted-foreground max-w-sm">
-            {t("success.description")}
-          </Span>
-        </Div>
+      <Div className="flex flex-col gap-2">
+        <FormAlertWidget field={{}} />
+        <TextFieldWidget fieldName="name" field={children.name} />
+        {/* … remaining fields */}
       </Div>
     );
   }
-  // ... contact form JSX
+
+  // … web form header
+      <FormAlertWidget field={{}} />
+
+      <TextFieldWidget fieldName="name" field={children.name} />
+      {isGuest && (
+        <Div ref={emailFieldRef}>
+          <EmailFieldWidget fieldName="email" field={children.email} />
+        </Div>
+      )}
+      <SelectFieldWidget fieldName="subject" field={children.subject} />
+      <SelectFieldWidget fieldName="priority" field={children.priority} />
+      <TextareaFieldWidget fieldName="message" field={children.message} />
+  // … attachment options and submit controls
 }`;
 
 const sampleContact = {
@@ -195,18 +287,20 @@ confirmation: user approves
 example response:
   success: ${JSON.stringify(contactEnglish.response.success)}`;
 
-export const SURFACE_CRON = `// src/credits/expire/task.ts (trimmed)
-// any endpoint, on a schedule
+export const SURFACE_CRON = `// src/credits/expire/task.ts (imports omitted)
 const creditExpirationTask = createCronTask(
   creditExpirationTaskDefinition.POST,
-  tools.POST, // the same handler the web, CLI and MCP call
+  tools.POST,
   {
     id: "credits-expire",
-    schedule: CRON_SCHEDULES.DAILY_MIDNIGHT,
+    name: "expire.post.title",
+    description: "expire.task.description",
+    schedule: CRON_SCHEDULE_HELPERS.dailyAt(0, 8),
     category: TaskCategory.MAINTENANCE,
+    enabled: true,
+    hidden: true,
     priority: CronTaskPriority.MEDIUM,
     timeout: TASK_TIMEOUTS.SHORT,
-    enabled: true,
     taskInput: undefined,
   },
 );`;

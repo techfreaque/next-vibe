@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     cta: "Nastav predplatné na vlastnej inštancii",
   },
   mcp: {
-    title: "Každý koncový bod je nástroj pre tvojho programovacieho agenta.",
+    title: "Endpointy ako nástroje pre programovacieho agenta",
     intro:
       "Príkaz `bun i` zapíše nastavenie MCP pre Claude Code, Cursor, VS Code, OpenCode a Codex. Keď v agentovi otvoríš repozitár, nástroje budú dostupné.",
     points: {
