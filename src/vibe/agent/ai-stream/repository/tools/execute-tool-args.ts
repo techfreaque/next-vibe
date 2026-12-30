@@ -126,7 +126,7 @@ import {
   parsesAsJson,
   repairToolArguments,
 } from "../../providers/wire/tool-args-repair";
-import { AI_RUN_ALIAS } from "../../run/constants";
+import { AI_RUN_ALIAS, AI_RUN_ALIASES } from "../../run/constants";
 import {
   countUnquotedEscapedBreaks,
   reescapeLooseJsonObject,
@@ -1784,10 +1784,13 @@ function unwrapQuotedReference(value: string): string {
  * then only requires the canonical field to be absent.
  */
 export function renameToolFieldAliases(
-  toolName: string,
+  requestedToolName: string,
   schemaFields: readonly string[] | null,
   args: ArgsRecord,
 ): ArgsRecord {
+  const toolName = AI_RUN_ALIASES.includes(requestedToolName)
+    ? AI_RUN_ALIAS
+    : requestedToolName;
   let result = args;
   if (
     (toolName === IMAGE_GEN_ALIAS ||
@@ -1895,7 +1898,7 @@ export function renameToolFieldAliases(
     result = without(result, "files");
   }
   if (
-    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    toolName === AI_RUN_ALIAS &&
     typeof result["fresh"] === "boolean" &&
     (result["name"] === undefined ||
       result["name"] === null ||
@@ -1908,7 +1911,7 @@ export function renameToolFieldAliases(
   const runFile = result["fileUrl"];
   const runPrompt = result["prompt"];
   if (
-    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    toolName === AI_RUN_ALIAS &&
     typeof runFile === "string" &&
     typeof runPrompt === "string"
   ) {
@@ -2120,7 +2123,7 @@ export function renameToolFieldAliases(
   }
   const folderId = result["folderId"];
   if (
-    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    toolName === AI_RUN_ALIAS &&
     (schemaFields === null || schemaFields.includes("rootFolderId")) &&
     result["rootFolderId"] === "background"
   ) {

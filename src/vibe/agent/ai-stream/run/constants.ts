@@ -4,6 +4,13 @@ import {
 } from "next-vibe/core/execution-context";
 
 export const AI_RUN_ALIAS = "ai-run" as const;
+export const AI_RUN_ALIASES: readonly string[] = [
+  AI_RUN_ALIAS,
+  "run-ai",
+  "agent-run",
+  "subagent-run",
+  "coding-agent",
+];
 export const AGENT_SAY_ALIAS = "agent-say" as const;
 export const AGENT_STOP_ALIAS = "agent-stop" as const;
 export const AGENT_LIST_ALIAS = "agent-list" as const;

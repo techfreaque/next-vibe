@@ -54,7 +54,7 @@ import {
 } from "../providers/native-agent/options/schema";
 import { scopedTranslation } from "../stream/i18n";
 import {
-  AI_RUN_ALIAS,
+  AI_RUN_ALIASES,
   hasAiRunModelSource,
   isValidAgentName,
 } from "./constants";
@@ -72,13 +72,7 @@ const { POST: runPost } = createEndpoint({
   requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "run"],
-  aliases: [
-    AI_RUN_ALIAS,
-    "run-ai",
-    "agent-run",
-    "subagent-run",
-    "coding-agent",
-  ],
+  aliases: [...AI_RUN_ALIASES],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.PUBLIC,

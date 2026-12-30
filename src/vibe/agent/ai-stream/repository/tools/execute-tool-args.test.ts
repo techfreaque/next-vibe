@@ -76,19 +76,34 @@ describe("normalizeExecuteToolArgs", () => {
   });
 
   it("uses the registered Background root for each ai-run alias", () => {
-    for (const toolName of ["ai-run", "run-ai", "agent-run"]) {
+    for (const toolName of [
+      "ai-run",
+      "run-ai",
+      "agent-run",
+      "subagent-run",
+      "coding-agent",
+    ]) {
       const input = {
         prompt: "Review the fixture",
         skill: "fixture",
         rootFolderId: "background",
+        fresh: true,
+        context: "Keep it short",
+        fileUrl: "https://example.test/fixture.txt",
+      };
+      const expected = {
+        prompt: "Review the fixture\nFile: https://example.test/fixture.txt",
+        skill: "fixture",
+        rootFolderId: DefaultFolderId.BACKGROUND,
+        instructions: "Keep it short",
       };
       expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
         toolName,
-        input: { ...input, rootFolderId: DefaultFolderId.BACKGROUND },
+        input: expected,
       });
       expect(
-        renameToolFieldAliases(toolName, Object.keys(input), input),
-      ).toMatchObject({ rootFolderId: DefaultFolderId.BACKGROUND });
+        renameToolFieldAliases(toolName, Object.keys(expected), input),
+      ).toEqual(expected);
     }
     const unrelated = { rootFolderId: "background" };
     expect(renameToolFieldAliases("chat-threads", null, unrelated)).toEqual(
