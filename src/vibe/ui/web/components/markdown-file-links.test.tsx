@@ -1,21 +1,29 @@
-/// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
-
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
+import { ChatMediaNames } from "next-vibe/agent/chat/storage/chat-media-names";
+import {
+  mergeSignedFileQuery,
+  signableChatFilePath,
+  withSignedFileParams,
+} from "next-vibe/agent/chat/storage/signed-file-url-params";
+import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
+import { ChatFileRepository } from "next-vibe/agent/chat/threads/files/[threadId]/[filename]/repository";
 import { cortexReturnThreadPath } from "next-vibe/agent/cortex/_shared/viewer-link";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { LoggerProvider } from "../hooks/logger-provider";
 
-const fileRoot = "/api/en-GLOBAL/vibe/agent/chat/threads/files";
-const chatVideo = `${fileRoot}/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/clip.mp4`;
-const signedVideo = `${chatVideo}?fileExpires=1&fileSig=x`;
+const threadId = "11111111-1111-4111-8111-111111111111";
+const chatVideo = buildStorageFilePath(threadId, "clip.mp4");
+const signedVideo = withSignedFileParams(chatVideo, 1, "x");
 let signingState: "signed" | "pending" = "signed";
 let pathname = "/";
 const signedSources: (string | null | undefined)[] = [];
 
 void mock.module("next-vibe/agent/cortex/_shared/use-viewer-origin", () => ({
-  useCortexViewerOrigin: () => pathname,
+  useCortexViewerOrigin: (): string => pathname,
 }));
 
 // The chat view's signing component needs the widget context; stand in for
@@ -29,10 +37,15 @@ void mock.module("next-vibe/agent/chat/storage/use-signed-file-url", () => ({
     children: (link: string | null | undefined) => ReactNode;
   }): ReactNode => {
     signedSources.push(src);
-    if (src !== chatVideo) {
+    const path = signableChatFilePath(src);
+    if (!src || !path) {
       return children(src);
     }
-    return children(signingState === "signed" ? signedVideo : undefined);
+    return children(
+      signingState === "signed"
+        ? mergeSignedFileQuery(src, withSignedFileParams(path, 1, "x"))
+        : undefined,
+    );
   },
 }));
 
@@ -52,11 +65,49 @@ it("signs chat file links and videos in markdown like the file footers", async (
   const html = await render(
     `[the file](${chatVideo}) ![clip](${chatVideo}) [site](https://example.com/a)`,
   );
-  expect(html).toContain(`href="${chatVideo}?fileExpires=1&amp;fileSig=x"`);
-  expect(html).toContain(`src="${chatVideo}?fileExpires=1&amp;fileSig=x"`);
+  const escapedVideo = signedVideo.replaceAll("&", "&amp;");
+  expect(html).toContain(`href="${escapedVideo}"`);
+  expect(html).toContain(`src="${escapedVideo}"`);
   expect(html).toContain('href="https://example.com/a"');
   expect(html).not.toContain("via=");
   expect(signedSources).toContain(chatVideo);
+});
+
+it("renders an assistant's named download from a bare WebP alias as a signed link", async () => {
+  signingState = "signed";
+  const filename = "44444444-4444-4444-8444-444444444444.webp";
+  const path = buildStorageFilePath(threadId, filename);
+  const lookup = spyOn(
+    ChatFileRepository,
+    "getFileSourceWithReason",
+  ).mockResolvedValue({
+    source: { threadId, filename, contentType: "image/webp" },
+  });
+  try {
+    const registry = new ChatMediaNames(
+      {
+        isPublic: true,
+        leadId: "33333333-3333-4333-8333-333333333333",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      "en-GLOBAL",
+      createEndpointLogger(false, "en-GLOBAL"),
+      true,
+    );
+    const file = await registry.made(path);
+    expect(file).not.toBeNull();
+    const html = await render(
+      registry.answerText(
+        `[Download](${file?.name}?download=01-descriptive-name)`,
+      ),
+    );
+
+    expect(html).toContain(
+      `href="${path}?download=01-descriptive-name&amp;fileExpires=1&amp;fileSig=x"`,
+    );
+  } finally {
+    lookup.mockRestore();
+  }
 });
 
 it("renders no file link or video source while the signed link is pending", async () => {
@@ -70,16 +121,22 @@ it("renders no file link or video source while the signed link is pending", asyn
 it("links Cortex paths in prose, inline code and markdown, and leaves code blocks and external URLs alone", async () => {
   const path = "/documents/reports/weekly.md";
   const download = `/api/en-US/vibe/agent/cortex/read?download=true&path=${encodeURIComponent(path)}`;
-  const html = await render([
-    `The report is at ${path}.`,
-    `\`${path}\``,
-    `[Weekly report](${path})`,
-    `[Download](${download})`,
-    `[External](https://example.com${path})`,
-    ["\`\`\`text", "/documents/sample.md", "\`\`\`"].join("\n"),
-  ].join("\n\n"));
+  const html = await render(
+    [
+      `The report is at ${path}.`,
+      `\`${path}\``,
+      `[Weekly report](${path})`,
+      `[Download](${download})`,
+      `[External](https://example.com${path})`,
+      ["```text", "/documents/sample.md", "```"].join("\n"),
+    ].join("\n\n"),
+  );
 
-  expect(html.match(/href="\/[^/]+\/cortex\?path=%2Fdocuments%2Freports%2Fweekly\.md"/g)).toHaveLength(4);
+  expect(
+    html.match(
+      /href="\/[^/]+\/cortex\?path=%2Fdocuments%2Freports%2Fweekly\.md"/g,
+    ),
+  ).toHaveLength(4);
   expect(html).toContain(`href="https://example.com${path}"`);
   expect(html).toContain("/documents/sample.md");
   expect(html).not.toContain("path=%2Fdocuments%2Fsample.md");
@@ -94,6 +151,10 @@ it("carries the current thread through the Cortex file link", async () => {
 
 it("rejects return destinations outside an existing chat route", () => {
   expect(cortexReturnThreadPath("en-GLOBAL", "//example.com")).toBeNull();
-  expect(cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/new")).toBeNull();
-  expect(cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/../cortex")).toBeNull();
+  expect(
+    cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/new"),
+  ).toBeNull();
+  expect(
+    cortexReturnThreadPath("en-GLOBAL", "/en-GLOBAL/threads/private/../cortex"),
+  ).toBeNull();
 });
