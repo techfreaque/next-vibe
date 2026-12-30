@@ -133,6 +133,17 @@ export function readAttachment(
   if (!bytes.length || bytes.toString("base64") !== contentBase64) {
     return "invalid";
   }
+  return readAttachmentBytes(bytes, filename, mimeType);
+}
+
+export function readAttachmentBytes(
+  bytes: Buffer,
+  filename: string,
+  mimeType?: string,
+): AttachmentUpload | AttachmentReadError {
+  if (!bytes.length) {
+    return "invalid";
+  }
   if (bytes.length > MAX_ATTACHMENT_BYTES) {
     return "tooLarge";
   }
@@ -145,9 +156,13 @@ export function readAttachment(
   ) {
     return "badType";
   }
-  const declared = mimeType.trim().toLowerCase();
-  const allowed: readonly string[] = ATTACHMENT_TYPES[extension];
-  if (!allowed.includes(declared) || !matchesFormat(bytes, extension)) {
+  const allowed = ATTACHMENT_TYPES[extension];
+  const declared =
+    mimeType === undefined ? allowed[0] : mimeType.trim().toLowerCase();
+  if (
+    !allowed.some((type) => type === declared) ||
+    !matchesFormat(bytes, extension)
+  ) {
     return "badType";
   }
   return { bytes, sha256: sha256(bytes), mimeType: declared };

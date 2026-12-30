@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Prílohy",
+    hint: "Vyberte alebo sem presuňte najviac {{count}} dokumentov či obrázkov s celkovou veľkosťou do {{size}}.",
+    description:
+      "V nástrojoch zadajte cesty alebo odkazy na uložené súbory (@path).",
+    invalid: "Vyberte dokument alebo obrázok v podporovanom formáte.",
+    tooLarge: "Prílohy môžu mať spolu najviac {{size}}.",
+    unreadable: "Prílohu sa nepodarilo prečítať.",
+    tooMany: "Vyberte najviac {{count}} súborov.",
+    remove: "Odstrániť prílohy",
+  },
   dailyMail: {
     previous: "Porovnanie s predchádzajúcim obdobím",
     action:

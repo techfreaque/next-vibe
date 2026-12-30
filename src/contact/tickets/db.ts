@@ -6,7 +6,9 @@
 
 import {
   boolean,
+  customType,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -75,3 +77,25 @@ export type ContactTicketMessage = z.infer<
   typeof selectContactTicketMessageSchema
 >;
 export type NewContactTicketMessage = typeof contactTicketMessages.$inferInsert;
+
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (bytes) => Buffer.from(bytes),
+});
+
+export const contactTicketAttachments = pgTable(
+  "contact_ticket_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => contactTicketMessages.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    length: integer("length").notNull(),
+    contents: bytea("contents").notNull(),
+  },
+  (table) => [
+    index("contact_ticket_attachments_message_idx").on(table.messageId),
+  ],
+);

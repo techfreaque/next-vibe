@@ -28,6 +28,7 @@ export type PlatformMailInput = {
   to: string;
   ccEmail?: string;
   subject: string;
+  attachments?: ComposeInput["attachments"];
   replyToEmail?: string;
   reply?: ComposeInput["reply"];
   skipRateLimitCheck?: boolean;
@@ -74,6 +75,7 @@ export async function sendViaPlatformMailer(
       campaignType: CampaignType.SYSTEM,
       replyToEmail: input.replyToEmail,
       reply: input.reply,
+      ...(input.attachments?.length && { attachments: [...input.attachments] }),
       skipRateLimitCheck: input.skipRateLimitCheck ?? true,
       singleAttempt: {
         fromEmail: PLATFORM_SENDER,

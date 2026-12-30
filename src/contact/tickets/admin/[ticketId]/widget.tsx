@@ -72,6 +72,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
+import type { UploadedMailAttachment } from "@/messenger/system-mailbox/attachment-fields";
 import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
 import {
   formatNumber,
@@ -422,7 +423,10 @@ export function SupportTicketAdminWidget(): JSX.Element {
     setReasonError(invalid);
     return !invalid;
   };
-  const sendMessage = async (body: string): Promise<string | null> => {
+  const sendMessage = async (
+    body: string,
+    attachments: UploadedMailAttachment[],
+  ): Promise<string | null> => {
     setSavedReply(null);
     setUpdated(false);
     const response = await apiClient.mutate(
@@ -432,6 +436,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
       {
         body,
         kind: replyKind,
+        ...(attachments.length && { attachments }),
         ...(replyKind === TicketReplyKind.REPLY &&
           allowSecondReply && {
             allowSecondReply,
@@ -561,6 +566,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
           messages={messages}
           t={t}
           audience="support"
+          ticketId={ticket.id}
           footer={messageNote}
         />
       </Div>
@@ -819,6 +825,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
             messages={messages.slice(0, -1)}
             t={t}
             audience="support"
+            ticketId={ticket.id}
             footer={messageNote}
           />
         </Details>
@@ -827,6 +834,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
         messages={messages.slice(-1)}
         t={t}
         audience="support"
+        ticketId={ticket.id}
         footer={messageNote}
       />
       {savedReply && composer ? (

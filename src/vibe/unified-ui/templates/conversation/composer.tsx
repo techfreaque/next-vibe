@@ -24,7 +24,9 @@ export function ConversationComposer({
   sendLabel,
   hint,
   onSend,
+  beforeActions,
   extra,
+  sendDisabled = false,
   maxLength,
   shortMessageError,
   validate,
@@ -34,7 +36,9 @@ export function ConversationComposer({
   sendLabel: string;
   hint?: string;
   onSend: (body: string) => Promise<string | null>;
+  beforeActions?: ReactNode;
   extra?: ReactNode;
+  sendDisabled?: boolean;
   maxLength: number;
   shortMessageError?: string;
   validate?: () => boolean;
@@ -52,7 +56,7 @@ export function ConversationComposer({
   }, [focusOnOpen]);
   const trimmed = body.trim();
   const send = (): void => {
-    if (sending) {
+    if (sending || sendDisabled) {
       return;
     }
     const draft = input.current?.value ?? body;
@@ -100,6 +104,7 @@ export function ConversationComposer({
           {error}
         </Span>
       )}
+      {beforeActions}
       <Div className="flex flex-row flex-wrap items-center justify-between gap-2">
         <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
           {extra}
@@ -111,7 +116,11 @@ export function ConversationComposer({
           type="button"
           size="sm"
           onClick={send}
-          disabled={sending || (!shortMessageError && trimmed.length < 2)}
+          disabled={
+            sendDisabled ||
+            sending ||
+            (!shortMessageError && trimmed.length < 2)
+          }
           className="h-auto min-h-9 min-w-0 max-w-full gap-1.5 whitespace-normal text-start"
         >
           {sending ? (

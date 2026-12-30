@@ -31,6 +31,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { mailAttachmentsField } from "@/messenger/system-mailbox/attachment-fields";
+
 import { ContactStatus, ContactStatusOptions } from "../../../../enum";
 import {
   SUPPORT_TICKET_ADMIN_REPLY_ALIAS,
@@ -86,6 +88,7 @@ const { POST } = createEndpoint({
         columns: 12,
         schema: z.string().trim().min(2).max(TICKET_MESSAGE_MAX_CHARS),
       }),
+      attachments: requestField(scopedTranslation, mailAttachmentsField),
       kind: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,

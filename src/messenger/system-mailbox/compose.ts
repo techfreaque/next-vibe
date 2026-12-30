@@ -11,6 +11,7 @@ import type { Readable } from "node:stream";
 import { createTransport } from "nodemailer";
 
 import { prepareSmtpEmailLogo } from "../providers/email/smtp-client/inline-logo";
+import type { SmtpAttachment } from "../providers/email/smtp-client/repository";
 import type { SystemMailboxConfig } from "./config";
 
 export interface ComposeInput {
@@ -20,6 +21,7 @@ export interface ComposeInput {
   html?: string | undefined;
   reply?: { messageId: string; references: string[] } | undefined;
   correspondence?: boolean | undefined;
+  attachments?: readonly SmtpAttachment[] | undefined;
 }
 
 export interface ComposedMessage {
@@ -69,12 +71,14 @@ export async function composeMessage(
     buffer: true,
     newline: "windows",
   });
+  const logo = prepareSmtpEmailLogo(input.html);
   const built = await builder.sendMail({
     from: { name: config.fromName, address: config.address },
     to,
     subject,
     text: input.text,
-    ...prepareSmtpEmailLogo(input.html),
+    ...logo,
+    attachments: [...(logo.attachments ?? []), ...(input.attachments ?? [])],
     inReplyTo: input.reply?.messageId,
     references: input.reply?.references,
     messageId,

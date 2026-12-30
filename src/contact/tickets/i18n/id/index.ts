@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Lampiran",
+    description:
+      "Di alat, masukkan jalur atau referensi file yang tersimpan (@path).",
+  },
   replyProtection: {
     allowSecondReply: "Izinkan balasan kedua",
     secondReplyReason: "Alasan mengirim balasan kedua",

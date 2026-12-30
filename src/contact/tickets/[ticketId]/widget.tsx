@@ -13,6 +13,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -33,6 +34,9 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { Conversation } from "next-vibe/unified-ui/templates/conversation";
 import { ConversationComposer } from "next-vibe/unified-ui/templates/conversation/composer";
 import { type ComponentProps, type JSX, type ReactNode, useState } from "react";
+
+import type { UploadedMailAttachment } from "@/messenger/system-mailbox/attachment-fields";
+import { useMailAttachmentPicker } from "@/messenger/system-mailbox/attachment-picker";
 
 import { ContactStatus } from "../../enum";
 import {
@@ -120,24 +124,30 @@ function messageText(
 
 type ConversationMessage = Pick<
   SupportTicketMessage,
-  "id" | "authorType" | "authorName" | "body" | "createdAt"
+  "id" | "authorType" | "authorName" | "body" | "createdAt" | "attachments"
 >;
 
 export function TicketConversation<M extends ConversationMessage>({
   messages,
   t,
   audience,
+  ticketId,
+  token,
   footer,
 }: {
   messages: readonly M[];
   t: SupportTicketsT;
   audience: "customer" | "support";
+  ticketId: string;
+  token?: string | undefined;
   footer?: (message: M) => ReactNode;
 }): JSX.Element {
+  const locale = useWidgetLocale();
+  const cli = isCliPlatform(useWidgetPlatform());
   return (
     <Conversation
-      locale={useWidgetLocale()}
-      compact={isCliPlatform(useWidgetPlatform())}
+      locale={locale}
+      compact={cli}
       messages={messages.map((message) => ({
         id: message.id,
         author: ticketMessageAuthorLabel(message, t, audience),
@@ -150,17 +160,62 @@ export function TicketConversation<M extends ConversationMessage>({
                 (message.authorType === TicketAuthorType.USER)
               ? "outgoing"
               : "incoming",
-        footer: footer?.(message),
+        footer: (
+          <>
+            {message.attachments?.map(({ id, filename }) => {
+              if (cli) {
+                return <Span key={id}>{filename}</Span>;
+              }
+              const query = new URLSearchParams({ attachmentId: id });
+              if (token) {
+                query.set("token", token);
+              }
+              return (
+                <ExternalLink
+                  key={id}
+                  href={`/api/${locale}/contact/tickets/${encodeURIComponent(ticketId)}?${query}`}
+                  download={filename}
+                  className="block text-sm underline [overflow-wrap:anywhere]"
+                >
+                  {filename}
+                </ExternalLink>
+              );
+            })}
+            {footer?.(message)}
+          </>
+        ),
       }))}
     />
   );
 }
 
-export function TicketComposer(
-  props: Omit<ComponentProps<typeof ConversationComposer>, "maxLength">,
-): JSX.Element {
+export function TicketComposer({
+  onSend,
+  ...props
+}: Omit<
+  ComponentProps<typeof ConversationComposer>,
+  "maxLength" | "onSend" | "beforeActions" | "sendDisabled"
+> & {
+  onSend: (
+    body: string,
+    attachments: UploadedMailAttachment[],
+  ) => Promise<string | null>;
+}): JSX.Element {
+  const attachments = useMailAttachmentPicker();
   return (
-    <ConversationComposer {...props} maxLength={TICKET_MESSAGE_MAX_CHARS} />
+    <ConversationComposer
+      {...props}
+      maxLength={TICKET_MESSAGE_MAX_CHARS}
+      sendDisabled={attachments.blocked}
+      beforeActions={<Div className="sm:max-w-sm">{attachments.picker}</Div>}
+      onSend={async (message) => {
+        const error = await onSend(message, attachments.files);
+        if (!error) {
+          attachments.clear();
+        }
+        return error;
+      }}
+    />
   );
 }
 
@@ -197,12 +252,15 @@ export function SupportTicketDetailWidget(): JSX.Element {
     ticket.status === ContactStatus.RESOLVED ||
     ticket.status === ContactStatus.CLOSED;
 
-  const sendReply = async (message: string): Promise<string | null> => {
+  const sendReply = async (
+    message: string,
+    attachments: UploadedMailAttachment[],
+  ): Promise<string | null> => {
     const response = await apiClient.mutate(
       replyDefinitions.POST,
       logger,
       user,
-      { message, token },
+      { message, token, ...(attachments.length && { attachments }) },
       { ticketId: ticket.id },
       locale,
     );
@@ -240,7 +298,13 @@ export function SupportTicketDetailWidget(): JSX.Element {
           <TicketStatusPill status={ticket.status} t={t} audience="customer" />
           <Span>{t(ticket.category)}</Span>
         </Div>
-        <TicketConversation messages={messages} t={t} audience="customer" />
+        <TicketConversation
+          messages={messages}
+          t={t}
+          audience="customer"
+          ticketId={ticket.id}
+          token={token}
+        />
       </Div>
     );
   }
@@ -288,7 +352,13 @@ export function SupportTicketDetailWidget(): JSX.Element {
         )}
       </Div>
 
-      <TicketConversation messages={messages} t={t} audience="customer" />
+      <TicketConversation
+        messages={messages}
+        t={t}
+        audience="customer"
+        ticketId={ticket.id}
+        token={token}
+      />
 
       {canCompose && (
         <TicketComposer

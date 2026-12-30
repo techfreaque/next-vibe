@@ -255,3 +255,9 @@ export const exampleTicketFeedback = {
   feedbackState: TicketFeedbackState.WAITING,
   feedbackGrantedCredits: 0,
 };
+
+export const ticketMessageAttachmentsField = responseField(scopedTranslation, {
+  type: WidgetType.TEXT,
+  label: "attachments.label",
+  schema: z.array(z.object({ id: z.uuid(), filename: z.string() })).optional(),
+});

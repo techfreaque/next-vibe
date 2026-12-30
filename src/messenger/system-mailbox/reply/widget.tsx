@@ -17,6 +17,8 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
 
+import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
+
 import { MailDeliveryResult } from "../mail-delivery-result";
 import type definition from "./definition";
 
@@ -26,6 +28,7 @@ export default function ReplyWidget({
   field: (typeof definition.POST)["fields"];
 }): React.JSX.Element {
   const { children } = field;
+  const attachments = useMailAttachmentForm();
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
   const responseOnly = useWidgetResponseOnly();
@@ -50,6 +53,7 @@ export default function ReplyWidget({
               />
             </Div>
             <TextareaFieldWidget fieldName="body" field={children.body} />
+            {attachments.picker}
             <BooleanFieldWidget
               fieldName="tagLinks"
               field={children.tagLinks}
@@ -74,6 +78,7 @@ export default function ReplyWidget({
             />
             <FormAlertWidget field={{}} />
             <SubmitButtonWidget<typeof definition.POST>
+              disabled={attachments.blocked}
               field={{
                 text: "ops.reply.submit",
                 loadingText: "send.widget.submitting",

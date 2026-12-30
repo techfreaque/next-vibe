@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Lampiran",
+    hint: "Pilih atau seret hingga {{count}} dokumen atau gambar dengan ukuran total maksimal {{size}}.",
+    description:
+      "Di alat, masukkan jalur atau referensi file yang tersimpan (@path).",
+    invalid: "Pilih dokumen atau gambar dengan format yang didukung.",
+    tooLarge: "Ukuran total lampiran maksimal {{size}}.",
+    unreadable: "Lampiran tidak dapat dibaca.",
+    tooMany: "Pilih maksimal {{count}} file.",
+    remove: "Hapus lampiran",
+  },
   dailyMail: {
     previous: "Perbandingan dengan periode sebelumnya",
     action:

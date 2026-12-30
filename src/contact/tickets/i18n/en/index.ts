@@ -1,4 +1,9 @@
 export const translations = {
+  attachments: {
+    label: "Attachments",
+    description:
+      "In tools, enter file paths or stored file references (@path).",
+  },
   replyProtection: {
     allowSecondReply: "Allow a second reply",
     secondReplyReason: "Reason for the second reply",

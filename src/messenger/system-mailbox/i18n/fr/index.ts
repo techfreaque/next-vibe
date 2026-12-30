@@ -1,6 +1,18 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Pièces jointes",
+    hint: "Sélectionnez ou déposez jusqu’à {{count}} documents ou images, pour un total de {{size}}.",
+    description:
+      "Dans les outils, indiquez les chemins ou les références des fichiers enregistrés (@path).",
+    invalid:
+      "Choisissez un document ou une image dans un format pris en charge.",
+    tooLarge: "La taille totale des pièces jointes est limitée à {{size}}.",
+    unreadable: "Impossible de lire la pièce jointe.",
+    tooMany: "Choisissez {{count}} fichiers au maximum.",
+    remove: "Retirer les pièces jointes",
+  },
   dailyMail: {
     previous: "Comparaison avec la période précédente",
     action:

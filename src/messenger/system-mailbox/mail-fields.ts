@@ -5,6 +5,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { mailAttachmentsField } from "./attachment-fields";
 import { scopedTranslation } from "./i18n";
 
 export const imapUidSchema = z.coerce.number().int().min(1).max(4294967295);
@@ -18,6 +19,7 @@ export const uidValidityField = requestField(scopedTranslation, {
 });
 
 export const mailContentFields = {
+  attachments: requestField(scopedTranslation, mailAttachmentsField),
   body: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.TEXTAREA,

@@ -94,7 +94,7 @@ export class SupportTicketMailIntakeRepository {
         ticketNumber === undefined ||
         mail.automated ||
         mail.fromAddress === null ||
-        mail.body === ""
+        (!mail.body && !mail.attachments?.length)
       ) {
         skipped++;
         return leave;
@@ -106,6 +106,7 @@ export class SupportTicketMailIntakeRepository {
               ticketNumber,
               fromAddress: mail.fromAddress,
               body: mail.body,
+              attachments: mail.attachments,
               sentAt: mail.sentAt,
               messageId: mail.messageId,
               mailbox: config.address.toLowerCase(),

@@ -20,6 +20,8 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
 
+import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
+
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -30,6 +32,7 @@ export function SystemMailSendContainer({
   field,
 }: CustomWidgetProps): React.JSX.Element {
   const children = field.children;
+  const attachments = useMailAttachmentForm();
   const t = useWidgetTranslation<typeof definition.POST>();
   const result = useWidgetValue<typeof definition.POST>();
 
@@ -43,10 +46,12 @@ export function SystemMailSendContainer({
         <TextFieldWidget fieldName="to" field={children.to} />
         <TextFieldWidget fieldName="subject" field={children.subject} />
         <TextareaFieldWidget fieldName="body" field={children.body} />
+        {attachments.picker}
         <TextareaFieldWidget fieldName="html" field={children.html} />
         <FormAlertWidget field={{}} />
         <Div className="flex justify-end">
           <SubmitButtonWidget<typeof definition.POST>
+            disabled={attachments.blocked}
             field={{
               text: "send.widget.submit",
               loadingText: "send.widget.submitting",

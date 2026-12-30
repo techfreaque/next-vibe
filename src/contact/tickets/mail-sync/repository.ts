@@ -585,7 +585,7 @@ export class SupportTicketMailSyncRepository {
         const mail = original ? customerMail(original, raw) : outerMail;
         if (
           mail.automated ||
-          (!mail.body && !intake && !original) ||
+          (!mail.body && !mail.attachments?.length && !intake && !original) ||
           (folder === "inbox" &&
             (!mail.fromAddress ||
               ownAddresses.has(mail.fromAddress) ||
@@ -671,6 +671,7 @@ export class SupportTicketMailSyncRepository {
             folder === "sent" ? ("outbound" as const) : ("inbound" as const),
           messageId,
           body: mail.body || header.subject,
+          attachments: mail.attachments,
           sentAt: header.date,
           authorName: header.fromName ?? header.fromAddresses[0] ?? null,
           mailbox: mailbox.address,
@@ -709,7 +710,11 @@ export class SupportTicketMailSyncRepository {
             return;
           }
         }
-        if (synced.direction === "inbound" && !mail.body) {
+        if (
+          synced.direction === "inbound" &&
+          !mail.body &&
+          !mail.attachments?.length
+        ) {
           return;
         }
         const outcome = await SupportTicketRepository.fileSyncedMail(

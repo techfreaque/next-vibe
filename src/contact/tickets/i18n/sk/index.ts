@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Prílohy",
+    description:
+      "V nástrojoch zadajte cesty alebo odkazy na uložené súbory (@path).",
+  },
   replyProtection: {
     allowSecondReply: "Povoliť druhú odpoveď",
     secondReplyReason: "Dôvod druhej odpovede",

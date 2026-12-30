@@ -19,6 +19,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { mailAttachmentsField } from "../attachment-fields";
 import { systemMailboxErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
 
@@ -78,6 +79,7 @@ const { POST } = createEndpoint({
         columns: 12,
         schema: z.string().trim().min(1).max(100000),
       }),
+      attachments: requestField(scopedTranslation, mailAttachmentsField),
       html: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,

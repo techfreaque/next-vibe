@@ -32,6 +32,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import type { MailboxSupportReply } from "@/contact/tickets/repository";
 import type { TicketAnswerCall } from "@/contact/tickets/feedback-credits";
 import { ticketMailSyncEnv } from "@/contact/tickets/mail-sync/env";
 import {
@@ -63,6 +64,8 @@ import {
   writeSinkedMail,
 } from "../providers/email/mail-sink";
 import { SmtpRepository } from "../providers/email/smtp-client/repository";
+import type { MailAttachmentInputs } from "./attachment-fields";
+import { resolveMailAttachments } from "./attachments";
 import type { ComposedMessage, ComposeInput } from "./compose";
 import { composeMessage, isValidRecipient } from "./compose";
 import type { SystemMailboxConfig, SystemMailboxEnvValues } from "./config";
@@ -106,6 +109,7 @@ import {
   reserveReply,
   validateReplyOverride,
 } from "./reply-guard";
+import type { SystemMailSendRequestOutput } from "./send/definition";
 import { lookupSystemMailboxSuppression } from "./suppression/lookup";
 
 const HOUR_MS = 3600000;
@@ -169,6 +173,7 @@ export interface SystemMailboxDeps {
       to: string;
       subject: string;
       text: string;
+      attachments?: ComposeInput["attachments"];
       locale?: CountryLanguage;
     },
     logger: EndpointLogger,
@@ -335,6 +340,7 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
 };
 
 export interface SystemMailboxSendInput {
+  attachments?: ComposeInput["attachments"];
   to: string;
   subject: string;
   text: string;
@@ -357,14 +363,7 @@ export interface SystemMailboxSendResult {
  * themselves go out through this repository (import cycle otherwise).
  */
 async function fileSupportReply(
-  mail: {
-    subject: string;
-    to: string;
-    body: string;
-    messageId: string;
-    parentMessageId?: string;
-    answeredAt: Date;
-  },
+  mail: MailboxSupportReply,
   call: TicketAnswerCall,
   logger: EndpointLogger,
 ): Promise<string | null> {
@@ -414,6 +413,35 @@ export class SystemMailboxRepository {
     return value && value.trim() !== "" ? value.trim() : null;
   }
 
+  static async sendFromForm(
+    input: SystemMailSendRequestOutput,
+    user: TicketAnswerCall["user"],
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSendResult>> {
+    const files = await resolveMailAttachments(input.attachments, {
+      user,
+      locale,
+      logger,
+    });
+    return files.success
+      ? SystemMailboxRepository.send(
+          {
+            to: input.to,
+            subject: input.subject,
+            text: input.body,
+            html: input.html,
+            attachments: files.data,
+            locale,
+          },
+          user.id,
+          logger,
+          t,
+        )
+      : files;
+  }
+
   static async send(
     input: SystemMailboxSendInput,
     userId: string | undefined,
@@ -436,6 +464,7 @@ export class SystemMailboxRepository {
             to: input.to,
             subject: input.subject,
             text: input.text,
+            attachments: input.attachments,
             ...(input.locale ? { locale: input.locale } : {}),
           },
           logger,
@@ -689,8 +718,9 @@ export class SystemMailboxRepository {
    * mail as support's answer on that ticket (see recordMailboxReply).
    */
   static async sendMarkdownAsSupport(
-    input: MailContentInput &
-      ReplyOverride & {
+    input: Omit<MailContentInput, "attachments"> & {
+      attachments?: MailAttachmentInputs;
+    } & ReplyOverride & {
         to: string;
         subject: string;
         inReplyTo?: string | undefined;
@@ -699,6 +729,7 @@ export class SystemMailboxRepository {
     call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
+    locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
     const references =
       input.references?.trim().split(/\s+/).filter(Boolean) ?? [];
@@ -715,9 +746,17 @@ export class SystemMailboxRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    const files = await resolveMailAttachments(input.attachments, {
+      user: call.user,
+      locale,
+      logger,
+    });
+    if (!files.success) {
+      return files;
+    }
     const answeredAt = new Date();
     const sent = await SystemMailboxRepository.sendMarkdown(
-      { ...input, reply },
+      { ...input, reply, attachments: files.data },
       call.user.id,
       logger,
       t,
@@ -729,6 +768,7 @@ export class SystemMailboxRepository {
       {
         subject: input.subject,
         to: sent.data.toAddress,
+        attachments: files.data,
         body: input.body,
         messageId: sent.data.messageId,
         answeredAt,
@@ -745,15 +785,25 @@ export class SystemMailboxRepository {
    * support's answer on that ticket (see recordMailboxReply).
    */
   static async replyAsSupport(
-    input: MailContentInput &
-      ReplyOverride & { messageUid: number; uidValidity: number },
+    input: Omit<MailContentInput, "attachments"> & {
+      attachments?: MailAttachmentInputs;
+    } & ReplyOverride & { messageUid: number; uidValidity: number },
     call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
+    locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
+    const files = await resolveMailAttachments(input.attachments, {
+      user: call.user,
+      locale,
+      logger,
+    });
+    if (!files.success) {
+      return files;
+    }
     const answeredAt = new Date();
     const sent = await SystemMailboxRepository.reply(
-      input,
+      { ...input, attachments: files.data },
       call.user.id,
       logger,
       t,
@@ -766,6 +816,7 @@ export class SystemMailboxRepository {
       {
         subject,
         to: delivery.toAddress,
+        attachments: files.data,
         body: input.body,
         messageId: delivery.messageId,
         answeredAt,
@@ -1087,6 +1138,7 @@ export class SystemMailboxRepository {
           allowSecondReply: input.allowSecondReply,
           secondReplyReason: input.secondReplyReason,
           correspondence: true,
+          attachments: input.attachments,
           to: parsedTo.data,
           ...(await renderMailContent(
             input,

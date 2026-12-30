@@ -1,4 +1,15 @@
 export const translations = {
+  attachments: {
+    label: "Attachments",
+    hint: "Choose or drop up to {{count}} documents or images, {{size}} total.",
+    description:
+      "In tools, enter file paths or stored file references (@path).",
+    invalid: "Choose a supported document or image.",
+    tooLarge: "Attachments may total up to {{size}}.",
+    unreadable: "The attachment could not be read.",
+    tooMany: "Choose up to {{count}} files.",
+    remove: "Remove attachments",
+  },
   dailyMail: {
     previous: "Compare with the preceding period",
     action: "Review new errors and finance alerts before acting on the totals.",

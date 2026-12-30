@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Załączniki",
+    hint: "Wybierz lub przeciągnij do {{count}} dokumentów lub obrazów o łącznym rozmiarze do {{size}}.",
+    description:
+      "W narzędziach podaj ścieżki lub odnośniki do zapisanych plików (@path).",
+    invalid: "Wybierz dokument lub obraz w obsługiwanym formacie.",
+    tooLarge: "Załączniki mogą mieć łącznie do {{size}}.",
+    unreadable: "Nie udało się odczytać załącznika.",
+    tooMany: "Wybierz maksymalnie {{count}} plików.",
+    remove: "Usuń załączniki",
+  },
   dailyMail: {
     previous: "Porównanie z poprzednim okresem",
     action:

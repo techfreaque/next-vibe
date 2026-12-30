@@ -30,14 +30,18 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/document-download";
 import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
+  createFileResponse,
   ErrorResponseTypes,
   fail,
+  fileResponseSecurityHeaders,
+  type HandlerResponse,
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -48,12 +52,17 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { contactPartners } from "@/contacts/db";
 import {
   hasNeverContactRecipient,
   neverContactMessage,
 } from "@/messenger/never-contact";
+import {
+  type MailAttachment,
+  resolveMailAttachments,
+} from "@/messenger/system-mailbox/attachments";
 import { buildReplyHeaders } from "@/messenger/system-mailbox/mail-content";
 import { recordReplyDelivered } from "@/messenger/system-mailbox/reply-guard";
 import { projectTasks } from "@/projects/db";
@@ -92,6 +101,10 @@ import type {
   SupportTicketsAdminListResponseOutput,
 } from "./admin/list/definition";
 import { readFirstReplyTime } from "./admin/list/first-reply-time";
+import {
+  insertTicketAttachments,
+  ticketMessagesWithAttachments,
+} from "./attachments";
 import type {
   SupportTicketsAutoResolveRequestOutput,
   SupportTicketsAutoResolveResponseOutput,
@@ -107,7 +120,7 @@ import {
   TICKET_MAIL_SYNC_SAME_REPLY_MINUTES,
   TICKET_PREVIEW_CHARS,
 } from "./constants";
-import { contactTicketMessages } from "./db";
+import { contactTicketAttachments, contactTicketMessages } from "./db";
 import {
   TicketAssigneeFilter,
   TicketAuthorType,
@@ -422,6 +435,7 @@ async function supportAuthorName(adminId: string): Promise<string | null> {
 
 /** A mail support sent from the mailbox (mail-reply / mail-send). */
 export interface MailboxSupportReply {
+  attachments?: readonly MailAttachment[] | undefined;
   /** Subject as sent; "[#T-n]" in it names the ticket. */
   subject: string;
   /** Recipient; must be the ticket's requester address. */
@@ -437,6 +451,7 @@ export interface MailboxSupportReply {
 
 /** A customer's mail answer read from the support mailbox. */
 export interface MailboxCustomerAnswer {
+  attachments?: readonly MailAttachment[] | undefined;
   sentAt?: Date | undefined;
   /** From "[#T-n]" in the subject. */
   ticketNumber: number;
@@ -452,6 +467,7 @@ export interface MailboxCustomerAnswer {
 
 /** A mail between support and a ticket's customer, read by the mail sync. */
 export interface SyncedTicketMail {
+  attachments?: readonly MailAttachment[] | undefined;
   /** outbound: support wrote to the customer; inbound: the customer wrote. */
   direction: "outbound" | "inbound";
   messageId: string;
@@ -645,10 +661,64 @@ export class SupportTicketRepository {
       const stats = await messageStats([contact.id]);
       return success({
         ticket: toSummary(contact, stats.get(contact.id), t),
-        messages: withOpeningMessage(contact, messages),
+        messages: await ticketMessagesWithAttachments(
+          withOpeningMessage(contact, messages),
+        ),
       });
     } catch (error) {
       return dbFailure(t, logger, "get own", parseError(error));
+    }
+  }
+
+  static async downloadAttachment(
+    data: SupportTicketDetailRequestOutput,
+    { ticketId }: SupportTicketDetailUrlParams,
+    user: JwtPayloadType,
+    platform: Platform,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<HandlerResponse<SupportTicketDetailResponseOutput>> {
+    if (!data.attachmentId || isAgentPlatform(platform)) {
+      return notFound(t, ticketId);
+    }
+    try {
+      const staff = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+      const contact = staff
+        ? await SupportTicketRepository.findTicket(ticketId)
+        : (await findAccessibleTicket(ticketId, user, data.token))?.contact;
+      if (!contact) {
+        return notFound(t, ticketId);
+      }
+      const [file] = await db
+        .select({
+          filename: contactTicketAttachments.filename,
+          mimeType: contactTicketAttachments.mimeType,
+          contents: contactTicketAttachments.contents,
+        })
+        .from(contactTicketAttachments)
+        .innerJoin(
+          contactTicketMessages,
+          eq(contactTicketMessages.id, contactTicketAttachments.messageId),
+        )
+        .where(
+          and(
+            eq(contactTicketAttachments.id, data.attachmentId),
+            eq(contactTicketMessages.contactId, contact.id),
+            staff
+              ? undefined
+              : ne(contactTicketMessages.authorType, TicketAuthorType.NOTE),
+          ),
+        )
+        .limit(1);
+      return file
+        ? createFileResponse(file.contents, file.mimeType, {
+            ...fileResponseSecurityHeaders(file.mimeType),
+            "Content-Disposition": cortexAttachmentDisposition(file.filename),
+            "Cache-Control": "private, no-store",
+          })
+        : notFound(t, ticketId);
+    } catch (error) {
+      return dbFailure(t, logger, "download attachment", parseError(error));
     }
   }
 
@@ -670,6 +740,14 @@ export class SupportTicketRepository {
         return notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
+      const files = await resolveMailAttachments(data.attachments, {
+        user,
+        locale,
+        logger,
+      });
+      if (!files.success) {
+        return files;
+      }
       const now = new Date();
       const message = await db.transaction(async (tx) => {
         const [inserted] = await tx
@@ -686,6 +764,9 @@ export class SupportTicketRepository {
             createdAt: now,
           })
           .returning({ id: contactTicketMessages.id });
+        if (inserted) {
+          await insertTicketAttachments(tx, inserted.id, files.data);
+        }
         const [updated] = await tx
           .update(contacts)
           .set({
@@ -1165,7 +1246,11 @@ export class SupportTicketRepository {
           page: contact.page,
           isGuest: contact.userId === null,
         },
-        messages: withOpeningMessage(contact, messages).map((message) => ({
+        messages: (
+          await ticketMessagesWithAttachments(
+            withOpeningMessage(contact, messages),
+          )
+        ).map((message) => ({
           ...message,
           staffNotifications: notifications.filter(
             (row) => row.ticketMessageId === message.id,
@@ -1337,6 +1422,14 @@ export class SupportTicketRepository {
         return notFound(t, urlPathParams.ticketId);
       }
       const kind = data.kind;
+      const files = await resolveMailAttachments(data.attachments, {
+        user: admin,
+        locale: viewerLocale,
+        logger,
+      });
+      if (!files.success) {
+        return files;
+      }
       if (
         kind === TicketReplyKind.REPLY &&
         hasNeverContactRecipient(contact.email)
@@ -1368,6 +1461,7 @@ export class SupportTicketRepository {
       const now = new Date();
       const ticketRef = formatTicketRef(contact.ticketNumber);
       let emailDelivered: boolean | null = null;
+      let sourceMessageId: string | null = null;
       let inAppReply: { id: string; subject: string } | undefined;
       if (kind === TicketReplyKind.REPLY) {
         const [parent] = await db
@@ -1443,6 +1537,12 @@ export class SupportTicketRepository {
           logger,
           {
             ...data,
+            attachments: files.data,
+            ...(files.data.length && {
+              onDelivered: (id: string): void => {
+                sourceMessageId = id;
+              },
+            }),
             viewerLocale,
             reply,
             target: {
@@ -1471,9 +1571,43 @@ export class SupportTicketRepository {
             authorName,
             body: data.body,
             emailDelivered,
+            sourceMessageId,
             createdAt: now,
           })
+          .onConflictDoNothing({
+            target: contactTicketMessages.sourceMessageId,
+          })
           .returning({ id: contactTicketMessages.id });
+        if (inserted) {
+          await insertTicketAttachments(tx, inserted.id, files.data);
+        }
+        // The Sent scanner can file the same MIME message while SMTP returns.
+        const existing =
+          !inserted && sourceMessageId
+            ? (
+                await tx
+                  .update(contactTicketMessages)
+                  .set({ authorUserId, authorName, body: data.body })
+                  .where(
+                    and(
+                      eq(
+                        contactTicketMessages.sourceMessageId,
+                        sourceMessageId,
+                      ),
+                      eq(contactTicketMessages.contactId, contact.id),
+                      eq(
+                        contactTicketMessages.authorType,
+                        TicketAuthorType.SUPPORT,
+                      ),
+                    ),
+                  )
+                  .returning({ id: contactTicketMessages.id })
+              )[0]
+            : undefined;
+        const saved = inserted ?? existing;
+        if (!saved) {
+          return undefined;
+        }
         const [updated] = await tx
           .update(contacts)
           .set({
@@ -1496,7 +1630,7 @@ export class SupportTicketRepository {
           })
           .where(eq(contacts.id, contact.id))
           .returning({ status: contacts.status });
-        return inserted && updated && { ...inserted, status: updated.status };
+        return updated && { ...saved, status: updated.status };
       });
       if (!message) {
         return fail({
@@ -1629,6 +1763,7 @@ export class SupportTicketRepository {
         await tx.delete(contacts).where(eq(contacts.id, contact.id));
         return null;
       }
+      await insertTicketAttachments(tx, opening.id, mail.attachments);
       if (recent) {
         await enqueueStaffNotifications(
           tx,
@@ -1708,6 +1843,7 @@ export class SupportTicketRepository {
       if (!inserted) {
         return false;
       }
+      await insertTicketAttachments(tx, inserted.id, mail.attachments);
       const [updated] = await tx
         .update(contacts)
         .set({
@@ -1821,6 +1957,7 @@ export class SupportTicketRepository {
           // The mail sync filed this mail already.
           return false;
         }
+        await insertTicketAttachments(tx, inserted.id, mail.attachments);
         await tx
           .update(contacts)
           .set({
@@ -1915,7 +2052,7 @@ export class SupportTicketRepository {
       const start = comparableText(candidate.body).slice(0, 80);
       return start.length > 0 && mailText.includes(start);
     });
-    if (sameMessage) {
+    if (sameMessage && !mail.attachments?.length) {
       if (!options.dryRun) {
         await db
           .update(contactTicketMessages)
@@ -1964,6 +2101,7 @@ export class SupportTicketRepository {
       if (!inserted) {
         return null;
       }
+      await insertTicketAttachments(tx, inserted.id, mail.attachments);
       // Only a mail newer than everything on the ticket changes its status:
       // a backfilled old answer leaves a later state alone.
       const [updated] = await tx

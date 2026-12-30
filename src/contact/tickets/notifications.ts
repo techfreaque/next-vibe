@@ -102,6 +102,8 @@ export async function sendTicketReplyMail(
   logger: EndpointLogger,
   options?: ReplyOverride & {
     reply?: ComposeInput["reply"];
+    attachments?: ComposeInput["attachments"];
+    onDelivered?: (messageId: string) => void;
     viewerLocale: CountryLanguage;
     target: ReplyTarget;
   },
@@ -150,6 +152,7 @@ export async function sendTicketReplyMail(
           body: ticketReplyMailboxMarkdown(input, t),
           tagLinks: false,
           reply: options?.reply,
+          attachments: options?.attachments,
           ...(replyTarget && { replyTarget }),
           allowSecondReply: options?.allowSecondReply,
           secondReplyReason: options?.secondReplyReason,
@@ -169,6 +172,9 @@ export async function sendTicketReplyMail(
           ticketNumber: input.ticketNumber,
           error: sent.message,
         });
+      }
+      if (sent.success && sent.data.messageId) {
+        options?.onDelivered?.(sent.data.messageId);
       }
       return success(sent.success);
     }
@@ -223,6 +229,7 @@ export async function sendTicketReplyMail(
         replyToEmail,
         skipRateLimitCheck: true,
         reply: options?.reply,
+        attachments: options?.attachments,
       },
       logger,
       locale,
@@ -233,6 +240,9 @@ export async function sendTicketReplyMail(
         error: delivery.detail,
       });
     } else if (replyTarget) {
+      if (delivery.messageId) {
+        options?.onDelivered?.(delivery.messageId);
+      }
       await recordReplyDelivered(
         replyTarget,
         null,

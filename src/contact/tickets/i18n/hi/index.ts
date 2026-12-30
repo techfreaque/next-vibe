@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "अटैचमेंट",
+    description:
+      "कुल 5 MB तक के अधिकतम 5 दस्तावेज़ या चित्र चुनें या यहाँ खींचकर छोड़ें। टूल में फ़ाइल पाथ या सेव की गई फ़ाइलों के रेफ़रेंस दें। (@path).",
+  },
   replyProtection: {
     allowSecondReply: "दूसरे जवाब की अनुमति दें",
     secondReplyReason: "दूसरा जवाब भेजने की वजह",

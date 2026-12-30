@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Anexos",
+    description:
+      "Nas ferramentas, indique os caminhos ou as referências dos ficheiros guardados (@path).",
+  },
   replyProtection: {
     allowSecondReply: "Permitir uma segunda resposta",
     secondReplyReason: "Motivo para enviar uma segunda resposta",

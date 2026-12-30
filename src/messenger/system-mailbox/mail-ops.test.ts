@@ -138,6 +138,12 @@ describe("Thea mail content", () => {
   });
 });
 
+const testAttachment = {
+  filename: "delivery.txt",
+  content: Buffer.from("The attachment survives SMTP composition."),
+  contentType: "text/plain",
+};
+
 describe("Thea mail operations", () => {
   it("requires a recipient even when a report address is configured", async () => {
     useLocalTestMailbox();
@@ -176,6 +182,7 @@ describe("Thea mail operations", () => {
         to: "recipient@example.org",
         subject: "Synthetic report",
         body: "## Today\n\n- Shipped",
+        attachments: [testAttachment],
         tagLinks: false,
       },
       undefined,
@@ -189,6 +196,7 @@ describe("Thea mail operations", () => {
     const delivered = await parseSinkedMessage(result.data.messageId);
     expect(delivered?.from?.value[0]?.address).toBe(address);
     expect(delivered?.subject).toBe("Synthetic report");
+    expect(delivered?.attachments).toContainEqual(expect.objectContaining(testAttachment));
     expect(delivered?.text).toContain("## Today");
     expect(delivered?.html).toContain("<h2>Today</h2>");
     expect(delivered?.headers.has("auto-submitted")).toBe(false);
@@ -206,6 +214,7 @@ describe("Thea mail operations", () => {
       messageUid: parent.uid,
       uidValidity: parent.uidValidity,
       body: "[Article](https://unbottled.ai/story/article)",
+      attachments: [testAttachment],
       tagLinks: false,
     };
     const stale = await SystemMailboxRepository.reply(
@@ -222,6 +231,7 @@ describe("Thea mail operations", () => {
     }
     const delivered = await parseSinkedMessage(result.data.messageId);
     expect(delivered?.subject).toBe(parent.subject);
+    expect(delivered?.attachments).toContainEqual(expect.objectContaining(testAttachment));
     expect(delivered?.inReplyTo).toBe(parent.messageId);
     expect(delivered?.references).toEqual(["<root@example.net>", parent.messageId]);
     expect(delivered?.text).toContain(input.body);

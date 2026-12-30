@@ -24,6 +24,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
+
 import { isCliPlatform } from "../widget";
 import type definition from "./definition";
 
@@ -35,6 +37,7 @@ export function SupportTicketReplyWidget({
   field,
 }: CustomWidgetProps): JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
+  const attachments = useMailAttachmentForm();
   const t = useWidgetTranslation<typeof definition.POST>();
   const platform = useWidgetPlatform();
   const navigation = useWidgetNavigation();
@@ -75,7 +78,9 @@ export function SupportTicketReplyWidget({
       <FormAlertWidget field={{}} />
       <TextFieldWidget fieldName="ticketId" field={field.children.ticketId} />
       <TextareaFieldWidget fieldName="message" field={field.children.message} />
+      {attachments.picker}
       <SubmitButtonWidget<typeof definition.POST>
+        disabled={attachments.blocked}
         field={{
           text: "widget.send",
           loadingText: "widget.sending",

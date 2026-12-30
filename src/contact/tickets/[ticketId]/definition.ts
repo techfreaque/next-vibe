@@ -36,6 +36,7 @@ import {
   EXAMPLE_REPLY_ID,
   EXAMPLE_TICKET_ID,
   ticketErrorTypes,
+  ticketMessageAttachmentsField,
   ticketOwnerRoles,
   ticketSummaryFields,
 } from "../fields";
@@ -85,6 +86,13 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string().min(1).max(128).optional(),
       }),
+      attachmentId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "attachments.label",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       ticket: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         usage: { response: true },
@@ -113,6 +121,7 @@ const { GET } = createEndpoint({
               label: "fields.authorName",
               schema: z.string().nullable(),
             }),
+            attachments: ticketMessageAttachmentsField,
             body: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "fields.body",

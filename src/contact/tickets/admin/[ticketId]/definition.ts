@@ -53,6 +53,7 @@ import {
   ticketAdminRoles,
   ticketErrorTypes,
   ticketFeedbackFields,
+  ticketMessageAttachmentsField,
   ticketSummaryFields,
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
@@ -253,6 +254,7 @@ const { GET } = createEndpoint({
               label: "fields.authorName",
               schema: z.string().nullable(),
             }),
+            attachments: ticketMessageAttachmentsField,
             body: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "fields.body",

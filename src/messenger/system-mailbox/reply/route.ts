@@ -10,20 +10,22 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: async ({
+    handler: ({
       data,
       user,
       platform,
       request,
       toolExecutionContext,
       logger,
+      locale,
       t,
     }) =>
-      await SystemMailboxRepository.replyAsSupport(
+      SystemMailboxRepository.replyAsSupport(
         data,
         { user, platform, request, toolExecutionContext },
         logger,
         t,
+        locale,
       ),
   },
 });

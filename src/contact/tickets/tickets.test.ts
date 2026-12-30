@@ -16,6 +16,9 @@
  *   support endpoints refuse customers.
  */
 
+import { mkdir, writeFile } from "node:fs/promises";
+import { simpleParser } from "mailparser";
+import { CliInputParser } from "next-vibe/platforms/cli/runtime/parsing";
 import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
@@ -31,6 +34,7 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
+  isFileResponse,
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -64,7 +68,14 @@ import {
 
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
-import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+import {
+  defaultSystemMailboxDeps,
+  SystemMailboxRepository,
+} from "@/messenger/system-mailbox/repository";
+import { MAIL_ATTACHMENT_BYTES } from "@/messenger/system-mailbox/attachment-fields";
+
+import { generateTicketAccessToken } from "./access-token";
+import { parseCustomerMail } from "./mail-intake/parse";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
 import { contacts } from "../db";
@@ -251,7 +262,10 @@ describe("support tickets", () => {
     };
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    SystemMailboxRepository.deps = defaultSystemMailboxDeps;
+  });
 
   afterAll(async () => {
     if (createdContactIds.length > 0) {
@@ -588,6 +602,7 @@ describe("support tickets", () => {
       {
         body: "Reproduced locally, fix queued.",
         kind: TicketReplyKind.NOTE,
+        attachments: [{ filename: "support-note.txt", contentBase64: "bm90ZQ==" }],
       },
       { ticketId: ref },
       answerCall(),
@@ -601,6 +616,7 @@ describe("support tickets", () => {
       {
         body: "Fixed in today's release.",
         kind: TicketReplyKind.REPLY,
+        attachments: [{ filename: "reply.txt", contentBase64: "cmVwbHk=" }],
       },
       { ticketId: id },
       answerCall(),
@@ -616,6 +632,9 @@ describe("support tickets", () => {
     const [params] = smtp.mock.calls[0] ?? [];
     expect(params?.to).toBe(`tickets-${stamp}@example.com`);
     expect(params?.subject).toContain(`[#${ref}]`);
+    expect(params?.attachments).toEqual([
+      { filename: "reply.txt", contentType: "text/plain", content: Buffer.from("reply") },
+    ]);
 
     const customerView = await SupportTicketRepository.getOwn(
       {},
@@ -654,6 +673,21 @@ describe("support tickets", () => {
     expect(
       supportView.success && supportView.data.messages[2]?.emailDelivered,
     ).toBe(true);
+    const internalFile = supportView.success
+      ? supportView.data.messages.find(({ authorType }) => authorType === TicketAuthorType.NOTE)?.attachments?.[0]
+      : undefined;
+    if (!internalFile) {
+      return expect.unreachable("The attachment is absent from the support note");
+    }
+    const blocked = await SupportTicketRepository.downloadAttachment(
+      { attachmentId: internalFile.id },
+      { ticketId: ref },
+      owner.user,
+      Platform.NEXT_API,
+      logger,
+      t,
+    );
+    expect(blocked).toMatchObject({ success: false, errorType: { errorCode: 404 } });
   });
 
   it("a customer reply reopens a resolved ticket and mails support", async () => {
@@ -1095,6 +1129,110 @@ describe("support tickets", () => {
     );
     expect(unassigned.success && unassigned.data.ticket.assignee).toBeNull();
     expect(await mine(TicketAssigneeFilter.UNASSIGNED)).toEqual([ref]);
+  });
+
+  it("accepts a CLI file, files it on the ticket, and sends identical MIME to SMTP and Sent", async () => {
+    const { ticketNumber, id } = await openTicket(owner.user, "Please send the data.");
+    const ticketId = formatTicketRef(ticketNumber);
+    const sent: Buffer[] = [];
+    const appended: Buffer[] = [];
+    withMailbox().mockRestore();
+    SystemMailboxRepository.deps = {
+      ...defaultSystemMailboxDeps,
+      countSentSince: async () => 0,
+      recordSent: async () => undefined,
+      isSharedSuppressed: async () => false,
+      hasOutreachOptOut: async () => false,
+      sendRaw: async (_config, { raw }) => { sent.push(raw); },
+      appendSent: async (_config, raw) => { appended.push(raw); return "Sent"; },
+    };
+    const folder = ".tmp/ticket-attachments-test";
+    await mkdir(folder, { recursive: true });
+    const path = `${folder}/contacts-${stamp}.csv`;
+    const content = Buffer.from("shop,city\nMarket,Lagos\n");
+    await writeFile(path, content);
+    try {
+      const flags = await CliInputParser.collectCliRequestData(adminReplyDefinitions.POST, {
+        positionalArgs: [],
+        namedArgs: {},
+        rawTokens: [`--ticket-id=${ticketId}`, "--body=Attached are the contacts.", `--attachments=@${path}`],
+        interactive: false,
+      }, logger);
+      const data = adminReplyDefinitions.POST.requestSchema.parse(flags.data);
+      const reply = await SupportTicketRepository.replyAdmin(data, { ticketId }, answerCall(), logger, t);
+      expect(reply).toMatchObject({ success: true, data: { emailDelivered: true } });
+      expect(sent).toHaveLength(1);
+      expect(appended).toEqual(sent);
+      const [raw] = sent;
+      if (!raw) {
+        return expect.unreachable("No MIME message was captured");
+      }
+      const mime = await simpleParser(raw);
+      expect(mime.attachments).toContainEqual(expect.objectContaining({
+        filename: `contacts-${stamp}.csv`,
+        contentType: "text/csv",
+        content,
+      }));
+
+      const parsed = await parseCustomerMail(raw);
+      expect(parsed.attachments).toMatchObject([{ filename: `contacts-${stamp}.csv`, content }]);
+      const customerMail = {
+        ticketNumber,
+        fromAddress: "someone-else@example.com",
+        body: "My email attachment",
+        messageId: `<incoming-${stamp}@example.com>`,
+        attachments: parsed.attachments,
+      };
+      expect(await SupportTicketRepository.recordMailboxCustomerAnswer(customerMail, { dryRun: false }, admin.user, logger)).toBe("senderMismatch");
+      const inbound = { ...customerMail, fromAddress: `tickets-${stamp}@example.com` };
+      expect(await SupportTicketRepository.recordMailboxCustomerAnswer(inbound, { dryRun: false }, admin.user, logger)).toBe("filed");
+      expect(await SupportTicketRepository.recordMailboxCustomerAnswer(inbound, { dryRun: false }, admin.user, logger)).toBe("duplicate");
+
+      const ticket = await SupportTicketRepository.getOwn({}, { ticketId }, owner.user, logger, t);
+      const files = ticket.success ? ticket.data.messages.flatMap((message) => message.attachments ?? []) : [];
+      expect(files).toHaveLength(2);
+      const [file] = files;
+      if (!file) {
+        return expect.unreachable("The attachment is absent from the ticket");
+      }
+      for (const [user, token] of [[owner.user, undefined], [admin.user, undefined], [other.user, generateTicketAccessToken(id)]] as const) {
+        const download = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id, token }, { ticketId }, user, Platform.NEXT_API, logger, t);
+        expect(isFileResponse(download) && download.buffer).toEqual(content);
+      }
+      const forbidden = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id }, { ticketId }, other.user, Platform.NEXT_API, logger, t);
+      expect(forbidden).toMatchObject({ success: false, errorType: { errorCode: 404 } });
+
+      const secondTicket = await openTicket(owner.user, "An unrelated ticket.");
+      const crossed = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id }, { ticketId: secondTicket.id }, owner.user, Platform.NEXT_API, logger, t);
+      expect(crossed).toMatchObject({ success: false, errorType: { errorCode: 404 } });
+    } finally {
+      const { unlink } = await import("node:fs/promises");
+      await unlink(path);
+    }
+  });
+
+  it("validates attachment size before saving a web reply or sending support mail", async () => {
+    const mailbox = withMailbox();
+    const smtp = stubSmtp();
+    const { ticketNumber } = await openTicket(owner.user, "Check the attachment.");
+    const ticketId = formatTicketRef(ticketNumber);
+    const attachment = { filename: "data.txt", contentBase64: Buffer.alloc(MAIL_ATTACHMENT_BYTES / 2 + 1, 65).toString("base64") };
+    const attachments = [attachment, attachment];
+    const customer = await SupportTicketRepository.replyOwn({ message: "Too large", attachments }, { ticketId }, owner.user, defaultLocale, logger, t);
+    const reply = await SupportTicketRepository.replyAdmin({ kind: TicketReplyKind.REPLY, body: "Too large", attachments }, { ticketId }, answerCall(), logger, t);
+    for (const response of [customer, reply]) {
+      expect(response).toMatchObject({ success: false, errorType: { errorCode: 400 } });
+    }
+    expect(mailbox).not.toHaveBeenCalled();
+    expect(smtp).not.toHaveBeenCalled();
+
+    const web = await SupportTicketRepository.replyOwn({
+      message: "A web attachment",
+      attachments: [{ filename: "ok.txt", contentBase64: "aGVsbG8=" }],
+    }, { ticketId }, owner.user, defaultLocale, logger, t);
+    expect(web.success).toBe(true);
+    const view = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
+    expect(view.success && view.data.messages.at(-1)?.attachments).toMatchObject([{ filename: "ok.txt" }]);
   });
 
   it("support replies go out from the support mailbox when one is configured", async () => {

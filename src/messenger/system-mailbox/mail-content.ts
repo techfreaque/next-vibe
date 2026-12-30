@@ -15,6 +15,7 @@ const messageId = /^<[^<>\s@]+@[^<>\s@]+>$/;
 
 export interface MailContentInput {
   body: string;
+  attachments?: ComposeInput["attachments"];
   tagLinks: boolean;
   utmCampaign?: string | undefined;
   utmContent?: string | undefined;

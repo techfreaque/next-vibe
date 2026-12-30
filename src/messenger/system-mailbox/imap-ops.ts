@@ -16,6 +16,7 @@ import { concatBuffersChunked } from "@/messenger/mail-parser/chunked-buffer";
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
+import { MAIL_ATTACHMENT_BASE64 } from "./attachment-fields";
 import type { SystemMailboxConfig } from "./config";
 import {
   forwardedOriginal,
@@ -1161,7 +1162,8 @@ export async function visitDeliveryReports(
 }
 
 /** Largest mail the subject-tag scan reads (bigger ones stay for a human). */
-const TAGGED_MAIL_MAX_BYTES = 1_000_000;
+const TAGGED_MAIL_MAX_BYTES =
+  Math.ceil(MAIL_ATTACHMENT_BASE64 * 1.03) + 1_000_000;
 
 /**
  * Reads UNSEEN INBOX mails whose subject contains `subjectIncludes`, newest

@@ -26,6 +26,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX, ReactNode } from "react";
 
+import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
+
 import { ContactStatus } from "../../../../enum";
 import { TicketReplyKind } from "../../../enum";
 import type { SupportTicketsT } from "../../../i18n";
@@ -74,6 +76,7 @@ export function SupportTicketAdminReplyWidget({
   field,
 }: CustomWidgetProps): JSX.Element {
   const value = useWidgetValue<typeof definition.POST>();
+  const attachments = useMailAttachmentForm();
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const kind = form.watch("kind") ?? TicketReplyKind.REPLY;
@@ -135,6 +138,7 @@ export function SupportTicketAdminReplyWidget({
       )}
       <TextFieldWidget fieldName="ticketId" field={field.children.ticketId} />
       <TextareaFieldWidget fieldName="body" field={field.children.body} />
+      {attachments.picker}
       <Div className="grid gap-3 sm:grid-cols-2">
         <SelectFieldWidget fieldName="kind" field={field.children.kind} />
         <SelectFieldWidget fieldName="status" field={field.children.status} />
@@ -152,6 +156,7 @@ export function SupportTicketAdminReplyWidget({
         />
       )}
       <SubmitButtonWidget<typeof definition.POST>
+        disabled={attachments.blocked}
         field={{
           text:
             kind === TicketReplyKind.REPLY &&

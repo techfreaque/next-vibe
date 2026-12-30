@@ -14,17 +14,7 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, t }) =>
-      SystemMailboxRepository.send(
-        {
-          to: data.to,
-          subject: data.subject,
-          text: data.body,
-          html: data.html,
-        },
-        user.id,
-        logger,
-        t,
-      ),
+    handler: ({ data, user, locale, logger, t }) =>
+      SystemMailboxRepository.sendFromForm(data, user, locale, logger, t),
   },
 });

@@ -23,6 +23,7 @@ import type { EndpointLogger } from "../../../logger/types";
 import { hasChildren } from "../../../unified-ui/_shared/type-guards";
 import { extractSchemaDefaults } from "../../../unified-ui/_shared/utils";
 import { SchemaUIHandler } from "../../../unified-ui/renderers/cli/response/schema-handler";
+import { readBinaryAttachmentFlags } from "./binary-attachments";
 import { resolveInputPath } from "./input-path";
 
 /**
@@ -948,13 +949,16 @@ export class CliInputParser {
       }
 
       const camelCaseKey = this.kebabToCamelCase(key);
-      const normalizedValue = this.normalizeNamedValue(
-        value,
+      const field =
         this.resolveNamedField(schema, camelCaseKey) ??
-          this.resolveNamedField(
-            endpoint?.requestUrlPathParamsSchema,
-            camelCaseKey,
-          ),
+        this.resolveNamedField(
+          endpoint?.requestUrlPathParamsSchema,
+          camelCaseKey,
+        );
+      const normalizedValue = readBinaryAttachmentFlags(
+        camelCaseKey,
+        this.normalizeNamedValue(value, field),
+        field,
       );
 
       // Use setNestedValue to expand dot-notation keys (e.g. response.output → { response: { output } })

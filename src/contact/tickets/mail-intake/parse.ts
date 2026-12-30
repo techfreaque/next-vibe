@@ -13,6 +13,10 @@ import type { Headers, ParsedMail } from "mailparser";
 
 import { parseMail } from "@/messenger/mail-parser/parse-mail";
 import {
+  type MailAttachment,
+  parsedMailAttachments,
+} from "@/messenger/system-mailbox/attachments";
+import {
   mailParserOptions,
   mailSender,
 } from "@/messenger/system-mailbox/forwarded-mail";
@@ -31,6 +35,7 @@ export interface CustomerMail {
   automated: boolean;
   /** Body text with the quoted history removed. */
   body: string;
+  attachments?: MailAttachment[];
 }
 
 /** "On Mon, 8 Dec 2026 ... wrote:" and its translations (one line). */
@@ -148,6 +153,7 @@ export async function parseCustomerMail(raw: Buffer): Promise<CustomerMail> {
 }
 
 export function customerMail(parsed: ParsedMail, raw: Buffer): CustomerMail {
+  const attachments = parsedMailAttachments(parsed.attachments);
   return {
     messageId:
       parsed.messageId?.trim() ||
@@ -157,5 +163,6 @@ export function customerMail(parsed: ParsedMail, raw: Buffer): CustomerMail {
     sentAt: parsed.date,
     automated: isAutomated(parsed.headers),
     body: stripQuotedReply(mailBodyText(parsed)),
+    ...(attachments.length && { attachments }),
   };
 }
