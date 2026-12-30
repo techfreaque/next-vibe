@@ -46,7 +46,7 @@ if [ "${HA_DRAIN_WAIT:-0}" = "1" ] &&
   # A failed candidate must never start an image that was stopped on purpose.
   recovering_stopped_app=1
 elif [ -n "$previous_image" ]; then
-  edge_canary || { echo "Current HA edge failed preflight; stopping before recreate."; exit 1; }
+  edge_canary --wait || { echo "Current HA edge failed preflight; stopping before recreate."; exit 1; }
 fi
 
 # Postgres is the SHARED primary (Server 2's app and standby use it too): an

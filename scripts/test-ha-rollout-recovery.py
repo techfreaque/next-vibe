@@ -121,6 +121,7 @@ for arg in "$@"; do
 done
 [[ -f "../$target/ready" ]] || exit 7
 if [[ "$headers" = 1 ]]; then
+  printf 'HTTP/2 200\r\n'
   [[ "$url" != */robots.txt ]] || printf 'X-HA-Upstream: fixture-%s:3000\r\n' "$target"
 else
   printf 'ready\n200'

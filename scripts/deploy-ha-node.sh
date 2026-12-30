@@ -57,7 +57,7 @@ if [ "${HA_NODE:-}" = s2 ] && [ -n "${HA_NEW_IMAGE_REF:-}" ] && [ -n "$previous_
   fi
 fi
 if [ -n "$previous_image" ] && [ "$recovering_stopped_app" = 0 ]; then
-  edge_canary || { log "current edge failed preflight; stopping before recreate"; exit 1; }
+  edge_canary --wait || { log "current edge failed preflight; stopping before recreate"; exit 1; }
 fi
 
 # 1. Env: Server 1's .env is the source of truth for identity/keys/URLs.

@@ -47,6 +47,7 @@ esac
 """)
         write(root / "bin/curl", "echo 200\n")
         write(root / "scripts/ha-edge-canary.sh", """
+[ "$*" = --wait ] || exit 5
 live=$(cat running)
 echo "$live" >> canaries
 case "$OUTCOME:$live" in
@@ -263,8 +264,9 @@ def verify_required_peer():
 case "$*" in
   *' -D - '*'/_ha/ready')
     case "${SHED:-0}" in
-      1) printf 'X-HA-Shed: host-cpu-steal\\r\\n' ;;
-      unavailable) [[ "$*" != *--fail* ]] || exit 22 ;;
+      1) printf 'HTTP/2 200\\r\\nX-HA-Shed: host-cpu-steal\\r\\n' ;;
+      unavailable) printf 'HTTP/2 503\\r\\n' ;;
+      *) printf 'HTTP/2 200\\r\\n' ;;
     esac ;;
   *'/_ha/ready') printf 'ready\\n200' ;;
   *'/robots.txt') printf 'X-HA-Upstream: %s\\r\\n' "$UPSTREAM" ;;

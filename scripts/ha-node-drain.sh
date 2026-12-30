@@ -185,22 +185,48 @@ local_probe() {
   readiness_probe "${APP_URL}/_ha/ready"
 }
 
+# One gate can span a transient failure without changing any drain markers.
+retry_probe() {
+  local attempt
+  for attempt in 1 2 3; do
+    "$@" && return 0
+    [ "$attempt" = 3 ] || sleep 2 || return 1
+  done
+  return 1
+}
+
+# Report shed from a complete readiness response even when readiness itself
+# fails. Only HTTP 200 without the marker can establish that the hold is clear.
+peer_shed_sample() {
+  local headers status shed
+  headers="$(curl -sS --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
+    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$1")" \
+    "https://${PROBE_HOST}/_ha/ready")" || return 1
+  read -r status shed <<< "$(awk '
+    /^HTTP\// { sub(/\r$/, ""); status = $2; shed = 0 }
+    tolower($0) ~ /^x-ha-shed:[[:space:]]*host-cpu-steal[[:space:]]*$/ { shed = 1 }
+    END { print (status ? status : "unknown"), shed + 0 }
+  ' <<< "$headers")"
+  case "$status:$shed" in
+    200:1) echo ready-shed ;;
+    503:1) echo shed ;;
+    200:0) echo clear ;;
+    *) log "peer check: $1 shed probe returned HTTP $status" >&2; return 1 ;;
+  esac
+}
+
 # The shed controller owns its marker. On the other box, use the same
 # readiness header as DNS health, including when a deploy drain returns 503.
 # An unreachable peer cannot vouch for removing its DNS drain.
 # Status: 0 shed, 1 clear, 2 unavailable.
 steal_shed_state() {
-  local target="$1" headers
-  local -a ready=()
+  local target="$1" sample
   if [ "$target" = "$NODE" ]; then
     [ -f "$STEAL_SHED_MARKER" ]
     return
   fi
-  [ "${2:-}" != --ready ] || ready=(--fail)
-  headers="$(curl -sS "${ready[@]}" --max-time 6 --noproxy '*' -A unbottled-ha-probe/1 \
-    -D - -o /dev/null --resolve "${PROBE_HOST}:443:$(node_ip "$target")" \
-    "https://${PROBE_HOST}/_ha/ready")" || return 2
-  grep -qi '^X-HA-Shed:[[:space:]]*host-cpu-steal' <<< "$headers"
+  sample="$(retry_probe peer_shed_sample "$target")" || return 2
+  [ "$sample" != clear ]
 }
 
 require_unshed() {
@@ -215,7 +241,11 @@ require_unshed() {
 
 # On edge-off, only a healthy shed peer can short-circuit the DNS wait.
 target_is_steal_shed() {
-  steal_shed_state "$1" --ready 2>/dev/null
+  if [ "$1" = "$NODE" ]; then
+    [ -f "$STEAL_SHED_MARKER" ]
+  else
+    [ "$(peer_shed_sample "$1" 2>/dev/null)" = ready-shed ]
+  fi
 }
 
 # This step was told to stop waiting (scripts/ha-rollout-lock.sh stop).
@@ -248,6 +278,12 @@ wait_for_shed_release() {
   done
 }
 
+warm_page_ok() {
+  local status
+  status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -A unbottled-ha-warmup/1 \
+    -H "Cookie: $1" "${APP_URL}$2")" && [ "$status" = 200 ]
+}
+
 # Warm a freshly started app before it takes traffic again: the first render
 # of a route after a start can take seconds (seen: 15 s for /en-US on a new
 # container). Help and incognito chat must answer before the handoff: these
@@ -257,22 +293,21 @@ wait_for_shed_release() {
 # message after a deploy froze the renderer for 14 s on S1 (uptime 238 s) and
 # 7.7 s on S2 (uptime 34 s) while each was taking user traffic.
 warm_up() {
-  local p cookie status
+  local p cookie
   cookie="$(head -1 "$WARM_COOKIE_FILE" 2>/dev/null || true)"
   if [ -z "$cookie" ]; then
     log "warm-up skipped (no probe cookie)"
     return 0
   fi
   for p in ${HA_WARM_PATHS:-/robots.txt /en-US /en-US/threads/private/new /en-US/story /en-GLOBAL/threads/incognito/new /en-GLOBAL/help /api/en-US/vibe/agent/models/uncensored-consent /api/en-US/vibe/agent/skills/favorites /api/en-US/leads/tracking /api/en-US/vibe/agent/ai-stream/stream}; do
-    status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -A unbottled-ha-warmup/1 \
-      -H "Cookie: $cookie" "${APP_URL}${p}")" || status=000
     case "$p" in
       /en-GLOBAL/threads/incognito/new|/en-GLOBAL/help)
-        if [ "$status" != "200" ]; then
-          log "warm-up failed at $p (HTTP $status)"
+        if ! retry_probe warm_page_ok "$cookie" "$p"; then
+          log "warm-up failed at $p"
           return 1
         fi
         ;;
+      *) warm_page_ok "$cookie" "$p" || true ;;
     esac
   done
   # Other locales load their own translation modules on first render. Without
@@ -318,12 +353,7 @@ peer_edge_serves_own() {
 
 # A single CPU-steal sample must not abort a deploy: three tries, 2 s apart.
 peer_edge_serves_own_retry() {
-  local attempt
-  for attempt in 1 2 3; do
-    peer_edge_serves_own "$@" && return 0
-    [ "$attempt" = 3 ] || sleep 2
-  done
-  return 1
+  retry_probe peer_edge_serves_own "$@"
 }
 
 # Recheck shed after the canary, even if a probe missed while the hold began.
@@ -416,7 +446,7 @@ settle_ready() {
 cmd_preflight() {
   local target="$1" other
   check_node "$target"
-  bash scripts/ha-edge-canary.sh --rollout-config || die "release-aware edge routing is required on both nodes"
+  retry_probe bash scripts/ha-edge-canary.sh --rollout-config || die "release-aware edge routing is required on both nodes"
   other="$([ "$target" = "$NODE" ] && echo "$PEER" || echo "$NODE")"
   [ -f "$ZONE_DIR/drain.$other" ] && die "$other is drained in DNS on this box: never drain both nodes"
   if [ "$other" = "$NODE" ]; then
@@ -459,9 +489,9 @@ cmd_edge_off() {
     if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
       warm_up || die "required warm-up page failed; keeping $NODE drained"
       stage_running_assets || die "running release assets could not be staged; keeping $NODE drained"
-      local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
+      retry_probe local_probe || die "this box's app fails the DB-backed probe after warm-up; keeping $NODE drained"
     fi
-    bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
+    retry_probe bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
     clear_app_drain
     rm -f "$CADDY_DRAIN_DIR/$NODE" "$AI_DRAIN_MARKER"
     if [ -f "$STEAL_SHED_MARKER" ]; then
@@ -811,7 +841,7 @@ cmd_soft_drain() {
     log "soft drain skipped: $NODE is already drained at Caddy and DNS; the full drain waits for existing work"
     return 0
   fi
-  if ! ai_drain_supported; then
+  if ! retry_probe ai_drain_supported; then
     log "soft drain skipped: this edge's active config has no ai-drain route (install edge-lb/routing/ingress.caddy); the full drain waits for the AI work"
     return 0
   fi
@@ -961,7 +991,7 @@ require_serving_peer() {
     wait_for_serving_peer
   else
     peer_edge_serves_own_retry --required || die "$PEER is not serving its own traffic; keeping $NODE running"
-    require_unshed "$PEER" --ready
+    require_unshed "$PEER"
   fi
   ! rollout_stopped || die "the rollout was stopped; keeping $NODE running"
 }
@@ -1129,12 +1159,12 @@ swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
 soft-swap) cmd_swap "${1:?from node}" "${2:?to node}" --soft ;;
 soft-drain) cmd_soft_drain ;;
 soft-undrain) cmd_soft_undrain ;;
-ai-drain-supported) if ai_drain_supported; then echo yes; else echo no; exit 1; fi ;;
+ai-drain-supported) if retry_probe ai_drain_supported; then echo yes; else echo no; exit 1; fi ;;
 steal-wait) hourly_steal_wait "${1:-$(( $(date -u +%s) % 3600 ))}" ;;
-local-probe) if local_probe; then echo ok; else echo fail; exit 1; fi ;;
+local-probe) if retry_probe local_probe; then echo ok; else echo fail; exit 1; fi ;;
 app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
-probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
+probe) if retry_probe probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
 *) die "usage: $0 status|preflight <node>|require-serving-peer|wait-ready|edge-drained|replacement-drain|caddy-replace|caddy-recreate|caddy-conns-wait|archive-app|stage-assets <image>|stage-running-assets|rollback|soft-drain|soft-undrain|ai-drain-supported|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|soft-swap <from> <to>|steal-wait [second-of-hour]|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

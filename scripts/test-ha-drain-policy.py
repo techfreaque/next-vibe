@@ -669,6 +669,55 @@ fi
                 self.assertEqual(proc.returncode, 0, proc.stdout)
                 self.assertIn("CPU steal shed cleared", proc.stdout)
 
+    def test_post_sweep_shed_check_retries_without_lifting_the_drain(self):
+        for scenario, attempts, code, message in (
+            ("once", 2, 0, "edge serves its own app"),
+            ("lasting", 3, 1, "shed state unavailable; keeping the DNS drain"),
+            ("shed", 1, 1, "held by CPU steal shedding; keeping the drain"),
+            ("timeout", 3, 1, "shed state unavailable; keeping the DNS drain"),
+        ):
+            with self.subTest(scenario=scenario):
+                def setup(root):
+                    self.prepare_existing_drain(root, shed=False)
+                    for name, body in (
+                        ("curl", """
+case "$*" in
+  */robots.txt) printf 'HTTP/2 200\\r\\nX-HA-Upstream: peer-app:3000\\r\\n' ;;
+  *'-D - -o /dev/null'*)
+    test -f zones/drain.s2 && test -f caddy-drain/s2 || exit 1
+    case "$*" in *'--max-time 6'*) ;; *) exit 1 ;; esac
+    echo sample >> samples
+    case "$SCENARIO" in
+      once)
+        if [ "$(wc -l < samples)" = 1 ]; then
+          printf 'HTTP/2 503\\r\\nX-HA-Readiness: v1-renderer-cpu-steal\\r\\n'
+        else
+          printf 'HTTP/2 200\\r\\n'
+        fi ;;
+      lasting) printf 'HTTP/2 503\\r\\n' ;;
+      shed) printf 'HTTP/2 503\\r\\nX-HA-Shed: host-cpu-steal\\r\\n' ;;
+      timeout) printf 'HTTP/2 200\\r\\n'; exit 28 ;;
+    esac ;;
+  *) printf 'ready\\n200' ;;
+esac
+"""),
+                        ("sleep", "test \"$1\" = 2 && echo retry >> retries"),
+                    ):
+                        path = root / "bin" / name
+                        path.write_text(f"#!/bin/sh\n{body}\n")
+                        path.chmod(0o700)
+
+                def inspect(root):
+                    self.assert_existing_drain(root, shed=False)
+                    self.assertEqual(len((root / "samples").read_text().splitlines()), attempts)
+                    retries = root / "retries"
+                    self.assertEqual(len(retries.read_text().splitlines()) if retries.exists() else 0,
+                                     attempts - 1)
+
+                proc = self.run_wait(scenario, verb="require-serving-peer", setup=setup, inspect=inspect)
+                self.assertEqual(proc.returncode, code, proc.stdout)
+                self.assertIn(message, proc.stdout)
+
     def test_handoff_waits_for_peer_shed_and_requires_its_own_origin(self):
         for verb, args, marker in (
             ("soft-swap", ("s1", "s2"), "ai-drain.s2"),
