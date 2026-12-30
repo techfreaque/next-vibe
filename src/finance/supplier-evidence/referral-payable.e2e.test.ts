@@ -7,6 +7,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -27,6 +28,7 @@ import {
   prepareAtlasCompany,
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { scopedTranslation as billTranslation } from "@/payment/bill/[billId]/get/i18n";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { payoutRequests } from "@/referral/db";
@@ -77,7 +79,8 @@ describe("Documented referral payable", () => {
         for (const id of ids) await deleteTestUser(id);
       });
       const email = fixtures.uniqueEmail("referral-doc");
-      const recipient = await createTestUser(email, "E2E Partner");
+      const partnerName = "E2E Partner";
+      const recipient = await createTestUser(email, partnerName);
       expect(recipient.success).toBe(true);
       if (!recipient.success) return;
       ids.push(recipient.data.user.id);
@@ -85,8 +88,9 @@ describe("Documented referral payable", () => {
         .update(users)
         .set({ emailVerified: true })
         .where(eq(users.id, recipient.data.user.id));
+      const vendorName = "E2E Design Studio";
       await db.insert(contactPartners).values([
-        { isVendor: true, id: vendorId, companyId, name: "E2E Design Studio", email },
+        { isVendor: true, id: vendorId, companyId, name: vendorName, email },
         {
           isVendor: true,
           id: otherVendor,
@@ -186,10 +190,17 @@ describe("Documented referral payable", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: tp } = payoutTranslation.scopedT(locale);
-        await fixtures.goto(
+        const { t: panelT } = panelTranslation.scopedT(locale);
+        const payout = page.getByRole("button", {
+          name: panelT("open", { name: partnerName }),
+          exact: true,
+        });
+        await fixtures.gotoReady(
           "/tools/referral/admin/payouts/GET?arg.requestId=" + payoutId,
+          () => payout.waitFor(),
           locale,
         );
+        await payout.click();
         await page
           .getByRole("button", {
             name: tp("admin.payouts.widget.moreFor", { email }),
@@ -261,9 +272,15 @@ describe("Documented referral payable", () => {
       await open.waitFor();
       await open.click();
       await page
-        .getByRole("heading", { name: new RegExp(input.invoiceReference) })
+        .getByRole("heading", { name: vendorName, exact: true })
         .filter({ visible: true })
         .first()
+        .waitFor();
+      const { t: billT } = billTranslation.scopedT("en-US");
+      await page
+        .getByText(`${billT("widget.billNumber")} ${input.invoiceReference}`, {
+          exact: true,
+        })
         .waitFor();
       await saveAdminViewMatrix(
         page,
@@ -274,7 +291,7 @@ describe("Documented referral payable", () => {
         .select()
         .from(paymentBills)
         .where(eq(paymentBills.companyId, companyId));
-      expect(bill?.supplierName).toBe("E2E Design Studio");
+      expect(bill?.supplierName).toBe(vendorName);
       expect(bill?.total).toBe(64.15);
       expect(bill?.currency).toBe("EUR");
       expect(bill?.status).toBe(BillStatus.DRAFT);
