@@ -1419,7 +1419,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     labels: {
       "en-US": "Skills",
       "en-GLOBAL": "Skills",
-      "de-DE": "Skills",
+      "de-DE": "KI-Assistenten",
       "pl-PL": "Umiejętności",
       "fr-FR": "Compétences",
       "it-IT": "Skill",
@@ -1443,7 +1443,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Skills",
           "en-GLOBAL": "Skills",
-          "de-DE": "Skills",
+          "de-DE": "KI-Assistenten",
           "pl-PL": "Umiejętności",
           "fr-FR": "Compétences",
           "it-IT": "Skill",
@@ -10390,7 +10390,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
     },
     appHome: ["messenger-inbox"],
-    launcher: { group: "team", order: 2 },
+    launcher: { group: "customers", order: 4.5 },
     subcategories: {
       appMenuInbox: {
         icon: "inbox",
@@ -12483,7 +12483,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Plan and credits",
           "en-GLOBAL": "Plan and credits",
-          "de-DE": "Tarif und Credits",
+          "de-DE": "Tarif und Guthaben",
           "pl-PL": "Plan i kredyty",
           "fr-FR": "Forfait et crédits",
           "it-IT": "Piano e crediti",

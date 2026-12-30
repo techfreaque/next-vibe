@@ -8212,7 +8212,7 @@ const chunk0: EndpointMeta[] = [
     ],
     aliases: [],
     title: "Unternehmen erstellen",
-    titleShort: "Erstellen",
+    titleShort: "Unternehmen anlegen",
     description:
       "Lege ein Unternehmen an. Du wirst automatisch dessen Inhaber.",
     icon: "building",
