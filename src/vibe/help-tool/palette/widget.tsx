@@ -602,7 +602,8 @@ function PaletteContents({
       ? apps
           .map((app) => ({ app, rank: textRank(app.label, parsed.text) }))
           .filter(
-            ({ app, rank }) => rank > 0 && !favoriteRoutes.has(routeKey(app.defaultRoute)),
+            ({ app, rank }) =>
+              rank > 0 && !favoriteRoutes.has(routeKey(app.defaultRoute)),
           )
           .toSorted((a, b) => b.rank - a.rank)
           .slice(0, 5)
