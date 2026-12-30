@@ -4359,10 +4359,6 @@ export const routeHotPaths: Record<
     relPath: "leads/campaigns/journey-variants/route.ts",
     method: "POST",
   },
-  "leads_campaigns_newsletter-blast_POST": {
-    relPath: "leads/campaigns/newsletter-blast/route.ts",
-    method: "POST",
-  },
   leads_campaigns_queue_GET: {
     relPath: "leads/campaigns/queue/route.ts",
     method: "GET",
@@ -5019,10 +5015,6 @@ export const routeHotPaths: Record<
     relPath: "newsletter/admin-remove/route.ts",
     method: "POST",
   },
-  "newsletter-blast": {
-    relPath: "leads/campaigns/newsletter-blast/route.ts",
-    method: "POST",
-  },
   "newsletter-campaigns-sent": {
     relPath: "newsletter/data-sources/newsletter-campaigns-sent/route.ts",
     method: "POST",
@@ -5054,6 +5046,10 @@ export const routeHotPaths: Record<
   "newsletter-recipients": {
     relPath: "newsletter/recipients/route.ts",
     method: "GET",
+  },
+  "newsletter-send": {
+    relPath: "newsletter/send/route.ts",
+    method: "POST",
   },
   "newsletter-status": {
     relPath: "newsletter/status/route.ts",
@@ -5125,6 +5121,10 @@ export const routeHotPaths: Record<
   },
   newsletter_recipients_POST: {
     relPath: "newsletter/recipients/route.ts",
+    method: "POST",
+  },
+  newsletter_send_POST: {
+    relPath: "newsletter/send/route.ts",
     method: "POST",
   },
   newsletter_status_GET: {

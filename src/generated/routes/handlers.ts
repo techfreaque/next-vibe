@@ -2322,8 +2322,6 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/leads/campaigns/journey-variants/route")).tools.PATCH as GenericHandlerBase,
   "leads_campaigns_journey-variants_POST": async () =>
     (await import("@/leads/campaigns/journey-variants/route")).tools.POST as GenericHandlerBase,
-  "leads_campaigns_newsletter-blast_POST": async () =>
-    (await import("@/leads/campaigns/newsletter-blast/route")).tools.POST as GenericHandlerBase,
   "leads_campaigns_queue_GET": async () =>
     (await import("@/leads/campaigns/queue/route")).tools.GET as GenericHandlerBase,
   "leads_campaigns_stats_GET": async () =>
@@ -2652,8 +2650,6 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/payment/risk/appeal/route")).tools.GET as GenericHandlerBase,
   "newsletter-admin-remove": async () =>
     (await import("@/newsletter/admin-remove/route")).tools.POST as GenericHandlerBase,
-  "newsletter-blast": async () =>
-    (await import("@/leads/campaigns/newsletter-blast/route")).tools.POST as GenericHandlerBase,
   "newsletter-campaigns-sent": async () =>
     (await import("@/newsletter/data-sources/newsletter-campaigns-sent/route")).tools.POST as GenericHandlerBase,
   "newsletter-confirm": async () =>
@@ -2670,6 +2666,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/newsletter/recipients/route")).tools.POST as GenericHandlerBase,
   "newsletter-recipients": async () =>
     (await import("@/newsletter/recipients/route")).tools.GET as GenericHandlerBase,
+  "newsletter-send": async () =>
+    (await import("@/newsletter/send/route")).tools.POST as GenericHandlerBase,
   "newsletter-status": async () =>
     (await import("@/newsletter/status/route")).tools.GET as GenericHandlerBase,
   "newsletter-subscribe": async () =>
@@ -2706,6 +2704,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/newsletter/recipients/route")).tools.GET as GenericHandlerBase,
   "newsletter_recipients_POST": async () =>
     (await import("@/newsletter/recipients/route")).tools.POST as GenericHandlerBase,
+  "newsletter_send_POST": async () =>
+    (await import("@/newsletter/send/route")).tools.POST as GenericHandlerBase,
   "newsletter_status_GET": async () =>
     (await import("@/newsletter/status/route")).tools.GET as GenericHandlerBase,
   "newsletter_subscribe_POST": async () =>
@@ -6039,7 +6039,6 @@ const ROUTE_PREWARM_PATHS: string[] = [
   "leads_batch_DELETE",
   "leads_campaigns_emails_test-mail_POST",
   "leads_campaigns_halt-all_POST",
-  "leads_campaigns_newsletter-blast_POST",
   "leads_create_POST",
   "leads_events_POST",
   "leads_export_GET",
@@ -6121,6 +6120,7 @@ const ROUTE_PREWARM_PATHS: string[] = [
   "newsletter-events-total",
   "newsletter-overview",
   "newsletter-reader-preference",
+  "newsletter-send",
   "newsletter-status",
   "newsletter-subscribe",
   "newsletter-subscriptions-new",

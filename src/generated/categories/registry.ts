@@ -1995,7 +1995,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Penanganan bounce",
             },
           },
-          "newsletter-blast",
+          "newsletter-send",
           "leads_campaigns_emails_test-mail_POST",
           "newsletter-status",
           "newsletter-credit-bonus",

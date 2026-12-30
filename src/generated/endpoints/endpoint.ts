@@ -2232,8 +2232,6 @@ const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
     (await import("@/leads/campaigns/journey-variants/definition")).default.PATCH,
   "leads_campaigns_journey-variants_POST": async () =>
     (await import("@/leads/campaigns/journey-variants/definition")).default.POST,
-  "leads_campaigns_newsletter-blast_POST": async () =>
-    (await import("@/leads/campaigns/newsletter-blast/definition")).default.POST,
   "leads_campaigns_queue_GET": async () =>
     (await import("@/leads/campaigns/queue/definition")).default.GET,
   "leads_campaigns_stats_GET": async () =>
@@ -2562,8 +2560,6 @@ const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
     (await import("@/payment/risk/appeal/definition")).default.GET,
   "newsletter-admin-remove": async () =>
     (await import("@/newsletter/admin-remove/definition")).default.POST,
-  "newsletter-blast": async () =>
-    (await import("@/leads/campaigns/newsletter-blast/definition")).default.POST,
   "newsletter-campaigns-sent": async () =>
     (await import("@/newsletter/data-sources/newsletter-campaigns-sent/definition")).default.POST,
   "newsletter-confirm": async () =>
@@ -2580,6 +2576,8 @@ const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
     (await import("@/newsletter/recipients/definition")).default.POST,
   "newsletter-recipients": async () =>
     (await import("@/newsletter/recipients/definition")).default.GET,
+  "newsletter-send": async () =>
+    (await import("@/newsletter/send/definition")).default.POST,
   "newsletter-status": async () =>
     (await import("@/newsletter/status/definition")).default.GET,
   "newsletter-subscribe": async () =>
@@ -2616,6 +2614,8 @@ const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
     (await import("@/newsletter/recipients/definition")).default.GET,
   "newsletter_recipients_POST": async () =>
     (await import("@/newsletter/recipients/definition")).default.POST,
+  "newsletter_send_POST": async () =>
+    (await import("@/newsletter/send/definition")).default.POST,
   "newsletter_status_GET": async () =>
     (await import("@/newsletter/status/definition")).default.GET,
   "newsletter_subscribe_POST": async () =>
@@ -5952,7 +5952,6 @@ const ENDPOINT_PREWARM_PATHS: string[] = [
   "leads_batch_DELETE",
   "leads_campaigns_emails_test-mail_POST",
   "leads_campaigns_halt-all_POST",
-  "leads_campaigns_newsletter-blast_POST",
   "leads_create_POST",
   "leads_events_POST",
   "leads_export_GET",
@@ -6034,6 +6033,7 @@ const ENDPOINT_PREWARM_PATHS: string[] = [
   "newsletter-events-total",
   "newsletter-overview",
   "newsletter-reader-preference",
+  "newsletter-send",
   "newsletter-status",
   "newsletter-subscribe",
   "newsletter-subscriptions-new",
