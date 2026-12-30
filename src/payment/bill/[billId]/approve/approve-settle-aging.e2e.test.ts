@@ -516,11 +516,8 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
         const { t: tBill } = billCopy.scopedT(locale);
         const { t: tAging } = agingCopy.scopedT(locale);
         const { t: journalT } = supplierJournalCopy.scopedT(locale);
-        const approvalLink = button(
-          `${tBill("widget.approvalJournal")} ${approval.entryNumber}`,
-        );
-        // Its own row in the payments section names the entry.
-        const paymentLink = button(payment.entryNumber ?? "");
+        const approvalLink = button(tBill("widget.approvalJournal"));
+        const paymentLink = button(tBill("widget.settlementJournal"));
         const paidReady = async (): Promise<void> => {
           await number.waitFor();
           await page
