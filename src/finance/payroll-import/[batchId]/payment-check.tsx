@@ -14,6 +14,11 @@ import {
 import { DecimalInput } from "next-vibe/unified-ui/widgets/form-fields/number-field/decimal-input";
 import { type JSX, useId, useState } from "react";
 
+import {
+  bankLineLabel,
+  BankLinePicker,
+} from "@/finance/bank/shared/line-picker";
+
 import { payrollLegLabelKey } from "../enum";
 import type { payrollPaymentAmounts } from "../parser";
 import { formatCentsDecimal, parseMajorToCents } from "../parser";
@@ -24,18 +29,25 @@ type PaymentKey = keyof ReturnType<typeof payrollPaymentAmounts>;
 export function PayrollPaymentCheck({
   amounts,
   currency,
-  canCheck,
+  companyId,
+  bookedFrom,
+  checking,
   openBank,
 }: {
   amounts: ReturnType<typeof payrollPaymentAmounts>;
   currency: string;
-  canCheck: boolean;
+  companyId: string;
+  bookedFrom: string;
+  checking: boolean;
   openBank?: () => void;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const id = useId();
-  const [checking, setChecking] = useState(false);
+  const fieldPrefix = useId();
+  const [searchRecipient, setSearchRecipient] = useState<PaymentKey>();
+  const [transfers, setTransfers] = useState<
+    Record<string, { recipient: PaymentKey; cents: number; label: string }>
+  >({});
   const [paidAmounts, setPaidAmounts] = useState<
     Partial<Record<PaymentKey, number>>
   >({});
@@ -53,7 +65,16 @@ export function PayrollPaymentCheck({
     .filter((key) => amounts[key] > 0)
     .map((key) => {
       const paid = paidAmounts[key];
-      const cents = paid === undefined ? null : parseMajorToCents(paid);
+      const selected = Object.entries(transfers).filter(
+        ([, transfer]) => transfer.recipient === key,
+      );
+      const selectedCents = selected.reduce(
+        (total, [, transfer]) => total + transfer.cents,
+        0,
+      );
+      const manualCents = paid === undefined ? 0 : parseMajorToCents(paid);
+      const cents = manualCents === null ? null : manualCents + selectedCents;
+      const valid = cents !== null && cents <= amounts[key];
       return {
         key,
         label: t(
@@ -63,18 +84,25 @@ export function PayrollPaymentCheck({
         ),
         due: amounts[key],
         paid,
-        valid: paid === undefined || (cents !== null && cents <= amounts[key]),
+        selected,
+        remainingBeforeManual: amounts[key] - selectedCents,
+        valid,
         open:
-          cents !== null && cents <= amounts[key]
+          valid && (paid !== undefined || selected.length > 0)
             ? amounts[key] - cents
             : undefined,
       };
     });
   const complete =
-    rows.length > 0 && rows.every(({ open }) => open !== undefined);
+    rows.length > 0 &&
+    rows.every(({ paid, valid }) => paid !== undefined && valid);
 
   return (
-    <SectionGroup title={t("statement.payments")} className="@3xl:order-2">
+    <SectionGroup
+      title={t("statement.payments")}
+      subtitle={money(rows.reduce((total, row) => total + row.due, 0))}
+      className="@3xl:order-2"
+    >
       <P className="text-sm text-muted-foreground">
         {t(
           checking
@@ -82,60 +110,6 @@ export function PayrollPaymentCheck({
             : "statement.paymentExplanation",
         )}
       </P>
-      <Div className="divide-y">
-        {rows.map(({ key, label, due, paid, valid, open }) => {
-          const fieldId = `${id}-${key}`;
-          const errorId = `${fieldId}-error`;
-          return (
-            <Div key={key} className="flex flex-col gap-2 py-2 text-sm">
-              <Div className="flex items-start justify-between gap-3">
-                <Span>{label}</Span>
-                <Span className="shrink-0 font-medium tabular-nums">
-                  {money(due)}
-                </Span>
-              </Div>
-              {checking && (
-                <Div className="flex flex-col gap-1">
-                  <Label htmlFor={fieldId} className="text-muted-foreground">
-                    {t("statement.alreadyPaid", { recipient: label })}
-                  </Label>
-                  <DecimalInput
-                    id={fieldId}
-                    value={paid}
-                    locale={locale}
-                    currency={currency}
-                    presentation="money"
-                    onChange={(value) =>
-                      setPaidAmounts((current) => ({
-                        ...current,
-                        [key]: value,
-                      }))
-                    }
-                    onClear={() =>
-                      setPaidAmounts((current) => ({
-                        ...current,
-                        [key]: undefined,
-                      }))
-                    }
-                    aria-invalid={!valid}
-                    aria-describedby={valid ? undefined : errorId}
-                  />
-                  {!valid && (
-                    <P id={errorId} role="alert" className="text-destructive">
-                      {t("statement.paidRange", { amount: money(due) })}
-                    </P>
-                  )}
-                  {open !== undefined && (
-                    <P className="text-right font-medium tabular-nums">
-                      {t("statement.openAmount", { amount: money(open) })}
-                    </P>
-                  )}
-                </Div>
-              )}
-            </Div>
-          );
-        })}
-      </Div>
       {complete && (
         <P
           aria-live="polite"
@@ -148,28 +122,162 @@ export function PayrollPaymentCheck({
           })}
         </P>
       )}
+      {checking && !complete && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setPaidAmounts((current) =>
+              Object.fromEntries(
+                rows.map(({ key }) => [key, current[key] ?? 0]),
+              ),
+            )
+          }
+        >
+          {t("statement.fillUnpaid")}
+        </Button>
+      )}
+      <Div className="divide-y">
+        {rows.map(
+          ({
+            key,
+            label,
+            due,
+            paid,
+            valid,
+            open,
+            selected,
+            remainingBeforeManual,
+          }) => {
+            const fieldId = `${fieldPrefix}-${key}`;
+            const errorId = `${fieldId}-error`;
+            return (
+              <Div key={key} className="flex flex-col gap-2 py-2 text-sm">
+                <Div className="flex items-start justify-between gap-3">
+                  <Span>{label}</Span>
+                  <Span className="shrink-0 font-medium tabular-nums">
+                    {money(due)}
+                  </Span>
+                </Div>
+                {checking && (
+                  <Div className="flex flex-col gap-1">
+                    {selected.map(([transferId, transfer]) => (
+                      <Div
+                        key={transferId}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <Span className="min-w-0 break-words">
+                          {transfer.label}
+                        </Span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setTransfers((current) =>
+                              Object.fromEntries(
+                                Object.entries(current).filter(
+                                  ([id]) => id !== transferId,
+                                ),
+                              ),
+                            )
+                          }
+                        >
+                          {t("statement.removeTransfer")}
+                        </Button>
+                      </Div>
+                    ))}
+                    {searchRecipient === key ? (
+                      <BankLinePicker
+                        companyId={companyId}
+                        status="all"
+                        searchScope={{
+                          bookedFrom,
+                          accepts: (line) =>
+                            !Object.hasOwn(transfers, line.id) &&
+                            line.currency === currency &&
+                            Number(line.amount) < 0 &&
+                            parseMajorToCents(-Number(line.amount)) !== null,
+                        }}
+                        onSelect={(id, line) => {
+                          const cents = parseMajorToCents(-Number(line.amount));
+                          if (cents === null || cents <= 0) {
+                            return;
+                          }
+                          setTransfers((current) => ({
+                            ...current,
+                            [id]: {
+                              recipient: key,
+                              cents,
+                              label: bankLineLabel(line, locale, false),
+                            },
+                          }));
+                          setSearchRecipient(undefined);
+                        }}
+                      />
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="self-start"
+                        onClick={() => setSearchRecipient(key)}
+                      >
+                        {t("statement.findTransfer")}
+                      </Button>
+                    )}
+                    <Label htmlFor={fieldId} className="text-muted-foreground">
+                      {t(
+                        selected.length
+                          ? "statement.otherTransfers"
+                          : "statement.alreadyPaid",
+                        { recipient: label },
+                      )}
+                    </Label>
+                    <DecimalInput
+                      id={fieldId}
+                      value={paid}
+                      locale={locale}
+                      currency={currency}
+                      presentation="money"
+                      onChange={(value) =>
+                        setPaidAmounts((current) => ({
+                          ...current,
+                          [key]: value,
+                        }))
+                      }
+                      onClear={() =>
+                        setPaidAmounts((current) => ({
+                          ...current,
+                          [key]: undefined,
+                        }))
+                      }
+                      aria-invalid={!valid}
+                      aria-describedby={valid ? undefined : errorId}
+                    />
+                    {!valid && (
+                      <P id={errorId} role="alert" className="text-destructive">
+                        {remainingBeforeManual < 0
+                          ? t("statement.transfersOverAmount")
+                          : t("statement.paidRange", {
+                              amount: money(remainingBeforeManual),
+                            })}
+                      </P>
+                    )}
+                    {open !== undefined && (
+                      <P className="text-right font-medium tabular-nums">
+                        {t("statement.openAmount", { amount: money(open) })}
+                      </P>
+                    )}
+                  </Div>
+                )}
+              </Div>
+            );
+          },
+        )}
+      </Div>
       <Div className="flex flex-wrap gap-2">
-        {canCheck && rows.length > 0 && !checking && (
-          <Button type="button" size="sm" onClick={() => setChecking(true)}>
-            {t("statement.checkPayments")}
-          </Button>
-        )}
-        {checking && !complete && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setPaidAmounts((current) =>
-                Object.fromEntries(
-                  rows.map(({ key }) => [key, current[key] ?? 0]),
-                ),
-              )
-            }
-          >
-            {t("statement.fillUnpaid")}
-          </Button>
-        )}
         {openBank && (
           <Button type="button" variant="outline" size="sm" onClick={openBank}>
             {t("statement.viewBank")}

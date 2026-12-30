@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Cari transfer",
+    removeTransfer: "Hapus",
+    otherTransfers: "Transfer lain ({{recipient}})",
+    transfersOverAmount:
+      "Jumlah transfer yang dipilih melebihi tagihan ini. Hapus salah satu transfer.",
+    exampleFileName: "contoh-penggajian.csv",
     nameColumn: "Nama (opsional)",
     personColumn: "Nomor karyawan atau nama",
     columnRequired: "Pilih kolom yang memuat informasi ini.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Gunakan kolom dan jumlah nol",
     checkPayments: "Hitung jumlah yang masih harus dibayar",
     checkInstructions:
-      "Periksa transaksi bank dan masukkan jumlah yang sudah kamu kirim. Angka ini hanya untuk perhitungan ini.",
+      "Cari berdasarkan nama atau nominal, lalu pilih transfer untuk penggajian ini. Kamu juga bisa memasukkan nominal sendiri. Hasil pemeriksaan tidak disimpan.",
     alreadyPaid: "Sudah ditransfer ({{recipient}})",
     paidRange: "Masukkan jumlah dari nol hingga {{amount}}.",
     openAmount: "Masih harus dibayar {{amount}}",
     openTotal: "Total yang masih harus dibayar {{amount}}",
-    fillUnpaid: "Isi kolom kosong dengan nol",
+    fillUnpaid: "Sudah diperiksa: tidak ada transfer lain",
     people: "Biaya per orang",
     employerCost: "Biaya untuk perusahaanmu",
     staffPayment: "Dibayarkan kepada karyawan",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Jumlah ini berasal dari daftar gaji. Periksa di bank mana yang masih perlu ditransfer.",
     viewStatement: "Lihat daftar gaji",
     savedSummary:
-      "Daftar gaji {{month}} tersimpan dengan {{employees}} baris. Periksa jumlahnya sebelum mencatatnya ke pembukuan.",
+      "Penggajian untuk {{month}} sudah disimpan dengan {{employees}} baris. Periksa biaya per orang dan pembayaran yang masih tersisa.",
     otherInput: "Cara lain mengisi daftar gaji",
     otherDetails: "Rincian lainnya",
     unreadableFile: "Berkas tidak dapat dibaca. Pilih lagi.",
-    viewBank: "Lihat transaksi bank",
+    viewBank: "Buka semua transaksi bank",
     setupAccounts: "Pilih tempat mencatat gaji di pembukuan",
     postedNext:
       "Gaji sudah masuk pembukuan. Periksa di bank pembayaran mana yang sudah dikirim.",

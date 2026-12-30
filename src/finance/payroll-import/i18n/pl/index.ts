@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Znajdź przelew",
+    removeTransfer: "Usuń",
+    otherTransfers: "Inne przelewy ({{recipient}})",
+    transfersOverAmount:
+      "Wybrane przelewy przekraczają tę kwotę. Usuń jeden z nich.",
+    exampleFileName: "przyklad-wyplat.csv",
     nameColumn: "Imię i nazwisko (opcjonalnie)",
     personColumn: "Numer pracownika lub imię i nazwisko",
     columnRequired: "Wybierz kolumnę z tą informacją.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Użyj kolumn i wstaw zera",
     checkPayments: "Oblicz pozostałą kwotę do zapłaty",
     checkInstructions:
-      "Sprawdź przelewy w banku i wpisz wysłane kwoty. Dane posłużą tylko do tego obliczenia.",
+      "Szukaj po nazwie lub kwocie i wybierz przelewy dotyczące tej listy płac. Możesz też wpisać kwoty ręcznie. Wynik sprawdzenia nie zostanie zapisany.",
     alreadyPaid: "Już przelano ({{recipient}})",
     paidRange: "Podaj kwotę od zera do {{amount}}.",
     openAmount: "Do zapłaty {{amount}}",
     openTotal: "Razem do zapłaty {{amount}}",
-    fillUnpaid: "Wstaw zera w puste pola",
+    fillUnpaid: "Sprawdzone: nie ma innych przelewów",
     people: "Koszty według osób",
     employerCost: "Koszt dla Twojej firmy",
     staffPayment: "Do wypłaty pracownikom",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "To kwoty z listy płac. Sprawdź w banku, które przelewy zostały do zrobienia.",
     viewStatement: "Zobacz listę płac",
     savedSummary:
-      "Zapisano listę płac za {{month}} (liczba pozycji: {{employees}}). Sprawdź kwoty przed wpisaniem ich do ksiąg.",
+      "Zapisano listę płac za {{month}} z {{employees}} pozycjami. Sprawdź koszty poszczególnych osób i kwoty do zapłaty.",
     otherInput: "Inne sposoby wprowadzania listy płac",
     otherDetails: "Pozostałe dane",
     unreadableFile: "Nie udało się odczytać pliku. Wybierz go ponownie.",
-    viewBank: "Zobacz operacje bankowe",
+    viewBank: "Otwórz wszystkie operacje bankowe",
     setupAccounts: "Wybierz, gdzie płace mają trafić w księgach",
     postedNext:
       "Płace są w księgach. Sprawdź w banku, które przelewy już wyszły.",

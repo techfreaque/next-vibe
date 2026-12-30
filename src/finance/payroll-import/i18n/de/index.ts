@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Überweisung suchen",
+    removeTransfer: "Entfernen",
+    otherTransfers: "Weitere Überweisungen ({{recipient}})",
+    transfersOverAmount:
+      "Die gewählten Überweisungen sind höher als dieser Betrag. Entferne eine Überweisung.",
+    exampleFileName: "lohn-beispieltabelle.csv",
     nameColumn: "Name (optional)",
     personColumn: "Personalnummer oder Name",
     columnRequired: "Wähle die Spalte mit dieser Angabe.",
@@ -11,25 +17,25 @@ export const translations: typeof enTranslations = {
       "Spalten übernehmen und fehlende Beträge auf null setzen",
     checkPayments: "Offenen Betrag berechnen",
     checkInstructions:
-      "Schau in deine Bankumsätze und trage ein, was du schon überwiesen hast. Die Eingaben gelten nur für diese Rechnung und werden nicht gespeichert.",
+      "Suche nach einem Namen oder Betrag und wähle nur Überweisungen, die zu dieser Abrechnung gehören. Du kannst Beträge auch eintippen. Diese Prüfung wird nicht gespeichert.",
     alreadyPaid: "Schon überwiesen ({{recipient}})",
     paidRange: "Gib einen Betrag von null bis {{amount}} ein.",
     openAmount: "Noch zu zahlen {{amount}}",
     openTotal: "Insgesamt noch zu zahlen {{amount}}",
-    fillUnpaid: "Leere Beträge auf null setzen",
+    fillUnpaid: "Geprüft: keine weiteren Überweisungen",
     people: "Kosten pro Person",
     employerCost: "Kosten für deine Firma",
     staffPayment: "An Mitarbeiter auszahlen",
     payments: "Zahlungen laut Abrechnung",
     paymentExplanation:
-      "Hier stehen die Beträge aus der Abrechnung. Prüfe bei deiner Bank, welche Überweisungen noch offen sind.",
+      "Prüfe deine Überweisungen, um zu sehen, was noch offen ist.",
     viewStatement: "Abrechnung ansehen",
     savedSummary:
-      "Deine Abrechnung für {{month}} ist gespeichert. Sie enthält {{employees}} Lohnzeilen. Prüfe die Beträge und übernimm sie dann in die Buchhaltung.",
+      "Deine Abrechnung für {{month}} ist gespeichert. Sie enthält {{employees}} Lohnzeilen. Schau dir die Kosten pro Person und die noch offenen Zahlungen an.",
     otherInput: "Lohn anders eingeben",
     otherDetails: "Weitere Angaben",
     unreadableFile: "Die Datei ließ sich nicht lesen. Wähle sie erneut aus.",
-    viewBank: "Bankumsätze ansehen",
+    viewBank: "Alle Bankumsätze öffnen",
     setupAccounts: "Festlegen, wo der Lohn in deinen Büchern steht",
     postedNext:
       "Der Lohn steht in deinen Büchern. Prüfe bei deiner Bank, was schon überwiesen wurde.",
@@ -256,8 +262,8 @@ export const translations: typeof enTranslations = {
       discrepancyMessage:
         "{{amount}} Differenz. Korrigiere die Datei und lies sie erneut ein.",
       previewHeading: "So stehen die Beträge in deinen Büchern",
-      sideDebit: "Soll (linke Buchungsseite)",
-      sideCredit: "Haben (rechte Buchungsseite)",
+      sideDebit: "Links in deinen Büchern",
+      sideCredit: "Rechts in deinen Büchern",
       chooseAccounts: "Konten wählen",
     },
   },

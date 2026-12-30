@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "भुगतान खोजें",
+    removeTransfer: "हटाएँ",
+    otherTransfers: "अन्य भुगतान ({{recipient}})",
+    transfersOverAmount:
+      "चुने गए भुगतानों का जोड़ इस राशि से ज़्यादा है। एक भुगतान हटाएँ।",
+    exampleFileName: "vetan-udaharan.csv",
     nameColumn: "नाम (वैकल्पिक)",
     personColumn: "कर्मचारी संख्या या नाम",
     columnRequired: "इस जानकारी वाला कॉलम चुनें।",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "कॉलम इस्तेमाल करें और बाकी रकम शून्य रखें",
     checkPayments: "बकाया रकम की गणना करें",
     checkInstructions:
-      "बैंक लेनदेन देखकर पहले भेजी गई रकमें दर्ज करें। इनका इस्तेमाल सिर्फ़ इस गणना के लिए होगा।",
+      "नाम या राशि से खोजें और इसी वेतन विवरण से जुड़े भुगतान चुनें। आप राशि खुद भी दर्ज कर सकते हैं। यह जाँच सहेजी नहीं जाएगी।",
     alreadyPaid: "पहले भेजी गई रकम ({{recipient}})",
     paidRange: "शून्य से {{amount}} तक की रकम दर्ज करें।",
     openAmount: "देना बाकी है {{amount}}",
     openTotal: "कुल बकाया {{amount}}",
-    fillUnpaid: "खाली खाने शून्य से भरें",
+    fillUnpaid: "जाँच लिया: कोई और भुगतान नहीं है",
     people: "हर व्यक्ति पर खर्च",
     employerCost: "आपकी कंपनी का खर्च",
     staffPayment: "कर्मचारियों को देने की रकम",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "ये रकमें वेतन विवरण से ली गई हैं। कौन से भुगतान बाकी हैं, यह अपने बैंक में देखें।",
     viewStatement: "वेतन विवरण देखें",
     savedSummary:
-      "{{month}} का वेतन विवरण सहेज दिया गया है। इसमें {{employees}} वेतन प्रविष्टियाँ हैं। हिसाब में दर्ज करने से पहले रकमें जाँचें।",
+      "{{month}} का वेतन विवरण सहेज लिया गया है। इसमें {{employees}} प्रविष्टियाँ हैं। हर कर्मचारी की लागत और बाकी भुगतान देखें।",
     otherInput: "वेतन दर्ज करने के दूसरे तरीके",
     otherDetails: "अन्य जानकारी",
     unreadableFile: "फ़ाइल पढ़ी नहीं जा सकी। उसे फिर से चुनें।",
-    viewBank: "बैंक लेनदेन देखें",
+    viewBank: "सभी बैंक लेन-देन खोलें",
     setupAccounts: "चुनें कि हिसाब में वेतन कहाँ दर्ज होगा",
     postedNext: "वेतन हिसाब में दर्ज है। कौन से भुगतान हो चुके हैं, यह अपने बैंक में देखें।",
     reversedNext:

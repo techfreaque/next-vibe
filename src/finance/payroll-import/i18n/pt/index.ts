@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Procurar uma transferência",
+    removeTransfer: "Remover",
+    otherTransfers: "Outras transferências ({{recipient}})",
+    transfersOverAmount:
+      "As transferências escolhidas ultrapassam este valor. Remove uma transferência.",
+    exampleFileName: "exemplo-folha-de-pagamento.csv",
     nameColumn: "Nome (opcional)",
     personColumn: "Matrícula ou nome",
     columnRequired: "Escolha a coluna com esse dado.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Usar as colunas e os valores zerados",
     checkPayments: "Calcular o que falta pagar",
     checkInstructions:
-      "Consulte as movimentações bancárias e informe o que já transferiu. Os valores servem apenas para este cálculo.",
+      "Procura pelo nome ou pelo valor e escolhe as transferências desta folha de pagamento. Também podes introduzir os valores. Esta verificação não é guardada.",
     alreadyPaid: "Já transferido ({{recipient}})",
     paidRange: "Informe um valor de zero a {{amount}}.",
     openAmount: "Falta pagar {{amount}}",
     openTotal: "Total a pagar {{amount}}",
-    fillUnpaid: "Preencher campos vazios com zero",
+    fillUnpaid: "Verifiquei que não há outras transferências",
     people: "Custo por pessoa",
     employerCost: "Custo para sua empresa",
     staffPayment: "A pagar à equipe",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Os valores vêm da folha salarial. Confira no banco quais transferências ainda faltam.",
     viewStatement: "Ver folha salarial",
     savedSummary:
-      "A folha de {{month}} foi salva com {{employees}} registros. Confira os valores antes de registrá-los na contabilidade.",
+      "Guardaste a folha de pagamento de {{month}} com {{employees}} linhas. Confere o custo por pessoa e os valores por pagar.",
     otherInput: "Outras formas de preencher a folha",
     otherDetails: "Outros dados",
     unreadableFile: "Não foi possível ler o arquivo. Selecione-o novamente.",
-    viewBank: "Ver movimentações bancárias",
+    viewBank: "Abrir todos os movimentos bancários",
     setupAccounts: "Escolha onde registrar a folha na contabilidade",
     postedNext:
       "A folha foi registrada na contabilidade. Confira no banco quais pagamentos já saíram.",

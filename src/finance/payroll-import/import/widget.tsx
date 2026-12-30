@@ -107,6 +107,7 @@ export function PayrollImportWidget({
     formatMoney(formatCentsDecimal(cents), code, locale);
 
   const insertSample = (): void => {
+    setUnreadableFile(false);
     form.setValue("sourceFormat", "CSV_STANDARD", { shouldDirty: true });
     form.setValue("sourceFileName", undefined);
     form.setValue("rawPayload", sample(), {
@@ -263,6 +264,34 @@ export function PayrollImportWidget({
               onFile={(file) => void readFile(file)}
             />
           )}
+          {interactive && sourceFormat === "CSV_STANDARD" && (
+            <Div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={insertSample}
+              >
+                {t("import.widget.insertSample")}
+              </Button>
+              {supportsTextFileDownload && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    downloadFile(
+                      t("statement.exampleFileName"),
+                      `﻿${sample()}`,
+                      "text/csv;charset=utf-8",
+                    )
+                  }
+                >
+                  {t("import.widget.downloadSample")}
+                </Button>
+              )}
+            </Div>
+          )}
           {csvForMapping && (
             <PayrollCsvMapping
               key={JSON.stringify(csvForMapping.headers)}
@@ -304,36 +333,10 @@ export function PayrollImportWidget({
                   fieldName="rawPayload"
                   field={field.children.rawPayload}
                 />
-                {interactive && sourceFormat === "CSV_STANDARD" && (
-                  <Div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={insertSample}
-                    >
-                      {t("import.widget.insertSample")}
-                    </Button>
-                    {supportsTextFileDownload && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          downloadFile(
-                            "payroll-example.csv",
-                            `﻿${sample()}`,
-                            "text/csv;charset=utf-8",
-                          )
-                        }
-                      >
-                        {t("import.widget.downloadSample")}
-                      </Button>
-                    )}
-                    <P className="min-w-0 basis-full text-xs text-muted-foreground">
-                      {t("import.widget.csvHeaderHint")}
-                    </P>
-                  </Div>
+                {sourceFormat === "CSV_STANDARD" && (
+                  <P className="min-w-0 basis-full text-xs text-muted-foreground">
+                    {t("import.widget.csvHeaderHint")}
+                  </P>
                 )}
               </>
             )}

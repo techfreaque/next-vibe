@@ -19,7 +19,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import {
   payrollBatchStatusLabelKey,
@@ -37,6 +37,7 @@ export function PayrollBatchWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const [checkedBatchId, setCheckedBatchId] = useState<string>();
   if (!batch) {
     return (
       <AdminRecordDetail
@@ -76,6 +77,27 @@ export function PayrollBatchWidget(): JSX.Element {
   };
   const month = formatDocMonth(batch.payrollPeriod, locale);
   const canManage = interactive && batch.canManage;
+  const amounts = payrollPaymentAmounts(batch);
+  const canCheck =
+    interactive &&
+    batch.isBalanced &&
+    batch.status !== "REVERSED" &&
+    Object.values(amounts).some((amount) => amount > 0);
+  const checking = canCheck && checkedBatchId === batch.id;
+  const bookAction =
+    canManage && batch.status === "RECONCILED"
+      ? batch.mappingConfigured
+        ? {
+            key: "post",
+            label: t("list.widget.postAction"),
+            onClick: (): void => post("POST"),
+          }
+        : {
+            key: "setup",
+            label: t("statement.setupAccounts"),
+            onClick: openPayrollList,
+          }
+      : undefined;
   return (
     <AdminRecordDetail
       wideBody
@@ -87,23 +109,18 @@ export function PayrollBatchWidget(): JSX.Element {
         variant: payrollBatchStatusVariant(batch.status),
       }}
       primaryAction={
-        canManage && batch.status === "RECONCILED"
-          ? batch.mappingConfigured
-            ? {
-                key: "post",
-                label: t("list.widget.postAction"),
-                onClick: () => post("POST"),
-              }
-            : {
-                key: "setup",
-                label: t("statement.setupAccounts"),
-                onClick: openPayrollList,
-              }
-          : interactive && batch.status === "POSTED"
-            ? { key: "bank", label: t("statement.viewBank"), onClick: openBank }
-            : undefined
+        canCheck && !checking
+          ? {
+              key: "payments",
+              label: t("statement.checkPayments"),
+              onClick: () => setCheckedBatchId(batch.id),
+            }
+          : canCheck
+            ? undefined
+            : bookAction
       }
-      secondaryActions={
+      secondaryActions={canCheck && bookAction ? [bookAction] : undefined}
+      moreActions={
         canManage && batch.status === "POSTED"
           ? [
               {
@@ -170,19 +187,10 @@ export function PayrollBatchWidget(): JSX.Element {
         )}
 
         <Div className="grid items-start gap-3 @3xl:grid-cols-2">
-          <PayrollPaymentCheck
-            key={batch.id}
-            amounts={payrollPaymentAmounts(batch)}
-            currency={batch.currency}
-            canCheck={
-              interactive && batch.isBalanced && batch.status !== "REVERSED"
-            }
-            openBank={interactive ? openBank : undefined}
-          />
           {batch.people.length > 0 && (
             <SectionGroup
               title={t("statement.people")}
-              className="@3xl:order-1"
+              className={checking ? "order-2 @3xl:order-1" : undefined}
             >
               <RecordTable
                 plain
@@ -241,6 +249,15 @@ export function PayrollBatchWidget(): JSX.Element {
               />
             </SectionGroup>
           )}
+          <PayrollPaymentCheck
+            key={batch.id}
+            amounts={amounts}
+            currency={batch.currency}
+            companyId={batch.companyId}
+            bookedFrom={`${batch.payrollPeriod}-01`}
+            checking={checking}
+            openBank={interactive ? openBank : undefined}
+          />
         </Div>
         <SectionGroup
           title={t("statement.otherDetails")}
@@ -287,10 +304,11 @@ export function PayrollBatchWidget(): JSX.Element {
         </SectionGroup>
 
         {batch.glPreview.length > 0 && (
-          <Div className="flex flex-col gap-1">
-            <P className="text-sm font-medium">
-              {t("list.widget.previewHeading")}
-            </P>
+          <SectionGroup
+            title={t("list.widget.previewHeading")}
+            collapsible
+            defaultOpen={false}
+          >
             {batch.glPreview.map((leg) => (
               <Div
                 key={`${batch.id}-${leg.legKey}`}
@@ -304,7 +322,7 @@ export function PayrollBatchWidget(): JSX.Element {
                 </Span>
               </Div>
             ))}
-          </Div>
+          </SectionGroup>
         )}
       </Div>
     </AdminRecordDetail>

@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Buscar un pago",
+    removeTransfer: "Quitar",
+    otherTransfers: "Otros pagos ({{recipient}})",
+    transfersOverAmount:
+      "Los pagos seleccionados superan este importe. Quita uno de ellos.",
+    exampleFileName: "ejemplo-nomina.csv",
     nameColumn: "Nombre (opcional)",
     personColumn: "Número de empleado o nombre",
     columnRequired: "Elige la columna que contiene este dato.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Usar las columnas y los importes a cero",
     checkPayments: "Calcular lo que falta por pagar",
     checkInstructions:
-      "Consulta los movimientos bancarios y anota cuánto has transferido. Estos datos se usan solo para calcular el saldo.",
+      "Busca por nombre o importe y elige los pagos que correspondan a esta nómina. También puedes escribir los importes. La comprobación no se guarda.",
     alreadyPaid: "Ya transferido ({{recipient}})",
     paidRange: "Introduce un importe entre cero y {{amount}}.",
     openAmount: "Falta por pagar {{amount}}",
     openTotal: "Total pendiente {{amount}}",
-    fillUnpaid: "Rellenar los campos vacíos con cero",
+    fillUnpaid: "He comprobado que no hay más pagos",
     people: "Coste por persona",
     employerCost: "Coste para tu empresa",
     staffPayment: "A pagar al personal",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Estos importes aparecen en la nómina. Consulta tu banco para ver qué transferencias quedan pendientes.",
     viewStatement: "Ver nómina",
     savedSummary:
-      "Se ha guardado la nómina de {{month}} con {{employees}} registros. Revisa los importes antes de llevarla a tu contabilidad.",
+      "Nómina de {{month}} guardada con {{employees}} filas. Revisa el coste por persona y los pagos que quedan pendientes.",
     otherInput: "Otras formas de añadir la nómina",
     otherDetails: "Otros datos",
     unreadableFile: "No se ha podido leer el archivo. Vuelve a seleccionarlo.",
-    viewBank: "Ver movimientos bancarios",
+    viewBank: "Abrir todos los movimientos bancarios",
     setupAccounts: "Elige dónde se registra la nómina en tus cuentas",
     postedNext:
       "La nómina ya figura en tus cuentas. Comprueba en tu banco qué pagos se han hecho.",

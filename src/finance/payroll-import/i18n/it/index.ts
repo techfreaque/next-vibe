@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Cerca un bonifico",
+    removeTransfer: "Rimuovi",
+    otherTransfers: "Altri bonifici ({{recipient}})",
+    transfersOverAmount:
+      "I bonifici scelti superano questo importo. Rimuovi un bonifico.",
+    exampleFileName: "esempio-stipendi.csv",
     nameColumn: "Nome (facoltativo)",
     personColumn: "Matricola o nome",
     columnRequired: "Scegli la colonna che contiene questo dato.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Usa le colonne e gli importi a zero",
     checkPayments: "Calcola quanto resta da pagare",
     checkInstructions:
-      "Controlla i movimenti bancari e inserisci i bonifici già fatti. Gli importi servono solo per questo calcolo.",
+      "Cerca per nome o importo e scegli i bonifici relativi a questi stipendi. Puoi anche inserire gli importi a mano. La verifica non viene salvata.",
     alreadyPaid: "Già versato ({{recipient}})",
     paidRange: "Inserisci un importo da zero a {{amount}}.",
     openAmount: "Resta da pagare {{amount}}",
     openTotal: "Totale da pagare {{amount}}",
-    fillUnpaid: "Metti a zero i campi vuoti",
+    fillUnpaid: "Ho verificato: nessun altro bonifico",
     people: "Costi per persona",
     employerCost: "Costo per la tua impresa",
     staffPayment: "Da versare al personale",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Gli importi provengono dal prospetto paga. Controlla in banca quali bonifici restano da fare.",
     viewStatement: "Vedi il prospetto paga",
     savedSummary:
-      "Il prospetto per {{month}} è stato salvato con {{employees}} voci. Verifica gli importi prima di registrarli in contabilità.",
+      "Hai salvato le paghe di {{month}} con {{employees}} righe. Controlla il costo per persona e gli importi ancora da pagare.",
     otherInput: "Altri modi di inserire le paghe",
     otherDetails: "Altri dati",
     unreadableFile: "Impossibile leggere il file. Selezionalo di nuovo.",
-    viewBank: "Vedi i movimenti bancari",
+    viewBank: "Apri tutti i movimenti bancari",
     setupAccounts: "Scegli dove registrare le paghe nei tuoi conti",
     postedNext:
       "Le paghe sono state registrate. Controlla in banca quali bonifici sono già partiti.",

@@ -32,12 +32,18 @@ import type { bankLineSchema } from "./schemas";
 
 type BankLine = z.infer<typeof bankLineSchema>;
 
-export function bankLineLabel(line: BankLine, locale: CountryLanguage): string {
+export function bankLineLabel(
+  line: BankLine,
+  locale: CountryLanguage,
+  showReference = true,
+): string {
   const reference = /^(?:(?:hash|id):)?[a-f0-9]{64}$/u.test(line.transactionId)
     ? undefined
     : line.transactionId;
   const title =
-    line.counterparty || line.description || line.sourceReference || reference;
+    line.counterparty ||
+    line.description ||
+    (showReference ? line.sourceReference || reference : undefined);
   return [
     title,
     formatDocDate(line.bookedDate, locale),
@@ -51,12 +57,17 @@ export function BankLinePicker({
   companyId,
   value,
   status,
+  searchScope,
   onSelect,
 }: {
   companyId: string;
   value?: string;
   status: "open" | "matched" | "all";
-  onSelect: (id: string) => void;
+  searchScope?: {
+    bookedFrom: string;
+    accepts: (line: BankLine) => boolean;
+  };
+  onSelect: (id: string, line: BankLine) => void;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
@@ -66,37 +77,42 @@ export function BankLinePicker({
   const [accountId, setAccountId] = useState<string>();
   const [page, setPage] = useState(1);
   const [appliedSearch, setAppliedSearch] = useState("");
+  const searchEnabled = !searchScope || appliedSearch.trim().length > 0;
   const query = useApiQuery({
     endpoint: listDefinition.GET,
     requestData: {
       companyId,
       accountId,
+      bookedFrom: searchScope?.bookedFrom,
       page,
       status,
       statementId: "all",
       search: appliedSearch || undefined,
     },
-    options: {},
+    options: { enabled: searchEnabled },
     logger,
     user,
   });
   const result =
     query.data?.selectedCompanyId === companyId ? query.data : undefined;
-  const lines = result?.lines ?? [];
+  const lines =
+    result?.lines.filter((line) => searchScope?.accepts(line) ?? true) ?? [];
   const selected = lines.find(({ id }) => id === value);
 
   return (
     <Div className="flex min-w-0 flex-col gap-2">
-      <BankAccountPicker
-        companyId={companyId}
-        accountId={accountId ?? result?.selectedAccountId ?? undefined}
-        accountName={result?.selectedAccountName}
-        accountStatuses={result?.accountStatuses}
-        onSelect={(id) => {
-          setAccountId(id);
-          setPage(1);
-        }}
-      />
+      {!searchScope && (
+        <BankAccountPicker
+          companyId={companyId}
+          accountId={accountId ?? result?.selectedAccountId ?? undefined}
+          accountName={result?.selectedAccountName}
+          accountStatuses={result?.accountStatuses}
+          onSelect={(id) => {
+            setAccountId(id);
+            setPage(1);
+          }}
+        />
+      )}
       <ControlPanelSearch
         locale={locale}
         searchable
@@ -109,66 +125,71 @@ export function BankLinePicker({
         }}
         facets={[]}
       />
-      {query.isError ? (
-        <ResultBanner
-          variant="warning"
-          title={query.error?.message ?? t("errors.network.title")}
-        />
-      ) : query.isLoadingFresh ? (
-        <LoadingBlock />
-      ) : (
-        <>
-          <Select
-            value={selected?.id}
-            onValueChange={(id) => {
-              if (lines.some((line) => line.id === id)) {
-                onSelect(id);
-              }
-            }}
-            disabled={lines.length === 0 || query.isFetching}
-          >
-            <SelectTrigger aria-label={t("fields.line")} className="max-w-full">
-              <SelectValue placeholder={t("fields.line")} />
-            </SelectTrigger>
-            <SelectContent>
-              {lines.map((line) => (
-                <SelectItem key={line.id} value={line.id}>
-                  {bankLineLabel(line, locale)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {lines.length === 0 && (
-            <ResultBanner
-              variant="info"
-              message={appliedSearch ? panelT("noRecordsHint") : undefined}
-              title={t(
-                appliedSearch ? "ui.noSearchResults" : "ui.noTransactions",
-              )}
-            />
-          )}
-          {result && result.pageCount > 1 && (
-            <Div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page === 1 || query.isFetching}
-                onClick={() => setPage(page - 1)}
+      {searchEnabled &&
+        (query.isError ? (
+          <ResultBanner
+            variant="warning"
+            title={query.error?.message ?? t("errors.network.title")}
+          />
+        ) : query.isLoadingFresh ? (
+          <LoadingBlock />
+        ) : (
+          <>
+            <Select
+              value={selected?.id}
+              onValueChange={(id) => {
+                const line = lines.find((candidate) => candidate.id === id);
+                if (line) {
+                  onSelect(id, line);
+                }
+              }}
+              disabled={lines.length === 0 || query.isFetching}
+            >
+              <SelectTrigger
+                aria-label={t("fields.line")}
+                className="max-w-full"
               >
-                {t("ui.previous")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page >= result.pageCount || query.isFetching}
-                onClick={() => setPage(page + 1)}
-              >
-                {t("ui.next")}
-              </Button>
-            </Div>
-          )}
-        </>
-      )}
+                <SelectValue placeholder={t("fields.line")} />
+              </SelectTrigger>
+              <SelectContent>
+                {lines.map((line) => (
+                  <SelectItem key={line.id} value={line.id}>
+                    {bankLineLabel(line, locale, !searchScope)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {lines.length === 0 && (
+              <ResultBanner
+                variant="info"
+                message={appliedSearch ? panelT("noRecordsHint") : undefined}
+                title={t(
+                  appliedSearch ? "ui.noSearchResults" : "ui.noTransactions",
+                )}
+              />
+            )}
+            {result && result.pageCount > 1 && (
+              <Div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={page === 1 || query.isFetching}
+                  onClick={() => setPage(page - 1)}
+                >
+                  {t("ui.previous")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={page >= result.pageCount || query.isFetching}
+                  onClick={() => setPage(page + 1)}
+                >
+                  {t("ui.next")}
+                </Button>
+              </Div>
+            )}
+          </>
+        ))}
     </Div>
   );
 }

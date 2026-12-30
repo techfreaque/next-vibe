@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Nájdi prevod",
+    removeTransfer: "Odstrániť",
+    otherTransfers: "Ďalšie prevody ({{recipient}})",
+    transfersOverAmount:
+      "Vybrané prevody presahujú túto sumu. Odstráň jeden prevod.",
+    exampleFileName: "priklad-miezd.csv",
     nameColumn: "Meno (nepovinné)",
     personColumn: "Osobné číslo alebo meno",
     columnRequired: "Vyber stĺpec s týmto údajom.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Použiť stĺpce a nulové sumy",
     checkPayments: "Vypočítať zvyšok na úhradu",
     checkInstructions:
-      "Skontroluj pohyby na účte a zadaj, koľko si už poslal. Údaje slúžia len na tento výpočet.",
+      "Vyhľadaj podľa mena alebo sumy a vyber prevody, ktoré patria k týmto mzdám. Sumy môžeš aj zadať. Kontrola sa neuloží.",
     alreadyPaid: "Už odoslané ({{recipient}})",
     paidRange: "Zadaj sumu od nuly do {{amount}}.",
     openAmount: "Zostáva zaplatiť {{amount}}",
     openTotal: "Spolu zostáva zaplatiť {{amount}}",
-    fillUnpaid: "Prázdne polia vyplniť nulou",
+    fillUnpaid: "Overené: žiadne ďalšie prevody",
     people: "Náklady na jednotlivých ľudí",
     employerCost: "Náklad pre tvoju firmu",
     staffPayment: "Na výplatu zamestnancom",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Sumy sú z mzdového výkazu. V banke si over, ktoré prevody ešte treba poslať.",
     viewStatement: "Zobraziť mzdový výkaz",
     savedSummary:
-      "Mzdový výkaz za {{month}} je uložený. Počet riadkov: {{employees}}. Pred zápisom do účtovníctva skontroluj sumy.",
+      "Mzdy za {{month}} sú uložené. Majú {{employees}} riadkov. Pozri si náklady na každého človeka a sumy, ktoré ešte treba zaplatiť.",
     otherInput: "Iné spôsoby zadania miezd",
     otherDetails: "Ďalšie údaje",
     unreadableFile: "Súbor sa nepodarilo prečítať. Vyber ho znova.",
-    viewBank: "Zobraziť pohyby na účte",
+    viewBank: "Otvoriť všetky pohyby na účte",
     setupAccounts: "Vyber, kam v účtovníctve zapísať mzdy",
     postedNext:
       "Mzdy sú v účtovníctve. V banke si over, ktoré platby už odišli.",

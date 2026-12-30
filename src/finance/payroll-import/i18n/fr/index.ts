@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    findTransfer: "Chercher un virement",
+    removeTransfer: "Retirer",
+    otherTransfers: "Autres virements ({{recipient}})",
+    transfersOverAmount:
+      "Les virements choisis dépassent ce montant. Retire un virement.",
+    exampleFileName: "exemple-paie.csv",
     nameColumn: "Nom (facultatif)",
     personColumn: "Matricule ou nom",
     columnRequired: "Choisis la colonne qui contient cette information.",
@@ -10,12 +16,12 @@ export const translations: typeof enTranslations = {
     acceptZeroColumns: "Utiliser les colonnes et les montants à zéro",
     checkPayments: "Calculer le reste à payer",
     checkInstructions:
-      "Consulte ta banque et saisis les virements effectués. Ces montants servent uniquement à ce calcul.",
+      "Cherche par nom ou par montant et choisis les virements qui concernent cette paie. Tu peux aussi saisir les montants. Cette vérification n’est pas enregistrée.",
     alreadyPaid: "Déjà versé ({{recipient}})",
     paidRange: "Saisis un montant entre zéro et {{amount}}.",
     openAmount: "Reste à payer {{amount}}",
     openTotal: "Total restant à payer {{amount}}",
-    fillUnpaid: "Mettre les champs vides à zéro",
+    fillUnpaid: "Vérifié : aucun autre virement",
     people: "Coût par personne",
     employerCost: "Coût pour ton entreprise",
     staffPayment: "À verser au personnel",
@@ -24,11 +30,11 @@ export const translations: typeof enTranslations = {
       "Ces montants viennent du relevé de paie. Consulte ta banque pour savoir quels virements restent à faire.",
     viewStatement: "Voir le relevé de paie",
     savedSummary:
-      "Le relevé de {{month}} a été enregistré avec {{employees}} lignes de paie. Vérifie les montants avant de les reporter dans tes comptes.",
+      "La paie de {{month}} est enregistrée avec {{employees}} lignes. Vérifie le coût par personne et les montants à payer.",
     otherInput: "Autres façons de saisir la paie",
     otherDetails: "Autres renseignements",
     unreadableFile: "Impossible de lire le fichier. Sélectionne-le à nouveau.",
-    viewBank: "Voir les opérations bancaires",
+    viewBank: "Ouvrir toutes les opérations bancaires",
     setupAccounts: "Choisir où inscrire la paie dans tes comptes",
     postedNext:
       "La paie figure dans tes comptes. Vérifie auprès de ta banque quels paiements sont partis.",

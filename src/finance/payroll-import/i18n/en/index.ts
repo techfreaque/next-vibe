@@ -1,5 +1,11 @@
 export const translations = {
   statement: {
+    findTransfer: "Find a transfer",
+    removeTransfer: "Remove",
+    otherTransfers: "Other transfers ({{recipient}})",
+    transfersOverAmount:
+      "Your selected transfers exceed this amount. Remove a transfer.",
+    exampleFileName: "payroll-example.csv",
     nameColumn: "Name (optional)",
     personColumn: "Employee number or name",
     columnRequired: "Choose the column with this information.",
@@ -8,12 +14,12 @@ export const translations = {
     acceptZeroColumns: "Use columns and zero amounts",
     checkPayments: "Calculate what is still due",
     checkInstructions:
-      "Check your bank and enter how much you already sent to each recipient. These entries are used for this calculation only.",
+      "Search for a transfer by name or amount and select it if it belongs to this payroll. You can also enter amounts from your bank. This check is not saved.",
     alreadyPaid: "Already sent ({{recipient}})",
     paidRange: "Enter an amount between zero and {{amount}}.",
     openAmount: "Still due {{amount}}",
     openTotal: "Total still due {{amount}}",
-    fillUnpaid: "Fill blanks with zero",
+    fillUnpaid: "I checked the blanks: no other payments",
     people: "Costs per person",
     employerCost: "Cost to your company",
     staffPayment: "Pay directly to the team",
@@ -22,11 +28,11 @@ export const translations = {
       "These are the amounts on the payroll statement. Check your bank to see which transfers are still due.",
     viewStatement: "See payroll statement",
     savedSummary:
-      "Saved payroll for {{month}} with {{employees}} employee records. The next step is to review the amounts before adding them to your books.",
+      "Saved payroll for {{month}} with {{employees}} employee records. Review person-by-person costs and any unpaid amounts.",
     otherInput: "More ways to enter payroll",
     otherDetails: "Other details",
     unreadableFile: "The file could not be read. Choose it again.",
-    viewBank: "View in banking",
+    viewBank: "Open all bank transactions",
     setupAccounts: "Set up where payroll goes in your books",
     postedNext:
       "Payroll is in your books. Check which payments have been made in banking.",
