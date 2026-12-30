@@ -185,14 +185,14 @@ function setupNotice(
 function headerActions(books: Books): SenseLink[] {
   const { companyId, period, canConfigure, canPost, locale, t } = books;
   const data = { companyId };
-  const actions: SenseLink[] = [
-    {
+  const actions: SenseLink[] = [profitLoss(books)];
+  if (!books.booksReader) {
+    actions.unshift({
       tool: "assets-list",
       label: assetTranslation.scopedT(locale).t("list.title"),
       data,
-    },
-    profitLoss(books),
-  ];
+    });
+  }
   if (canPost) {
     actions.push(journalExport(books), {
       tool: "coa-year-end",
