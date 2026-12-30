@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    issuedUnsent:
+      "Vystavená. Odoslanie tejto faktúry e-mailom nie je zaznamenané.",
+    customerView: "Otvoriť zobrazenie pre zákazníka",
     cancelledSummary: "Zákazník už túto faktúru nemusí zaplatiť.",
     noCustomer: "Bez zákazníka",
     undoneOn: "Zrušené {{date}}",

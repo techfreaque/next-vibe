@@ -5,6 +5,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
+import { Link } from "next-vibe/ui/components/link";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -28,8 +29,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { scopedTranslation as unifiedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { RecordChatter } from "next-vibe/unified-ui/templates/record/chatter";
 import { readBoundRecord } from "next-vibe/unified-ui/templates/record/model";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -88,6 +91,7 @@ export function InvoiceGetWidget({
   const openPromise = useOpenPaymentPromise();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const { t: unifiedT } = unifiedTranslation.scopedT(locale);
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
 
@@ -721,15 +725,7 @@ export function InvoiceGetWidget({
           },
         ]}
         primaryAction={nextAction}
-        answer={
-          isVoid
-            ? t("widget.cancelledSummary")
-            : isDraft
-              ? t("widget.draftNext")
-              : nextAction && "detail" in nextAction
-                ? nextAction.detail
-                : undefined
-        }
+
         moreActions={moreActions}
         secondaryActions={
           isInteractive && isDraft && data.canManage
@@ -745,36 +741,75 @@ export function InvoiceGetWidget({
               : undefined
         }
         overview={
-          data.reminderHold && (
-            <SectionGroup
-              title={reminderI18n.t(`holdReasons.${data.reminderHold.reason}`)}
-              wrapTitle
-            >
-              {data.reminderHold.note && (
-                <P className="whitespace-pre-wrap break-words text-sm">
-                  {data.reminderHold.note}
-                </P>
-              )}
-              {isInteractive && data.companyId && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="mt-2"
-                  onClick={() =>
-                    void import("../../reminders/policy/definition").then(
-                      ({ default: policy }) =>
-                        navigate(policy.GET, {
-                          data: { companyId: data.companyId ?? undefined },
-                        }),
-                    )
-                  }
-                >
-                  {reminderI18n.t("run.openPolicy")}
-                </Button>
-              )}
-            </SectionGroup>
-          )
+          <>
+            {isVoid ? (
+              <Div className="flex flex-wrap items-center gap-3">
+                <P className="text-sm">{t("widget.cancelledSummary")}</P>
+                {isInteractive && data.customerViewUrl && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      href={data.customerViewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("widget.customerView")}
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                )}
+              </Div>
+            ) : isDraft ? (
+              <P className="text-sm">{t("widget.draftNext")}</P>
+            ) : isOpen &&
+              data.companyId &&
+              data.invoiceNumber &&
+              data.sentEmails?.length === 0 &&
+              !data.mailGap ? (
+              <P className="text-sm text-muted-foreground">
+                {t("widget.issuedUnsent")}
+              </P>
+            ) : null}
+            {nextAction && "detail" in nextAction && nextAction.detail && (
+              <P className="text-sm">{nextAction.detail}</P>
+            )}
+            {advance > 0 && (
+              <P className="text-sm">
+                {t("widget.advanceReady", { amount: money(advance) })}
+              </P>
+            )}
+            {data.reminderHold && (
+              <SectionGroup
+                title={reminderI18n.t(
+                  `holdReasons.${data.reminderHold.reason}`,
+                )}
+                wrapTitle
+              >
+                {data.reminderHold.note && (
+                  <P className="whitespace-pre-wrap break-words text-sm">
+                    {data.reminderHold.note}
+                  </P>
+                )}
+                {isInteractive && data.companyId && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={() =>
+                      void import("../../reminders/policy/definition").then(
+                        ({ default: policy }) =>
+                          navigate(policy.GET, {
+                            data: { companyId: data.companyId ?? undefined },
+                          }),
+                      )
+                    }
+                  >
+                    {reminderI18n.t("run.openPolicy")}
+                  </Button>
+                )}
+              </SectionGroup>
+            )}
+          </>
         }
         timeline={
           <RecordChatter
@@ -939,24 +974,12 @@ export function InvoiceGetWidget({
                                 .join(" · ")}
                             </Span>
                           )}
-                          <Span className="text-xs text-muted-foreground">
-                            {[
-                              receipt.reference &&
-                              !z.uuid().safeParse(receipt.reference).success
-                                ? receipt.reference
-                                : null,
-                              t("widget.bookingNumber", {
-                                number: [
-                                  receipt.entryNumber,
-                                  receipt.reversalEntryNumber,
-                                ]
-                                  .filter(Boolean)
-                                  .join(", "),
-                              }),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </Span>
+                          {receipt.reference &&
+                            !z.uuid().safeParse(receipt.reference).success && (
+                              <Span className="text-xs text-muted-foreground">
+                                {receipt.reference}
+                              </Span>
+                            )}
                         </Div>
                         <Span
                           className={`text-sm font-semibold tabular-nums ${receipt.reversed ? "text-muted-foreground line-through" : ""}`}
@@ -964,26 +987,43 @@ export function InvoiceGetWidget({
                           {money(receipt.amount)}
                         </Span>
                       </Div>
-                      {isInteractive &&
-                        data.canCreateCreditNote &&
-                        !receipt.reversed &&
-                        (data.status === InvoiceStatus.OPEN ||
-                          data.status === InvoiceStatus.PAID) && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="self-start"
-                            onClick={() =>
-                              navigate(invoiceReversePaymentDefinitions.POST, {
-                                urlPathParams: { invoiceId: data.id },
-                                data: { paymentEntryId: receipt.entryId },
-                              })
-                            }
-                          >
-                            {t("widget.reverseReceipt")}
-                          </Button>
-                        )}
+                      <AdminFormMore
+                        title={unifiedT("widgets.recordState.more")}
+                      >
+                        <Span className="text-xs text-muted-foreground">
+                          {t("widget.bookingNumber", {
+                            number: [
+                              receipt.entryNumber,
+                              receipt.reversalEntryNumber,
+                            ]
+                              .filter(Boolean)
+                              .join(", "),
+                          })}
+                        </Span>
+                        {isInteractive &&
+                          data.canCreateCreditNote &&
+                          !receipt.reversed &&
+                          (data.status === InvoiceStatus.OPEN ||
+                            data.status === InvoiceStatus.PAID) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="self-start"
+                              onClick={() =>
+                                navigate(
+                                  invoiceReversePaymentDefinitions.POST,
+                                  {
+                                    urlPathParams: { invoiceId: data.id },
+                                    data: { paymentEntryId: receipt.entryId },
+                                  },
+                                )
+                              }
+                            >
+                              {t("widget.reverseReceipt")}
+                            </Button>
+                          )}
+                      </AdminFormMore>
                     </Div>
                   ))}
                 </Div>

@@ -138,6 +138,7 @@ export const translations = {
     placeholder: "Choose an account",
   },
   widget: {
+    paymentDetails: "Payment details",
     remainingAfterPayment: "After this payment, {{amount}} will still be due.",
     defaultAccount: "Posts to {{name}} by default.",
     fxSection: "Other currency",

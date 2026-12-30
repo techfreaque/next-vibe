@@ -136,6 +136,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Wybierz konto",
   },
   widget: {
+    paymentDetails: "Sposób, data i konto wpłaty",
     remainingAfterPayment: "Po tej wpłacie do zapłaty pozostanie {{amount}}.",
     defaultAccount: "Domyślne konto wpłaty: {{name}}.",
     fxSection: "Inna waluta",

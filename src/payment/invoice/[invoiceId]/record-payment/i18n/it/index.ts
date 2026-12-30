@@ -140,6 +140,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Scegli un conto",
   },
   widget: {
+    paymentDetails: "Metodo, data e conto del pagamento",
     remainingAfterPayment:
       "Dopo questo pagamento resteranno {{amount}} da pagare.",
     defaultAccount: "Conto usato in automatico: {{name}}.",

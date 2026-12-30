@@ -108,6 +108,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      customerViewUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.url().optional(),
+      }),
       invoiceNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "widget.invoiceNumber",

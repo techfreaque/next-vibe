@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    issuedUnsent:
+      "Ausgestellt. Für diese Rechnung ist kein E-Mail-Versand vermerkt.",
+    customerView: "Kundenansicht öffnen",
     cancelledSummary: "Dein Kunde muss diese Rechnung nicht mehr bezahlen.",
     noCustomer: "Kein Kunde",
     undoneOn: "Zurückgenommen am {{date}}",

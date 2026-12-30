@@ -1827,7 +1827,7 @@ export function DefinitionWorkspace({
   const hasSearch =
     typeof requestSearch === "string" && requestSearch.trim() !== "";
   const searchResultsFirst = hasSearch && slots.searchResultsFirst;
-  const listControls = (tabs || slots.header || senseSummary) && (
+  const listControls = (tabs || slots.header) && (
     <Div
       className={searchResultsFirst ? "mt-3 empty:hidden" : "mb-3 empty:hidden"}
     >
@@ -1841,9 +1841,11 @@ export function DefinitionWorkspace({
       ) : (
         tabs
       )}
-      {senseSummary && <SenseDashboardWidget inline filters={<></>} />}
       {slots.header}
     </Div>
+  );
+  const listSummary = senseSummary && (
+    <SenseDashboardWidget inline filters={<></>} />
   );
   const hasCustomFilters = Object.keys(appliedCustom).length > 0;
   const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
@@ -1913,7 +1915,15 @@ export function DefinitionWorkspace({
       columnBody={columnBody}
       onMove={onMove}
       header={searchResultsFirst ? undefined : listControls}
-      afterRows={searchResultsFirst ? listControls : undefined}
+      summary={searchResultsFirst ? undefined : listSummary}
+      afterRows={
+        searchResultsFirst ? (
+          <>
+            {listControls}
+            {listSummary}
+          </>
+        ) : undefined
+      }
       totals={totalsNode}
       footer={
         footer || slots.footer ? (

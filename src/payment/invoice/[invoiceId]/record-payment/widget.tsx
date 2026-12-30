@@ -15,7 +15,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -101,10 +104,21 @@ export function InvoiceRecordPaymentWidget({
   const companyId = invoice?.companyId ?? undefined;
   const currency = invoice?.currency;
   const accountNodeId = form.watch("accountNodeId");
+  const [method, paidAt] = form.watch(["method", "paidAt"]);
+  const methodLabel = field.children.method.options.find(
+    ({ value }) => value === method,
+  )?.label;
   const defaultAccount =
-    form.watch("method") === ManualPaymentMethod.CASH
+    method === ManualPaymentMethod.CASH
       ? invoice?.paymentAccounts?.cash
       : invoice?.paymentAccounts?.bank;
+  const paymentSummary = [
+    methodLabel && t(methodLabel),
+    paidAt && formatDocDate(paidAt, locale),
+    !accountNodeId && defaultAccount,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const amountDue =
     invoice && currency && invoice.amountDue > 0
       ? invoice.amountDue
@@ -325,39 +339,61 @@ export function InvoiceRecordPaymentWidget({
         />
       }
     >
-      <Div className="grid min-w-0 grid-cols-1 gap-3 @lg:grid-cols-2">
-        {!fx.foreign && (
-          <Div className="flex min-w-0 flex-col items-start gap-2">
-            {amountDue !== undefined && currency && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-auto min-h-9 max-w-full whitespace-normal text-start"
-                disabled={disabled}
-                onClick={() =>
-                  form.setValue("amount", amountDue, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              >
-                {t("widget.useFullAmount", {
-                  amount: formatMoney(amountDue, currency, locale),
-                })}
-              </Button>
-            )}
-            <NumberFieldWidget
-              fieldName="amount"
-              presentation="money"
-              currency={currency}
-              field={{
-                ...withValue(field.children.amount, undefined, null),
-                className: "w-full [&_input]:h-10",
-              }}
-            />
-          </Div>
-        )}
+      {!fx.foreign && (
+        <Div className="flex min-w-0 flex-col items-start gap-2">
+          {amountDue !== undefined && currency && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+              disabled={disabled}
+              onClick={() =>
+                form.setValue("amount", amountDue, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              {t("widget.useFullAmount", {
+                amount: formatMoney(amountDue, currency, locale),
+              })}
+            </Button>
+          )}
+          <NumberFieldWidget
+            fieldName="amount"
+            presentation="money"
+            currency={currency}
+            field={{
+              ...withValue(field.children.amount, undefined, null),
+              className: "w-full [&_input]:h-10",
+            }}
+          />
+          {gap < 0 && currency && !writesOff && (
+            <P aria-live="polite" className="text-sm font-medium">
+              {t("widget.remainingAfterPayment", {
+                amount: formatMoney(-gap / 100, currency, locale),
+              })}
+            </P>
+          )}
+        </Div>
+      )}
+      {paymentSummary && (
+        <P className="text-sm text-muted-foreground">{paymentSummary}</P>
+      )}
+      <AdminFormMore
+        title={t("widget.paymentDetails")}
+        expanded={
+          (Boolean(companyId) && !defaultAccount && !accountNodeId) ||
+          fx.foreign ||
+          gap > 0 ||
+          writesOff ||
+          keepsAdvance ||
+          Boolean(
+            form.formState.errors.paidAt ?? form.formState.errors.accountNodeId,
+          )
+        }
+      >
         <SelectFieldWidget
           fieldName="method"
           field={withValue(field.children.method, undefined, null)}
@@ -387,111 +423,124 @@ export function InvoiceRecordPaymentWidget({
           localizedDate
           field={withValue(field.children.paidAt, undefined, null)}
         />
-      </Div>
-      {gap < 0 && currency && !writesOff && (
-        <P aria-live="polite" className="text-sm font-medium">
-          {t("widget.remainingAfterPayment", {
-            amount: formatMoney(-gap / 100, currency, locale),
-          })}
-        </P>
-      )}
-      {companyId && (
-        <Collapsible defaultOpen={fx.foreign} className="rounded-lg border">
-          <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
-            <Span className="flex min-w-0 flex-col gap-0.5">
-              <Span className="text-sm font-medium">
-                {t("widget.fxSection")}
-              </Span>
-              <Span className="text-xs text-muted-foreground">
-                {t("widget.fxHint")}
-              </Span>
-            </Span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
-            <CurrencySelectFieldWidget
-              fieldName="paymentCurrency"
-              field={withValue(field.children.paymentCurrency, undefined, null)}
-            />
-            {fx.foreign && (
-              <>
-                <NumberFieldWidget
-                  fieldName="paymentAmount"
-                  presentation="money"
-                  currency={fx.paymentCurrency}
+        <Div className="col-span-full">
+          {companyId && (
+            <Collapsible defaultOpen={fx.foreign} className="rounded-lg border">
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                <Span className="flex min-w-0 flex-col gap-0.5">
+                  <Span className="text-sm font-medium">
+                    {t("widget.fxSection")}
+                  </Span>
+                  <Span className="text-xs text-muted-foreground">
+                    {t("widget.fxHint")}
+                  </Span>
+                </Span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
+                <CurrencySelectFieldWidget
+                  fieldName="paymentCurrency"
                   field={withValue(
-                    field.children.paymentAmount,
+                    field.children.paymentCurrency,
                     undefined,
                     null,
                   )}
                 />
-                <NumberFieldWidget
-                  fieldName="exchangeRate"
-                  presentation="quantity"
-                  field={withValue(
-                    field.children.exchangeRate,
-                    undefined,
-                    null,
-                  )}
-                />
-              </>
-            )}
-            {fx.foreign && currency && fx.paymentCurrency && (
-              <Div className="col-span-full flex flex-col gap-1 text-sm">
-                {fx.rate !== null && (
-                  <Span className="text-muted-foreground">
-                    {t("widget.rateHint", {
-                      from: fx.paymentCurrency,
-                      rate: String(fx.rate),
-                      to: currency,
-                    })}
-                  </Span>
+                {fx.foreign && (
+                  <>
+                    <NumberFieldWidget
+                      fieldName="paymentAmount"
+                      presentation="money"
+                      currency={fx.paymentCurrency}
+                      field={withValue(
+                        field.children.paymentAmount,
+                        undefined,
+                        null,
+                      )}
+                    />
+                    <NumberFieldWidget
+                      fieldName="exchangeRate"
+                      presentation="quantity"
+                      field={withValue(
+                        field.children.exchangeRate,
+                        undefined,
+                        null,
+                      )}
+                    />
+                  </>
                 )}
-                {fx.rateMissing && fx.rate === null && (
-                  <Span className="text-warning">
-                    {t("widget.rateMissing")}
-                  </Span>
+                {fx.foreign && currency && fx.paymentCurrency && (
+                  <Div className="col-span-full flex flex-col gap-1 text-sm">
+                    {fx.rate !== null && (
+                      <Span className="text-muted-foreground">
+                        {t("widget.rateHint", {
+                          from: fx.paymentCurrency,
+                          rate: String(fx.rate),
+                          to: currency,
+                        })}
+                      </Span>
+                    )}
+                    {fx.rateMissing && fx.rate === null && (
+                      <Span className="text-warning">
+                        {t("widget.rateMissing")}
+                      </Span>
+                    )}
+                    {fx.convertedAmount !== null && (
+                      <Span className="font-medium">
+                        {t("widget.convertedAmount", {
+                          amount: formatMoney(
+                            fx.convertedAmount,
+                            currency,
+                            locale,
+                          ),
+                        })}
+                      </Span>
+                    )}
+                  </Div>
                 )}
-                {fx.convertedAmount !== null && (
-                  <Span className="font-medium">
-                    {t("widget.convertedAmount", {
-                      amount: formatMoney(fx.convertedAmount, currency, locale),
-                    })}
-                  </Span>
-                )}
-              </Div>
-            )}
-          </CollapsibleContent>
-        </Collapsible>
-      )}
-      {companyId && (gap !== 0 || writesOff || keepsAdvance) && (
-        <AdminFormMore
-          title={t("widget.difference")}
-          expanded={gap > 0 || writesOff || keepsAdvance}
-        >
-          {(gap > 0 || keepsAdvance) && (
-            <Div className="col-span-full">
-              <BooleanFieldWidget
-                fieldName="overpaymentAsAdvance"
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+        </Div>
+        {companyId && (gap !== 0 || writesOff || keepsAdvance) && (
+          <Div className="col-span-full">
+            <AdminFormMore
+              title={t("widget.difference")}
+              expanded={gap > 0 || writesOff || keepsAdvance}
+            >
+              {(gap > 0 || keepsAdvance) && (
+                <Div className="col-span-full">
+                  <BooleanFieldWidget
+                    fieldName="overpaymentAsAdvance"
+                    field={withValue(
+                      field.children.overpaymentAsAdvance,
+                      undefined,
+                      null,
+                    )}
+                  />
+                </Div>
+              )}
+              <AccountFieldWidget
+                fieldName="writeOffAccountId"
                 field={withValue(
-                  field.children.overpaymentAsAdvance,
+                  field.children.writeOffAccountId,
+                  undefined,
+                  null,
+                )}
+                companyId={companyId}
+              />
+              <TextFieldWidget
+                fieldName="writeOffReason"
+                field={withValue(
+                  field.children.writeOffReason,
                   undefined,
                   null,
                 )}
               />
-            </Div>
-          )}
-          <AccountFieldWidget
-            fieldName="writeOffAccountId"
-            field={withValue(field.children.writeOffAccountId, undefined, null)}
-            companyId={companyId}
-          />
-          <TextFieldWidget
-            fieldName="writeOffReason"
-            field={withValue(field.children.writeOffReason, undefined, null)}
-          />
-        </AdminFormMore>
-      )}
+            </AdminFormMore>
+          </Div>
+        )}
+      </AdminFormMore>
     </AdminForm>
   );
 }

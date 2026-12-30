@@ -138,6 +138,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Vyberte účet",
   },
   widget: {
+    paymentDetails: "Spôsob, dátum a účet platby",
     remainingAfterPayment: "Po tejto platbe zostane uhradiť {{amount}}.",
     defaultAccount: "Predvolený účet platby: {{name}}.",
     fxSection: "Iná mena",

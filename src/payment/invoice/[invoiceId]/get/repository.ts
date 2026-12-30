@@ -57,6 +57,7 @@ import { findInvoiceMailGaps } from "../../../document-delivery/mail-state";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
 import { listSentReminders } from "../../reminders/shared/history";
 import { readActiveInvoiceReminderHold } from "../../reminders/shared/state";
+import { buildInvoiceViewUrl } from "../../shared/view-token";
 import {
   getCustomerAdvanceBalance,
   invoiceCustomerKey,
@@ -409,6 +410,12 @@ export class InvoiceGetRepository {
         id: invoice.id,
         mailGap,
         invoiceNumber: invoice.invoiceNumber,
+        customerViewUrl:
+          access.canManage &&
+          invoice.status === InvoiceStatus.VOID &&
+          invoice.invoiceNumber
+            ? buildInvoiceViewUrl(invoice.id)
+            : undefined,
         companyName: access.companyName,
         canManage: access.canManage,
         canCreateCreditNote:

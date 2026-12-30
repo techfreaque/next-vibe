@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    issuedUnsent:
+      "Sudah terbit. Belum ada catatan pengiriman faktur ini lewat email.",
+    customerView: "Buka tampilan pelanggan",
     cancelledSummary: "Pelanggan tidak perlu lagi membayar faktur ini.",
     noCustomer: "Tanpa pelanggan",
     undoneOn: "Dibatalkan {{date}}",

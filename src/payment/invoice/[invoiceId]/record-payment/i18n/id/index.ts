@@ -140,6 +140,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Pilih akun",
   },
   widget: {
+    paymentDetails: "Cara, tanggal, dan rekening pembayaran",
     remainingAfterPayment:
       "Setelah pembayaran ini, masih ada {{amount}} yang harus dibayar.",
     defaultAccount: "Pembayaran dicatat di {{name}} jika akun tidak dipilih.",

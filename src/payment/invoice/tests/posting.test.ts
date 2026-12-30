@@ -407,6 +407,64 @@ it("creates draft lines, totals and unique company references together", async (
   }
 });
 
+it("issues a new invoice without delivery and leaves a usable draft when issuing fails", async () => {
+  const { InvoiceCreateRepository } = await import("../create/repository");
+  const create = (
+    lineItems: {
+      description: string;
+      quantity: number;
+      unitPrice: number;
+      taxRate: number;
+    }[],
+  ) =>
+    InvoiceCreateRepository.createInvoice(
+      accountantId,
+      { companyId, partnerId, issueNow: true, lineItems },
+      logger,
+    );
+
+  const issued = await create([
+    { description: "Setup", quantity: 1, unitPrice: 40, taxRate: 0.23 },
+    { description: "Support", quantity: 2, unitPrice: 30, taxRate: 0.23 },
+  ]);
+  expect(issued.success).toBe(true);
+  if (!issued.success) {
+    return;
+  }
+  expect(issued.data.invoice).toMatchObject({
+    amount: "123.00",
+    status: InvoiceStatus.OPEN,
+    invoiceNumber: expect.any(String),
+  });
+  const invoiceId = issued.data.invoice.id;
+  expect(await invoiceBalance(invoiceId)).toMatchObject({ amountDue: 123 });
+  const deliveries = await testDb
+    .select()
+    .from(documentEmailDeliveries)
+    .where(eq(documentEmailDeliveries.documentId, invoiceId));
+  expect(deliveries).toHaveLength(0);
+
+  const { InvoiceGetRepository } = await import("../[invoiceId]/get/repository");
+  const { InvoiceVoidRepository } = await import("../[invoiceId]/void/repository");
+  const { buildInvoiceViewUrl } = await import("../shared/view-token");
+  expect(
+    (await InvoiceVoidRepository.voidInvoice(ownerId, { invoiceId }, logger)).success,
+  ).toBe(true);
+  const managerView = await InvoiceGetRepository.getInvoice(ownerId, { invoiceId }, logger);
+  const readerView = await InvoiceGetRepository.getInvoice(viewerId, { invoiceId }, logger);
+  expect(managerView.success && managerView.data.customerViewUrl).toBe(buildInvoiceViewUrl(invoiceId));
+  expect(readerView.success && readerView.data.customerViewUrl).toBeUndefined();
+
+  const draft = await create([]);
+  expect(draft).toMatchObject({
+    success: true,
+    data: {
+      message: expect.any(String),
+      invoice: { status: InvoiceStatus.DRAFT },
+    },
+  });
+});
+
 it("uses active company roles for invoice reads and writes regardless of the creator", async () => {
   const { InvoiceGetRepository } = await import("../[invoiceId]/get/repository");
   const { InvoiceListRepository } = await import("../list/repository");

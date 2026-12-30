@@ -108,6 +108,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    issuedUnsent:
+      "Émise. Aucun envoi par e-mail n’est enregistré pour cette facture.",
+    customerView: "Ouvrir la vue client",
     cancelledSummary: "Ton client n’a plus à régler cette facture.",
     noCustomer: "Sans client",
     undoneOn: "Annulé le {{date}}",

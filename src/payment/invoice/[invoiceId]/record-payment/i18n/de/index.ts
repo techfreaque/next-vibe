@@ -14,12 +14,11 @@ export const translations: typeof enTranslations = {
     invoice: "rechnung",
   },
   post: {
-    title: "Zahlung erfassen",
-    titleShort: "Zahlung erfassen",
-    description:
-      "Manuelle Zahlung gegen eine Rechnung erfassen. Als bezahlt markieren, wenn vollständig beglichen.",
+    title: "Zahlung eintragen",
+    titleShort: "Zahlung eintragen",
+    description: "Trag ein, wie viel Geld du für diese Rechnung bekommen hast.",
     form: {
-      title: "Zahlung erfassen",
+      title: "Zahlung eintragen",
       description: "Zahlungsdetails zur Rechnung eingeben",
     },
     response: {
@@ -142,6 +141,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Konto auswählen",
   },
   widget: {
+    paymentDetails: "Zahlungsweg, Datum und Konto",
     remainingAfterPayment: "Nach dieser Zahlung sind noch {{amount}} offen.",
     defaultAccount:
       "Wenn du hier nichts auswählst, erscheint der Zahlungseingang auf „{{name}}“.",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     loadingInvoice: "Rechnungszugriff wird geprüft…",
     details: "Zahlungsdetails",
     back: "Zurück",
-    submit: "Zahlung erfassen",
+    submit: "Zahlung eintragen",
     paymentRecorded: "Zahlung wurde erfolgreich erfasst.",
     viewInvoice: "Rechnung ansehen",
     useFullAmount: "{{amount}} ganz übernehmen",

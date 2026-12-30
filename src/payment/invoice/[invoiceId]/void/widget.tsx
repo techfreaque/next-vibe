@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -127,8 +128,11 @@ export function InvoiceVoidWidget({
       )}
 
       {confirmed ? (
-        <>
-          <P className="text-sm">{t("widget.customerAfter")}</P>
+        <ResultBanner
+          variant="success"
+          title={t("widget.voided")}
+          message={t("widget.customerAfter")}
+        >
           {!responseOnly && invoiceId && (
             <Button
               type="button"
@@ -142,7 +146,7 @@ export function InvoiceVoidWidget({
               {t("widget.openInvoice")}
             </Button>
           )}
-        </>
+        </ResultBanner>
       ) : !invoiceId ? (
         <EntityPickerFieldWidget
           fieldName="invoiceId"

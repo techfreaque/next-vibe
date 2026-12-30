@@ -106,6 +106,8 @@ export const translations = {
     },
   },
   widget: {
+    issuedUnsent: "Issued. No email delivery is recorded for this invoice.",
+    customerView: "Open customer view",
     cancelledSummary: "The customer owes nothing on this invoice.",
     noCustomer: "No customer",
     undoneOn: "Undone on {{date}}",

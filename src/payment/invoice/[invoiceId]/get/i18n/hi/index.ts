@@ -108,6 +108,8 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    issuedUnsent: "बिल जारी हो गया। इसे ईमेल से भेजने का कोई रिकॉर्ड नहीं है।",
+    customerView: "ग्राहक को दिखने वाला पेज खोलें",
     cancelledSummary: "ग्राहक को अब इस बिल का भुगतान नहीं करना है।",
     noCustomer: "कोई ग्राहक नहीं",
     undoneOn: "{{date}} को रद्द किया गया",

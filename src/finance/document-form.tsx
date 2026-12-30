@@ -50,11 +50,11 @@ export function DocumentTotalBar({
 }): JSX.Element {
   return (
     <Div
-      className={`flex min-w-0 flex-wrap items-center justify-between bg-card py-3 ${placement === "before" ? "sticky top-0 z-10 gap-x-2 gap-y-1 border-b [&>button]:shrink-0" : `gap-x-6 gap-y-3 border-t [&>button]:w-full @md:[&>button]:w-auto ${inline ? "" : "sm:sticky sm:bottom-0 sm:z-10"} ${stickyOnPhone && !inline ? "sticky bottom-0 z-10 gap-y-2" : ""}`}`}
+      className={`flex min-w-0 flex-wrap items-center justify-between bg-card py-3 ${placement === "before" ? "sticky top-0 z-10 gap-x-2 gap-y-1 border-b [&>button]:shrink-0 max-sm:[&>button]:w-full" : `gap-x-6 gap-y-3 border-t [&>button]:w-full @md:[&>button]:w-auto ${inline ? "" : "sm:sticky sm:bottom-0 sm:z-10"} ${stickyOnPhone && !inline ? "sticky bottom-0 z-10 gap-y-2" : ""}`}`}
     >
       <Div
         aria-live="polite"
-        className={`flex min-w-0 flex-wrap items-baseline gap-y-1 ${placement === "before" ? "flex-1 gap-x-3" : "gap-x-5"}`}
+        className={`flex min-w-0 flex-wrap items-baseline gap-y-1 ${placement === "before" ? "grow basis-44 gap-x-3" : "gap-x-5"}`}
       >
         <Div className="flex items-baseline gap-2">
           <Span className="text-sm text-muted-foreground">{label}</Span>

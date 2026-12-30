@@ -13,6 +13,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
@@ -164,30 +165,49 @@ export function PartnerCreateWidget({
             />
           </Div>
           <Div className="col-span-2">
-            <TextFieldWidget
-              fieldName="addressLine1"
-              field={withValue(field.children.addressLine1, undefined, null)}
-            />
-          </Div>
-          <TextFieldWidget
-            fieldName="postalCode"
-            field={withValue(field.children.postalCode, undefined, null)}
-          />
-          <TextFieldWidget
-            fieldName="city"
-            field={withValue(field.children.city, undefined, null)}
-          />
-          <Div className="col-span-2 @lg:col-span-1">
-            <CountrySelectFieldWidget
-              fieldName="country"
-              field={withValue(field.children.country, undefined, null)}
-            />
-          </Div>
-          <Div className="col-span-2 @lg:col-span-1">
-            <TextFieldWidget
-              fieldName="vatNumber"
-              field={withValue(field.children.vatNumber, undefined, null)}
-            />
+            <AdminFormMore
+              title={t("widget.sectionMore")}
+              expanded={Boolean(
+                form.formState.errors.addressLine1 ??
+                form.formState.errors.postalCode ??
+                form.formState.errors.city ??
+                form.formState.errors.country ??
+                form.formState.errors.vatNumber,
+              )}
+            >
+              <Div className="col-span-full grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 @lg:grid-cols-2">
+                <Div className="col-span-2">
+                  <TextFieldWidget
+                    fieldName="addressLine1"
+                    field={withValue(
+                      field.children.addressLine1,
+                      undefined,
+                      null,
+                    )}
+                  />
+                </Div>
+                <TextFieldWidget
+                  fieldName="postalCode"
+                  field={withValue(field.children.postalCode, undefined, null)}
+                />
+                <TextFieldWidget
+                  fieldName="city"
+                  field={withValue(field.children.city, undefined, null)}
+                />
+                <Div className="col-span-2 @lg:col-span-1">
+                  <CountrySelectFieldWidget
+                    fieldName="country"
+                    field={withValue(field.children.country, undefined, null)}
+                  />
+                </Div>
+                <Div className="col-span-2 @lg:col-span-1">
+                  <TextFieldWidget
+                    fieldName="vatNumber"
+                    field={withValue(field.children.vatNumber, undefined, null)}
+                  />
+                </Div>
+              </Div>
+            </AdminFormMore>
           </Div>
         </Div>
       </AdminForm>

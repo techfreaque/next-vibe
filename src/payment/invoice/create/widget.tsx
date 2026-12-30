@@ -245,9 +245,12 @@ export function InvoiceCreateWidget({
     >
       {quickIssue && submit && !disabled ? (
         <Button
-          type="submit"
+          type="button"
           disabled={isSubmitting}
-          onClick={() => form.setValue("issueNow", true)}
+          onClick={() => {
+            form.setValue("issueNow", true);
+            submit();
+          }}
         >
           {t(isSubmitting ? "post.widget.saving" : "post.widget.issueOnly")}
         </Button>
