@@ -2,7 +2,6 @@ import { eq, inArray } from "drizzle-orm";
 import { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
-import { scopedTranslation } from "next-vibe/identity/lead/i18n";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -13,6 +12,7 @@ import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { csvImportJobs } from "../db";
 import { CsvImportJobStatus } from "../enum";
 import definition from "./definition";
+import { scopedTranslation } from "./i18n";
 
 describe("Lead import worker", () => {
   const e2e = useE2E("leads/import-process");

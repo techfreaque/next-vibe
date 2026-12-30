@@ -20,12 +20,13 @@ import { z } from "zod";
 
 import { csvImportJobs } from "../db";
 import { CsvImportJobStatus } from "../enum";
-import { scopedTranslation } from "../i18n";
+import { scopedTranslation as importTranslation } from "../i18n";
 import { LeadsImportRepository } from "../repository";
 import type {
   ImportProcessPostRequestOutput,
   ImportProcessPostResponseOutput,
 } from "./definition";
+import { scopedTranslation } from "./i18n";
 
 export class LeadsImportProcessRepository {
   static async process(
@@ -40,7 +41,7 @@ export class LeadsImportProcessRepository {
       : undefined;
     if (scheduledJob && !scheduledJob.success) {
       return fail({
-        message: t("process.post.errors.validation.title"),
+        message: t("import.process.post.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
@@ -74,6 +75,7 @@ export class LeadsImportProcessRepository {
         });
       }
 
+      const { t: batchT } = importTranslation.scopedT(locale);
       for (const job of pendingJobs) {
         try {
           jobsProcessed++;
@@ -82,7 +84,7 @@ export class LeadsImportProcessRepository {
             job.id,
             LeadsImportRepository,
             logger,
-            t,
+            batchT,
           );
 
           if (batchResult.success) {
@@ -164,7 +166,7 @@ export class LeadsImportProcessRepository {
         error: parseError(error).message,
       });
       return fail({
-        message: t("process.post.errors.server.title"),
+        message: t("import.process.post.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }

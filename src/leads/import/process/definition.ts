@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { scopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
@@ -19,6 +18,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { scopedTranslation } from "./i18n";
 
 const { POST } = createEndpoint({
   scopedTranslation,
