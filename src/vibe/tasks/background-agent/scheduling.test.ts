@@ -135,6 +135,7 @@ beforeAll(async () => {
       task_input jsonb DEFAULT '{}', run_once boolean DEFAULT false, output_mode text,
       notification_targets jsonb DEFAULT '[]', last_executed_at timestamp, last_execution_status text,
       last_execution_duration integer, run_started_at timestamp, run_owner text, next_execution_at timestamp,
+      schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
       history_interval integer, last_history_logged_at timestamp, execution_count integer DEFAULT 0,
       success_count integer DEFAULT 0, error_count integer DEFAULT 0, average_execution_time integer DEFAULT 0,
       consecutive_failures integer DEFAULT 0, target_instance text, tags jsonb DEFAULT '[]', user_id uuid REFERENCES users(id),
@@ -143,7 +144,7 @@ beforeAll(async () => {
     CREATE TABLE cron_task_executions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), task_id text REFERENCES cron_tasks(id),
       task_name text, execution_id text UNIQUE, status text, priority text, started_at timestamp,
-      completed_at timestamp, duration_ms integer, config jsonb, result jsonb, error jsonb,
+      scheduled_at timestamp, completed_at timestamp, duration_ms integer, config jsonb, result jsonb, error jsonb,
       is_manual boolean DEFAULT false, is_dry_run boolean DEFAULT false, retry_attempt integer DEFAULT 0,
       parent_execution_id text, server_timezone text, executed_by_instance text, triggered_by text,
       environment text DEFAULT 'test', created_at timestamp DEFAULT now()
@@ -348,7 +349,12 @@ test("coalesces repeated busy ticks and fences owners, instances, retries and de
   expect(
     await enqueueBackgroundSchedule(otherId, instanceId, nextTick, logger),
   ).toBe("enqueued");
-  expect(await db.select().from(cronTaskExecutions)).toHaveLength(3);
+  const scheduleHistory = await db.select().from(cronTaskExecutions);
+  expect(scheduleHistory).toHaveLength(3);
+  expect(scheduleHistory.find((record) => record.taskId === scheduleId)).toMatchObject({
+    status: CronTaskStatus.SKIPPED,
+    result: { coalesced: true },
+  });
 
   // The other owner keeps progressing while the first owner's thread is busy.
   const reviveDuringDrain = mock(finishTurn);
@@ -1305,7 +1311,7 @@ test("two schedules and two independently completing jobs preserve a pending mai
     for (const row of executions) {
       const delivery = receipts.find((item) => item.scheduleId === row.taskId);
       expect(row).toMatchObject({
-        executionId: delivery?.id,
+        scheduledAt: expect.any(Date),
         result: { deliveryId: delivery?.id },
         config: { threadId },
         status: CronTaskStatus.COMPLETED,

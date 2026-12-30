@@ -4,7 +4,7 @@
  * Following interface + implementation pattern
  */
 
-import { and, desc, eq, gt, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import { NotificationType } from "@/notifications/enum";
@@ -37,14 +37,10 @@ import { realtimeEnv } from "../../realtime/server/env";
 import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import {
-  createCronExecution,
-  shouldRecordSuccessfulExecution,
-} from "../cron/create-execution";
-import {
-  cronTaskExecutions,
   type CronTaskRow,
   cronTasks as cronTasksTable,
   dbUserIdToOwner,
+  type NewCronTaskExecution,
 } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
 import { isStuckTask } from "../cron/health-summary";
@@ -52,8 +48,13 @@ import { NOTHING_NEW, STANDBY_TRIGGER } from "../cron/history/constants";
 import { publishTaskListChanges } from "../cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
+import {
+  finishAbandonedExecution,
+  scheduledExecutionId,
+  writeScheduledExecution,
+} from "../cron/scheduled-history";
 import { translateTaskName } from "../cron/task-names";
-import { dailyCronExpression, isCronTaskDue } from "../cron-formatter";
+import { isCronTaskDue, previousCronSlot } from "../cron-formatter";
 import {
   CronTaskStatus,
   type CronTaskStatusValue,
@@ -65,7 +66,6 @@ import {
 import {
   scopedTranslation,
   scopedTranslation as tasksScopedTranslation,
-  type TasksT,
 } from "../i18n";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TaskIncidentType } from "../watchdog/enum";
@@ -240,7 +240,10 @@ export class PulseHealthRepository {
       `pulse:${role}:${drainRequested ? "draining" : "dispatch"}`,
     );
     const runs: Promise<void>[] = [];
-    const pendingClaims: Array<{ row: CronTaskRow; claimedAt: Date }> = [];
+    const pendingClaims: Array<{
+      row: CronTaskRow;
+      receipt: NewCronTaskExecution;
+    }> = [];
     let activeWorkers = 0;
     let devBackgroundWork: Promise<void> | undefined;
     try {
@@ -329,8 +332,6 @@ export class PulseHealthRepository {
                 options.systemLocale,
                 adminUser,
                 runResults,
-                triggeredBy,
-                executedByInstance,
                 logger,
               ).catch((error: Error) => {
                 logger.error("Pulse: failed to finalize a claimed task", {
@@ -433,12 +434,15 @@ export class PulseHealthRepository {
                 logger,
                 shouldSkipClaims,
               );
+              if (status !== "skipped") {
+                publishTaskListChanges([dbTask], logger);
+              }
               if (status === "invalid") {
                 tasksFailed.push(dbTask.id);
                 logger.warn("Pulse: invalid background agent schedule", {
                   taskId: dbTask.id,
                 });
-              } else if (status === "enqueued" || status === "coalesced") {
+              } else if (status === "enqueued") {
                 tasksExecuted.push(dbTask.id);
                 tasksSucceeded.push(dbTask.id);
               } else {
@@ -510,7 +514,7 @@ export class PulseHealthRepository {
               row.lastExecutionStatus === CronTaskStatus.RUNNING;
             if (recovered) {
               const abandonedAt = row.runStartedAt ?? row.updatedAt;
-              await tx.insert(cronTaskExecutions).values({
+              await finishAbandonedExecution(tx, {
                 taskId: row.id,
                 taskName: row.routeId,
                 executionId: crypto.randomUUID(),
@@ -544,7 +548,28 @@ export class PulseHealthRepository {
               })
               .where(eq(cronTasksTable.id, dbTask.id));
 
-            return { row, claimedAt };
+            const scheduledAt = options.force
+              ? null
+              : previousCronSlot(logger, row.schedule, dueAt);
+            const receipt: NewCronTaskExecution = {
+              taskId: row.id,
+              taskName: row.routeId,
+              executionId: scheduledExecutionId(row, scheduledAt),
+              status: CronTaskStatus.RUNNING,
+              priority: row.priority,
+              startedAt: claimedAt,
+              scheduledAt,
+              completedAt: null,
+              durationMs: null,
+              config: row.taskInput,
+              result: null,
+              error: null,
+              retryAttempt: 0,
+              triggeredBy,
+              executedByInstance,
+            };
+            await writeScheduledExecution(tx, receipt);
+            return { row, receipt };
           });
           discoverySliceStartedAt = performance.now();
 
@@ -680,7 +705,7 @@ export class PulseHealthRepository {
   }
 
   private static async runClaimedTask(
-    claimed: { row: CronTaskRow; claimedAt: Date },
+    claimed: { row: CronTaskRow; receipt: NewCronTaskExecution },
     systemLocale: CountryLanguage,
     cachedAdmin: JwtPrivatePayloadType | null,
     results: {
@@ -689,44 +714,85 @@ export class PulseHealthRepository {
       tasksSkipped: string[];
       tasksFailed: string[];
     },
-    triggeredBy: string,
-    executedByInstance: string,
     logger: EndpointLogger,
   ): Promise<void> {
     const dbTask = claimed.row;
     // A late completion cannot clear a newer claim.
     const claimFilter = and(
       eq(cronTasksTable.id, dbTask.id),
-      eq(cronTasksTable.runStartedAt, claimed.claimedAt),
+      eq(cronTasksTable.runStartedAt, claimed.receipt.startedAt),
     );
+
+    const finish = async (
+      status: typeof CronTaskStatusValue,
+      completedAt: Date,
+      fields: Partial<NewCronTaskExecution> = {},
+      skipReason?: CronTaskRow["lastSkipReason"],
+      disable = false,
+    ): Promise<void> => {
+      const startedAt = claimed.receipt.startedAt;
+      const durationMs = completedAt.getTime() - startedAt.getTime();
+      const completed = status === CronTaskStatus.COMPLETED;
+      await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(cronTasksTable)
+          .set({
+            lastExecutedAt: startedAt,
+            lastExecutionStatus: status,
+            lastExecutionDuration: durationMs,
+            runStartedAt: null,
+            lastHistoryLoggedAt: completedAt,
+            updatedAt: completedAt,
+            ...(disable ? { enabled: false } : {}),
+            ...(skipReason
+              ? {
+                  lastSkippedAt: startedAt,
+                  lastSkipReason: skipReason,
+                  lastRanAt:
+                    dbTask.lastRanAt ??
+                    (dbTask.lastExecutionStatus === CronTaskStatus.SKIPPED
+                      ? null
+                      : dbTask.lastExecutedAt),
+                }
+              : {
+                  lastRanAt: startedAt,
+                  executionCount: sql`${cronTasksTable.executionCount} + 1`,
+                  ...(completed
+                    ? {
+                        successCount: sql`${cronTasksTable.successCount} + 1`,
+                        consecutiveFailures: 0,
+                      }
+                    : {
+                        errorCount: sql`${cronTasksTable.errorCount} + 1`,
+                        consecutiveFailures: sql`${cronTasksTable.consecutiveFailures} + 1`,
+                      }),
+                }),
+          })
+          .where(claimFilter)
+          .returning({ id: cronTasksTable.id });
+        if (updated) {
+          await writeScheduledExecution(tx, {
+            ...claimed.receipt,
+            ...fields,
+            status,
+            completedAt,
+            durationMs,
+          });
+        }
+      });
+      publishTaskListChanges([dbTask], logger);
+    };
 
     const recordPreparationFailure = async (
       locale: CountryLanguage,
-      completedAt: Date,
-    ): Promise<boolean> => {
+    ): Promise<void> => {
       const { t } = scopedTranslation.scopedT(locale);
-      const receipt = await createCronExecution(
-        {
-          taskId: dbTask.id,
-          taskName: dbTask.routeId,
-          executionId: crypto.randomUUID(),
-          status: CronTaskStatus.FAILED,
-          priority: dbTask.priority,
-          startedAt: claimed.claimedAt,
-          completedAt,
-          durationMs: completedAt.getTime() - claimed.claimedAt.getTime(),
-          config: dbTask.taskInput,
-          error: fail({
-            message: t("errors.repositoryInternalError"),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          }),
-          triggeredBy,
-          executedByInstance,
-        },
-        t,
-        logger,
-      );
-      return receipt.success;
+      await finish(CronTaskStatus.FAILED, new Date(), {
+        error: fail({
+          message: t("errors.repositoryInternalError"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+      });
     };
 
     const notifyOwner = async (
@@ -755,7 +821,7 @@ export class PulseHealthRepository {
             : NotificationType.TASK_COMPLETE,
           params: { name },
           link: null,
-          dedupeKey: `cron:${dbTask.id}:${claimed.claimedAt.toISOString()}`,
+          dedupeKey: `cron:${dbTask.id}:${claimed.receipt.startedAt.toISOString()}`,
           metadata: { taskId: dbTask.id, status },
         },
         logger,
@@ -804,25 +870,7 @@ export class PulseHealthRepository {
               : " (check VIBE_ADMIN_USER_EMAIL)"
           }`,
         );
-        const completedAt = new Date();
-        const recorded = await recordPreparationFailure(
-          systemLocale,
-          completedAt,
-        );
-        await db
-          .update(cronTasksTable)
-          .set({
-            lastExecutedAt: claimed.claimedAt,
-            lastExecutionStatus: CronTaskStatus.FAILED,
-            runStartedAt: null,
-            consecutiveFailures: sql`${cronTasksTable.consecutiveFailures} + 1`,
-            executionCount: sql`${cronTasksTable.executionCount} + 1`,
-            errorCount: sql`${cronTasksTable.errorCount} + 1`,
-            ...(recorded ? { lastHistoryLoggedAt: completedAt } : {}),
-            updatedAt: completedAt,
-          })
-          .where(claimFilter);
-        publishTaskListChanges([dbTask], logger);
+        await recordPreparationFailure(systemLocale);
         await notifyOwner(CronTaskStatus.FAILED, dbTask.displayName);
         return;
       }
@@ -837,17 +885,15 @@ export class PulseHealthRepository {
         const { hasNothingNew } =
           await import("../../agent/chat/settings/pulse/new-input");
         if (await hasNothingNew(dbTask, startedAt)) {
-          await PulseHealthRepository.finishWithoutRun(
-            dbTask,
-            startedAt,
-            claimFilter,
-            cronUser,
-            triggeredBy,
-            executedByInstance,
-            tTask,
-            logger,
+          await finish(
+            CronTaskStatus.SKIPPED,
+            new Date(),
+            {
+              result: { outcome: NOTHING_NEW },
+            },
+            "nothingNew",
           );
-          results.tasksSucceeded.push(dbTask.id);
+          results.tasksSkipped.push(dbTask.id);
           return;
         }
       }
@@ -897,26 +943,7 @@ export class PulseHealthRepository {
         // lastExecutedAt moves so it is not retried on every pulse.
         const unresolvedConsecutiveFailures =
           (dbTask.consecutiveFailures ?? 0) + 1;
-        const completedAt = new Date();
-        const recorded = await recordPreparationFailure(
-          userLocale,
-          completedAt,
-        );
-        await db
-          .update(cronTasksTable)
-          .set({
-            lastExecutedAt: startedAt,
-            lastExecutionStatus: CronTaskStatus.FAILED,
-            lastExecutionDuration: 0,
-            runStartedAt: null,
-            consecutiveFailures: unresolvedConsecutiveFailures,
-            executionCount: sql`${cronTasksTable.executionCount} + 1`,
-            errorCount: sql`${cronTasksTable.errorCount} + 1`,
-            ...(recorded ? { lastHistoryLoggedAt: completedAt } : {}),
-            updatedAt: completedAt,
-          })
-          .where(claimFilter);
-        publishTaskListChanges([dbTask], logger);
+        await recordPreparationFailure(userLocale);
         await notifyOwner(CronTaskStatus.FAILED, resolvedTaskName);
         const { emitTaskList, emitTaskQueue } = createTaskEmitters(
           logger,
@@ -956,18 +983,16 @@ export class PulseHealthRepository {
         const maxRetries = dbTask.retries ?? 0;
         const retryDelayMs = dbTask.retryDelay ?? 30000;
 
-        let firstExecutionId: string | null = null;
         let finalStatus: typeof CronTaskStatusValue = CronTaskStatus.FAILED;
         let finalMessage: string | null = null;
-        let finalDurationMs = 0;
-        let didLogHistory = false;
+        let finalReceipt: Partial<NewCronTaskExecution> = {};
         // Owner's wallet cannot pay for the run: SKIPPED, not FAILED.
         let skippedForCredits = false;
         // Blocked on something only a human can give (e.g. the owner's
         // uncensored-model consent): the task gets disabled after this
         // run so it stops failing on every schedule tick.
         let disabledForHumanAction = false;
-        // Keep repeat credit skips quiet in logs and retain the daily receipt.
+        // Keep repeat credit skips quiet in logs.
         const wasSkippedBefore =
           dbTask.lastExecutionStatus === CronTaskStatus.SKIPPED;
 
@@ -975,7 +1000,6 @@ export class PulseHealthRepository {
           // Ends the prep phase (first attempt) or the previous
           // attempt's post phase (retry): the run itself is registered.
           endTaskPhase();
-          const attemptStart = Date.now();
           const taskAbortController = new AbortController();
           // The watchdog / an admin cancels a run through this entry.
           RunningTaskRegistry.register(
@@ -1079,7 +1103,7 @@ export class PulseHealthRepository {
             dbTask.id,
             taskAbortController,
           );
-          // History row, retry decision, stats update and emits after
+          // Retry decision, history, stats and emits after
           // the run: named for the lag probe like the prep phase.
           endTaskPhase();
           endTaskPhase = beginProfiledTaskPhase(
@@ -1094,7 +1118,6 @@ export class PulseHealthRepository {
             finalStatus = CronTaskStatus.CANCELLED;
           }
 
-          const attemptDuration = Date.now() - attemptStart;
           const creditSkip =
             !typedResult.success &&
             cancelReason === null &&
@@ -1109,44 +1132,12 @@ export class PulseHealthRepository {
                   ? CronTaskStatus.CANCELLED
                   : CronTaskStatus.FAILED;
 
-          const shouldLogHistory = creditSkip
-            ? !wasSkippedBefore || dailyCronExpression(dbTask.schedule) !== null
-            : !typedResult.success ||
-              triggeredBy === STANDBY_TRIGGER ||
-              shouldRecordSuccessfulExecution(dbTask);
-
-          // Record execution for this attempt (unless throttled)
-          if (shouldLogHistory) {
-            const execResponse = await createCronExecution(
-              {
-                taskId: dbTask.id,
-                taskName: dbTask.routeId,
-                executionId: crypto.randomUUID(),
-                status: attemptStatus,
-                priority: dbTask.priority,
-                startedAt: new Date(attemptStart),
-                completedAt: new Date(),
-                durationMs: attemptDuration,
-                config: taskInput,
-                result: typedResult.success ? (typedResult.data ?? null) : null,
-                error: !typedResult.success ? typedResult : null,
-                retryAttempt: attempt,
-                parentExecutionId: firstExecutionId,
-                triggeredBy,
-                executedByInstance,
-              },
-              tTask,
-              logger,
-            );
-
-            // Track first execution ID for retry chain
-            if (attempt === 0 && execResponse.success) {
-              firstExecutionId = execResponse.data.id;
-            }
-            didLogHistory ||= execResponse.success;
-          }
-
-          finalDurationMs += attemptDuration;
+          finalReceipt = {
+            config: taskInput,
+            result: typedResult.success ? (typedResult.data ?? null) : null,
+            error: typedResult.success ? null : typedResult,
+            retryAttempt: attempt,
+          };
 
           if (typedResult.success) {
             taskSucceeded = true;
@@ -1163,7 +1154,6 @@ export class PulseHealthRepository {
           const logMessage = finalMessage;
 
           if (creditSkip) {
-            // Daily runs need a history receipt even during an empty-wallet streak.
             skippedForCredits = true;
             const creditSkipMessage = `Pulse: task "${resolvedTaskName}" skipped - insufficient credits or budget cap reached`;
             const creditSkipDetails = {
@@ -1253,7 +1243,7 @@ export class PulseHealthRepository {
               errorKey: typedResult.errorType.errorKey,
               causeErrorKey: typedResult.cause?.errorType.errorKey,
               status: finalStatus,
-              durationMs: finalDurationMs,
+              durationMs: Date.now() - claimed.receipt.startedAt.getTime(),
               timeoutMs,
               cancelReason,
               retriesExhausted: decision.exhausted,
@@ -1299,42 +1289,19 @@ export class PulseHealthRepository {
           results.tasksFailed.push(dbTask.id);
         }
 
-        // Update task stats (once, after all attempts). A credit skip
-        // leaves the failure streak and counters untouched; only
-        // lastExecutedAt moves so the task is not re-run every pulse.
+        const completedAt = new Date();
+        await finish(
+          finalStatus,
+          completedAt,
+          finalReceipt,
+          skippedForCredits ? "credits" : undefined,
+          disabledForHumanAction,
+        );
+        const finalDurationMs =
+          completedAt.getTime() - claimed.receipt.startedAt.getTime();
         const newConsecutiveFailures = taskSucceeded
           ? 0
-          : skippedForCredits
-            ? (dbTask.consecutiveFailures ?? 0)
-            : (dbTask.consecutiveFailures ?? 0) + 1;
-
-        // Use atomic SQL increments to avoid lost updates across instances
-        await db
-          .update(cronTasksTable)
-          .set({
-            lastExecutedAt: startedAt,
-            lastExecutionStatus: finalStatus,
-            lastExecutionDuration: finalDurationMs,
-            runStartedAt: null,
-            consecutiveFailures: newConsecutiveFailures,
-            ...(skippedForCredits
-              ? {}
-              : {
-                  executionCount: sql`${cronTasksTable.executionCount} + 1`,
-                  ...(taskSucceeded
-                    ? {
-                        successCount: sql`${cronTasksTable.successCount} + 1`,
-                      }
-                    : {
-                        errorCount: sql`${cronTasksTable.errorCount} + 1`,
-                      }),
-                }),
-            ...(didLogHistory ? { lastHistoryLoggedAt: new Date() } : {}),
-            ...(disabledForHumanAction ? { enabled: false } : {}),
-            updatedAt: new Date(),
-          })
-          .where(claimFilter);
-        publishTaskListChanges([dbTask], logger);
+          : (dbTask.consecutiveFailures ?? 0) + (skippedForCredits ? 0 : 1);
         await notifyOwner(finalStatus, resolvedTaskName);
 
         // Emit task-updated (final status) to WS subscribers
@@ -1372,19 +1339,7 @@ export class PulseHealthRepository {
       results.tasksFailed.push(dbTask.id);
       const catchConsecutiveFailures = (dbTask.consecutiveFailures ?? 0) + 1;
 
-      // Use atomic SQL increments to avoid lost updates across instances
-      await db
-        .update(cronTasksTable)
-        .set({
-          lastExecutionStatus: CronTaskStatus.FAILED,
-          runStartedAt: null,
-          executionCount: sql`${cronTasksTable.executionCount} + 1`,
-          errorCount: sql`${cronTasksTable.errorCount} + 1`,
-          consecutiveFailures: catchConsecutiveFailures,
-          updatedAt: new Date(),
-        })
-        .where(claimFilter);
-      publishTaskListChanges([dbTask], logger);
+      await recordPreparationFailure(systemLocale);
       await notifyOwner(CronTaskStatus.FAILED, resolvedTaskName);
 
       // Emit task-updated (FAILED) to WS subscribers
@@ -1408,69 +1363,6 @@ export class PulseHealthRepository {
     } finally {
       endTaskPhase();
     }
-  }
-
-  /** Nothing to work on: the history says so, no model was asked. */
-  private static async finishWithoutRun(
-    dbTask: CronTaskRow,
-    startedAt: Date,
-    claimFilter: SQL | undefined,
-    cronUser: JwtPrivatePayloadType,
-    triggeredBy: string,
-    executedByInstance: string,
-    tTask: TasksT,
-    logger: EndpointLogger,
-  ): Promise<void> {
-    const completedAt = new Date();
-    const durationMs = completedAt.getTime() - startedAt.getTime();
-    const logged = await createCronExecution(
-      {
-        taskId: dbTask.id,
-        taskName: dbTask.routeId,
-        executionId: crypto.randomUUID(),
-        status: CronTaskStatus.COMPLETED,
-        priority: dbTask.priority,
-        startedAt,
-        completedAt,
-        durationMs,
-        config: dbTask.taskInput,
-        result: { outcome: NOTHING_NEW },
-        triggeredBy,
-        executedByInstance,
-      },
-      tTask,
-      logger,
-    );
-    await db
-      .update(cronTasksTable)
-      .set({
-        lastExecutedAt: startedAt,
-        lastExecutionStatus: CronTaskStatus.COMPLETED,
-        lastExecutionDuration: durationMs,
-        runStartedAt: null,
-        executionCount: sql`${cronTasksTable.executionCount} + 1`,
-        successCount: sql`${cronTasksTable.successCount} + 1`,
-        ...(logged.success ? { lastHistoryLoggedAt: completedAt } : {}),
-        updatedAt: completedAt,
-      })
-      .where(claimFilter);
-    publishTaskListChanges([dbTask], logger);
-    const { emitTaskList, emitTaskQueue } = createTaskEmitters(
-      logger,
-      cronUser,
-    );
-    const payload = {
-      tasks: [
-        {
-          id: dbTask.id,
-          lastExecutionStatus: CronTaskStatus.COMPLETED,
-          lastExecutedAt: startedAt.toISOString(),
-          lastExecutionDuration: durationMs,
-        },
-      ],
-    };
-    emitTaskList("task-updated", { responseData: payload });
-    emitTaskQueue("task-updated", { responseData: payload });
   }
 
   /**

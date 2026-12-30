@@ -210,6 +210,21 @@ if (NODE) {
           expect(rows.map(({ task }) => task).toSorted()).toEqual(
             ids.toSorted(),
           );
+          const history = await db.select({
+            task: cronTaskExecutions.taskId,
+            node: cronTaskExecutions.executedByInstance,
+            status: cronTaskExecutions.status,
+            trigger: cronTaskExecutions.triggeredBy,
+            slot: cronTaskExecutions.scheduledAt,
+          }).from(cronTaskExecutions).where(inArray(cronTaskExecutions.taskId, ids));
+          expect(history).toHaveLength(TASKS);
+          expect(history).toEqual(expect.arrayContaining(rows.map(({ task, node }) => ({
+            task,
+            node: node === "standby" ? "s2" : "s1",
+            status: CronTaskStatus.COMPLETED,
+            trigger: node === "standby" ? STANDBY_TRIGGER : "pulse",
+            slot: expect.any(Date),
+          }))));
           const byStandby = rows.filter(
             ({ node }) => node === "standby",
           ).length;
@@ -228,33 +243,6 @@ if (NODE) {
         // Both nodes won claims, so the rounds were real races.
         expect(wins.main).toBeGreaterThan(0);
         expect(wins.standby).toBeGreaterThan(0);
-        const history = await db
-          .select({
-            node: cronTaskExecutions.executedByInstance,
-            trigger: cronTaskExecutions.triggeredBy,
-            n: sql<number>`count(*)::int`,
-          })
-          .from(cronTaskExecutions)
-          .where(like(cronTaskExecutions.taskId, `${PREFIX}%`))
-          .groupBy(
-            cronTaskExecutions.executedByInstance,
-            cronTaskExecutions.triggeredBy,
-          );
-        const { rows } = await db.execute<{ n: number }>(
-          sql`SELECT count(*)::int AS n FROM standby_proof_runs WHERE run = ${RUN} AND node = 'standby'`,
-        );
-        const standbyRuns = rows[0]?.n ?? 0;
-        expect(history).toHaveLength(2);
-        expect(history).toContainEqual({
-          node: "s2",
-          trigger: STANDBY_TRIGGER,
-          n: standbyRuns,
-        });
-        expect(history).toContainEqual({
-          node: "s1",
-          trigger: "pulse",
-          n: ROUNDS * TASKS - standbyRuns,
-        });
       } finally {
         for (const child of children) {
           child.kill();

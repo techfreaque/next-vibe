@@ -10,6 +10,7 @@ import {
   lte,
   max,
   notExists,
+  notLike,
   sql,
 } from "drizzle-orm";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
@@ -32,6 +33,7 @@ import {
   activePhases,
   finishedRuns,
 } from "../../../tasks/watchdog/phase-tracker";
+import { DAILY_TASK_MISSED } from "../../fingerprint-evidence";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -54,7 +56,8 @@ const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const REARM_BELOW = 80;
 const TOP_GROUPS_LIMIT = 10;
 const ALERT_SENDER = "hi@unbottled.ai";
-const ALERT_RECIPIENTS = [ALERT_SENDER, "thea@unbottled.ai"];
+const OPS_RECIPIENT = "thea@unbottled.ai";
+const ALERT_RECIPIENTS = [ALERT_SENDER, OPS_RECIPIENT];
 
 const GROUP_LABELS: [string, Parameters<ErrorLogsT>[0]][] = [
   ["[AI Stream] Upstream cost missing", "monitorOpsMail.billing"],
@@ -120,7 +123,12 @@ export async function checkErrorLogAlert(
             .as("last_seen"),
         })
         .from(errorLogs)
-        .where(eq(errorLogs.resolved, false))
+        .where(
+          and(
+            eq(errorLogs.resolved, false),
+            notLike(errorLogs.message, `${DAILY_TASK_MISSED} (%`),
+          ),
+        )
         .groupBy(errorLogs.message)
         .as("groups");
       const topGroups = await tx
@@ -221,6 +229,7 @@ export async function sendOperationalAlert(
   logger: EndpointLogger,
   locale: CountryLanguage,
   fingerprint?: string,
+  audience: "all" | "ops" = "all",
 ): Promise<void> {
   const { t } = scopedTranslation.scopedT(locale);
   const href = adminToolUrl(
@@ -238,8 +247,9 @@ export async function sendOperationalAlert(
     action,
     buttons: [{ label, href }],
   });
+  const recipients = audience === "ops" ? [OPS_RECIPIENT] : ALERT_RECIPIENTS;
   let missingAccounts = 0;
-  for (const [recipientIndex, toEmail] of ALERT_RECIPIENTS.entries()) {
+  for (const [recipientIndex, toEmail] of recipients.entries()) {
     const result = await EmailSendingRepository.sendEmail(
       {
         html,
@@ -268,7 +278,7 @@ export async function sendOperationalAlert(
 
   // Retry a missing SMTP setup only when neither send reached SMTP.
   // A partial or ambiguous delivery keeps the shared cooldown.
-  if (alertId !== null && missingAccounts === ALERT_RECIPIENTS.length) {
+  if (alertId !== null && missingAccounts === recipients.length) {
     await db
       .delete(errorLogAlertState)
       .where(

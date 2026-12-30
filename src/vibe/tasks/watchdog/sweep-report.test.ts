@@ -21,15 +21,27 @@ const select = mock()
   })
   .mockReturnValueOnce({
     from: mock().mockReturnValue({ where: mock().mockResolvedValue([]) }),
+  })
+  .mockReturnValueOnce({
+    from: mock().mockReturnValue({
+      where: mock().mockReturnValue({
+        orderBy: mock().mockReturnValue({ limit: mock() }),
+      }),
+    }),
   });
 const returning = mock().mockResolvedValue([{ id: task.id }]);
 const whereRunUpdated = mock().mockReturnValue({ returning });
 const setRunStatus = mock().mockReturnValue({ where: whereRunUpdated });
+const transaction = {
+  update: mock().mockReturnValue({ set: setRunStatus }),
+  insert: mock().mockReturnValue({ values: mock().mockResolvedValue(undefined) }),
+};
 mock.module("../../database", () => ({
   db: {
     select,
-    update: mock().mockReturnValue({ set: setRunStatus }),
-    insert: mock().mockReturnValue({ values: mock().mockResolvedValue(undefined) }),
+    ...transaction,
+    transaction: (run: (tx: typeof transaction) => Promise<void>) =>
+      run(transaction),
     delete: mock().mockReturnValue({ where: mock().mockResolvedValue(undefined) }),
   },
 }));
@@ -66,6 +78,7 @@ test("records which watchdog action produced the sweep summary", async () => {
       orphaned: 1,
       loops: 0,
     });
+    expect(logger.error).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       "[TaskWatchdog] Task stopped",
       expect.objectContaining({ status: CronTaskStatus.TIMEOUT }),

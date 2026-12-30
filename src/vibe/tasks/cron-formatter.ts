@@ -13,6 +13,27 @@ import { parseError } from "../core/utils/parse-error";
 import type { EndpointLogger } from "../logger/types";
 import { scopedTranslation } from "./i18n";
 
+/** A schedule with at most one fire per local calendar day. */
+export function sparseCronExpression(
+  schedule: string,
+  timezone = "UTC",
+): ReturnType<typeof cronParser.parse> | null {
+  if (schedule === "manual") {
+    return null;
+  }
+  try {
+    const expression = cronParser.parse(schedule, { tz: timezone });
+    const { second, minute, hour } = expression.fields;
+    return second.values.length === 1 &&
+      minute.values.length === 1 &&
+      hour.values.length === 1
+      ? expression
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A schedule with one fire on every calendar day. */
 export function dailyCronExpression(
   schedule: string,
@@ -827,6 +848,31 @@ function findPrevUtc5FieldExecutionMs(
   return null;
 }
 
+export function previousCronSlot(
+  logger: EndpointLogger,
+  schedule: string,
+  now: Date,
+): Date | null {
+  if (schedule === "manual") {
+    return null;
+  }
+  try {
+    const parsed = parseUtc5FieldCron(schedule);
+    const previous = parsed ? findPrevUtc5FieldExecutionMs(parsed, now) : null;
+    return previous === null
+      ? cronParser
+          .parse(schedule, { tz: "UTC", currentDate: now })
+          .prev()
+          .toDate()
+      : new Date(previous);
+  } catch (error) {
+    logger.error("Failed to check if cron task is due", parseError(error), {
+      schedule,
+    });
+    return null;
+  }
+}
+
 export function isCronTaskDue(
   logger: EndpointLogger,
   schedule: string,
@@ -834,45 +880,7 @@ export function isCronTaskDue(
   lastExecutedAt?: Date | null,
   firstRunAnchor?: Date | null,
 ): boolean {
-  if (schedule === "manual") {
-    return false;
-  }
-  try {
-    const now = currentDate || new Date();
-    const fastParsed = parseUtc5FieldCron(schedule);
-    const fastPrevMs = fastParsed
-      ? findPrevUtc5FieldExecutionMs(fastParsed, now)
-      : null;
-
-    // Most recent scheduled fire time strictly before `now`.
-    const prevExecutionMs =
-      fastPrevMs !== null
-        ? fastPrevMs
-        : cronParser
-            .parse(schedule, {
-              tz: "UTC",
-              currentDate: now,
-            })
-            .prev()
-            .toDate()
-            .getTime();
-
-    // Never executed: recurring tasks catch up on the next pulse. One-shot
-    // (anchored) tasks wait for the first occurrence after they were created.
-    if (!lastExecutedAt) {
-      if (firstRunAnchor) {
-        return prevExecutionMs > firstRunAnchor.getTime();
-      }
-      return true;
-    }
-
-    // Due when a scheduled occurrence has elapsed since the last run. Strict `>`
-    // means a task that already ran on this tick is not re-fired.
-    return prevExecutionMs > lastExecutedAt.getTime();
-  } catch (error) {
-    logger.error("Failed to check if cron task is due", parseError(error), {
-      schedule,
-    });
-    return false;
-  }
+  const slot = previousCronSlot(logger, schedule, currentDate ?? new Date());
+  const anchor = lastExecutedAt ?? firstRunAnchor;
+  return slot !== null && (!anchor || slot > anchor);
 }

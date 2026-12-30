@@ -15,6 +15,7 @@ import {
   inArray,
   isNull,
   or,
+  sql,
 } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -33,6 +34,7 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
+import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../../background-agent/constants";
 import { calculateNextExecutionTime } from "../../cron-formatter";
 import {
   CronTaskEnabledFilter,
@@ -44,7 +46,8 @@ import {
   TaskOutputMode,
 } from "../../enum";
 import type { NotificationTarget } from "../../unified-runner/types";
-import { cronTasks, dbUserIdToOwner } from "../db";
+import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "../db";
+import { NOTHING_NEW } from "../history/constants";
 import { publishTaskListChanges } from "../list-invalidation";
 import { CronTasksRepository } from "../repository";
 import { translateTaskFields } from "../task-names";
@@ -77,10 +80,17 @@ export class CronTasksListRepository {
     const nextExecutionAt = task.enabled
       ? (calculateNextExecutionTime(
           task.schedule,
-          task.timezone ?? "UTC",
+          task.routeId === BACKGROUND_AGENT_PROMPT_ROUTE
+            ? (task.timezone ?? "UTC")
+            : "UTC",
           logger,
         )?.toISOString() ?? null)
       : null;
+
+    const latestWasSkipped =
+      task.lastExecutionStatus === CronTaskStatus.SKIPPED ||
+      (task.lastSkippedAt !== null &&
+        task.lastSkippedAt.getTime() === task.lastExecutedAt?.getTime());
 
     const formatted: CronTaskResponseType = {
       id: task.id,
@@ -105,6 +115,13 @@ export class CronTasksListRepository {
       outputMode: task.outputMode,
       notificationTargets: task.notificationTargets,
       lastExecutedAt: task.lastExecutedAt?.toISOString() ?? null,
+      lastRanAt:
+        (latestWasSkipped
+          ? task.lastRanAt
+          : (task.lastExecutedAt ?? task.lastRanAt)
+        )?.toISOString() ?? null,
+      lastSkippedAt: task.lastSkippedAt?.toISOString() ?? null,
+      lastSkipReason: task.lastSkipReason,
       lastExecutionStatus: task.lastExecutionStatus ?? null,
       lastExecutionError: null, // populated by caller from execution history
       lastExecutionDuration: task.lastExecutionDuration ?? null,
@@ -410,6 +427,41 @@ export class CronTasksListRepository {
         tasks.map((task) => task.id),
       );
 
+      // Older records lack the summary fields written by scheduled dispatch.
+      const legacyTasks = tasks.filter(
+        (task) =>
+          !task.lastSkippedAt ||
+          (task.lastExecutionStatus === CronTaskStatus.SKIPPED &&
+            !task.lastRanAt),
+      );
+      const legacy =
+        legacyTasks.length === 0
+          ? []
+          : await db
+              .select({
+                taskId: cronTaskExecutions.taskId,
+                skippedAt:
+                  sql<Date | null>`max(${cronTaskExecutions.startedAt}) filter (
+          where ${cronTaskExecutions.status} = ${CronTaskStatus.SKIPPED}
+        )`.mapWith(cronTaskExecutions.startedAt),
+                ranAt:
+                  sql<Date | null>`max(${cronTaskExecutions.startedAt}) filter (
+          where ${cronTaskExecutions.status} not in (${CronTaskStatus.SKIPPED}, ${CronTaskStatus.RUNNING})
+          and ${cronTaskExecutions.result}->>'outcome' is distinct from ${NOTHING_NEW}
+        )`.mapWith(cronTaskExecutions.startedAt),
+              })
+              .from(cronTaskExecutions)
+              .where(
+                and(
+                  inArray(
+                    cronTaskExecutions.taskId,
+                    legacyTasks.map((task) => task.id),
+                  ),
+                  eq(cronTaskExecutions.isDryRun, false),
+                ),
+              )
+              .groupBy(cronTaskExecutions.taskId);
+      const oldHistory = new Map(legacy.map((row) => [row.taskId, row]));
       // Format tasks with computed fields and translate displayName/description
       const formattedTasks = await Promise.all(
         tasks.map(async (task) => {
@@ -418,6 +470,12 @@ export class CronTasksListRepository {
             logger,
           );
           formatted.lastExecutionError = summaries.get(task.id) ?? null;
+          const previous = oldHistory.get(task.id);
+          formatted.lastRanAt ??= previous?.ranAt?.toISOString() ?? null;
+          if (!formatted.lastSkippedAt && previous?.skippedAt) {
+            formatted.lastSkippedAt = previous.skippedAt.toISOString();
+            formatted.lastSkipReason = "credits";
+          }
           return translateTaskFields(formatted, task.userId, locale);
         }),
       );

@@ -421,6 +421,7 @@ export class TaskExecuteRepository {
       .update(cronTasks)
       .set({
         lastExecutedAt: startedAt,
+        lastRanAt: startedAt,
         lastExecutionStatus: finalStatus,
         lastExecutionDuration: finalDurationMs,
         runStartedAt: null,

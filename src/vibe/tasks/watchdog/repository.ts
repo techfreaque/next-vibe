@@ -38,6 +38,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTaskExecutions, type CronTaskRow, cronTasks } from "../cron/db";
 import { publishTaskListChanges } from "../cron/list-invalidation";
 import { isOrphanedOnThisNode, TASK_RUN_NODE_PREFIX } from "../cron/run-owner";
+import { finishAbandonedExecution } from "../cron/scheduled-history";
 import { translateTaskNames } from "../cron/task-names";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../i18n";
@@ -134,52 +135,55 @@ export class TaskWatchdogRepository {
     }
 
     const durationMs = now.getTime() - since.getTime();
-    const updated = await db
-      .update(cronTasks)
-      .set({
-        lastExecutionStatus: params.status,
-        lastExecutionDuration: durationMs,
-        runStartedAt: null,
-        executionCount: sql`${cronTasks.executionCount} + 1`,
-        errorCount: sql`${cronTasks.errorCount} + 1`,
-        consecutiveFailures: sql`${cronTasks.consecutiveFailures} + 1`,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(cronTasks.id, row.id),
-          eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
-        ),
-      )
-      .returning({ id: cronTasks.id });
+    const updated = await db.transaction(async (tx) => {
+      const updatedTasks = await tx
+        .update(cronTasks)
+        .set({
+          lastExecutionStatus: params.status,
+          lastExecutionDuration: durationMs,
+          lastExecutedAt: since,
+          lastRanAt: since,
+          runStartedAt: null,
+          executionCount: sql`${cronTasks.executionCount} + 1`,
+          errorCount: sql`${cronTasks.errorCount} + 1`,
+          consecutiveFailures: sql`${cronTasks.consecutiveFailures} + 1`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(cronTasks.id, row.id),
+            eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+            row.runStartedAt
+              ? eq(cronTasks.runStartedAt, row.runStartedAt)
+              : isNull(cronTasks.runStartedAt),
+          ),
+        )
+        .returning({ id: cronTasks.id });
 
-    // A run this process holds writes its own CANCELLED history row when its
-    // handler unwinds; only a run nobody holds needs one here.
-    if (updated.length > 0 && !hadLocalRun) {
-      try {
-        await db.insert(cronTaskExecutions).values({
-          taskId: row.id,
-          taskName: row.routeId,
-          executionId: crypto.randomUUID(),
-          status: params.status,
-          priority: row.priority,
-          startedAt: since,
-          completedAt: now,
-          durationMs,
-          config: row.taskInput,
-          error: failInline({
-            message: params.reason,
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          }),
-          triggeredBy: "task-watchdog",
-        });
-      } catch (error) {
-        logger.error("[TaskWatchdog] Failed to write execution history", {
-          error: parseError(error).message,
-          taskId: row.id,
-        });
+      if (updatedTasks.length > 0) {
+        await finishAbandonedExecution(
+          tx,
+          {
+            taskId: row.id,
+            taskName: row.routeId,
+            executionId: crypto.randomUUID(),
+            status: params.status,
+            priority: row.priority,
+            startedAt: since,
+            completedAt: now,
+            durationMs,
+            config: row.taskInput,
+            error: failInline({
+              message: params.reason,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            }),
+            triggeredBy: "task-watchdog",
+          },
+          !hadLocalRun,
+        );
       }
-    }
+      return updatedTasks;
+    });
 
     if (updated.length > 0) {
       publishTaskListChanges([row], logger);
@@ -498,6 +502,23 @@ export class TaskWatchdogRepository {
       now.getTime() - TASK_WATCHDOG_CONFIG.retentionDays * 24 * 60 * 60 * 1000,
     );
     try {
+      await db.delete(cronTaskExecutions).where(
+        inArray(
+          cronTaskExecutions.id,
+          db
+            .select({ id: cronTaskExecutions.id })
+            .from(cronTaskExecutions)
+            .where(
+              and(
+                lt(cronTaskExecutions.scheduledAt, cutoff),
+                lt(cronTaskExecutions.startedAt, cutoff),
+                ne(cronTaskExecutions.status, CronTaskStatus.RUNNING),
+              ),
+            )
+            .orderBy(cronTaskExecutions.scheduledAt)
+            .limit(500),
+        ),
+      );
       await db
         .delete(taskSpendLedger)
         .where(lt(taskSpendLedger.createdAt, cutoff));

@@ -220,7 +220,11 @@ function TaskRow({
   locale: CountryLanguage;
   logger: EndpointLogger;
 }): React.JSX.Element {
-  const lastRunText = formatDate(task.lastExecutedAt, locale);
+  const lastRunText = formatDate(
+    task.lastRanAt === undefined ? task.lastExecutedAt : task.lastRanAt,
+    locale,
+  );
+  const lastSkipText = formatDate(task.lastSkippedAt ?? null, locale);
   const nextRunText = formatDate(task.nextExecutionAt, locale);
   const schedule = formatCronSchedule(
     task.schedule,
@@ -324,6 +328,12 @@ function TaskRow({
         <Div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <Span>
             {t("widget.task.lastRun")} {lastRunText ?? t("widget.task.never")}
+          </Span>
+          <Span>
+            {t("widget.task.lastSkip")} {lastSkipText ?? t("widget.task.never")}
+            {lastSkipText && task.lastSkipReason
+              ? ` (${t(`widget.task.skipReason.${task.lastSkipReason}`)})`
+              : null}
           </Span>
           <Span>
             {t("widget.task.nextRun")}{" "}

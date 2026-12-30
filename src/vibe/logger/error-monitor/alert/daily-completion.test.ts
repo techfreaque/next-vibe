@@ -4,16 +4,23 @@ import { drizzle } from "drizzle-orm/pglite";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { shouldRecordSuccessfulExecution } from "../../../tasks/cron/create-execution";
+import { NOTHING_NEW, STANDBY_TRIGGER } from "../../../tasks/cron/history/constants";
 import { dailyCronExpression } from "../../../tasks/cron-formatter";
 import { CronTaskStatus } from "../../../tasks/enum";
 import { createLogger } from "../../create-logger";
+import type { EndpointLogger } from "../../types";
 import { DAILY_TASK_MISSED, fingerprintFromEvidence } from "../../fingerprint-evidence";
 
 const pg = new PGlite();
 const db = drizzle(pg);
-const sendOperationalAlert = mock(async () => {});
+const sendOperationalAlert = mock<typeof import("./repository").sendOperationalAlert>(
+  async () => {},
+);
 mock.module("../../../database", () => ({ db }));
 mock.module("./repository", () => ({ sendOperationalAlert }));
+mock.module("../../../remote-connection/repository", () => ({
+  RemoteConnectionRepository: { resolveSystemInstanceId: async () => "local" },
+}));
 
 beforeAll(async () => {
   await pg.exec(`
@@ -21,12 +28,14 @@ beforeAll(async () => {
     CREATE TABLE cron_tasks (
       id text PRIMARY KEY, schedule text NOT NULL, route_id text DEFAULT 'test-task',
       timezone text DEFAULT 'UTC', enabled boolean DEFAULT true, run_once boolean DEFAULT false,
-      created_at timestamp DEFAULT '2026-12-01'
+      schedule_valid_from timestamp DEFAULT '2026-12-01', target_instance text
     );
     CREATE TABLE cron_task_executions (
       task_id text NOT NULL, status text DEFAULT 'status.completed',
       started_at timestamp NOT NULL, completed_at timestamp,
-      is_dry_run boolean DEFAULT false, result jsonb
+      scheduled_at timestamp, created_at timestamp NOT NULL,
+      is_manual boolean DEFAULT false, is_dry_run boolean DEFAULT false,
+      triggered_by text, result jsonb
     );
   `);
 });
@@ -35,51 +44,96 @@ afterAll(async () => {
   await pg.close();
 });
 
-it("reports each closed daily deadline once, including after a monitor outage", async () => {
+it("starts after the first receipt and reports only proven gaps across a restart and standby takeover", async () => {
   const { checkDailyTaskCompletion } = await import("./daily-completion");
-  const logger = createLogger(false, defaultLocale);
-  const errors = mock(() => {});
-  logger.error = errors;
+  const primary = createLogger(false, defaultLocale);
+  const primaryErrors = mock<EndpointLogger["error"]>();
+  primary.error = primaryErrors;
+  const standby = createLogger(false, defaultLocale);
+  const standbyErrors = mock<EndpointLogger["error"]>();
+  standby.error = standbyErrors;
+
   await pg.exec(`
-    INSERT INTO error_log_alert_state VALUES ('daily-task-completion', '2026-12-28');
     INSERT INTO cron_tasks (id, schedule) VALUES
-      ('valid', '42 6 * * *'), ('silent', '@daily'), ('skips', '42 6 * * *'),
-      ('late', '42 6 * * *'), ('hourly', '42 * * * *'), ('new-task', '42 6 * * *'),
-      ('disabled', '42 6 * * *'), ('one-shot', '42 6 * * *'),
-      ('credit-limited', '42 6 * * *');
-    UPDATE cron_tasks SET created_at='2026-12-29 08:00' WHERE id='new-task';
-    UPDATE cron_tasks SET enabled=false WHERE id='disabled';
-    UPDATE cron_tasks SET run_once=true WHERE id='one-shot';
-    INSERT INTO cron_task_executions (task_id, started_at, completed_at, status, is_dry_run, result) VALUES
-      ('valid', '2026-12-28 06:43', '2026-12-28 06:44', 'status.completed', false, null),
-      ('valid', '2026-12-29 06:43', '2026-12-29 06:44', 'status.completed', false, null),
-      ('skips', '2026-12-28 06:43', '2026-12-28 06:44', 'status.completed', false, '{"skipped":true}'),
-      ('skips', '2026-12-29 06:43', '2026-12-29 06:44', 'status.completed', true, null),
-      ('credit-limited', '2026-12-28 06:43', '2026-12-28 06:44', 'status.skipped', false, null),
-      ('credit-limited', '2026-12-29 06:43', '2026-12-29 06:44', 'status.skipped', false, null),
-      ('late', '2026-12-28 23:59', '2026-12-29 00:01', 'status.completed', false, null),
-      ('late', '2026-12-29 06:43', '2026-12-29 06:44', 'status.failed', false, null),
-      ('silent', '2026-12-30 00:00', '2026-12-30 00:01', 'status.completed', false, null);
+      ('job', '42 6 * * *'), ('catalog', '40 6 * * *'), ('hourly', '42 * * * *'),
+      ('edited', '42 6 * * *'), ('disabled', '42 6 * * *'), ('one-shot', '42 6 * * *');
+    UPDATE cron_tasks SET schedule_valid_from = '2026-12-28 07:00' WHERE id = 'edited';
+    UPDATE cron_tasks SET enabled = false WHERE id = 'disabled';
+    UPDATE cron_tasks SET run_once = true WHERE id = 'one-shot';
+    INSERT INTO cron_task_executions (task_id, started_at, created_at)
+      VALUES ('job', '2026-12-19 06:42', '2026-12-19 06:42');
   `);
-  const now = new Date("2026-12-30T00:02:00Z");
-  await Promise.all([
-    checkDailyTaskCompletion(logger, now),
-    checkDailyTaskCompletion(logger, now),
+  await checkDailyTaskCompletion(primary, new Date("2026-12-21T01:00:00Z"));
+  expect(primaryErrors).toHaveBeenCalledTimes(0);
+  expect(sendOperationalAlert).toHaveBeenCalledTimes(0);
+
+  await pg.exec(`
+    INSERT INTO cron_task_executions
+      (task_id, scheduled_at, started_at, created_at, completed_at, status, is_dry_run, triggered_by, result)
+    VALUES
+      ('hourly', '2026-12-21 16:42', '2026-12-21 16:42', '2026-12-21 16:42',
+        '2026-12-21 16:43', 'status.completed', false, 'pulse', null),
+      ('job', '2026-12-22 06:42', '2026-12-22 06:42', '2026-12-22 06:42',
+        '2026-12-22 06:43', 'status.completed', false, 'pulse', null),
+      ('job', '2026-12-23 06:42', '2026-12-23 06:42', '2026-12-23 06:42',
+        '2026-12-23 06:43', 'status.skipped', false, 'pulse', '{"outcome":"${NOTHING_NEW}"}'),
+      ('job', '2026-12-24 06:42', '2026-12-24 06:42', '2026-12-24 06:42',
+        '2026-12-24 06:43', 'status.failed', false, 'pulse', null),
+      ('job', '2026-12-25 06:42', '2026-12-25 06:42', '2026-12-25 06:42',
+        '2026-12-25 06:43', 'status.completed', true, 'pulse', null),
+      ('job', '2026-12-26 06:42', '2026-12-26 07:10', '2026-12-26 07:10',
+        '2026-12-26 07:11', 'status.completed', false, '${STANDBY_TRIGGER}', null),
+      ('job', '2026-12-27 06:42', '2026-12-27 23:59', '2026-12-27 23:59',
+        '2026-12-28 00:01', 'status.completed', false, 'pulse', null),
+      ('job', '2026-12-28 06:42', '2026-12-28 06:42', '2026-12-28 06:42',
+        '2026-12-28 06:43', 'status.completed', false, 'pulse', null);
+    INSERT INTO cron_task_executions (task_id, scheduled_at, started_at, created_at, result)
+    SELECT 'catalog', day + interval '6h 40m', day + interval '6h 40m', day + interval '6h 40m',
+      jsonb_build_object('skipped', true, 'scan', jsonb_build_object('scannedAt',
+        to_char(CASE WHEN day = '2026-12-22' THEN day - interval '1 day' ELSE day END,
+          'YYYY-MM-DD"T"HH24:MI:SS"Z"')))
+    FROM generate_series(timestamp '2026-12-22', timestamp '2026-12-28', interval '1 day') AS day;
+  `);
+
+  await checkDailyTaskCompletion(primary, new Date("2026-12-23T00:59:00Z"));
+  expect(primaryErrors).toHaveBeenCalledTimes(0);
+  expect(sendOperationalAlert).toHaveBeenCalledTimes(0);
+  const activation = await pg.query(
+    "SELECT extract(epoch FROM last_attempt_at)::double precision AS cutoff FROM error_log_alert_state",
+  );
+  expect(activation.rows).toEqual([{ cutoff: Date.parse("2026-12-22T00:00:00Z") / 1000 }]);
+
+  const firstDayClosed = new Date("2026-12-23T01:00:00Z");
+  await checkDailyTaskCompletion(primary, firstDayClosed);
+  expect(primaryErrors.mock.calls).toEqual([
+    [`${DAILY_TASK_MISSED} (catalog)`, {
+      taskId: "catalog",
+      routeId: "test-task",
+      scheduledAt: "2026-12-22T06:40:00.000Z",
+    }],
   ]);
-  expect(errors.mock.calls).toHaveLength(6);
-  expect(errors.mock.calls).toEqual(expect.arrayContaining(
-    ["silent", "skips", "late"].flatMap((taskId) =>
-      ["28", "29"].map((day) => [
-        `Daily scheduled task did not complete (${taskId})`,
-        {
-          taskId,
-          routeId: "test-task",
-          scheduledAt: `2026-12-${day}T${taskId === "silent" ? "00:00" : "06:42"}:00.000Z`,
-        },
-      ]),
-    ),
-  ));
   expect(sendOperationalAlert).toHaveBeenCalledTimes(1);
+
+  // S2 evaluates the days that closed while the monitor was offline.
+  const weekClosed = new Date("2026-12-29T01:00:00Z");
+  await Promise.all([
+    checkDailyTaskCompletion(standby, weekClosed),
+    checkDailyTaskCompletion(standby, weekClosed),
+  ]);
+  await checkDailyTaskCompletion(primary, weekClosed);
+  expect(primaryErrors).toHaveBeenCalledTimes(1);
+  expect(standbyErrors.mock.calls).toEqual(
+    ["24", "25"].map<Parameters<EndpointLogger["error"]>>((day) => [
+      `${DAILY_TASK_MISSED} (job)`,
+      {
+        taskId: "job",
+        routeId: "test-task",
+        scheduledAt: `2026-12-${day}T06:42:00.000Z`,
+      },
+    ]),
+  );
+  expect(sendOperationalAlert).toHaveBeenCalledTimes(2);
+  expect(sendOperationalAlert.mock.lastCall?.at(-1)).toBe("ops");
 });
 
 it("retains a daily completion when history throttling would hide it", () => {

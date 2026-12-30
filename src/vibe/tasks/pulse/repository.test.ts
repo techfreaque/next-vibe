@@ -165,6 +165,7 @@ beforeAll(async () => {
       retry_delay integer DEFAULT 30000, task_input jsonb DEFAULT '{}',
       run_once boolean DEFAULT false, output_mode text, notification_targets jsonb DEFAULT '[]',
       last_executed_at timestamp, last_execution_status text, last_execution_duration integer,
+      schedule_valid_from timestamp DEFAULT now(), last_ran_at timestamp, last_skipped_at timestamp, last_skip_reason text,
       run_started_at timestamp, run_owner text, next_execution_at timestamp, history_interval integer,
       last_history_logged_at timestamp, execution_count integer DEFAULT 0, success_count integer DEFAULT 0,
       error_count integer DEFAULT 0, average_execution_time integer, consecutive_failures integer DEFAULT 0,
@@ -173,8 +174,8 @@ beforeAll(async () => {
     );
     CREATE TABLE cron_task_executions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), task_id text REFERENCES cron_tasks(id),
-      task_name text, execution_id text, status text, priority text,
-      started_at timestamp, completed_at timestamp, duration_ms integer, config jsonb,
+      task_name text, execution_id text UNIQUE, status text, priority text,
+      scheduled_at timestamp, started_at timestamp, completed_at timestamp, duration_ms integer, config jsonb,
       result jsonb, error jsonb, is_manual boolean DEFAULT false, is_dry_run boolean DEFAULT false,
       retry_attempt integer DEFAULT 0, parent_execution_id text, server_timezone text,
       executed_by_instance text, triggered_by text, environment text, created_at timestamp DEFAULT now()
@@ -381,13 +382,13 @@ test("pulse leaves a live watchdog claim alone and completes a replacement for a
   expect(history[1]?.result).toEqual({ checked: 0, cancelled: 0 });
 });
 
-test("pulse records the first success after an interruption inside the history interval", async () => {
+test("pulse updates one frequent receipt and keeps distinct daily slots despite the old throttle", async () => {
   const { PulseHealthRepository } = await import("./repository");
   const taskId = "pulse-recovery-history-fixture";
   const taskFilter = eq(cronTasks.id, taskId);
   const pulse = () =>
     PulseHealthRepository.executePulse(
-      { force: true, taskNames: [nextTickRoute], systemLocale: defaultLocale },
+      { taskNames: [nextTickRoute], systemLocale: defaultLocale },
       logger,
       defaultLocale,
     );
@@ -402,6 +403,7 @@ test("pulse records the first success after an interruption inside the history i
     lastExecutionStatus: CronTaskStatus.FAILED,
     consecutiveFailures: 1,
     historyInterval: 60 * 60_000,
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60_000),
     lastHistoryLoggedAt: new Date(),
   });
   try {
@@ -409,6 +411,7 @@ test("pulse records the first success after an interruption inside the history i
     expect(recovered.success && recovered.data.summary.tasksSucceeded).toEqual([
       taskId,
     ]);
+    await db.update(cronTasks).set({ lastExecutedAt: new Date(Date.now() - 120_000) }).where(taskFilter);
     const routine = await pulse();
     expect(routine.success && routine.data.summary.tasksSucceeded).toEqual([
       taskId,
@@ -423,18 +426,27 @@ test("pulse records the first success after an interruption inside the history i
     // It still needs its success receipt inside the old 24-hour interval.
     await db
       .update(cronTasks)
-      .set({ schedule: "42 6 * * *", historyInterval: 24 * 60 * 60_000 })
+      .set({ schedule: "42 6 * * *", historyInterval: 24 * 60 * 60_000, lastExecutedAt: new Date(Date.now() - 48 * 60 * 60_000) })
       .where(taskFilter);
     const daily = await pulse();
     expect(daily.success && daily.data.summary.tasksSucceeded).toEqual([taskId]);
+    await db.update(cronTasks).set({ lastExecutedAt: new Date(Date.now() - 48 * 60 * 60_000) }).where(taskFilter);
+    const repeatedSlot = await pulse();
+    expect(repeatedSlot.success).toBe(true);
+    await db.update(cronTasks).set({ lastExecutedAt: new Date(Date.now() - 72 * 60 * 60_000) }).where(taskFilter);
+    const previousDay = await PulseHealthRepository.executePulse(
+      { overdueMs: 24 * 60 * 60_000, taskNames: [nextTickRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    expect(previousDay.success && previousDay.data.summary.tasksSucceeded).toEqual([taskId]);
     const dailyHistory = await db
-      .select({ status: cronTaskExecutions.status })
+      .select({ status: cronTaskExecutions.status, slot: cronTaskExecutions.scheduledAt })
       .from(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId));
-    expect(dailyHistory).toEqual([
-      { status: CronTaskStatus.COMPLETED },
-      { status: CronTaskStatus.COMPLETED },
-    ]);
+    expect(dailyHistory).toHaveLength(3);
+    expect(dailyHistory.every(({ slot, status }) => slot !== null && status === CronTaskStatus.COMPLETED)).toBe(true);
+    expect(new Set(dailyHistory.map(({ slot }) => slot?.getTime())).size).toBe(3);
   } finally {
     await db
       .delete(cronTaskExecutions)
@@ -443,7 +455,7 @@ test("pulse records the first success after an interruption inside the history i
   }
 });
 
-test("pulse persists each daily credit skip while continuing to throttle frequent skips", async () => {
+test("pulse updates credit-skip receipts even after the previous run also skipped", async () => {
   const { PulseHealthRepository } = await import("./repository");
   const dailyId = "pulse-credit-skip-daily";
   const frequentId = "pulse-credit-skip-frequent";
@@ -460,13 +472,21 @@ test("pulse persists each daily credit skip while continuing to throttle frequen
       lastExecutionStatus: CronTaskStatus.SKIPPED,
     })),
   );
-  try {
-    const report = await PulseHealthRepository.executePulse(
-      { force: true, taskNames: [creditSkipRoute], systemLocale: defaultLocale },
+  const run = () => PulseHealthRepository.executePulse(
+      { taskNames: [creditSkipRoute], systemLocale: defaultLocale },
       logger,
       defaultLocale,
     );
+  try {
+    const report = await run();
     expect(report.success && report.data.summary.tasksSkipped.sort()).toEqual(ids);
+    const dayBefore = new Date(Date.now() - 48 * 60 * 60_000);
+    await db.update(cronTasks).set({ lastExecutedAt: dayBefore }).where(inArray(cronTasks.id, ids));
+    await PulseHealthRepository.executePulse(
+      { taskNames: [creditSkipRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
     const receipts = await db
       .select({
         taskId: cronTaskExecutions.taskId,
@@ -475,9 +495,12 @@ test("pulse persists each daily credit skip while continuing to throttle frequen
       })
       .from(cronTaskExecutions)
       .where(inArray(cronTaskExecutions.taskId, ids));
-    expect(receipts).toEqual([
+    expect(receipts.toSorted((a, b) => a.taskId.localeCompare(b.taskId))).toEqual([
       { taskId: dailyId, status: CronTaskStatus.SKIPPED, triggeredBy: "pulse" },
+      { taskId: frequentId, status: CronTaskStatus.SKIPPED, triggeredBy: "pulse" },
     ]);
+    const summaries = await db.select({ lastSkipReason: cronTasks.lastSkipReason }).from(cronTasks).where(inArray(cronTasks.id, ids));
+    expect(summaries).toEqual([{ lastSkipReason: "credits" }, { lastSkipReason: "credits" }]);
   } finally {
     await db.delete(cronTaskExecutions).where(inArray(cronTaskExecutions.taskId, ids));
     await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
@@ -882,7 +905,7 @@ test("a scheduled AI run with nothing new is recorded without asking a model", a
     );
     // The handler of this route fails in this file: it was not called.
     expect(result.success && result.data.summary).toMatchObject({
-      tasksSucceeded: [idleTaskId],
+      tasksSkipped: expect.arrayContaining([idleTaskId]),
       tasksFailed: [],
     });
     const rows = await db
@@ -891,7 +914,7 @@ test("a scheduled AI run with nothing new is recorded without asking a model", a
       .where(eq(cronTaskExecutions.taskId, idleTaskId));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      status: CronTaskStatus.COMPLETED,
+      status: CronTaskStatus.SKIPPED,
       result: { outcome: NOTHING_NEW },
       error: null,
     });
@@ -900,7 +923,8 @@ test("a scheduled AI run with nothing new is recorded without asking a model", a
       .from(cronTasks)
       .where(eq(cronTasks.id, idleTaskId));
     expect(after).toMatchObject({
-      lastExecutionStatus: CronTaskStatus.COMPLETED,
+      lastExecutionStatus: CronTaskStatus.SKIPPED,
+      lastSkipReason: "nothingNew",
       runStartedAt: null,
     });
     expect(after?.lastExecutedAt).not.toBeNull();

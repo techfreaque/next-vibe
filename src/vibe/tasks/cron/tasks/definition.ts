@@ -46,7 +46,7 @@ import {
   TaskOutputModeDB,
   TaskOutputModeOptions,
 } from "../../enum";
-import { taskInputSchema, taskOwnerSchema } from "../db";
+import { taskInputSchema, taskOwnerSchema, taskSkipReasonSchema } from "../db";
 import type { CronTaskRecentExecution } from "../history/definition";
 import { makeTaskInputRequestSchema } from "../task-input-schema";
 import { CRON_CREATE_ALIAS, CRON_LIST_ALIAS } from "./constants";
@@ -297,6 +297,21 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.task.lastExecutedAt",
               schema: z.string().nullable(),
+            }),
+            lastRanAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "widget.task.lastRun",
+              schema: z.string().nullable().optional(),
+            }),
+            lastSkippedAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "widget.task.lastSkip",
+              schema: z.string().nullable().optional(),
+            }),
+            lastSkipReason: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "widget.task.lastSkip",
+              schema: taskSkipReasonSchema.nullable().optional(),
             }),
             lastExecutionStatus: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

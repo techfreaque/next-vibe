@@ -5,6 +5,7 @@
 
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -26,6 +27,9 @@ import {
   TaskOutputModeDB,
 } from "../enum";
 import type { NotificationTarget } from "../unified-runner/types";
+
+const taskSkipReasons = ["credits", "nothingNew", "coalesced"] as const;
+export const taskSkipReasonSchema = z.enum(taskSkipReasons);
 
 /**
  * Cron Tasks Table
@@ -89,6 +93,10 @@ export const cronTasks = pgTable("cron_tasks", {
     .default([]),
 
   // Execution tracking
+  scheduleValidFrom: timestamp("schedule_valid_from").defaultNow().notNull(),
+  lastRanAt: timestamp("last_ran_at"),
+  lastSkippedAt: timestamp("last_skipped_at"),
+  lastSkipReason: text("last_skip_reason", { enum: taskSkipReasons }),
   lastExecutedAt: timestamp("last_executed_at"),
   lastExecutionStatus: text("last_execution_status", {
     enum: CronTaskStatusDB,
@@ -173,45 +181,52 @@ export function toDbUserId(owner: TaskOwner): string | null {
  * Cron Task Executions Table
  * Stores individual cron task execution records
  */
-export const cronTaskExecutions = pgTable("cron_task_executions", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  taskId: text("task_id")
-    .notNull()
-    .references(() => cronTasks.id, { onDelete: "cascade" }),
-  /** Snapshot of routeId at execution time */
-  taskName: text("task_name").notNull(),
-  executionId: text("execution_id").notNull().unique(),
-  status: text("status", { enum: CronTaskStatusDB }).notNull(),
-  priority: text("priority", { enum: CronTaskPriorityDB }).notNull(),
+export const cronTaskExecutions = pgTable(
+  "cron_task_executions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => cronTasks.id, { onDelete: "cascade" }),
+    /** Snapshot of routeId at execution time */
+    taskName: text("task_name").notNull(),
+    executionId: text("execution_id").notNull().unique(),
+    status: text("status", { enum: CronTaskStatusDB }).notNull(),
+    priority: text("priority", { enum: CronTaskPriorityDB }).notNull(),
 
-  // Timing
-  startedAt: timestamp("started_at").notNull(),
-  completedAt: timestamp("completed_at"),
-  durationMs: integer("duration_ms"),
+    // Timing
+    scheduledAt: timestamp("scheduled_at"),
+    startedAt: timestamp("started_at").notNull(),
+    completedAt: timestamp("completed_at"),
+    durationMs: integer("duration_ms"),
 
-  // Configuration and results
-  config: jsonb("config").notNull(),
-  result: jsonb("result").$type<Record<string, WidgetData>>(),
-  error: jsonb("error").$type<ErrorResponseType>(),
+    // Configuration and results
+    config: jsonb("config").notNull(),
+    result: jsonb("result").$type<Record<string, WidgetData>>(),
+    error: jsonb("error").$type<ErrorResponseType>(),
 
-  // Execution context
-  isManual: boolean("is_manual").notNull().default(false),
-  isDryRun: boolean("is_dry_run").notNull().default(false),
-  retryAttempt: integer("retry_attempt").notNull().default(0),
-  parentExecutionId: text("parent_execution_id"), // For retry chains
+    // Execution context
+    isManual: boolean("is_manual").notNull().default(false),
+    isDryRun: boolean("is_dry_run").notNull().default(false),
+    retryAttempt: integer("retry_attempt").notNull().default(0),
+    parentExecutionId: text("parent_execution_id"), // For retry chains
 
-  // Instance context
-  /** IANA timezone of the server that executed this task (e.g. "Europe/Vienna") */
-  serverTimezone: text("server_timezone"),
-  /** Executing HA node or standalone instance ID, when known. */
-  executedByInstance: text("executed_by_instance"),
+    // Instance context
+    /** IANA timezone of the server that executed this task (e.g. "Europe/Vienna") */
+    serverTimezone: text("server_timezone"),
+    /** Executing HA node or standalone instance ID, when known. */
+    executedByInstance: text("executed_by_instance"),
 
-  // Metadata
-  triggeredBy: text("triggered_by"), // user, schedule, dependency, manual
-  environment: text("environment").default("production"),
+    // Metadata
+    triggeredBy: text("triggered_by"), // user, schedule, dependency, manual
+    environment: text("environment").default("production"),
 
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("cron_task_executions_scheduled_at_idx").on(table.scheduledAt),
+  ],
+);
 
 /**
  * Zod schemas for validation
