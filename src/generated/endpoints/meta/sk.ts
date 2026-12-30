@@ -6939,6 +6939,18 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "ratio-history",
+            title: "Financial ratios over time",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            blocks: [],
+            actions: [],
+            links: [],
+          },
           currency: "EUR",
           formulaVersion: "fa-1",
           canManage: true,
@@ -63782,13 +63794,13 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "Aktivita umelej inteligencie",
     titleShort: "Aktivita umelej inteligencie",
-    description:
-      "Skontrolujte katalóg modelov a konverzácie vytvorené za posledných sedem dní.",
+    description: "Pozrite si katalóg modelov a nové konverzácie.",
     icon: "bot",
     category: "ai",
     subCategory: "",
     tags: ["Aktivita umelej inteligencie"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           summary: {
@@ -70405,6 +70417,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           running: [

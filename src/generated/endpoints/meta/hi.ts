@@ -6934,6 +6934,18 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "ratio-history",
+            title: "Financial ratios over time",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            blocks: [],
+            actions: [],
+            links: [],
+          },
           currency: "EUR",
           formulaVersion: "fa-1",
           canManage: true,
@@ -63717,12 +63729,13 @@ const chunk6: EndpointMeta[] = [
     aliases: [],
     title: "AI गतिविधि",
     titleShort: "AI गतिविधि",
-    description: "पिछले सात दिनों में बनी मॉडल कैटलॉग और बातचीत का जायज़ा लें।",
+    description: "मॉडल कैटलॉग और नई बातचीत देखें।",
     icon: "bot",
     category: "ai",
     subCategory: "",
     tags: ["AI गतिविधि"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           summary: {
@@ -70335,6 +70348,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "tasksCron",
     tags: ["task-watchdog"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           running: [
