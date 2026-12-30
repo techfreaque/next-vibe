@@ -51,6 +51,10 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
+import {
+  chatMediaNames,
+  startChatMediaNames,
+} from "../../../chat/storage/chat-media-names";
 import { logToolCallFailure } from "../tools/tool-failure-log";
 import { ProviderFactory } from "../model-choice/infra";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
@@ -109,7 +113,12 @@ import { StreamErrorCatchHandler } from "../errors/errors";
 import { accruedModelCreditsForTask } from "./finalize";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "../billing/token-accumulator";
-import { onToolError, onToolResult, toolValidationCause } from "../tools/tool-parts";
+import {
+  onToolCall,
+  onToolError,
+  onToolResult,
+  toolValidationCause,
+} from "../tools/tool-parts";
 import {
   truncatedCallTarget,
   truncatedToolCallNote,
@@ -2109,6 +2118,92 @@ it("stores repaired discovered image arguments for confirmation", async () => {
     );
   }
   expect(dispatch).not.toHaveBeenCalled();
+});
+
+it("keeps shared media out of automatic tool transcript rows", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const { user, locale, logger, toolExecutionContext, toolsConfig } = loop.p;
+  startChatMediaNames(toolExecutionContext, user, locale, logger);
+  for (const target of ["describe_video", "extract_video_audio"]) {
+    toolsConfig.set(target, {
+      label: target,
+      credits: 0,
+      requiresConfirmation: false,
+    });
+  }
+  const fileUrl = `data:video/mp4;base64,${Buffer.alloc(11_030_000, 65).toString("base64")}`;
+  const file = await chatMediaNames(toolExecutionContext)?.attachment({
+    url: fileUrl,
+    filename: "fixture.mp4",
+    mimeType: "video/mp4",
+  });
+  const emitted = spyOn(loop.p.ctx.dbWriter.deps, "wsEmit");
+  const input = {
+    toolName: "describe_video",
+    input: { fileUrl, context: "Describe the speaker" },
+  };
+  const part = {
+    type: "tool-call" as const,
+    toolCallId: "fixture-inline-video",
+    toolName: "execute-tool",
+    input,
+  };
+  const automatic = await onToolCall(loop, part);
+  const args = { ...input, input: { ...input.input, fileUrl: file?.name } };
+  expect(file?.name).toBeDefined();
+  const toolCreation = z.tuple([
+    z.literal("message-created"),
+    z.object({
+      responseData: z.object({
+        messages: z.array(z.object({ role: z.literal(ChatMessageRole.TOOL) })),
+      }),
+    }),
+  ]);
+  const publication = emitted.mock.calls.find(
+    (call) => toolCreation.safeParse(call).success,
+  );
+  expect(publication).toBeDefined();
+  expect(JSON.stringify(publication).length).toBeLessThan(1_500);
+  expect(automatic.pendingToolMessage.toolCallData.toolCall.args).toEqual(args);
+  expect(JSON.stringify(automatic.pendingToolMessage).length).toBeLessThan(1_000);
+  expect(part.input.input.fileUrl.length).toBeGreaterThan(14_000_000);
+
+  const extract = await onToolCall(loop, {
+    ...part,
+    toolCallId: "fixture-extract-inline-video",
+    input: {
+      toolName: "extract_video_audio",
+      input: { inputVideoUrl: fileUrl },
+    },
+  });
+  expect(extract.pendingToolMessage.toolCallData.toolCall.args).toEqual({
+    toolName: "extract_video_audio",
+    input: { inputVideoUrl: file?.name },
+  });
+
+  const approved = await onToolCall(loop, {
+    ...part,
+    toolCallId: "fixture-inline-video-approval",
+    input: { ...input, callbackMode: "approve" },
+  });
+  expect(approved.pendingToolMessage.toolCallData.toolCall.args).toEqual({
+    ...input,
+    callbackMode: "approve",
+  });
+
+  const approvalGate = spyOn(
+    ExecuteToolGuards,
+    "isConfirmationRequired",
+  ).mockResolvedValue(true);
+  try {
+    const guarded = await onToolCall(loop, {
+      ...part,
+      toolCallId: "fixture-inline-video-guarded",
+    });
+    expect(guarded.pendingToolMessage.toolCallData.toolCall.args).toEqual(input);
+  } finally {
+    approvalGate.mockRestore();
+  }
 });
 
 it("records a failed tool step when the provider supplies an error without its input", async () => {

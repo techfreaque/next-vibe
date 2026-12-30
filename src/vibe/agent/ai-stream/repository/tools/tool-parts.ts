@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { getPreferredName } from "next-vibe/core/core-utils/path";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { type WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -11,11 +12,17 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import { isToolCancellation } from "next-vibe/execute-tool/tool-cancel";
+import { chatMediaFields } from "next-vibe/platforms/ai/chat-arguments";
 import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
 
 import type { ToolCall } from "../../../chat/db";
+import {
+  type ChatMediaNames,
+  chatMediaNames,
+} from "../../../chat/storage/chat-media-names";
 import { ApiProvider } from "../../../models/models";
 import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { applyEndLoop } from "../loop/end-loop";
@@ -33,6 +40,34 @@ import { logValidationFailure } from "./validation-failure";
 // turn-limits.test.ts still imports both from here.
 export { onToolError } from "./tool-error";
 export { toolValidationCause } from "./validation-failure";
+
+function referenceToolMedia(
+  args: WidgetData,
+  wrapped: boolean,
+  fields: readonly string[],
+  names: ChatMediaNames,
+): WidgetData {
+  if (!isPlainRecord(args)) {
+    return args;
+  }
+  const input = wrapped ? args["input"] : args;
+  if (!isPlainRecord(input)) {
+    return args;
+  }
+  let recorded = input;
+  for (const field of fields) {
+    if (Object.hasOwn(input, field)) {
+      const reference = names.referenceSharedInlineMedia(input[field]);
+      if (reference !== input[field]) {
+        recorded = { ...recorded, [field]: reference };
+      }
+    }
+  }
+  if (recorded === input) {
+    return args;
+  }
+  return wrapped ? { ...args, input: recorded } : recorded;
+}
 
 /**
  * Run the TARGET tool's `requestDefaults` on the args the AI emitted and fold the
@@ -180,6 +215,42 @@ export async function onToolCall(
     ((toolConfig?.requiresConfirmation ?? false) ||
       callbackModeArg === CallbackMode.APPROVE);
 
+  const wrapped = part.toolName === EXECUTE_TOOL_ALIAS;
+  const targetName = wrapped ? controls.wrappedToolName : part.toolName;
+  const target = targetName ? getPreferredName(targetName) : undefined;
+  const fields = target ? chatMediaFields(target) : [];
+  // The tool executes from the SDK input. Its transcript can name a shared
+  // file, while approval and deferred calls still need self-contained inputs.
+  const mediaNames =
+    !part.validationIssues &&
+    !nativeTool &&
+    !requiresConfirmation &&
+    target !== undefined &&
+    fields.length > 0 &&
+    toolsConfig.get(target)?.requiresConfirmation === false &&
+    !controls.remoteInstance &&
+    (callbackModeArg === undefined || callbackModeArg === CallbackMode.WAIT)
+      ? chatMediaNames(state.p.toolExecutionContext)
+      : undefined;
+  const namedArgs = mediaNames
+    ? referenceToolMedia(toolCallArgs, wrapped, fields, mediaNames)
+    : toolCallArgs;
+  const namedRawArgs =
+    toolCallArgs === rawArgs
+      ? namedArgs
+      : mediaNames
+        ? referenceToolMedia(rawArgs, wrapped, fields, mediaNames)
+        : rawArgs;
+  const preserveInlineArgs =
+    target !== undefined &&
+    (namedArgs !== toolCallArgs || namedRawArgs !== rawArgs) &&
+    (await ExecuteToolGuards.isConfirmationRequired({
+      toolName: target,
+      data: { callbackMode: callbackModeArg },
+      toolExecutionContext: state.p.toolExecutionContext,
+      logger,
+    }));
+
   const prep = await state.ensureAssistantMessage(ctx.currentParentId);
 
   const toolParentId = prep.currentParentId;
@@ -199,8 +270,10 @@ export async function onToolCall(
     ...(part.messageId ? { isInputStreaming: false } : {}),
     ...(nativeTool &&
       !nativeTool.tool.startsWith("mcp:") && { native: nativeTool }),
-    args: toolCallArgs,
-    ...(toolCallArgs !== rawArgs && { rawArgs }),
+    args: preserveInlineArgs ? toolCallArgs : namedArgs,
+    ...(toolCallArgs !== rawArgs && {
+      rawArgs: preserveInlineArgs ? rawArgs : namedRawArgs,
+    }),
     ...(part.thoughtSignature && { thoughtSignature: part.thoughtSignature }),
     creditsUsed: creditCost,
     requiresConfirmation,

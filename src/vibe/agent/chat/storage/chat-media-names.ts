@@ -330,6 +330,34 @@ export class ChatMediaNames {
     return this.byPath.has(path);
   }
 
+  /** Keep a name for bytes that were already shared separately in this chat. */
+  referenceSharedInlineMedia(value: WidgetData): WidgetData {
+    if (typeof value === "string" && value.startsWith("data:")) {
+      const file = this.byPath.get(value);
+      return file?.sharedHere ? file.name : value;
+    }
+    if (Array.isArray(value)) {
+      const entries = value.map((entry) =>
+        this.referenceSharedInlineMedia(entry),
+      );
+      return entries.some((entry, index) => entry !== value[index])
+        ? entries
+        : value;
+    }
+    if (value && typeof value === "object" && !(value instanceof Date)) {
+      const entries = Object.entries(value).map(
+        ([field, entry]): [string, WidgetData] => [
+          field,
+          this.referenceSharedInlineMedia(entry),
+        ],
+      );
+      return entries.some(([field, entry]) => entry !== value[field])
+        ? Object.fromEntries(entries)
+        : value;
+    }
+    return value;
+  }
+
   private add(
     identity: string,
     extension: string,
