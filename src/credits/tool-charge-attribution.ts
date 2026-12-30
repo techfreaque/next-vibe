@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { FETCH_URL_ALIAS } from "next-vibe/agent/tools/fetch-url-content/constants";
 import { BRAVE_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/brave/constants";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
@@ -26,6 +26,7 @@ import {
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { creditTransactions, type UsageUpstreamCost } from "./db";
+import { CreditTransactionType } from "./enum";
 import {
   TOOL_COST_PROVIDERS,
   type ToolChargeAttribution,
@@ -105,6 +106,9 @@ export function resolveSearchReattributionCostUsd(
   return (coveredCredits / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD;
 }
 
+/** The debit is booked in the same request, right before it is stamped. */
+const CHARGE_LOOKBACK_MS = 15 * 60_000;
+
 /**
  * The unified web search charges before it knows which provider answers (AUTO
  * fails over Brave, Mojeek, Yep, Kagi; a saved preference is not in the
@@ -120,22 +124,7 @@ export async function reattributeSearchCharge(input: {
   if (!served) {
     return;
   }
-  const fallbackCostUsd = resolveSearchReattributionCostUsd(input.usedProvider);
-  if (fallbackCostUsd === undefined) {
-    await db
-      .update(creditTransactions)
-      .set({
-        modelId: served.modelId,
-        metadata: sql`${creditTransactions.metadata} || ${JSON.stringify({ apiProvider: served.apiProvider })}::jsonb`,
-      })
-      .where(
-        and(
-          eq(creditTransactions.messageId, input.messageId),
-          eq(creditTransactions.feature, WEB_SEARCH_ALIAS),
-        ),
-      );
-    return;
-  }
+  // No index covers messageId alone, so type and time narrow the ledger.
   const rows = await db
     .select({
       id: creditTransactions.id,
@@ -144,10 +133,33 @@ export async function reattributeSearchCharge(input: {
     .from(creditTransactions)
     .where(
       and(
+        eq(creditTransactions.type, CreditTransactionType.USAGE),
+        gte(
+          creditTransactions.createdAt,
+          new Date(Date.now() - CHARGE_LOOKBACK_MS),
+        ),
         eq(creditTransactions.messageId, input.messageId),
         eq(creditTransactions.feature, WEB_SEARCH_ALIAS),
       ),
     );
+  if (rows.length === 0) {
+    return;
+  }
+  const charged = inArray(
+    creditTransactions.id,
+    rows.map((row) => row.id),
+  );
+  const fallbackCostUsd = resolveSearchReattributionCostUsd(input.usedProvider);
+  if (fallbackCostUsd === undefined) {
+    await db
+      .update(creditTransactions)
+      .set({
+        modelId: served.modelId,
+        metadata: sql`${creditTransactions.metadata} || ${JSON.stringify({ apiProvider: served.apiProvider })}::jsonb`,
+      })
+      .where(charged);
+    return;
+  }
   const totalCollected = rows.reduce(
     (sum, row) => sum + Math.max(0, -row.amount),
     0,
@@ -168,12 +180,7 @@ export async function reattributeSearchCharge(input: {
         'billingBasis', 'token_price'
       )`,
     })
-    .where(
-      and(
-        eq(creditTransactions.messageId, input.messageId),
-        eq(creditTransactions.feature, WEB_SEARCH_ALIAS),
-      ),
-    );
+    .where(charged);
 }
 
 const searchServedSchema = z.object({

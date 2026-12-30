@@ -14,6 +14,8 @@ import { MediaStudioRepository } from "next-vibe/agent/media/media-studio/reposi
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { SttModelId } from "next-vibe/agent/media/speech-to-text/models";
 import { TtsModelId } from "next-vibe/agent/media/text-to-speech/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
+import { SearchProvider } from "next-vibe/agent/tools/web-search/enum";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -41,6 +43,11 @@ import { creditTransactions, creditWallets } from "./db";
 import { CreditTransactionType } from "./enum";
 import { scopedTranslation as creditsScopedTranslation } from "./i18n";
 import { CreditRepository } from "./repository";
+import {
+  reattributeSearchCharge,
+  resolveSearchReattributionCostUsd,
+} from "./tool-charge-attribution";
+import { TOOL_COST_PROVIDERS } from "./tool-cost-providers";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
@@ -68,6 +75,7 @@ async function usageRowsForUser(userId: string) {
   return db
     .select({
       feature: creditTransactions.feature,
+      messageId: creditTransactions.messageId,
       modelId: creditTransactions.modelId,
       providerJobId: creditTransactions.providerJobId,
       metadata: creditTransactions.metadata,
@@ -200,6 +208,71 @@ describe("provider job ID persistence", () => {
           ? llmRow.metadata.providerJobIds
           : undefined,
       ).toEqual(["gen-step-1", "gen-step-2"]);
+    } finally {
+      await deleteTestUser(user.id);
+    }
+  });
+
+  it("stamps a search debit with the engine that answered, and no other debit", async () => {
+    const created = await createTestUser(`pjid-search-${stamp}@example.com`);
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const { user } = created.data;
+    try {
+      const pack = await CreditRepository.addUserCredits(
+        user.id,
+        10,
+        "permanent",
+        logger,
+        creditsT,
+      );
+      expect(pack.success).toBe(true);
+      const search = (): ReturnType<
+        typeof CreditRepository.deductCreditsForFeature
+      > =>
+        CreditRepository.deductCreditsForFeature(
+          user,
+          1,
+          WEB_SEARCH_ALIAS,
+          logger,
+          creditsT,
+          defaultLocale,
+        );
+      const answered = await search();
+      const other = await search();
+      expect(other.success).toBe(true);
+      const messageId = answered.success ? answered.data.messageId : undefined;
+      expect(messageId).toBeDefined();
+      if (!messageId) {
+        return;
+      }
+      await reattributeSearchCharge({
+        messageId,
+        usedProvider: SearchProvider.MOJEEK,
+      });
+
+      const rows = await usageRowsForUser(user.id);
+      const stamped = rows.filter(
+        (row) => row.modelId === TOOL_COST_PROVIDERS.MOJEEK.modelId,
+      );
+      expect(new Set(stamped.map((row) => row.messageId))).toEqual(
+        new Set([messageId]),
+      );
+      expect(rows.length).toBeGreaterThan(stamped.length);
+      const cost = stamped.reduce(
+        (sum, { metadata }) =>
+          sum +
+          ("fallbackCostUsd" in metadata
+            ? Number(metadata.fallbackCostUsd)
+            : 0),
+        0,
+      );
+      expect(cost).toBeCloseTo(
+        resolveSearchReattributionCostUsd(SearchProvider.MOJEEK) ?? 0,
+        8,
+      );
     } finally {
       await deleteTestUser(user.id);
     }
