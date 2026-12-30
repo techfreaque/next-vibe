@@ -73,7 +73,9 @@ export function ResultBanner({
             {message}
           </span>
         ) : null}
-        {children ? <div className="flex gap-2 mt-1.5">{children}</div> : null}
+        {children ? (
+          <div className="flex flex-wrap gap-2 mt-1.5">{children}</div>
+        ) : null}
       </div>
     </div>
   );

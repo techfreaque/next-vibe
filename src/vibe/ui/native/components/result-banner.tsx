@@ -65,7 +65,9 @@ export function ResultBanner({
           </Text>
         ) : null}
         {children ? (
-          <StyledView className="flex-row gap-2 mt-1.5">{children}</StyledView>
+          <StyledView className="flex-row flex-wrap gap-2 mt-1.5">
+            {children}
+          </StyledView>
         ) : null}
       </StyledView>
     </StyledView>
