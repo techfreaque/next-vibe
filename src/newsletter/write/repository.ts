@@ -1,5 +1,6 @@
 import "server-only";
 
+import { render } from "@react-email/render";
 import { eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -16,17 +17,22 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
+import { emailService } from "@/leads/campaigns/emails";
+import { renderWrittenNewsletter } from "@/leads/campaigns/emails/journeys/written-newsletter.email";
+import { CampaignType } from "@/messenger/accounts/enum";
 import { sinkMail } from "@/messenger/providers/email/mail-sink";
-import {
-  PLATFORM_SENDER,
-  sendViaPlatformMailer,
-} from "@/messenger/system-mailbox/platform-send";
+import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import { scopedTranslation as smtpTranslation } from "@/messenger/providers/email/smtp-client/i18n";
+import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 
 import { readNewsletterScope } from "../scope";
 import type { NewsletterTestInput, NewsletterTestOutput } from "./definition";
-import { prepareNewsletterEdition } from "./edition";
+import { checkNewsletterText, prepareNewsletterEdition } from "./edition";
 import { scopedTranslation } from "./i18n";
+import { versionLocale } from "./mail-text";
 
 export class NewsletterWriteRepository {
   static async write(
@@ -48,6 +54,13 @@ export class NewsletterWriteRepository {
     }
     const local = coreEnv.NODE_ENV !== Environment.PRODUCTION;
     if (scope.data && (!local || data.confirmation)) {
+      return fail({
+        message: t("companySendUnavailable"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (data.testTo && scope.data) {
+      // Only the platform's own admins may name another address.
       return fail({
         message: t("companySendUnavailable"),
         errorType: ErrorResponseTypes.FORBIDDEN,
@@ -102,33 +115,77 @@ export class NewsletterWriteRepository {
         });
       }
 
-      const subject = t("testSubject", { subject: data.subject });
+      const text = checkNewsletterText(data, locale);
+      if (!text.success) {
+        return text;
+      }
+      const recipient = data.testTo ?? account.email;
       const captured = coreEnv.NODE_ENV !== Environment.PRODUCTION;
-      if (captured) {
-        // A test on a development instance must stay local even when other mail can leave it.
-        await sinkMail(
+      for (const version of text.data) {
+        const mailLocale = version.language
+          ? versionLocale(version.language)
+          : locale;
+        const label = [version.language, version.group].filter(Boolean);
+        const subject = t("testSubject", {
+          subject: label.length
+            ? `${label.join(", ")}: ${version.subject}`
+            : version.subject,
+        });
+        const unsubscribeUrl = emailService.generateUnsubscribeUrl(
+          coreEnv.NEXT_PUBLIC_APP_URL,
+          recipient,
+          mailLocale,
+        );
+        const mail = renderWrittenNewsletter({
+          version,
+          to: recipient,
+          locale: mailLocale,
+          // A tracked link signs the visit to this account: never in a mail
+          // that somebody else opens.
+          tracking: data.testTo
+            ? createTrackingContext(mailLocale)
+            : createTrackingContext(mailLocale, user.leadId, user.id),
+          unsubscribeUrl,
+        });
+        const html = await render(mail.jsx);
+        const plain = await render(mail.jsx, { plainText: true });
+        const replyTo = contactClientRepository.getSupportEmail(mailLocale);
+        if (captured) {
+          // A test on a development instance must stay local even when other mail can leave it.
+          await sinkMail(
+            {
+              from: sender,
+              to: recipient,
+              replyTo,
+              subject,
+              html,
+              text: plain,
+            },
+            logger,
+          );
+          continue;
+        }
+        const delivery = await SmtpSendingRepository.sendEmail(
           {
-            from: sender,
-            to: account.email,
+            to: recipient,
             subject,
-            text: data.body,
+            html,
+            text: plain,
+            senderName: sender.name,
+            replyTo,
+            unsubscribeUrl,
+            selectionCriteria: {
+              campaignType: CampaignType.NEWSLETTER,
+              emailJourneyVariant: null,
+              emailCampaignStage: null,
+            },
           },
           logger,
+          smtpTranslation.scopedT(mailLocale).t,
         );
-      } else {
-        const delivery = await sendViaPlatformMailer(
-          {
-            to: account.email,
-            subject,
-            text: data.body,
-            skipRateLimitCheck: false,
-          },
-          logger,
-          locale,
-        );
-        if (!delivery.ok) {
+        if (!delivery.success) {
           logger.error("newsletter.test.delivery.failed", {
-            detail: delivery.detail,
+            detail: delivery.message,
           });
           return fail({
             message: t("failed"),
@@ -139,7 +196,7 @@ export class NewsletterWriteRepository {
 
       return success({
         sentSubject: data.subject,
-        recipient: account.email,
+        recipient,
         captured,
       });
     } catch (error) {

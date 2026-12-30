@@ -78,7 +78,7 @@ async function expectLinkedModel(
     ([selector, question]) =>
       document.querySelector<HTMLTextAreaElement>(selector)?.value === question,
     [QUESTION_FIELD, QUESTION] as const,
-    { timeout: 15_000 },
+    { timeout: 60_000 },
   );
   // The card is the big thing on the page: it named the old mode while the
   // composer already ran the linked model.

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   subjectRequired: "Tulis subjek.",
   subjectTooLong: "Ringkas subjek menjadi paling banyak 180 karakter.",
   bodyRequired: "Tulis pesanmu.",
-  bodyTooLong: "Ringkas pesan menjadi paling banyak 20.000 karakter.",
+  bodyTooLong: "Ringkas pesan menjadi paling banyak 60.000 karakter.",
   send: "Kirim uji coba ke saya",
   sending: "Mengirim uji coba…",
   complete: "Uji coba dikirim",
@@ -77,4 +77,17 @@ export const translations: typeof enTranslations = {
   sharedAudience:
     "Ini adalah pelanggan platform. Untuk menjangkau pelanggan tertentu, pilih alamat mereka satu per satu.",
   everyone: "Semua pelanggan platform",
+  bodyHint:
+    "Pisahkan paragraf dengan baris kosong. **tebal**, > kutipan, [tautan](https://…). Tautan tebal di baris sendiri menjadi tombol. Mulai dengan “Preview: …” untuk memilih baris yang terlihat di kotak masuk. Untuk beberapa teks, beri judul seperti “=== id active ===” di atas masing-masing: bahasa, lalu active, churned, atau never.",
+  testTo: "Kirim uji coba ke",
+  testToHint: "Alamat lain untuk uji coba, tanpa menghitung klik.",
+  textIncomplete:
+    "Teksnya belum lengkap. Tiap bahasa perlu satu teks untuk semua, atau masing-masing satu untuk active, churned, dan never.",
+  linkModelUnknown: "Teks ini menautkan model yang tidak ada: {{model}}.",
+  version: "Teks yang tampil",
+  groups: {
+    active: "Paket aktif",
+    churned: "Pernah punya paket",
+    never: "Belum pernah punya paket",
+  },
 };

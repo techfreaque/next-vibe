@@ -36,6 +36,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetForm,
@@ -63,7 +64,65 @@ import {
   NewsletterRecipientSearch,
 } from "../recipients/widget";
 import definition from "./definition";
+import {
+  hasVersionFor,
+  type MailVersion,
+  readMailBlocks,
+  readNewsletterText,
+} from "./mail-text";
 import { useNewsletterDraft } from "./use-draft";
+
+const versionKey = (version: MailVersion | undefined): string =>
+  `${version?.language ?? ""}:${version?.group ?? ""}`;
+
+/** The message as the mail shows it: paragraphs, bold, quotes, links, button. */
+function MailTextPreview({ text }: { text: string }): JSX.Element {
+  return (
+    <Div className="flex flex-col gap-4">
+      {readMailBlocks(text).map((block, index) => {
+        if (block.kind === "button") {
+          return (
+            <Div key={index} className="flex justify-center">
+              <Span
+                title={block.href}
+                className="rounded-lg bg-primary px-6 py-3 text-center font-bold text-primary-foreground"
+              >
+                {block.text}
+              </Span>
+            </Div>
+          );
+        }
+        return (
+          <P
+            key={index}
+            className={
+              block.kind === "quote"
+                ? "border-l-2 pl-4 text-muted-foreground"
+                : undefined
+            }
+          >
+            {block.lines.map((parts, line) => (
+              <Span key={line} className="block">
+                {parts.map((part, position) => (
+                  <Span
+                    key={position}
+                    title={part.href}
+                    className={cn(
+                      part.bold && "font-bold",
+                      part.href && "text-primary underline",
+                    )}
+                  >
+                    {part.text}
+                  </Span>
+                ))}
+              </Span>
+            ))}
+          </P>
+        );
+      })}
+    </Div>
+  );
+}
 
 export function WriteNewsletterWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.POST>();
@@ -109,6 +168,7 @@ export function NewsletterCompose({
     clearDraft,
   } = useNewsletterDraft(companyId);
   const [showSend, setShowSend] = useState(false);
+  const [shownVersion, setShownVersion] = useState("");
   const [receipt, setReceipt] = useState<{
     id: string;
     subject: string;
@@ -181,13 +241,30 @@ export function NewsletterCompose({
   const individual = audienceChoice === "individual";
   const selectedLanguage =
     audienceChoice === "all" || individual ? undefined : audienceChoice;
+  const written = readNewsletterText(subject, body);
+  const versions = written.ok ? written.versions : [];
+  const shown =
+    versions.find((version) => versionKey(version) === shownVersion) ??
+    versions[0];
+  function versionLabel(version: MailVersion | undefined): string {
+    return [
+      version?.language && formatLanguageDisplayName(version.language, locale),
+      version?.group && t(`groups.${version.group}`),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+  // Only readers whose language has a text are written to.
+  const reachable = audience?.byLanguage.filter(({ language }) =>
+    hasVersionFor(versions, language),
+  );
   const count = individual
     ? pickedEmails.size
-    : selectedLanguage
-      ? audience?.byLanguage.find(
-          ({ language }) => language === selectedLanguage,
-        )?.count
-      : audience?.audience;
+    : reachable
+        ?.filter(
+          ({ language }) => !selectedLanguage || language === selectedLanguage,
+        )
+        .reduce((sum, entry) => sum + entry.count, 0);
   const countLabel = number.format(count ?? 0);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: mailT } = mailTranslation.scopedT(locale);
@@ -377,9 +454,37 @@ export function NewsletterCompose({
                 <Div className="flex flex-col gap-3">
                   <Div className="min-w-0 rounded-md border bg-background">
                     <Div className="flex min-w-0 flex-col gap-1 border-b p-4">
+                      {versions.length > 1 && (
+                        <Select<string>
+                          value={versionKey(shown)}
+                          onValueChange={setShownVersion}
+                        >
+                          <SelectTrigger
+                            aria-label={t("version")}
+                            className="mb-3 w-full max-w-sm"
+                          >
+                            <SelectValue>{versionLabel(shown)}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {versions.map((version) => (
+                              <SelectItem
+                                key={versionKey(version)}
+                                value={versionKey(version)}
+                              >
+                                {versionLabel(version)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                       <H2 className="text-lg [overflow-wrap:anywhere]">
-                        {subject.trim()}
+                        {shown?.subject ?? subject.trim()}
                       </H2>
+                      {shown?.hasOwnPreview && (
+                        <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                          {shown.preview}
+                        </P>
+                      )}
                       <P className="text-sm text-muted-foreground">
                         {companyId
                           ? sender &&
@@ -394,9 +499,13 @@ export function NewsletterCompose({
                         )}
                       </P>
                     </Div>
-                    <P className="whitespace-pre-wrap p-4 [overflow-wrap:anywhere]">
-                      {body.trim()}
-                    </P>
+                    <Div className="p-4 [overflow-wrap:anywhere]">
+                      {shown ? (
+                        <MailTextPreview text={shown.text} />
+                      ) : (
+                        <P role="alert">{t("textIncomplete")}</P>
+                      )}
+                    </Div>
                     <Div className="flex flex-col border-t px-4 py-2 text-sm text-muted-foreground">
                       <P>
                         {mailT("components.email.footer.unsubscribeText")}{" "}
@@ -418,6 +527,7 @@ export function NewsletterCompose({
                   <Div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
+                      disabled={!shown}
                       onClick={async () => {
                         if (
                           await form.trigger(["subject", "body"], {
@@ -524,8 +634,8 @@ export function NewsletterCompose({
                     <SelectItem value="individual">
                       {t("individual")}
                     </SelectItem>
-                    {audience?.byLanguage
-                      .toSorted((a, b) =>
+                    {reachable
+                      ?.toSorted((a, b) =>
                         formatLanguageDisplayName(
                           a.language,
                           locale,

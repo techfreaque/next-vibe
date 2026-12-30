@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   subjectRequired: "Zadaj predmet.",
   subjectTooLong: "Skráť predmet na najviac 180 znakov.",
   bodyRequired: "Napíš správu.",
-  bodyTooLong: "Skráť správu na najviac 20 000 znakov.",
+  bodyTooLong: "Skráť správu na najviac 60 000 znakov.",
   send: "Poslať si skúšku",
   sending: "Odosiela sa skúška…",
   complete: "Skúška odoslaná",
@@ -76,4 +76,17 @@ export const translations: typeof enTranslations = {
   sharedAudience:
     "Ide o odberateľov platformy. Ak chceš osloviť konkrétnych zákazníkov, vyber ich adresy jednotlivo.",
   everyone: "Všetci odberatelia platformy",
+  bodyHint:
+    "Odseky oddeľ prázdnym riadkom. **tučné**, > citát, [odkaz](https://…). Tučný odkaz na vlastnom riadku sa zmení na tlačidlo. Začni riadkom „Preview: …“ a urči, čo bude vidno v doručenej pošte. Pri viacerých textoch daj nad každý nadpis ako „=== sk active ===“: jazyk, potom active, churned alebo never.",
+  testTo: "Poslať skúšku na",
+  testToHint: "Iná adresa pre skúšku, bez počítania klikov.",
+  textIncomplete:
+    "Texty nie sú úplné. Každý jazyk potrebuje jeden text pre všetkých alebo po jednom pre active, churned a never.",
+  linkModelUnknown: "Text odkazuje na model, ktorý neexistuje: {{model}}.",
+  version: "Zobrazený text",
+  groups: {
+    active: "S aktívnym plánom",
+    churned: "Mali plán",
+    never: "Nikdy nemali plán",
+  },
 };

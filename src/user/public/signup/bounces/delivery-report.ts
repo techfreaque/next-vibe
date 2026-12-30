@@ -30,6 +30,8 @@ export interface DeliveryReport {
   failures: FailedRecipient[];
   delivery?: { envelopeId: string; recipients: string[] };
   complaint?: true;
+  /** Who complained, when the report names the address. */
+  complainant?: string;
   messageId?: string;
   envelopeMessageId?: string;
   reportedAt?: Date;
@@ -311,22 +313,29 @@ export async function parseDeliveryReport(
   }).finally(endParse);
   const relaySender = parsed.from?.value[0]?.address ?? "";
   if (feedbackReport) {
-    const sesComplaint =
+    const fromSes =
       /^complaints@(?:[a-z0-9-]+\.)?email-abuse\.amazonses\.com$/i.test(
         relaySender,
       ) &&
       /\bdkim=pass\s+header\.d=amazonses\.com(?:\s|;|$)/i.test(
         parsed.headerLines.find(({ key }) => key === "authentication-results")
           ?.line ?? "",
-      ) &&
-      parsed.attachments.some(
-        (part) =>
-          part.contentType === "message/feedback-report" &&
-          readHeaders(part.content.toString("utf8"))
-            .get("feedback-type")
-            ?.toLowerCase() === "abuse",
       );
-    return sesComplaint ? { failures: [], complaint: true } : null;
+    const feedback = parsed.attachments
+      .filter((part) => part.contentType === "message/feedback-report")
+      .map((part) => readHeaders(part.content.toString("utf8")))
+      .find((fields) => fields.get("feedback-type")?.toLowerCase() === "abuse");
+    if (!fromSes || !feedback) {
+      return null;
+    }
+    const complainant = recipientAddress(
+      feedback.get("original-rcpt-to") ?? "",
+    );
+    return {
+      failures: [],
+      complaint: true,
+      ...(complainant && { complainant }),
+    };
   }
   const status = parsed.attachments
     .filter((part) => part.contentType === "message/delivery-status")

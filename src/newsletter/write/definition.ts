@@ -26,6 +26,9 @@ const render = lazyWidget(() =>
 );
 const failure = { title: "title", description: "failed" } as const;
 
+/** Six versions of a long mail fit in. */
+const NEWSLETTER_BODY_MAX = 60_000;
+
 const subjectSchema = z
   .string("subjectRequired")
   .trim()
@@ -36,7 +39,7 @@ const bodySchema = z
   .string("bodyRequired")
   .trim()
   .min(1, "bodyRequired")
-  .max(20000, "bodyTooLong");
+  .max(NEWSLETTER_BODY_MAX, "bodyTooLong");
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -68,8 +71,17 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "body",
+        description: "bodyHint",
         rows: 5,
         schema: bodySchema,
+      }),
+      testTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.EMAIL,
+        label: "testTo",
+        description: "testToHint",
+        hidden: true,
+        schema: z.email().optional(),
       }),
       confirmation: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

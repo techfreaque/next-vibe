@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   subjectRequired: "Wpisz temat.",
   subjectTooLong: "Skróć temat do 180 znaków.",
   bodyRequired: "Wpisz wiadomość.",
-  bodyTooLong: "Skróć wiadomość do 20 000 znaków.",
+  bodyTooLong: "Skróć wiadomość do 60 000 znaków.",
   send: "Wyślij próbę do siebie",
   sending: "Wysyłamy próbę…",
   complete: "Próba wysłana",
@@ -77,4 +77,17 @@ export const translations: typeof enTranslations = {
   sharedAudience:
     "To lista subskrybentów platformy. Aby dotrzeć do konkretnych klientów, wybierz ich adresy pojedynczo.",
   everyone: "Wszyscy subskrybenci platformy",
+  bodyHint:
+    "Oddzielaj akapity pustą linią. **pogrubienie**, > cytat, [link](https://…). Pogrubiony link w osobnej linii staje się przyciskiem. Zacznij od „Preview: …”, aby ustalić linię widoczną w skrzynce. Przy kilku tekstach wstaw nad każdym nagłówek, na przykład „=== pl active ===”: język, potem active, churned albo never.",
+  testTo: "Wyślij próbę na",
+  testToHint: "Inny adres dla próby, bez liczenia kliknięć.",
+  textIncomplete:
+    "Teksty są niepełne. Każdy język potrzebuje jednego tekstu dla wszystkich albo osobnych dla active, churned i never.",
+  linkModelUnknown: "Tekst prowadzi do modelu, którego nie ma: {{model}}.",
+  version: "Pokazany tekst",
+  groups: {
+    active: "Z aktywnym planem",
+    churned: "Mieli plan",
+    never: "Nigdy nie mieli planu",
+  },
 };

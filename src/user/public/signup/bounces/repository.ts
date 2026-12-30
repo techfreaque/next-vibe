@@ -56,6 +56,7 @@ import {
   visitDeliveryReports,
 } from "@/messenger/system-mailbox/imap-ops";
 import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
+import { recordNewsletterComplaint } from "@/newsletter/complaint";
 
 import { accountEmailChallenges } from "../../verify-email/db";
 import { scopedTranslation as verifyTranslation } from "../../verify-email/i18n";
@@ -896,6 +897,9 @@ export async function syncSignupBounces(
               logger.error("Amazon SES delivery complaint received", {
                 mailboxRole: mailbox.address === ops ? "ops" : "platform",
               });
+              if (report.complainant) {
+                await recordNewsletterComplaint(report.complainant);
+              }
               return { markSeen: true };
             }
             const challenges = await recordSignupDeliveryReport(

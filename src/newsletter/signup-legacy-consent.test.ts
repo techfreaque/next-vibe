@@ -14,9 +14,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
-import { EmailJourneyVariant, LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
-import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { poolHasConfirmedNewsletter } from "@/credits/free-allowance";
@@ -25,7 +24,6 @@ import { campaignSchedulerService } from "@/leads/campaigns/emails/services/sche
 import { newsletterSubscriptions } from "./db";
 import { NewsletterSubscriptionStatus } from "./enum";
 
-const logger = createEndpointLogger(false, defaultLocale);
 const RUN = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const addr = (name: string): string =>
   `nl-legacy-${RUN}-${name}@example-test.invalid`;
@@ -159,7 +157,7 @@ describe("signup newsletter legacy migration", () => {
     expect(await rowsFor(E.notTicked)).toHaveLength(0);
   }, 60_000);
 
-  it("puts them in the newsletter audience and the once-per-address blast", async () => {
+  it("puts them in the newsletter audience and nobody else", async () => {
     expect(
       await campaignSchedulerService.isConsentedNewsletterRecipient(E.ticked),
     ).toBe(true);
@@ -169,14 +167,9 @@ describe("signup newsletter legacy migration", () => {
       ),
     ).toBe(false);
 
-    const dry =
-      await campaignSchedulerService.bootstrapConsentedNewsletterBlast(
-        EmailJourneyVariant.NEWSLETTER_NOV_2026,
-        logger,
-        { dryRun: true, onlyEmails: ALL },
-      );
-    expect(dry.audience).toBe(1);
-    expect(dry.scheduled).toBe(1);
+    const audience =
+      await campaignSchedulerService.getConsentedNewsletterAudience(ALL);
+    expect(audience.map(({ email }) => email)).toEqual([E.ticked]);
   }, 60_000);
 
   it("counts as a confirmed subscription for the newsletter bonus", async () => {

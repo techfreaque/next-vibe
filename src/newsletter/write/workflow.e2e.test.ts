@@ -90,7 +90,7 @@ describe("Newsletter draft", () => {
       );
 
       await page.reload({ waitUntil: "domcontentloaded" });
-      await preview.waitFor();
+      await preview.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
       expect(await subjectField.inputValue()).toBe(subject);
       expect(await bodyField.inputValue()).toBe(message);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -116,7 +116,7 @@ describe("Newsletter draft", () => {
       await page.getByText(t("countOne"), { exact: true }).waitFor();
 
       await page.reload({ waitUntil: "domcontentloaded" });
-      await recipient.waitFor();
+      await recipient.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
       expect(await recipient.isChecked()).toBe(true);
       await page
         .getByRole("button", { name: t("reviewSend"), exact: true })
@@ -124,7 +124,9 @@ describe("Newsletter draft", () => {
       await review.waitFor();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.reload({ waitUntil: "domcontentloaded" });
-      await review.getByText(subject, { exact: true }).waitFor();
+      await review
+        .getByText(subject, { exact: true })
+        .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
       await review.getByText(t("countOne"), { exact: true }).waitFor();
       await review.getByText(t("sendUnavailable"), { exact: true }).waitFor();
       expect(

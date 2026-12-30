@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   subjectRequired: "Gib einen Betreff ein.",
   subjectTooLong: "Kürze den Betreff auf höchstens 180 Zeichen.",
   bodyRequired: "Schreib deine Nachricht.",
-  bodyTooLong: "Kürze die Nachricht auf höchstens 20.000 Zeichen.",
+  bodyTooLong: "Kürze die Nachricht auf höchstens 60.000 Zeichen.",
   send: "Probe an mich senden",
   sending: "Deine Probe wird verschickt …",
   complete: "Probe verschickt",
@@ -81,4 +81,18 @@ export const translations: typeof enTranslations = {
   sharedAudience:
     "Hier stehen Abonnenten der Plattform. Wähl die passenden Adressen für deinen Laden einzeln aus.",
   everyone: "Alle Plattform-Abonnenten",
+  bodyHint:
+    "Trenne Absätze mit einer Leerzeile. **fett**, > Zitat, [Link](https://…). Ein fetter Link in einer eigenen Zeile wird zum Knopf. Beginne mit „Vorschau: …“, um die Zeile im Posteingang festzulegen. Für mehrere Texte setz über jeden eine Überschrift wie „=== de active ===“: Sprache, dann active, churned oder never.",
+  testTo: "Probe schicken an",
+  testToHint: "Eine andere Adresse für die Probe, ohne gezählte Links.",
+  textIncomplete:
+    "Die Texte sind unvollständig. Jede Sprache braucht einen Text für alle oder je einen für active, churned und never.",
+  linkModelUnknown:
+    "Der Text verlinkt ein Modell, das es nicht gibt: {{model}}.",
+  version: "Angezeigter Text",
+  groups: {
+    active: "Mit laufendem Abo",
+    churned: "Hatten ein Abo",
+    never: "Hatten nie ein Abo",
+  },
 };

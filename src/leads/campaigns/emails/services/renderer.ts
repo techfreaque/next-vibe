@@ -18,6 +18,8 @@ import {
 import type { LeadWithEmailType } from "next-vibe/identity/lead/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { MailVersion } from "@/newsletter/write/mail-text";
+
 import { createTrackingContext } from "../../../../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { scopedTranslation } from "../journeys/i18n";
 import { newsletterMay2026JourneyTemplates } from "../journeys/newsletter-may-2026.email";
@@ -186,7 +188,7 @@ export class EmailRendererService {
       unsubscribeUrl: string;
       trackingUrl: string;
       baseUrl: string;
-      writtenNewsletter?: { subject: string; body: string };
+      writtenNewsletter?: MailVersion;
     },
     logger: EndpointLogger,
   ): Promise<EmailTemplateResult | null> {
@@ -259,7 +261,7 @@ export class EmailRendererService {
       // Render the email
       if (context.writtenNewsletter) {
         return renderWrittenNewsletter({
-          ...context.writtenNewsletter,
+          version: context.writtenNewsletter,
           unsubscribeUrl: context.unsubscribeUrl,
           to: leadWithEmail.email,
           locale: context.locale,

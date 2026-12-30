@@ -13,7 +13,7 @@ export const translations = {
   subjectRequired: "Enter a subject.",
   subjectTooLong: "Use at most 180 characters for the subject.",
   bodyRequired: "Enter your message.",
-  bodyTooLong: "Use at most 20,000 characters for the message.",
+  bodyTooLong: "Use at most 60,000 characters for the message.",
   send: "Send a test to myself",
   sending: "Sending your test…",
   complete: "Test sent",
@@ -77,4 +77,18 @@ export const translations = {
   sharedAudience:
     "These are platform subscribers. To reach particular customers, select their addresses individually.",
   everyone: "All platform subscribers",
+  bodyHint:
+    "Leave a line empty between paragraphs. **bold**, > quote, [link](https://…). A bold link on its own line becomes a button. Start with “Preview: …” to choose the line shown in the inbox. For separate texts, put a heading such as “=== en active ===” above each one: language, then active, churned or never.",
+  testTo: "Send the test to",
+  testToHint: "Another address for the test, without tracked links.",
+  textIncomplete:
+    "The texts are incomplete. Each language needs one text for everyone or one each for active, churned and never.",
+  linkModelUnknown:
+    "This text links to a model that does not exist: {{model}}.",
+  version: "Text shown",
+  groups: {
+    active: "Plan running",
+    churned: "Had a plan",
+    never: "Never had a plan",
+  },
 };

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
   subjectRequired: "Digite um assunto.",
   subjectTooLong: "Reduza o assunto para até 180 caracteres.",
   bodyRequired: "Escreva sua mensagem.",
-  bodyTooLong: "Reduza a mensagem para até 20.000 caracteres.",
+  bodyTooLong: "Reduza a mensagem para até 60.000 caracteres.",
   send: "Enviar teste para mim",
   sending: "Enviando o teste…",
   complete: "Teste enviado",
@@ -79,4 +79,17 @@ export const translations: typeof enTranslations = {
   sharedAudience:
     "Estes são os inscritos da plataforma. Para falar com clientes específicos, selecione os endereços um por um.",
   everyone: "Todos os inscritos da plataforma",
+  bodyHint:
+    "Separe os parágrafos com uma linha vazia. **negrito**, > citação, [link](https://…). Um link em negrito sozinho na linha vira botão. Comece com “Preview: …” para escolher a linha que aparece na caixa de entrada. Para vários textos, ponha acima de cada um um título como “=== pt active ===”: idioma e depois active, churned ou never.",
+  testTo: "Enviar o teste para",
+  testToHint: "Outro endereço para o teste, sem contar os cliques.",
+  textIncomplete:
+    "Faltam textos. Cada idioma precisa de um texto para todos ou de um para cada grupo: active, churned e never.",
+  linkModelUnknown: "O texto leva a um modelo que não existe: {{model}}.",
+  version: "Texto exibido",
+  groups: {
+    active: "Com plano ativo",
+    churned: "Já tiveram plano",
+    never: "Nunca tiveram plano",
+  },
 };

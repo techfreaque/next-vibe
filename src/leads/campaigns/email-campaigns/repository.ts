@@ -10,6 +10,7 @@ import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import {
   getLanguageAndCountryFromLocale,
+  getLanguageFromLocale,
   getLocaleFromLanguageAndCountry,
 } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -27,10 +28,7 @@ import {
   emailJourneyVariants,
   leads,
 } from "next-vibe/identity/lead/db";
-import type {
-  EmailCampaignStageValue,
-  EmailJourneyVariantValue,
-} from "next-vibe/identity/lead/enum";
+import type { EmailCampaignStageValue } from "next-vibe/identity/lead/enum";
 import {
   EmailCampaignStage as EmailCampaignStageEnum,
   EmailProvider,
@@ -47,9 +45,14 @@ import { messengerAccounts } from "@/messenger/accounts/db";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { hasRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
+import { isNeverContactAddress } from "@/messenger/never-contact";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
+import { SmtpRepository } from "@/messenger/providers/email/smtp-client/repository";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { newsletterCampaigns } from "@/newsletter/db";
+import { newsletterMailTemplate } from "@/newsletter/send/edition-mail";
+import { loadReaderGroups } from "@/newsletter/send/reader-groups";
+import { readNewsletterText, versionFor } from "@/newsletter/write/mail-text";
 
 import { emailService } from "../emails";
 import { emailRendererService } from "../emails/services/renderer";
@@ -94,9 +97,7 @@ const MARKETING_CAMPAIGN_TYPES = [
 interface StageProcessOptions {
   batchSize: number;
   dryRun: boolean;
-  /** Only dispatch rows of this journey (one-off newsletter send). */
-  journeyVariant?: typeof EmailJourneyVariantValue;
-  /** Only dispatch these campaign rows (tests, targeted resends). */
+  /** Only dispatch these campaign rows. */
   campaignIds?: string[];
 }
 
@@ -433,7 +434,6 @@ export class EmailCampaignsRepository {
       const pendingEmails = await campaignSchedulerService.getPendingEmails(
         options.batchSize,
         logger,
-        options.journeyVariant,
         options.campaignIds,
       );
 
@@ -443,6 +443,12 @@ export class EmailCampaignsRepository {
         logger.debug(`No pending emails for stage: ${stage}`);
         return success(result);
       }
+
+      const readerGroupOf = pendingEmails.some(
+        ({ campaignType }) => campaignType === CampaignType.NEWSLETTER,
+      )
+        ? await loadReaderGroups()
+        : null;
 
       for (const campaign of pendingEmails) {
         // Send-log claim for this row: set once claimed, so a failure before
@@ -518,7 +524,8 @@ export class EmailCampaignsRepository {
             MARKETING_CAMPAIGN_TYPES.some(
               (type) => type === campaign.campaignType,
             ) &&
-            (await hasRecipientDeliveryFailure(resolvedEmail))
+            (isNeverContactAddress(resolvedEmail) ||
+              (await hasRecipientDeliveryFailure(resolvedEmail)))
           ) {
             await campaignSchedulerService.haltCampaign(
               campaign.leadId,
@@ -558,6 +565,21 @@ export class EmailCampaignsRepository {
               leadId: campaign.leadId,
               journeyVariant: campaign.journeyVariant,
             });
+            continue;
+          }
+
+          const readerGroup = newsletterRecipient
+            ? readerGroupOf?.(newsletterRecipient.key)
+            : undefined;
+          if (newsletterRecipient && !readerGroup) {
+            await campaignSchedulerService.haltCampaign(
+              campaign.leadId,
+              logger,
+              {
+                campaignType: CampaignType.NEWSLETTER,
+                reason: "newsletter:blocked_or_disputed",
+              },
+            );
             continue;
           }
 
@@ -639,6 +661,35 @@ export class EmailCampaignsRepository {
             result.emailsFailed++;
             continue;
           }
+          const written = edition
+            ? readNewsletterText(campaign.subject, edition.content)
+            : undefined;
+          const version =
+            written?.ok && readerGroup
+              ? versionFor(
+                  written.versions,
+                  getLanguageFromLocale(leadLocale),
+                  readerGroup,
+                )
+              : undefined;
+          if (edition && !version) {
+            // The reader changed the language since the release. Nobody gets
+            // a newsletter in a language they did not choose.
+            await db
+              .update(emailCampaigns)
+              .set({
+                status: MessageStatus.FAILED,
+                error: "newsletter:no_text_for_reader",
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(emailCampaigns.id, campaign.id),
+                  eq(emailCampaigns.status, MessageStatus.PENDING),
+                ),
+              );
+            continue;
+          }
           const rendered = await emailRendererService.renderEmail(
             leadWithEmail,
             campaign.journeyVariant,
@@ -651,9 +702,7 @@ export class EmailCampaignsRepository {
               unsubscribeUrl,
               trackingUrl: emailBaseUrl,
               baseUrl: emailBaseUrl,
-              writtenNewsletter: edition
-                ? { subject: campaign.subject, body: edition.content }
-                : undefined,
+              writtenNewsletter: version,
             },
             logger,
           );
@@ -741,15 +790,28 @@ export class EmailCampaignsRepository {
               replyTo: contactClientRepository.getSupportEmail(leadLocale),
               // Marketing mail: adds RFC 8058 one-click List-Unsubscribe headers.
               unsubscribeUrl,
-              selectionCriteria: {
-                campaignType: campaign.campaignType,
-                emailJourneyVariant: campaign.journeyVariant,
-                emailCampaignStage: campaign.stage,
-                country: getLanguageAndCountryFromLocale(leadLocale).country,
-                language: getLanguageAndCountryFromLocale(leadLocale).language,
-              },
+              // Written newsletters take turns on every newsletter account:
+              // one account alone may allow fewer mails an hour than the job.
+              selectionCriteria: edition
+                ? {
+                    campaignType: campaign.campaignType,
+                    emailJourneyVariant: null,
+                    emailCampaignStage: null,
+                  }
+                : {
+                    campaignType: campaign.campaignType,
+                    emailJourneyVariant: campaign.journeyVariant,
+                    emailCampaignStage: campaign.stage,
+                    ...getLanguageAndCountryFromLocale(leadLocale),
+                  },
               leadId: campaign.leadId,
               campaignId: campaign.id,
+              // Recorded before the hand-over: a crash or the second server
+              // cannot mail it again, and a bounce finds its mail.
+              ...(typeof editionId === "string" && {
+                onceKey: `${sendScope}:${newsletterRecipient?.key}`,
+                templateId: newsletterMailTemplate(editionId),
+              }),
             },
             logger,
             smtpT,
@@ -763,6 +825,10 @@ export class EmailCampaignsRepository {
               sent: false,
               error: errorMsg,
             });
+            if (edition && SmtpRepository.isDeferredFailure(sendResult)) {
+              // Held by the send pace, nothing was tried: next minute again.
+              continue;
+            }
             const retried = await campaignSchedulerService.scheduleRetry(
               campaign.id,
               campaign.retryCount,
@@ -789,6 +855,18 @@ export class EmailCampaignsRepository {
           }
 
           await campaignSchedulerService.settleSendClaim(claim, { sent: true });
+          if (readerGroup) {
+            // Which text a reader got, for the figures: the group moves on.
+            await db
+              .update(emailCampaigns)
+              .set({
+                metadata: {
+                  ...campaign.metadata,
+                  newsletterReaderGroup: readerGroup,
+                },
+              })
+              .where(eq(emailCampaigns.id, campaign.id));
+          }
           await campaignSchedulerService.markEmailAsSent(
             campaign.id,
             logger,

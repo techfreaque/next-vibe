@@ -1,0 +1,26 @@
+export const translations = {
+  title: "Send released newsletters",
+  description:
+    "Mails the newsletters you released, evenly and in each reader's daytime. The job runs it every minute.",
+  dryRun: "Show the plan only",
+  dryRunHint: "Shows how many mails go out in which hour. Sends nothing.",
+  maxPerHour: "Mails per hour at most",
+  firstHour: "Mails in the first hour",
+  checkAfter: "Check bounces and complaints after this many mails",
+  maxBouncePercent: "Stop above this share of bounces (%)",
+  maxComplaintPercent: "Stop above this share of complaints (%)",
+  sent: "Sent now",
+  waiting: "Still waiting",
+  paused: "Stopped",
+  plan: "Plan",
+  hour: "Hour (UTC)",
+  active: "Plan running",
+  churned: "Had a plan",
+  never: "Never had a plan",
+  total: "Total",
+  done: "Done.",
+  failed: "The newsletter could not be sent. Try again.",
+  pausedTitle: "Newsletter stopped",
+  pausedMail:
+    "“{{subject}}” stopped after {{sent}} mails: {{bounced}} bounced, {{complained}} readers complained. The rest waits. To go on, raise the limit in the task “newsletter-send”.",
+};

@@ -14,14 +14,13 @@ import {
   ne,
   notInArray,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  getLanguageAndCountryFromLocale,
-  getLocaleFromLanguageAndCountry,
-} from "next-vibe/core/i18n/core/language-utils";
+import { getLocaleFromLanguageAndCountry } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import {
@@ -37,7 +36,6 @@ import type {
 import {
   EmailCampaignStage,
   EmailJourneyVariant,
-  LeadSource,
   LeadStatus,
 } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
@@ -82,6 +80,10 @@ const STALE_CLAIM_MS = 60 * 60 * 1000;
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/** {@link normalizeEmail} in SQL. */
+const addressOf = (column: PgColumn): SQL<string> =>
+  sql<string>`lower(btrim(${column}))`;
 
 /** One newsletter recipient: one per normalized email, one locale. */
 export interface ConsentedNewsletterRecipient {
@@ -405,12 +407,14 @@ export class CampaignSchedulerService {
 
   /**
    * Get pending emails ready to be sent.
-   * Excludes emails for campaigns that have been halted (haltedAt is set).
+   * Newsletters are left out unless the caller names their rows: only the
+   * newsletter job does, with rows of an edition a person released. A
+   * newsletter row without an edition (the queue of November 2026) never
+   * leaves, whoever asks.
    */
   async getPendingEmails(
     limit = 100,
     logger: EndpointLogger,
-    journeyVariant?: typeof EmailJourneyVariantValue,
     campaignIds?: string[],
   ): Promise<
     Array<{
@@ -455,12 +459,6 @@ export class CampaignSchedulerService {
           and(
             eq(emailCampaigns.status, MessageStatus.PENDING),
             lt(emailCampaigns.scheduledAt, now),
-            ...(journeyVariant
-              ? [
-                  eq(emailCampaigns.journeyVariant, journeyVariant),
-                  sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
-                ]
-              : []),
             ...(campaignIds ? [inArray(emailCampaigns.id, campaignIds)] : []),
             isNull(emailCampaigns.sentAt),
             // Lead or linked user must have an email
@@ -471,9 +469,9 @@ export class CampaignSchedulerService {
             ]),
             or(
               ne(emailCampaigns.campaignType, CampaignType.NEWSLETTER),
-              inArray(emailCampaigns.journeyVariant, [
-                ...NEWSLETTER_BLAST_VARIANTS,
-              ]),
+              campaignIds
+                ? sql`${emailCampaigns.metadata}->>'newsletterEditionId' is not null`
+                : undefined,
             ),
             // Exclude converted leads from cold campaigns only;
             // post-conversion campaigns and newsletters target converted users
@@ -506,7 +504,13 @@ export class CampaignSchedulerService {
         variantCounts,
       });
 
-      return pendingCampaigns.map((campaign) => ({
+      // A caller that names its rows has already put them in sending order.
+      const ordered = campaignIds
+        ? pendingCampaigns.toSorted(
+            (a, b) => campaignIds.indexOf(a.id) - campaignIds.indexOf(b.id),
+          )
+        : pendingCampaigns;
+      return ordered.map((campaign) => ({
         id: campaign.id,
         leadId: campaign.leadId,
         campaignType: campaign.campaignType,
@@ -794,7 +798,9 @@ export class CampaignSchedulerService {
    * lead a campaign row happens to point at, so an opt-out recorded on any row
    * for that address wins.
    */
-  private async getSuppressedEmails(): Promise<Set<string>> {
+  private async getSuppressedEmails(
+    keys: readonly string[] | undefined,
+  ): Promise<Set<string>> {
     const [optOuts, badLeads] = await Promise.all([
       db
         .select({ email: newsletterSubscriptions.email })
@@ -802,6 +808,8 @@ export class CampaignSchedulerService {
         .where(
           and(
             platformNewsletterSubscription,
+            keys &&
+              inArray(addressOf(newsletterSubscriptions.email), [...keys]),
             inArray(newsletterSubscriptions.status, [
               NewsletterSubscriptionStatus.UNSUBSCRIBED,
               NewsletterSubscriptionStatus.BOUNCED,
@@ -815,6 +823,7 @@ export class CampaignSchedulerService {
         .where(
           and(
             isNotNull(leads.email),
+            keys && inArray(addressOf(leads.email), [...keys]),
             or(
               inArray(leads.status, [
                 LeadStatus.BOUNCED,
@@ -850,10 +859,12 @@ export class CampaignSchedulerService {
    * the address > {@link defaultLocale}. The dispatcher sends newsletter rows
    * in this locale, never in the locale of whichever lead row the campaign
    * row happens to point at.
+   *
+   * With `keys` (normalized addresses) only those are read and checked.
    */
-  async getConsentedNewsletterAudience(): Promise<
-    ConsentedNewsletterRecipient[]
-  > {
+  async getConsentedNewsletterAudience(
+    keys?: readonly string[],
+  ): Promise<ConsentedNewsletterRecipient[]> {
     const [accountHolders, confirmedSubscribers, suppressed] =
       await Promise.all([
         db
@@ -864,6 +875,7 @@ export class CampaignSchedulerService {
               eq(users.marketingConsent, true),
               eq(users.emailVerified, true),
               isNotNull(users.email),
+              keys && inArray(addressOf(users.email), [...keys]),
             ),
           ),
         db
@@ -882,9 +894,11 @@ export class CampaignSchedulerService {
               ),
               isNotNull(newsletterSubscriptions.confirmedAt),
               eq(newsletterSubscriptions.marketingConsent, true),
+              keys &&
+                inArray(addressOf(newsletterSubscriptions.email), [...keys]),
             ),
           ),
-        this.getSuppressedEmails(),
+        this.getSuppressedEmails(keys),
       ]);
 
     // Collect candidates per normalized email: account row first (carries the
@@ -1017,8 +1031,8 @@ export class CampaignSchedulerService {
     email: string,
   ): Promise<ConsentedNewsletterRecipient | null> {
     const key = normalizeEmail(email);
-    const audience = await this.getConsentedNewsletterAudience();
-    return audience.find((r) => r.key === key) ?? null;
+    const [recipient] = await this.getConsentedNewsletterAudience([key]);
+    return recipient ?? null;
   }
 
   async isConsentedNewsletterRecipient(email: string): Promise<boolean> {
@@ -1138,347 +1152,6 @@ export class CampaignSchedulerService {
           eq(emailSendLog.status, MessageStatus.PENDING),
         ),
       );
-  }
-
-  /**
-   * Normalized addresses that already got (or are being sent) this mail:
-   * SENT or in-flight claims in the send log.
-   */
-  async getClaimedEmails(
-    journeyVariant: typeof EmailJourneyVariantValue,
-    stage: typeof EmailCampaignStageValue,
-  ): Promise<Set<string>> {
-    const rows = await db
-      .select({ email: emailSendLog.email })
-      .from(emailSendLog)
-      .where(
-        and(
-          eq(emailSendLog.journeyVariant, journeyVariant),
-          eq(emailSendLog.stage, stage),
-          ne(emailSendLog.status, MessageStatus.FAILED),
-        ),
-      );
-    return new Set(rows.map((r) => r.email));
-  }
-
-  /** Mark still-pending campaign rows FAILED with a reason (never delete). */
-  private async cancelPendingRows(ids: string[], error: string): Promise<void> {
-    if (ids.length === 0) {
-      return;
-    }
-    await db
-      .update(emailCampaigns)
-      .set({ status: MessageStatus.FAILED, error, updatedAt: new Date() })
-      .where(
-        and(
-          inArray(emailCampaigns.id, ids),
-          eq(emailCampaigns.status, MessageStatus.PENDING),
-        ),
-      );
-  }
-
-  /**
-   * Bootstrap a consent-filtered one-off newsletter blast.
-   *
-   * Audience: {@link getConsentedNewsletterAudience}: one entry per
-   * normalized email, one locale each.
-   *
-   * Pending rows of this variant are reconciled per normalized address
-   * (an address can sit on several leads, or on a lead and a linked user):
-   * - recipient outside the audience → cancelled ("consent_gate:not_in_audience"),
-   * - address already got this newsletter (send log or a sent row) or a
-   *   second pending row for the same address → cancelled as a duplicate
-   *   ("duplicate:already_sent" / "duplicate:recipient"). Rows are marked
-   *   FAILED, never deleted.
-   *
-   * Then every audience address without a live row and without a send-log
-   * claim is enqueued once (a lead row is created when none exists).
-   * Addresses that already got it are counted in `alreadySent` and skipped.
-   *
-   * Idempotent: running it twice enqueues nothing new; the send-time claim in
-   * email_send_log is the hard guarantee on top. dryRun writes nothing and
-   * reports what a real run would do, including `byLocale`: the one locale
-   * each recipient is mailed in.
-   */
-  async bootstrapConsentedNewsletterBlast(
-    journeyVariant: typeof EmailJourneyVariantValue,
-    logger: EndpointLogger,
-    options: {
-      dryRun?: boolean;
-      /** Only these addresses (tests): audience and reconciliation scope. */
-      onlyEmails?: string[];
-    } = {},
-  ): Promise<{
-    audience: number;
-    scheduled: number;
-    alreadyPending: number;
-    alreadySent: number;
-    duplicates: number;
-    cancelled: number;
-    errors: number;
-    byLocale: Record<string, number>;
-  }> {
-    const dryRun = options.dryRun ?? false;
-    const byLocale: Record<string, number> = {};
-    const result = {
-      audience: 0,
-      scheduled: 0,
-      alreadyPending: 0,
-      alreadySent: 0,
-      duplicates: 0,
-      cancelled: 0,
-      errors: 0,
-      byLocale,
-    };
-    const countLocale = (locale: CountryLanguage): void => {
-      result.byLocale[locale] = (result.byLocale[locale] ?? 0) + 1;
-    };
-    const stage = EmailCampaignStage.INITIAL;
-
-    try {
-      const onlyKeys = options.onlyEmails
-        ? new Set(options.onlyEmails.map(normalizeEmail))
-        : null;
-      const inScope = (key: string): boolean => !onlyKeys || onlyKeys.has(key);
-      const [fullAudience, claimedKeys] = await Promise.all([
-        this.getConsentedNewsletterAudience(),
-        this.getClaimedEmails(journeyVariant, stage),
-      ]);
-      const audience = fullAudience.filter((r) => inScope(r.key));
-      result.audience = audience.length;
-      const audienceKeys = new Set(audience.map((r) => r.key));
-
-      logger.info("newsletter.blast.consented.start", {
-        journeyVariant,
-        audience: audience.length,
-        dryRun,
-      });
-
-      // 1. Reconcile live (non-failed) rows of this variant by address.
-      const liveRows = await db
-        .select({
-          id: emailCampaigns.id,
-          status: emailCampaigns.status,
-          leadEmail: leads.email,
-          userEmail: users.email,
-        })
-        .from(emailCampaigns)
-        .innerJoin(leads, eq(emailCampaigns.leadId, leads.id))
-        .leftJoin(users, eq(leads.convertedUserId, users.id))
-        .where(
-          and(
-            eq(emailCampaigns.journeyVariant, journeyVariant),
-            eq(emailCampaigns.stage, stage),
-            ne(emailCampaigns.status, MessageStatus.FAILED),
-            sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
-          ),
-        )
-        .orderBy(emailCampaigns.createdAt, emailCampaigns.id);
-
-      const rowKey = (row: (typeof liveRows)[number]): string =>
-        normalizeEmail(row.leadEmail ?? row.userEmail ?? "");
-      const sentKeys = new Set(claimedKeys);
-      for (const row of liveRows) {
-        if (row.status !== MessageStatus.PENDING) {
-          sentKeys.add(rowKey(row));
-        }
-      }
-      const pendingKeys = new Set<string>();
-      const staleIds: string[] = [];
-      const alreadySentIds: string[] = [];
-      const duplicateIds: string[] = [];
-      for (const row of liveRows) {
-        if (row.status !== MessageStatus.PENDING) {
-          continue;
-        }
-        const key = rowKey(row);
-        if (!inScope(key)) {
-          continue;
-        }
-        if (!key || !audienceKeys.has(key)) {
-          staleIds.push(row.id);
-        } else if (sentKeys.has(key)) {
-          alreadySentIds.push(row.id);
-        } else if (pendingKeys.has(key)) {
-          duplicateIds.push(row.id);
-        } else {
-          pendingKeys.add(key);
-        }
-      }
-      result.cancelled = staleIds.length;
-      result.duplicates = alreadySentIds.length + duplicateIds.length;
-      if (!dryRun) {
-        await this.cancelPendingRows(staleIds, "consent_gate:not_in_audience");
-        await this.cancelPendingRows(alreadySentIds, "duplicate:already_sent");
-        await this.cancelPendingRows(duplicateIds, "duplicate:recipient");
-      }
-
-      // 2. Enqueue each audience address once.
-      for (const recipient of audience) {
-        try {
-          if (sentKeys.has(recipient.key)) {
-            result.alreadySent++;
-            continue;
-          }
-          if (pendingKeys.has(recipient.key)) {
-            result.alreadyPending++;
-            countLocale(recipient.locale);
-            continue;
-          }
-
-          const leadCols = { id: leads.id };
-          let leadRow: { id: string } | undefined;
-          if (recipient.userId) {
-            [leadRow] = await db
-              .select(leadCols)
-              .from(leads)
-              .where(eq(leads.convertedUserId, recipient.userId))
-              .orderBy(leads.createdAt)
-              .limit(1);
-          }
-          if (!leadRow && recipient.subscriptionLeadId) {
-            [leadRow] = await db
-              .select(leadCols)
-              .from(leads)
-              .where(eq(leads.id, recipient.subscriptionLeadId))
-              .limit(1);
-          }
-          if (!leadRow) {
-            [leadRow] = await db
-              .select(leadCols)
-              .from(leads)
-              .where(sql`lower(btrim(${leads.email})) = ${recipient.key}`)
-              .orderBy(leads.createdAt)
-              .limit(1);
-          }
-
-          if (dryRun) {
-            result.scheduled++;
-            countLocale(recipient.locale);
-            continue;
-          }
-
-          if (!leadRow) {
-            const now = new Date();
-            const { language, country } = getLanguageAndCountryFromLocale(
-              recipient.locale,
-            );
-            const [newLead] = await db
-              .insert(leads)
-              .values({
-                email: recipient.email,
-                businessName: "",
-                convertedUserId: recipient.userId,
-                language,
-                country,
-                status: recipient.userId
-                  ? LeadStatus.SIGNED_UP
-                  : LeadStatus.NEWSLETTER_SUBSCRIBER,
-                source: LeadSource.WEBSITE,
-                signedUpAt: recipient.userId ? now : null,
-                convertedAt: recipient.userId ? now : null,
-              })
-              .onConflictDoNothing()
-              .returning(leadCols);
-            leadRow =
-              newLead ??
-              (
-                await db
-                  .select(leadCols)
-                  .from(leads)
-                  .where(eq(leads.email, recipient.email))
-                  .limit(1)
-              )[0];
-          }
-
-          if (!leadRow) {
-            logger.error("newsletter.blast.consented.lead_create_failed", {
-              userId: recipient.userId,
-            });
-            result.errors++;
-            continue;
-          }
-
-          // A FAILED row on this lead (consent-gated earlier, retries
-          // exhausted, ...) never went out: re-arm it instead of a new row,
-          // because scheduleEmail would return that dead row.
-          const [deadRow] = await db
-            .select({ id: emailCampaigns.id })
-            .from(emailCampaigns)
-            .where(
-              and(
-                eq(emailCampaigns.leadId, leadRow.id),
-                eq(emailCampaigns.journeyVariant, journeyVariant),
-                eq(emailCampaigns.stage, stage),
-                eq(emailCampaigns.status, MessageStatus.FAILED),
-                isNull(emailCampaigns.sentAt),
-                sql`${emailCampaigns.metadata}->>'newsletterEditionId' IS NULL`,
-              ),
-            )
-            .orderBy(emailCampaigns.createdAt)
-            .limit(1);
-          const [revived] = deadRow
-            ? await db
-                .update(emailCampaigns)
-                .set({
-                  status: MessageStatus.PENDING,
-                  error: null,
-                  retryCount: 0,
-                  scheduledAt: new Date(),
-                  updatedAt: new Date(),
-                })
-                .where(
-                  and(
-                    eq(emailCampaigns.id, deadRow.id),
-                    eq(emailCampaigns.status, MessageStatus.FAILED),
-                  ),
-                )
-                .returning({ id: emailCampaigns.id })
-            : [];
-
-          const campaignId =
-            revived?.id ??
-            (await this.scheduleEmail(
-              {
-                leadId: leadRow.id,
-                campaignType: CampaignType.NEWSLETTER,
-                journeyVariant,
-                stage,
-                scheduledAt: new Date(),
-              },
-              logger,
-            ));
-
-          if (campaignId) {
-            pendingKeys.add(recipient.key);
-            result.scheduled++;
-            countLocale(recipient.locale);
-          } else {
-            result.errors++;
-          }
-        } catch (error) {
-          logger.error("newsletter.blast.consented.error", parseError(error), {
-            userId: recipient.userId,
-          });
-          result.errors++;
-        }
-      }
-
-      logger.info("newsletter.blast.consented.done", {
-        journeyVariant,
-        dryRun,
-        ...result,
-      });
-
-      return result;
-    } catch (error) {
-      logger.error(
-        "newsletter.blast.consented.bootstrap.error",
-        parseError(error),
-      );
-      result.errors++;
-      return result;
-    }
   }
 
   /**

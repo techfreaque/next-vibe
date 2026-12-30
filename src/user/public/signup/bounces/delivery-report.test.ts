@@ -164,10 +164,11 @@ describe("signup delivery reports", () => {
       .replace("message/delivery-status", "message/feedback-report")
       .replace(
         /Reporting-MTA:[\s\S]*?(?=\n--report)/,
-        "Feedback-Type: abuse\n",
+        "Feedback-Type: abuse\nOriginal-Rcpt-To: <Reader@example.org>\n",
       );
     expect(await parseDeliveryReport(Buffer.from(complaint))).toMatchObject({
       complaint: true,
+      complainant: "reader@example.org",
       failures: [],
     });
     expect(

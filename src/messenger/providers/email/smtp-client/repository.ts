@@ -90,8 +90,9 @@ export interface SmtpSelectionCriteria {
   campaignType: typeof CampaignTypeValue;
   emailJourneyVariant: typeof EmailJourneyVariantValue | null;
   emailCampaignStage: typeof EmailCampaignStageValue | null;
-  country: Countries;
-  language: Languages;
+  /** Left out: any account of the campaign type serves this mail. */
+  country?: Countries;
+  language?: Languages;
 }
 
 export interface SmtpAttachment {
@@ -444,8 +445,8 @@ export class SmtpRepository {
               // untranslated English leaking into a user-facing message.
               journeyVariant: data.selectionCriteria.emailJourneyVariant ?? "—",
               campaignStage: data.selectionCriteria.emailCampaignStage ?? "—",
-              country: data.selectionCriteria.country,
-              language: data.selectionCriteria.language,
+              country: data.selectionCriteria.country ?? "—",
+              language: data.selectionCriteria.language ?? "—",
             }),
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
