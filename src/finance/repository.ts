@@ -121,6 +121,7 @@ import {
   isDuplicateAlert,
   isRevenueDayTrusted,
   type LedgerUsageBreakdown,
+  providerSpendEvidence,
   repeatsDeliveredDayAlert,
   resolveThresholds,
   REVENUE_DAY_ALERT_TYPES,
@@ -183,6 +184,7 @@ import {
 } from "./sources/revenue";
 import type { ProviderReadingOk, RevenueEventInput } from "./sources/types";
 import {
+  hasUnexplainedSpend,
   reconcileSpend,
   type SpendEvidence,
   spendEvidenceCopy,
@@ -3117,6 +3119,11 @@ export class FinanceRepository {
       typeof spendUsd === "number" &&
       typeof billedUsd === "number" &&
       billedUsd >= spendUsd;
+    const measuredSpendEvidence =
+      spendBasis === "provider-api" ? providerSpendEvidence(c.metadata) : null;
+    const unexplainedProviderSpend =
+      measuredSpendEvidence !== null &&
+      hasUnexplainedSpend(measuredSpendEvidence);
     // The finance alert record retains the delivered observation. Provider
     // discrepancies, missing ledger evidence and failed deliveries still
     // require the error monitor.
@@ -3126,7 +3133,8 @@ export class FinanceRepository {
       (coveredLedgerEstimate ||
         (spendBasis === "provider-api" &&
           (ledgerExplained === true || providerReceiptsMatch === true) &&
-          ledgerUnderRecorded === false)) &&
+          ledgerUnderRecorded === false &&
+          !unexplainedProviderSpend)) &&
       delivery === "sent";
     const log = drainObservationDelivered
       ? logger.info.bind(logger)
@@ -3136,7 +3144,9 @@ export class FinanceRepository {
       c.type === FinanceAlertType.BALANCE_DRAIN && spendBasis === "usage-ledger"
         ? " (ledger estimate)"
         : ledgerExplained === true
-          ? " (explained by ledger)"
+          ? unexplainedProviderSpend
+            ? " (partially explained by ledger)"
+            : " (explained by ledger)"
           : providerReceiptsMatch === true
             ? " (matched provider receipts)"
             : ledgerAboveProvider === true
@@ -3172,6 +3182,7 @@ export class FinanceRepository {
               ledgerAbsorbedCostUsd:
                 c.metadata["ledgerAbsorbedCostUsd"] ?? null,
               ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
+              unexplainedUsd: measuredSpendEvidence?.unexplainedUsd ?? null,
               providerReceiptCostUsd:
                 c.metadata["providerReceiptCostUsd"] ?? null,
               providerReceiptsMatch:

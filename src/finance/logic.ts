@@ -915,6 +915,7 @@ const providerSpendAlertMetadata = z.object({
   spendBasis: z.literal("provider-api"),
   ...spendEvidenceSchema.partial().shape,
   providerLabel: z.string(),
+  // Anomaly tolerance can allow a shortfall still shown in unexplainedUsd.
   ledgerExplained: z.boolean().default(false),
   ledgerAboveProvider: z.boolean().optional(),
   ledgerUnderRecorded: z.boolean().optional(),

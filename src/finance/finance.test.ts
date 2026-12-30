@@ -4317,6 +4317,62 @@ describe("finance ingest (mocked externals)", () => {
     expect(stored).toEqual([{ delivery: "sent" }]);
   });
 
+  it("keeps a delivered ModelsLab drain with unexplained spend in the error monitor", async () => {
+    const alert = detectProviderAnomalies({
+      provider: FinanceSource.MODELSLAB,
+      providerLabel: "ModelsLab",
+      spendBasis: "provider-api",
+      spendDay: "2026-12-29",
+      spendUsd: 4.9802,
+      balanceUsd: 22.38404735,
+      elapsedHours: 24,
+      trailing: baselineAt(0.05),
+      thresholds: DEFAULT_THRESHOLDS,
+      ledgerUsage: {
+        ...EMPTY_LEDGER_BREAKDOWN,
+        upstreamCostUsd: 4.103859,
+        estimatedUpstreamCostUsd: 4.103859,
+        calls: 97,
+        walletCount: 16,
+      },
+      t,
+    }).find((candidate) => candidate.type === FinanceAlertType.BALANCE_DRAIN);
+    if (!alert) {
+      expect.unreachable("The closed day exceeded the drain threshold");
+    }
+    expect(alert).toMatchObject({
+      severity: AlertSeverity.WARNING,
+      metadata: {
+        ledgerExplained: true,
+        ledgerAction: "reconciled-provider-debit",
+        unexplainedUsd: 0.88,
+        timingUsd: 0,
+      },
+    });
+    const info = mock<EndpointLogger["info"]>();
+    const error = mock<EndpointLogger["error"]>();
+    const delivered = await FinanceRepository.raiseAlerts(
+      [alert],
+      DEFAULT_THRESHOLDS,
+      false,
+      NOW,
+      undefined,
+      { ...logger, info, error },
+      defaultLocale,
+    );
+    expect(delivered).toMatchObject([{ delivery: "sent" }]);
+    expect(mails[0]?.text).toContain("Unexplained: $0.88.");
+    expect(info.mock.calls.some(([message]) => message.startsWith("[Finance] ALERT"))).toBe(false);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("(partially explained by ledger)"),
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          spendEvidence: expect.objectContaining({ unexplainedUsd: 0.88 }),
+        }),
+      }),
+    );
+  });
+
   it.each([
     { billedUsd: 6.55, critical: false, accepted: true, isObservation: true },
     { billedUsd: null, critical: false, accepted: true, isObservation: false },

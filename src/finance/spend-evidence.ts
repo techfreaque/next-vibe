@@ -48,18 +48,22 @@ export function reconcileSpend(input: {
   };
 }
 
+export function hasUnexplainedSpend(evidence: SpendEvidence): boolean {
+  return (
+    evidence.unexplainedUsd > 0 &&
+    (!evidence.ledgerAvailable ||
+      evidence.explainedUsd + evidence.timingUsd <= 0 ||
+      evidence.unexplainedUsd > RECEIPT_ROUNDING_USD)
+  );
+}
+
 export function spendEvidenceCopy(
   evidence: SpendEvidence,
   money: (usd: number) => string,
   t: FinanceT,
 ): { title: string; lead: string; detail: string } {
   const { explainedUsd, unexplainedUsd, timingUsd, ledgerAvailable } = evidence;
-  const withinRounding =
-    ledgerAvailable &&
-    explainedUsd + timingUsd > 0 &&
-    unexplainedUsd > 0 &&
-    unexplainedUsd <= RECEIPT_ROUNDING_USD;
-  const needsReview = unexplainedUsd > 0 && !withinRounding;
+  const needsReview = hasUnexplainedSpend(evidence);
   const title = t(
     needsReview
       ? ledgerAvailable
@@ -81,7 +85,7 @@ export function spendEvidenceCopy(
           : "spendAlert.ledgerUnavailable",
         { amount: money(unexplainedUsd) },
       )} ${review}`
-    : withinRounding
+    : unexplainedUsd > 0
       ? t(
           timingUsd > 0
             ? "spendAlert.timingWithinRounding"
