@@ -118,9 +118,9 @@ describe("Accounting presentation on Atlas", () => {
       const child = openAccount("Settlement bank");
       await child.waitFor();
       await parent.waitFor();
-      const parentPosition = await parent.boundingBox();
-      const childPosition = await child.boundingBox();
-      expect(parentPosition?.y ?? Infinity).toBeLessThan(childPosition?.y ?? 0);
+      const accountNames = page.locator("tbody tr td:nth-child(2)");
+      await accountNames.nth(0).getByText("Liquid assets", { exact: true }).waitFor();
+      await accountNames.nth(1).getByText("Settlement bank", { exact: true }).waitFor();
       const amount = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(150);
       await page.getByText(amount, { exact: false }).first().waitFor();
       const search = page.getByPlaceholder(account("get.widget.searchPage"), { exact: true });
@@ -149,9 +149,9 @@ describe("Accounting presentation on Atlas", () => {
         expect(await page.locator('input[type="hidden"][name="date"]').last().inputValue()).toBe("2026-11-20");
         const picks = page.getByRole("combobox", { name: String(journal("journalCreate.widget.account")), exact: true });
         await picks.nth(0).click();
-        await page.getByRole("option", { name: "1010 Settlement bank", exact: true }).click();
+        await page.getByRole("option", { name: "Settlement bank 1010", exact: true }).click();
         await picks.nth(1).click();
-        await page.getByRole("option", { name: "4000 Service income", exact: true }).click();
+        await page.getByRole("option", { name: "Service income 4000", exact: true }).click();
         const debit = page.getByRole("textbox", { name: String(journal(LineType.DEBIT)), exact: true }).first();
         const credit = page.getByRole("textbox", { name: String(journal(LineType.CREDIT)), exact: true }).last();
         await debit.fill(`25${decimal}125`);

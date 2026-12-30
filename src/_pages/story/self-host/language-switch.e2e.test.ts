@@ -6,6 +6,7 @@
  * default): `vibe dev`.
  */
 
+import { until } from "next-vibe/agent/ai-stream/testing/e2e-chat";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -13,7 +14,7 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as pickerScope } from "@/vibe/ui/locale-picker/i18n";
@@ -58,6 +59,15 @@ async function pickGerman(page: Page): Promise<void> {
     .click();
 }
 
+async function openLanguagePicker(page: Page, trigger: Locator): Promise<void> {
+  const german = page.getByRole("button", { name: "Deutsch", exact: true }).first();
+  await until("language picker opened", async () => {
+    if (await german.isVisible()) return true;
+    await trigger.click();
+    return german.isVisible();
+  });
+}
+
 async function expectInPlaceSwitch(page: Page, path: string): Promise<void> {
   await page.waitForURL(new RegExp(`/${DE}${path}`), {
     timeout: E2E_HYDRATION_TIMEOUT_MS,
@@ -78,7 +88,7 @@ describe("E2E: client-side language switch", () => {
   const e2e = useE2E("core/i18n/client-language-switch");
 
   e2e.it(
-    "story page switches en-US to de-DE without a reload",
+    "story page switches global English to de-DE without a reload",
     async ({ page, gotoReady }) => {
       await page.setViewportSize(DESKTOP);
       const path = "/story/self-host";
@@ -88,21 +98,16 @@ describe("E2E: client-side language switch", () => {
         .first();
       await gotoReady(
         path,
-        async () => {
-          await trigger.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 });
-          await page
-            .locator("[data-hydrated]")
-            .first()
-            .waitFor({ state: "attached" });
-        },
-        EN,
+        () => trigger.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS / 2 }),
+        "en-GLOBAL",
       );
-      expect(await page.evaluate<string>(HTML_LANG)).toBe(EN);
+      expect(await page.evaluate<string>(HTML_LANG)).toBe("en");
       await page.evaluate<boolean>(MARKER_SET);
 
-      await trigger.click();
+      await openLanguagePicker(page, trigger);
       await pickGerman(page);
       await expectInPlaceSwitch(page, path);
+      await page.keyboard.press("Escape");
 
       await page
         .getByText(selfHostScope.scopedT(DE).t("hero.title"), { exact: false })
@@ -177,24 +182,24 @@ describe("E2E: client-side language switch", () => {
       const sidebar = page.locator('[data-tour="sidebar-toggle"]');
       await gotoReady(
         "/threads/incognito/new",
-        () =>
-          page
-            .locator("[data-hydrated]")
-            .first()
-            .waitFor({ state: "attached" }),
+        () => guest.or(sidebar).filter({ visible: true }).first().waitFor(),
         EN,
       );
-      if (!(await guest.isVisible())) {
-        await sidebar.click();
-      }
-      await guest.click();
       const path = "/user/settings";
-      await page
-        .getByRole("link", {
-          name: chatScope.scopedT(EN).t("common.settings"),
-          exact: true,
-        })
-        .click();
+      const settings = page.getByRole("link", {
+        name: chatScope.scopedT(EN).t("common.settings"),
+        exact: true,
+      });
+      await until("guest menu shows Settings", async () => {
+        if (await settings.isVisible()) return true;
+        if (await guest.isVisible()) {
+          await guest.click();
+        } else {
+          await sidebar.click();
+        }
+        return settings.isVisible();
+      });
+      await settings.click();
       await page.waitForURL(new RegExp(path));
       const language = page
         .getByText(meScope.scopedT(EN).t("widget.appearance.language"), {
@@ -203,9 +208,10 @@ describe("E2E: client-side language switch", () => {
         .first();
       await language.waitFor();
       await page.evaluate<boolean>(MARKER_SET);
-      await language.click();
+      await openLanguagePicker(page, language);
       await pickGerman(page);
       await expectInPlaceSwitch(page, path);
+      await page.keyboard.press("Escape");
       await page
         .getByRole("heading", {
           name: meScope.scopedT(DE).t("widget.appearance.title"),
