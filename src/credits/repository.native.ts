@@ -28,13 +28,13 @@ import type {
   CreditsHistoryGetRequestOutput,
   CreditsHistoryGetResponseOutput,
 } from "./history/definition";
+import type { CreditTransactionOutput } from "./history/ledger-history";
 import type { CreditsT } from "./i18n";
 import type {
   AddUserCreditsResult,
   CreditIdentifier,
   CreditPool,
   CreditRepositoryType,
-  CreditTransactionOutput,
 } from "./repository";
 /**
  * Native Credit Repository - Static class pattern
