@@ -13,6 +13,7 @@ import {
   DATABASE_UNAVAILABLE,
   databaseUnavailableEvidence,
 } from "../database/error-diagnostics";
+import { pgCancellationEvidence } from "../database/pg-result-diagnostics";
 import { RunningTaskRegistry } from "../tasks/watchdog/registry";
 import {
   errorLogs,
@@ -760,6 +761,11 @@ function buildRow(
       )
       .find(isMetadataRecord);
   let evidence = loggedEvidence;
+  const cancellation =
+    error instanceof Error ? pgCancellationEvidence(error) : undefined;
+  if (cancellation) {
+    evidence = { ...evidence, ...cancellation, hostBox: hostBoxLabel() };
+  }
   if (checkoutState) {
     const lastAttempt: Readonly<Record<string, LoggerMetadata>> | undefined =
       isMetadataRecord(checkoutState.lastAttemptPool)

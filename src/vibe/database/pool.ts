@@ -8,6 +8,7 @@ import { databaseEnv } from "./env";
 import {
   describeActivePgQuery,
   getActivePgQuery,
+  observePgCancellation,
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
 import { currentPgQueryContext, type PgPoolLane } from "./query-context";
@@ -634,6 +635,7 @@ export function observePgPoolCheckouts(
   globalThis.__vibePgCheckouts ??= new WeakMap();
   const checkouts = new Map<PoolClient, number>();
   globalThis.__vibePgCheckouts.set(p, checkouts);
+  p.on("connect", observePgCancellation);
   p.on("acquire", (client) => {
     checkouts.set(client, performance.now());
     observePgResultDecoding(client);

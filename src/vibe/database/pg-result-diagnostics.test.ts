@@ -8,6 +8,7 @@ import {
   describePgStatement,
   enablePgResultDiagnostics,
   largePgDispatchesDuring,
+  pgCancellationEvidence,
   pgDiagnosticQueryLogger,
   summarizePgResultDecodes,
 } from "./pg-result-diagnostics";
@@ -21,6 +22,11 @@ it("attributes decoded results and pool checkouts without recording query values
     CREATE TABLE cron_tasks (id int, metadata text);
     INSERT INTO cron_tasks
       SELECT id, 'fixture-row-value' FROM generate_series(1, 5000) AS id;
+    CREATE FUNCTION cancel_fixture() RETURNS int LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'canceling statement due to statement timeout' USING ERRCODE = '57014';
+    END;
+    $$;
   `);
   const server = startPgliteServer(pg, { port: 0 });
   await new Promise<void>((resolve) => {
@@ -98,6 +104,24 @@ it("attributes decoded results and pool checkouts without recording query values
       client.release();
     }
     expect(describePgPoolCheckouts(pool)).toEqual([]);
+    const canceled = await db
+      .execute(sql`SELECT cancel_fixture(), ${"private-cancel-param"}::text FROM cron_tasks LIMIT 1`)
+      .catch((failure: Error) => failure);
+    expect(canceled).toBeInstanceOf(Error);
+    const cancellation =
+      canceled instanceof Error ? pgCancellationEvidence(canceled) : undefined;
+    expect(cancellation).toMatchObject({
+      pgCanceledQuery: "SELECT cron_tasks",
+      pgCanceledQueryId: expect.stringMatching(/^[0-9a-f]{16}$/),
+      pgCancellationReason: "statement-timeout",
+    });
+    expect(JSON.stringify(cancellation)).not.toContain("private-cancel-param");
+    const laterFailure = await db
+      .execute(sql`SELECT missing_column FROM cron_tasks`)
+      .catch((failure: Error) => failure);
+    expect(laterFailure).toBeInstanceOf(Error);
+    expect(laterFailure instanceof Error && pgCancellationEvidence(laterFailure)).toBeUndefined();
+    expect((await db.execute(sql`SELECT 1`)).rowCount).toBe(1);
   } finally {
     await pool.end();
     server.close();

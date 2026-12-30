@@ -821,6 +821,12 @@ describe("persistErrorLog", () => {
     );
     const message = "Reporting statement failed";
     const sql = `Failed query: SELECT ${"column_name, ".repeat(75)}id FROM sample WHERE id = $1`;
+    const recorded = (globalThis.__vibePgCancellationEvidence ??= new WeakMap());
+    recorded.set(cause, {
+      pgCanceledQuery: "SELECT",
+      pgCanceledQueryId: "0123456789abcdef",
+      pgCancellationReason: "statement-timeout",
+    });
     persistErrorLog(
       "error",
       message,
@@ -833,6 +839,12 @@ describe("persistErrorLog", () => {
     const row = upserts.find((entry) => entry.message.startsWith(message));
     expect(row?.message).toContain("SQLSTATE 57014 | Failed query: SELECT");
     expect(row?.updatesMessageOnConflict).toBe(true);
+    expect(row?.recentEvidence).toContainEqual(
+      expect.objectContaining({
+        pgCanceledQueryId: "0123456789abcdef",
+        pgCancellationReason: "statement-timeout",
+      }),
+    );
     expect(JSON.stringify(row)).not.toContain("private-bound-value");
   });
 

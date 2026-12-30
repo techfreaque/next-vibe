@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import type { PoolClient, Query } from "pg";
+import type { DatabaseError, PoolClient, Query } from "pg";
 import type { RowDescriptionMessage } from "pg-protocol/dist/messages";
 
 import type { LoggerMetadata } from "../logger/types";
@@ -110,8 +110,19 @@ interface PgDecodeState {
 
 const observedClients = new WeakSet<PoolClient>();
 
+interface PgCancellationEvidence {
+  pgCanceledQuery: string;
+  pgCanceledQueryId: string;
+  pgCanceledQueryCaller?: string;
+  pgCancellationReason: "statement-timeout" | "user-request" | "other";
+  pgCancellationSessionPid?: number;
+}
+
 declare global {
   var __vibePgDecodeDiagnostics: PgDecodeState | undefined;
+  var __vibePgCancellationEvidence:
+    | WeakMap<Error, PgCancellationEvidence>
+    | undefined;
 }
 
 export function enablePgResultDiagnostics({ dispatchOnly = false } = {}): void {
@@ -266,6 +277,60 @@ export function describeActivePgQuery(client: PoolClient): {
     queryId: id,
     ...(dispatch?.caller ? { queryCaller: dispatch.caller } : {}),
   };
+}
+
+/** Capture SQLSTATE 57014 before pg clears its active query. */
+export function observePgCancellation(client: PoolClient): void {
+  client.connection.prependListener("errorMessage", (error: DatabaseError) => {
+    if (error.code !== "57014") {
+      return;
+    }
+    const { query, queryId, queryCaller } = describeActivePgQuery(client);
+    if (!query || !queryId) {
+      return;
+    }
+    const reason =
+      error.message === "canceling statement due to statement timeout"
+        ? "statement-timeout"
+        : error.message === "canceling statement due to user request"
+          ? "user-request"
+          : "other";
+    // A transaction pooler can supply its own session PID.
+    const sessionPid =
+      "processID" in client && typeof client.processID === "number"
+        ? client.processID
+        : undefined;
+    const evidence = (globalThis.__vibePgCancellationEvidence ??=
+      new WeakMap());
+    evidence.set(error, {
+      pgCanceledQuery: query,
+      pgCanceledQueryId: queryId,
+      ...(queryCaller && { pgCanceledQueryCaller: queryCaller }),
+      pgCancellationReason: reason,
+      ...(sessionPid && { pgCancellationSessionPid: sessionPid }),
+    });
+  });
+}
+
+export function pgCancellationEvidence(
+  error: Error,
+): PgCancellationEvidence | undefined {
+  const recorded = globalThis.__vibePgCancellationEvidence;
+  if (!recorded) {
+    return undefined;
+  }
+  for (
+    let cause: Error | undefined = error, depth = 0;
+    cause && depth < 4;
+    depth++
+  ) {
+    const evidence = recorded.get(cause);
+    if (evidence) {
+      return evidence;
+    }
+    cause = cause.cause instanceof Error ? cause.cause : undefined;
+  }
+  return undefined;
 }
 
 /** Observe wire decoding without replacing pg's handlers or accessing result values. */
