@@ -194,6 +194,8 @@ const NANO_BODY = `${sse(
 interface Harness {
   ouChatRequests: () => number;
   nanoBodies: () => string[];
+  /** The end user each NanoGPT request named. */
+  nanoEndUsers: () => (string | null)[];
   infoMessages: () => string[];
   infoCall: (message: string) => LoggerMetadata | undefined;
   errorMessages: () => string[];
@@ -202,6 +204,8 @@ interface Harness {
   /** Absorbed provider charges recorded (provider-cut requests). */
   absorbed: Parameters<AbsorbedChargeRecorder>[0][];
 }
+
+const END_USER_ID = "a".repeat(64);
 
 function setup(
   drop: OuDrop,
@@ -220,10 +224,12 @@ function setup(
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   let ouChatRequests = 0;
   const nanoBodies: string[] = [];
+  const nanoEndUsers: (string | null)[] = [];
   const handler = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     if (url.startsWith("https://api.nano-gpt.com/")) {
       nanoBodies.push(typeof init?.body === "string" ? init.body : "");
+      nanoEndUsers.push(new Headers(init?.headers).get("x-end-user-id"));
       return Promise.resolve(
         new Response(nanoBody, {
           headers: { "content-type": "text/event-stream", "x-request-id": "nano_fixture_1" },
@@ -282,11 +288,13 @@ function setup(
       absorbed.push(charge);
       return Promise.resolve();
     },
+    END_USER_ID,
   );
   return {
     absorbed,
     ouChatRequests: () => ouChatRequests,
     nanoBodies: () => nanoBodies,
+    nanoEndUsers: () => nanoEndUsers,
     infoMessages: () => info.mock.calls.map(([message]) => message),
     infoCall: (message) => info.mock.calls.find(([logged]) => logged === message)?.[1],
     errorMessages: () => error.mock.calls.map(([message]) => message),
@@ -339,6 +347,7 @@ describe("OpenUncensored mid-stream route failover", () => {
       // Exactly one failover, no replay on OpenUncensored.
       expect(harness.ouChatRequests()).toBe(1);
       expect(harness.nanoBodies()).toHaveLength(1);
+      expect(harness.nanoEndUsers()).toEqual([END_USER_ID]);
       const nanoRequest = JSON.parse(harness.nanoBodies()[0] ?? "{}");
       expect(nanoRequest.model).toBe(NANO_ROUTE?.providerModel);
       expect(nanoRequest.routing).toBeUndefined();
