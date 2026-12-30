@@ -2,10 +2,12 @@
 Description=Report user-facing edge 503s every minute
 
 [Timer]
-# The two jobs share a spool lock because their schedules can coincide.
-OnBootSec=2min 30s
-OnUnitInactiveSec=60s
-AccuracySec=5s
+# Runs after ha-host-evidence.timer because both take the same spool lock, and
+# stays out of the first 20 seconds of a minute for the same reason.
+OnCalendar=*:*:45
+RandomizedDelaySec=10s
+FixedRandomDelay=true
+AccuracySec=1s
 
 [Install]
 WantedBy=timers.target

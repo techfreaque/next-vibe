@@ -2,9 +2,12 @@
 Description=Check container state and edge configuration every minute
 
 [Timer]
-OnBootSec=45s
-OnUnitInactiveSec=60s
-AccuracySec=5s
+# Other guests start their jobs in the first 20 seconds of a minute, and the
+# host then takes our CPU. A fixed second keeps this job out of that window.
+OnCalendar=*:*:25
+RandomizedDelaySec=10s
+FixedRandomDelay=true
+AccuracySec=1s
 
 [Install]
 WantedBy=timers.target
