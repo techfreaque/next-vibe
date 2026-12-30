@@ -9,10 +9,12 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
+import { validateData } from "next-vibe/core/core-utils/validation";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -71,6 +73,21 @@ describe("API key provider policies acceptance", () => {
       );
     }
     expect(await keyCount()).toBe(0);
+  });
+
+  it("names the policies when a script leaves the acceptance out", () => {
+    const refused = validateData(
+      { name: "policies-missing" },
+      apiKeysEndpoints.POST.requestSchema,
+      logger,
+      Platform.CLI,
+      "api-keys/POST",
+      defaultLocale,
+      apiKeysEndpoints.POST,
+    );
+    expect(JSON.stringify(refused)).toContain(
+      t("create.form.acceptProviderPoliciesRequired"),
+    );
   });
 
   it("creates the key and stores when and which terms were accepted", async () => {

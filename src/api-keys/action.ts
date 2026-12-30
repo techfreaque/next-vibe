@@ -23,7 +23,7 @@ export const apiKeyNameSchema = z.string().trim().min(1).max(100);
 
 /** A key is only created after its creator accepts the providers' usage policies. */
 export const apiKeyProviderPoliciesSchema = z
-  .boolean()
+  .boolean({ error: "create.form.acceptProviderPoliciesRequired" })
   .refine((accepted) => accepted, {
     message: "create.form.acceptProviderPoliciesRequired",
   });
