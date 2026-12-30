@@ -3,10 +3,9 @@ import "server-only";
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
-import { getEndpoint } from "@/generated/endpoints/endpoint";
-
 import { getFullPath } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { loadRegisteredEndpoint } from "../../core/definition/loader";
 import { makeHeadlessContext } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { permissionsRegistry } from "../../core/permissions/registry";
@@ -326,7 +325,7 @@ export class SenseDashboardRepository {
     const found = await Promise.all(
       sources.map(async (tool): Promise<SenseFigure[]> => {
         const path = getFullPath(tool);
-        const endpoint = path ? await getEndpoint(path) : null;
+        const endpoint = path ? await loadRegisteredEndpoint(path) : null;
         if (!endpoint) {
           logger.error(
             "Dashboard figure source is missing from the endpoint registry",

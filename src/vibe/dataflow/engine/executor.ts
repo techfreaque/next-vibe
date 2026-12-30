@@ -9,10 +9,9 @@ import "server-only";
 
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 
-import { getEndpoint } from "@/generated/endpoints/endpoint";
-
 import { getFullPath } from "../../core/core-utils/path";
 import { Methods } from "../../core/definition/enums";
+import { loadRegisteredEndpoint } from "../../core/definition/loader";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -498,7 +497,7 @@ async function getReplayEndpointKind(
   if (typeof registeredEndpoint !== "string") {
     return "unsupported";
   }
-  const endpoint = await getEndpoint(registeredEndpoint);
+  const endpoint = await loadRegisteredEndpoint(registeredEndpoint);
   if (!endpoint) {
     return "unsupported";
   }
@@ -525,7 +524,7 @@ async function getReplayEndpointKind(
  */
 export async function isIndicatorTool(toolName: string): Promise<boolean> {
   const registered = getFullPath(toolName);
-  const endpoint = registered ? await getEndpoint(registered) : null;
+  const endpoint = registered ? await loadRegisteredEndpoint(registered) : null;
   return endpoint?.path.at(-2) === "indicators";
 }
 
@@ -545,7 +544,7 @@ async function forViewer(
     return { input };
   }
   const registered = getFullPath(toolName);
-  const endpoint = registered ? await getEndpoint(registered) : null;
+  const endpoint = registered ? await loadRegisteredEndpoint(registered) : null;
   const fields =
     endpoint && "children" in endpoint.fields ? endpoint.fields.children : {};
   return {

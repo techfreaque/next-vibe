@@ -24,9 +24,15 @@ export type GetEndpointFn = (
   path: string,
 ) => Promise<CreateApiEndpointAny | null>;
 
-const loadRegisteredEndpoint: GetEndpointFn = async (path) => {
+export const loadRegisteredEndpoint: GetEndpointFn = async (path) => {
   const { getEndpoint } = await import("@/generated/endpoints/endpoint");
-  return getEndpoint(path);
+  const endpoint = await getEndpoint(path);
+  if (endpoint || process.env.NODE_ENV === "production") {
+    return endpoint;
+  }
+  const { getEndpoint: getDevEndpoint } =
+    await import("@/generated/endpoints/endpoint-dev");
+  return getDevEndpoint(path);
 };
 
 interface LoadEndpointOptions {
