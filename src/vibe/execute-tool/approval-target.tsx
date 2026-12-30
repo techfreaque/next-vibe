@@ -11,14 +11,14 @@ import { createContext, useContext } from "react";
 
 export interface ApprovalTarget {
   /** The person is being asked right now. */
-  waiting?: boolean;
+  waiting: boolean;
   /** The instance the call names itself. */
   instanceId?: string | undefined;
   /** The chat it waits in, which can run on another instance as a whole. */
   threadId?: string | undefined;
 }
 
-const ApprovalTargetContext = createContext<ApprovalTarget>({});
+const ApprovalTargetContext = createContext<ApprovalTarget>({ waiting: false });
 
 export const ApprovalTargetProvider = ApprovalTargetContext.Provider;
 

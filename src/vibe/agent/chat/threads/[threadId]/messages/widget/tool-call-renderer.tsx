@@ -22,9 +22,9 @@ import { CORTEX_PREVIEWED_ALIASES } from "next-vibe/agent/cortex/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/media/image-generation/constants";
 import { ImageRefusalAction } from "next-vibe/agent/media/image-generation/refusal-action";
 import { getMediaModelName } from "next-vibe/agent/media/media-studio/model-name";
-import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/media/music-generation/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/media/video-generation/constants";
+import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { Methods } from "next-vibe/core/definition/enums";
 import { definitionLoader } from "next-vibe/core/definition/loader";
@@ -1647,7 +1647,11 @@ export function ToolCallRenderer({
                       ) : (
                         /* The nested mutation only edits fields. The card submits the confirmation form. */
                         <ApprovalTargetProvider
-                          value={{ instanceId: targetInstanceId, threadId }}
+                          value={{
+                            waiting: needsConfirmation,
+                            instanceId: targetInstanceId,
+                            threadId,
+                          }}
                         >
                           <NavigationStackProvider>
                             <EndpointRenderer

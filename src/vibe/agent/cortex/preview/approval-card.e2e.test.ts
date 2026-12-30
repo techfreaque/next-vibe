@@ -9,11 +9,22 @@
 
 import { describe, expect } from "bun:test";
 import { and, desc, eq } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
-import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import {
+  CallbackMode,
+  EXECUTE_TOOL_ALIAS,
+} from "next-vibe/execute-tool/constants";
+import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { scopedTranslation as aiTranslation } from "next-vibe/platforms/ai/i18n";
+import { Platform } from "next-vibe/platforms/platforms";
 import {
   remoteConnections,
   SyncScopeSchema,
@@ -36,9 +47,11 @@ import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_MKDIR_ALIAS,
+  CORTEX_MOVE_ALIAS,
   CORTEX_PIN_ALIAS,
   CORTEX_RESTORE_ALIAS,
   CORTEX_UNDO_ALIAS,
+  CORTEX_WRITE_ALIAS,
 } from "../constants";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexProtectionMode } from "../enum";
@@ -67,7 +80,7 @@ async function save(
 async function waitingChat(
   user: JwtPrivatePayloadType,
   args: Record<string, WidgetData>,
-  options: { toolName?: string; model?: string } = {},
+  options: { toolName?: string; result?: WidgetData } = {},
 ): Promise<string> {
   const threadId = crypto.randomUUID();
   const [question, answer] = [crypto.randomUUID(), crypto.randomUUID()];
@@ -115,7 +128,7 @@ async function waitingChat(
           toolName: options.toolName ?? EXECUTE_TOOL_ALIAS,
           args,
           // Stored with every parked call, and no answer of the tool.
-          result: {
+          result: options.result ?? {
             result: {
               status: "waiting_for_confirmation",
               toolName: options.toolName ?? EXECUTE_TOOL_ALIAS,
@@ -153,6 +166,106 @@ const PREVIEW = '[data-testid="cortex-change-preview"]';
 
 describe("E2E: approval card for a file change", () => {
   const e2e = useE2E("cortex/approval-card", { fixtures: true });
+
+  e2e.it(
+    "previews protected preferences in direct and wrapped approvals",
+    async ({ page, context, gotoReady, loginAs, cleanup }) => {
+      const owner = await createE2ECreditUser("approval-preferences", 200);
+      cleanup(owner.remove);
+      await loginAs(owner.user);
+      await context.addInitScript(
+        (key) => window.localStorage.setItem(key, "true"),
+        STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN,
+      );
+      const path = "/memories/context/preferences.md";
+      const before = "---\npinned: true\n---\n\nUse the blue notebook.\n";
+      const after = before.replace("blue", "green");
+      await save(owner.user, path, before);
+      await db
+        .update(cortexNodes)
+        .set({ protectionMode: CortexProtectionMode.CONFIRM })
+        .where(
+          and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, path)),
+        );
+      const file = (): ReturnType<typeof getNode> => getNode(owner.user.id, path);
+      expect(isRule((await file())?.frontmatter ?? {})).toBe(true);
+
+      for (const change of [
+        { tool: CORTEX_WRITE_ALIAS, input: { path, content: after } },
+        {
+          tool: CORTEX_EDIT_ALIAS,
+          input: { path, find: "blue", replace: "green" },
+        },
+        { tool: CORTEX_DELETE_ALIAS, input: { path } },
+        {
+          tool: CORTEX_MOVE_ALIAS,
+          input: { from: path, to: "/memories/context/moved.md" },
+        },
+      ]) {
+        for (const wrapped of [false, true]) {
+          const { tool, input } = change;
+          const execution = {
+            ...makeHeadlessContext(undefined, undefined, "UTC"),
+            headless: false,
+            rootFolderId: DefaultFolderId.PRIVATE,
+          };
+          const args = { toolName: tool, input };
+          const asked = await RouteExecuteRepository.execute(
+            { ...args, callbackMode: CallbackMode.WAIT },
+            owner.user,
+            defaultLocale,
+            createEndpointLogger(false, defaultLocale),
+            aiTranslation.scopedT(defaultLocale).t,
+            execution,
+            Platform.AI,
+          );
+          expect(asked.success && asked.data.result).toMatchObject({
+            status: "waiting_for_confirmation",
+            toolName: tool,
+          });
+          const threadId = await waitingChat(owner.user, wrapped ? args : input, {
+            toolName: wrapped ? EXECUTE_TOOL_ALIAS : tool,
+            result: asked.success ? asked.data : undefined,
+          });
+          await gotoReady(`/threads/private/${threadId}`, async () => {
+            await page.locator(CONFIRM).waitFor();
+          });
+          const preview = page.locator(PREVIEW);
+          await preview.waitFor({ timeout: 10_000 });
+          if (tool === CORTEX_WRITE_ALIAS || tool === CORTEX_EDIT_ALIAS) {
+            await preview
+              .getByText("Use the blue notebook.", { exact: true })
+              .locator("..")
+              .getByText("-", { exact: true })
+              .waitFor();
+            await preview
+              .getByText("Use the green notebook.", { exact: true })
+              .locator("..")
+              .getByText("+", { exact: true })
+              .waitFor();
+          } else {
+            await preview.getByText(path, { exact: true }).last().waitFor();
+          }
+          expect((await file())?.content).toBe(before);
+          if (tool === CORTEX_WRITE_ALIAS) {
+            await page.locator(CONFIRM).click();
+            await until("the approved preferences are saved", async () =>
+              (await file())?.content === after,
+            );
+            await page.locator(CONFIRM).waitFor({ state: "detached" });
+            expect(isRule((await file())?.frontmatter ?? {})).toBe(true);
+            expect((await file())?.protectionMode).toBe(CortexProtectionMode.CONFIRM);
+            await save(owner.user, path, before);
+          } else {
+            await page.locator(DENY).click();
+            await page.locator(DENY).waitFor({ state: "detached" });
+            expect((await file())?.content).toBe(before);
+          }
+        }
+      }
+    },
+    240_000,
+  );
 
   e2e.it(
     "keeps its name and both buttons clear of the bars",
