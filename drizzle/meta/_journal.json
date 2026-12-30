@@ -3012,6 +3012,13 @@
       "when": 1798581476314,
       "tag": "20261229215756_premium_azazel",
       "breakpoints": true
+    },
+    {
+      "idx": 430,
+      "version": "7",
+      "when": 1798597475474,
+      "tag": "20261230022435_fixed_black_cat",
+      "breakpoints": true
     }
   ]
 }
