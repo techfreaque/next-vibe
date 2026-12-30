@@ -11,6 +11,7 @@ export type SectionGroupProps = {
   children?: React.ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  wrapTitle?: boolean;
 } & StyleType;
 
 export function SectionGroup({
@@ -19,6 +20,7 @@ export function SectionGroup({
   children,
   collapsible = false,
   defaultOpen = true,
+  wrapTitle = false,
   className,
   style,
 }: SectionGroupProps): React.JSX.Element {
@@ -58,7 +60,16 @@ export function SectionGroup({
           : {})}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 flex-1 min-w-0">
-          <span className="text-sm font-semibold shrink-0">{title}</span>
+          <span
+            className={cn(
+              "text-sm font-semibold",
+              wrapTitle
+                ? "min-w-0 max-w-full [overflow-wrap:anywhere]"
+                : "shrink-0",
+            )}
+          >
+            {title}
+          </span>
           {subtitle ? (
             typeof subtitle === "string" ? (
               <span className="text-xs text-muted-foreground">{subtitle}</span>

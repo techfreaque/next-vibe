@@ -17,6 +17,7 @@ import { AttachmentRecordType } from "@/documents/enum";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import type { ExpenseReportListResponseOutput } from "@/expenses/report/list/definition";
 import type { BankListResponse } from "@/finance/bank/list/definition";
+import { BANK_LIST_ALIAS } from "@/finance/bank/list/layout";
 import type { EmployeeListResponseOutput } from "@/hr/employee/list/definition";
 import { EmploymentType } from "@/hr/enum";
 import { StockStatus } from "@/inventory/enum";
@@ -208,6 +209,18 @@ export function bankDemo(accountName: string): BankListResponse {
   ];
   return {
     ...paging,
+    view: {
+      dashboard: BANK_LIST_ALIAS,
+      title: accountName,
+      companyId: company.companyId,
+      origin: "default",
+      canShare: false,
+      period: null,
+      range: null,
+      actions: [],
+      links: [],
+      blocks: [],
+    },
     selectedCompanyId: company.companyId,
     selectedCompanyName: company.companyName,
     selectedAccountId: accountId,
