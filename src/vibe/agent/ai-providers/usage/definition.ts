@@ -4,6 +4,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -27,6 +33,7 @@ import { providerErrorTypes, providerRoles } from "../shared";
 const UsageWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.UsageWidget })),
 );
+const dashboard = dashboardFields(scopedTranslation, { period: "usage.title" });
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -46,6 +53,24 @@ const { POST } = createEndpoint({
     render: UsageWidget,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "usage.title",
+        figures: "usage.title",
+      }),
+      recommendations: senseFigureField(scopedTranslation, "status", {
+        label: "usage.recommend",
+      }),
+      weeklyQuotas: senseFigureField(scopedTranslation, "records", {
+        label: "usage.weekly",
+      }),
+      fiveHourQuotas: senseFigureField(scopedTranslation, "records", {
+        label: "usage.fiveHour",
+      }),
+      policies: senseFigureField(scopedTranslation, "records", {
+        label: "usage.policy",
+      }),
       refresh: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

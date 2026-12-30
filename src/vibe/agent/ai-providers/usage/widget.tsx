@@ -1,20 +1,16 @@
 "use client";
 
-import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useIsMcp,
-  useWidgetLocale,
+  useWidgetForm,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -24,104 +20,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import type {
-  ProviderPolicySummary,
-  QuotaWindow,
-  UsagePaceReason,
-} from "../../ai-stream/providers/native-agent/quota/schema";
-import { claudeAccountName, ClaudeAccountQuota } from "../accounts/widget";
-import type { AiProvidersT } from "../i18n";
 import type definition from "./definition";
-import { QuotaWindowBar } from "./quota-window";
-
-function statusVariant(
-  reason: UsagePaceReason | null,
-): "success" | "warning" | "danger" | "muted" {
-  if (reason === null) {
-    return "success";
-  }
-  if (reason === "exhausted" || reason === "paused") {
-    return "danger";
-  }
-  if (
-    reason === "reserve" ||
-    reason === "pace" ||
-    reason === "source_weekly_budget"
-  ) {
-    return "warning";
-  }
-  return "muted";
-}
-
-function WindowSummary({
-  title,
-  quota,
-  ceiling,
-  t,
-}: {
-  title: string;
-  quota: QuotaWindow | null;
-  ceiling: number | null;
-  t: AiProvidersT;
-}): JSX.Element {
-  const unavailable = t("usage.unavailable");
-  if (!quota) {
-    return (
-      <Span className="text-sm text-muted-foreground">{`${title} · ${unavailable}`}</Span>
-    );
-  }
-  return (
-    <Div className="flex flex-col gap-1">
-      <QuotaWindowBar title={title} quota={quota} t={t} />
-      {ceiling !== null && (
-        <Span className="text-xs text-muted-foreground">
-          {t("usage.ceiling", {
-            ceiling: Math.round(ceiling * 100) / 100,
-          })}
-        </Span>
-      )}
-    </Div>
-  );
-}
-
-function PolicyDetails({
-  policy,
-  t,
-}: {
-  policy: ProviderPolicySummary;
-  t: AiProvidersT;
-}): JSX.Element {
-  const locale = useWidgetLocale();
-  const reasonKey = policy.reason ?? "eligible";
-  const overrideText = policy.override
-    ? t("usage.overrideActive", {
-        mode: t(`usage.overrideModes.${policy.override.mode}`),
-        expiresAt: formatTimestamp(policy.override.expiresAt, locale),
-      })
-    : t("usage.overrideNone");
-
-  return (
-    <DetailGrid columns={3}>
-      <DetailField
-        label={t("usage.status")}
-        value={
-          <StatusPill
-            status={reasonKey}
-            variant={statusVariant(policy.reason)}
-            label={t(`usage.reasons.${reasonKey}`)}
-          />
-        }
-      />
-      <DetailField
-        label={t("usage.reserve")}
-        value={t("usage.reserveSummary", {
-          percent: policy.effectiveReservePercent,
-        })}
-      />
-      <DetailField label={t("usage.override")} value={overrideText} />
-    </DetailGrid>
-  );
-}
 
 export function UsageWidget({
   field,
@@ -133,9 +32,22 @@ export function UsageWidget({
   const responseOnly = useWidgetResponseOnly();
   const isMcp = useIsMcp();
   const { push } = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
+  const submit = useWidgetOnSubmit();
 
   if (isMcp && value) {
-    return <Span>{JSON.stringify(value)}</Span>;
+    const { providers, recommend, recommendOwnerInteractive, evaluatedAt } =
+      value;
+    return (
+      <Span>
+        {JSON.stringify({
+          providers,
+          recommend,
+          recommendOwnerInteractive,
+          evaluatedAt,
+        })}
+      </Span>
+    );
   }
 
   const handleOpenPolicySettings = (): void => {
@@ -190,80 +102,15 @@ export function UsageWidget({
           />
         </Div>
       )}
-      {value && (
-        <MetricGrid columns={2}>
-          <MetricCard
-            label={t("usage.recommend")}
-            value={
-              value.recommend ? t(value.recommend) : t("usage.unavailable")
-            }
-            variant={value.recommend ? "success" : "warning"}
-          />
-          <MetricCard
-            label={t("usage.recommendOwner")}
-            value={
-              value.recommendOwnerInteractive
-                ? t(value.recommendOwnerInteractive)
-                : t("usage.unavailable")
-            }
-          />
-        </MetricGrid>
+      {value?.view && (
+        <SenseDashboardWidget
+          inline
+          onReload={() => {
+            form?.setValue("refresh", false);
+            submit?.();
+          }}
+        />
       )}
-      {value?.providers.map((row) => (
-        <SectionGroup key={row.provider} title={t(row.provider)}>
-          <Div className="flex flex-col gap-3">
-            {row.capturedAt && (
-              <Span className="text-xs text-muted-foreground">
-                {t("usage.snapshot", { at: row.capturedAt })}
-              </Span>
-            )}
-            {row.stale && row.capturedAt && (
-              <StatusPill
-                status="stale"
-                variant="warning"
-                label={t("usage.stale")}
-              />
-            )}
-            {row.probeError && (
-              <Span className="text-xs text-destructive">
-                {t("usage.probeErrorSummary", {
-                  error: `${row.probeError.reason}${
-                    row.probeError.commandCode === null
-                      ? ""
-                      : ` (${row.probeError.commandCode})`
-                  }${row.probeError.detail ? `: ${row.probeError.detail}` : ""}`,
-                })}
-              </Span>
-            )}
-            {(row.accounts?.length ?? 0) > 1 ? (
-              row.accounts?.map((account) => (
-                <Div key={account.id} className="flex flex-col gap-2">
-                  <Span className="text-sm font-medium">
-                    {claudeAccountName(account, t)}
-                  </Span>
-                  <ClaudeAccountQuota account={account} t={t} />
-                </Div>
-              ))
-            ) : (
-              <>
-                <WindowSummary
-                  title={t("usage.weekly")}
-                  quota={row.weekly}
-                  ceiling={row.policy?.weeklyCeilingPercent ?? null}
-                  t={t}
-                />
-                <WindowSummary
-                  title={t("usage.fiveHour")}
-                  quota={row.fiveHour}
-                  ceiling={row.policy?.fiveHourCeilingPercent ?? null}
-                  t={t}
-                />
-              </>
-            )}
-            {row.policy && <PolicyDetails policy={row.policy} t={t} />}
-          </Div>
-        </SectionGroup>
-      ))}
     </WidgetShell>
   );
 }
