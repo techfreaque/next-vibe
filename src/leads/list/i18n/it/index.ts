@@ -290,7 +290,6 @@ export const translations: typeof enTranslations = {
     clearFilters: "Cancella filtri",
     converted: "Convertito",
     emailsSent: "E-mail {{count}} inviate",
-    openRate: "{{percent}} % tasso aperto",
     clicks: "click {{count}}",
     stats: "Stat",
     graphs: "Grafi",

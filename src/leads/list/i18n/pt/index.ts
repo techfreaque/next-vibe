@@ -288,7 +288,6 @@ export const translations: typeof enTranslations = {
     clearFilters: "Limpar filtros",
     converted: "Convertido",
     emailsSent: "{{count}} e-mails enviados",
-    openRate: "{{percent}}% de abertura",
     clicks: "{{count}} cliques",
     stats: "Estatísticas",
     graphs: "Gráficos",

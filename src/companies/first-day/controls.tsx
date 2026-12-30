@@ -3,7 +3,7 @@
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { withEndpointSearchParams } from "next-vibe/help-tool/shell/initial-state";
+import { toolsWorkspaceHref } from "next-vibe/help-tool/shell/tool-url";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
@@ -66,8 +66,5 @@ export function firstDayToolHref(
   endpoint: CreateApiEndpointAny,
   args?: Record<string, string>,
 ): string {
-  const query = args
-    ? withEndpointSearchParams(new URLSearchParams(), args).toString()
-    : "";
-  return `/${locale}/tools/${endpointToUrlSegment(endpoint)}${query ? `?${query}` : ""}`;
+  return toolsWorkspaceHref(locale, endpointToUrlSegment(endpoint), args);
 }

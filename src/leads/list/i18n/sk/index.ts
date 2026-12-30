@@ -287,7 +287,6 @@ export const translations: typeof enTranslations = {
     clearFilters: "Zrušiť filtre",
     converted: "Konverzie",
     emailsSent: "Odoslané e-maily: {{count}}",
-    openRate: "Miera otvorenia: {{percent}} %",
     clicks: "Kliknutia: {{count}}",
     stats: "Štatistiky",
     graphs: "Grafy",

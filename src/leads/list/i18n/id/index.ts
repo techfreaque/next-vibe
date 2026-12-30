@@ -289,7 +289,6 @@ export const translations: typeof enTranslations = {
     clearFilters: "Hapus filter",
     converted: "Terkonversi",
     emailsSent: "{{count}} email terkirim",
-    openRate: "{{percent}}% email dibuka",
     clicks: "{{count}} klik",
     stats: "Statistik",
     graphs: "Grafik",

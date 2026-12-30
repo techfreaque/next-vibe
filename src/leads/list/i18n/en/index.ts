@@ -284,7 +284,6 @@ export const translations = {
     clearFilters: "Clear filters",
     converted: "Converted",
     emailsSent: "{{count}} emails sent",
-    openRate: "{{percent}}% open rate",
     clicks: "{{count}} clicks",
     stats: "Stats",
     graphs: "Graphs",
