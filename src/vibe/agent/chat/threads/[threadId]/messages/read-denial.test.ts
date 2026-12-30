@@ -21,6 +21,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import type { ChatThread } from "../../../db";
 import { ChatMessageRole, ThreadModerationStatus } from "../../../enum";
 import { PublicBanRepository } from "../../../moderation/public-ban/repository";
 import { scopedTranslation } from "./i18n";
@@ -38,8 +39,13 @@ const thread = {
   moderationStatus: ThreadModerationStatus.VISIBLE,
   folderId: null,
 };
-const limit = mock((): Promise<(typeof thread | { deletedAt: Date })[]> =>
-  Promise.resolve([thread]),
+const limit = mock(
+  (): Promise<
+    (
+      | Pick<ChatThread, keyof typeof thread>
+      | { deletedAt: Date }
+    )[]
+  > => Promise.resolve([thread]),
 );
 const where = mock((): { limit: typeof limit } => ({ limit }));
 const from = mock((): { where: typeof where } => ({ where }));
@@ -853,6 +859,58 @@ it("tells a guest page holding an account's private thread to sign in, counted",
     info.mockRestore();
   }
 });
+
+it.each([DefaultFolderId.REMOTE, DefaultFolderId.BACKGROUND])(
+  "offers sign-in recovery for a %s thread only to its own guest lead",
+  async (rootFolderId) => {
+    const { MessagesRepository } = await import("./repository");
+    const { SIGN_IN_REQUIRED_CHANNEL } =
+      await import("next-vibe/core/route/handler-realtime");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const leadId = crypto.randomUUID();
+    const automationThread = { ...thread, leadId, rootFolderId };
+    const resolveFor = (guestLeadId: string): ReturnType<
+      typeof MessagesRepository.resolveSubscriptionChannel
+    > =>
+      MessagesRepository.resolveSubscriptionChannel({
+        user: {
+          isPublic: true,
+          leadId: guestLeadId,
+          roles: [UserPermissionRole.PUBLIC],
+        },
+        urlPathParams: { threadId: thread.id },
+        logger,
+        locale: defaultLocale,
+      });
+
+    try {
+      limit.mockResolvedValueOnce([automationThread]);
+      expect(await resolveFor(leadId)).toEqual(SIGN_IN_REQUIRED_CHANNEL);
+      expect(warn).toHaveBeenCalledWith(
+        "[Chat] Thread message access denied",
+        expect.objectContaining({
+          operation: "subscribe-messages",
+          gate: "owner-only",
+          rootFolder: rootFolderId,
+        }),
+      );
+
+      limit.mockResolvedValueOnce([automationThread]);
+      expect(await resolveFor(crypto.randomUUID())).toEqual({ kind: "deny" });
+
+      limit.mockResolvedValueOnce([
+        {
+          ...automationThread,
+          moderationStatus: ThreadModerationStatus.REMOVED,
+        },
+      ]);
+      expect(await resolveFor(leadId)).toEqual({ kind: "deny" });
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);
 
 it("counts cross-account private thread reads on thread-get and vote-get with typed denial codes (prod Bp-FawEcvYk7kFG0 / Pjp2RS1pnfJoNQfb)", async () => {
   const { ThreadByIdRepository } = await import("../repository");

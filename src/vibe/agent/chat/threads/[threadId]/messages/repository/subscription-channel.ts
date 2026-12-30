@@ -16,7 +16,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatFolders, chatThreads } from "../../../../db";
-import { canViewThread } from "../../../../permissions/permissions";
+import { ThreadModerationStatus } from "../../../../enum";
+import {
+  canViewThread,
+  isForeignOwnerOnlyResource,
+} from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 
 /**
@@ -114,15 +118,15 @@ export async function resolveSubscriptionChannel(ctx: {
       }),
     };
   }
-  // A guest socket asking for an account's private thread: the page was
-  // rendered for its signed-in owner and the session has since ended (prod
-  // 2026-11-30..12-09: a replayed listener 77 s into a guest socket). Like
-  // the private folder list, sign-in-required lets the page reload its
-  // identity instead of staying stuck on a denied subscription.
+  // Let a stale signed-in tab refresh its identity. For automation threads,
+  // only the creating browser's lead receives the recovery hint.
   if (
     ctx.user.isPublic &&
     thread.userId !== null &&
-    thread.rootFolderId === DefaultFolderId.PRIVATE
+    (thread.rootFolderId === DefaultFolderId.PRIVATE ||
+      (thread.leadId === ctx.user.leadId &&
+        thread.moderationStatus === ThreadModerationStatus.VISIBLE &&
+        isForeignOwnerOnlyResource(ctx.user, thread)))
   ) {
     return SIGN_IN_REQUIRED_CHANNEL;
   }
