@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
   rulesNext: "अगला",
   rulesPage: "पेज {{page}} / {{pages}}",
   suggestions: "सप्लायर जिन्हें आप जोड़ सकते हैं",
+  reviewThrough: "इस तारीख तक के लेनदेन देखें",
   inbox: "रिव्यू इनबॉक्स",
   decision: "इस ट्रांज़ैक्शन का निर्णय",
   decisionDescription:

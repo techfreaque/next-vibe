@@ -120,6 +120,13 @@ const { GET } = createEndpoint({
         label: "connection",
         schema: z.uuid().optional(),
       }),
+      reviewThrough: requestField(scopedTranslation, {
+        includeInCacheKey: true,
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "reviewThrough",
+        schema: z.iso.date().optional(),
+      }),
       companyIdFilter: requestField(scopedTranslation, {
         includeInCacheKey: true,
         type: WidgetType.FORM_FIELD,

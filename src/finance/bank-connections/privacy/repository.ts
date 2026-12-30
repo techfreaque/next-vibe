@@ -850,6 +850,10 @@ export class BankPrivacyRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
+      const now = new Date();
+      const through = data.reviewThrough
+        ? lte(bankPrivacyReview.bookedDate, data.reviewThrough)
+        : undefined;
       const rows = await db
         .select()
         .from(bankPrivacyReview)
@@ -857,10 +861,14 @@ export class BankPrivacyRepository {
           and(
             eq(bankPrivacyReview.mappingId, mapping.id),
             inArray(bankPrivacyReview.state, reviewStates),
-            gt(bankPrivacyReview.expiresAt, new Date()),
+            gt(bankPrivacyReview.expiresAt, now),
+            through,
           ),
         )
-        .orderBy(desc(bankPrivacyReview.bookedDate))
+        .orderBy(
+          desc(bankPrivacyReview.bookedDate),
+          bankPrivacyReview.sourceIdentity,
+        )
         .limit(50);
       const reviews = rows.flatMap((row) => {
         if (
@@ -931,7 +939,8 @@ export class BankPrivacyRepository {
           and(
             eq(bankPrivacyReview.mappingId, mapping.id),
             eq(bankPrivacyReview.state, "review"),
-            gt(bankPrivacyReview.expiresAt, new Date()),
+            gt(bankPrivacyReview.expiresAt, now),
+            through,
           ),
         );
       const names = await db

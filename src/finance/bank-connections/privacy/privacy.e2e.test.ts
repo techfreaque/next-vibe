@@ -223,6 +223,19 @@ describe("E2E: mixed bank activity", () => {
             !evidenceEncrypted?.includes("Synthetic"),
         ),
       ).toBe(true);
+      const older = await BankPrivacyRepository.get(
+        { connectionId, reviewThrough: privateRow.bookedDate },
+        actorId,
+        E2E_LOCALE,
+        logger,
+      );
+      expect(older).toMatchObject({
+        success: true,
+        data: {
+          pendingCount: 1,
+          reviews: [{ date: privateRow.bookedDate, amount: privateRow.amount }],
+        },
+      });
       const denied = await BankPrivacyRepository.get(
         { connectionId },
         outsiderId,

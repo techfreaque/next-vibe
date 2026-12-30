@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
   rulesNext: "Suivant",
   rulesPage: "Page {{page}} sur {{pages}}",
   suggestions: "Fournisseurs suggérés",
+  reviewThrough: "Examiner les opérations jusqu’au",
   inbox: "Opérations à examiner",
   decision: "Décision concernant cette opération",
   decisionDescription:

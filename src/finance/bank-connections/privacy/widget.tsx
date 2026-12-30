@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
@@ -38,6 +39,10 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import {
+  pickerDateFromUtcDay,
+  utcDayFromPickerDate,
+} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -538,6 +543,23 @@ export function PrivacyInbox(): JSX.Element {
         )
       ) : (
         <Div className="grid min-w-0 max-w-3xl gap-6">
+          {interactive && form && (
+            <Div className="flex flex-col items-start gap-1">
+              <Span className="text-sm">{t("reviewThrough")}</Span>
+              <DatePicker
+                aria-label={t("reviewThrough")}
+                locale={locale}
+                value={pickerDateFromUtcDay(form.watch("reviewThrough"))}
+                onChange={(date) =>
+                  form.setValue(
+                    "reviewThrough",
+                    utcDayFromPickerDate(date)?.toISOString().slice(0, 10),
+                    { shouldDirty: true },
+                  )
+                }
+              />
+            </Div>
+          )}
           {interactive ? (
             <ReviewQueue
               connectionId={scope}

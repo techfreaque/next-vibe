@@ -18,6 +18,7 @@ export const translations = {
   rulesNext: "Next",
   rulesPage: "Page {{page}} of {{pages}}",
   suggestions: "Suppliers you could add",
+  reviewThrough: "Review movements through",
   inbox: "Review inbox",
   decision: "Decision for this movement",
   decisionDescription:

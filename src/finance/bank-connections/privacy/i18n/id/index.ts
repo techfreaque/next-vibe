@@ -21,6 +21,7 @@ export const translations: typeof enTranslations = {
   rulesNext: "Berikutnya",
   rulesPage: "Halaman {{page}} dari {{pages}}",
   suggestions: "Saran pemasok",
+  reviewThrough: "Tinjau transaksi hingga",
   inbox: "Transaksi untuk diperiksa",
   decision: "Keputusan untuk transaksi ini",
   decisionDescription:

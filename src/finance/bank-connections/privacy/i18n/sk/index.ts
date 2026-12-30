@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
   rulesNext: "Ďalej",
   rulesPage: "Strana {{page}} z {{pages}}",
   suggestions: "Navrhovaní dodávatelia",
+  reviewThrough: "Skontroluj pohyby do",
   inbox: "Pohyby na kontrolu",
   decision: "Rozhodnutie o pohybe",
   decisionDescription:
