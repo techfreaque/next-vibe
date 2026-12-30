@@ -1,5 +1,6 @@
 "use client";
 
+import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -48,7 +49,10 @@ export function ToolsAppLauncher({
   const { t } = scopedTranslation.scopedT(locale);
   const [choices, setChoices] = useState<ReadonlySet<string>>();
   const [saveResult, setSaveResult] = useState<"saved" | "error">();
-  const shownApps = apps.filter(({ key }) => hiddenApps?.[key] !== true);
+  const isHidden = (key: string): boolean =>
+    (hiddenApps?.[`apps/${key}`] ?? hiddenApps?.[getPreferredName(key)]) ===
+    true;
+  const shownApps = apps.filter(({ key }) => !isHidden(key));
   const displayedApps = choices ? apps : shownApps;
   const sections = launcherGroupOrder.flatMap((group) => {
     const groupApps = displayedApps.filter((app) => app.group === group);
@@ -60,7 +64,7 @@ export function ToolsAppLauncher({
     }
     const changes = apps.flatMap(({ key }) => {
       const hidden = !choices.has(key);
-      return hidden === (hiddenApps?.[key] === true) ? [] : [{ key, hidden }];
+      return hidden === isHidden(key) ? [] : [{ key, hidden }];
     });
     if (changes.length === 0 || (await onSaveApps(changes))) {
       setChoices(undefined);

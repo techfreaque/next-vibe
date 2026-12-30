@@ -242,6 +242,15 @@ const ADMIN_ENDPOINTS_PATH = "tools";
 const PALETTE_RETURN_STATE = JSON.stringify({ toolsReturn: "palette" });
 const BROWSE_RETURN_STATE = JSON.stringify({ toolsReturn: "browse" });
 const TOOL_STACK_STATE = JSON.stringify({ toolsEntry: "stack" });
+function companyArgs(
+  scope: LibraryCatalog["entries"][number]["scope"],
+  targetCompanyId?: string,
+): Record<string, string> | undefined {
+  return scope === "company" && targetCompanyId
+    ? { companyId: targetCompanyId }
+    : undefined;
+}
+
 const CATALOG_SEARCH_ID = "tools-catalog-search";
 const recentToolsSchema = z.array(z.string());
 const subscribeToHydration = (): (() => void) => () => undefined;
@@ -1967,6 +1976,7 @@ export function HelpToolsWidget(): JSX.Element {
       data: Record<string, string>;
       requireComplete?: true;
       fromShell?: true;
+      keepCompany?: boolean;
       /** /tools app the tool opens in (`?app=`), for tools several apps list. */
       app?: string;
     },
@@ -2035,6 +2045,7 @@ export function HelpToolsWidget(): JSX.Element {
         // opened without other arguments should follow later workspace switches.
         const followsWorkspaceCompany =
           prefill?.fromShell &&
+          !prefill.keepCompany &&
           endpointDef.ui?.view?.company?.request === "companyId" &&
           companyId !== undefined &&
           companyId === activeCompany?.id &&
@@ -2988,6 +2999,7 @@ export function HelpToolsWidget(): JSX.Element {
           recordNavigationEntry?.params ?? selectedToolInputs,
         )
       : undefined;
+    const pageCompanyId = companyOnRecord?.id ?? explicitCompanyId;
     const browsingWorkspace =
       !pageEndpoint && !isRestoringTool && !unavailableSelection;
     const companyInToolbar = hasLocalWorkspace
@@ -3299,6 +3311,7 @@ export function HelpToolsWidget(): JSX.Element {
       void handleOpenTool(route, {
         data: args ?? {},
         fromShell: true,
+        keepCompany: !!pageCompanyId && args?.companyId === pageCompanyId,
         ...(app ? { app } : {}),
       });
     };
@@ -3394,9 +3407,7 @@ export function HelpToolsWidget(): JSX.Element {
     const entryArgs = (
       scope: LibraryCatalog["entries"][number]["scope"],
     ): Record<string, string> | undefined =>
-      scope === "company" && libraryCatalog?.companyId
-        ? { companyId: libraryCatalog.companyId }
-        : undefined;
+      companyArgs(scope, pageCompanyId ?? libraryCatalog?.companyId);
     // The address openShellTool writes. The page adds the current company.
     const toolHref = (
       route: string,
@@ -3417,7 +3428,11 @@ export function HelpToolsWidget(): JSX.Element {
     const appHref = (app: ToolsApp): string =>
       app.link
         ? `/${locale}${app.link}`
-        : toolHref(app.defaultRoute, undefined, app.key);
+        : toolHref(
+            app.defaultRoute,
+            companyArgs(app.defaultScope, pageCompanyId),
+            app.key,
+          );
     const openApp = (app: ToolsApp): void => {
       if (app.link) {
         router.push(`/${locale}${app.link}`);
@@ -3484,7 +3499,14 @@ export function HelpToolsWidget(): JSX.Element {
           group: entry.group,
           href: entry.href
             ? `/${locale}${entry.href}`
-            : toolHref(entry.route, entry.args, currentApp.key),
+            : toolHref(
+                entry.route,
+                {
+                  ...companyArgs(entry.scope, pageCompanyId),
+                  ...entry.args,
+                },
+                currentApp.key,
+              ),
           onSelect: (): void =>
             entry.href
               ? router.push(`/${locale}${entry.href}`)
@@ -3838,7 +3860,7 @@ export function HelpToolsWidget(): JSX.Element {
                       saveToolPreferences(
                         changes.map(({ key, hidden }) => ({
                           key: "webAppHidden",
-                          toolId: key,
+                          toolId: `apps/${key}`,
                           value: hidden,
                         })),
                       )

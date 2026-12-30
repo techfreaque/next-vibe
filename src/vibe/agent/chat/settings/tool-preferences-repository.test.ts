@@ -37,8 +37,8 @@ describe("persisted tool preferences", () => {
         write({ toolId: WEB_SEARCH_ALIAS, key: "webHidden", value: true }),
         write({ toolId: WEB_SEARCH_ALIAS, key: "chatPins", value: true }),
         write({ toolId: WEB_SEARCH_ALIAS, key: "aiEnabled", value: false }),
-        write({ toolId: "inventory", key: "webAppHidden", value: true }),
-        write({ toolId: "bank", key: "webAppHidden", value: false }),
+        write({ toolId: "apps/inventory", key: "webAppHidden", value: true }),
+        write({ toolId: "apps/credits", key: "webAppHidden", value: false }),
       ]);
       expect(results.every((result) => result.success)).toBe(true);
       const settings = await ChatSettingsRepository.getSettings(
@@ -50,7 +50,7 @@ describe("persisted tool preferences", () => {
         webHidden: { [WEB_SEARCH_ALIAS]: true },
         chatPins: { [WEB_SEARCH_ALIAS]: true },
         aiEnabled: { [WEB_SEARCH_ALIAS]: false },
-        webAppHidden: { inventory: true, bank: false },
+        webAppHidden: { "apps/inventory": true, "apps/credits": false },
       });
 
       const context = await resolveAgentContext({

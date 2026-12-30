@@ -191,6 +191,17 @@ describe("Fixed company on authorized ERP records", () => {
             );
           }
           await page.setViewportSize({ width: 1440, height: 900 });
+          if (record.name === "invoice") {
+            const invoiceApp = toolbar.locator('a[href*="/tools/payment-invoice-list"]').first();
+            await Promise.all([
+              page.waitForURL((url) =>
+                url.pathname.endsWith("/tools/payment-invoice-list") &&
+                url.searchParams.get("arg.companyId") === recordCompany.companyId,
+              ),
+              invoiceApp.click(),
+            ]);
+            await fixedCompanyReady();
+          }
         }
 
         const [missing] = await Promise.all([
