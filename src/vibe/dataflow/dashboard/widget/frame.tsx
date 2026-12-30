@@ -41,6 +41,7 @@ export function Section({
   return (
     <SectionGroup
       title={heading}
+      wrapTitle
       subtitle={[count, note].filter(Boolean).join(" · ") || undefined}
       className="h-full min-w-0 overflow-hidden"
     >

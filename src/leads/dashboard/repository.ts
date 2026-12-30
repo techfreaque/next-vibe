@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -14,12 +15,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
-import { serializeWindow } from "next-vibe/unified-ui/analytics/window";
+import {
+  type AnalyticsWindow,
+  serializeWindow,
+  toDayKey,
+} from "next-vibe/unified-ui/analytics/window";
 
 import {
   computeFlaggedSummary,
@@ -31,11 +39,113 @@ import {
   resolveLeadWindow,
 } from "../analytics/acquisition/repository";
 import { AbuseGroupBy } from "../analytics/enum";
-import type { LeadsDashboardResponseOutput } from "./definition";
+import type {
+  LeadsDashboardRequestOutput,
+  LeadsDashboardResponseOutput,
+} from "./definition";
+import { leadDashboardFigures, leadSnapshotRange } from "./figures";
 import type { LeadsDashboardT } from "./i18n";
+import { leadsDashboard } from "./layout";
 import { summarizeLeads } from "./summary";
 
+async function readLeadSnapshot(
+  win: AnalyticsWindow,
+): Promise<LeadsDashboardResponseOutput["last7Days"]> {
+  const [core, abuse, flagged] = await Promise.all([
+    computeAcquisitionCore(win, {}),
+    computeFlaggedSummary(win, {}, AbuseGroupBy.IP_PREFIX, DEFAULT_MIN_LEADS),
+    flaggedTrend(win, {}, AbuseGroupBy.IP_PREFIX, DEFAULT_MIN_LEADS),
+  ]);
+  const series = (key: string): number[] =>
+    core.trend.series.find((entry) => entry.key === key)?.values ?? [];
+  return {
+    window: serializeWindow(win),
+    humanLeads: core.kpis.humanLeads,
+    botLeads: core.kpis.botLeads,
+    signups: core.kpis.signups,
+    payers: core.kpis.payers,
+    flaggedNetworks: abuse.flaggedClusters,
+    humanTrend: series("humanLeads"),
+    signupTrend: series("signups"),
+    botTrend: series("botLeads"),
+    payerTrend: series("payers"),
+    flaggedTrend:
+      flagged.series.find((entry) => entry.key === "flagged")?.values ?? [],
+  };
+}
+
 export class LeadsDashboardRepository {
+  static async openDashboard(
+    data: LeadsDashboardRequestOutput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: LeadsDashboardT,
+  ): Promise<ResponseType<LeadsDashboardResponseOutput>> {
+    const report = await this.getDashboard(logger, t);
+    if (!report.success) {
+      return report;
+    }
+    const { last7Days, recentLeads } = report.data;
+    const standardRange = leadSnapshotRange(last7Days);
+    if (data.figures?.length) {
+      let snapshot = last7Days;
+      const { range } = data;
+      if (
+        range &&
+        wantsFigure(
+          data.figures,
+          "humanLeads",
+          "signups",
+          "payers",
+          "flaggedNetworks",
+          "acquisitionAttention",
+        ) &&
+        (range.from.getTime() !== standardRange.from.getTime() ||
+          range.to.getTime() !== standardRange.to.getTime())
+      ) {
+        try {
+          snapshot = await readLeadSnapshot(
+            await resolveLeadWindow({
+              range: AnalyticsRange.CUSTOM,
+              from: toDayKey(range.from),
+              to: toDayKey(new Date(range.to.getTime() - 1)),
+            }),
+          );
+        } catch (error) {
+          logger.error(
+            "Failed to read the lead dashboard period",
+            error instanceof Error
+              ? databaseFailureDiagnostics(error)
+              : { errorType: typeof error },
+          );
+          return fail({
+            message: t("get.errors.server.title"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+      }
+      return success({
+        ...report.data,
+        ...leadDashboardFigures(snapshot, recentLeads, t),
+      });
+    }
+    const opened = await SenseDashboardRepository.open({
+      shipped: leadsDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      defaultRange: standardRange,
+      editing: data.editing,
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async getDashboard(
     logger: EndpointLogger,
     t: LeadsDashboardT,
@@ -170,35 +280,8 @@ export class LeadsDashboardRepository {
       const win = await resolveLeadWindow({
         range: AnalyticsRange.LAST_7_DAYS,
       });
-      const [core, abuse, flagged] = await Promise.all([
-        computeAcquisitionCore(win, {}),
-        computeFlaggedSummary(
-          win,
-          {},
-          AbuseGroupBy.IP_PREFIX,
-          DEFAULT_MIN_LEADS,
-        ),
-        flaggedTrend(win, {}, AbuseGroupBy.IP_PREFIX, DEFAULT_MIN_LEADS),
-      ]);
-      const series = (key: string): number[] =>
-        core.trend.series.find((entry) => entry.key === key)?.values ?? [];
-
       const dashboard: LeadsDashboardResponseOutput = {
-        last7Days: {
-          window: serializeWindow(win),
-          humanLeads: core.kpis.humanLeads,
-          botLeads: core.kpis.botLeads,
-          signups: core.kpis.signups,
-          payers: core.kpis.payers,
-          flaggedNetworks: abuse.flaggedClusters,
-          humanTrend: series("humanLeads"),
-          signupTrend: series("signups"),
-          botTrend: series("botLeads"),
-          payerTrend: series("payers"),
-          flaggedTrend:
-            flagged.series.find((entry) => entry.key === "flagged")?.values ??
-            [],
-        },
+        last7Days: await readLeadSnapshot(win),
         activeLeadsCount,
         newThisWeekCount,
         runningCampaignsCount,

@@ -10,6 +10,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { countFigure } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
@@ -26,8 +29,66 @@ import type {
   AuditControlsListRequest,
   AuditControlsListResponse,
 } from "./definition";
+import { auditControlsDashboard } from "./layout";
 
 export class AuditControlsListRepository {
+  static async openDashboard(
+    data: AuditControlsListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AuditControlsListResponse>> {
+    const report = await this.list(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      const { profileConfigured, notConfiguredReason, summary } = report.data;
+      return success({
+        ...report.data,
+        profileStatus: {
+          kind: "status",
+          items: [
+            profileConfigured
+              ? {
+                  key: "coverage",
+                  label: t("list.draftTitle"),
+                  detail: t("list.draftNotice"),
+                  state: "warning",
+                }
+              : {
+                  key: "coverage",
+                  label: t("list.notConfiguredTitle"),
+                  detail: `${t(
+                    notConfiguredReason === "currency"
+                      ? "list.notConfiguredCurrency"
+                      : "list.notConfiguredCountry",
+                  )} ${t("list.ibanOnly")}`,
+                  state: "critical",
+                },
+          ],
+        },
+        openHigh: countFigure(summary.openHigh),
+        openMedium: countFigure(summary.openMedium),
+        openLow: countFigure(summary.openLow),
+      });
+    }
+    const opened = await SenseDashboardRepository.open({
+      shipped: auditControlsDashboard,
+      title: t("list.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: report.data.canWrite,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async list(
     data: AuditControlsListRequest,
     userId: string,

@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      DebtListRepository.list(data, user.id, logger, locale),
+      DebtListRepository.openDashboard(data, user, logger, locale),
   },
 });

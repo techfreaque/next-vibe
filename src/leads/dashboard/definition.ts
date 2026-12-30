@@ -9,6 +9,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { categorySummarySchema } from "next-vibe/unified-ui/_shared/category-summary";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -19,6 +25,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { LEADS_DASHBOARD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import {
   leadSummaryLabel,
@@ -30,6 +37,10 @@ import {
 const LeadsDashboardWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LeadsDashboardWidget })),
 );
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.response.last7Days",
+});
 
 const sampleDashboard = {
   last7Days: {
@@ -104,7 +115,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["leads", "dashboard"],
-  aliases: ["leads-dashboard"],
+  aliases: [LEADS_DASHBOARD_ALIAS],
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
@@ -126,6 +137,30 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: LeadsDashboardWidgetLazy,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "get.response.last7Days",
+        figures: "get.titleShort",
+      }),
+      humanLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.humanLeads",
+      }),
+      signups: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.signups",
+      }),
+      payers: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.payers",
+      }),
+      flaggedNetworks: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.flaggedNetworks",
+      }),
+      acquisitionAttention: senseFigureField(scopedTranslation, "status", {
+        label: "widget.attention",
+      }),
+      recentIdentifiedLeads: senseFigureField(scopedTranslation, "records", {
+        label: "widget.recentLeads",
+      }),
       summary: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.titleShort",
@@ -228,6 +263,7 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {}, empty: {} },
     responses: {
       default: {
         ...sampleDashboard,
@@ -238,6 +274,7 @@ const { GET } = createEndpoint({
   },
 });
 
+export type LeadsDashboardRequestOutput = typeof GET.types.RequestOutput;
 export type LeadsDashboardResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;

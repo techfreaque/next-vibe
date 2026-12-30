@@ -1,9 +1,7 @@
 "use client";
 
-import { Div } from "next-vibe/ui/components/div";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -50,46 +48,6 @@ function FindingStatusPill({
   );
 }
 
-/** How far the checks can be trusted, and what is open by severity. */
-function AuditState(): JSX.Element | null {
-  const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  if (!data) {
-    return null;
-  }
-  const { openHigh, openMedium, openLow, openTotal } = data.summary;
-  return (
-    <Div className="mt-3 flex flex-col gap-2">
-      {data.profileConfigured ? (
-        <ResultBanner
-          variant="warning"
-          title={t("list.draftTitle")}
-          message={t("list.draftNotice")}
-        />
-      ) : (
-        <ResultBanner
-          variant="danger"
-          title={t("list.notConfiguredTitle")}
-          message={`${
-            data.notConfiguredReason === "currency"
-              ? t("list.notConfiguredCurrency")
-              : t("list.notConfiguredCountry")
-          } ${t("list.ibanOnly")}`}
-        />
-      )}
-      {openTotal > 0 && (
-        <P className="text-sm text-muted-foreground">
-          {[
-            `${t("list.openHigh")}: ${openHigh}`,
-            `${t("list.openMedium")}: ${openMedium}`,
-            `${t("list.openLow")}: ${openLow}`,
-          ].join(" · ")}
-        </P>
-      )}
-    </Div>
-  );
-}
-
 export function AuditControlsListControls({
   children,
 }: {
@@ -116,7 +74,7 @@ export function AuditControlsListControls({
     <CollectionButtons
       allowed={data?.canWrite === true}
       main={{ label: t("list.scanAction"), onClick: scan }}
-      header={<AuditState />}
+      header={data?.view && <SenseDashboardWidget inline />}
       renderCell={(...[column, , { id }]) => {
         const row = typeof id === "string" ? rows.get(id) : undefined;
         if (row && column === "severity") {
@@ -148,19 +106,23 @@ function pills(
 export function AuditControlsListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const findings = useWidgetValue<typeof definition.GET>()?.findings ?? [];
+  const data = useWidgetValue<typeof definition.GET>();
+  const findings = data?.findings ?? [];
   return (
-    <CollectionResult
-      title={t("list.titleShort")}
-      description={t("list.description")}
-      empty={t("list.empty")}
-      emptyHint={t("list.emptyHint")}
-      rows={findings.map((row) => ({
-        id: row.id,
-        title: row.title,
-        facts: [row.summary, formatDocDate(row.detectedAt, locale)],
-        badges: pills(row.severity, row.status),
-      }))}
-    />
+    <>
+      {data?.view && <SenseDashboardWidget inline />}
+      <CollectionResult
+        title={t("list.titleShort")}
+        description={t("list.description")}
+        empty={t("list.empty")}
+        emptyHint={t("list.emptyHint")}
+        rows={findings.map((row) => ({
+          id: row.id,
+          title: row.title,
+          facts: [row.summary, formatDocDate(row.detectedAt, locale)],
+          badges: pills(row.severity, row.status),
+        }))}
+      />
+    </>
   );
 }

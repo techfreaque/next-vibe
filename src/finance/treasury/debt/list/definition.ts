@@ -6,6 +6,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -26,6 +32,7 @@ import {
 } from "../enum";
 import { debtErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
+import { TREASURY_DEBT_LIST_ALIAS } from "./layout";
 
 const DebtListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.DebtListWidget })),
@@ -48,10 +55,26 @@ const currencyTotalSchema = z.object({
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
 const EXAMPLE_FACILITY_ID = "00000000-0000-4000-8000-000000000101";
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.currencyTotals",
+});
+
 const fields = customWidgetObject({
   render: DebtListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.currencyTotals",
+      figures: "fields.currencyTotals",
+    }),
+    balancesByCurrency: senseFigureField(scopedTranslation, "records", {
+      label: "fields.currencyTotals",
+    }),
+    facilityCount: senseFigureField(scopedTranslation, "scalar", {
+      label: "fields.facilities",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -195,7 +218,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["finance", "treasury", "debt", "list"],
-  aliases: ["treasury-debt-list"],
+  aliases: [TREASURY_DEBT_LIST_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,
@@ -247,8 +270,6 @@ const { GET } = createEndpoint({
       money: [
         { field: "principalAmount", currency: "currency" },
         { field: "nextPayment", currency: "currency" },
-      ],
-      sums: [
         { field: "remainingPrincipal", currency: "currency" },
         { field: "remainingInterest", currency: "currency" },
         { field: "remainingPayments", currency: "currency" },

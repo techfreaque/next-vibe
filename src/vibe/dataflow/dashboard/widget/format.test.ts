@@ -29,6 +29,14 @@ it("reads the currency of an amount from its row", () => {
   });
 });
 
+it("keeps the declared precision when a row supplies its currency", () => {
+  const column = {
+    ...columns[1]!,
+    unit: { kind: "money", currency: "EUR", precision: 4, scale: "decimal" },
+  } as const;
+  expect(formatCell(column, { key: "USD", cells: { value: "5.0123", currency: "USD" } }, "en-US")).toBe("$5.0123");
+});
+
 it("names the chosen period only when the figure covers it", () => {
   const now = new Date("2026-12-29T10:00:00Z");
   const covered = (from: string, to: string): string =>

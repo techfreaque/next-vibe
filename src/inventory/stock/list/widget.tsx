@@ -1,6 +1,7 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -73,6 +74,7 @@ export function StockCollectionControls({
   return (
     <CollectionButtons
       allowed={view?.canWrite}
+      header={view?.view && <SenseDashboardWidget inline />}
       main={
         productId
           ? { label: t("stockReceive.post.title"), onClick: receive }
@@ -253,6 +255,9 @@ export function InventoryStockListWidget(): JSX.Element {
       )}
       {data && (
         <>
+          {data.view && !onPick && !search.trim() && (
+            <SenseDashboardWidget inline />
+          )}
           {interactive && rows.length > 0 && (
             <Div className="flex max-w-sm flex-col gap-1">
               <Label htmlFor={inputId}>

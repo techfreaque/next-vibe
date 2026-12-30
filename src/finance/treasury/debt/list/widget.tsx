@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   formatDocDate,
   formatMoney,
@@ -29,6 +30,7 @@ export function DebtListControls({
   return (
     <CollectionButtons
       allowed={data?.canWrite}
+      header={data?.view && <SenseDashboardWidget inline />}
       main={{
         label: t("list.createAction"),
         onClick: () => {
@@ -49,29 +51,33 @@ export function DebtListControls({
 export function DebtListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const rows = useWidgetValue<typeof definition.GET>()?.facilities ?? [];
+  const data = useWidgetValue<typeof definition.GET>();
+  const rows = data?.facilities ?? [];
   return (
-    <CollectionResult
-      title={t("list.title")}
-      description={t("list.description")}
-      empty={t("list.empty")}
-      emptyHint={t("list.description")}
-      rows={rows.map((row) => ({
-        id: row.id,
-        title: row.name,
-        facts: [
-          row.facilityNumber,
-          row.lenderName,
-          t("list.progress", {
-            posted: String(row.postedCount),
-            total: String(row.postedCount + row.scheduledCount),
-          }),
-          row.nextDueDate
-            ? `${t("list.nextDue")}: ${formatDocDate(row.nextDueDate, locale)}`
-            : t(`facilityStatus.${row.status}`),
-        ],
-        meta: formatMoney(row.remainingPrincipal, row.currency, locale),
-      }))}
-    />
+    <>
+      {data?.view && <SenseDashboardWidget inline />}
+      <CollectionResult
+        title={t("list.title")}
+        description={t("list.description")}
+        empty={t("list.empty")}
+        emptyHint={t("list.description")}
+        rows={rows.map((row) => ({
+          id: row.id,
+          title: row.name,
+          facts: [
+            row.facilityNumber,
+            row.lenderName,
+            t("list.progress", {
+              posted: String(row.postedCount),
+              total: String(row.postedCount + row.scheduledCount),
+            }),
+            row.nextDueDate
+              ? `${t("list.nextDue")}: ${formatDocDate(row.nextDueDate, locale)}`
+              : t(`facilityStatus.${row.status}`),
+          ],
+          meta: formatMoney(row.remainingPrincipal, row.currency, locale),
+        }))}
+      />
+    </>
   );
 }

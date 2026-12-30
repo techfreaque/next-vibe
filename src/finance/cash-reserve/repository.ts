@@ -10,6 +10,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -21,7 +23,9 @@ import { formatCentsDecimal as centsToAmount } from "@/payment/bill/payment-batc
 import { cashReservePolicies } from "./db";
 import type { CashReserveRequest, CashReserveResponse } from "./definition";
 import { ReserveState, type ReserveStateValue } from "./enum";
+import { cashReserveFigures } from "./figures";
 import { scopedTranslation } from "./i18n";
+import { cashReserveDashboard } from "./layout";
 import {
   averageMonthlyCents,
   computeCashReserve,
@@ -64,6 +68,42 @@ function addDays(isoDate: string, days: number): string {
 }
 
 export class CashReserveRepository {
+  static async openDashboard(
+    data: CashReserveRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CashReserveResponse>> {
+    const report = await this.report(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        ...cashReserveFigures(report.data, data.range, locale),
+      });
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const opened = await SenseDashboardRepository.open({
+      shipped: cashReserveDashboard,
+      title: t("reserve.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: report.data.canManage,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(`${report.data.today}T00:00:00.000Z`),
+        to: new Date(`${addDays(report.data.horizonEnd, 1)}T00:00:00.000Z`),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async report(
     data: CashReserveRequest,
     userId: string,

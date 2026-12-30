@@ -10,6 +10,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { countFigure, textColumn } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { canWriteJournal } from "@/chart-of-accounts/journal/templates/access";
@@ -22,6 +25,7 @@ import { facilityFigures } from "../figures";
 import { scopedTranslation } from "../i18n";
 import { formatCents, parseDecimalStringToCents } from "../schedule";
 import type { DebtListRequest, DebtListResponse } from "./definition";
+import { treasuryDebtDashboard } from "./layout";
 
 interface CurrencyAccumulator {
   currency: string;
@@ -33,6 +37,73 @@ interface CurrencyAccumulator {
 }
 
 export class DebtListRepository {
+  static async openDashboard(
+    data: DebtListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<DebtListResponse>> {
+    const report = await this.list(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      const { total, currencyTotals } = report.data;
+      return success({
+        ...report.data,
+        facilityCount: countFigure(total),
+        balancesByCurrency: {
+          kind: "records",
+          columns: [
+            textColumn("code", t("fields.currency")),
+            ...[
+              { id: "principal", label: t("list.remainingPrincipal") },
+              { id: "interest", label: t("list.remainingInterest") },
+              { id: "outflow", label: t("list.totalScheduledOutflow") },
+            ].map((column) => ({
+              ...column,
+              type: "decimal" as const,
+              nullable: false,
+              currencyColumn: "currency",
+            })),
+            textColumn("currency", t("fields.currency")),
+          ],
+          rows: currencyTotals.map((row) => ({
+            key: row.currency,
+            cells: {
+              code: row.currency,
+              currency: row.currency,
+              principal: row.remainingPrincipal,
+              interest: row.remainingInterest,
+              outflow: row.totalScheduledOutflow,
+            },
+          })),
+          filteredTotal: currencyTotals.length,
+          nextCursor: null,
+        },
+      });
+    }
+    const { facilityType, status } = data;
+    const opened = await SenseDashboardRepository.open({
+      shipped: treasuryDebtDashboard,
+      title: t("list.title"),
+      actor: { user, locale },
+      companyId: data.companyId,
+      canShare: report.data.canWrite,
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        ...(facilityType ? { facilityType } : {}),
+        ...(status ? { status } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async list(
     data: DebtListRequest,
     userId: string,

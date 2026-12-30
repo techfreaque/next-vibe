@@ -13,6 +13,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { numberColumn, textColumn } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
 
@@ -33,6 +36,7 @@ import type {
   InventoryStockListGetRequestOutput,
   InventoryStockListGetResponseOutput,
 } from "./definition";
+import { stockListDashboard } from "./layout";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "./threshold";
 
 function escapeLike(value: string): string {
@@ -51,6 +55,73 @@ function stockStatusOf(row: {
 }
 
 export class InventoryStockListRepository {
+  static async openDashboard(
+    data: InventoryStockListGetRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InventoryStockListGetResponseOutput>> {
+    const report = await this.listStock(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      const { valueTotals } = report.data;
+      const currency = valueTotals[0]?.currency;
+      return success({
+        ...report.data,
+        stockValueByCurrency: {
+          kind: "records",
+          columns: [
+            textColumn("code", t("stockList.get.response.currency")),
+            {
+              ...numberColumn(
+                "value",
+                t("stockList.get.widget.stockValue"),
+                currency
+                  ? { kind: "money", currency, precision: 4, scale: "decimal" }
+                  : undefined,
+              ),
+              currencyColumn: "currency",
+            },
+            textColumn("currency", t("stockList.get.response.currency")),
+          ],
+          rows: valueTotals.map((row) => ({
+            key: row.currency,
+            cells: {
+              code: row.currency,
+              currency: row.currency,
+              value: row.amount,
+            },
+          })),
+          filteredTotal: valueTotals.length,
+          nextCursor: null,
+        },
+      });
+    }
+    const { status, search, productId, warehouseId } = data;
+    const opened = await SenseDashboardRepository.open({
+      shipped: stockListDashboard,
+      title: t("stockList.get.title"),
+      actor: { user, locale },
+      companyId: report.data.selectedCompanyId,
+      canShare: report.data.canWrite ?? false,
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        ...(status ? { status } : {}),
+        ...(search ? { search } : {}),
+        ...(productId ? { productId } : {}),
+        ...(warehouseId ? { warehouseId } : {}),
+      },
+      logger,
+    });
+    return opened.success
+      ? success({ ...report.data, ...opened.data })
+      : opened;
+  }
+
   static async listStock(
     data: InventoryStockListGetRequestOutput,
     userId: string,

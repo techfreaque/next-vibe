@@ -6,6 +6,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -30,6 +36,7 @@ import {
   auditStatusOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { AUDIT_CONTROLS_LIST_ALIAS } from "./layout";
 
 const AuditControlsListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AuditControlsListWidget })),
@@ -42,10 +49,32 @@ const AuditControlsListControlsLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AuditControlsListControls })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.summary",
+});
+
 const fields = customWidgetObject({
   render: AuditControlsListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.summary",
+      figures: "fields.summary",
+    }),
+    profileStatus: senseFigureField(scopedTranslation, "status", {
+      label: "fields.profileConfigured",
+    }),
+    openHigh: senseFigureField(scopedTranslation, "scalar", {
+      label: "list.openHigh",
+    }),
+    openMedium: senseFigureField(scopedTranslation, "scalar", {
+      label: "list.openMedium",
+    }),
+    openLow: senseFigureField(scopedTranslation, "scalar", {
+      label: "list.openLow",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -207,7 +236,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["finance", "audit-controls", "list"],
-  aliases: ["audit-controls-list"],
+  aliases: [AUDIT_CONTROLS_LIST_ALIAS],
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,

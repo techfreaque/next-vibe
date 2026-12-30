@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      InventoryStockListRepository.listStock(data, user.id, logger, locale),
+      InventoryStockListRepository.openDashboard(data, user, logger, locale),
   },
 });

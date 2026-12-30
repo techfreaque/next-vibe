@@ -103,9 +103,12 @@ export function cellUnit(column: SenseColumn, row: Row): SenseUnit | undefined {
   const currency = column.currencyColumn
     ? row.cells[column.currencyColumn]
     : undefined;
+  const unit = column.unit;
   return typeof currency === "string"
-    ? { kind: "money", currency, precision: 2, scale: "decimal" }
-    : column.unit;
+    ? unit?.kind === "money"
+      ? { ...unit, currency }
+      : { kind: "money", currency, precision: 2, scale: "decimal" }
+    : unit;
 }
 
 /** The rows of a column stand in different currencies: nothing to compare. */

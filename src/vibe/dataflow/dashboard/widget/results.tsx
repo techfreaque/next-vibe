@@ -591,6 +591,7 @@ function StatusList({
               className={ROW}
               title={item.label}
               wrapTitle
+              wrapSubtitle
               subtitle={item.detail}
               trailing={
                 <StatusPill

@@ -22,17 +22,57 @@ import { category } from "../category";
 import { scopedTranslation as createTranslation } from "../create/i18n";
 import { scopedTranslation as importTranslation } from "../import/i18n";
 import dashboard from "./definition";
+import { leadDashboardFigures } from "./figures";
 import { scopedTranslation } from "./i18n";
+import { leadsDashboard } from "./layout";
 
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: shellT } = shellTranslation.scopedT(E2E_LOCALE);
 const categoryLabel = category.label[E2E_LOCALE] ?? category.label["en-US"];
 const dashboardPath = "/tools/leads-dashboard";
 
+function dashboardExample(
+  example: "default" | "empty",
+  locale: Parameters<typeof scopedTranslation.scopedT>[0],
+) {
+  const { t } = scopedTranslation.scopedT(locale);
+  const response = dashboard.GET.responseSchema.parse(
+    dashboard.GET.examples.responses?.[example],
+  );
+  const figures = new Map(
+    Object.entries(leadDashboardFigures(response.last7Days, response.recentLeads, t)),
+  );
+  const headings = new Map([
+    ["humanLeads", t("widget.humanLeads")],
+    ["signups", t("widget.signups")],
+    ["payers", t("widget.payers")],
+    ["flaggedNetworks", t("widget.flaggedNetworks")],
+    ["acquisitionAttention", t("widget.attention")],
+    ["recentIdentifiedLeads", t("widget.recentLeads")],
+  ]);
+  const view = {
+    dashboard: leadsDashboard.dashboard,
+    title: t("get.title"),
+    companyId: null,
+    origin: "default",
+    canShare: true,
+    period: null,
+    range: null,
+    actions: [],
+    links: [],
+    blocks: leadsDashboard.blocks.map((block) => ({
+      ...block,
+      heading: headings.get(block.source.figure) ?? block.source.figure,
+      result: figures.get(block.source.figure) ?? null,
+    })),
+  };
+  return dashboard.GET.responseSchema.parse({ ...response, view });
+}
+
 function marketingTile(page: Page) {
   return page
     .locator(`[data-tools-launcher] [data-tools-app="${category.key}"]`)
-    .and(page.getByRole("button", { name: categoryLabel, exact: true }));
+    .and(page.getByRole("link", { name: categoryLabel, exact: true }));
 }
 
 function currentBreadcrumb(page: Page, locale = E2E_LOCALE) {
@@ -66,13 +106,15 @@ describe("E2E: Leads workspace", () => {
       const { t: reviewT } = scopedTranslation.scopedT(locale);
       const { t: createT } = createTranslation.scopedT(locale);
       const { t: importT } = importTranslation.scopedT(locale);
-      const sample = dashboard.GET.responseSchema.parse(dashboard.GET.examples.responses?.default);
+      const sample = dashboardExample("default", locale);
       await page.route(/\/api\/[^/]+\/leads\/dashboard(?:\?|$)/u, (route) =>
         route.fulfill({ json: { success: true, data: sample } }),
       );
       await authAtlas(fixture, await resolveTestAdminUser());
       const dashboardTool = page.locator("#admin-tool-leads-dashboard");
-      const opener = dashboardTool.getByText(reviewT("widget.humanLeads"), { exact: true });
+      const opener = dashboardTool
+        .locator('[data-sense-block="humanLeads"]')
+        .getByText(reviewT("widget.humanLeads"));
       await fixture.goto(dashboardPath, locale);
       await opener.waitFor();
       await saveAdminReviewScreenshots(page, "leads-dashboard", locale);
@@ -134,7 +176,9 @@ describe("E2E: Leads workspace", () => {
       expect(await page.getByText(id, { exact: true }).count()).toBe(0);
       await captureFixture(page, "detail");
 
-      const acquisition = dashboardTool.getByText(t("widget.humanLeads"), { exact: true });
+      const acquisition = dashboardTool
+        .locator('[data-sense-block="humanLeads"]')
+        .getByText(t("widget.humanLeads"));
       await gotoReady(dashboardPath, () => acquisition.waitFor());
       await acquisition.click();
       await page.locator("#admin-tool-acquisition-report").waitFor();
@@ -145,11 +189,10 @@ describe("E2E: Leads workspace", () => {
     "opens an empty Lead Dashboard from the app grid and finds it again in search",
     async ({ gotoReady, loginAs, page }) => {
       await loginAs(await resolveTestAdminUser());
-      const examples = dashboard.GET.examples.responses;
-      const response = dashboard.GET.responseSchema.parse(examples?.empty);
+      const response = dashboardExample("empty", E2E_LOCALE);
       expect(response.summary?.kpis.every((kpi) => kpi.value === 0)).toBe(true);
       expect(response.summary?.recent).toEqual([]);
-      const populated = dashboard.GET.responseSchema.parse(examples?.default);
+      const populated = dashboardExample("default", E2E_LOCALE);
       expect(populated.summary?.kpis[0]?.value).toBe(120);
       await page.route(/\/api\/[^/]+\/leads\/dashboard(?:\?|$)/, (route) =>
         route.fulfill({ json: { success: true, data: response } }),
@@ -158,9 +201,9 @@ describe("E2E: Leads workspace", () => {
       await marketingTile(page).click();
       const dashboardTool = page.locator("#admin-tool-leads-dashboard");
       await dashboardTool.getByText(t("widget.noAttention"), { exact: true }).waitFor();
-      expect(await dashboardTool.getByText(t("widget.recentLeads"), { exact: true }).count()).toBe(
-        0,
-      );
+      expect(
+        await dashboardTool.locator('[data-sense-block="recentIdentifiedLeads"]').count(),
+      ).toBe(0);
       await captureFixture(page, "empty");
 
       await gotoReady("/tools", () => waitForToolsShell(page));

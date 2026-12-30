@@ -12,6 +12,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -42,10 +48,23 @@ const StockCollectionControls = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.StockCollectionControls })),
 );
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "stockList.get.widget.stockValue",
+});
+
 const fields = customWidgetObject({
   usage: { request: "data", response: true } as const,
   render: InventoryStockListWidget,
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "stockList.get.widget.stockValue",
+      figures: "stockList.get.widget.stockValue",
+    }),
+    stockValueByCurrency: senseFigureField(scopedTranslation, "records", {
+      label: "stockList.get.widget.stockValue",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -277,10 +296,10 @@ const { GET } = createEndpoint({
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "stockStatus", filter: "status", counts: "statusCounts" },
-      sums: [
-        { field: "stockValue", currency: "currency", total: "valueTotals" },
+      money: [
+        { field: "unitCost", currency: "currency" },
+        { field: "stockValue", currency: "currency" },
       ],
-      money: [{ field: "unitCost", currency: "currency" }],
       savable: ["status", "warehouseId"],
       presets: [
         {

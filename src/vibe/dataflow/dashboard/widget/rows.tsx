@@ -202,7 +202,15 @@ export function Rows({
   // Compact tables keep column labels so the amount still has a meaning.
   const amounts = (row: Row): string[] =>
     numbers
-      .filter(({ id }) => typeof row.cells[id] === "number")
+      .filter(({ id }) => {
+        const value = row.cells[id];
+        return (
+          typeof value === "number" ||
+          (typeof value === "string" &&
+            value.trim() !== "" &&
+            Number.isFinite(Number(value)))
+        );
+      })
       .map((column) => {
         const value = formatCell(column, row, locale);
         const isMoney = column.currencyColumn || column.unit?.kind === "money";

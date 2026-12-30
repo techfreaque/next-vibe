@@ -9,6 +9,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -29,12 +35,17 @@ import {
 } from "./definition-shared";
 import { ReserveState, ReserveStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { CASH_RESERVE_ALIAS } from "./layout";
 
 const CashReserveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CashReserveWidget })),
 );
 
-export const CASH_RESERVE_ALIAS = "cash-reserve" as const;
+export { CASH_RESERVE_ALIAS } from "./layout";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.horizonEnd",
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -59,6 +70,45 @@ const { GET } = createEndpoint({
     render: CashReserveWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "fields.horizonEnd",
+        figures: "reserve.titleShort",
+      }),
+      reserveStatus: senseFigureField(scopedTranslation, "status", {
+        label: "fields.state",
+      }),
+      cashFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.cash",
+      }),
+      requiredFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.requiredReserve",
+      }),
+      freeFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.freeCash",
+      }),
+      costFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.monthlyCosts",
+      }),
+      paymentsFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.plannedPayments",
+      }),
+      receivablesFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.receivablesDue",
+      }),
+      lowestFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.lowestBalance",
+      }),
+      heldFigure: senseFigureField(scopedTranslation, "scalar", {
+        label: "fields.heldBills",
+      }),
+      forecastDays: senseFigureField(scopedTranslation, "records", {
+        label: "fields.days",
+      }),
+      accountBalances: senseFigureField(scopedTranslation, "records", {
+        label: "fields.cashAccounts",
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
