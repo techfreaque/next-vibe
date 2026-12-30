@@ -866,7 +866,7 @@ export const aiToolPolicy: AiToolPolicyEntry[] = [
     category: "products",
   },
   { toolName: "catalog-product-get", category: "products" },
-  { toolName: "products_catalog_productId_update_PATCH", category: "products" },
+  { toolName: "catalog-product-update", category: "products" },
   { toolName: "products-catalog-bulk-update", category: "products" },
   { toolName: "products_catalog_create_POST", category: "products" },
   { toolName: "products-catalog-list", category: "products" },

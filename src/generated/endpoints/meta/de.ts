@@ -41330,7 +41330,7 @@ const chunk3: EndpointMeta[] = [
     },
   },
   {
-    toolName: "products_catalog_productId_update_PATCH",
+    toolName: "catalog-product-update",
     method: "PATCH",
     path: ["products", "catalog", "[productId]", "update"],
     allowedRoles: [
@@ -41572,7 +41572,7 @@ const chunk3: EndpointMeta[] = [
     title: "Produkte",
     titleShort: "Produkte",
     description:
-      "Zeig alle Produkte in deinem Katalog an. Filtere nach Unternehmen, Kategorie, Typ oder Status.",
+      "Zeig alle Produkte in deinem Katalog an. Filtere nach Unternehmen, Produktgruppe, Typ oder Status.",
     icon: "package",
     category: "products",
     subCategory: "Catalog Management",
@@ -41648,7 +41648,7 @@ const chunk3: EndpointMeta[] = [
     title: "Verkäufe und Gewinn",
     titleShort: "Verkäufe und Gewinn",
     description:
-      "Vergleiche, wie viel jedes Produkt verkauft hat und was nach den erfassten Einkaufskosten übrig bleibt.",
+      "Sieh, mit welchem Produkt du nach dem Einkauf am meisten verdienst.",
     icon: "trending-up",
     category: "products",
     subCategory: "Catalog Management",

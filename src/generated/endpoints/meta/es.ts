@@ -41366,7 +41366,7 @@ const chunk3: EndpointMeta[] = [
     },
   },
   {
-    toolName: "products_catalog_productId_update_PATCH",
+    toolName: "catalog-product-update",
     method: "PATCH",
     path: ["products", "catalog", "[productId]", "update"],
     allowedRoles: [
