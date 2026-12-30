@@ -9,7 +9,7 @@ import { MonthlyProfitRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, user, t, logger }) =>
-      MonthlyProfitRepository.get(data, user.id, t, logger),
+    handler: ({ data, user, t, logger, locale }) =>
+      MonthlyProfitRepository.get(data, { user, locale }, t, logger),
   },
 });

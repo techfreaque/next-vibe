@@ -9,6 +9,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -24,7 +26,7 @@ import {
 
 import { getDocumentAccess } from "../document-company-scope";
 import type { FinanceT } from "../i18n";
-import { monthRange, reportMonth } from "../report-period";
+import { monthRange, reportDay, reportMonth } from "../report-period";
 import { supplierProviderBindings } from "../supplier-evidence/db";
 import {
   excludePeriodClosing,
@@ -33,14 +35,31 @@ import {
 } from "../supplier-evidence/monthly";
 import { ledgerAmountTotal, ledgerUnitsDecimal } from "./amount";
 import type { MonthlyProfitRequest, MonthlyProfitResponse } from "./definition";
+import { monthlyProfitFigures } from "./figures";
+import { monthlyProfitDashboard } from "./layout";
 
 export class MonthlyProfitRepository {
   static async get(
     data: MonthlyProfitRequest,
-    userId: string,
+    actor: SenseActor,
     t: FinanceT,
     logger: EndpointLogger,
   ): Promise<ResponseType<MonthlyProfitResponse>> {
+    const userId = actor.user.id;
+    if (!userId) {
+      return fail({
+        message: t("errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (data.figures?.length && data.range) {
+      data = {
+        ...data,
+        month: undefined,
+        from: reportDay(data.range.from),
+        to: reportDay(new Date(data.range.to.getTime() - 86_400_000)),
+      };
+    }
     const { companyId } = data;
     const periodDate = data.from ?? data.to;
     const month =
@@ -152,16 +171,34 @@ export class MonthlyProfitRepository {
           bindings.map(({ provider }) => provider),
         ),
       ]);
-      return success({
-        report: {
-          companyName: access.companyName,
-          month,
-          periodFrom: data.from,
-          periodTo: data.to,
-          currencies,
-          estimates,
-        },
+      const report = {
+        companyName: access.companyName,
+        month,
+        periodFrom: data.from,
+        periodTo: data.to,
+        currencies,
+        estimates,
+      };
+      if (data.figures?.length) {
+        return success({
+          report,
+          ...monthlyProfitFigures(report, start, end, actor.locale),
+        });
+      }
+      const dashboard = await SenseDashboardRepository.open({
+        shipped: monthlyProfitDashboard,
+        title: t("profit.title"),
+        actor,
+        companyId,
+        canShare: access.canManage,
+        editing: data.editing,
+        period: data.period,
+        defaultRange: { from: start, to: end },
+        logger,
       });
+      return dashboard.success
+        ? success({ report, ...dashboard.data })
+        : dashboard;
     } catch (error) {
       logger.error("Monthly profit report failed", parseError(error));
       return fail({

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { db } from "next-vibe/database";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -430,6 +431,7 @@ describe("Finance monthly profit", () => {
         .object({
           success: z.literal(true),
           data: z.object({
+            view: dashboardViewSchema,
             report: z.object({
               currencies: z.array(
                 z.object({
@@ -466,6 +468,18 @@ describe("Finance monthly profit", () => {
           expenseAreas: [],
         },
       ]);
+      const totals = report.data.view.blocks.find(({ id }) => id === "resultByCurrency")?.result;
+      expect(totals?.kind === "records" ? totals.rows.map(({ cells }) => ({
+        currency: cells.currency,
+        revenue: cells.revenue,
+        expenses: cells.expenses,
+        net: cells.net,
+      })) : undefined).toEqual(report.data.report.currencies.map(({ currency, revenue, expenses, net }) => ({
+        currency,
+        revenue,
+        expenses,
+        net,
+      })));
       await page
         .getByText(t("suppliers.area.provider"), { exact: true })
         .first()
@@ -492,15 +506,16 @@ describe("Finance monthly profit", () => {
           path: `.tmp/erp-night/admin-v2-proof/monthly-profit-area-rows-${device}.png`,
         });
       }
+      await page.setViewportSize({ width: 1440, height: 900 });
       const ledgerRequest = page.waitForRequest((request) =>
         new URL(request.url()).pathname.endsWith(
           `/chart-of-accounts/ledger/${expenseId}`,
         ),
       );
       await page
-        .getByText("6200 Hosting charge", { exact: true })
+        .getByRole("row")
+        .filter({ hasText: "6200 Hosting charge" })
         .first()
-        .locator("xpath=../..")
         .getByRole("button", { name: t("profit.openLedger"), exact: true })
         .click();
       const ledgerQuery = new URL((await ledgerRequest).url()).searchParams;

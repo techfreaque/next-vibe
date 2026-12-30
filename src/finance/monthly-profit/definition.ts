@@ -4,6 +4,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -18,6 +23,11 @@ import { AccountSubtypeDB } from "@/chart-of-accounts/enum";
 import { financeErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
 import { areaValues, evidenceMonth } from "../supplier-evidence/rules";
+import { MONTHLY_PROFIT_ALIAS } from "./layout";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "suppliers.month",
+});
 
 const ProfitWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MonthlyProfitWidget })),
@@ -35,7 +45,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["finance", "monthly-profit"],
-  aliases: ["finance-monthly-profit"],
+  aliases: [MONTHLY_PROFIT_ALIAS],
   title: "profit.title",
   titleShort: "profit.title",
   description: "profit.description",
@@ -51,6 +61,27 @@ const { GET } = createEndpoint({
     render: ProfitWidget,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "suppliers.month",
+        figures: "profit.title",
+      }),
+      resultByCurrency: senseFigureField(scopedTranslation, "records", {
+        label: "profit.net",
+      }),
+      revenueAccounts: senseFigureField(scopedTranslation, "records", {
+        label: "profit.revenue",
+      }),
+      expenseAccounts: senseFigureField(scopedTranslation, "records", {
+        label: "profit.expenses",
+      }),
+      expenseSources: senseFigureField(scopedTranslation, "records", {
+        label: "profit.areas",
+      }),
+      modelEstimates: senseFigureField(scopedTranslation, "records", {
+        label: "suppliers.estimates",
+      }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
