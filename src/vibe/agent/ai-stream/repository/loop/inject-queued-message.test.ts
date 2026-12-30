@@ -5,7 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { QueueRegistry } from "../run-state/stream";
-import type { QueuedInjectState } from "./steps";
+import type { QueuedInjectState } from "./inject-queued-message";
 
 const returning =
   mock<() => Promise<Array<{ id: string; content: string | null }>>>();
@@ -84,7 +84,7 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
   });
 
   it("skips a queued message whose DB row was deleted before prepareStep", async () => {
-    const { injectQueuedMessage } = await import("./steps");
+    const { injectQueuedMessage } = await import("./inject-queued-message");
     const threadId = crypto.randomUUID();
     threadIds.push(threadId);
     const deletedId = crypto.randomUUID();
@@ -120,7 +120,7 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
   });
 
   it("skips a deleted queued row and injects the next live queued message with its DB content", async () => {
-    const { injectQueuedMessage } = await import("./steps");
+    const { injectQueuedMessage } = await import("./inject-queued-message");
     const threadId = crypto.randomUUID();
     threadIds.push(threadId);
     const deletedId = crypto.randomUUID();

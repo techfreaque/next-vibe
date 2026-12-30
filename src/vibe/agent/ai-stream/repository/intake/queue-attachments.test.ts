@@ -28,7 +28,7 @@ import { ChatModelId } from "../../models";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { QueueRegistry } from "../run-state/stream";
-import { injectQueuedMessage } from "../loop/steps";
+import { injectQueuedMessage } from "../loop/inject-queued-message";
 import { createUserMessageWithAttachments } from "./messages";
 import { readQueuedRecording, runAutoQueueBranch } from "./queue";
 
