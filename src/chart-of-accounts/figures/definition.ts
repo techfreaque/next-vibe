@@ -59,6 +59,12 @@ const { GET } = createEndpoint({
         range: "get.fields.range",
         figures: "get.fields.figures",
       }),
+      cashDeskId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.figures.cashDesks.desk",
+        schema: z.uuid().optional(),
+      }),
       cashBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashBalance.label",
         description: "get.figures.cashBalance.description",
@@ -68,6 +74,10 @@ const { GET } = createEndpoint({
         description: "get.figures.openBankLines.description",
       }),
       cashDesks: senseFigureField(scopedTranslation, "groups", {
+        label: "get.figures.cashDesks.label",
+        description: "get.figures.cashDesks.description",
+      }),
+      cashDeskBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashDesks.label",
         description: "get.figures.cashDesks.description",
       }),

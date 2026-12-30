@@ -74,6 +74,7 @@ export class AccountingFiguresRepository {
         currency: company?.currency ?? "EUR",
         role,
         asked: data.range,
+        cashDeskId: data.cashDeskId,
         now,
         tomorrow: nextAccountingDay(now),
         user,

@@ -10,8 +10,8 @@ export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, user, logger, locale }) =>
-      await CashBookRepository.read(data, user.id, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      CashBookRepository.openDashboard(data, user, logger, locale),
   },
   [Methods.POST]: {
     email: undefined,

@@ -171,6 +171,7 @@ it("keeps income, costs and profit of a closed year", async () => {
 it("counts open bank lines and shows what is in each till", async () => {
   const other = crypto.randomUUID();
   const till = crypto.randomUUID();
+  const sideTill = crypto.randomUUID();
   await pg.query(
     `INSERT INTO bank_statement_lines (id, company_id, account_id, matched_at)
      VALUES (gen_random_uuid(), $1, $3, NULL), (gen_random_uuid(), $1, $3, now()), (gen_random_uuid(), $2, $3, NULL)`,
@@ -178,8 +179,8 @@ it("counts open bank lines and shows what is in each till", async () => {
   );
   await pg.query(
     `INSERT INTO cash_book_desks (id, company_id, code, currency, opening_amount)
-     VALUES ($1, $2, 'MAIN', 'EUR', 100), (gen_random_uuid(), $2, 'SIDE', 'USD', 40), (gen_random_uuid(), $3, 'MAIN', 'EUR', 999)`,
-    [till, COMPANY, other],
+     VALUES ($1, $2, 'MAIN', 'EUR', 100), ($4, $2, 'SIDE', 'USD', 40), (gen_random_uuid(), $3, 'MAIN', 'EUR', 999)`,
+    [till, COMPANY, other, sideTill],
   );
   await pg.query(
     `INSERT INTO cash_book_vouchers (id, company_id, desk_id, position, balance_after)
@@ -194,7 +195,11 @@ it("counts open bank lines and shows what is in each till", async () => {
       isPublic: false,
       roles: [UserPermissionRole.CUSTOMER],
     },
-    { companyId: COMPANY, figures: ["openBankLines", "cashDesks"] },
+    {
+      companyId: COMPANY,
+      cashDeskId: sideTill,
+      figures: ["openBankLines", "cashDesks", "cashDeskBalance"],
+    },
     createEndpointLogger(false, "en-US"),
     "en-US",
   );
@@ -202,6 +207,10 @@ it("counts open bank lines and shows what is in each till", async () => {
     expect.unreachable(answer.message);
   }
   expect(answer.data.openBankLines?.current.value).toBe(1);
+  expect(answer.data.cashDeskBalance).toMatchObject({
+    unit: { currency: "USD", precision: 4, scale: "decimal" },
+    current: { value: "40.0000", state: "ready" },
+  });
   // The last voucher counts, and the opening amount while there is none.
   expect(
     answer.data.cashDesks?.rows.map(({ cells }) => [

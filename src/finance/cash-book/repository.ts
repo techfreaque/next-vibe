@@ -23,6 +23,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, Platform } from "next-vibe/platforms/platforms";
 
@@ -64,6 +66,7 @@ import type {
 } from "./definition";
 import { CashAction } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { cashBookDashboard } from "./layout";
 import { cashDecimal, cashUnits, isCashAmount } from "./model";
 import { recordCashSettlement, resolveCashPayment } from "./payments";
 import {
@@ -74,6 +77,33 @@ import {
 
 export class CashBookRepository {
   private static readonly pageSize = 30;
+
+  static async openDashboard(
+    data: CashBookRead,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CashBookView>> {
+    const report = await this.read(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { selectedDeskId, scopeCompanyId } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: cashBookDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      actor: { user, locale },
+      companyId: scopeCompanyId,
+      canShare: true,
+      sourceParams: selectedDeskId ? { cashDeskId: selectedDeskId } : undefined,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
 
   /** Every till of a company with what is in it now. */
   static async desks(

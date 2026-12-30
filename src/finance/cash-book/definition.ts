@@ -6,6 +6,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -22,6 +23,7 @@ import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 
 import { CashAction, CashActionOptions, CashDirectionDB } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { CASH_BOOK_ALIAS } from "./layout";
 import {
   amountSchema,
   currencySchema,
@@ -31,6 +33,7 @@ import {
 } from "./model";
 
 const path = ["finance", "cash-book"] as const;
+const dashboard = dashboardFields(scopedTranslation, { period: "date" });
 const allowedRoles = [
   UserRole.ADMIN,
   UserRole.CUSTOMER,
@@ -253,7 +256,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path,
-  aliases: ["cash-book"],
+  aliases: [CASH_BOOK_ALIAS],
   allowedRoles,
   title: "title",
   titleShort: "title",
@@ -274,6 +277,8 @@ const { GET } = createEndpoint({
       import("./widget").then((m) => ({ default: m.CashBookWidget })),
     ),
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
       companyId,
       deskId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

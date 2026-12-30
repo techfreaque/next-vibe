@@ -49,7 +49,7 @@ const BANK_LINES_ALIAS = "bank-statement-lines";
 export const cashReaders: readonly FigureReader[] = [
   { figures: ["cashBalance"], read: readCashBalance },
   { figures: ["openBankLines"], read: readOpenBankLines },
-  { figures: ["cashDesks"], read: readCashDesks },
+  { figures: ["cashDesks", "cashDeskBalance"], read: readCashDesks },
   { figures: ["cashIn30Days", "cashForecast"], read: readForecast },
   { figures: ["cashFlow"], read: readCashFlow },
   { figures: ["debtLeft", "nextInstalments"], read: readDebt },
@@ -294,6 +294,7 @@ async function readOpenBankLines({
 /** Only for those who may open the cash book itself. */
 async function readCashDesks({
   companyId,
+  cashDeskId,
   role,
   locale,
   t,
@@ -302,7 +303,24 @@ async function readCashDesks({
     return success({});
   }
   const desks = await CashBookRepository.desks(db, companyId);
+  const selected = cashDeskId
+    ? desks.find(({ desk }) => desk.id === cashDeskId)
+    : desks[0];
   return success({
+    cashDeskBalance: selected
+      ? {
+          kind: "scalar",
+          unit: {
+            kind: "money",
+            currency: selected.desk.currency,
+            precision: 4,
+            scale: "decimal",
+          },
+          current: { value: selected.balance, state: "ready" },
+          baseline: null,
+          note: `${selected.desk.code} · ${selected.desk.currency}`,
+        }
+      : undefined,
     cashDesks: groupsFigure(
       t("get.figures.cashDesks.desk"),
       moneyColumns("cash", t("get.figures.cashForecast.cash")),

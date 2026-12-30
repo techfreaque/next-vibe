@@ -35,6 +35,7 @@ export interface Scope {
   role: typeof CompanyMemberRoleValue;
   /** Period of the dashboard. Each figure has its own when none is asked. */
   asked: Range | undefined;
+  cashDeskId?: string;
   now: Date;
   /** Entries dated later are planned, not earned. */
   tomorrow: Date;

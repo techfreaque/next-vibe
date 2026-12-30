@@ -5,12 +5,12 @@ import {
   toIntlLocale,
 } from "next-vibe/core/i18n/core/language-utils";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
@@ -342,13 +342,16 @@ export function CashBookWidget({
           </SelectContent>
         </Select>
       )}
+      {data?.view && (
+        <SenseDashboardWidget
+          inline
+          visibleBlock={(block) =>
+            desk !== undefined || block.id !== "cashDeskBalance"
+          }
+        />
+      )}
       {desk && (
         <>
-          <MetricCard
-            label={t("balance")}
-            value={formatCash(desk.balance, desk.currency, numberLocale)}
-            description={`${desk.code} · ${desk.currency}`}
-          />
           <Opening desk={desk} />
           <RecordTable
             label={t("vouchers")}
