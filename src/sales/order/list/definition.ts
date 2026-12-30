@@ -17,6 +17,12 @@ import {
   type ResourceViewConfig,
   resourceViewRef,
 } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -52,10 +58,37 @@ const OrderListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesOrderListWidget })),
 );
 
+const SalesOrderListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.SalesOrderListControls })),
+);
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "response.orderDate",
+});
+
 const fields = customWidgetObject({
   render: OrderListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "response.orderDate",
+      figures: "response.total",
+    }),
+    matchingOrders: senseFigureField(scopedTranslation, "scalar", {
+      label: "orderList.titleShort",
+    }),
+    visibleOrderValue: senseFigureField(scopedTranslation, "records", {
+      label: "response.total",
+    }),
+    orderWindow: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z
+        .object({ from: z.coerce.date(), to: z.coerce.date() })
+        .optional(),
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -280,6 +313,7 @@ const { GET } = createEndpoint({
     recordOf: "sales-order",
     scope: "company",
     view: {
+      controls: SalesOrderListControlsLazy,
       rows: "orders",
       identity: "id",
       title: "orderNumber",
@@ -311,7 +345,7 @@ const { GET } = createEndpoint({
       calendar: { field: "commitmentDate", basis: "date" },
       savable: ["status", "invoiceStatus"],
       presets,
-      sums: [{ field: "total", currency: "currency" }],
+      sums: [{ field: "total", currency: "currency", selectionOnly: true }],
       empty: { title: "orderList.widget.empty" },
       open: resourceViewRef(fields, "orders", orderDetail.GET, {
         urlPathParams: { orderId: "id" },

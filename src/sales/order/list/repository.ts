@@ -6,7 +6,20 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  lt,
+  max,
+  min,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -17,7 +30,20 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  countFigure,
+  coveredDays,
+  currencyTable,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { nextBucket, utcDay } from "next-vibe/unified-ui/analytics/window";
+import {
+  sumResourceColumn,
+  toResourceDecimal,
+} from "next-vibe/unified-ui/templates/collection/list-totals";
 
 import {
   activeCompanyOperationsMembership,
@@ -35,6 +61,7 @@ import type {
   SalesOrderListRequestOutput,
   SalesOrderListResponseOutput,
 } from "./definition";
+import { salesOrdersDashboard } from "./layout";
 
 const WRITE_ROLES: readonly string[] = [
   CompanyMemberRole.OWNER,
@@ -48,6 +75,78 @@ function escapeLike(value: string): string {
 }
 
 export class SalesOrderListRepository {
+  static async openDashboard(
+    data: SalesOrderListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<SalesOrderListResponseOutput>> {
+    const report = await this.listOrders(user.id, data, logger, locale);
+    if (!report.success || !report.data.selectedCompanyId) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const {
+      figures,
+      range,
+      status,
+      invoiceStatus,
+      partnerId,
+      search,
+      page,
+      pageSize,
+    } = data;
+    if (figures?.length) {
+      const totals = wantsFigure(figures, "visibleOrderValue")
+        ? currencyTable(
+            sumResourceColumn(
+              report.data.orders.map((order) => {
+                const amount = toResourceDecimal(order.total);
+                return amount === undefined
+                  ? undefined
+                  : { amount, currency: order.currency };
+              }),
+            ),
+            { currency: t("response.currency"), value: t("response.total") },
+          )
+        : undefined;
+      return success({
+        ...report.data,
+        matchingOrders: wantsFigure(figures, "matchingOrders")
+          ? countFigure(report.data.total, { range })
+          : undefined,
+        visibleOrderValue: totals && {
+          ...totals,
+          range: range && coveredDays(range),
+          note: `${t("fields.page.label")} ${report.data.currentPage}`,
+        },
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: salesOrdersDashboard,
+      title: t("orderList.title"),
+      companyId: report.data.selectedCompanyId,
+      canShare: false,
+      range,
+      defaultRange: report.data.orderWindow,
+      sourceParams: {
+        page,
+        pageSize,
+        ...(status ? { status } : {}),
+        ...(invoiceStatus ? { invoiceStatus } : {}),
+        ...(partnerId ? { partnerId } : {}),
+        ...(search ? { search } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listOrders(
     userId: string,
     data: SalesOrderListRequestOutput,
@@ -101,6 +200,8 @@ export class SalesOrderListRepository {
 
       const conditions: (SQL | undefined)[] = [
         eq(salesOrders.companyId, companyId),
+        data.range ? gte(salesOrders.orderDate, data.range.from) : undefined,
+        data.range ? lt(salesOrders.orderDate, data.range.to) : undefined,
         data.status ? eq(salesOrders.status, data.status) : undefined,
         data.invoiceStatus
           ? eq(salesOrders.invoiceStatus, data.invoiceStatus)
@@ -119,8 +220,12 @@ export class SalesOrderListRepository {
         );
       }
       const where = and(...conditions);
-      const [{ value: total }] = await db
-        .select({ value: count() })
+      const [{ value: total, first, last }] = await db
+        .select({
+          value: count(),
+          first: min(salesOrders.orderDate),
+          last: max(salesOrders.orderDate),
+        })
         .from(salesOrders)
         .innerJoin(
           contactPartners,
@@ -158,6 +263,10 @@ export class SalesOrderListRepository {
         selectedCompanyId: companyId,
         canWrite,
         total,
+        orderWindow:
+          first && last
+            ? { from: utcDay(first), to: nextBucket(utcDay(last), "day") }
+            : undefined,
         currentPage,
         pageSizeApplied: pageSize,
         orders: rows.map((row) => {

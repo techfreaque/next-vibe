@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -25,7 +26,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 
 import { SalesOrderStatusDB } from "../../enum";
 import { salesInvoiceStatus, salesOrderStatus } from "../shared/status";
@@ -33,6 +35,19 @@ import type definition from "./definition";
 import type { SalesOrderListResponseOutput } from "./definition";
 
 type Order = SalesOrderListResponseOutput["orders"][number];
+
+export function SalesOrderListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definition.GET>()?.view;
+  return (
+    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function SalesOrderListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -144,11 +159,6 @@ export function SalesOrderListWidget(): JSX.Element {
         <WidgetHeader
           size="page"
           title={title}
-          subtitle={
-            ready
-              ? `${data.total} ${t(data.total === 1 ? "orderList.widget.order" : "orderList.widget.orders")}`
-              : undefined
-          }
           backButton={
             interactive &&
             navigation.canGoBack && (
@@ -193,6 +203,7 @@ export function SalesOrderListWidget(): JSX.Element {
           ))}
         </Div>
       )}
+      {!onPick && data?.view && <SenseDashboardWidget inline />}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}
