@@ -639,6 +639,16 @@ it.each([
         );
       } else {
         expect(error).toHaveBeenCalledWith("Fetch URL error", receipt);
+        const [, failure] = error.mock.calls[0] ?? [];
+        if (failureKind === "unsupported-content-type" && failure) {
+          expect(takeOccurrenceEvidence([failure]).evidence).toMatchObject({
+            directOutcome: "unsupported-content-type",
+            directStatus: 200,
+            ...(contentLength === undefined
+              ? {}
+              : { directBodyDeclaredBytes: contentLength }),
+          });
+        }
       }
     } finally {
       info.mockRestore();

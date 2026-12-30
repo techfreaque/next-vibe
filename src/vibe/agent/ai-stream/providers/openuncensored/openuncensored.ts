@@ -118,8 +118,11 @@ import {
   upstreamErrorResponse,
 } from "../wire/upstream-error";
 import {
+  boundedHost,
   type OpenUncensoredAttempt,
   OpenUncensoredAttempts,
+  readResponseHost,
+  servingHost,
 } from "./openuncensored-attempts";
 
 /** Routing strategy header: cheapest host, matching the listed price. */
@@ -1716,28 +1719,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       ),
     };
   }
-}
-
-function readResponseHost(headers: Headers): string | undefined {
-  return boundedHost(headers.get("x-ou-provider")?.trim()) ?? undefined;
-}
-
-function servingHost(
-  header: string | null | undefined,
-  reported: JSONValue | undefined,
-): string | null {
-  if (header && header.toLowerCase() !== "openuncensored") {
-    return header;
-  }
-  return (
-    (typeof reported === "string" ? boundedHost(reported) : null) ??
-    header ??
-    null
-  );
-}
-
-function boundedHost(host: string | undefined): string | null {
-  return host && /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : null;
 }
 
 const failureReceiptId = z.string().regex(/^[a-z0-9_.:-]{1,128}$/i);

@@ -20,10 +20,35 @@ import {
 } from "../../repository/run-state/constants";
 import { isJsonRecord, parseJsonValue } from "../openrouter/routing";
 import { sseEventData, SseEventDecoder } from "../wire/sse-events";
-import { forwardWireObserver } from "../wire/stream-transport";
+import {
+  forwardWireObserver,
+  reportWireServingHost,
+} from "../wire/stream-transport";
 import { readOpenUncensoredReceipt } from "../wire/upstream-cost";
 
 const RECEIPT_SLICE_MS = 20;
+
+export function boundedHost(host: string | undefined): string | null {
+  return host && /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : null;
+}
+
+export function readResponseHost(headers: Headers): string | undefined {
+  return boundedHost(headers.get("x-ou-provider")?.trim()) ?? undefined;
+}
+
+export function servingHost(
+  header: string | null | undefined,
+  reported: JSONValue | undefined,
+): string | null {
+  if (header && header.toLowerCase() !== "openuncensored") {
+    return header;
+  }
+  return (
+    (typeof reported === "string" ? boundedHost(reported) : null) ??
+    header ??
+    null
+  );
+}
 
 function identifier(value: string | null | undefined): string | null {
   return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
@@ -493,11 +518,25 @@ export class OpenUncensoredAttempts {
             attempt.requestId = identifier(
               response.headers.get("x-request-id"),
             );
-            if (!response.body) {
+            const source = response.body;
+            if (!source) {
               attempt.bodyKind = "empty";
               finishAttempt(attempt, "body");
               return response;
             }
+            const headerHost = readResponseHost(response.headers);
+            let hostObserved = false;
+            const observeHost = (): void => {
+              if (hostObserved) {
+                return;
+              }
+              const host = servingHost(headerHost, attempt.reportedHost);
+              if (host && host.toLowerCase() !== "openuncensored") {
+                hostObserved = true;
+                reportWireServingHost(source, host);
+              }
+            };
+            observeHost();
             if (
               !response.headers
                 .get("content-type")
@@ -507,6 +546,7 @@ export class OpenUncensoredAttempts {
               try {
                 const bytes = await response.arrayBuffer();
                 read(decodeJson(new TextDecoder().decode(bytes)));
+                observeHost();
                 finishAttempt(attempt, "body");
                 return new Response(bytes, {
                   status: response.status,
@@ -536,7 +576,7 @@ export class OpenUncensoredAttempts {
             }
             attempt.bodyKind = "sse";
             attempt.sawSseDone = false;
-            const reader = response.body.getReader();
+            const reader = source.getReader();
             const events = new SseEventDecoder();
             let cancelled = false;
             let sliceStartedAt = performance.now();
@@ -562,6 +602,7 @@ export class OpenUncensoredAttempts {
                     attempt.invalidDataEventCount++;
                   }
                   read(payload);
+                  observeHost();
                 }
               }
             };
@@ -621,7 +662,7 @@ export class OpenUncensoredAttempts {
               },
               { highWaterMark: 0 },
             );
-            forwardWireObserver(response.body, body);
+            forwardWireObserver(source, body);
             return new Response(body, {
               status: response.status,
               statusText: response.statusText,

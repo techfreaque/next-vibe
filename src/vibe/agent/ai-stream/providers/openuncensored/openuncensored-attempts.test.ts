@@ -12,7 +12,9 @@ import {
   type StreamTimeoutDetail,
 } from "../../repository/run-state/constants";
 import { readStepUpstreamCost } from "../../repository/billing/token-accumulator";
+import { TurnTiming } from "../../repository/timing/turn-timing";
 import { ATTEMPT_REPLACE_HEADER } from "../openrouter/replacement-attempts";
+import { waitForProviderStream } from "../wire/stream-transport";
 import {
   createOpenUncensored,
   takeOpenUncensoredCharge,
@@ -63,6 +65,33 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it.each([
+    ["header-host", "body-host", "header-host"],
+    ["openuncensored", "body-host", "body-host"],
+    ["openuncensored", "https://example.test/invalid", undefined],
+  ])("records the serving host in the timed attempt (%s, %s)", async (header, reported, expected) => {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    const attempts = new OpenUncensoredAttempts();
+    const upstream = fakeFetch(() => {
+      const response = sse("fixture-id", [
+        `data: ${JSON.stringify({ ou: { provider: reported } })}`,
+        "data: [DONE]",
+      ]);
+      if (typeof header === "string") {
+        response.headers.set("x-ou-provider", header);
+      }
+      return response;
+    });
+    const timed = waitForProviderStream(upstream, timing, ApiProvider.OPENUNCENSORED);
+    const response = await attempts.wrap(timed)("https://example.test/stream", {
+      method: "POST",
+      body: JSON.stringify({ model: "fixture-model", stream: true, messages: [] }),
+    });
+    await response.text();
+    expect(timing.snapshot().steps[0]?.attempts[0]?.servingHost).toBe(expected);
+  });
+
   it("yields during a coalesced SSE read and keeps the original bytes and billing receipt", async () => {
     const attempts = new OpenUncensoredAttempts();
     const delta = 'data: {"choices":[{"delta":{"content":"ä"}}]}\r\n\r\n';
@@ -109,9 +138,11 @@ describe("OpenUncensored attempt settlement", () => {
   });
 
   it.each([true, false])("retains only parseable usage before a stream reset (%s)", async (complete) => {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
     const attempts = new OpenUncensoredAttempts();
     const payload = complete
-      ? 'data: {"error":{"request_id":"reset-usage-fixture"},"usage":{"prompt_tokens":12,"completion_tokens":3},"ou":{"cost_usd":0.01}}'
+      ? 'data: {"error":{"request_id":"reset-usage-fixture"},"usage":{"prompt_tokens":12,"completion_tokens":3},"ou":{"cost_usd":0.01,"provider":"body-host"}}'
       : 'data: {"usage":{"prompt_tokens":12,"completion_tokens":';
     const source = new ReadableStream<Uint8Array>({
       start(controller): void {
@@ -121,11 +152,18 @@ describe("OpenUncensored attempt settlement", () => {
         controller.error(Object.assign(new TypeError("reset"), { code: "ECONNRESET" }));
       },
     });
-    const fetchImpl = attempts.wrap(fakeFetch(() => new Response(source, {
+    const upstream = fakeFetch(() => new Response(source, {
       headers: { "content-type": "text/event-stream" },
-    })));
-    const response = await fetchImpl("https://example.test/stream", { method: "POST" });
+    }));
+    const fetchImpl = attempts.wrap(waitForProviderStream(upstream, timing, ApiProvider.OPENUNCENSORED));
+    const response = await fetchImpl("https://example.test/stream", {
+      method: "POST",
+      body: JSON.stringify({ model: "fixture-model", stream: true, messages: [] }),
+    });
     await expect(response.text()).rejects.toMatchObject({ code: "ECONNRESET" });
+    const observed = timing.snapshot().steps[0]?.attempts[0];
+    expect(observed?.endReason).toBe("body-read-failed");
+    expect(observed?.servingHost).toBe(complete ? "body-host" : undefined);
     expect(attempts.take()).toMatchObject([{
       requestId: complete ? "reset-usage-fixture" : null,
       endedBy: "body-error",
