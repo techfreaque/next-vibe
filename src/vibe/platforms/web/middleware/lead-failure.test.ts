@@ -1,13 +1,14 @@
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import { DrizzleQueryError } from "drizzle-orm";
 import { SignJWT } from "jose/jwt/sign";
-import { NextRequest } from "next-vibe/ui/lib/request";
+import { NextRequest, type NextResponse } from "next-vibe/ui/lib/request";
 
 import {
   AUTH_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_HEADER_NAME,
   LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 import * as geo from "@/leads/geo/lookup";
 import { CHROME_131_CRAWLER_UA } from "@/leads/growth/chrome-131-crawler";
@@ -22,6 +23,7 @@ import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import { AuthRepository } from "../../../identity/auth/repository";
 import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
+import { signVisitorPass } from "../../../identity/lead/visitor-pass";
 import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import {
@@ -1921,6 +1923,51 @@ it.each(["GET", "POST"])(
     expect(create).not.toHaveBeenCalled();
   },
 );
+
+it("gives a guest's page back the visitor cookies it came with", async () => {
+  // Prod UUEGwfM1Cf3h-lgo 2026-12-30: the jar was emptied while the page
+  // loaded, the answer set the CSRF cookie only and every call was refused.
+  spyOn(leadOps, "validateLeadIdExists").mockResolvedValue(true);
+  const leadId = crypto.randomUUID();
+  const pass = signVisitorPass({ leadId, version: 1 });
+  const visit = async (
+    path: string,
+    extra: string,
+    mode = "navigate",
+  ): Promise<NextResponse> => {
+    const incoming = request(
+      path,
+      "GET",
+      `${LEAD_ID_COOKIE_NAME}=${leadId}${extra}`,
+    );
+    incoming.headers.set("sec-fetch-mode", mode);
+    incoming.headers.set("sec-fetch-site", "same-origin");
+    return proxy(incoming);
+  };
+  const page = "/en-US/threads/incognito/new";
+  for (const locale of ["", "; lead_locale=en-US"]) {
+    const kept = await visit(
+      page,
+      `; ${VISITOR_PASS_COOKIE_NAME}=${pass}${locale}`,
+    );
+    expect(kept.cookies.get(LEAD_ID_COOKIE_NAME)).toMatchObject({
+      value: leadId,
+      httpOnly: true,
+    });
+    expect(kept.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value).toBe(pass);
+    // Still the visitor it came with, not a new one.
+    expect(kept.headers.get("Server-Timing")).toContain(
+      'vibe-document-lead;desc="cookie-present"',
+    );
+  }
+  // A late answer must not undo a sign-out, and an API answer names nobody.
+  for (const other of [
+    await visit(page, `; ${AUTH_TOKEN_COOKIE_NAME}=session; lead_locale=en-US`),
+    await visit("/api/en-US/credits", "; lead_locale=en-US", "cors"),
+  ]) {
+    expect(other.cookies.get(LEAD_ID_COOKIE_NAME)).toBeUndefined();
+  }
+});
 
 it("bootstraps the lead and CSRF cookies before the first document POST", async () => {
   const leadId = crypto.randomUUID();

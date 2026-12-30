@@ -72,6 +72,7 @@ import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
 import { parseLeadUserAgent } from "../../../identity/lead/user-agent";
 import { setVisitorCookies } from "../../../identity/lead/visitor-cookies";
+import { readVisitorPass } from "../../../identity/lead/visitor-pass";
 import { isGoogleUserTriggeredFetcher } from "../../../identity/middleware/lead-id/crawler-ranges";
 import {
   checkLeadId,
@@ -2269,6 +2270,29 @@ export async function middleware(
 
   await recordLanding(getLeadIdFromRequest(request));
 
+  // A browser that empties its cookies while this page loads keeps only what
+  // the answer sets: with the CSRF cookie alone every call of the page is
+  // refused (prod UUEGwfM1Cf3h-lgo). A signed-in page is left out, because its
+  // late answer could bring back the visitor a sign-out just replaced.
+  const keepGuest = (response: NextResponse): void => {
+    const leadId = getLeadIdFromRequest(request);
+    if (
+      leadId &&
+      !isApiPath &&
+      !isFramePath(path) &&
+      request.method === "GET" &&
+      request.headers.get("sec-fetch-mode") === "navigate" &&
+      !request.cookies.has(AUTH_TOKEN_COOKIE_NAME)
+    ) {
+      const held = request.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value;
+      setVisitorCookies(response.cookies, leadId, {
+        pass:
+          readVisitorPass(held)?.leadId === leadId.toLowerCase() ? held : null,
+        held,
+      });
+    }
+  };
+
   // Valid leadId - sync lead locale if it changed
   const leadLocale = request.cookies.get("lead_locale")?.value;
   if (leadLocale !== locale) {
@@ -2286,6 +2310,7 @@ export async function middleware(
       maxAge: 365 * 24 * 60 * 60 * 10, // 10 years
     });
     clearShortLinkHopCookie(response);
+    keepGuest(response);
     stampCsrfCookie(request, response);
     addCorsHeaders(request, response, path);
     return response;
@@ -2294,6 +2319,7 @@ export async function middleware(
   // Valid leadId and session, continue
   const finalResponse = NextResponseClass.next();
   clearShortLinkHopCookie(finalResponse);
+  keepGuest(finalResponse);
   stampCsrfCookie(request, finalResponse);
   addCorsHeaders(request, finalResponse, path);
   return finalResponse;

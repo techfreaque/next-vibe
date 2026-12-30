@@ -20,7 +20,10 @@ import { DOCUMENT_EDGE_REQUEST_HEADER } from "../realtime/core/proxy-timing";
 import {
   DOCUMENT_LEAD_HEADER,
   IDENTITY_RENEWED_HEADER,
+  LOST_IDENTITY_HEADER,
+  type LostIdentityReason,
   readDocumentLeadState,
+  readLostIdentityReason,
 } from "./document-lead-timing";
 import { hashHttpRefusalGroup } from "./fingerprint-identity";
 import {
@@ -90,6 +93,8 @@ export type HttpCaller = CallerIdentity & {
     reportedDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
     renewalDocumentLeadState?: ReturnType<typeof readDocumentLeadState>;
     identityRenewed?: boolean;
+    /** Why the page behind this call stayed without an identity. */
+    lostIdentity?: LostIdentityReason | null;
     csrfCookiePresent?: boolean;
   };
 };
@@ -527,6 +532,10 @@ export function describeHttpCaller(
           ? readDocumentLeadState(headers.get(IDENTITY_RENEWED_HEADER))
           : null,
       identityRenewed: headers.has(IDENTITY_RENEWED_HEADER),
+      lostIdentity:
+        fetchSite === "same-origin"
+          ? readLostIdentityReason(headers.get(LOST_IDENTITY_HEADER))
+          : null,
       csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
     },
   };
@@ -734,6 +743,7 @@ export function refusalOccurrenceEvidence(
     documentLeadState: context?.reportedDocumentLeadState ?? null,
     renewalDocumentLeadState: context?.renewalDocumentLeadState ?? null,
     identityRenewed: context?.identityRenewed ?? null,
+    lostIdentity: context?.lostIdentity ?? null,
     csrfCookie: context?.csrfCookiePresent ?? null,
     scriptShape: isScriptShapedCookieApiCaller(caller),
     ipTag: caller.ip

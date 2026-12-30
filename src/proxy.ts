@@ -146,9 +146,11 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
     ) {
       // Report what the document received and attempted to send. Only a
       // later request can tell us whether the browser returned the cookie.
+      const sentLead = response.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
       const state = degraded
         ? "degraded"
-        : response.cookies.get(LEAD_ID_COOKIE_NAME) ||
+        : (sentLead &&
+              sentLead !== request.cookies.get(LEAD_ID_COOKIE_NAME)?.value) ||
             response.cookies.get(FRAME_LEAD_ID_COOKIE_NAME)
           ? "cookie-set"
           : request.cookies.has(LEAD_ID_COOKIE_NAME)

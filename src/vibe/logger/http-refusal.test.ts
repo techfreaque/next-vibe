@@ -11,6 +11,7 @@ import { CREDIT_USAGE_NATIVE_HEADER } from "../platforms/platforms";
 import {
   DOCUMENT_LEAD_HEADER,
   IDENTITY_RENEWED_HEADER,
+  LOST_IDENTITY_HEADER,
 } from "./document-lead-timing";
 import { OperationalOutcome } from "./operational-outcomes";
 
@@ -216,6 +217,7 @@ it("keeps categorical browser evidence without retaining header values", () => {
     reportedDocumentLeadState: null,
     renewalDocumentLeadState: null,
     identityRenewed: false,
+    lostIdentity: null,
     csrfCookiePresent: false,
     redirectOnlyReferer: false,
   });
@@ -739,6 +741,7 @@ it("records one refusal's signals with a hashed address only", () => {
     documentLeadState: null,
     renewalDocumentLeadState: null,
     identityRenewed: null,
+    lostIdentity: null,
     csrfCookie: null,
     redirectOnlyReferer: false,
     scriptShape: true,
@@ -760,6 +763,7 @@ it("retains document and renewal cookie states for ordinary same-origin API refu
           cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture`,
           [DOCUMENT_LEAD_HEADER]: "cookie-set",
           [IDENTITY_RENEWED_HEADER]: "cookie-present",
+          [LOST_IDENTITY_HEADER]: "cookies-blocked",
         },
       },
     );
@@ -770,6 +774,7 @@ it("retains document and renewal cookie states for ordinary same-origin API refu
       renewalDocumentLeadState:
         fetchSite === "same-origin" ? "cookie-present" : null,
       identityRenewed: true,
+      lostIdentity: fetchSite === "same-origin" ? "cookies-blocked" : null,
       csrfCookie: true,
       leadCookie: false,
       sessionCookie: false,

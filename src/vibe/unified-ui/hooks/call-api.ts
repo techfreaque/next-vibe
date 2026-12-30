@@ -87,6 +87,8 @@ import {
   IDENTITY_RENEWED_HEADER,
   isEngagementEndpointPath,
   isFunnelBeaconPath,
+  LOST_IDENTITY_HEADER,
+  type LostIdentityReason,
 } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { KNOWN_BROWSER_EXTENSIONS } from "../../logger/error-source";
@@ -1366,6 +1368,8 @@ const STALE_BUILD_PROMPT_MS = 10 * 60_000;
 const COOKIES_BLOCKED_NOTICE_MS = 10 * 60_000;
 const CLIENT_LOG_ENDPOINT_PATH = CLIENT_LOG_PATH.join("/");
 let clientLogRefusedWithoutReadableCsrf = false;
+/** The page's own report about it is refused too, so its calls name it. */
+let pageLostIdentity: LostIdentityReason | null = null;
 const AUTH_REFRESH_KEY = "vibe-auth-refresh-at";
 const AUTH_REFRESH_COOLDOWN_MS = 30_000;
 
@@ -3349,6 +3353,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (documentLeadState) {
         headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
       }
+      if (pageLostIdentity) {
+        headers[LOST_IDENTITY_HEADER] = pageLostIdentity;
+      }
       if (isWebVitalsPost) {
         const proof = guestDocumentProof();
         if (proof) {
@@ -3539,8 +3546,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // new identity and the call, refused before any handler ran, is sent
     // exactly once more; an account must sign in, because repeating its call
     // would act as someone else.
-    let lostIdentity: "signed-out" | "cookies-blocked" | "refused" | null =
-      null;
+    let lostIdentity: LostIdentityReason | null = null;
     const cookieFailureKey =
       platform.isBrowser && isFramePath(getCurrentPathname())
         ? "apiUtils.errors.frameCookiesBlocked"
@@ -3580,6 +3586,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       } else {
         lostIdentity = explainLostIdentity();
       }
+      pageLostIdentity = lostIdentity;
       // Nothing of an app page loads without cookies: say why at once, not
       // only when a message fails. Public pages read fine without them.
       if (

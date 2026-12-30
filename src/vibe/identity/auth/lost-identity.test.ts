@@ -16,6 +16,7 @@ import {
   DOCUMENT_LEAD_TIMING_METRIC,
   GUEST_RENEWAL_DOCUMENT_HEADER,
   IDENTITY_RENEWED_HEADER,
+  LOST_IDENTITY_HEADER,
 } from "../../logger/document-lead-timing";
 import { createEndpointLogger } from "../../logger/server";
 import { callApi } from "../../unified-ui/hooks/call-api";
@@ -194,6 +195,9 @@ describe("a page that lost its identity", () => {
     });
     expect(sent).toHaveLength(1);
     expect(result.success ? null : result.message).toContain("sign in again");
+    // Its error report is refused as well: the next call says why.
+    await write();
+    expect(calls()[1]?.headers.get(LOST_IDENTITY_HEADER)).toBe("signed-out");
   });
 
   it("asks for one document when several calls are refused together", async () => {

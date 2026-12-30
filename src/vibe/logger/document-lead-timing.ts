@@ -10,6 +10,21 @@ export const GUEST_DOCUMENT_PROOF_TIMING_METRIC = "vibe-guest-document";
 export const GUEST_DOCUMENT_PROOF_HEADER = "x-vibe-guest-document";
 /** On the one repeat of a call after the page asked for a new guest identity. */
 export const IDENTITY_RENEWED_HEADER = "x-vibe-identity-renewed";
+/** On every later call of a page that stayed without an identity: why. */
+export const LOST_IDENTITY_HEADER = "x-vibe-lost-identity";
+const lostIdentityReasons = [
+  "signed-out",
+  "cookies-blocked",
+  "refused",
+] as const;
+export type LostIdentityReason = (typeof lostIdentityReasons)[number];
+
+export function readLostIdentityReason(
+  value: string | null,
+): LostIdentityReason | null {
+  return lostIdentityReasons.find((reason) => reason === value) ?? null;
+}
+
 /** Requests the document's guest-cookie result as a Server-Timing metric. */
 export const GUEST_RENEWAL_DOCUMENT_HEADER = "x-vibe-guest-renewal-document";
 /** Header value of a page that set the probe cookie before it asked. */
