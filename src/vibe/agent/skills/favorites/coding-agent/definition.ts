@@ -27,7 +27,7 @@ import {
   nativeReasoningEffortSchema,
   nativeSandboxModeSchema,
 } from "../../../ai-stream/providers/native-agent/options/schema";
-import { CODING_AGENT_SETUP_ALIAS } from "../constants";
+import { vibeCoderSkill } from "../../default-skills/vibe-coder/skill";
 import { scopedTranslation } from "./i18n";
 
 const CodingAgentWidget = lazyWidget(() =>
@@ -102,7 +102,7 @@ const errorTypes = {
 const exampleAgent = {
   id: "claude",
   name: "Claude",
-  skillId: "vibe-coder",
+  skillId: vibeCoderSkill.id,
   modelId: ChatModelId.NATIVE_CLAUDE_SONNET_56,
   cwd: "/home/me/projects/shop",
   sandbox: "workspace-write",
@@ -113,7 +113,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "skills", "favorites", "coding-agent"],
-  aliases: [CODING_AGENT_SETUP_ALIAS],
+  aliases: ["coding-agent-setup"],
   title: "get.title",
   titleShort: "get.title",
   description: "get.description",

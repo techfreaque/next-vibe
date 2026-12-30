@@ -32,8 +32,8 @@ import {
   subscriptionModel,
   subscriptionModels,
 } from "../../../ai-stream/run/subscription";
+import { vibeCoderSkill } from "../../default-skills/vibe-coder/skill";
 import { ModelSelectionType } from "../../enum";
-import { CODING_SKILL_ID } from "../constants";
 import { scopedTranslation as createTranslation } from "../create/i18n";
 import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
@@ -46,63 +46,66 @@ import type {
 } from "./definition";
 import { type CodingAgentT, scopedTranslation } from "./i18n";
 
-/** The person's coder variants that run on a subscription, oldest first. */
-export async function readCodingAgents(
-  userId: string,
-): Promise<{ provider: Subscription; agent: SavedCodingAgent }[]> {
-  const rows = await db
-    .select({
-      id: chatFavorites.slug,
-      name: chatFavorites.customVariantName,
-      modelSelection: chatFavorites.modelSelection,
-      options: chatFavorites.nativeOptions,
-    })
-    .from(chatFavorites)
-    .where(
-      and(
-        eq(chatFavorites.userId, userId),
-        eq(chatFavorites.skillId, CODING_SKILL_ID),
-      ),
-    )
-    .orderBy(asc(chatFavorites.position));
-  return rows.flatMap(({ id, name, modelSelection, options }) => {
-    const modelId =
-      modelSelection?.selectionType === ModelSelectionType.MANUAL
-        ? modelSelection.manualModelId
-        : undefined;
-    const provider = modelId && subscriptionOfModel(modelId);
-    return provider
-      ? [
-          {
-            provider,
-            agent: {
-              id,
-              name: name ?? id,
-              skillId: CODING_SKILL_ID,
-              modelId,
-              cwd: options?.cwd ?? null,
-              sandbox: options?.sandbox ?? null,
-              effort: options?.effort ?? null,
-            },
-          },
-        ]
-      : [];
-  });
-}
-
-function subscriptionOfModel(modelId: ChatModelId): Subscription | undefined {
-  return SUBSCRIPTIONS.find((provider) =>
-    subscriptionModels(provider).some(({ id }) => id === modelId),
-  );
-}
-
 export class CodingAgentFavoriteRepository {
+  /** The person's coder variants configured with a project folder, in favorites order. */
+  static async readCodingAgents(
+    userId: string,
+  ): Promise<{ provider: Subscription; agent: SavedCodingAgent }[]> {
+    const rows = await db
+      .select({
+        id: chatFavorites.slug,
+        name: chatFavorites.customVariantName,
+        modelSelection: chatFavorites.modelSelection,
+        options: chatFavorites.nativeOptions,
+      })
+      .from(chatFavorites)
+      .where(
+        and(
+          eq(chatFavorites.userId, userId),
+          eq(chatFavorites.skillId, vibeCoderSkill.id),
+        ),
+      )
+      .orderBy(asc(chatFavorites.position));
+    return rows.flatMap(({ id, name, modelSelection, options }) => {
+      const modelId =
+        modelSelection?.selectionType === ModelSelectionType.MANUAL
+          ? modelSelection.manualModelId
+          : undefined;
+      const provider =
+        modelId && CodingAgentFavoriteRepository.subscriptionOfModel(modelId);
+      return provider && options?.cwd
+        ? [
+            {
+              provider,
+              agent: {
+                id,
+                name: name ?? id,
+                skillId: vibeCoderSkill.id,
+                modelId,
+                cwd: options.cwd,
+                sandbox: options.sandbox ?? null,
+                effort: options.effort ?? null,
+              },
+            },
+          ]
+        : [];
+    });
+  }
+
+  private static subscriptionOfModel(
+    modelId: ChatModelId,
+  ): Subscription | undefined {
+    return SUBSCRIPTIONS.find((provider) =>
+      subscriptionModels(provider).some(({ id }) => id === modelId),
+    );
+  }
+
   static async read(
     user: JwtPayloadType,
   ): Promise<ResponseType<CodingAgentSetupResponse>> {
     const [states, agents] = await Promise.all([
       readSubscriptions(),
-      user.id ? readCodingAgents(user.id) : [],
+      user.id ? CodingAgentFavoriteRepository.readCodingAgents(user.id) : [],
     ]);
     return success({
       subscriptions: states.map((state) => {
@@ -167,9 +170,9 @@ export class CodingAgentFavoriteRepository {
       sandbox: data.sandbox,
       ...(data.effort && { effort: data.effort }),
     };
-    const saved = (await readCodingAgents(user.id)).find(
-      ({ provider }) => provider === data.provider,
-    );
+    const saved = (
+      await CodingAgentFavoriteRepository.readCodingAgents(user.id)
+    ).find(({ provider }) => provider === data.provider);
     const id =
       saved?.agent.id ??
       (await CodingAgentFavoriteRepository.create(
@@ -187,9 +190,9 @@ export class CodingAgentFavoriteRepository {
         );
       publishFavoritesListChange(user.id, logger);
     }
-    const agent = (await readCodingAgents(user.id)).find(
-      (entry) => entry.agent.id === id,
-    )?.agent;
+    const agent = (
+      await CodingAgentFavoriteRepository.readCodingAgents(user.id)
+    ).find((entry) => entry.agent.id === id)?.agent;
     return agent
       ? success({ agent })
       : fail({
@@ -210,7 +213,7 @@ export class CodingAgentFavoriteRepository {
     }
     const created = await FavoritesCreateRepository.createFavorite(
       {
-        skillId: CODING_SKILL_ID,
+        skillId: vibeCoderSkill.id,
         customVariantName: scopedTranslation
           .scopedT(locale)
           .t(`subscriptions.${provider}.name`),

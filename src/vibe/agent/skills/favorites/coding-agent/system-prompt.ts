@@ -6,7 +6,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import { promptToolFilter } from "../../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../../ai-stream/system-prompt/types";
-import { readCodingAgents } from "./repository";
+import { CodingAgentFavoriteRepository } from "./repository";
 
 /** Tells the chat which of the person's own agents takes coding work. */
 export const codingAgentFragment: SystemPromptFragment = {
@@ -19,7 +19,9 @@ export const codingAgentFragment: SystemPromptFragment = {
       return null;
     }
     try {
-      const agents = await readCodingAgents(user.id);
+      const agents = await CodingAgentFavoriteRepository.readCodingAgents(
+        user.id,
+      );
       if (
         agents.length === 0 ||
         !(await promptToolFilter(params))(AI_RUN_ALIAS)

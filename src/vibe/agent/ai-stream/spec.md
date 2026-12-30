@@ -1,11 +1,11 @@
 # AI Stream — Stream Lifecycle and Revival
 
 > **Tool execution, callback modes, transports, and async task lifecycle are owned by the executor** —
-> `[../../system/execute-tool/spec.md](../../system/execute-tool/spec.md)`.
+> [Tool execution spec](../../execute-tool/spec.md).
 > This spec owns what happens to the **stream and its message queue** around those modes.
 >
 > Remote connection rows and transport negotiation: `[../../remote-connection/spec.md](../../remote-connection/spec.md)`.
-> Cross-instance event relay + WS wire format: `[../../system/websocket/spec.md](../../system/websocket/spec.md)`.
+> Cross-instance event relay and WS wire format are in the [realtime spec](../../realtime/spec.md).
 > Field-driven tool UI / capability snapshot rendering: `[spec-remote-tool-call.md](./spec-remote-tool-call.md)`.
 > Sibling specs: `[spec-modality.md](./spec-modality.md)` (media + gap-fill), `[spec-call-mode.md](./spec-call-mode.md)` (voice/VAD).
 
@@ -99,7 +99,7 @@ auto-upgrades to `wakeUp`.
 
 ## The 5 Modes — Stream Behavior
 
-> Mode names, return shapes, loop/failure contract: `[../../system/execute-tool/spec.md](../../system/execute-tool/spec.md)`.
+> See mode names, return shapes and failure handling in the [tool execution spec](../../execute-tool/spec.md).
 > Below: what ai-stream does around each mode.
 
 ### `wait`
@@ -307,7 +307,8 @@ guarantees outcome.
 
 ## Tool Self-Escalation (`escalateToTask`)
 
-For tools that may run longer than the configured timeout (SSH, coding-agent):
+For tools that may run longer than the configured timeout, such as SSH or
+[`ai-run` in terminal mode](run/terminal.ts):
 
 **Fast path**: returns within timeout → result returned normally. Zero overhead.
 

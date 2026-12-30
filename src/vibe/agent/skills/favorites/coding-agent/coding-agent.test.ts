@@ -11,7 +11,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ChatModelId } from "../../../ai-stream/models";
-import { CODING_SKILL_ID } from "../constants";
+import { ModelSelectionType } from "../../enum";
 import { chatFavorites } from "../db";
 import type { CodingAgentSaveRequest } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -77,6 +77,20 @@ async function save(
 }
 
 it("saves one Vibe Coder favorite per subscription and updates it", async () => {
+  const { CodingAgentFavoriteRepository } = await import("./repository");
+  await db.insert(chatFavorites).values({
+    userId: user.id,
+    slug: "my-claude",
+    skillId: "vibe-coder",
+    customVariantName: "My Claude",
+    modelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.NATIVE_CLAUDE_SONNET_56,
+    },
+    position: 0,
+  });
+  expect(await CodingAgentFavoriteRepository.readCodingAgents(user.id)).toEqual([]);
+
   const first = await save({
     provider: "claude-code",
     cwd: folder,
@@ -84,7 +98,7 @@ it("saves one Vibe Coder favorite per subscription and updates it", async () => 
   });
   expect(first.success && first.data.agent).toMatchObject({
     name: "Claude",
-    skillId: CODING_SKILL_ID,
+    skillId: "vibe-coder",
     modelId: ChatModelId.NATIVE_CLAUDE_SONNET_56,
     cwd: folder,
     effort: null,
@@ -108,10 +122,11 @@ it("saves one Vibe Coder favorite per subscription and updates it", async () => 
   expect(codex.success && codex.data.agent.name).toBe("ChatGPT");
 
   const rows = await db.select().from(chatFavorites);
+  expect(rows.find(({ slug }) => slug === "my-claude")?.nativeOptions).toBeNull();
   expect(
     rows.filter(
       ({ skillId, nativeOptions }) =>
-        skillId === CODING_SKILL_ID && nativeOptions,
+        skillId === "vibe-coder" && nativeOptions,
     ),
   ).toHaveLength(2);
 });
