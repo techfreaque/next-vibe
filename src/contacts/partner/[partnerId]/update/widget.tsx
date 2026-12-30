@@ -134,7 +134,11 @@ export function PartnerUpdateWidget({
         <ResultBanner
           variant="success"
           title={t("update.success.title")}
-          message={t("update.success.description")}
+          message={
+            data.savedPhone
+              ? `${t("fields.phone.label")}: ${data.savedPhone}`
+              : t("update.success.description")
+          }
         />
       </AdminForm>
     );
@@ -145,6 +149,8 @@ export function PartnerUpdateWidget({
       title={saved?.name ?? t("update.title")}
       description={t("update.description")}
       backButton={backButton}
+      stickyPrimaryAction
+      className="@3xl/page:[&_[data-form-footer]]:sticky"
       secondaryActions={
         navigation.canGoBack ? (
           <Button

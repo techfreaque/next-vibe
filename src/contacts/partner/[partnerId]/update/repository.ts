@@ -93,7 +93,7 @@ export class PartnerUpdateRepository {
           });
         }
         logger.info("Contact partner updated", { partnerId: row.id });
-        return success({ partner: partnerSummary(row) });
+        return success({ partner: partnerSummary(row), savedPhone: row.phone });
       });
     } catch (error) {
       const parsed = parseError(error);

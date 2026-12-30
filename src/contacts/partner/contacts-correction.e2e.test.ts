@@ -72,4 +72,85 @@ describe("Contacts correction and supplier lookup", () => {
     await main.getByText(t("widget.supplierRelationship"), { exact: true }).waitFor();
     await main.getByRole("button", { name: t("widget.edit"), exact: true }).waitFor();
   });
+  e2e.it("keeps Save in view and confirms the corrected phone at both widths", async (fixtures) => {
+    const { cleanup, gotoReady, page } = fixtures;
+    const { companyId } = await prepareAtlasCompany(
+      fixtures,
+      "Contacts phone save test",
+    );
+    const partnerId = crypto.randomUUID();
+    const name = "Phone Save Test Customer";
+    let savedPhone = "+49 30 555 0120";
+    cleanup(async () => {
+      await db.delete(contactPartners).where(eq(contactPartners.id, partnerId));
+    });
+    await db.insert(contactPartners).values({
+      id: partnerId,
+      companyId,
+      name,
+      kind: PartnerKind.COMPANY,
+      isCustomer: true,
+      phone: savedPhone,
+      addressLine1: "Musterweg 18",
+      postalCode: "10115",
+      city: "Berlin",
+      country: "DE",
+    });
+    const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+    const main = page.getByRole("main").filter({ visible: true });
+    const edit = main.getByRole("button", {
+      name: t("widget.edit"),
+      exact: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoReady(
+      `/tools/contacts-partner?app=contacts&arg.partnerId=${partnerId}`,
+      async () => {
+        await waitForToolsShell(page);
+        await edit.waitFor();
+      },
+    );
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await edit.click();
+      const phone = main.getByLabel(t("fields.phone.label"), { exact: true });
+      await phone.and(page.locator(`input[value="${savedPhone}"]`)).waitFor();
+      const corrected = `+49 30 555 ${width}`;
+      await phone.fill(corrected);
+      const save = main.getByRole("button", {
+        name: t("widget.save"),
+        exact: true,
+      });
+      const bounds = await save.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect((bounds?.y ?? height) + (bounds?.height ?? 1)).toBeLessThanOrEqual(
+        height,
+      );
+      await save.click();
+
+      await main.getByText(t("update.success.title"), { exact: true }).waitFor();
+      await main
+        .getByText(`${t("fields.phone.label")}: ${corrected}`, { exact: true })
+        .waitFor();
+      await main
+        .getByRole("button", { name: t("widget.openContact"), exact: true })
+        .click();
+      await edit.waitFor();
+      const recordPhone = main.getByText(corrected, { exact: false });
+      await recordPhone.waitFor();
+      const phoneBounds = await recordPhone.boundingBox();
+      expect(phoneBounds).not.toBeNull();
+      expect(
+        (phoneBounds?.y ?? height) + (phoneBounds?.height ?? 1),
+      ).toBeLessThanOrEqual(height);
+      await main
+        .locator("[data-record-next-action]")
+        .getByRole("button", { name: t("widget.newQuote"), exact: true })
+        .waitFor();
+      savedPhone = corrected;
+    }
+  });
 });

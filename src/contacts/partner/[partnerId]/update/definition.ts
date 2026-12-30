@@ -16,6 +16,7 @@ import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   requestField,
   requestUrlPathParamsField,
+  responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
@@ -97,6 +98,11 @@ const { PATCH } = createEndpoint({
       ...partnerEditableFields,
 
       partner: partnerSummaryResponse,
+      savedPhone: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.phone.label" as const,
+        schema: z.string().nullable(),
+      }),
     },
   }),
 
@@ -119,6 +125,7 @@ const { PATCH } = createEndpoint({
     },
     responses: {
       default: {
+        savedPhone: "+49 30 555 0102",
         partner: {
           id: "00000000-0000-4000-8000-000000000010",
           companyId: "00000000-0000-4000-8000-000000000001",

@@ -144,7 +144,6 @@ export function PartnerGetWidget({
     void import("../update/definition").then((mod) =>
       navigation.push(mod.default.PATCH, {
         urlPathParams: { partnerId: result.id },
-        popNavigationOnSuccess: 1,
       }),
     );
   };
@@ -414,11 +413,6 @@ export function PartnerGetWidget({
           value: result.email ?? undefined,
         },
         {
-          key: "phone",
-          label: t("fields.phone.label"),
-          value: result.phone ?? undefined,
-        },
-        {
           key: "address",
           label: t(
             !result.parentId
@@ -644,7 +638,6 @@ export function PartnerGetWidget({
         ? {
             key: "quote",
             label: t("widget.newQuote"),
-            detail: t("widget.nextFirstSale"),
             onClick: newQuote,
           }
         : runningDeal
@@ -661,7 +654,13 @@ export function PartnerGetWidget({
       title={result?.name ?? t("get.titleShort")}
       subtitle={
         result
-          ? [roles, result.companyName].filter(Boolean).join(" · ") || undefined
+          ? [
+              roles,
+              result.companyName,
+              result.phone && `${t("fields.phone.label")}: ${result.phone}`,
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined
           : undefined
       }
       status={
