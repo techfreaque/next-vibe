@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
     clear: "Tidak ada penahanan hukum aktif",
   },
   retention: {
+    unconfirmed: "Batas waktu penyimpanan dokumen ini masih perlu dipastikan.",
     jurisdiction:
       "Pastikan yurisdiksi dan aturan retensi yang berlaku. Simpan dokumen asli sampai peninjauan selesai.",
     date: "Periksa aturan yang berlaku pada tanggal dokumen. Simpan dokumen asli sampai peninjauan selesai.",
@@ -47,6 +48,7 @@ export const translations: typeof enTranslations = {
     saved: "Disimpan di arsip",
     reused: "Berkas ini sudah terdaftar pada tagihan ini.",
     download: "Unduh berkas",
+    downloadStarted: "Unduhan dimulai. Periksa folder unduhanmu.",
     openBill: "Buka tagihan pemasok",
     place: "Terapkan penahanan hukum",
     release: "Cabut penahanan hukum",

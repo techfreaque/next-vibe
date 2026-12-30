@@ -2,11 +2,15 @@
 
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { H2, P } from "next-vibe/ui/components/typography";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetPlatform,
   useWidgetResponseOnly,
@@ -31,6 +35,7 @@ export function ArchiveEvidence({
   const row = data.original;
   const t = useWidgetTranslation<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const user = useWidgetUser();
@@ -43,26 +48,6 @@ export function ArchiveEvidence({
   const next = data?.next;
   return (
     <>
-      <Div className="flex flex-col gap-1 rounded-lg border p-3">
-        <H2 className="border-0 pb-0 text-2xl">{t("original.provenance")}</H2>
-        {[
-          [t("fields.id"), row.id],
-          [t("fields.company"), row.companyId],
-          [t("fields.bill"), row.billNumber],
-          [t("fields.date"), row.documentDate],
-          [t("fields.supplier"), row.supplier],
-          [t("fields.actor"), row.recordedBy],
-          [t("fields.recordedAt"), row.recordedAt],
-          [t("fields.platform"), row.platform],
-          [t("fields.format"), row.mimeType],
-          [t("fields.bytes"), row.length],
-          [t("fields.digest"), row.sha256],
-        ].map(([label, value]) => (
-          <P key={label} className="break-all">
-            {`${label} · ${value}`}
-          </P>
-        ))}
-      </Div>
       {interactive && (
         <Div className="flex flex-row flex-wrap gap-2">
           <ArchiveDownload
@@ -85,14 +70,27 @@ export function ArchiveEvidence({
           )}
         </Div>
       )}
+      <SectionGroup title={t("fields.bill")}>
+        <DetailGrid>
+          <DetailField label={t("fields.supplier")} value={row.supplier} />
+          <DetailField
+            label={t("fields.date")}
+            value={formatDocDate(row.documentDate, locale)}
+          />
+        </DetailGrid>
+      </SectionGroup>
       <Div className="flex flex-col items-start gap-2 rounded-lg border p-3">
         <H2 className="border-0 pb-0 text-2xl">{t("hold.title")}</H2>
         <P>{t(row.held ? "fields.held" : "hold.clear")}</P>
-        <P>{t(row.reviewReason)}</P>
-        {row.minimumThrough && (
-          <P>{`${t("fields.minimumThrough")} · ${row.minimumThrough}`}</P>
+        {row.minimumThrough ? (
+          <DetailField
+            label={t("fields.minimumThrough")}
+            value={formatDocDate(row.minimumThrough, locale)}
+          />
+        ) : (
+          <P>{t("retention.unconfirmed")}</P>
         )}
-        {row.profile && <P>{`${t("fields.profile")} · ${row.profile}`}</P>}
+        <P>{t(row.reviewReason)}</P>
         {row.sourceUrl && (
           <ExternalLink
             href={row.sourceUrl}
@@ -149,6 +147,25 @@ export function ArchiveEvidence({
           </Button>
         )}
       </Div>
+      <SectionGroup
+        title={t("original.provenance")}
+        collapsible
+        defaultOpen={false}
+      >
+        <DetailGrid columns={2}>
+          <DetailField label={t("fields.id")} value={row.id} />
+          <DetailField label={t("fields.company")} value={row.companyId} />
+          <DetailField label={t("fields.actor")} value={row.recordedBy} />
+          <DetailField label={t("fields.recordedAt")} value={row.recordedAt} />
+          <DetailField label={t("fields.platform")} value={row.platform} />
+          <DetailField label={t("fields.format")} value={row.mimeType} />
+          <DetailField label={t("fields.bytes")} value={row.length} />
+          <DetailField label={t("fields.digest")} value={row.sha256} />
+          {row.profile && (
+            <DetailField label={t("fields.profile")} value={row.profile} />
+          )}
+        </DetailGrid>
+      </SectionGroup>
     </>
   );
 }

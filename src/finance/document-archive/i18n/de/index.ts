@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     clear: "Keine aktive Löschsperre",
   },
   retention: {
+    unconfirmed: "Bis wann du den Beleg aufbewahren musst, ist noch offen.",
     jurisdiction:
       "Kläre, welches Recht und welche Aufbewahrungspflichten gelten. Bewahre den Originalbeleg bis dahin auf.",
     date: "Prüfe, welche Vorschriften am Belegdatum galten. Bewahre den Beleg bis dahin auf.",
@@ -48,6 +49,8 @@ export const translations: typeof enTranslations = {
     saved: "Im Archiv gespeichert",
     reused: "Diese Datei ist bereits zu dieser Rechnung archiviert.",
     download: "Datei herunterladen",
+    downloadStarted:
+      "Der Download wurde gestartet. Schau in deinen Downloads nach.",
     openBill: "Lieferantenrechnung öffnen",
     place: "Löschsperre setzen",
     release: "Löschsperre aufheben",

@@ -144,7 +144,7 @@ const { GET } = createEndpoint({
       ],
       presentation: {
         reference: "billNumber",
-        priority: ["amount", "documentDate", "held"],
+        priority: ["supplier", "documentDate", "amount", "held"],
       },
       filters: ["search", "year"],
       paging: { kind: "cursor", cursor: "cursor", next: "nextCursor" },

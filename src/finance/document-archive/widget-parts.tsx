@@ -41,19 +41,34 @@ export function ArchiveDownload({
   mimeType: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  return supportsTextFileDownload ? (
-    <Button
-      type="button"
-      onClick={() => {
-        const decoded = atob(contents);
-        const bytes = Uint8Array.from(decoded, (value) => value.charCodeAt(0));
-        downloadBinaryFile(filename, bytes, mimeType);
-      }}
-    >
-      {t("actions.download")}
-    </Button>
-  ) : (
-    <P>{t("actions.browserFiles")}</P>
+  const [started, setStarted] = useState<{
+    filename: string;
+    contents: string;
+  }>();
+  if (!supportsTextFileDownload) {
+    return <P>{t("actions.browserFiles")}</P>;
+  }
+  return (
+    <Div className="flex flex-col items-start gap-1">
+      <Button
+        type="button"
+        onClick={() => {
+          const decoded = atob(contents);
+          const bytes = Uint8Array.from(decoded, (value) =>
+            value.charCodeAt(0),
+          );
+          downloadBinaryFile(filename, bytes, mimeType);
+          setStarted({ filename, contents });
+        }}
+      >
+        {t("actions.download")}
+      </Button>
+      <P aria-live="polite" className="text-sm text-muted-foreground">
+        {started?.filename === filename && started.contents === contents
+          ? t("actions.downloadStarted")
+          : null}
+      </P>
+    </Div>
   );
 }
 

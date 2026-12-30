@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     clear: "Aucun gel juridique en cours",
   },
   retention: {
+    unconfirmed:
+      "La date limite de conservation du document reste à confirmer.",
     jurisdiction:
       "Confirmez la juridiction et les règles applicables. Conservez l’original en attendant.",
     date: "Vérifiez le texte applicable à la date du document. Conservez l’original en attendant.",
@@ -49,6 +51,8 @@ export const translations: typeof enTranslations = {
     saved: "Enregistré dans les archives",
     reused: "Ce fichier figure déjà dans les archives de cette facture.",
     download: "Télécharger le fichier",
+    downloadStarted:
+      "Le téléchargement a commencé. Consultez vos téléchargements.",
     openBill: "Ouvrir la facture fournisseur",
     place: "Mettre sous gel juridique",
     release: "Lever le gel juridique",

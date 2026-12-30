@@ -28,6 +28,7 @@ export const translations = {
     clear: "No active legal hold",
   },
   retention: {
+    unconfirmed: "The retention date is still to be confirmed.",
     jurisdiction:
       "Confirm the applicable jurisdiction and retention rules. Keep this original pending review.",
     date: "Check which law applied on the document date. Keep this original pending review.",
@@ -45,6 +46,7 @@ export const translations = {
     saved: "Saved in the archive",
     reused: "These bytes are already registered on this bill.",
     download: "Download file",
+    downloadStarted: "Download started. Check your downloads.",
     openBill: "Open supplier bill",
     place: "Place legal hold",
     release: "Release legal hold",

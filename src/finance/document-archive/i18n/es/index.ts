@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     clear: "Sin bloqueo legal activo",
   },
   retention: {
+    unconfirmed:
+      "Aún queda por confirmar hasta cuándo debes conservar el documento.",
     jurisdiction:
       "Confirma la jurisdicción y las reglas aplicables. Conserva el original hasta completar la revisión.",
     date: "Revisa la normativa vigente en la fecha del documento. Conserva el original hasta entonces.",
@@ -49,6 +51,7 @@ export const translations: typeof enTranslations = {
     saved: "Guardado en el archivo",
     reused: "Este archivo ya está registrado en esta factura.",
     download: "Descargar archivo",
+    downloadStarted: "Descarga iniciada. Revisa tus descargas.",
     openBill: "Abrir factura de proveedor",
     place: "Aplicar bloqueo legal",
     release: "Levantar bloqueo legal",

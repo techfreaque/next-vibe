@@ -31,6 +31,12 @@ import { EXPORT_VOLUME_SIZE, MAX_ORIGINAL_BYTES } from "./limits";
 import original from "./original/definition";
 import { archiveRetention } from "./retention";
 
+test("keeps the supplier visible on compact archive records", () => {
+  expect(archive.GET.ui).toMatchObject({
+    view: { presentation: { priority: ["supplier", "documentDate", "amount", "held"] } },
+  });
+});
+
 const pg = new PGlite();
 const db = drizzle(pg);
 let user: JwtPrivatePayloadType | undefined;

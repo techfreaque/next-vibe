@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
     clear: "Bez aktívnej právnej blokácie",
   },
   retention: {
+    unconfirmed: "Ešte treba potvrdiť, dokedy máš doklad uchovať.",
     jurisdiction:
       "Overte príslušnú jurisdikciu a pravidlá uchovávania. Dovtedy originál uchovajte.",
     date: "Overte predpis účinný ku dňu dokladu. Dovtedy originál uchovajte.",
@@ -47,6 +48,7 @@ export const translations: typeof enTranslations = {
     saved: "Uložené v archíve",
     reused: "Tento súbor je už k faktúre priradený.",
     download: "Stiahnuť súbor",
+    downloadStarted: "Sťahovanie sa začalo. Skontroluj stiahnuté súbory.",
     openBill: "Otvoriť dodávateľskú faktúru",
     place: "Nastaviť právnu blokáciu",
     release: "Zrušiť právnu blokáciu",

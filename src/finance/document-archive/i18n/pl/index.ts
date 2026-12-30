@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
     clear: "Brak aktywnej blokady prawnej",
   },
   retention: {
+    unconfirmed: "Termin przechowywania dokumentu wymaga potwierdzenia.",
     jurisdiction:
       "Ustal właściwy kraj i okres przechowywania. Zachowaj oryginał do czasu weryfikacji.",
     date: "Sprawdź przepisy obowiązujące w dniu wystawienia. Zachowaj oryginał do czasu weryfikacji.",
@@ -47,6 +48,7 @@ export const translations: typeof enTranslations = {
     saved: "Zapisano w archiwum",
     reused: "Ten plik jest już przypisany do tej faktury.",
     download: "Pobierz plik",
+    downloadStarted: "Pobieranie rozpoczęte. Sprawdź pobrane pliki.",
     openBill: "Otwórz fakturę dostawcy",
     place: "Nałóż blokadę prawną",
     release: "Zwolnij blokadę prawną",
