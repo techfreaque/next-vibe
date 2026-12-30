@@ -276,7 +276,6 @@ export const translations: typeof enTranslations = {
     never: "कभी नहीं",
     referredBy: "{{email}} के ज़रिए",
     actions: {
-      teamAccess: "कंपनी की पहुँच",
       exportMatches: "मिलते-जुलते खाते एक्सपोर्ट करें",
       stats: "साइन अप रिपोर्ट",
       refresh: "रिफ़्रेश",

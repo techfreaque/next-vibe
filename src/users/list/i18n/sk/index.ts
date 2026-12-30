@@ -283,7 +283,6 @@ export const translations: typeof enTranslations = {
     never: "Nikdy",
     referredBy: "cez {{email}}",
     actions: {
-      teamAccess: "Prístup do firmy",
       exportMatches: "Exportovať vyhovujúce účty",
       stats: "Prehľad registrácií",
       refresh: "Obnoviť",

@@ -20,9 +20,9 @@ export const category: CategoryDefinition = {
         description: "Find a user account and review its activity.",
       },
       de: {
-        title: "Benutzer",
+        title: "Nutzer",
         description:
-          "Suche nach einem Benutzerkonto und prüfe seine Aktivitäten.",
+          "Finde Nutzer über ihre E-Mail-Adresse und sieh dir ihre Käufe an.",
       },
       pl: {
         title: "Użytkownicy",
@@ -238,7 +238,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Users",
-        de: "Benutzer",
+        de: "Nutzer",
         pl: "Użytkownicy",
         fr: "Utilisateurs",
         it: "Utenti",

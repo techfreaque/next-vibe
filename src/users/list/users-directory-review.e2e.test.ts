@@ -124,9 +124,11 @@ describe("User directory and detail readability", () => {
         expect(await mobileRow.innerText()).toContain(
           t("widget.creditAmount", { count: "0" }),
         );
+        await page.locator("button[data-control-panel-page-actions]").click();
         for (const action of ["stats", "refresh", "newUser", "exportMatches"] as const) {
-          expect(await page.getByRole("button", { name: t(`widget.actions.${action}`), exact: true }).isVisible()).toBe(true);
+          expect(await page.getByRole("menuitem", { name: t(`widget.actions.${action}`), exact: true }).isVisible()).toBe(true);
         }
+        await page.keyboard.press("Escape");
         await capture(page, "list", locale);
 
         const direct = growthTranslation.scopedT(locale).t(ChannelType.DIRECT);
@@ -161,13 +163,16 @@ describe("User directory and detail readability", () => {
           await search.press("Enter");
           await page.waitForURL((url) => url.searchParams.get("arg.search") === name);
           await waitForAtlasRead(page, locale, desktopName);
-          const stats = page.getByRole("button", { name: t("widget.actions.stats"), exact: true });
+          const stats = page.getByRole("menuitem", { name: t("widget.actions.stats"), exact: true });
+          const actions = page.locator("button[data-control-panel-page-actions]");
+          await actions.click();
           await stats.click();
           await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
           await page.goBack();
           await waitForAtlasRead(page, locale, desktopName);
           expect(await search.inputValue()).toBe(name);
 
+          await actions.click();
           await stats.click();
           await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
           const { t: statsT } = statsTranslation.scopedT(locale);

@@ -16,6 +16,8 @@ export interface CollectionSlotsProps {
   emptyAction?: ReactNode;
   /** Above the records, below the control panel (a quick-add line). */
   header?: ReactNode;
+  /** Show matches before presets and supplementary controls during a search. */
+  searchResultsFirst?: boolean;
   footer?: ReactNode;
   toolbarLeading?: ReactNode;
   /** Keep every preset visible when the collection is narrow. */

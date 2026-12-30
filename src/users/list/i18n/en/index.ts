@@ -275,7 +275,6 @@ export const translations = {
     never: "Never",
     referredBy: "via {{email}}",
     actions: {
-      teamAccess: "Team access",
       exportMatches: "Export matching accounts",
       stats: "Signups report",
       refresh: "Refresh",

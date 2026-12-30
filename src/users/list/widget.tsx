@@ -48,6 +48,7 @@ import type React from "react";
 import { useState } from "react";
 
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
+import { useCompanyAccess } from "@/companies/[companyId]/members/list/hooks";
 import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 
@@ -379,6 +380,7 @@ export function UsersListControls({
   const user = useWidgetUser();
   const { push } = useWidgetNavigation();
   const companyId = useWorkspaceCompany()?.active?.id;
+  const companyAccess = useCompanyAccess();
   const accountT = accountTranslation.scopedT(locale).t;
   const openRelated = useRelatedEntityNavigation();
   const [exportOpen, setExportOpen] = useState(false);
@@ -550,18 +552,13 @@ export function UsersListControls({
   return (
     <CollectionButtons
       allowed={Boolean(data)}
+      menuLocale={locale}
+      searchResultsFirst
       main={
         companyId
           ? {
-              label: t("widget.actions.teamAccess"),
-              onClick: () =>
-                openRelated(
-                  () =>
-                    import("@/companies/[companyId]/members/list/definition").then(
-                      ({ default: members }) => members.GET,
-                    ),
-                  { urlPathParams: { companyId } },
-                ),
+              label: companyAccess.label,
+              onClick: () => companyAccess.open(companyId),
             }
           : newUser
       }

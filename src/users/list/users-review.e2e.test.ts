@@ -78,7 +78,8 @@ describe("Users shared collection", () => {
       await canvas.getByRole("tab", { name: collectionT("allViews"), exact: true }).click();
       await waitForAtlasRead(page, locale, desktopCell);
 
-      await page.getByRole("button", { name: t("widget.actions.exportMatches"), exact: true }).click();
+      await page.locator("button[data-control-panel-page-actions]").click();
+      await page.getByRole("menuitem", { name: t("widget.actions.exportMatches"), exact: true }).click();
       const exportDialog = page.getByRole("dialog", { name: t("widget.actions.exportMatches") });
       const [exported] = await Promise.all([
         page.waitForResponse((response) =>

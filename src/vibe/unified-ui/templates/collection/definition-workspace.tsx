@@ -1799,6 +1799,15 @@ export function DefinitionWorkspace({
   });
   const hasSearch =
     typeof requestSearch === "string" && requestSearch.trim() !== "";
+  const searchResultsFirst = hasSearch && slots.searchResultsFirst;
+  const listControls = (tabs || slots.header) && (
+    <Div
+      className={searchResultsFirst ? "mt-3 empty:hidden" : "mb-3 empty:hidden"}
+    >
+      {tabs}
+      {slots.header}
+    </Div>
+  );
   const hasCustomFilters = Object.keys(appliedCustom).length > 0;
   const filtered = narrowedKeys.length > 0 || hasSearch || hasCustomFilters;
   const clearFilters = (): void => {
@@ -1866,19 +1875,12 @@ export function DefinitionWorkspace({
       body={body}
       columnBody={columnBody}
       onMove={onMove}
-      header={
-        // One distance to the rows for every list, whatever stands above them.
-        tabs || slots.header ? (
-          <Div className="mb-3 empty:hidden">
-            {tabs}
-            {slots.header}
-          </Div>
-        ) : undefined
-      }
+      header={searchResultsFirst ? undefined : listControls}
       totals={totalsNode}
       footer={
-        footer || slots.footer ? (
+        footer || slots.footer || (searchResultsFirst && listControls) ? (
           <>
+            {searchResultsFirst && listControls}
             {footer}
             {slots.footer}
           </>
