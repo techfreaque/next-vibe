@@ -41744,10 +41744,9 @@ const chunk3: EndpointMeta[] = [
     ],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Produktkategorie erstellen",
+    title: "Produktgruppe anlegen",
     titleShort: "Produktgruppe anlegen",
-    description:
-      "Lege eine Kategorie an, um die Produkte in deinem Katalog zu gruppieren.",
+    description: "Leg eine Gruppe für Produkte an, die zusammengehören.",
     icon: "folder",
     category: "products",
     subCategory: "Category Management",
