@@ -76,7 +76,7 @@ const payer: JwtPrivatePayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
-const MODEL_ID = "venice-deepseek-v4.1-flash-uncensored";
+const MODEL_ID = ChatModelId.GLM_5_3_UNCENSORED;
 const UNAVAILABLE = "The router is briefly unavailable. Retry shortly.";
 
 function nanoGptRateLimit(code: string): APICallError {
