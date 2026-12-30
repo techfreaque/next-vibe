@@ -80,6 +80,7 @@ export interface AdminRecordFact {
   key: string;
   label: string;
   value?: ReactNode;
+  action?: Pick<AdminRecordAction, "label" | "onClick">;
   className?: string;
 }
 
@@ -423,7 +424,7 @@ export function AdminRecordDetail({
               data-record-summary=""
               className="flex min-w-0 flex-wrap divide-x rounded-xl border bg-card"
             >
-              {summary.map(({ key, label, value }) => (
+              {summary.map(({ key, label, value, action }) => (
                 <Div
                   key={key}
                   className="min-w-[7rem] flex-1 px-3 py-3 @xl:px-4"
@@ -432,6 +433,16 @@ export function AdminRecordDetail({
                   <Div className="mt-1 break-words text-base font-semibold tabular-nums @xl:text-xl">
                     {value}
                   </Div>
+                  {action && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto min-h-10 p-0 text-left whitespace-normal"
+                      onClick={action.onClick}
+                    >
+                      {action.label}
+                    </Button>
+                  )}
                 </Div>
               ))}
             </Div>

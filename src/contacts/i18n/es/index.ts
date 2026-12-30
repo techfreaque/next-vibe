@@ -348,6 +348,8 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Clientes",
+    findCustomer: "Busca un cliente por nombre, correo o teléfono.",
     title: "Contactos",
     titleShort: "Contactos",
     description:
@@ -415,7 +417,10 @@ export const translations: typeof enTranslations = {
     openBalance: "Lo que te debe el cliente",
     noOpenBalance: "No hay facturas pendientes de pago",
     toBill: "Pendiente de poner en una factura",
-    noToBill: "No queda nada por facturar",
+    noToBill: "Nada pendiente de facturar",
+    unpaidInvoices: "Facturas sin pagar",
+    notYetInvoiced: "Pendiente de facturar",
+    openOrder: "Abrir pedido",
     noOrders: "Aún no hay pedidos",
     noInvoices: "Aún no hay facturas",
     orders: "Pedidos",

@@ -346,6 +346,8 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Clientes",
+    findCustomer: "Procura um cliente pelo nome, e-mail ou telefone.",
     title: "Contatos",
     titleShort: "Contatos",
     description:
@@ -412,7 +414,10 @@ export const translations: typeof enTranslations = {
     openBalance: "Quanto o cliente ainda te deve",
     noOpenBalance: "Não há faturas por pagar",
     toBill: "Valor para o qual ainda precisas de emitir fatura",
-    noToBill: "Já está tudo faturado",
+    noToBill: "Nada por faturar",
+    unpaidInvoices: "Faturas por pagar",
+    notYetInvoiced: "Por faturar",
+    openOrder: "Abrir encomenda",
     noOrders: "Ainda não há encomendas",
     noInvoices: "Ainda não há faturas",
     orders: "Pedidos",

@@ -222,7 +222,8 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "Suche",
-      description: "Name, Kunden-/Lieferantennummer, E-Mail oder USt-IdNr.",
+      description:
+        "Name, Kunden-/Lieferantennummer, E-Mail oder EU-Umsatzsteuernummer",
       placeholder: "Kontakte durchsuchen",
     },
     subscription: {
@@ -325,7 +326,8 @@ export const translations: typeof enTranslations = {
       description:
         "Ein anderer Kontakt in diesem Unternehmen hat bereits diese Nummer.",
     },
-    invalidVat: "Die USt-IdNr. {{value}} passt nicht zum Format ihres Landes.",
+    invalidVat:
+      "Die EU-Umsatzsteuernummer {{value}} passt nicht zum Format des Landes.",
     invalidIban:
       "Die Prüfziffer der IBAN {{value}} stimmt nicht. Bitte auf Tippfehler prüfen.",
     invalidEmail: "{{value}} ist keine gültige E-Mail-Adresse.",
@@ -351,10 +353,12 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Kunden",
+    findCustomer: "Finde Kunden nach Name, E-Mail oder Telefonnummer.",
     title: "Kontakte",
     titleShort: "Kontakte",
     description:
-      "Alle Kunden und Lieferanten deines Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder USt-IdNr.",
+      "Alle Kunden und Lieferanten deines Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder EU-Umsatzsteuernummer",
     success: {
       title: "Kontakte geladen",
       description: "Das Adressbuch ist aktuell.",
@@ -415,10 +419,13 @@ export const translations: typeof enTranslations = {
     pickNewNamed: "„{{name}}“ neu anlegen",
     pickSearch: "Name, E-Mail oder Umsatzsteuer-ID",
     pickCustomer: "Kunden auswählen oder neu anlegen",
-    openBalance: "Das schuldet dir der Kunde",
+    openBalance: "Was der Kunde dir noch zahlen muss",
     noOpenBalance: "Keine unbezahlten Rechnungen",
-    toBill: "Dafür musst du noch eine Rechnung schreiben",
-    noToBill: "Alles in Rechnung gestellt",
+    toBill: "Wofür du noch eine Rechnung schreiben musst",
+    noToBill: "Nichts mehr in Rechnung zu stellen",
+    unpaidInvoices: "Noch zu bezahlen",
+    notYetInvoiced: "Noch in Rechnung zu stellen",
+    openOrder: "Auftrag öffnen",
     noOrders: "Noch keine Aufträge",
     noInvoices: "Noch keine Rechnungen",
     orders: "Aufträge",

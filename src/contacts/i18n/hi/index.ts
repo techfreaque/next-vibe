@@ -333,6 +333,8 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "ग्राहक",
+    findCustomer: "नाम, ईमेल या फ़ोन नंबर से ग्राहक ढूँढें।",
     title: "संपर्क",
     titleShort: "संपर्क",
     description:
@@ -397,7 +399,10 @@ export const translations: typeof enTranslations = {
     openBalance: "ग्राहक से मिलने वाली रकम",
     noOpenBalance: "कोई बिल बकाया नहीं है",
     toBill: "जिस रकम का बिल अभी बनाना है",
-    noToBill: "अब कोई बिल बनाना बाकी नहीं है",
+    noToBill: "बिल बनाना बाकी नहीं है",
+    unpaidInvoices: "बकाया बिल",
+    notYetInvoiced: "अभी बिल बनाना है",
+    openOrder: "ऑर्डर खोलें",
     noOrders: "अभी कोई ऑर्डर नहीं है",
     noInvoices: "अभी कोई बिल नहीं है",
     orders: "ऑर्डर",

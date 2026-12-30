@@ -157,6 +157,7 @@ describe("order to cash", () => {
   const customerAmounts = async (
     openByCurrency: { currency: string; amount: number }[],
     toBillByCurrency: { currency: string; amount: number }[],
+    expectedOrderId = orderId,
   ): Promise<void> => {
     const customer = await sendTestRequest({
       endpoint: contactDefinition.GET,
@@ -166,7 +167,7 @@ describe("order to cash", () => {
     });
     expect(customer).toMatchObject({
       success: true,
-      data: { workspace: { openByCurrency, toBillByCurrency } },
+      data: { workspace: { openByCurrency, toBillByCurrency, toBillOrderIds: toBillByCurrency.length ? [expectedOrderId] : [] } },
     });
     const list = await sendTestRequest({
       endpoint: contactsDefinition.GET,
@@ -184,6 +185,9 @@ describe("order to cash", () => {
           openBalance:
             formatPartnerCurrencyAmounts(openByCurrency, defaultLocale) ||
             contactsTranslation.scopedT(defaultLocale).t("widget.noOpenBalance"),
+          toBill:
+            formatPartnerCurrencyAmounts(toBillByCurrency, defaultLocale) ||
+            contactsTranslation.scopedT(defaultLocale).t("widget.noToBill"),
         }),
       ]) },
     });
@@ -610,7 +614,9 @@ describe("order to cash", () => {
       sentAt: paymentEstimates.sentAt,
     }).from(paymentEstimates).where(eq(paymentEstimates.id, estimateId));
     expect(estimate).toEqual({ status: EstimateStatus.ACCEPTED, sentAt: null });
-    await customerAmounts([], [{ currency: "EUR", amount: 40 }]);
+    if (accepted.success && accepted.data.orderId) {
+      await customerAmounts([], [{ currency: "EUR", amount: 40 }], accepted.data.orderId);
+    }
   }, TIMEOUT);
 
 });

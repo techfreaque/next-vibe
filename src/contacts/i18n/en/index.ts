@@ -335,6 +335,8 @@ export const translations = {
     },
   },
   list: {
+    customers: "Customers",
+    findCustomer: "Find a customer by name, email or phone.",
     title: "Contacts",
     titleShort: "Contacts",
     description:
@@ -399,7 +401,10 @@ export const translations = {
     openBalance: "What the customer still owes",
     noOpenBalance: "No unpaid invoices",
     toBill: "Still to put on an invoice",
-    noToBill: "Nothing left to invoice",
+    noToBill: "Nothing to invoice",
+    unpaidInvoices: "Unpaid invoices",
+    notYetInvoiced: "Still to invoice",
+    openOrder: "Open order",
     noOrders: "No orders yet",
     noInvoices: "No invoices yet",
     orders: "Orders",

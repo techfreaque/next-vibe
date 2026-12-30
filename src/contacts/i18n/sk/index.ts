@@ -341,6 +341,8 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Zákazníci",
+    findCustomer: "Vyhľadaj zákazníka podľa mena, e-mailu alebo telefónu.",
     title: "Adresár",
     titleShort: "Adresár",
     description:
@@ -407,7 +409,10 @@ export const translations: typeof enTranslations = {
     openBalance: "Koľko ti zákazník ešte dlhuje",
     noOpenBalance: "Žiadne nezaplatené faktúry",
     toBill: "Suma, na ktorú ešte treba vystaviť faktúru",
-    noToBill: "Všetko už je na faktúrach",
+    noToBill: "Nie je čo fakturovať",
+    unpaidInvoices: "Neuhradené faktúry",
+    notYetInvoiced: "Zostáva vyfakturovať",
+    openOrder: "Otvoriť objednávku",
     noOrders: "Zatiaľ žiadne objednávky",
     noInvoices: "Zatiaľ žiadne faktúry",
     orders: "Objednávky",

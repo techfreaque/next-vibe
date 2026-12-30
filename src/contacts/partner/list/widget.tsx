@@ -137,6 +137,7 @@ export function PartnerListWidget(
   // without filters or row navigation.
   const interactive = useWidgetIsInteractive();
   const role = form?.watch("role") ?? PartnerRoleFilter.ALL;
+  const customers = !isPickerMode && role === PartnerRoleFilter.CUSTOMER;
   const status = form?.watch("status") ?? PartnerStatusFilter.ACTIVE;
   const search = form?.watch("search") ?? "";
   const page = data?.currentPage ?? 1;
@@ -195,7 +196,10 @@ export function PartnerListWidget(
         import("../[partnerId]/get/definition"),
       ]);
       navigation.push(createDef.default.POST, {
-        data: { companyId: data?.selectedCompanyId ?? undefined },
+        data: {
+          companyId: data?.selectedCompanyId ?? undefined,
+          ...(customers ? { isCustomer: true } : {}),
+        },
         ...(isPickerMode ? { popNavigationOnSuccess: 1 } : {}),
         replaceOnSuccess: {
           endpoint: getDef.default.GET,
@@ -234,15 +238,19 @@ export function PartnerListWidget(
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={t("list.title")}
-        subtitle={
-          isPickerMode ? t("fields.search.placeholder") : t("list.description")
-        }
+        title={t(customers ? "list.customers" : "list.title")}
+        subtitle={t(
+          isPickerMode
+            ? "fields.search.placeholder"
+            : customers
+              ? "list.findCustomer"
+              : "list.description",
+        )}
         backButton={back}
         actions={
           isPickerMode || !data?.canCreate ? undefined : (
             <Button type="button" onClick={createPartner}>
-              {t("widget.newContact")}
+              {t(customers ? "widget.pickNewCustomer" : "widget.newContact")}
             </Button>
           )
         }
@@ -358,8 +366,8 @@ export function PartnerListWidget(
                     {[
                       partner.parentName,
                       partner.parentId ? t(partner.addressType) : null,
-                      isPickerMode ? null : partner.code,
-                      !isPickerMode && partner.vatNumber
+                      isPickerMode || customers ? null : partner.code,
+                      !isPickerMode && !customers && partner.vatNumber
                         ? `${t("widget.vatLabel")} ${partner.vatNumber}`
                         : null,
                     ]
@@ -368,7 +376,12 @@ export function PartnerListWidget(
                   </Span>
                   {!isPickerMode && partner.openBalance && (
                     <Span className="block text-xs text-muted-foreground">
-                      {partner.openBalance}
+                      {`${t("widget.unpaidInvoices")} · ${partner.openBalance}`}
+                    </Span>
+                  )}
+                  {!isPickerMode && partner.toBill && (
+                    <Span className="block text-xs text-muted-foreground">
+                      {`${t("widget.notYetInvoiced")} · ${partner.toBill}`}
                     </Span>
                   )}
                 </Div>

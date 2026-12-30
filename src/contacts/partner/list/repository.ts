@@ -65,6 +65,7 @@ import {
 import { scopedTranslation } from "../../i18n";
 import { formatPartnerCurrencyAmounts } from "../shared/balance";
 import { readPartnerInvoiceBalances } from "../shared/invoice-balances";
+import { readPartnerOrderBalances } from "../shared/order-balances";
 import {
   platformSellerCompanyIds,
   userPaidSql,
@@ -365,20 +366,19 @@ export class PartnerListRepository {
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
 
-      const [custom, openByPartner] = await Promise.all([
+      const customerIds = data.recordsOnly
+        ? []
+        : rows.flatMap((row) =>
+            row.isCustomer && row.partnerId ? [row.partnerId] : [],
+          );
+      const [custom, openByPartner, toBillByPartner] = await Promise.all([
         customColumnsForList(
           selectedCompanyId,
           CustomFieldEntity.CONTACT_PARTNER,
           rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
         ),
-        readPartnerInvoiceBalances(
-          companyIds,
-          data.recordsOnly
-            ? []
-            : rows.flatMap((row) =>
-                row.isCustomer && row.partnerId ? [row.partnerId] : [],
-              ),
-        ),
+        readPartnerInvoiceBalances(companyIds, customerIds),
+        readPartnerOrderBalances(companyIds, customerIds),
       ]);
       const selectedRole = memberships.find(
         (row) => row.companyId === selectedCompanyId,
@@ -440,6 +440,13 @@ export class PartnerListRepository {
                   openByPartner.get(row.partnerId) ?? [],
                   locale,
                 ) || t("widget.noOpenBalance")
+              : undefined,
+          toBill:
+            row.isCustomer && row.partnerId && !data.recordsOnly
+              ? formatPartnerCurrencyAmounts(
+                  toBillByPartner.get(row.partnerId)?.amounts ?? [],
+                  locale,
+                ) || t("widget.noToBill")
               : undefined,
           isCustomer: row.isCustomer,
           isVendor: row.isVendor,

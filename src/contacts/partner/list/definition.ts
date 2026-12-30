@@ -325,7 +325,12 @@ const fields = customWidgetObject({
           }),
           openBalance: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "widget.openBalance" as const,
+            label: "widget.unpaidInvoices" as const,
+            schema: z.string().optional(),
+          }),
+          toBill: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.notYetInvoiced" as const,
             schema: z.string().optional(),
           }),
           isCustomer: responseField(scopedTranslation, {
@@ -398,10 +403,13 @@ const { GET } = createEndpoint({
       rows: "partners",
       identity: "id",
       title: "name",
-      presentation: { priority: ["openBalance", "email", "city", "kind"] },
+      presentation: {
+        priority: ["openBalance", "toBill", "email", "city", "kind"],
+      },
       columns: [
         "name",
         "openBalance",
+        "toBill",
         "parentName",
         "email",
         "phone",

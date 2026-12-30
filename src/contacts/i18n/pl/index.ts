@@ -341,6 +341,9 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Klienci",
+    findCustomer:
+      "Znajdź klienta po nazwie, adresie e-mail lub numerze telefonu.",
     title: "Kontrahenci",
     titleShort: "Kontrahenci",
     description:
@@ -407,7 +410,10 @@ export const translations: typeof enTranslations = {
     openBalance: "Ile klient ma Ci jeszcze zapłacić",
     noOpenBalance: "Brak niezapłaconych faktur",
     toBill: "Kwota, na którą trzeba jeszcze wystawić fakturę",
-    noToBill: "Wszystko jest już na fakturach",
+    noToBill: "Nie ma już nic do zafakturowania",
+    unpaidInvoices: "Faktury do zapłaty",
+    notYetInvoiced: "Do wystawienia na fakturze",
+    openOrder: "Otwórz zamówienie",
     noOrders: "Nie ma jeszcze zamówień",
     noInvoices: "Nie ma jeszcze faktur",
     orders: "Zamówienia",

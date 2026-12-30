@@ -344,6 +344,8 @@ export const translations: typeof enTranslations = {
     },
   },
   list: {
+    customers: "Pelanggan",
+    findCustomer: "Cari pelanggan berdasarkan nama, email, atau nomor telepon.",
     title: "Kontak",
     titleShort: "Kontak",
     description:
@@ -410,7 +412,10 @@ export const translations: typeof enTranslations = {
     openBalance: "Jumlah yang masih harus dibayar pelanggan",
     noOpenBalance: "Tidak ada tagihan yang belum dibayar",
     toBill: "Jumlah yang masih perlu ditagihkan",
-    noToBill: "Tidak ada lagi yang perlu ditagihkan",
+    noToBill: "Tidak ada yang perlu ditagihkan",
+    unpaidInvoices: "Tagihan belum dibayar",
+    notYetInvoiced: "Belum ditagihkan",
+    openOrder: "Buka pesanan",
     noOrders: "Belum ada pesanan",
     noInvoices: "Belum ada tagihan",
     orders: "Pesanan",

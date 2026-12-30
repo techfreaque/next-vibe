@@ -318,6 +318,7 @@ export function PartnerGetWidget({
     );
   };
   const workspace = result?.workspace;
+  const toBillOrderIds = workspace?.toBillOrderIds ?? [];
   const nextInvoice = workspace?.invoices.find(
     (invoice): boolean => invoice.overdue,
   );
@@ -325,7 +326,7 @@ export function PartnerGetWidget({
   const orderRows = workspace?.orders.map((order): JSX.Element => (
     <ListItem
       key={order.id}
-      title={order.number}
+      title={`${salesT("orderGet.titleShort")} · ${formatDocDate(order.createdAt, locale)}`}
       subtitle={salesT(order.status)}
       meta={formatMoney(order.amount, order.currency, locale)}
       onClick={interactive ? () => openOrder(order.id) : undefined}
@@ -695,6 +696,20 @@ export function PartnerGetWidget({
                           workspace.toBillByCurrency,
                           locale,
                         ) || t("widget.noToBill"),
+                      ...(interactive && toBillOrderIds.length > 0
+                        ? {
+                            action:
+                              toBillOrderIds.length === 1
+                                ? {
+                                    label: t("widget.openOrder"),
+                                    onClick: () => openOrder(toBillOrderIds[0]),
+                                  }
+                                : {
+                                    label: t("widget.orders"),
+                                    onClick: openOrders,
+                                  },
+                          }
+                        : {}),
                     },
                   ]
                 : []),
@@ -725,7 +740,7 @@ export function PartnerGetWidget({
             events={[
               ...workspace.orders.map((order): RecordChatterEvent => ({
                 id: order.id,
-                label: order.number,
+                label: salesT("orderGet.titleShort"),
                 date: new Date(order.createdAt),
                 detail: salesT(order.status),
               })),

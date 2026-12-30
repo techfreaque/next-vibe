@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -33,23 +33,13 @@ import {
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { termNameFor } from "@/payment/payment-terms/shared";
-import {
-  salesOrderInvoices,
-  salesOrderLines,
-  salesOrders,
-  salesPricelists,
-} from "@/sales/db";
-import { SalesOrderInvoiceKind } from "@/sales/enum";
-import {
-  OPEN_ORDER_STATUSES,
-  quantityStillToBill,
-  salesLineAmounts,
-} from "@/sales/order/shared/orders";
+import { salesOrders, salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import { requirePartnerAccess } from "../../shared/checks";
 import { readPartnerInvoiceBalances } from "../../shared/invoice-balances";
+import { readPartnerOrderBalances } from "../../shared/order-balances";
 import type { PartnerGetResponseOutput } from "./definition";
 
 const writerRoles = [
@@ -83,8 +73,7 @@ async function contactWorkspace(
     [orderCount],
     invoices,
     openByCurrency,
-    pendingLines,
-    downPayments,
+    toBillByPartner,
     requests,
     mail,
   ] = await Promise.all([
@@ -128,44 +117,7 @@ async function contactWorkspace(
       )
       .limit(5),
     readPartnerInvoiceBalances([companyId], [partnerId]),
-    db
-      .select({
-        orderId: salesOrders.id,
-        currency: salesOrders.currency,
-        line: salesOrderLines,
-      })
-      .from(salesOrders)
-      .innerJoin(salesOrderLines, eq(salesOrderLines.orderId, salesOrders.id))
-      .where(
-        and(
-          orderScope,
-          inArray(salesOrders.status, OPEN_ORDER_STATUSES),
-          sql`${salesOrderLines.quantity} > ${salesOrderLines.quantityInvoiced} + ${salesOrderLines.quantityReturned}`,
-        ),
-      ),
-    db
-      .select({
-        orderId: salesOrders.id,
-        gross: sql<number>`sum(${paymentInvoices.amount})`.mapWith(Number),
-      })
-      .from(salesOrders)
-      .innerJoin(
-        salesOrderInvoices,
-        eq(salesOrderInvoices.orderId, salesOrders.id),
-      )
-      .innerJoin(
-        paymentInvoices,
-        eq(paymentInvoices.id, salesOrderInvoices.invoiceId),
-      )
-      .where(
-        and(
-          orderScope,
-          inArray(salesOrders.status, OPEN_ORDER_STATUSES),
-          eq(salesOrderInvoices.kind, SalesOrderInvoiceKind.DOWN_PAYMENT),
-          ne(paymentInvoices.status, InvoiceStatus.VOID),
-        ),
-      )
-      .groupBy(salesOrders.id),
+    readPartnerOrderBalances([companyId], [partnerId]),
     db
       .select({
         id: crmOpportunities.id,
@@ -218,38 +170,13 @@ async function contactWorkspace(
       )
       .limit(5),
   ]);
-  const ordersToBill = new Map<string, { currency: string; amount: number }>();
-  for (const { orderId, currency, line } of pendingLines) {
-    const amounts = salesLineAmounts(
-      { ...line, quantity: quantityStillToBill(line) },
-      currency,
-    );
-    if (amounts) {
-      const current = ordersToBill.get(orderId);
-      ordersToBill.set(orderId, {
-        currency,
-        amount: (current?.amount ?? 0) + amounts.lineTotal + amounts.taxAmount,
-      });
-    }
-  }
-  const advanceByOrder = new Map(
-    downPayments.map(({ orderId, gross }) => [orderId, gross]),
-  );
-  const toBill = new Map<string, number>();
-  for (const [orderId, { currency, amount }] of ordersToBill) {
-    const remaining = Math.max(0, amount - (advanceByOrder.get(orderId) ?? 0));
-    if (remaining > 0) {
-      toBill.set(currency, (toBill.get(currency) ?? 0) + remaining);
-    }
-  }
+  const toBill = toBillByPartner.get(partnerId);
   const { t } = crmTranslation.scopedT(locale);
   return {
     orderCount: orderCount?.value ?? 0,
     openByCurrency: openByCurrency.get(partnerId) ?? [],
-    toBillByCurrency: [...toBill].map(([currency, amount]) => ({
-      currency,
-      amount,
-    })),
+    toBillByCurrency: toBill?.amounts ?? [],
+    toBillOrderIds: toBill?.orderIds ?? [],
     orders,
     invoices,
     requests: requests.map(({ id, title, name, nameKey }) => ({
