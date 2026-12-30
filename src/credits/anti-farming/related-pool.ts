@@ -74,7 +74,7 @@ import {
   PERSONAL_POOL_LIMIT,
   personalGroupSize,
   type PoolAnchor,
-  waveClaims,
+  waveClaimsOf,
 } from "./personal-links";
 import { hasPurchased } from "./quota";
 
@@ -845,7 +845,7 @@ export async function resolveRelatedFreePool(
   ]);
   let known = storedAnchor;
   if (known && isSignupWavePool(known)) {
-    if (!account || !(await leaveWaveWhenUsed(db, id))) {
+    if (!account || !(await leaveWaveWhenUsed(db, id, now))) {
       return { anchor: known, member, period };
     }
     known = undefined;
@@ -1063,12 +1063,17 @@ export async function resolveRelatedFreePool(
     // Only its own rule puts an account into a signup wave: a stranger on the
     // same network must not inherit the wave's used-up allowance.
     const waveMembers = new Set(
-      account
+      account && candidates.length > 0
         ? (
             await tx
               .select({ key: freePoolClaims.poolKey })
               .from(freePoolClaims)
-              .where(waveClaims)
+              .where(
+                waveClaimsOf(
+                  candidates.map(({ id: candidate }) => `user:${candidate}`),
+                  now,
+                ),
+              )
           ).map(({ key }) => key)
         : [],
     );

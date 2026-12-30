@@ -22,6 +22,7 @@ import {
   eq,
   inArray,
   like,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { db } from "next-vibe/database";
@@ -158,6 +159,15 @@ export const waveClaims = and(
   like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
 );
 
+/** The same for these pool keys. The index starts with kind and month, so without the months it reads every claim. */
+export function waveClaimsOf(poolKeys: string[], now: Date): SQL | undefined {
+  return and(
+    waveClaims,
+    inArray(freePoolClaims.period, [monthPeriod(now), ...earlierPeriods(now)]),
+    inArray(freePoolClaims.poolKey, poolKeys),
+  );
+}
+
 /** Serializes every change of account pool membership in a month. */
 export async function lockRelatedMembership(
   tx: Pick<typeof db, "execute">,
@@ -290,6 +300,7 @@ export async function personalGroupSize(
 export async function leaveWaveWhenUsed(
   tx: Pick<typeof db, "execute" | "delete">,
   userId: string,
+  now: Date,
 ): Promise<boolean> {
   const { rows } = await tx.execute<{ used: boolean }>(
     sql`SELECT ${sql.raw(accountInRealUseSql("account.id"))} AS used
@@ -298,9 +309,7 @@ export async function leaveWaveWhenUsed(
   if (!rows[0]?.used) {
     return false;
   }
-  await tx
-    .delete(freePoolClaims)
-    .where(and(waveClaims, eq(freePoolClaims.poolKey, `user:${userId}`)));
+  await tx.delete(freePoolClaims).where(waveClaimsOf([`user:${userId}`], now));
   return true;
 }
 
@@ -347,7 +356,7 @@ export async function carryPersonalGroup(
     return carried;
   }
   const userId = member.slice("user:".length);
-  if (isWave(last.anchor) && (await leaveWaveWhenUsed(tx, userId))) {
+  if (isWave(last.anchor) && (await leaveWaveWhenUsed(tx, userId, now))) {
     return undefined;
   }
   if (await hasPurchased(userId, tx)) {

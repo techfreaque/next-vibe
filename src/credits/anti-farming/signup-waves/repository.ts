@@ -39,6 +39,7 @@ import {
   lockRelatedMembership,
   monthPeriod,
   waveClaims,
+  waveClaimsOf,
 } from "../personal-links";
 import { lockRelatedFreePool } from "../related-pool";
 import type { SignupWavesRequest, SignupWavesResponse } from "./definition";
@@ -247,9 +248,7 @@ export class SignupWavesRepository {
         await lockRelatedFreePool(tx, anchor, period);
       }
       if (leaving.length > 0) {
-        await tx
-          .delete(freePoolClaims)
-          .where(and(waveClaims, inArray(freePoolClaims.poolKey, leaving)));
+        await tx.delete(freePoolClaims).where(waveClaimsOf(leaving, now));
       }
       if (joining.length > 0) {
         await tx

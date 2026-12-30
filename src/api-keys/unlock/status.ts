@@ -349,8 +349,8 @@ async function loadApiSpend(
   // Remote inference has no API key. The ledger records the connection and
   // payer, including free debits drawn from shared lead wallets. The wallet
   // still identifies prior paid usage after a connection is removed.
-  const ownedConnections = reader
-    .select({ id: sql<string>`${remoteConnections.id}::text` })
+  const ownedConnections = await reader
+    .select({ id: remoteConnections.id })
     .from(remoteConnections)
     .where(eq(remoteConnections.userId, userId));
   const inWindow = sql`${creditTransactions.createdAt} >= ${windowStart.toISOString()}::timestamp`;
@@ -371,10 +371,13 @@ async function loadApiSpend(
         countTrustedSpend ? undefined : inWindow,
         or(
           eq(creditWallets.userId, userId),
-          inArray(
-            sql<string>`${creditTransactions.metadata}->>'remoteConnectionId'`,
-            ownedConnections,
-          ),
+          // Only on demand: with this branch the query reads every usage debit.
+          ownedConnections.length > 0
+            ? inArray(
+                sql<string>`${creditTransactions.metadata}->>'remoteConnectionId'`,
+                ownedConnections.map(({ id }) => id),
+              )
+            : undefined,
         ),
       ),
     );
