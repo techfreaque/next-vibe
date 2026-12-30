@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "Scegli una casella di posta",
+    pickerSearch: "Cerca una casella per nome o indirizzo",
+    pickerEmpty: "Nessuna casella corrispondente",
     create: "Aggiungi account",
     graphs: "Grafici",
     refresh: "Aggiorna",

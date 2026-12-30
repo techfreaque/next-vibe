@@ -21,6 +21,9 @@ export const translations = {
   },
 
   widget: {
+    linkSuggested: "Link {{name}}",
+    findOtherCustomer: "Find another customer",
+    linkedCustomerName: "Customer: {{name}}",
     allMessages: "All messages",
     onlyUnread: "Unread only",
     writeReply: "Write a reply",

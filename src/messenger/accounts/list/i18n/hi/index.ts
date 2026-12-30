@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "डाकपेटी चुनें",
+    pickerSearch: "नाम या पते से डाकपेटी खोजें",
+    pickerEmpty: "कोई मेल खाती डाकपेटी नहीं",
     create: "अकाउंट जोड़ें",
     graphs: "ग्राफ़",
     refresh: "रीफ़्रेश करें",

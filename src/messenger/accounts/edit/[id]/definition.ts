@@ -1045,23 +1045,9 @@ const { DELETE } = createEndpoint({
       onSuccess: async (data) => {
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
         const listDefinition = await import("../../list/definition");
-        apiClient.updateEndpointData(
+        await apiClient.refetchEndpointVariants(
           listDefinition.default.GET,
           data.logger,
-          (oldData) => {
-            if (!oldData?.success) {
-              return oldData;
-            }
-            return {
-              success: true as const,
-              data: {
-                ...oldData.data,
-                accounts: oldData.data.accounts?.filter(
-                  (acc) => acc.id !== data.pathParams.id,
-                ),
-              },
-            };
-          },
         );
       },
     },

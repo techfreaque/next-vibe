@@ -43,7 +43,12 @@ const { GET } = createEndpoint({
   tags: ["tag"],
   allowedRoles: [UserRole.ADMIN],
   defaultWebPinned: [UserRole.ADMIN],
-  options: { formOptions: { autoSubmit: true, persistForm: false } },
+  options: {
+    formOptions: {
+      autoSubmit: true,
+      persistFields: ["accountId", "folderPath"],
+    },
+  },
 
   fields: customWidgetObject({
     render: InboxWidget,
@@ -148,7 +153,11 @@ const { GET } = createEndpoint({
       mailbox: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z
-          .object({ accountId: z.uuid(), folderPath: z.string().optional() })
+          .object({
+            accountId: z.uuid(),
+            accountName: z.string().optional(),
+            folderPath: z.string().optional(),
+          })
           .optional(),
         hidden: true,
       }),

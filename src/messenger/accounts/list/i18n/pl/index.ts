@@ -48,6 +48,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickerTitle: "Wybierz skrzynkę",
+    pickerSearch: "Szukaj skrzynki po nazwie lub adresie",
+    pickerEmpty: "Brak pasujących skrzynek",
     create: "Dodaj konto",
     graphs: "Wykresy",
     refresh: "Odśwież",

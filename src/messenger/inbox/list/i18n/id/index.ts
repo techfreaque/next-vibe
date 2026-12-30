@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    linkSuggested: "Tautkan {{name}}",
+    findOtherCustomer: "Cari pelanggan lain",
+    linkedCustomerName: "Pelanggan tertaut: {{name}}",
     allMessages: "Semua pesan",
     onlyUnread: "Hanya yang belum dibaca",
     writeReply: "Tulis balasan",

@@ -33,7 +33,7 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useEffect, useId, useRef, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import foldersDefinition from "../folders/definition";
 import type definition from "./definition";
@@ -77,17 +77,10 @@ export function InboxWidget({
   const selected = selection?.scope === scope ? selection.message : undefined;
   const setSelected = (message?: Message): void =>
     setSelection(message ? { scope, message } : undefined);
-  const lastAccount = useRef(accountId);
-  const { getFieldState, setValue } = form;
-  useEffect(() => {
-    if (lastAccount.current !== accountId) {
-      lastAccount.current = accountId;
-      if (getFieldState("accountId").isDirty) {
-        setValue("folderPath", undefined, { shouldDirty: true });
-        setValue("page", 1, { shouldDirty: true });
-      }
-    }
-  }, [accountId, getFieldState, lastAccount, setValue]);
+  const clearFolderScope = (): void => {
+    form.setValue("folderPath", undefined, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+  };
   const folders = useApiQuery({
     endpoint: foldersDefinition.GET,
     requestData: { accountId: selected?.accountId || accountId },
@@ -153,6 +146,10 @@ export function InboxWidget({
           <EntityPickerFieldWidget
             fieldName="accountId"
             field={field.children.accountId}
+            selectedLabel={value?.mailbox?.accountName}
+            showPrefilled
+            listData={{ receivingOnly: true }}
+            onValueChange={clearFolderScope}
           />
         </Div>
         <Div className="flex flex-wrap items-center gap-2">
@@ -160,9 +157,10 @@ export function InboxWidget({
             <Button
               type="button"
               variant="ghost"
-              onClick={() =>
-                form.setValue("accountId", undefined, { shouldDirty: true })
-              }
+              onClick={() => {
+                form.setValue("accountId", undefined, { shouldDirty: true });
+                clearFolderScope();
+              }}
             >
               {t("widget.allAccounts")}
             </Button>
@@ -171,9 +169,7 @@ export function InboxWidget({
             <Button
               key={String(unread)}
               type="button"
-              variant={
-                unread ? "default" : unreadOnly ? "outline" : "secondary"
-              }
+              variant={unreadOnly === unread ? "default" : "outline"}
               aria-pressed={unreadOnly === unread}
               onClick={() => {
                 setMoved(false);

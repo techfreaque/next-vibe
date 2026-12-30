@@ -54,6 +54,9 @@ export function CustomerPicker({
   searchAcrossCompanies = false,
   suggestSearch = "",
   placeholder,
+  alternatePlaceholder,
+  suggestedLabel,
+  primary = false,
   invalid = false,
   disabled = false,
   onSelect,
@@ -66,6 +69,9 @@ export function CustomerPicker({
   searchAcrossCompanies?: boolean;
   suggestSearch?: string;
   placeholder?: string;
+  alternatePlaceholder?: string;
+  suggestedLabel?: (customer: PickedCustomer) => string;
+  primary?: boolean;
   invalid?: boolean;
   disabled?: boolean;
   onSelect: (customer: PickedCustomer) => void;
@@ -77,8 +83,12 @@ export function CustomerPicker({
   const user = useWidgetUser();
   const navigation = useWidgetNavigation();
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [search, setSearch] = useState("");
+  const suggestedEmail = suggestSearch.trim();
+  const [text, setText] = useState(suggestedEmail);
+  const [search, setSearch] = useState(suggestedEmail);
+  const prefetchSuggestion = Boolean(
+    suggestedLabel && !selected && suggestedEmail,
+  );
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), SEARCH_DELAY_MS);
     return (): void => clearTimeout(timer);
@@ -103,7 +113,9 @@ export function CustomerPicker({
       pageSize: 8,
     },
     options: {
-      enabled: open && (Boolean(companyId) || searchAcrossCompanies),
+      enabled:
+        (open || prefetchSuggestion) &&
+        (Boolean(companyId) || searchAcrossCompanies),
       // One result per search, apart from the contact list's own page.
       queryKey: `${partnerRole}-picker:${companyId ?? ""}:${searchAcrossCompanies}:${search}`,
     },
@@ -121,9 +133,18 @@ export function CustomerPicker({
       : [],
   );
 
+  const suggested =
+    prefetchSuggestion && search === suggestedEmail && list.data?.total === 1
+      ? contacts.find(
+          (contact) =>
+            contact.email?.toLowerCase() === suggestedEmail.toLowerCase(),
+        )
+      : undefined;
+
   const pick = (customer: PickedCustomer): void => {
     setOpen(false);
-    setText("");
+    setText(suggestedEmail);
+    setSearch(suggestedEmail);
     onSelect(customer);
   };
   const addNew = (name: string): void => {
@@ -176,10 +197,10 @@ export function CustomerPicker({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant={primary && !suggested ? "default" : "outline"}
           disabled={disabled}
           aria-invalid={invalid}
-          className={`h-auto min-h-12 w-full justify-start gap-3 bg-background px-3 py-2 text-left font-normal ${invalid ? "border-destructive" : ""}`}
+          className={`h-auto min-h-12 w-full justify-start gap-3 px-3 py-2 text-left font-normal ${invalid ? "border-destructive" : ""}`}
         >
           {selected ? (
             <>
@@ -200,8 +221,14 @@ export function CustomerPicker({
           ) : (
             <>
               <Search className="size-4 shrink-0 text-muted-foreground" />
-              <Span className="truncate text-muted-foreground">
-                {placeholder ??
+              <Span
+                className={
+                  primary && !suggested
+                    ? "wrap-anywhere"
+                    : "wrap-anywhere text-muted-foreground"
+                }
+              >
+                {(suggested ? alternatePlaceholder : placeholder) ??
                   t(
                     partnerRole === "supplier"
                       ? "widget.pickSupplier"
@@ -281,6 +308,17 @@ export function CustomerPicker({
 
   return (
     <Div className="flex min-w-0 flex-col items-start gap-1">
+      {suggested && suggestedLabel && (
+        <Button
+          type="button"
+          variant={primary ? "default" : "outline"}
+          disabled={disabled}
+          className="h-auto min-h-10 max-w-full whitespace-normal text-start"
+          onClick={() => pick(suggested)}
+        >
+          {suggestedLabel(suggested)}
+        </Button>
+      )}
       <Div className="w-full">{picker}</Div>
       {!selected && !disabled && companyId && (
         <Button

@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    linkSuggested: "{{name}} zuordnen",
+    findOtherCustomer: "Anderen Kunden suchen",
+    linkedCustomerName: "Zugeordneter Kunde: {{name}}",
     allMessages: "Alle Nachrichten",
     onlyUnread: "Nur ungelesene",
     writeReply: "Antwort schreiben",

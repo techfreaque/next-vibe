@@ -71,6 +71,9 @@ export const translations = {
   },
 
   widget: {
+    pickerTitle: "Choose a mailbox",
+    pickerSearch: "Find a mailbox by name or address",
+    pickerEmpty: "No matching mailboxes",
     create: "Add Account",
     graphs: "Graphs",
     refresh: "Refresh",

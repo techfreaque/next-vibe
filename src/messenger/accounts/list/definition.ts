@@ -71,6 +71,15 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true } as const,
     children: {
       // === REQUEST FIELDS ===
+      receivingOnly: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "widget.pickerTitle",
+        schema: z.boolean().optional(),
+        hidden: true,
+        includeInCacheKey: true,
+      }),
+
       channel: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,

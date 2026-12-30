@@ -181,6 +181,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     autoSubmit = true,
     debounceMs = 500,
     persistForm = true,
+    persistFields,
     persistenceKey,
     _dataSources,
     ...restFormOptions
@@ -199,6 +200,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     persistenceKey ||
     buildKey("query-form", endpoint, urlPathParams, logger, requestData);
   const formId = storageKey;
+  const preferencesKey = persistFields
+    ? `${buildKey("query-preferences", endpoint, urlPathParams, logger)}-${user.id}`
+    : storageKey;
   // Recursively extract default values from the Zod schema
   // This traverses the entire schema tree and builds an object with all default values
   // Works even when the top-level schema has required fields without defaults
@@ -473,7 +477,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     void (async (): Promise<void> => {
       try {
         await restoreSavedQueryForm({
-          readSaved: () => storage.getItem(storageKey, logger),
+          readSaved: () => storage.getItem(preferencesKey, logger),
           getValues: formMethods.getValues,
           isCurrent: () => current,
           apply: (savedFormData) => {
@@ -487,8 +491,16 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
               parsedSaved.data,
               mergedDefaultValues,
             );
-            const mergedData = initialState
-              ? applyQueryFormInitialState(restoredData, initialState)
+            const explicitState =
+              persistFields && initialState
+                ? Object.fromEntries(
+                    Object.entries(initialState).filter(
+                      ([, value]) => value !== undefined,
+                    ),
+                  )
+                : initialState;
+            const mergedData = explicitState
+              ? applyQueryFormInitialState(restoredData, explicitState)
               : restoredData;
             formMethods.reset(mergedData);
             setQueryParams(mergedData);
@@ -497,8 +509,8 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
       } catch (error) {
         // Never break the UI for storage errors - but never hide them either
         logger.warn("Query form: restoring saved form data failed", {
-          // storageKey is built from the endpoint path
-          storageKey,
+          // preferencesKey is built from the endpoint path
+          preferencesKey,
           error: parseError(error).message,
         });
       }
@@ -508,8 +520,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     };
   }, [
     logger,
-    storageKey,
+    preferencesKey,
     persistForm,
+    persistFields,
     setQueryParams,
     mergedDefaultValues,
     formMethods,
@@ -527,30 +540,45 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
 
     const unsubscribe = subscribe({
       formState: { values: true },
-      callback: ({ values: formValues }) => {
-        if (formValues && Object.keys(formValues).length > 0) {
-          // Clear any existing timer
-          if (persistDebounceTimer !== null) {
-            clearTimeout(persistDebounceTimer);
+      callback: ({ values: formValues, name }) => {
+        if (!formValues || Object.keys(formValues).length === 0) {
+          return;
+        }
+        // Mounting and resetting a page do not change the user's preferences.
+        if (persistFields && (!name || !persistFields.includes(name))) {
+          return;
+        }
+        if (persistDebounceTimer !== null) {
+          clearTimeout(persistDebounceTimer);
+        }
+        const storedValues = persistFields
+          ? Object.fromEntries(
+              Object.entries(formValues).filter(([field]) =>
+                persistFields.includes(field),
+              ),
+            )
+          : formValues;
+        const write = async (): Promise<void> => {
+          try {
+            await storage.setItem(
+              preferencesKey,
+              JSON.stringify(storedValues),
+              logger,
+            );
+          } catch (error) {
+            logger.warn("Query form: persisting form data failed", {
+              preferencesKey,
+              error: parseError(error).message,
+            });
           }
-
-          // Set a new timer
-          persistDebounceTimer = setTimeout(() => {
-            void (async (): Promise<void> => {
-              try {
-                await storage.setItem(
-                  storageKey,
-                  JSON.stringify(formValues),
-                  logger,
-                );
-              } catch (error) {
-                logger.warn("Query form: persisting form data failed", {
-                  storageKey,
-                  error: parseError(error).message,
-                });
-              }
-            })();
-          }, persistDebounceMs);
+        };
+        if (persistFields) {
+          void write();
+        } else {
+          persistDebounceTimer = setTimeout(
+            () => void write(),
+            persistDebounceMs,
+          );
         }
       },
     });
@@ -561,7 +589,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
         clearTimeout(persistDebounceTimer);
       }
     };
-  }, [storageKey, persistForm, subscribe, logger]);
+  }, [preferencesKey, persistForm, persistFields, subscribe, logger]);
 
   // Error management functions
   const clearFormError = useCallback(

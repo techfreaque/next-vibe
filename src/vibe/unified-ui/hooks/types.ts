@@ -129,6 +129,8 @@ export interface ApiQueryFormOptions<
 > extends ApiFormOptions<TRequest> {
   autoSubmit?: boolean; // Whether to automatically submit the form when values change
   debounceMs?: number; // Debounce time in ms for auto-submission
+  /** Persist only these top-level fields as preferences for the current user. */
+  persistFields?: readonly string[];
 }
 
 /**

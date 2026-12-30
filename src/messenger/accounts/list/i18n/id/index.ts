@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "Pilih kotak surat",
+    pickerSearch: "Cari kotak surat berdasarkan nama atau alamat",
+    pickerEmpty: "Tidak ada kotak surat yang cocok",
     create: "Tambah akun",
     graphs: "Graf",
     refresh: "Muat ulang",

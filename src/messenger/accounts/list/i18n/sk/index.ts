@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "Vyber poštovú schránku",
+    pickerSearch: "Hľadaj schránku podľa názvu alebo adresy",
+    pickerEmpty: "Žiadne zodpovedajúce schránky",
     create: "Pridať účet",
     graphs: "Grafy",
     refresh: "Obnoviť",

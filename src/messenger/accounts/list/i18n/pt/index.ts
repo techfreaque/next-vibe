@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "Escolher uma caixa de correio",
+    pickerSearch: "Buscar caixa por nome ou endereço",
+    pickerEmpty: "Nenhuma caixa encontrada",
     create: "Adicionar conta",
     graphs: "Grafos",
     refresh: "Atualizar",

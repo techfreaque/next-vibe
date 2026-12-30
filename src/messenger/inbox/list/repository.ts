@@ -61,12 +61,16 @@ export class InboxListRepository {
         return await InboxListRepository.attachments(data, locale);
       }
       const limit = 50;
-      const rows = await listLocalInbox({
-        ...data,
-        page: data.page ?? 1,
-        limit,
-        contactUserId,
-      });
+      const [rows, [mailbox]] = await Promise.all([
+        listLocalInbox({ ...data, page: data.page ?? 1, limit, contactUserId }),
+        data.accountId && !data.conversationOf
+          ? db
+              .select({ name: messengerAccounts.name })
+              .from(messengerAccounts)
+              .where(eq(messengerAccounts.id, data.accountId))
+              .limit(1)
+          : [],
+      ]);
       const selectedIdentity = rows.find(
         (row) => row.messageId === data.conversationOf,
       )?.internetMessageId;
@@ -86,7 +90,11 @@ export class InboxListRepository {
         : rows;
       return success({
         mailbox: data.accountId
-          ? { accountId: data.accountId, folderPath: data.folderPath }
+          ? {
+              accountId: data.accountId,
+              accountName: mailbox?.name,
+              folderPath: data.folderPath,
+            }
           : undefined,
         hasMore: rows.length > limit,
         messages: messages.slice(0, limit).map((row) => ({

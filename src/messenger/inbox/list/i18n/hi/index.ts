@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     placeholder: "INBOX",
   },
   widget: {
+    linkSuggested: "{{name}} को जोड़ें",
+    findOtherCustomer: "दूसरा ग्राहक खोजें",
+    linkedCustomerName: "जुड़ा ग्राहक: {{name}}",
     allMessages: "सभी संदेश",
     onlyUnread: "सिर्फ़ अपठित",
     writeReply: "जवाब लिखें",

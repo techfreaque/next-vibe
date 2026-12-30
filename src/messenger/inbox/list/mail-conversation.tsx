@@ -4,6 +4,8 @@ import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import {
   Select,
   SelectContent,
@@ -193,6 +195,10 @@ export function MailConversation({
     }
   };
   const entries = thread.data?.messages.toReversed() ?? [message];
+  const answered = Boolean(
+    replyStatus || entries.some((entry) => entry.outgoing),
+  );
+  const shouldLink = canChange && !message.outgoing && answered && !customer;
   const destinations = folders.filter((folder) => folder.path !== folderPath);
 
   return (
@@ -210,35 +216,61 @@ export function MailConversation({
         }}
       >
         {back && (
-          <Button type="button" variant="ghost" size="sm" onClick={back}>
+          <Button
+            type="button"
+            variant={answered && customer ? "default" : "ghost"}
+            size="sm"
+            onClick={back}
+          >
             {t("widget.back")}
           </Button>
         )}
         {previous && (
-          <Button type="button" variant="ghost" size="sm" onClick={previous}>
-            {t("widget.previousMessage")}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("widget.previousMessage")}
+            title={t("widget.previousMessage")}
+            onClick={previous}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
           </Button>
         )}
         {next && (
-          <Button type="button" variant="ghost" size="sm" onClick={next}>
-            {t("widget.nextMessage")}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("widget.nextMessage")}
+            title={t("widget.nextMessage")}
+            onClick={next}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Button>
         )}
       </Div>
       <WidgetHeader title={message.subject || t("widget.noSubject")} />
       <Div className="flex flex-col gap-1">
         <Span className="font-medium wrap-anywhere">
-          {customer?.name ?? message.senderName ?? message.from}
+          {`${t("messages.from.label")}: ${message.senderName || message.from}`}
         </Span>
         <Span className="text-sm text-muted-foreground wrap-anywhere">
-          {customer || message.senderName
+          {message.senderName
             ? message.from
             : formatTimestamp(message.date, locale)}
         </Span>
       </Div>
       <Div className="flex flex-wrap gap-2">
         {message.canReply && refresh && !composing && (
-          <Button type="button" size="sm" onClick={() => setComposing(true)}>
+          <Button
+            type="button"
+            size="sm"
+            variant={
+              shouldLink || (answered && customer) ? "outline" : "default"
+            }
+            onClick={() => setComposing(true)}
+          >
             {t("widget.writeReply")}
           </Button>
         )}
@@ -313,6 +345,11 @@ export function MailConversation({
       )}
       {canChange && !message.outgoing && (
         <Div className="flex flex-col gap-1">
+          {customer && (
+            <Span className="text-sm text-muted-foreground">
+              {t("widget.linkedCustomerName", { name: customer.name })}
+            </Span>
+          )}
           <CustomerPicker
             companyId={undefined}
             selected={
@@ -320,10 +357,15 @@ export function MailConversation({
             }
             searchAcrossCompanies
             placeholder={t("widget.linkCustomer")}
+            alternatePlaceholder={t("widget.findOtherCustomer")}
+            primary={shouldLink}
+            suggestedLabel={
+              shouldLink
+                ? (choice) => t("widget.linkSuggested", { name: choice.name })
+                : undefined
+            }
             suggestSearch={
-              message.from.includes("<")
-                ? (message.senderName ?? "")
-                : message.from
+              message.from.match(/<([^<>]+)>/u)?.[1] ?? message.from
             }
             invalid={Boolean(customerError)}
             disabled={customerPending}

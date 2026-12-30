@@ -4,7 +4,17 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  ilike,
+  isNotNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -16,6 +26,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { messengerFolders } from "../../messages/db";
 import { messengerAccounts } from "../db";
 import {
   MessengerAccountSortField,
@@ -41,6 +52,21 @@ export class MessengerAccountsListRepository {
       logger.debug("Getting messenger accounts", { data, userId: user.id });
 
       const whereConditions = [];
+
+      if (data.receivingOnly) {
+        whereConditions.push(
+          eq(messengerAccounts.isSystem, false),
+          or(
+            isNotNull(messengerAccounts.imapHost),
+            exists(
+              db
+                .select({ id: messengerFolders.id })
+                .from(messengerFolders)
+                .where(eq(messengerFolders.accountId, messengerAccounts.id)),
+            ),
+          ),
+        );
+      }
 
       // Channel filter
       if (data.channel && data.channel !== MessengerChannelFilter.ANY) {

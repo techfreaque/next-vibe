@@ -5,7 +5,18 @@
 
 import "server-only";
 
-import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -20,12 +31,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { documentSearchPattern } from "@/finance/document-list";
 
 import { db } from "../../vibe/database";
+import { messengerAccounts } from "../accounts/db";
 import { MessageChannel, MessengerChannelFilter } from "../accounts/enum";
 import type {
   EmailGetGETResponseOutput,
   EmailGetGETUrlVariablesOutput,
 } from "./[id]/definition";
-import { emails, type NewEmail } from "./db";
+import { emails, messengerFolders, type NewEmail } from "./db";
+import { outgoingMailboxMessage } from "./direction";
 import {
   mapMessageStatusFilter,
   mapMessageTypeFilter,
@@ -78,7 +91,13 @@ export class EmailsRepository {
       const dateTo = dateRange?.dateTo;
 
       // Build where conditions
-      const whereConditions = [];
+      const whereConditions = [
+        or(
+          ne(emails.channel, MessageChannel.EMAIL),
+          isNull(emails.uid),
+          outgoingMailboxMessage,
+        ),
+      ];
 
       // Channel filter
       if (channel && channel !== MessengerChannelFilter.ANY) {
@@ -138,8 +157,11 @@ export class EmailsRepository {
         whereConditions.push(sql`${emails.createdAt} <= ${dateTo}`);
       }
 
-      const whereClause =
-        whereConditions.length > 0 ? and(...whereConditions) : undefined;
+      const whereClause = and(...whereConditions);
+      const folderInAccount = and(
+        eq(emails.folderId, messengerFolders.id),
+        eq(messengerFolders.accountId, messengerAccounts.id),
+      );
 
       // Build sort order
       const getSortColumn = ():
@@ -177,6 +199,8 @@ export class EmailsRepository {
       const [totalResult] = await db
         .select({ count: count() })
         .from(emails)
+        .leftJoin(messengerAccounts, eq(emails.accountId, messengerAccounts.id))
+        .leftJoin(messengerFolders, folderInAccount)
         .where(whereClause);
 
       const total = totalResult.count;
@@ -185,8 +209,10 @@ export class EmailsRepository {
 
       // Get emails
       const emailsResult = await db
-        .select()
+        .select(getTableColumns(emails))
         .from(emails)
+        .leftJoin(messengerAccounts, eq(emails.accountId, messengerAccounts.id))
+        .leftJoin(messengerFolders, folderInAccount)
         .where(whereClause)
         .orderBy(orderBy)
         .limit(limit)

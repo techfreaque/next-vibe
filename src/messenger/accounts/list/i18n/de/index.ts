@@ -48,6 +48,9 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickerTitle: "Postfach auswählen",
+    pickerSearch: "Postfach nach Name oder Adresse suchen",
+    pickerEmpty: "Keine passenden Postfächer",
     create: "Konto hinzufügen",
     graphs: "Graphen",
     refresh: "Aktualisieren",

@@ -43,7 +43,7 @@ import {
 import { scopedTranslation as providerScopedTranslation } from "../i18n";
 import { availableMailCustomer } from "../inbox/link-customer/repository";
 import { emails, messengerFolders } from "../messages/db";
-import { SpecialFolderType } from "../messages/enum";
+import { outgoingMailboxMessage as outgoing } from "../messages/direction";
 import type {
   InboxFolder,
   InboxMessage,
@@ -126,13 +126,6 @@ export async function listLocalInbox({
   const parent = sql<
     string | null
   >`coalesce(${emails.inReplyTo}, ${emails.headers}->>'in-reply-to')`;
-  const outgoing = sql<boolean>`coalesce(
-    ${messengerFolders.specialUseType} = ${SpecialFolderType.SENT}, false
-  ) or coalesce(
-    lower(${emails.senderEmail}) = lower(${messengerAccounts.smtpFromEmail})
-    or right(lower(${emails.senderEmail}), length(${messengerAccounts.smtpFromEmail}) + 2)
-      = '<' || lower(${messengerAccounts.smtpFromEmail}) || '>', false
-  )`;
   return db
     .select({
       accountId: messengerAccounts.id,

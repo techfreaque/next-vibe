@@ -24,6 +24,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    linkSuggested: "Priradiť {{name}}",
+    findOtherCustomer: "Vyhľadať iného zákazníka",
+    linkedCustomerName: "Priradený zákazník: {{name}}",
     allMessages: "Všetky správy",
     onlyUnread: "Len neprečítané",
     writeReply: "Napíš odpoveď",

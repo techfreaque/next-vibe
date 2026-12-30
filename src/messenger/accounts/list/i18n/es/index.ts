@@ -73,6 +73,9 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    pickerTitle: "Elige un buzón",
+    pickerSearch: "Busca un buzón por nombre o dirección",
+    pickerEmpty: "No hay buzones que coincidan",
     create: "Añadir cuenta",
     graphs: "Gráficos",
     refresh: "Actualizar",

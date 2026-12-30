@@ -47,7 +47,7 @@ export const category: CategoryDefinition = {
   icon: "message-square",
   order: 10,
   appHome: ["messenger-inbox"],
-  launcher: { group: "team", order: 2 },
+  launcher: { group: "customers", order: 4.5 },
   landing: {
     summary: {
       alias: "platform-summary",

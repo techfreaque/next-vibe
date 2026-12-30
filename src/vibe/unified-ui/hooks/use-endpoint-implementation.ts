@@ -160,7 +160,16 @@ export function useEndpoint<
       ? endpointReadOptions.formOptions.debounceMs
       : undefined;
 
-  const readPersistForm = options?.read?.formOptions?.persistForm ?? false;
+  const endpointPersistFields =
+    endpointReadOptions?.formOptions &&
+    "persistFields" in endpointReadOptions.formOptions
+      ? endpointReadOptions.formOptions.persistFields
+      : undefined;
+  const readPersistFields =
+    options?.read?.formOptions?.persistFields ?? endpointPersistFields;
+  const readPersistForm =
+    options?.read?.formOptions?.persistForm ??
+    Boolean(readPersistFields?.length);
   const readPersistenceKey = options?.read?.formOptions?.persistenceKey;
   const readAutoSubmit =
     options?.read?.formOptions?.autoSubmit ?? endpointAutoSubmit;
@@ -173,6 +182,7 @@ export function useEndpoint<
     () => ({
       formOptions: {
         persistForm: readPersistForm,
+        persistFields: readPersistFields,
         persistenceKey: readPersistenceKey,
         // Default to false: auto-submit on form value changes causes a
         // re-render loop when the query's onSuccess resets form values.
@@ -199,6 +209,7 @@ export function useEndpoint<
     }),
     [
       readPersistForm,
+      readPersistFields,
       readPersistenceKey,
       readAutoSubmit,
       readDebounceMs,

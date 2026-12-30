@@ -81,6 +81,24 @@ function AccountRow({
   const locale = useWidgetLocale();
   const scopedT = accountsScopedTranslation.scopedT(locale).t;
 
+  if (isPickerMode) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        className="h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-start"
+        onClick={() => onEdit(account)}
+      >
+        <Span className="wrap-anywhere">{account.name}</Span>
+        {account.smtpFromEmail && (
+          <Span className="wrap-anywhere text-xs font-normal text-muted-foreground">
+            {account.smtpFromEmail}
+          </Span>
+        )}
+      </Button>
+    );
+  }
+
   const statusColor =
     STATUS_COLORS[account.status] ??
     "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
@@ -142,21 +160,19 @@ function AccountRow({
         </Span>
       </Button>
 
-      {!isPickerMode && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(account);
-          }}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0"
-          title={t("widget.deleteConfirm")}
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(account);
+        }}
+        className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0"
+        title={t("widget.deleteConfirm")}
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
     </Div>
   );
 }
@@ -256,7 +272,8 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
-        title={t("title")}
+        title={t(isPickerMode ? "widget.pickerTitle" : "title")}
+        overrideTitle={isPickerMode}
         titleAccessory={
           total > 0 ? (
             <Span className="text-sm text-muted-foreground">({total})</Span>
@@ -337,13 +354,18 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
           <Input
             value={searchValue}
             onChange={(e) => {
+              form.setValue("page", 1);
               form.setValue("search", e.target.value);
               if (onSubmit) {
                 onSubmit();
               }
             }}
-            placeholder={t("widget.searchPlaceholder")}
-            aria-label={t("widget.searchPlaceholder")}
+            placeholder={t(
+              isPickerMode ? "widget.pickerSearch" : "widget.searchPlaceholder",
+            )}
+            aria-label={t(
+              isPickerMode ? "widget.pickerSearch" : "widget.searchPlaceholder",
+            )}
             className="pl-9 h-9"
           />
         </Div>
@@ -370,7 +392,9 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
           </Div>
         ) : (
           <Div className="text-center text-muted-foreground py-12">
-            <Div className="mb-4">{t("widget.emptyState")}</Div>
+            <Div className="mb-4">
+              {t(isPickerMode ? "widget.pickerEmpty" : "widget.emptyState")}
+            </Div>
             {!isPickerMode && (
               <Button
                 type="button"
@@ -387,8 +411,7 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
         )}
       </Div>
 
-      {/* Pagination — full mode only */}
-      {!isPickerMode && totalPages > 1 && (
+      {totalPages > 1 && (
         <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <Span>
             {currentPage} / {totalPages}

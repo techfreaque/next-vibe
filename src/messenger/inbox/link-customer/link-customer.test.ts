@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -13,8 +13,10 @@ import { contactPartners } from "@/contacts/db";
 
 import { messengerAccounts } from "../../accounts/db";
 import { MessageChannel, MessengerProvider } from "../../accounts/enum";
-import { emails } from "../../messages/db";
-import { MessageType } from "../../messages/enum";
+import { emails, messengerFolders } from "../../messages/db";
+import { MessageType, SpecialFolderType } from "../../messages/enum";
+import messagesDefinition from "../../messages/list/definition";
+import { EmailsRepository } from "../../messages/repository";
 import { listLocalInbox } from "../../providers/local-state-base";
 import { scopedTranslation } from "../list/i18n";
 import { linkCustomer } from "./repository";
@@ -99,5 +101,57 @@ test("a customer link persists and is searchable only by its company's members",
     await db.delete(messengerAccounts).where(eq(messengerAccounts.id, accountId));
     await db.delete(companies).where(eq(companies.id, companyId));
     await db.delete(users).where(eq(users.id, userId));
+  }
+});
+
+test("sent search counts the outgoing records and keeps synchronized sent copies", async () => {
+  const accountId = randomUUID();
+  const folderId = randomUUID();
+  const address = `shop-${accountId}@example.test`;
+  const messageIds = [randomUUID(), randomUUID(), randomUUID()];
+  const logger = createEndpointLogger(false, defaultLocale);
+  try {
+    await db.insert(messengerAccounts).values({
+      id: accountId,
+      name: accountId,
+      channel: MessageChannel.EMAIL,
+      provider: MessengerProvider.SMTP,
+      smtpFromEmail: address,
+    });
+    await db.insert(messengerFolders).values({
+      id: folderId,
+      name: "Sent",
+      path: "Sent",
+      accountId,
+      specialUseType: SpecialFolderType.SENT,
+    });
+    await db.insert(emails).values([
+      {
+        id: messageIds[0], accountId, uid: 1, subject: accountId,
+        senderEmail: "buyer@example.test", recipientEmail: address, type: MessageType.TRANSACTIONAL,
+      },
+      {
+        id: messageIds[1], accountId, uid: 2, folderId, subject: accountId,
+        senderEmail: "sales@example.test", recipientEmail: "buyer@example.test", type: MessageType.TRANSACTIONAL,
+      },
+      {
+        id: messageIds[2], accountId, subject: accountId,
+        senderEmail: address, recipientEmail: "buyer@example.test", type: MessageType.TRANSACTIONAL,
+      },
+    ]);
+    const result = await EmailsRepository.getEmails(
+      messagesDefinition.GET.requestSchema.parse({ filters: { search: accountId } }),
+      { isPublic: false, id: randomUUID(), leadId: randomUUID(), roles: [] },
+      logger,
+      defaultLocale,
+    );
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.pagination?.total).toBe(2);
+      expect(result.data.emails?.map((row) => row.emailCore.id).sort()).toEqual(messageIds.slice(1).sort());
+    }
+  } finally {
+    await db.delete(emails).where(inArray(emails.id, messageIds));
+    await db.delete(messengerAccounts).where(eq(messengerAccounts.id, accountId));
   }
 });
