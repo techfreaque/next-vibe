@@ -9,6 +9,10 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
@@ -550,6 +554,14 @@ export class StepBudget {
           },
         },
       );
+      // The hold decision above already records the reason and the locked snapshot.
+      const reportedRefusal = withRouteFailureSource(
+        error,
+        "handler-result",
+        "ai-stream-credit-pool-hold",
+      );
+      markHttpRefusalReported(reportedRefusal);
+      return reportedRefusal;
     }
     this.p.logger.info("[AI Stream] Balance refused prepared model request", {
       // requiredCredits > remainingCredits proves the refusal; the model and

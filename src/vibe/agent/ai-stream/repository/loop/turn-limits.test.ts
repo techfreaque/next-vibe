@@ -14,6 +14,7 @@ import {
   DefaultFolderId,
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { wrapErrorResponse } from "next-vibe/core/route/next-response";
 import {
   ErrorResponseTypes,
   fail,
@@ -29,7 +30,10 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpFailureSource,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
 import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -4697,6 +4701,19 @@ it.each([
       expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
       expect(replay).not.toHaveBeenCalled();
       expect(deduction).not.toHaveBeenCalled();
+      expect(result).toBeDefined();
+      if (result) {
+        expect(httpFailureSource(result)).toMatchObject({
+          stage: "handler-result",
+          denialCode: "ai-stream-credit-pool-hold",
+        });
+        const response = wrapErrorResponse(result, loop.p.logger, locale);
+        expect(response.status).toBe(402);
+        expect(await response.json()).toMatchObject({
+          success: false,
+          allowance: { scope: "inFlight", remaining: 0.5 },
+        });
+      }
       const warning =
         "[AI Stream] Request refused - pool credits held by another in-flight reply";
       if (expected) {
@@ -4715,6 +4732,11 @@ it.each([
           expect.anything(),
         );
       }
+      expect(warn).toHaveBeenCalledTimes(expected ? 0 : 1);
+      expect(info).not.toHaveBeenCalledWith(
+        "[AI Stream] Balance refused prepared model request",
+        expect.anything(),
+      );
     } finally {
       release.mockRestore();
     }
