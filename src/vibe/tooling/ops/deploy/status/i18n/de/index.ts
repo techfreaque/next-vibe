@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Zeigt laufende Revisionen, ausstehende Commits, den Auslieferungsfortschritt und gespeicherte Browsertests.",
   error: "Auslieferungsstatus konnte nicht gelesen werden.",
+  revision: "Laufende Revision",
   head: "Lokales HEAD",
   nodes: "Produktionsknoten",
   activity: "Lokale Auslieferungsaktivität",

@@ -1,5 +1,6 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import { Methods, WidgetType } from "next-vibe/core/definition/enums";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -8,13 +9,15 @@ import { opsErrorTypes, opsRoles } from "../../fields";
 import { scopedTranslation } from "./i18n";
 import { deployStatusSchema } from "./schema";
 
+export const DEPLOY_STATUS_ALIAS = "ops-deploy-status";
+
 const DeployStatusWidget = lazyWidget(() => import("./widget"));
 
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "tooling", "ops", "deploy", "status"],
-  aliases: ["ops-deploy-status"],
+  aliases: [DEPLOY_STATUS_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",
@@ -25,8 +28,9 @@ const { GET } = createEndpoint({
   allowedRoles: opsRoles,
   fields: customWidgetObject({
     render: DeployStatusWidget,
-    usage: { response: true },
+    usage: { request: "data", response: true },
     children: {
+      ...collectionSummaryFields(scopedTranslation, "nodes"),
       head: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "head",
@@ -52,6 +56,7 @@ const { GET } = createEndpoint({
   errorTypes: opsErrorTypes,
   successTypes: { title: "title", description: "description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         head: "0123456789abcdef0123456789abcdef01234567",
@@ -69,5 +74,8 @@ const { GET } = createEndpoint({
     },
   },
 });
+
+export type DeployStatusRequest = typeof GET.types.RequestOutput;
+export type DeployStatusResponse = typeof GET.types.ResponseOutput;
 
 export default { GET };

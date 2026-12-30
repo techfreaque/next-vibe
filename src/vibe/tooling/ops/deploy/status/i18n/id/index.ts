@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Menampilkan revisi yang aktif, commit yang tertunda, progres penerapan, dan hasil uji dasar peramban yang tersimpan.",
   error: "Status penerapan tidak dapat dibaca.",
+  revision: "Revisi yang berjalan",
   head: "HEAD lokal",
   nodes: "Node produksi",
   activity: "Aktivitas penerapan lokal",

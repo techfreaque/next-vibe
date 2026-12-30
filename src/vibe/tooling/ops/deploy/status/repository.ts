@@ -6,6 +6,13 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { openCollectionSummary } from "next-vibe/dataflow/dashboard/collection-summary";
+import {
+  numberColumn,
+  statusColumn,
+  textColumn,
+} from "next-vibe/dataflow/dashboard/figures";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { healthRevisionSchema } from "next-vibe/platforms/web/health/constants";
 
@@ -15,6 +22,12 @@ import { readRunningNode } from "../../../image-push/remote";
 import { execOpsCommand } from "../../source-reader";
 import { runningNodeSchema } from "../schema";
 import { readDeployActivity } from "./activity";
+import endpoints, {
+  DEPLOY_STATUS_ALIAS,
+  type DeployStatusRequest,
+  type DeployStatusResponse,
+} from "./definition";
+import type { scopedTranslation } from "./i18n";
 import type { DeployStatus } from "./schema";
 import { readSavedSmoke } from "./smoke";
 
@@ -91,5 +104,57 @@ export async function readDeployStatus(
     nodes,
     activity: activity ?? { stage: "unavailable", target: null },
     smoke: { s1: s1Smoke, s2: s2Smoke },
+  });
+}
+
+export function openDeployStatus(
+  data: DeployStatusRequest,
+  actor: SenseActor,
+  logger: EndpointLogger,
+  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
+  signal: AbortSignal,
+): Promise<ResponseType<DeployStatusResponse>> {
+  return openCollectionSummary({
+    read: () => readDeployStatus(logger, signal),
+    responseSchema: endpoints.GET.responseSchema,
+    request: data,
+    alias: DEPLOY_STATUS_ALIAS,
+    title: t("title"),
+    actor,
+    companyId: () => null,
+    logger,
+    result: ({ nodes, smoke }) => ({
+      kind: "records",
+      columns: [
+        textColumn("node", t("nodes")),
+        textColumn("revision", t("revision")),
+        numberColumn("pending", t("pending")),
+        statusColumn("smoke", t("smoke")),
+        numberColumn("passed", t("passed")),
+        numberColumn("failed", t("failed")),
+        textColumn("checked", t("checked")),
+      ],
+      rows: (["s1", "s2"] as const).map((id) => {
+        const node = nodes[id];
+        const report = smoke[id];
+        return {
+          key: id,
+          cells: {
+            node: t(id),
+            revision: node?.revision ?? t("unavailable"),
+            pending: node?.commitsPending ?? null,
+            smoke: report
+              ? t(report.ok ? "passed" : "failed")
+              : t("unavailable"),
+            passed: report?.passed ?? null,
+            failed: report?.failed ?? null,
+            checked: report?.checkedAt ?? null,
+          },
+          tone: report ? (report.ok ? "good" : "critical") : "quiet",
+        };
+      }),
+      filteredTotal: 2,
+      nextCursor: null,
+    }),
   });
 }

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Muestra las revisiones activas, los commits pendientes, el progreso del despliegue y los resultados guardados de las pruebas básicas de navegador.",
   error: "No se pudo consultar el estado del despliegue.",
+  revision: "Revisión en ejecución",
   head: "HEAD local",
   nodes: "Nodos de producción",
   activity: "Actividad de despliegue local",

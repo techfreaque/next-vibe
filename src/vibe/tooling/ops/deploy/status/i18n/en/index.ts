@@ -4,6 +4,7 @@ export const translations = {
   description:
     "Read running node revisions, pending commits, deploy progress and saved smoke results.",
   error: "Could not read deploy status.",
+  revision: "Running revision",
   head: "Local HEAD",
   nodes: "Production nodes",
   activity: "Local deploy activity",

@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -11,8 +12,6 @@ import type { JSX } from "react";
 
 import type endpoints from "./definition";
 
-const nodeIds = ["s1", "s2"] as const;
-
 export default function DeployStatusWidget(): JSX.Element | null {
   const value = useWidgetValue<typeof endpoints.GET>();
   const t = useWidgetTranslation<typeof endpoints.GET>();
@@ -21,7 +20,8 @@ export default function DeployStatusWidget(): JSX.Element | null {
     return null;
   }
   if (isMcp) {
-    return <Span>{JSON.stringify(value)}</Span>;
+    const { head, nodes, activity, smoke } = value;
+    return <Span>{JSON.stringify({ head, nodes, activity, smoke })}</Span>;
   }
   return (
     <Div className="flex flex-col gap-4">
@@ -51,56 +51,7 @@ export default function DeployStatusWidget(): JSX.Element | null {
           })}
         </Span>
       </Div>
-      <Div className="flex flex-col gap-2">
-        <Span className="font-semibold">{t("nodes")}</Span>
-        {nodeIds.map((id) => {
-          const node = value.nodes[id];
-          return (
-            <Div key={id} className="flex flex-col gap-1">
-              <Span className="break-all">
-                {t("displayValue", {
-                  label: t(id),
-                  value: node?.revision ?? t("unavailable"),
-                })}
-              </Span>
-              {node && (
-                <Span>
-                  {t("displayValue", {
-                    label: t("pending"),
-                    value: node.commitsPending ?? t("unavailable"),
-                  })}
-                </Span>
-              )}
-            </Div>
-          );
-        })}
-      </Div>
-      <Div className="flex flex-col gap-2">
-        <Span className="font-semibold">{t("smoke")}</Span>
-        {nodeIds.map((id) => {
-          const report = value.smoke[id];
-          return (
-            <Div key={id} className="flex flex-col gap-1">
-              <Span>
-                {t("displayValue", {
-                  label: t(id),
-                  value: report
-                    ? t(report.ok ? "passed" : "failed")
-                    : t("unavailable"),
-                })}
-              </Span>
-              {report && (
-                <Span>
-                  {t("displayValue", {
-                    label: t("checked"),
-                    value: report.checkedAt,
-                  })}
-                </Span>
-              )}
-            </Div>
-          );
-        })}
-      </Div>
+      {value.dashboardView && <SenseDashboardWidget inline />}
     </Div>
   );
 }

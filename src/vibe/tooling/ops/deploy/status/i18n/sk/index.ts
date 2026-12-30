@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Zobrazuje aktívne revízie, čakajúce commity, priebeh nasadenia a uložené výsledky základných testov v prehliadači.",
   error: "Stav nasadenia sa nepodarilo načítať.",
+  revision: "Spustená revízia",
   head: "Lokálny HEAD",
   nodes: "Produkčné uzly",
   activity: "Lokálna aktivita nasadenia",

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Affiche les révisions actives, les commits en attente, la progression du déploiement et les résultats des tests navigateur.",
   error: "Impossible de lire l’état du déploiement.",
+  revision: "Révision en cours",
   head: "HEAD local",
   nodes: "Nœuds de production",
   activity: "Activité de déploiement locale",

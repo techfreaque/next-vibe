@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Mostra as revisões ativas, os commits pendentes, o progresso da implantação e os resultados salvos dos testes básicos no navegador.",
   error: "Não foi possível consultar o status da implantação.",
+  revision: "Revisão em execução",
   head: "HEAD local",
   nodes: "Nós de produção",
   activity: "Atividade de implantação local",

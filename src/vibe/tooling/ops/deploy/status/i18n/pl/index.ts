@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "Wyświetla wersje na węzłach, oczekujące commity, postęp wdrożenia i zapisane wyniki testów przeglądarkowych.",
   error: "Nie udało się odczytać stanu wdrożenia.",
+  revision: "Uruchomiona rewizja",
   head: "Lokalny HEAD",
   nodes: "Węzły produkcyjne",
   activity: "Lokalna aktywność wdrożeniowa",
