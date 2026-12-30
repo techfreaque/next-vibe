@@ -221,7 +221,7 @@ describe("useApiQuery read lost offline", () => {
       await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
-    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { onNextNetworkReachable } = await import("./network-reachable");
     const { default: creditsDefinition } = await import(
       "../../../credits/definition"
@@ -350,7 +350,7 @@ describe("useApiQuery read lost offline", () => {
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
     const { markNetworkReachable } = await import("./network-reachable");
-    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { default: creditsDefinition } = await import(
       "../../../credits/definition"
     );

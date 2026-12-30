@@ -2725,8 +2725,8 @@ describe("request id propagation", () => {
     });
     const clock = spyOn(Date, "now").mockReturnValue(1_795_407_002_300);
     try {
-      const { callApi, setConcurrentDropRetryDelaysForTests } =
-        await import("./call-api");
+      const { callApi } = await import("./call-api");
+      const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
       recordBrowserTransportFailure(
         "websocket",
         "browser-socket-request",
@@ -4691,8 +4691,8 @@ describe("request id propagation", () => {
         removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
       },
     });
-    const { callApi, setConcurrentDropRetryDelaysForTests } =
-      await import("./call-api");
+    const { callApi } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const before = sentHeaders.length;
     const noTiming = resourceDiagnostics.resourceTiming(null);
     const timing = spyOn(
@@ -4806,8 +4806,8 @@ describe("request id propagation", () => {
       configurable: true,
       value: true,
     });
-    const { callApi, setConcurrentDropRetryDelaysForTests } =
-      await import("./call-api");
+    const { callApi } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { OperationalOutcome } =
       await import("../../logger/operational-outcomes");
     setConcurrentDropRetryDelaysForTests([15, 25]);
@@ -8229,8 +8229,8 @@ describe("request id propagation", () => {
   });
 
   it("backs off and retries an idempotent POST twice after a slow unanswered fetch with no ResourceTiming (iOS Safari Load failed)", async () => {
-    const { callApi, setConcurrentDropRetryDelaysForTests } =
-      await import("./call-api");
+    const { callApi } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const originalIsBrowser = platform.isBrowser;
     const windowDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
@@ -8361,8 +8361,8 @@ describe("request id propagation", () => {
       configurable: true,
       value: true,
     });
-    const { callApi, setConcurrentDropRetryDelaysForTests } =
-      await import("./call-api");
+    const { callApi } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { OperationalOutcome } =
       await import("../../logger/operational-outcomes");
     const { pageLifecycle } = await import("../../logger/page-lifecycle");
@@ -8506,8 +8506,8 @@ describe("request id propagation", () => {
       navigator,
       "onLine",
     );
-    const { callApi, setConcurrentDropRetryDelaysForTests } =
-      await import("./call-api");
+    const { callApi } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { OperationalOutcome } =
       await import("../../logger/operational-outcomes");
     const { pageLifecycle } = await import("../../logger/page-lifecycle");

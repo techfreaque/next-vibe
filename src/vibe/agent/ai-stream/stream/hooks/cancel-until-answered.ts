@@ -1,5 +1,5 @@
 import { addWindowListener, getPageScope } from "next-vibe/ui/lib/dom";
-import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/call-api";
+import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/request-retry";
 
 const CANCEL_COPY_PAUSE_MS = 2_000;
 

@@ -14,7 +14,7 @@ import historyDefinitions from "next-vibe/agent/media/media-studio/history/defin
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/call-api";
+import { waitForInterruptedWriteRetry } from "next-vibe/unified-ui/hooks/request-retry";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 export async function confirmStudioRunStarted({

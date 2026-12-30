@@ -21,13 +21,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import {
-  waitForInterruptedWriteRetry,
-  waitForRequestRetry,
-} from "next-vibe/unified-ui/hooks/call-api";
-import {
   armLostWriteHold,
   settleLostWrite,
 } from "next-vibe/unified-ui/hooks/lost-write-report";
+import {
+  waitForInterruptedWriteRetry,
+  waitForRequestRetry,
+} from "next-vibe/unified-ui/hooks/request-retry";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";

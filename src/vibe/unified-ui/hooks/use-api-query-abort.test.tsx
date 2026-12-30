@@ -109,7 +109,7 @@ describe("useApiQuery read of a deleted thread", () => {
     const { defaultScheduler, notifyManager, QueryClientProvider } = await import("@tanstack/react-query");
     const { useApiQuery } = await import("./use-api-query");
     const { queryClient } = await import("./store");
-    const { setConcurrentDropRetryDelaysForTests } = await import("./call-api");
+    const { setConcurrentDropRetryDelaysForTests } = await import("./request-retry");
     const { default: messagesDefinition } = await import(
       "../../agent/chat/threads/[threadId]/messages/definition"
     );

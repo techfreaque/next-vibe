@@ -7,7 +7,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
-import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/call-api";
+import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/request-retry";
 import {
   holdLostWriteReport,
   type LostWriteSettlement,
