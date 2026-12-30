@@ -11,6 +11,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -20,6 +26,10 @@ import { z } from "zod";
 import { TASK_WATCHDOG_HEALTH_ALIAS } from "../constants";
 import { TaskIncidentTypeDB } from "../enum";
 import { scopedTranslation } from "../i18n";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "health.get.title",
+});
 
 const TaskHealthWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskHealthWidget })),
@@ -73,8 +83,29 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: TaskHealthWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "health.get.title",
+        figures: "health.get.title",
+      }),
+      runningCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "health.get.widget.running.title",
+      }),
+      incidentCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "health.get.widget.incidents.title",
+      }),
+      recentFailureCount: senseFigureField(scopedTranslation, "scalar", {
+        label: "health.get.widget.failures.title",
+      }),
+      creditsToday: senseFigureField(scopedTranslation, "scalar", {
+        label: "health.get.response.daySpent",
+      }),
+      creditsCap: senseFigureField(scopedTranslation, "scalar", {
+        label: "health.get.response.dayCap",
+      }),
       running: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "health.get.response.running",
@@ -146,6 +177,7 @@ const { GET } = createEndpoint({
     description: "success.description",
   },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         running: [
@@ -190,6 +222,7 @@ const { GET } = createEndpoint({
   },
 });
 
+export type TaskHealthGetRequest = typeof GET.types.RequestOutput;
 export type TaskHealthGetResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;

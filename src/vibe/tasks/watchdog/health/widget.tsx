@@ -5,8 +5,8 @@
  */
 
 "use client";
-
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,21 +61,6 @@ function formatAge(ms: number): string {
     return `${minutes}m ${seconds}s`;
   }
   return `${seconds}s`;
-}
-
-function SectionTitle({
-  title,
-  count,
-}: {
-  title: string;
-  count: number;
-}): JSX.Element {
-  return (
-    <Div className="flex items-center gap-2">
-      <H2 className="border-0 pb-0 text-sm font-semibold">{title}</H2>
-      <Badge variant={count > 0 ? "secondary" : "outline"}>{count}</Badge>
-    </Div>
-  );
 }
 
 function RunningRow({
@@ -264,18 +249,12 @@ export function TaskHealthWidget(): JSX.Element {
           )
         ) : (
           <>
-            <P className="text-sm font-medium tabular-nums">
-              {t("health.get.widget.spendToday", {
-                spent: numberFormat.format(data.daySpent),
-                cap: numberFormat.format(data.dayCap),
-              })}
-            </P>
+            {data.view && <SenseDashboardWidget inline />}
 
             <Div className="flex flex-col gap-2">
-              <SectionTitle
-                title={t("health.get.widget.running.title")}
-                count={data.running.length}
-              />
+              <H2 className="border-0 pb-0 text-sm font-semibold">
+                {t("health.get.widget.running.title")}
+              </H2>
               {data.running.length === 0 ? (
                 <P className="text-sm text-muted-foreground">
                   {t("health.get.widget.running.empty")}
@@ -297,10 +276,9 @@ export function TaskHealthWidget(): JSX.Element {
             </Div>
 
             <Div className="flex flex-col gap-2">
-              <SectionTitle
-                title={t("health.get.widget.incidents.title")}
-                count={data.incidents.length}
-              />
+              <H2 className="border-0 pb-0 text-sm font-semibold">
+                {t("health.get.widget.incidents.title")}
+              </H2>
               {data.incidents.length === 0 ? (
                 <P className="text-sm text-muted-foreground">
                   {t("health.get.widget.incidents.empty")}
@@ -322,10 +300,9 @@ export function TaskHealthWidget(): JSX.Element {
             </Div>
 
             <Div className="flex flex-col gap-2">
-              <SectionTitle
-                title={t("health.get.widget.failures.title")}
-                count={data.failures.length}
-              />
+              <H2 className="border-0 pb-0 text-sm font-semibold">
+                {t("health.get.widget.failures.title")}
+              </H2>
               {data.failures.length === 0 ? (
                 <P className="text-sm text-muted-foreground">
                   {t("health.get.widget.failures.empty")}
