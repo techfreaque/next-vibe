@@ -261,6 +261,14 @@ export const translations: typeof enTranslations = {
           "Un passaggio del rilascio precedente è ancora attivo su {{target}}: {{holder}}. Attendi che finisca o fermalo con --takeover.",
         rolloutStopped:
           "Rilascio in arresto. Un passaggio che sta solo aspettando rimette in servizio il suo server. Riprendi con `vibe ops-deploy --mode=resume`, torna indietro con `--mode=rollback`.",
+        hosterNotice: "{{name}} (dal {{start}} al {{end}})",
+        hosterNoticeOpen: "{{name}} (dal {{start}}, fine non annunciata)",
+        hosterUnreadable:
+          "Impossibile leggere la pagina di stato del provider: {{error}}. Il rilascio prosegue senza questo controllo.",
+        hosterMaintenance:
+          'Il provider sta lavorando sui server: {{notices}}. Nessun altro server esce dal servizio. A lavori finiti, riprendi con `vibe ops-deploy --mode=resume`. Per proseguire subito, aggiungi --duringMaintenance="<motivo>".',
+        hosterOverridden:
+          "Il rilascio prosegue durante i lavori del provider: {{notices}}. Motivo: {{reason}}",
         rolloutLockUnreachable:
           "Impossibile ottenere il blocco di rilascio su {{target}}: il nodo non è raggiungibile o manca flock.",
         drainStepFailed:

@@ -257,6 +257,14 @@ export const translations: typeof enTranslations = {
           "Un paso del despliegue anterior sigue activo en {{target}}: {{holder}}. Espera a que termine o detenlo con --takeover.",
         rolloutStopped:
           "Deteniendo el despliegue. Un paso que solo espera devuelve su servidor al servicio. Sigue con `vibe ops-deploy --mode=resume` o vuelve atrás con `--mode=rollback`.",
+        hosterNotice: "{{name}} (de {{start}} a {{end}})",
+        hosterNoticeOpen: "{{name}} (desde {{start}}, sin fin anunciado)",
+        hosterUnreadable:
+          "No se pudo leer la página de estado del proveedor: {{error}}. El despliegue sigue sin esta comprobación.",
+        hosterMaintenance:
+          'El proveedor está trabajando en los servidores: {{notices}}. Ningún otro servidor sale de servicio. Cuando termine, sigue con `vibe ops-deploy --mode=resume`. Para seguir ya, añade --duringMaintenance="<motivo>".',
+        hosterOverridden:
+          "El despliegue sigue durante los trabajos del proveedor: {{notices}}. Motivo: {{reason}}",
         rolloutLockUnreachable:
           "No se pudo obtener el bloqueo de despliegue en {{target}}: el nodo no responde o le falta flock.",
         drainStepFailed:

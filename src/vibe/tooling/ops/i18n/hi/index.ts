@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
   started: "शुरू हुआ",
   readOnlyQuery: "केवल पढ़ने की क्वेरी",
   quotaAge: "{{hours}} घंटे पहले का माप",
+  hosterWork: "होस्टर का मेंटेनेंस",
+  hosterQuiet: "कोई सूचना नहीं",
   release: {
     title: "प्रोडक्शन रिलीज़",
     description:

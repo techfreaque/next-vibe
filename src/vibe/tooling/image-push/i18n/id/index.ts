@@ -253,6 +253,15 @@ export const translations: typeof enTranslations = {
           "Satu langkah dari rilis sebelumnya masih berjalan di {{target}}: {{holder}}. Tunggu sampai selesai, atau hentikan dengan --takeover.",
         rolloutStopped:
           "Rilis dihentikan. Langkah yang hanya menunggu akan mengaktifkan kembali servernya. Lanjutkan dengan `vibe ops-deploy --mode=resume`, atau kembali dengan `--mode=rollback`.",
+        hosterNotice: "{{name}} ({{start}} sampai {{end}})",
+        hosterNoticeOpen:
+          "{{name}} (sejak {{start}}, waktu selesai belum diumumkan)",
+        hosterUnreadable:
+          "Halaman status penyedia hosting tidak bisa dibaca: {{error}}. Rilis berlanjut tanpa pemeriksaan ini.",
+        hosterMaintenance:
+          'Penyedia hosting sedang mengerjakan server: {{notices}}. Tidak ada server lain yang dikeluarkan dari layanan. Setelah selesai, lanjutkan dengan `vibe ops-deploy --mode=resume`. Untuk lanjut sekarang, tambahkan --duringMaintenance="<alasan>".',
+        hosterOverridden:
+          "Rilis berlanjut selama pekerjaan penyedia hosting: {{notices}}. Alasan: {{reason}}",
         rolloutLockUnreachable:
           "Kunci rilis di {{target}} tidak bisa diambil: node tidak terjangkau atau flock tidak tersedia.",
         drainStepFailed:

@@ -55,6 +55,28 @@ export const {
     comment:
       "Optional file that stops releases: while it exists ops-deploy rolls nothing out and prints its text. Rollbacks stay possible.",
   },
+  VIBE_OPS_HOSTER_STATUS_URL: {
+    schema: z.string().url().optional(),
+    example: false,
+    comment:
+      "Optional summary.json address of the hoster's status page (Statuspage format). A rollout takes no node out of rotation during the hoster's work or up to two hours before it.",
+  },
+  VIBE_OPS_HOSTER_STATUS_MATCH: {
+    schema: z
+      .string()
+      .min(1)
+      .refine((pattern) => {
+        try {
+          return Boolean(new RegExp(pattern, "isu"));
+        } catch {
+          return false;
+        }
+      })
+      .optional(),
+    example: false,
+    comment:
+      "Optional regular expression for the announcements on that page that concern your servers. Tested against name, components and updates, ignoring case. Without it every announcement counts.",
+  },
   VIBE_OPS_DEPLOY_RUNNING: {
     schema: z.string().min(1).optional(),
     example: false,

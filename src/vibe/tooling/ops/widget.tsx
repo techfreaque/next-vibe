@@ -30,7 +30,7 @@ function snapshotText(
   t: Translate,
   agentT: ReturnType<typeof agentsTranslation.scopedT>["t"],
 ): string {
-  const { tasks, agents, quota, errors, deploy } = value;
+  const { tasks, agents, quota, errors, deploy, hoster } = value;
   const unavailable = t("unavailable");
 
   const local = value.localInstance ?? t("local");
@@ -82,6 +82,19 @@ function snapshotText(
     "data" in deploy
       ? `${t("head")} ${deploy.data.head} · ${t("deployed")} ${deploy.data.deployed ?? unavailable} · ${t("commitsAhead")} ${deploy.data.commitsAhead ?? unavailable}${deploy.data.startedAt ? ` · ${t("started")} ${deploy.data.startedAt}` : ""}`
       : `${unavailable} (${deploy.error})`,
+    ...(hoster
+      ? [
+          t("hosterWork"),
+          ...("error" in hoster
+            ? [`${unavailable} (${hoster.error})`]
+            : hoster.data.length === 0
+              ? [t("hosterQuiet")]
+              : hoster.data.map(
+                  ({ name, startsAt, endsAt }) =>
+                    `- ${name} · ${startsAt} – ${endsAt ?? "?"}`,
+                )),
+        ]
+      : []),
   ].join("\n");
 }
 

@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
   started: "Spustené",
   readOnlyQuery: "Dotaz len na čítanie",
   quotaAge: "Meranie spred {{hours}} h",
+  hosterWork: "Údržba hostingu",
+  hosterQuiet: "Žiadna ohlásená",
   release: {
     title: "Nasadenie do produkcie",
     description:

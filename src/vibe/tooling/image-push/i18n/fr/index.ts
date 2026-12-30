@@ -258,6 +258,14 @@ export const translations: typeof enTranslations = {
           "Une étape du déploiement précédent tourne encore sur {{target}} : {{holder}}. Attendez qu’elle se termine ou arrêtez-la avec --takeover.",
         rolloutStopped:
           "Arrêt du déploiement. Une étape qui ne fait qu’attendre remet son serveur en service. Continuez avec `vibe ops-deploy --mode=resume`, revenez en arrière avec `--mode=rollback`.",
+        hosterNotice: "{{name}} (du {{start}} au {{end}})",
+        hosterNoticeOpen: "{{name}} (depuis {{start}}, fin non annoncée)",
+        hosterUnreadable:
+          "Impossible de lire la page d’état de l’hébergeur : {{error}}. Le déploiement continue sans cette vérification.",
+        hosterMaintenance:
+          'L’hébergeur intervient sur les serveurs : {{notices}}. Aucun autre serveur n’est retiré du service. Une fois l’intervention terminée, continuez avec `vibe ops-deploy --mode=resume`. Pour continuer tout de suite, ajoutez --duringMaintenance="<raison>".',
+        hosterOverridden:
+          "Le déploiement continue pendant l’intervention de l’hébergeur : {{notices}}. Raison : {{reason}}",
         rolloutLockUnreachable:
           "Impossible d’obtenir le verrou de déploiement sur {{target}} : le nœud est injoignable ou flock est absent.",
         drainStepFailed:

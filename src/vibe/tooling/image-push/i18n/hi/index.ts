@@ -246,6 +246,15 @@ export const translations: typeof enTranslations = {
           "{{target}} पर पिछले रोलआउट का एक चरण अब भी चल रहा है: {{holder}}। उसके खत्म होने तक रुकें या --takeover से उसे रोक दें।",
         rolloutStopped:
           "रोलआउट रोका जा रहा है। जो चरण सिर्फ़ इंतज़ार कर रहा है, वह अपने सर्वर को फिर चालू कर देगा। आगे बढ़ने के लिए `vibe ops-deploy --mode=resume`, वापस जाने के लिए `--mode=rollback` चलाएँ।",
+        hosterNotice: "{{name}} ({{start}} से {{end}} तक)",
+        hosterNoticeOpen:
+          "{{name}} ({{start}} से जारी, समाप्ति का समय नहीं बताया गया)",
+        hosterUnreadable:
+          "होस्टर का स्टेटस पेज नहीं पढ़ा जा सका: {{error}}। रोलआउट इस जाँच के बिना आगे बढ़ रहा है।",
+        hosterMaintenance:
+          'होस्टर सर्वरों पर काम कर रहा है: {{notices}}। अब कोई और सर्वर सेवा से नहीं हटेगा। काम ख़त्म होने पर `vibe ops-deploy --mode=resume` से आगे बढ़ें। अभी आगे बढ़ना हो तो --duringMaintenance="<वजह>" जोड़ें।',
+        hosterOverridden:
+          "होस्टर के काम के दौरान भी रोलआउट आगे बढ़ रहा है: {{notices}}। वजह: {{reason}}",
         rolloutLockUnreachable:
           "{{target}} पर रोलआउट लॉक नहीं मिला: नोड तक पहुँच नहीं है या flock मौजूद नहीं है।",
         drainStepFailed:

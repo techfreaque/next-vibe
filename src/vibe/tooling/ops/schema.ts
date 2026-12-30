@@ -6,6 +6,7 @@ import {
 import { agentStatusSchema } from "next-vibe/agent/ai-stream/run/enum";
 import { z } from "zod";
 
+import { hosterNoticeSchema } from "../image-push/hoster-status";
 import { opsErrorCountsSchema } from "./errors/schema";
 
 export const operationsTaskListSchema = z.object({
@@ -64,6 +65,10 @@ export const operationsSnapshotSchema = z.object({
   quota: z.union([z.object({ data: operationsQuotaSchema }), sourceError]),
   errors: z.union([z.object({ data: opsErrorCountsSchema }), sourceError]),
   deploy: z.union([z.object({ data: operationsDeploySchema }), sourceError]),
+  /** Open and planned work of the hoster. Missing without a status page. */
+  hoster: z
+    .union([z.object({ data: z.array(hosterNoticeSchema) }), sourceError])
+    .optional(),
 });
 
 export type OperationsSnapshot = z.infer<typeof operationsSnapshotSchema>;

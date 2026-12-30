@@ -254,6 +254,14 @@ export const translations: typeof enTranslations = {
           "Na {{target}} stále beží krok predchádzajúceho nasadenia: {{holder}}. Počkajte, kým skončí, alebo ho ukončite cez --takeover.",
         rolloutStopped:
           "Nasadenie sa zastavuje. Krok, ktorý iba čaká, vráti svoj server do prevádzky. Pokračujte cez `vibe ops-deploy --mode=resume`, vráťte sa cez `--mode=rollback`.",
+        hosterNotice: "{{name}} (od {{start}} do {{end}})",
+        hosterNoticeOpen: "{{name}} (od {{start}}, koniec neoznámený)",
+        hosterUnreadable:
+          "Stránku so stavom hostingu sa nepodarilo prečítať: {{error}}. Nasadenie pokračuje bez tejto kontroly.",
+        hosterMaintenance:
+          'Hosting pracuje na serveroch: {{notices}}. Žiadny ďalší server nejde mimo prevádzky. Po skončení prác pokračujte cez `vibe ops-deploy --mode=resume`. Ak chcete pokračovať hneď, pridajte --duringMaintenance="<dôvod>".',
+        hosterOverridden:
+          "Nasadenie pokračuje aj počas prác hostingu: {{notices}}. Dôvod: {{reason}}",
         rolloutLockUnreachable:
           "Zámok nasadenia na {{target}} sa nepodarilo získať: uzol je nedostupný alebo na ňom chýba flock.",
         drainStepFailed:

@@ -33,6 +33,8 @@ export const translations: typeof enTranslations = {
   started: "Uruchomiono",
   readOnlyQuery: "Zapytanie tylko do odczytu",
   quotaAge: "Pomiar sprzed {{hours}} godz.",
+  hosterWork: "Prace serwisowe hostingu",
+  hosterQuiet: "Brak zapowiedzi",
   release: {
     title: "Wdrożenie produkcyjne",
     description:

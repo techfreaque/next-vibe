@@ -27,6 +27,7 @@ import { TaskInbox } from "@/projects/enum";
 import projectTasks from "@/projects/task/list/definition";
 
 import { imagePushEnv } from "../image-push/env";
+import { readHosterNotices } from "../image-push/hoster-gate";
 import type { OperationsRequest, OperationsResponse } from "./definition";
 import errorCounts from "./errors/definition";
 import { opsErrorCountsSchema } from "./errors/schema";
@@ -238,7 +239,7 @@ export async function readOperationsSnapshot(
     return staleAntigravity ? quotaSnapshot(true) : cached;
   }
 
-  const [tasks, agents, quota, errors, deploy] = await Promise.all([
+  const [tasks, agents, quota, errors, deploy, hoster] = await Promise.all([
     hermesCli
       ? throughHermes(
           "projects-tasks",
@@ -315,6 +316,7 @@ export async function readOperationsSnapshot(
       abortSignal,
       logger,
     ),
+    readHosterNotices(now),
   ]);
 
   return success({
@@ -330,6 +332,7 @@ export async function readOperationsSnapshot(
       quota,
       errors,
       deploy,
+      ...(hoster ? { hoster } : {}),
     },
   });
 }

@@ -252,6 +252,14 @@ export const translations: typeof enTranslations = {
           "Na {{target}} wciąż działa krok poprzedniego wdrożenia: {{holder}}. Poczekaj, aż się skończy, albo zakończ go przez --takeover.",
         rolloutStopped:
           "Zatrzymuję wdrożenie. Krok, który tylko czeka, przywraca swój serwer do pracy. Wznów przez `vibe ops-deploy --mode=resume`, cofnij przez `--mode=rollback`.",
+        hosterNotice: "{{name}} (od {{start}} do {{end}})",
+        hosterNoticeOpen: "{{name}} (od {{start}}, bez podanego końca)",
+        hosterUnreadable:
+          "Nie udało się odczytać strony statusu hostingu: {{error}}. Wdrożenie idzie dalej bez tej kontroli.",
+        hosterMaintenance:
+          'Hosting pracuje nad serwerami: {{notices}}. Żaden kolejny serwer nie wyjdzie z ruchu. Po zakończeniu prac wznów przez `vibe ops-deploy --mode=resume`. Aby kontynuować od razu, dodaj --duringMaintenance="<powód>".',
+        hosterOverridden:
+          "Wdrożenie idzie dalej mimo prac hostingu: {{notices}}. Powód: {{reason}}",
         rolloutLockUnreachable:
           "Nie udało się założyć blokady wdrożenia na {{target}}: węzeł jest nieosiągalny albo brakuje flock.",
         drainStepFailed:

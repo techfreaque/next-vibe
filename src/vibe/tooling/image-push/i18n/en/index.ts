@@ -244,6 +244,14 @@ export const translations = {
           "A step of the previous rollout still runs on {{target}}: {{holder}}. Wait until it ends, or end it with --takeover.",
         rolloutStopped:
           "Stopping the rollout. A step that only waits puts its server back. Go on with `vibe ops-deploy --mode=resume`, go back with `--mode=rollback`.",
+        hosterNotice: "{{name}} ({{start}} to {{end}})",
+        hosterNoticeOpen: "{{name}} (since {{start}}, no end announced)",
+        hosterUnreadable:
+          "Could not read the hoster's status page: {{error}}. The rollout goes on without this check.",
+        hosterMaintenance:
+          'The hoster works on the servers: {{notices}}. No further server leaves rotation. Once it is over, go on with `vibe ops-deploy --mode=resume`. To go on now, add --duringMaintenance="<reason>".',
+        hosterOverridden:
+          "The rollout goes on during the hoster's work: {{notices}}. Reason: {{reason}}",
         rolloutLockUnreachable:
           "Could not take the rollout lock on {{target}}: the node is unreachable or lacks flock.",
         drainStepFailed:

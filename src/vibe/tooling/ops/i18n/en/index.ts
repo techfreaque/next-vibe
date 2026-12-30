@@ -30,6 +30,8 @@ export const translations = {
   started: "Started",
   readOnlyQuery: "Read-only query",
   quotaAge: "{{hours}} h old",
+  hosterWork: "Hoster maintenance",
+  hosterQuiet: "None announced",
   release: {
     title: "Production release",
     description:

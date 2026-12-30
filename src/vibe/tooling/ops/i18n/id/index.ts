@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
   started: "Mulai berjalan",
   readOnlyQuery: "Kueri hanya baca",
   quotaAge: "Diukur {{hours}} jam lalu",
+  hosterWork: "Pemeliharaan penyedia hosting",
+  hosterQuiet: "Tidak ada yang diumumkan",
   release: {
     title: "Rilis produksi",
     description:

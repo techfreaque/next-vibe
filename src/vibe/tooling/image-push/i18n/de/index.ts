@@ -252,6 +252,14 @@ export const translations: typeof enTranslations = {
           "Auf {{target}} läuft noch ein Schritt des vorherigen Rollouts: {{holder}}. Warte, bis er endet, oder beende ihn mit --takeover.",
         rolloutStopped:
           "Der Rollout wird gestoppt. Ein Schritt, der nur wartet, gibt den Server wieder frei. Weiter mit `vibe ops-deploy --mode=resume`, zurück mit `--mode=rollback`.",
+        hosterNotice: "{{name}} ({{start}} bis {{end}})",
+        hosterNoticeOpen: "{{name}} (seit {{start}}, Ende nicht angekündigt)",
+        hosterUnreadable:
+          "Statusseite des Hosters nicht lesbar: {{error}}. Der Rollout läuft ohne diese Prüfung weiter.",
+        hosterMaintenance:
+          'Der Hoster arbeitet an den Servern: {{notices}}. Kein weiterer Server geht aus dem Betrieb. Danach weiter mit `vibe ops-deploy --mode=resume`. Sofort weiter mit --duringMaintenance="<Grund>".',
+        hosterOverridden:
+          "Der Rollout läuft trotz der Arbeiten des Hosters weiter: {{notices}}. Grund: {{reason}}",
         rolloutLockUnreachable:
           "Rollout-Sperre auf {{target}} nicht erhalten: Der Knoten ist nicht erreichbar oder flock fehlt.",
         drainStepFailed:

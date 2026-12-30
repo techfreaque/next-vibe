@@ -256,6 +256,14 @@ export const translations: typeof enTranslations = {
           "Uma etapa da implantação anterior ainda roda em {{target}}: {{holder}}. Espere ela terminar ou encerre-a com --takeover.",
         rolloutStopped:
           "Parando a implantação. Uma etapa que só espera devolve o servidor ao serviço. Continue com `vibe ops-deploy --mode=resume` ou volte com `--mode=rollback`.",
+        hosterNotice: "{{name}} (de {{start}} até {{end}})",
+        hosterNoticeOpen: "{{name}} (desde {{start}}, sem previsão de término)",
+        hosterUnreadable:
+          "Não foi possível ler a página de status da hospedagem: {{error}}. A implantação continua sem essa verificação.",
+        hosterMaintenance:
+          'A hospedagem está mexendo nos servidores: {{notices}}. Nenhum outro servidor sai de serviço. Quando terminar, continue com `vibe ops-deploy --mode=resume`. Para continuar agora, adicione --duringMaintenance="<motivo>".',
+        hosterOverridden:
+          "A implantação continua durante o trabalho da hospedagem: {{notices}}. Motivo: {{reason}}",
         rolloutLockUnreachable:
           "Não foi possível obter o bloqueio de implantação em {{target}}: o nó está inacessível ou não tem flock.",
         drainStepFailed:
