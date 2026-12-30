@@ -700,6 +700,35 @@ export class PulseHealthRepository {
       eq(cronTasksTable.runStartedAt, claimed.claimedAt),
     );
 
+    const recordPreparationFailure = async (
+      locale: CountryLanguage,
+      completedAt: Date,
+    ): Promise<boolean> => {
+      const { t } = scopedTranslation.scopedT(locale);
+      const receipt = await createCronExecution(
+        {
+          taskId: dbTask.id,
+          taskName: dbTask.routeId,
+          executionId: crypto.randomUUID(),
+          status: CronTaskStatus.FAILED,
+          priority: dbTask.priority,
+          startedAt: claimed.claimedAt,
+          completedAt,
+          durationMs: completedAt.getTime() - claimed.claimedAt.getTime(),
+          config: dbTask.taskInput,
+          error: fail({
+            message: t("errors.repositoryInternalError"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }),
+          triggeredBy,
+          executedByInstance,
+        },
+        t,
+        logger,
+      );
+      return receipt.success;
+    };
+
     const notifyOwner = async (
       status: typeof CronTaskStatusValue,
       name: string,
@@ -775,6 +804,11 @@ export class PulseHealthRepository {
               : " (check VIBE_ADMIN_USER_EMAIL)"
           }`,
         );
+        const completedAt = new Date();
+        const recorded = await recordPreparationFailure(
+          systemLocale,
+          completedAt,
+        );
         await db
           .update(cronTasksTable)
           .set({
@@ -784,7 +818,8 @@ export class PulseHealthRepository {
             consecutiveFailures: sql`${cronTasksTable.consecutiveFailures} + 1`,
             executionCount: sql`${cronTasksTable.executionCount} + 1`,
             errorCount: sql`${cronTasksTable.errorCount} + 1`,
-            updatedAt: new Date(),
+            ...(recorded ? { lastHistoryLoggedAt: completedAt } : {}),
+            updatedAt: completedAt,
           })
           .where(claimFilter);
         publishTaskListChanges([dbTask], logger);
@@ -862,6 +897,11 @@ export class PulseHealthRepository {
         // lastExecutedAt moves so it is not retried on every pulse.
         const unresolvedConsecutiveFailures =
           (dbTask.consecutiveFailures ?? 0) + 1;
+        const completedAt = new Date();
+        const recorded = await recordPreparationFailure(
+          userLocale,
+          completedAt,
+        );
         await db
           .update(cronTasksTable)
           .set({
@@ -872,7 +912,8 @@ export class PulseHealthRepository {
             consecutiveFailures: unresolvedConsecutiveFailures,
             executionCount: sql`${cronTasksTable.executionCount} + 1`,
             errorCount: sql`${cronTasksTable.errorCount} + 1`,
-            updatedAt: new Date(),
+            ...(recorded ? { lastHistoryLoggedAt: completedAt } : {}),
+            updatedAt: completedAt,
           })
           .where(claimFilter);
         publishTaskListChanges([dbTask], logger);
@@ -926,8 +967,7 @@ export class PulseHealthRepository {
         // uncensored-model consent): the task gets disabled after this
         // run so it stops failing on every schedule tick.
         let disabledForHumanAction = false;
-        // Already skipped for credits last run: stay quiet (no history
-        // row, debug log) until the owner tops up.
+        // Keep repeat credit skips quiet in logs and retain the daily receipt.
         const wasSkippedBefore =
           dbTask.lastExecutionStatus === CronTaskStatus.SKIPPED;
 

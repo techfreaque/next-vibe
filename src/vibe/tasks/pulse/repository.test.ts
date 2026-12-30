@@ -9,7 +9,11 @@ import { NotificationType } from "@/notifications/enum";
 import { AI_RUN_ALIAS } from "../../agent/ai-stream/run/constants";
 import { scopedTranslation as streamTranslation } from "../../agent/ai-stream/stream/i18n";
 import { defaultLocale } from "../../core/i18n/core/config";
-import { success } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  failInline,
+  success,
+} from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
@@ -62,6 +66,7 @@ const slowRoute = "storage-purge";
 const sameTickRoute = "db-health";
 const nextTickRoute = "guest-media-cleanup";
 const burstRoute = "geo-ip-update";
+const creditSkipRoute = "credits-expired";
 let burstInFlight = 0;
 let burstPeak = 0;
 const slowStarted = Promise.withResolvers<void>();
@@ -91,6 +96,13 @@ mock.module("@/generated/routes/handlers", () => ({
     }
     if (path === nextTickRoute) {
       return async () => success({ ran: true });
+    }
+    if (path === creditSkipRoute) {
+      return async () =>
+        failInline({
+          message: "Fixture has insufficient credits",
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        });
     }
     if (path === burstRoute) {
       return async () => {
@@ -406,11 +418,69 @@ test("pulse records the first success after an interruption inside the history i
       .from(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId));
     expect(history).toEqual([{ status: CronTaskStatus.COMPLETED }]);
+
+    // A daily scan can finish slightly earlier today than yesterday.
+    // It still needs its success receipt inside the old 24-hour interval.
+    await db
+      .update(cronTasks)
+      .set({ schedule: "42 6 * * *", historyInterval: 24 * 60 * 60_000 })
+      .where(taskFilter);
+    const daily = await pulse();
+    expect(daily.success && daily.data.summary.tasksSucceeded).toEqual([taskId]);
+    const dailyHistory = await db
+      .select({ status: cronTaskExecutions.status })
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, taskId));
+    expect(dailyHistory).toEqual([
+      { status: CronTaskStatus.COMPLETED },
+      { status: CronTaskStatus.COMPLETED },
+    ]);
   } finally {
     await db
       .delete(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId));
     await db.delete(cronTasks).where(taskFilter);
+  }
+});
+
+test("pulse persists each daily credit skip while continuing to throttle frequent skips", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const dailyId = "pulse-credit-skip-daily";
+  const frequentId = "pulse-credit-skip-frequent";
+  const ids = [dailyId, frequentId];
+  await db.insert(cronTasks).values(
+    ids.map((id) => ({
+      id,
+      shortId: id,
+      routeId: creditSkipRoute,
+      displayName: "Credit skip fixture",
+      category: TaskCategory.TEST,
+      priority: CronTaskPriority.LOW,
+      schedule: id === dailyId ? "17 2 * * *" : "* * * * *",
+      lastExecutionStatus: CronTaskStatus.SKIPPED,
+    })),
+  );
+  try {
+    const report = await PulseHealthRepository.executePulse(
+      { force: true, taskNames: [creditSkipRoute], systemLocale: defaultLocale },
+      logger,
+      defaultLocale,
+    );
+    expect(report.success && report.data.summary.tasksSkipped.sort()).toEqual(ids);
+    const receipts = await db
+      .select({
+        taskId: cronTaskExecutions.taskId,
+        status: cronTaskExecutions.status,
+        triggeredBy: cronTaskExecutions.triggeredBy,
+      })
+      .from(cronTaskExecutions)
+      .where(inArray(cronTaskExecutions.taskId, ids));
+    expect(receipts).toEqual([
+      { taskId: dailyId, status: CronTaskStatus.SKIPPED, triggeredBy: "pulse" },
+    ]);
+  } finally {
+    await db.delete(cronTaskExecutions).where(inArray(cronTaskExecutions.taskId, ids));
+    await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
   }
 });
 
@@ -715,6 +785,15 @@ test("pulse logs rejected history and health writes while preserving the task re
     );
 
     expect(result.success && result.data.summary.tasksFailed).toEqual([taskId]);
+    const [receipt] = await db
+      .select()
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, taskId));
+    expect(receipt).toMatchObject({
+      status: CronTaskStatus.FAILED,
+      triggeredBy: "pulse",
+      error: { success: false },
+    });
     const writeErrors = error.mock.calls.filter(
       ([message]) =>
         message === "Failed to persist pulse execution history" ||
@@ -738,6 +817,7 @@ test("pulse logs rejected history and health writes while preserving the task re
       ALTER TABLE pulse_health DROP CONSTRAINT fixture_reject_health;
     `);
     await db.delete(pulseHealth).where(eq(pulseHealth.id, healthFixtureId));
+    await db.delete(cronTaskExecutions).where(eq(cronTaskExecutions.taskId, taskId));
     await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
   }
 });
