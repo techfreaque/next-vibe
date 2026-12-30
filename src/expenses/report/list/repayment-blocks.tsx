@@ -65,22 +65,24 @@ export function ExpenseRepaymentBlocks({
 
   return (
     <Div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-[minmax(12rem,1fr)_minmax(0,2fr)]">
-      <BlockResult
-        locale={locale}
-        period={null}
-        block={{
-          id: "openRepaymentsTotal",
-          source: {
-            tool: EXPENSE_FIGURES_ALIAS,
-            figure: "openRepaymentsTotal",
-          },
-          display: "tile",
-          width: 12,
-          heading: t("response.openAmount"),
-          result: totals ?? null,
-          problem,
-        }}
-      />
+      <Div className="self-start">
+        <BlockResult
+          locale={locale}
+          period={null}
+          block={{
+            id: "openRepaymentsTotal",
+            source: {
+              tool: EXPENSE_FIGURES_ALIAS,
+              figure: "openRepaymentsTotal",
+            },
+            display: "tile",
+            width: 12,
+            heading: t("response.openAmount"),
+            result: totals ?? null,
+            problem,
+          }}
+        />
+      </Div>
       {people && (
         <BlockResult
           locale={locale}
@@ -95,7 +97,7 @@ export function ExpenseRepaymentBlocks({
             display: "table",
             width: 12,
             heading: t("enums.reportScope.openRepayments"),
-            result: people,
+            result: { ...people, link: undefined },
           }}
         />
       )}
