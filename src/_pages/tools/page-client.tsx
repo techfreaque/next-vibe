@@ -58,7 +58,10 @@ export function ToolsPageClient({
           onCompanyScope: setGuidedCompanyId,
         }}
       >
-        <ToolsWorkspace {...workspace} />
+        <ToolsWorkspace
+          {...workspace}
+          workspaceCompanies={workspaceCompanies}
+        />
       </ToolsLauncherContext.Provider>
     </WorkspaceCompanyProvider>
   );

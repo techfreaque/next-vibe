@@ -70,6 +70,7 @@ export interface ToolsShellState {
   paletteQuery: string;
   /** Key of the /tools app the user came from (`?app=`). */
   app?: string;
+  catalogCompanyId?: string;
 }
 
 export function parseToolsShellState(
@@ -93,11 +94,13 @@ export function parseToolsShellState(
         ? "legacy"
         : "today";
   const paletteOpen = search.get("palette") === "1";
+  const catalogCompanyId = search.get("catalogCompanyId");
   return {
     mode,
     paletteOpen,
     paletteQuery: paletteOpen ? (search.get("paletteQuery") ?? "") : "",
     app: search.get("app") ?? undefined,
+    ...(catalogCompanyId ? { catalogCompanyId } : {}),
   };
 }
 
@@ -310,19 +313,24 @@ export function parseToolsPageState(
   user: JwtPayloadType,
   toolPath?: string,
   workspaceCompanyId?: string,
+  workspaceCompanies?: readonly { id: string }[] | null,
 ): Partial<HelpGetRequestInput> {
   const canPreview =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const state = parseToolsInitialState(search, canPreview);
+  const shell = parseToolsShellState(search, canPreview);
+  const companyId =
+    workspaceCompanies?.find(({ id }) => id === shell.catalogCompanyId)?.id ??
+    workspaceCompanyId;
   if (
     !toolPath &&
-    isSelfCatalogActor(user, workspaceCompanyId !== undefined) &&
-    parseToolsShellState(search, canPreview).mode === "today"
+    isSelfCatalogActor(user, companyId !== undefined) &&
+    shell.mode === "today"
   ) {
     state.includeAccountPlan = true;
   }
-  if (workspaceCompanyId && !state.viewAsRole && !state.instanceId) {
-    state.catalogCompanyId = workspaceCompanyId;
+  if (companyId && !user.isPublic && !state.viewAsRole && !state.instanceId) {
+    state.catalogCompanyId = companyId;
   }
   return state;
 }

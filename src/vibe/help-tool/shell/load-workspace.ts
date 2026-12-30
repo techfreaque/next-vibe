@@ -72,7 +72,7 @@ export interface ToolsWorkspaceProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export async function loadToolsWorkspace<Company>(
+export async function loadToolsWorkspace<Company extends { id: string }>(
   { params, searchParams }: ToolsWorkspaceProps,
   loadCompanies: (
     userId: string,
@@ -196,6 +196,7 @@ export async function loadToolsWorkspace<Company>(
     user,
     resolvedToolPath,
     workspaceCompanyId,
+    workspaceCompanies,
   );
   const initialHelpData = await import("next-vibe/help-tool/repository")
     .then(({ HelpRepository }) =>

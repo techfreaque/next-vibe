@@ -38,6 +38,7 @@ test("reads shell and legacy catalog state alongside explicitly bound endpoint a
     mode: "legacy",
     paletteOpen: true,
     paletteQuery: "profit",
+    catalogCompanyId: "ignored-url-company",
   });
   expect(parseToolsInitialState(search)).toMatchObject({
     category: "accounting",
@@ -83,6 +84,33 @@ test("binds a result destination while preserving the previous open palette entr
     from: "2026-12-01",
   });
   expect(copyCatalogSearchParams(previous).has("arg.companyId")).toBe(false);
+});
+
+test("uses a catalog company from the URL only for confirmed local membership", () => {
+  const admin: JwtPrivatePayloadType = {
+    id: "00000000-0000-4000-8000-000000000001",
+    leadId: "00000000-0000-4000-8000-000000000002",
+    isPublic: false,
+    roles: [UserPermissionRole.ADMIN],
+  };
+  const companies = [{ id: "preferred" }, { id: "shop" }];
+  const scope = (query: string): string | undefined =>
+    parseToolsPageState(
+      new URLSearchParams(query),
+      admin,
+      undefined,
+      "preferred",
+      companies,
+    ).catalogCompanyId;
+
+  expect(scope("catalogCompanyId=shop")).toBe("shop");
+  expect(scope("catalogCompanyId=foreign")).toBe("preferred");
+  expect(scope("arg.companyId=shop")).toBe("preferred");
+  expect(scope("")).toBe("preferred");
+  expect(scope("catalogCompanyId=shop&inst=peer")).toBeUndefined();
+  expect(
+    scope(`catalogCompanyId=shop&view=${UserPermissionRole.CUSTOMER}`),
+  ).toBeUndefined();
 });
 
 test("retired Library links resolve to the launcher, the job's app or the job view's tool", () => {

@@ -456,6 +456,11 @@ export function HelpToolsWidget(): JSX.Element {
   const activeViewAsRole = isAdminUser ? form.watch("viewAsRole") : undefined;
   const activeInstanceId = form.watch("instanceId");
   const workspace = useWorkspaceCompany();
+  const toolPath = useContext(ToolsShellPageContext);
+  const searchParams = useSearchParams();
+  const [shellState, setShellState] = useState(() =>
+    parseToolsShellState(searchParams, isAdminUser),
+  );
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
     () => true,
@@ -463,7 +468,15 @@ export function HelpToolsWidget(): JSX.Element {
   );
   const hasLocalWorkspace =
     !user.isPublic && !activeViewAsRole && !activeInstanceId;
-  const activeCompany = hasLocalWorkspace ? workspace?.active : undefined;
+  const catalogCompany =
+    toolPath !== null
+      ? workspace?.companies.find(
+          ({ id }) => id === shellState.catalogCompanyId,
+        )
+      : undefined;
+  const activeCompany = hasLocalWorkspace
+    ? (catalogCompany ?? workspace?.active)
+    : undefined;
   const companyRole = activeCompany?.role;
   const companyHome =
     !isAdminUser &&
@@ -532,19 +545,14 @@ export function HelpToolsWidget(): JSX.Element {
   const triggerRefetchRef = useRef<() => void>(() => undefined);
   const inChatToolPicker = useContext(ChatToolNavigationContext);
   const isInsideAdminLayout = useContext(AdminRecordContext) !== null;
-  const toolPath = useContext(ToolsShellPageContext);
   const launcherExtension = useContext(ToolsLauncherContext);
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const isAdminLayout =
     platform === Platform.NEXT_PAGE &&
     toolPath !== null &&
     !inChatToolPicker &&
     !isInsideAdminLayout;
-  const [shellState, setShellState] = useState(() =>
-    parseToolsShellState(searchParams, isAdminUser),
-  );
   const [toolHistory, setToolHistory] = useState<string | null>(null);
   const returnsToPalette = toolHistory === PALETTE_RETURN_STATE;
   const endpointResponse = useWidgetResponse();
@@ -1390,10 +1398,13 @@ export function HelpToolsWidget(): JSX.Element {
       path: string[],
       filter?: StatsFilter,
       mode: "home" | "directory" = "home",
-      shell?: { mode: "today" | "you" },
+      shell?: { mode: "today" | "you"; catalogCompanyId?: string },
     ): void => {
       setSidebarPathRaw(path);
       const sp = copyToolDestinationSearchParams(effectiveSearchRef.current);
+      if (shell?.catalogCompanyId) {
+        sp.set("catalogCompanyId", shell.catalogCompanyId);
+      }
       sp.delete("cat");
       sp.delete("sub");
       sp.delete("p");
@@ -1418,8 +1429,7 @@ export function HelpToolsWidget(): JSX.Element {
       const nextFilter = filter ?? form.getValues("statsFilter") ?? "webPinned";
       const previous = form.getValues();
       const includeAccountPlan =
-        shell?.mode === "today" &&
-        isSelfCatalogActor(user, activeCompany !== undefined)
+        shell?.mode === "today" && isSelfCatalogActor(user, hasWorkspaceCompany)
           ? true
           : undefined;
       const needsCatalogRead =
@@ -1447,8 +1457,8 @@ export function HelpToolsWidget(): JSX.Element {
       }
     },
     [
-      activeCompany,
       form,
+      hasWorkspaceCompany,
       locale,
       setSelectedAdminEndpoint,
       user,
@@ -3047,11 +3057,16 @@ export function HelpToolsWidget(): JSX.Element {
       workspace?.companies.length === 1;
     const selectWorkspaceCompany = (id: string): void => {
       if (
-        id !== activeCompany?.id &&
+        (id !== activeCompany?.id || catalogCompany) &&
         workspace?.companies.some((company) => company.id === id)
       ) {
         setReportAction(undefined);
         workspace.select(id);
+        if (shellState.catalogCompanyId) {
+          const search = new URLSearchParams(effectiveSearchRef.current);
+          search.delete("catalogCompanyId");
+          writeSilentUrl(effectivePathnameRef.current, search);
+        }
       }
     };
     const privilegedCatalog = isAdminUser && hasLocalWorkspace;
@@ -3070,8 +3085,19 @@ export function HelpToolsWidget(): JSX.Element {
             (cliCommand === companyCreateAlias || route === companyCreateAlias),
         )?.route
       : undefined;
+    const homeCompanyId = hasLocalWorkspace
+      ? ((companyScopedPage && !fixedRecordCompany
+          ? workspace?.companies.find(({ id }) => id === explicitCompanyId)?.id
+          : undefined) ?? catalogCompany?.id)
+      : undefined;
+    const homeQuery = homeCompanyId
+      ? `?${new URLSearchParams({ catalogCompanyId: homeCompanyId })}`
+      : "";
     const goHome = (): void => {
-      setSidebarPath([], "webPinned", "home", { mode: "today" });
+      setSidebarPath([], "webPinned", "home", {
+        mode: "today",
+        catalogCompanyId: homeCompanyId,
+      });
     };
     const openYou = (): void => {
       if (!isYou || !browsingWorkspace) {
@@ -3449,6 +3475,11 @@ export function HelpToolsWidget(): JSX.Element {
         args,
         true,
       );
+      if (catalogCompany && hasLocalWorkspace) {
+        search.set("catalogCompanyId", catalogCompany.id);
+      } else {
+        search.delete("catalogCompanyId");
+      }
       if (app) {
         search.set("app", app);
       }
@@ -3981,6 +4012,7 @@ export function HelpToolsWidget(): JSX.Element {
                 locale={locale}
                 user={user}
                 platform={platform}
+                activeCompanyId={activeCompany?.id}
                 onCompanyScope={launcherExtension.onCompanyScope}
               />
             ) : (
@@ -4225,7 +4257,7 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         home={onLauncher}
-        homeHref={`/${locale}/${ADMIN_ENDPOINTS_PATH}`}
+        homeHref={`/${locale}/${ADMIN_ENDPOINTS_PATH}${homeQuery}`}
         onHome={activeInstanceId ? undefined : goHome}
         app={shellApp}
         title={

@@ -61,6 +61,7 @@ export function FirstDayLauncher({
   locale,
   user,
   platform,
+  activeCompanyId,
   onCompanyScope,
   ...preferences
 }: ToolsLauncherOptions): JSX.Element {
@@ -131,7 +132,7 @@ export function FirstDayLauncher({
             <Div className="flex flex-col gap-1">
               <P className="font-semibold">{t("title")}</P>
               <P className="text-sm text-muted-foreground">
-                {company && company.id === workspace?.active?.id
+                {company && company.id === activeCompanyId
                   ? savedSetup
                   : t("intro")}
               </P>

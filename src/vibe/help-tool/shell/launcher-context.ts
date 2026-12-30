@@ -17,6 +17,7 @@ export interface ToolsLauncherOptions extends LauncherAppPreferences {
   locale: CountryLanguage;
   user: JwtPayloadType;
   platform: Platform;
+  activeCompanyId?: string;
   onCompanyScope: (companyId?: string) => void;
 }
 

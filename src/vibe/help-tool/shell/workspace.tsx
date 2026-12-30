@@ -93,6 +93,7 @@ export function ToolsPageClient({
   user,
   platform,
   initialHelpData,
+  workspaceCompanies,
   workspaceCompanyId,
   toolPath,
   serverState,
@@ -101,6 +102,7 @@ export function ToolsPageClient({
   user: JwtPrivatePayloadType;
   platform: Platform;
   initialHelpData?: HelpGetResponseOutput | null;
+  workspaceCompanies?: readonly { id: string }[] | null;
   workspaceCompanyId?: string;
   toolPath?: string;
   serverState: Partial<HelpGetRequestInput>;
@@ -113,6 +115,7 @@ export function ToolsPageClient({
     user,
     toolPath,
     workspaceCompanyId,
+    workspaceCompanies,
   );
   const snapshotMatchesUrl =
     JSON.stringify(initialState) === JSON.stringify(serverState);

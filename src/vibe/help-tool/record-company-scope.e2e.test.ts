@@ -19,6 +19,7 @@ import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
 import { scopedTranslation } from "./i18n";
+import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { selectToolsCompany } from "./shell/test-helpers";
 
 describe("Fixed company on authorized ERP records", () => {
@@ -201,6 +202,24 @@ describe("Fixed company on authorized ERP records", () => {
               invoiceApp.click(),
             ]);
             await fixedCompanyReady();
+            const { t: shellT } = shellTranslation.scopedT(locale);
+            await toolbar.getByRole("link", { name: shellT("apps") }).click();
+            await page.waitForURL(
+              (url) =>
+                url.pathname === `/${locale}/tools` &&
+                url.searchParams.get("catalogCompanyId") === recordCompany.companyId &&
+                !url.searchParams.has("arg.companyId"),
+            );
+            await toolbar
+              .getByRole("button", { name: recordCompanyLabel, exact: true })
+              .waitFor();
+            const invoices = page.locator("[data-tools-app=businessDocuments]");
+            await invoices.waitFor();
+            const href = await invoices.getAttribute("href");
+            expect(new URL(href ?? "", origin).searchParams.get("catalogCompanyId"))
+              .toBe(recordCompany.companyId);
+            await openTool("/tools");
+            await savedSwitcher.waitFor();
           }
         }
 
