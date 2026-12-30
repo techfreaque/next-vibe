@@ -29,6 +29,18 @@ import {
 } from "./document-lead-timing";
 import { sanitizeRoutePath } from "./request-diagnostics";
 
+/** URL scheme of an element source ("https:", "chrome-extension:", "data:", ...). */
+export function resourceScheme(raw: string | null): string | null {
+  if (!raw) {
+    return null;
+  }
+  try {
+    return new URL(raw, getCurrentUrl()).protocol.slice(0, 32);
+  } catch {
+    return "unparseable";
+  }
+}
+
 // Match the public JS/CSS paths recorded in both Caddy edge logs.
 // Content-hashed build files carry no user data. App Router segment chunks
 // keep their route folders ("app/%5Blocale%5D/threads/page-<hash>.js"): the

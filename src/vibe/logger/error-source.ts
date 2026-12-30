@@ -195,6 +195,11 @@ export function isUserScriptOnlyStack(stack: string): boolean {
 
 const EXTENSION_URL =
   /(((?:chrome|moz|safari|safari-web|ms-browser)-extension):\/\/([^/\s)]+))/;
+/** First extension origin in a stack or resource URL. */
+export function extensionOrigin(stack: string | undefined): string | null {
+  return EXTENSION_URL.exec(stack ?? "")?.[1] ?? null;
+}
+
 /** First http(s) URL with :line:col in a V8 / JSC / SpiderMonkey stack. */
 const STACK_FRAME_URL = /(https?:\/\/[^\s()]+?):\d+(?::\d+)?(?=[\s)]|$)/;
 const SCRIPT_PATH =
