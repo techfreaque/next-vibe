@@ -65,8 +65,7 @@ export const LEGACY_MINUTE_ZERO_SCHEDULES: Readonly<
   "finance-supplier-costs": ["0 6 * * *"],
   "system-mailbox-daily-report": ["0 6 * * *"],
 
-  // Daily 08:xx / 12:xx UTC
-  "newsletter-nov-2026-blast": ["0 8 * * *"],
+  // Daily 12:xx UTC
   "thread-orphan-sweep": ["0 12 * * *"],
 
   // Weekly

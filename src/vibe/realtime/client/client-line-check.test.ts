@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, jest, spyOn } from "bun:test";
 
+import { pageLifecycle } from "../../logger/page-lifecycle";
 import type { EndpointLogger } from "../../logger/types";
 import { EVENT_STREAM_UNKNOWN } from "../core/event-stream";
 import type {
@@ -239,6 +240,8 @@ it("leaves a failed question as evidence that HTTP was down too", async () => {
 async function pass(ms: number, step?: () => void): Promise<void> {
   for (let at = 0; at < ms; at += 100) {
     jest.advanceTimersByTime(100);
+    // The page's own tick, which the fake timers of a later test no longer run.
+    pageLifecycle().checkDeviceSleep();
     for (let i = 0; i < 20; i++) {
       await Promise.resolve();
     }
