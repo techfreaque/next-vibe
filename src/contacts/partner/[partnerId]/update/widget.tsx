@@ -150,7 +150,7 @@ export function PartnerUpdateWidget({
       description={t("update.description")}
       backButton={backButton}
       stickyPrimaryAction
-      className="@3xl/page:[&_[data-form-footer]]:sticky"
+      className="@3xl/page:[&_[data-form-footer]]:sticky @3xl/page:[&_[data-form-footer]]:bg-card"
       secondaryActions={
         navigation.canGoBack ? (
           <Button
