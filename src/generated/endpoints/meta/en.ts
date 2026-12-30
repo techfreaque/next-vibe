@@ -41557,9 +41557,10 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "dashboard", job: "get-paid", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Sales by product",
-    titleShort: "Sales by product",
-    description: "See what each product brought in during the selected period.",
+    title: "Product sales and profit",
+    titleShort: "Product sales and profit",
+    description:
+      "Compare sales and see what is left after recorded product costs.",
     icon: "trending-up",
     category: "products",
     subCategory: "Catalog Management",
@@ -41711,7 +41712,7 @@ const chunk3: EndpointMeta[] = [
           "sortOrder",
           "isActive",
         ],
-        filters: ["filters.isActive"],
+        filters: ["filters.search", "filters.isActive"],
         paging: {
           kind: "page",
           page: "page",

@@ -9515,7 +9515,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Product categories",
           "en-GLOBAL": "Product categories",
-          "de-DE": "Produktkategorien",
+          "de-DE": "Produktgruppen",
           "pl-PL": "Kategorie produktów",
           "fr-FR": "Catégories de produits",
           "it-IT": "Categorie di prodotti",
@@ -9531,7 +9531,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             labels: {
               "en-US": "Product categories",
               "en-GLOBAL": "Product categories",
-              "de-DE": "Produktkategorien",
+              "de-DE": "Produktgruppen",
               "pl-PL": "Kategorie produktów",
               "fr-FR": "Catégories de produits",
               "it-IT": "Categorie di prodotti",

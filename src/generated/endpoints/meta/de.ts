@@ -41635,10 +41635,10 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "dashboard", job: "get-paid", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Verkäufe je Produkt",
-    titleShort: "Verkäufe je Produkt",
+    title: "Verkäufe und Gewinn",
+    titleShort: "Verkäufe und Gewinn",
     description:
-      "Hier siehst du, welches Produkt im gewählten Zeitraum am meisten eingebracht hat.",
+      "Vergleiche, wie viel jedes Produkt verkauft hat und was nach den erfassten Einkaufskosten übrig bleibt.",
     icon: "trending-up",
     category: "products",
     subCategory: "Catalog Management",
@@ -41745,7 +41745,7 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     uiHints: { companyInput: true },
     title: "Produktkategorie erstellen",
-    titleShort: "Kategorie erstellen",
+    titleShort: "Produktgruppe anlegen",
     description:
       "Lege eine Kategorie an, um die Produkte in deinem Katalog zu gruppieren.",
     icon: "folder",
@@ -41791,7 +41791,7 @@ const chunk3: EndpointMeta[] = [
           "sortOrder",
           "isActive",
         ],
-        filters: ["filters.isActive"],
+        filters: ["filters.search", "filters.isActive"],
         paging: {
           kind: "page",
           page: "page",
@@ -41823,8 +41823,8 @@ const chunk3: EndpointMeta[] = [
       scope: "company",
     },
     uiHints: { companyInput: true, paged: true },
-    title: "Kategorien",
-    titleShort: "Kategorien",
+    title: "Produktgruppen",
+    titleShort: "Produktgruppen",
     description:
       "Gruppen für deine Produkte, zum Beispiel Dienstleistungen oder Fanartikel.",
     icon: "folder",

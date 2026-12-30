@@ -41535,10 +41535,10 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "dashboard", job: "get-paid", scope: "company" },
     uiHints: { companyInput: true },
-    title: "हर उत्पाद की बिक्री",
-    titleShort: "हर उत्पाद की बिक्री",
+    title: "उत्पाद की बिक्री और मुनाफ़ा",
+    titleShort: "उत्पाद की बिक्री और मुनाफ़ा",
     description:
-      "देखें कि चुनी हुई अवधि में किस उत्पाद की बिक्री से सबसे ज़्यादा रकम आई।",
+      "बिक्री की तुलना करें और देखें कि दर्ज उत्पाद लागत घटाने पर कितनी रकम बचती है।",
     icon: "trending-up",
     category: "products",
     subCategory: "Catalog Management",
@@ -41690,7 +41690,7 @@ const chunk3: EndpointMeta[] = [
           "sortOrder",
           "isActive",
         ],
-        filters: ["filters.isActive"],
+        filters: ["filters.search", "filters.isActive"],
         paging: {
           kind: "page",
           page: "page",
