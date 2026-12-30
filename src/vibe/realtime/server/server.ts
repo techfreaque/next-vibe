@@ -109,6 +109,8 @@ import type {
   WsBatchEvent,
   WsClientMessage,
   WsConnectionData,
+  WsStoredMessage,
+  WsSubscribedFrame,
   WsWireMessage,
 } from "../core/types";
 import {
@@ -195,7 +197,7 @@ import {
   WS_PERIODIC_PING_PAYLOAD,
   WS_PING_INTERVAL_MS,
 } from "./ws-keepalive";
-import { writeSubscriptionReplay } from "./ws-replay-write";
+import { wireText, writeSubscriptionReplay } from "./ws-replay-write";
 
 // ============================================================================
 // CHANNEL REGISTRY (singleton)
@@ -462,7 +464,7 @@ export function broadcastLocalToAll(
     return;
   }
 
-  const message: WsWireMessage = { channel, event, data, seq };
+  const message: WsStoredMessage = { channel, event, data, seq, serialized };
   const finish =
     data?.eventName === "stream-finished"
       ? threadFinishEnvelopeSchema.safeParse(data).data
@@ -482,9 +484,7 @@ export function broadcastLocalToAll(
       }
       continue;
     }
-    payload ??= serialized
-      ? `{"channel":${JSON.stringify(channel)},${serialized.slice(1)}`
-      : JSON.stringify(message);
+    payload ??= wireText(message);
     try {
       const sent = ws.send(payload);
       if (finish) {
@@ -589,7 +589,7 @@ async function syncSubscription(
   if (queues.has(channel)) {
     return; // a sync for this channel is already running
   }
-  const queue: WsWireMessage[] = [];
+  const queue: WsStoredMessage[] = [];
   queues.set(channel, queue);
   // An unsubscribe drops the queue. If the list opened again meanwhile, the
   // channel is subscribed but belongs to the newer replay.
@@ -648,7 +648,7 @@ async function syncSubscription(
     }
 
     let last = replayAfter ?? 0;
-    const out: WsWireMessage[] = [];
+    const out: WsStoredMessage[] = [];
     for (const entry of result.events) {
       if (entry.seq > last) {
         out.push({
@@ -656,16 +656,17 @@ async function syncSubscription(
           event: entry.event,
           data: entry.data,
           seq: entry.seq,
+          serialized: entry.serialized,
         });
         last = entry.seq;
       }
     }
-    const drainQueue = (): WsWireMessage[] => {
+    const drainQueue = (): WsStoredMessage[] => {
       if (queue.length === 0) {
         return [];
       }
       const pending = queue.splice(0, queue.length);
-      const drained: WsWireMessage[] = [];
+      const drained: WsStoredMessage[] = [];
       for (const message of pending) {
         // seq 0 = unsequenced (older publisher): always deliver.
         if (message.seq === 0 || message.seq > last) {
@@ -767,6 +768,27 @@ async function syncSubscription(
 // CONNECTION MANAGEMENT
 // ============================================================================
 
+/** Events were lost between Redis and this hub: its clients read again. */
+function announceGap(channel: string, cursor: number): void {
+  const frame: WsSubscribedFrame = {
+    type: "subscribed",
+    channel,
+    cursor,
+    complete: false,
+  };
+  const text = JSON.stringify(frame);
+  for (const ws of channels.get(channel) ?? []) {
+    // A subscribe still being answered reads the store itself.
+    if (!ws.data.replayQueues?.has(channel)) {
+      try {
+        ws.send(text);
+      } catch {
+        // The socket is closing. Its next subscribe asks again.
+      }
+    }
+  }
+}
+
 const incognitoPageConnections = new WeakMap<RealtimePeer, string>();
 
 function subscribeToChannel(
@@ -813,6 +835,7 @@ function subscribeToChannel(
       (event, data, seq, serialized) => {
         broadcastLocalToAll(channel, event, data, seq, serialized);
       },
+      (cursor) => announceGap(channel, cursor),
     );
     socketRelays.set(channel, unsubscribe);
   }

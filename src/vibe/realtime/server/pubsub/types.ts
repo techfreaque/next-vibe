@@ -49,8 +49,15 @@ export interface PubSubAdapter {
   /** Count hub subscribers on a channel reserved for live clients. */
   countSubscribers?(channel: string): Promise<number>;
 
-  /** Subscribe to a channel and return the teardown for this listener. */
-  subscribe(channel: string, handler: PubSubMessageHandler): PubSubUnsubscribe;
+  /**
+   * Subscribe to a channel and return the teardown for this listener.
+   * `onGap` runs when events up to `cursor` were lost for good.
+   */
+  subscribe(
+    channel: string,
+    handler: PubSubMessageHandler,
+    onGap?: (cursor: number) => void,
+  ): PubSubUnsubscribe;
 
   /**
    * Resolves once a subscribe() is actually active (Redis acked SUBSCRIBE).

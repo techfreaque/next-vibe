@@ -98,6 +98,12 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     expect(resumed.events.map((e) => tokenOf(e.data))).toEqual([
       ...Array.from({ length: 20 }).keys(),
     ]);
+    // The stored text is what the browser gets, with the channel added.
+    expect(resumed.events.map((e) => e.serialized)).toEqual(
+      resumed.events.map(({ seq, event, data }) =>
+        JSON.stringify({ seq, event, data }),
+      ),
+    );
     const seqs = resumed.events.map((e) => e.seq);
     expect(seqs).toEqual(seqs.toSorted((a, b) => a - b));
     expect(new Set(seqs).size).toBe(20);
@@ -174,6 +180,63 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     } finally {
       unsubscribe();
       publisher.disconnect();
+    }
+  });
+
+  it("RR-5: events published while Redis had dropped the subscriber arrive once and in order", async () => {
+    if (!available) {
+      return;
+    }
+    const channel = `ch-${run}-dropped`;
+    const seen: number[] = [];
+    const gaps: number[] = [];
+    const unsubscribe = s2.subscribe(
+      channel,
+      (_event, data) => {
+        seen.push(tokenOf(data));
+      },
+      (cursor) => gaps.push(cursor),
+    );
+    const admin = new Redis(REDIS_URL.toString());
+    const dropSubscriber = async (): Promise<void> => {
+      const list = String(await admin.client("LIST"));
+      const line = list
+        .split("\n")
+        .find((entry) => entry.includes(` name=${s2SubscriberName()} `));
+      const id = /^id=(\d+)/.exec(line ?? "")?.[1];
+      expect(id).toBeDefined();
+      await admin.client("KILL", "ID", Number(id));
+    };
+    const s2SubscriberName = (): string =>
+      s2["subscriber"]?.options.connectionName ?? "";
+    try {
+      await s2.whenSubscribed(channel);
+      await s2.prepareReplay(channel, undefined);
+      s1.publish(channel, "__event__", tokenEnvelope(0));
+      await delay(100);
+      await dropSubscriber();
+      for (let i = 1; i <= 10; i++) {
+        s1.publish(channel, "__event__", tokenEnvelope(i));
+      }
+      await delay(800);
+      s1.publish(channel, "__event__", tokenEnvelope(11));
+      await delay(100);
+      expect(seen).toEqual([...Array.from({ length: 12 }).keys()]);
+      expect(gaps).toEqual([]);
+
+      // More than the store keeps: listeners are told to read again.
+      await dropSubscriber();
+      for (let i = 0; i < LIMITS.maxEvents + 10; i++) {
+        s1.publish(channel, "__event__", tokenEnvelope(100 + i));
+      }
+      await delay(800);
+      expect(gaps).toHaveLength(1);
+      s1.publish(channel, "__event__", tokenEnvelope(999));
+      await delay(100);
+      expect(seen.at(-1)).toBe(999);
+    } finally {
+      unsubscribe();
+      admin.disconnect();
     }
   });
 

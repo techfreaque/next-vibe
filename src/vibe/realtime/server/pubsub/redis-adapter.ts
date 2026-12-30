@@ -45,6 +45,8 @@ import {
   type ReplayEntry,
   type ReplayPrepareResult,
 } from "../replay-buffer";
+import { ReplayTurn, yieldToEventLoop } from "../replay-turn";
+import { RelayCatchUp } from "./relay-catch-up";
 import type {
   PubSubAdapter,
   PubSubMessageHandler,
@@ -408,14 +410,22 @@ function parseRedisWireMessage(
   }
 }
 
+/** Only the three-field Redis frame can be sent as-is with a channel added. */
+function forwardableText(
+  raw: string,
+  parsed: z.output<typeof redisWireMessageSchema>,
+): string | undefined {
+  return parsed.seq !== undefined &&
+    Object.hasOwn(parsed, "data") &&
+    Object.keys(parsed).length === 3 &&
+    raw.startsWith('{"seq":') &&
+    raw.endsWith("}")
+    ? raw
+    : undefined;
+}
+
 /** Replay entries parsed per event-loop turn in prepareReplay. */
 export const REPLAY_PARSE_CHUNK = 200;
-
-function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => {
-    setImmediate(resolve);
-  });
-}
 
 /** Reconnect backoff: 200 ms doubling, capped at 5 s, never gives up. */
 export function redisRetryDelay(times: number): number {
@@ -428,6 +438,11 @@ const BASE_OPTIONS: RedisOptions = {
   retryStrategy: redisRetryDelay,
 };
 
+interface RelayListener {
+  readonly handle: PubSubMessageHandler;
+  readonly onGap: ((cursor: number) => void) | undefined;
+}
+
 export class RedisPubSubAdapter implements PubSubAdapter {
   // A Redis publish reaches local sockets ONLY via the relay subscription —
   // the WS server must register its per-channel handler.
@@ -435,7 +450,8 @@ export class RedisPubSubAdapter implements PubSubAdapter {
 
   private publisher: Redis | null = null;
   private subscriber: Redis | null = null;
-  private handlers = new Map<string, Set<{ handle: PubSubMessageHandler }>>();
+  private handlers = new Map<string, Set<RelayListener>>();
+  private readonly catchUp = new RelayCatchUp();
   /** Per channel: resolves once Redis acked the SUBSCRIBE. */
   private subscribed = new Map<string, Promise<void>>();
   private connecting: Promise<void> | null = null;
@@ -501,7 +517,31 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     if (!this.subscriber || channels.length === 0) {
       return;
     }
-    this.subscriber.subscribe(...channels).catch(() => undefined);
+    void this.subscriber.subscribe(...channels).then(
+      () =>
+        Promise.all(
+          channels.map((channel) =>
+            this.catchUp.recover(channel, {
+              read: (since) => this.prepareReplay(channel, since),
+              deliver: (entry) => this.deliver(channel, entry),
+              reportGap: (cursor) => {
+                for (const listener of this.handlers.get(channel) ?? []) {
+                  listener.onGap?.(cursor);
+                }
+              },
+            }),
+          ),
+        ),
+      // The link is down again: the next "ready" closes the gap.
+      () => undefined,
+    );
+  }
+
+  private deliver(channel: string, entry: ReplayEntry): void {
+    const { event, data, seq, serialized } = entry;
+    for (const listener of [...(this.handlers.get(channel) ?? [])]) {
+      listener.handle(event, data, seq, serialized);
+    }
   }
 
   private ensureConnected(): Promise<void> {
@@ -528,8 +568,7 @@ export class RedisPubSubAdapter implements PubSubAdapter {
 
       // Route incoming messages to the appropriate handler
       subscriber.on("message", (channel: string, message: string) => {
-        const listeners = this.handlers.get(channel);
-        if (!listeners) {
+        if (!this.handlers.has(channel)) {
           return;
         }
 
@@ -539,28 +578,24 @@ export class RedisPubSubAdapter implements PubSubAdapter {
         if (!parsed) {
           return; // Malformed message - skip
         }
-        // Only the three-field Redis frame can be sent as-is with a channel added.
-        const serialized =
-          parsed.seq !== undefined &&
-          Object.hasOwn(parsed, "data") &&
-          Object.keys(parsed).length === 3 &&
-          message.startsWith('{"seq":') &&
-          message.endsWith("}")
-            ? message
-            : undefined;
+        const entry: ReplayEntry = {
+          seq: parsed.seq ?? 0,
+          event: parsed.event,
+          data: parsed.data,
+          serialized: forwardableText(message, parsed),
+        };
+        if (this.catchUp.holds(channel, entry)) {
+          return;
+        }
         const deliveryStartedAt = performance.now();
         try {
-          for (const listener of [...listeners]) {
-            listener.handle(
-              parsed.event,
-              parsed.data,
-              parsed.seq ?? 0,
-              serialized,
-            );
-          }
+          this.deliver(channel, entry);
         } finally {
           recordWsRedisDelivery(performance.now() - deliveryStartedAt);
         }
+      });
+      subscriber.on("close", () => {
+        this.catchUp.hold(this.handlers.keys());
       });
       // autoResubscribe restores channels that were active at the drop; this
       // also restores any SUBSCRIBE that was rejected while the link was down.
@@ -604,10 +639,14 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     }
   }
 
-  subscribe(channel: string, handle: PubSubMessageHandler): PubSubUnsubscribe {
+  subscribe(
+    channel: string,
+    handle: PubSubMessageHandler,
+    onGap?: (cursor: number) => void,
+  ): PubSubUnsubscribe {
     const existing = this.handlers.get(channel);
-    const listeners = existing ?? new Set<{ handle: PubSubMessageHandler }>();
-    const listener = { handle };
+    const listeners = existing ?? new Set<RelayListener>();
+    const listener: RelayListener = { handle, onGap };
     listeners.add(listener);
     if (!existing) {
       this.handlers.set(channel, listeners);
@@ -640,6 +679,7 @@ export class RedisPubSubAdapter implements PubSubAdapter {
 
   private unsubscribe(channel: string, onUnsubscribed?: () => void): void {
     this.handlers.delete(channel);
+    this.catchUp.release(channel);
     this.subscribed.delete(channel);
     if (this.subscriber) {
       void this.subscriber.unsubscribe(channel).then(
@@ -687,12 +727,13 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     }
     const [cursor, complete, messages] = reply.data;
     const events: ReplayEntry[] = [];
-    for (const [index, raw] of messages.entries()) {
-      // A replay can hold up to maxEvents (4,000) stream deltas. Parsing
-      // them in one run blocked the loop for every other socket (prod
-      // 2026-11-27: 116 ms stall in parseRedisWireMessage < syncSubscription).
-      if (index > 0 && index % REPLAY_PARSE_CHUNK === 0) {
+    // A replay can hold 4,000 deltas or a few messages of many MB. Parsing
+    // them in one run blocks the loop for every other socket.
+    const turn = new ReplayTurn(REPLAY_PARSE_CHUNK);
+    for (const raw of messages) {
+      if (!turn.take(raw.length)) {
         await yieldToEventLoop();
+        turn.restart(raw.length);
       }
       const parsed = parseRedisWireMessage(raw);
       if (parsed?.seq !== undefined) {
@@ -700,6 +741,7 @@ export class RedisPubSubAdapter implements PubSubAdapter {
           seq: parsed.seq,
           event: parsed.event,
           data: parsed.data,
+          serialized: forwardableText(raw, parsed),
         });
       }
     }

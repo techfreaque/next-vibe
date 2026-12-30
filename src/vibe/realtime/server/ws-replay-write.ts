@@ -1,19 +1,16 @@
-import type { WsSubscribedFrame, WsWireMessage } from "../core/types";
+import type { WsStoredMessage, WsSubscribedFrame } from "../core/types";
+import { ReplayTurn, yieldToEventLoop } from "./replay-turn";
 
 type WriteStatus = "sent" | "queued" | "dropped" | "threw";
 
-/**
- * Maximum replay events serialized into one WebSocket batch frame before
- * yielding to the event loop. Matches Redis replay parsing chunking so a
- * multi-thousand-event reconnect replay never stalls other sockets with one
- * synchronous JSON.stringify + ws.send (prod 2kUJ_y6gGsGEaGsz: 143 ms stall).
- */
-export const REPLAY_WRITE_CHUNK = 64;
+/** Most replay events in one batch frame. `ReplayTurn` also bounds its size. */
+const REPLAY_WRITE_CHUNK = 64;
 
-function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => {
-    setImmediate(resolve);
-  });
+/** The text the browser gets for one message, reusing its stored wire text. */
+export function wireText(message: WsStoredMessage): string {
+  return message.serialized
+    ? `{"channel":${JSON.stringify(message.channel)},${message.serialized.slice(1)}`
+    : JSON.stringify(message);
 }
 
 function mergeBatchWriteStatus(
@@ -34,12 +31,10 @@ function mergeBatchWriteStatus(
 
 function writeFrame(
   send: (message: string) => number,
-  frame:
-    | WsSubscribedFrame
-    | { type: "batch"; events: readonly WsWireMessage[] },
+  frame: string,
 ): WriteStatus {
   try {
-    const result = send(JSON.stringify(frame));
+    const result = send(frame);
     return result === 0 ? "dropped" : result < 0 ? "queued" : "sent";
   } catch {
     return "threw";
@@ -50,7 +45,7 @@ export interface WriteSubscriptionReplayOptions {
   chunkSize?: number;
   shouldContinue?: () => boolean;
   /** Drain live events buffered while chunked replay yielded between turns. */
-  drainQueued?: () => readonly WsWireMessage[];
+  drainQueued?: () => readonly WsStoredMessage[];
   yieldTurn?: () => Promise<void>;
 }
 
@@ -60,7 +55,7 @@ export interface WriteSubscriptionReplayOptions {
  */
 export async function writeSubscriptionReplay(
   send: (message: string) => number,
-  events: readonly WsWireMessage[],
+  events: readonly WsStoredMessage[],
   acknowledgement: WsSubscribedFrame | (() => WsSubscribedFrame),
   options?: WriteSubscriptionReplayOptions,
 ): Promise<{
@@ -80,27 +75,37 @@ export async function writeSubscriptionReplay(
   } = { batchWrite: "no-events", chunksSent: 0 };
 
   const sendEventsInChunks = async (
-    batch: readonly WsWireMessage[],
+    batch: readonly WsStoredMessage[],
   ): Promise<boolean> => {
-    for (let offset = 0; offset < batch.length; offset += chunkSize) {
+    const turn = new ReplayTurn(chunkSize);
+    let texts: string[] = [];
+    const flush = async (): Promise<boolean> => {
       if (progress.chunksSent > 0) {
         await yieldTurn();
         if (shouldContinue && !shouldContinue()) {
           return false;
         }
       }
-      const slice =
-        offset === 0 && batch.length <= chunkSize
-          ? batch
-          : batch.slice(offset, offset + chunkSize);
-      const status = writeFrame(send, { type: "batch", events: slice });
+      const status = writeFrame(
+        send,
+        `{"type":"batch","events":[${texts.join(",")}]}`,
+      );
+      texts = [];
       progress.chunksSent++;
       progress.batchWrite = mergeBatchWriteStatus(progress.batchWrite, status);
-      if (status === "threw") {
-        return false;
+      return status !== "threw";
+    };
+    for (const message of batch) {
+      const text = wireText(message);
+      if (!turn.take(text.length)) {
+        if (!(await flush())) {
+          return false;
+        }
+        turn.restart(text.length);
       }
+      texts.push(text);
     }
-    return true;
+    return texts.length === 0 || flush();
   };
 
   if (events.length > 0) {
@@ -146,10 +151,10 @@ export async function writeSubscriptionReplay(
   // Bun buffers a queued batch in order. A dropped batch leaves a gap the
   // subscriber must refetch before treating the replay as complete.
   const complete = resolvedAck.complete && progress.batchWrite !== "dropped";
-  const acknowledgementWrite = writeFrame(send, {
-    ...resolvedAck,
-    complete,
-  });
+  const acknowledgementWrite = writeFrame(
+    send,
+    JSON.stringify({ ...resolvedAck, complete }),
+  );
   return {
     batchWrite: progress.batchWrite,
     acknowledgementWrite,

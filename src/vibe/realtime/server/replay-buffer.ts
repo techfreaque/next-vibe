@@ -33,6 +33,8 @@ export interface ReplayEntry {
   readonly seq: number;
   readonly event: string;
   readonly data: AnyEndpointEventEnvelope;
+  /** The stored wire text, when the store keeps text (Redis). */
+  readonly serialized?: string;
 }
 
 /** Answer to a (re)subscribe: what the client missed, or that it must refetch. */

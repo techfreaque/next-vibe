@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 
 import type { WsSubscribedFrame, WsWireMessage } from "../core/types";
+import { REPLAY_TURN_CHARS } from "./replay-turn";
 import { writeSubscriptionReplay } from "./ws-replay-write";
 
 const acknowledgement: WsSubscribedFrame = {
@@ -186,4 +187,49 @@ it("marks replay incomplete when any chunk is dropped and aborts if unsubscribed
     acknowledgementWrite: "not-attempted",
     acknowledgementComplete: null,
   });
+});
+
+it("gives every message of many MB a frame and an event-loop turn of its own, from its stored text", async () => {
+  const large = [1, 2, 3].map((seq) => {
+    const { channel, ...stored } = makeEvent(seq);
+    return {
+      ...stored,
+      channel,
+      serialized: JSON.stringify({
+        ...stored,
+        text: "x".repeat(REPLAY_TURN_CHARS),
+      }),
+      // Rebuilding the text would read this.
+      toJSON: (): never => {
+        // oxlint-disable-next-line oxlint-plugin-restricted/restricted-syntax -- the test fails when the text is rebuilt
+        throw new Error("rebuilt");
+      },
+    };
+  });
+  const frames: string[] = [];
+  let yields = 0;
+  const writes = await writeSubscriptionReplay(
+    (frame) => {
+      frames.push(frame);
+      return frame.length;
+    },
+    [...large, makeEvent(4), makeEvent(5)],
+    acknowledgement,
+    {
+      yieldTurn: async () => {
+        yields++;
+        await Promise.resolve();
+      },
+    },
+  );
+  const seqs = frames
+    .slice(0, -1)
+    .map((frame) =>
+      (JSON.parse(frame) as { events: WsWireMessage[] }).events.map(
+        (sent) => sent.seq,
+      ),
+    );
+  expect(seqs).toEqual([[1], [2], [3], [4, 5]]);
+  expect(yields).toBe(3);
+  expect(writes.acknowledgementComplete).toBe(true);
 });

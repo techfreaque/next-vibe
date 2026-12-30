@@ -52,6 +52,12 @@ export interface WsWireMessage<
   readonly seq: number;
 }
 
+/** A message on its way through the hub that may still have its wire text. */
+export interface WsStoredMessage extends WsWireMessage {
+  /** The message as JSON without `channel`: sent as it is, never rebuilt. */
+  readonly serialized?: string;
+}
+
 /**
  * Server → client acknowledgement of a `replay: true` subscribe. Sent after
  * the replayed events (if any) for that channel. `cursor` is the seq the client
@@ -535,7 +541,7 @@ export interface WsConnectionData {
    * flight). Live events for such a channel are held here and flushed after
    * the replayed events, so the socket sees one gap-free, ordered sequence.
    */
-  replayQueues?: Map<string, WsWireMessage[]>;
+  replayQueues?: Map<string, WsStoredMessage[]>;
 }
 
 // ============================================================================
