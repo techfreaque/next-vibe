@@ -7,7 +7,12 @@ import clusterStatusEndpoints from "./definition";
 export const { GET, tools } = endpointsHandler({
   endpoint: clusterStatusEndpoints,
   [Methods.GET]: {
-    handler: async ({ logger, t }) =>
-      (await import("./repository")).ClusterStatusRepository.get(logger, t),
+    handler: async ({ data, user, locale, logger, t }) =>
+      (await import("./repository")).ClusterStatusRepository.open(
+        data,
+        { user, locale },
+        logger,
+        t,
+      ),
   },
 });

@@ -7,13 +7,20 @@ import {
   Methods,
   WidgetType,
 } from "../../../../core/definition/enums";
+import {
+  collectionSummaryFields,
+  SenseDashboardWidgetLazy,
+} from "../../../../dataflow/dashboard/fields";
 import { UserRole } from "../../../../identity/roles/enum";
+import { customWidgetObject } from "../../../../unified-ui/_shared/utils";
 import {
   objectField,
   responseArrayField,
   responseField,
 } from "../../../../unified-ui/_shared/utils-i18n";
 import { scopedTranslation } from "../../i18n";
+
+export const CLUSTER_STATUS_ALIAS = "cluster-status";
 
 export const { GET } = createEndpoint({
   scopedTranslation,
@@ -27,14 +34,14 @@ export const { GET } = createEndpoint({
   subCategory: "Generators",
   allowedRoles: [UserRole.ADMIN],
   defaultWebPinned: [UserRole.ADMIN],
-  aliases: ["cluster-status", "infra-status"],
+  aliases: [CLUSTER_STATUS_ALIAS, "infra-status"],
   tags: ["category" as const],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    title: "cluster.status.get.container.title",
+  fields: customWidgetObject({
+    render: SenseDashboardWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...collectionSummaryFields(scopedTranslation, "cluster.status.get.title"),
       overallStatus: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "cluster.status.get.response.overallStatus.title",
@@ -155,7 +162,7 @@ export const { GET } = createEndpoint({
   },
 
   examples: {
-    requests: undefined,
+    requests: { default: {} },
     responses: {
       default: {
         overallStatus: "Ready",
@@ -179,6 +186,7 @@ export const { GET } = createEndpoint({
   },
 });
 
+export type ClusterStatusRequest = typeof GET.types.RequestOutput;
 export type ClusterStatusResponseOutput = typeof GET.types.ResponseOutput;
 
 const endpoints = { GET };

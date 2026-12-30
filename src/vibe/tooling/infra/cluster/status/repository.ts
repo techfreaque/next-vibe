@@ -19,16 +19,108 @@ import {
 } from "../../../../core/route/response.schema";
 import { parseError } from "../../../../core/utils/parse-error";
 import { db } from "../../../../database";
+import { openCollectionSummary } from "../../../../dataflow/dashboard/collection-summary";
+import {
+  numberColumn,
+  statusColumn,
+  textColumn,
+} from "../../../../dataflow/dashboard/figures";
+import type { SenseActor } from "../../../../dataflow/engine/executor";
+import type { SenseResult } from "../../../../dataflow/views/contracts/schema";
 import type { EndpointLogger } from "../../../../logger/types";
 import type { InfraT } from "../../i18n";
-import type { ClusterStatusResponseOutput } from "./definition";
+import {
+  CLUSTER_STATUS_ALIAS,
+  type ClusterStatusRequest,
+  type ClusterStatusResponseOutput,
+  GET,
+} from "./definition";
 
 const GET_NODES_JSON = `k3s kubectl get nodes -o json 2>/dev/null`;
 const GET_PODS_BY_NS = `k3s kubectl get pods --all-namespaces --no-headers 2>/dev/null | awk '{print $1}' | sort | uniq -c`;
 const CHECK_COMPONENT = (ns: string, label: string): string =>
   `k3s kubectl get pods -n ${ns} -l ${label} --no-headers 2>/dev/null | awk '{print $4}' | head -1`;
 
+type Records = Extract<SenseResult, { kind: "records" }>;
+
+export function clusterStatusFigure(
+  { overallStatus, nodes, components, podCounts }: ClusterStatusResponseOutput,
+  t: InfraT,
+): Records {
+  const rows: Records["rows"] = [
+    {
+      key: "overall",
+      cells: {
+        item: t("cluster.status.get.response.overallStatus.title"),
+        status: overallStatus,
+      },
+      tone:
+        overallStatus === "Ready"
+          ? "good"
+          : overallStatus === "Degraded"
+            ? "warning"
+            : "quiet",
+    },
+    ...nodes.map(({ name, status, role, ip }) => ({
+      key: `node:${name}`,
+      cells: {
+        item: name,
+        status,
+        node: [role, ip].filter(Boolean).join(" · "),
+      },
+      tone: status === "Ready" ? ("good" as const) : ("warning" as const),
+    })),
+    ...components.map(({ name, status, namespace }) => ({
+      key: `component:${namespace}:${name}`,
+      cells: { item: name, status, component: namespace },
+      tone: status === "Healthy" ? ("good" as const) : ("warning" as const),
+    })),
+    ...Object.entries(podCounts).map(([namespace, pods]) => ({
+      key: `pods:${namespace}`,
+      cells: { item: namespace, pods },
+    })),
+  ];
+  return {
+    kind: "records",
+    columns: [
+      textColumn("item", t("cluster.status.get.container.title")),
+      statusColumn(
+        "status",
+        t("cluster.status.get.response.overallStatus.title"),
+      ),
+      textColumn("node", t("cluster.status.get.response.nodes.title")),
+      textColumn(
+        "component",
+        t("cluster.status.get.response.components.title"),
+      ),
+      numberColumn("pods", t("cluster.status.get.response.podCounts.title")),
+    ],
+    rows: rows.slice(0, 1000),
+    filteredTotal: rows.length,
+    nextCursor: null,
+  };
+}
+
 export class ClusterStatusRepository {
+  static open(
+    data: ClusterStatusRequest,
+    actor: SenseActor,
+    logger: EndpointLogger,
+    t: InfraT,
+  ): Promise<ResponseType<ClusterStatusResponseOutput>> {
+    return openCollectionSummary({
+      read: () => this.get(logger, t),
+      responseSchema: GET.responseSchema,
+      request: data,
+      alias: CLUSTER_STATUS_ALIAS,
+      title: t("cluster.status.get.title"),
+      actor,
+      companyId: () => null,
+      logger,
+      result: (status) => clusterStatusFigure(status, t),
+    });
+  }
+
   static async get(
     logger: EndpointLogger,
     t: InfraT,
