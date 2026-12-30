@@ -20,6 +20,12 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
+      ratioHistory: {
+        ratios: "रेशियो",
+        amounts: "मूल आँकड़े",
+        periodKind: "किस आधार पर तुलना",
+        periods: "अवधियाँ",
+      },
       creditLiabilities: {
         label: creditLiabilities.title,
         description: creditLiabilities.description,

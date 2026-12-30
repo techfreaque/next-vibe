@@ -1,6 +1,5 @@
 import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/en";
 
-
 export const translations = {
   tags: {
     accounting: "Accounting",
@@ -19,6 +18,12 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      ratioHistory: {
+        ratios: "Ratios",
+        amounts: "Base figures",
+        periodKind: "Compare by",
+        periods: "Periods",
+      },
       creditLiabilities: {
         label: creditLiabilities.title,
         description: creditLiabilities.description,

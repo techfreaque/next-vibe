@@ -20,6 +20,12 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
+      ratioHistory: {
+        ratios: "Rasio",
+        amounts: "Angka dasar",
+        periodKind: "Bandingkan per",
+        periods: "Periode",
+      },
       creditLiabilities: {
         label: creditLiabilities.title,
         description: creditLiabilities.description,

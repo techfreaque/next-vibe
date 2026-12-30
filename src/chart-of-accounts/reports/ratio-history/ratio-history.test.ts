@@ -203,6 +203,26 @@ describe("ratio history report", () => {
     expect(equityRatio?.values).toEqual([1, 1, 1]);
   });
 
+  it("clips a selected period and leaves earlier comparison columns out", async () => {
+    const { RatioHistoryRepository } = await import("./repository");
+    const from = `${thisYear - 1}-01-12`;
+    const to = `${thisYear - 1}-01-17`;
+    const result = await RatioHistoryRepository.history(
+      { companyId: company, periodKind: RatioPeriodKind.YEAR, periods: 3 },
+      viewer,
+      logger,
+      locale,
+      { from, to },
+    );
+    expect(result.success && result.data.columns).toMatchObject([
+      { label: String(thisYear - 1), start: from, end: to, partial: true },
+    ]);
+    expect(
+      result.success &&
+        result.data.amounts.find(({ key }) => key === "netProfit")?.values,
+    ).toEqual([10_000]);
+  });
+
   it("saves complete years only, for accountants, once", async () => {
     const { RatioSnapshotRepository } = await import("./snapshot/repository");
     const input = {

@@ -21,6 +21,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { periodKindSchema } from "../reports/ratio-history/definition-shared";
 import { accountingAllowedRoles } from "../shared/allowed-roles";
 import { ACCOUNTING_FIGURES_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -145,6 +146,30 @@ const { GET } = createEndpoint({
       }),
       ledgerTrendMovers: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.ledgerTrend.movers",
+      }),
+      ratioHistoryKind: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.ratioHistory.periodKind",
+        schema: periodKindSchema.optional(),
+      }),
+      ratioHistoryPeriods: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "get.figures.ratioHistory.periods",
+        schema: z.coerce.number().int().min(2).max(12).optional(),
+      }),
+      ratioHistoryReportRange: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
+        schema: z.boolean().optional(),
+      }),
+      ratioHistoryRatios: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ratioHistory.ratios",
+      }),
+      ratioHistoryAmounts: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ratioHistory.amounts",
       }),
       creditLiabilities: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.creditLiabilities.label",

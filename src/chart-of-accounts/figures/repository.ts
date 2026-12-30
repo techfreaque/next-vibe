@@ -30,6 +30,7 @@ import { creditLiabilityReader } from "./credit-liabilities";
 import type { AccountingFiguresRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { openItemReaders } from "./open-items";
+import { ratioHistoryReader } from "./ratio-history";
 import { ratioReaders } from "./ratios";
 import { bookedResultReaders, resultReaders } from "./result";
 import { reviewReaders } from "./review";
@@ -44,6 +45,7 @@ const READERS: readonly FigureReader[] = [
   ledgerTrendReader,
   ...openItemReaders,
   ...ratioReaders,
+  ratioHistoryReader,
   ...reviewReaders,
 ];
 
@@ -91,6 +93,11 @@ export class AccountingFiguresRepository {
           dimensionId: data.ledgerForecastDimension,
         },
         budgetVarianceId: data.budgetVarianceId,
+        ratioHistory: {
+          kind: data.ratioHistoryKind,
+          periods: data.ratioHistoryPeriods,
+          reportRange: data.ratioHistoryReportRange,
+        },
         breakEven: {
           currency: data.breakEvenCurrency,
           dimensionId: data.breakEvenDimension,

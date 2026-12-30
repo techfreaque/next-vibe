@@ -10,17 +10,25 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { nextAccountingDay } from "../../shared/journal-validation";
 import type { LedgerTransaction } from "../../shared/ledger-write";
 import { findLedgerReportCompany } from "../../shared/report-currency";
 import { financialRatioSnapshots } from "./db";
-import type { RatioHistoryRequest, RatioHistoryResponse } from "./definition";
+import type {
+  RatioHistoryDashboardResponse,
+  RatioHistoryRequest,
+  RatioHistoryResponse,
+} from "./definition";
 import { RatioPeriodKind, type RatioPeriodKindValue } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { ratioHistoryDashboard } from "./layout";
 import {
   AMOUNT_KEYS,
   compareSeries,
@@ -62,22 +70,71 @@ export async function loadRatioHistory(
   kind: RatioPeriodKindValue,
   count: number,
   disclaimer: string,
+  range?: { from: string; to: string },
 ): Promise<RatioHistoryData | null> {
   const today = new Date().toISOString().slice(0, 10);
-  return loadPeriodRatios(
-    tx,
-    company,
-    periodSpans(spanKind(kind), count, today),
-    disclaimer,
+  const end = range && range.to < today ? range.to : today;
+  const spans = periodSpans(spanKind(kind), count, end).flatMap((span) =>
+    range && span.end < range.from
+      ? []
+      : [
+          {
+            ...span,
+            ...(range && span.start < range.from
+              ? { start: range.from, partial: true }
+              : {}),
+          },
+        ],
   );
+  return loadPeriodRatios(tx, company, spans, disclaimer);
 }
 
 export class RatioHistoryRepository {
+  static async openDashboard(
+    data: RatioHistoryRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<RatioHistoryDashboardResponse>> {
+    const report = await this.history(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const first = report.data.columns[0];
+    const last = report.data.columns.at(-1);
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: ratioHistoryDashboard,
+      title: scopedTranslation.scopedT(locale).t("history.title"),
+      companyId: data.companyId,
+      canShare: report.data.canManage,
+      defaultRange:
+        first && last
+          ? {
+              from: new Date(first.start),
+              to: nextAccountingDay(new Date(last.end)),
+            }
+          : undefined,
+      sourceParams: {
+        ratioHistoryKind: data.periodKind,
+        ratioHistoryPeriods: data.periods,
+      },
+      defaultSourceParams: { ratioHistoryReportRange: true },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async history(
     data: RatioHistoryRequest,
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    range?: { from: string; to: string },
   ): Promise<ResponseType<RatioHistoryResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -106,6 +163,7 @@ export class RatioHistoryRepository {
             data.periodKind,
             data.periods,
             t("history.disclaimer"),
+            range,
           ),
         { isolationLevel: "repeatable read", accessMode: "read only" },
       );

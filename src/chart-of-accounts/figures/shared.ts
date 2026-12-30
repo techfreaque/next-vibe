@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CompanyMemberRoleValue } from "@/companies/enum";
 
+import type { RatioPeriodKindValue } from "../reports/ratio-history/enum";
 import type { AccountingFiguresResponseOutput } from "./definition";
 import type { AccountingFiguresT } from "./i18n";
 
@@ -46,6 +47,11 @@ export interface Scope {
     dimensionId?: string;
   };
   budgetVarianceId?: string;
+  ratioHistory?: {
+    kind?: RatioPeriodKindValue;
+    periods?: number;
+    reportRange?: boolean;
+  };
   breakEven?: {
     currency?: string;
     dimensionId?: string;

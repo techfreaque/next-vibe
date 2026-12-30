@@ -20,6 +20,12 @@ export const translations: typeof enTranslations = {
       figures: "Solo questi dati",
     },
     figures: {
+      ratioHistory: {
+        ratios: "Indici",
+        amounts: "Valori di base",
+        periodKind: "Confronta per",
+        periods: "Periodi",
+      },
       creditLiabilities: {
         label: creditLiabilities.title,
         description: creditLiabilities.description,

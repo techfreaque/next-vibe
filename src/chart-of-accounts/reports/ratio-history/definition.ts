@@ -9,6 +9,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -32,12 +33,13 @@ import {
   RatioPeriodKindOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { RATIO_HISTORY_ALIAS } from "./layout";
+
+export { RATIO_HISTORY_ALIAS } from "./layout";
 
 const RatioHistoryWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RatioHistoryWidget })),
 );
-
-export const RATIO_HISTORY_ALIAS = "ratio-history" as const;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -89,6 +91,7 @@ const { GET } = createEndpoint({
         schema: z.number().int().min(2).max(12).default(5),
       }),
 
+      ...dashboardFields(scopedTranslation, { period: "fields.periodKind" }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.currency" as const,
@@ -136,6 +139,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: RATIO_HISTORY_ALIAS,
+          title: "Financial ratios over time",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          blocks: [],
+          actions: [],
+          links: [],
+        },
         currency: "EUR",
         formulaVersion: "fa-1",
         canManage: true,
@@ -187,6 +202,7 @@ const { GET } = createEndpoint({
 });
 
 export type RatioHistoryRequest = typeof GET.types.RequestOutput;
-export type RatioHistoryResponse = typeof GET.types.ResponseOutput;
+export type RatioHistoryDashboardResponse = typeof GET.types.ResponseOutput;
+export type RatioHistoryResponse = Omit<RatioHistoryDashboardResponse, "view">;
 
 export default { GET };
