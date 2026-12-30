@@ -107,14 +107,14 @@ describe("E2E: thinking ends with the answer", () => {
         const runId = crypto.randomUUID();
         const beat = async (): Promise<void> => {
           await db
-          .update(chatThreads)
-          .set({
-            streamingState: ThreadStreamingState.STREAMING,
-            streamingRunId: runId,
-            streamingHeartbeatRunId: runId,
-            streamingHeartbeatAt: new Date(),
-          })
-          .where(eq(chatThreads.id, threadId));
+            .update(chatThreads)
+            .set({
+              streamingState: ThreadStreamingState.STREAMING,
+              streamingRunId: runId,
+              streamingHeartbeatRunId: runId,
+              streamingHeartbeatAt: new Date(),
+            })
+            .where(eq(chatThreads.id, threadId));
         };
         await beat();
         // Without a sign of life the server ends the run as lost.

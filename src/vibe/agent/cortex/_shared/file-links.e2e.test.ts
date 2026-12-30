@@ -25,8 +25,15 @@ import { createE2ECreditUser } from "../../ai-stream/testing/e2e-credit-user";
 import { STORAGE_KEYS } from "../../chat/constants";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import {
+  createE2EUser,
+  deleteE2EUser,
+  seedMessage,
+  seedThread,
+  signInAs,
+  suppressOnboarding,
+} from "../../chat/testing/e2e-seed";
 import { NO_SKILL_ID } from "../../skills/constants";
-import { createE2EUser, deleteE2EUser, seedMessage, seedThread, signInAs, suppressOnboarding } from "../../chat/testing/e2e-seed";
 import { cortexNodes } from "../db";
 import moveEndpoints from "../move/definition";
 import { scopedTranslation } from "../read/i18n";
@@ -248,7 +255,10 @@ describe("E2E: links between Cortex files", () => {
         await gotoReady(`/threads/private/${threadId}`, () => link.waitFor());
         await expectSaved(() => link.click());
 
-        const file = page.locator('a[href*="ducky-0.1.5.ino"], a[href*="/threads/files/"]').filter({ visible: true }).first();
+        const file = page
+          .locator('a[href*="ducky-0.1.5.ino"]')
+          .filter({ visible: true })
+          .first();
         await gotoReady(`/cortex?path=${encodeURIComponent(path)}`, () =>
           file.waitFor(),
         );
