@@ -108,10 +108,7 @@ export function namedMediaDownloadLink(
   );
   const name = label?.trim();
   const labelName =
-    name &&
-    fileExtension(name) === fileExtension(file.filename) &&
-    !/[\\/:*?"<>|\r\n]/.test(name) &&
-    name !== file.filename
+    name && fileExtension(name) && !/[\\/:*?"<>|\r\n]/.test(name)
       ? sanitizeDownloadName(name, file.filename)
       : null;
   const download = requestedDownloadName(query, file.filename, labelName);
