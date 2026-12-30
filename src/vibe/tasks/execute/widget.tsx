@@ -5,6 +5,7 @@
 
 "use client";
 
+import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
@@ -55,19 +56,6 @@ interface WidgetProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatDuration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) {
-    return "—";
-  }
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60000) {
-    return `${(ms / 1000).toFixed(1)}s`;
-  }
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
-}
 
 // ---------------------------------------------------------------------------
 // Status icon
@@ -319,7 +307,7 @@ export function TaskExecuteContainer({ field }: WidgetProps): JSX.Element {
                 </Div>
                 <Div className="flex items-center gap-1 text-sm">
                   <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                  {formatDuration(result.duration)}
+                  {formatElapsedDuration(result.duration)}
                 </Div>
               </Div>
             )}

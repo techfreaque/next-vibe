@@ -4,6 +4,7 @@
 
 import chalk from "chalk";
 import { Box, Text } from "ink";
+import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import type { JSX } from "react";
 
 import {
@@ -22,18 +23,6 @@ interface CliWidgetProps {
   fieldName: string;
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60_000) {
-    return `${(ms / 1000).toFixed(1)}s`;
-  }
-  const m = Math.floor(ms / 60_000);
-  const s = Math.round((ms % 60_000) / 1000);
-  return `${m}m ${s}s`;
-}
-
 export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
@@ -45,7 +34,7 @@ export function BuildResultWidget({ field }: CliWidgetProps): JSX.Element {
     return <Box />;
   }
 
-  const durationStr = formatDuration(value.duration);
+  const durationStr = formatElapsedDuration(value.duration);
   const steps = value.steps ?? [];
   const hasErrors = value.errors && value.errors.length > 0;
 

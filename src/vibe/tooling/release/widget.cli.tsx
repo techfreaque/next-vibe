@@ -7,6 +7,7 @@
  */
 
 import { Box, Text } from "ink";
+import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import type { JSX } from "react";
 
 import { Platform } from "../../platforms/platforms";
@@ -34,18 +35,6 @@ type PublishedPackage = NonNullable<
 type TranslateFn = ReturnType<
   typeof useWidgetTranslation<typeof definition.POST>
 >;
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60_000) {
-    return `${(ms / 1000).toFixed(1)}s`;
-  }
-  const m = Math.floor(ms / 60_000);
-  const s = Math.round((ms % 60_000) / 1000);
-  return `${m}m ${s}s`;
-}
 
 function PackageRow({ pkg }: { pkg: PackageResult }): JSX.Element {
   const icon =
@@ -100,7 +89,7 @@ export function ReleaseResultWidget({ field }: CliWidgetProps): JSX.Element {
   const packages = value.packagesProcessed ?? [];
   const published = value.publishedPackages ?? [];
   const durationStr =
-    value.duration !== undefined ? formatDuration(value.duration) : "";
+    value.duration !== undefined ? formatElapsedDuration(value.duration) : "";
   const durationSuffix = durationStr ? ` (${durationStr})` : "";
   const statusLabel = value.success ? t("widget.complete") : t("widget.failed");
 

@@ -6,6 +6,7 @@
 
 "use client";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
@@ -156,19 +157,6 @@ function formatDate(s: string | null | undefined, never: string): string {
     return never;
   }
   return s.slice(0, 16).replace("T", " ");
-}
-
-function formatDuration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) {
-    return "—";
-  }
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60000) {
-    return `${(ms / 1000).toFixed(1)}s`;
-  }
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1110,10 +1098,10 @@ export function CronTaskDetailContainer({
           </Div>
           <Div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <InfoRow label={t("widget.timing.avgDuration")}>
-              <Div>{formatDuration(task.averageExecutionTime)}</Div>
+              <Div>{formatElapsedDuration(task.averageExecutionTime)}</Div>
             </InfoRow>
             <InfoRow label={t("widget.timing.lastDuration")}>
-              <Div>{formatDuration(task.lastExecutionDuration)}</Div>
+              <Div>{formatElapsedDuration(task.lastExecutionDuration)}</Div>
             </InfoRow>
             <InfoRow label={t("widget.timing.lastRun")}>
               <Div className="flex flex-wrap items-center gap-1">
@@ -1130,13 +1118,13 @@ export function CronTaskDetailContainer({
               <Div>{formatDate(task.nextExecutionAt, neverLabel)}</Div>
             </InfoRow>
             <InfoRow label={t("widget.timing.timeout")}>
-              <Div>{formatDuration(task.timeout)}</Div>
+              <Div>{formatElapsedDuration(task.timeout)}</Div>
             </InfoRow>
             <InfoRow label={t("widget.timing.retries")}>
               <Div>{task.retries ?? "—"}</Div>
             </InfoRow>
             <InfoRow label={t("widget.timing.retryDelay")}>
-              <Div>{formatDuration(task.retryDelay)}</Div>
+              <Div>{formatElapsedDuration(task.retryDelay)}</Div>
             </InfoRow>
           </Div>
         </Div>

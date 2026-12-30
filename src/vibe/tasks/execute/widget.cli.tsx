@@ -7,6 +7,7 @@
 
 import chalk from "chalk";
 import { Box, Text } from "ink";
+import { formatElapsedDuration } from "next-vibe/core/utils/format-elapsed-duration";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
@@ -33,19 +34,6 @@ interface CliWidgetProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function formatDuration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined) {
-    return "—";
-  }
-  if (ms < 1000) {
-    return `${ms}ms`;
-  }
-  if (ms < 60000) {
-    return `${(ms / 1000).toFixed(1)}s`;
-  }
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
-}
 
 function statusIcon(status: string | null | undefined): string {
   if (status === CronTaskStatus.COMPLETED) {
@@ -89,7 +77,7 @@ function renderCli(value: TaskExecuteResponseOutput): string {
   }
   if (value.duration !== undefined && value.duration !== null) {
     lines.push(
-      `${chalk.dim("Duration")}  ${chalk.yellow(formatDuration(value.duration))}`,
+      `${chalk.dim("Duration")}  ${chalk.yellow(formatElapsedDuration(value.duration))}`,
     );
   }
   if (value.executedAt) {
@@ -124,7 +112,7 @@ function renderMcp(value: TaskExecuteResponseOutput): string {
     lines.push(`Status: ${status}`);
   }
   if (value.duration !== undefined && value.duration !== null) {
-    lines.push(`Duration: ${formatDuration(value.duration)}`);
+    lines.push(`Duration: ${formatElapsedDuration(value.duration)}`);
   }
   if (value.executedAt) {
     lines.push(`Executed: ${formatExecutionDate(value.executedAt)}`);
