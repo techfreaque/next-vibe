@@ -710,6 +710,12 @@ class Evidence(unittest.TestCase):
             ),
             line(17, "vibe-app", "54023", "cannot pass more than 100 arguments to a function"),
             line(18, "ops-query", "54023", "unrecognized argument limit diagnostic"),
+            line(19, "ops-query", "0A000", "DISTINCT is not implemented for window functions at character 118"),
+            line(20, "vibe-app", "0A000", "DISTINCT is not implemented for window functions"),
+            line(21, "ops-query", "0A000", "unrecognized feature support diagnostic"),
+            line(22, "ops-query", "22004", "cannot accumulate null arrays"),
+            line(23, "vibe-app", "22004", "cannot accumulate null arrays"),
+            line(24, "ops-query", "22004", "unrecognized null value diagnostic"),
         ))
         result = subprocess.CompletedProcess([], 0, "", log)
         with tempfile.TemporaryDirectory() as tmp:
@@ -724,16 +730,19 @@ class Evidence(unittest.TestCase):
             self.assertEqual(
                 sorted((r["postgresApplication"], r["postgresSqlstate"]) for r in receipts),
                 [
-                    ("ops-query", "25006"), ("ops-query", "42501"), ("ops-query", "54023"),
-                    ("ops-query", "55P03"), ("ops-query", "57014"), ("psql", "42601"), ("vibe-app", "2201B"),
+                    ("ops-query", "0A000"), ("ops-query", "22004"), ("ops-query", "25006"), ("ops-query", "42501"),
+                    ("ops-query", "54023"), ("ops-query", "55P03"), ("ops-query", "57014"), ("psql", "42601"),
+                    ("vibe-app", "0A000"), ("vibe-app", "22004"), ("vibe-app", "2201B"),
                     ("vibe-app", "2203C"), ("vibe-app", "42703"), ("vibe-app", "54023"),
                 ],
             )
             with patch("sys.stdout", new_callable=io.StringIO) as out:
                 host.print_operator_queries(evidence)
             self.assertEqual(out.getvalue(), (
+                "2026-12-28 1 DISTINCT in a window function\n"
                 "2026-12-28 1 JSON object required\n2026-12-28 1 ambiguous function or operator\n"
-                "2026-12-28 1 invalid regular expression\n2026-12-28 1 other mistake in the query\n"
+                "2026-12-28 1 invalid regular expression\n2026-12-28 1 null array in aggregation\n"
+                "2026-12-28 1 other mistake in the query\n"
                 "2026-12-28 1 syntax\n2026-12-28 1 too many function arguments\n2026-12-28 2 unknown column\n"
             ))
 

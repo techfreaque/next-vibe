@@ -338,9 +338,17 @@ PG_APPLICATIONS = frozenset(
 # query does to the server (timeout, cancel, lock, permission) still reports.
 OPERATOR_QUERY_APPLICATION = "ops-query"
 OPERATOR_QUERY_SOURCE = "operator-query-mistakes"
-OPERATOR_QUERY_FUNCTION_ARGUMENT_LIMIT = re.compile(
-    r"cannot pass more than [0-9]+ arguments to a function(?: at character [0-9]+)?"
-)
+OPERATOR_QUERY_EXACT_MISTAKES = {
+    "0A000": (
+        re.compile(r"DISTINCT is not implemented for window functions(?: at character [0-9]+)?"),
+        "DISTINCT in a window function",
+    ),
+    "22004": (re.compile(r"cannot accumulate null arrays"), "null array in aggregation"),
+    "54023": (
+        re.compile(r"cannot pass more than [0-9]+ arguments to a function(?: at character [0-9]+)?"),
+        "too many function arguments",
+    ),
+}
 OPERATOR_QUERY_MISTAKES = {
     "42601": "syntax",
     "42703": "unknown column",
@@ -1636,10 +1644,9 @@ def operator_query_mistake(line):
     # Class 42 is a mistake in the query text, except a refused permission.
     if sqlstate.startswith("42") and sqlstate != "42501":
         return OPERATOR_QUERY_MISTAKES.get(sqlstate, "other mistake in the query")
-    if sqlstate == "54023" and OPERATOR_QUERY_FUNCTION_ARGUMENT_LIMIT.fullmatch(
-        match["message"]
-    ):
-        return "too many function arguments"
+    exact = OPERATOR_QUERY_EXACT_MISTAKES.get(sqlstate)
+    if exact and exact[0].fullmatch(match["message"]):
+        return exact[1]
     return OPERATOR_QUERY_MISTAKES.get(sqlstate)
 
 
