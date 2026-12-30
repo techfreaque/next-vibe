@@ -40,6 +40,21 @@ const months = [
   "december",
 ];
 
+/**
+ * A narrow PDF column breaks a date before its year ("December 26," and
+ * "2026" on the next line), so the year goes back to its day.
+ */
+function documentLines(text: string): string[] {
+  return text
+    .replaceAll(
+      /(\p{L}+ \d{1,2},)[ \t]*\r?\n[ \t]*(\d{4})(?=[ \t]*(?:\r?\n|$))/gu,
+      "$1 $2",
+    )
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 function fieldValues(lines: readonly string[], names: string): string[] {
   const pattern = new RegExp(`^(?:${names})(?:\\s*[:#]\\s*|\\s+|$)(.*)$`, "iu");
   return lines.flatMap((line, index) => {
@@ -520,10 +535,7 @@ export function extractSupplierDocument(
   let noTaxShown = false;
   const receipts: SupplierReceipt[] = [];
   const candidates = texts.flatMap((text) => {
-    const lines = text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
+    const lines = documentLines(text);
     if (
       lines.some((line) =>
         /^(?:tax )?(?:credit note|credit memo|refund receipt)\b/i.test(line),

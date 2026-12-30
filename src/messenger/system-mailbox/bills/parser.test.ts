@@ -569,3 +569,36 @@ test("uses the invoice day and reads a fully settled payment total with explicit
     });
   }
 });
+
+test("reads a date whose year the PDF breaks onto the next line", () => {
+  const invoice = [
+    "Invoice number DEMO-0060",
+    "Date of issue December 26,",
+    "2026",
+    "Date due \tDecember 26,",
+    "2026",
+    "Subtotal \t$20.00",
+    "Total \t$20.00",
+    "Amount due \t$20.00 USD",
+  ].join("\n");
+  const receipt = [
+    "Invoice number DEMO-0060",
+    "Receipt number 1000-0060",
+    "Date paid \tDecember 26,",
+    "2026",
+    "Subtotal \t$20.00",
+    "Total \t$20.00",
+    "Amount paid \t$20.00",
+  ].join("\n");
+  expect(extractSupplierDocument([invoice, receipt], "USD")).toEqual({
+    document: null,
+    issue: "missingFields",
+    receipt: {
+      reference: "DEMO-0060",
+      date: "2026-12-26",
+      currency: "USD",
+      grossAmount: "20.0000",
+    },
+    noTaxShown: true,
+  });
+});
