@@ -14,6 +14,10 @@ export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
   ContactStatus.IN_PROGRESS,
   ContactStatus.WAITING_FOR_USER,
 ];
+/** An in-app reply counts even without a mail recipient. A failed delivery does not. */
+export const supportReplyDelivered = sql<boolean>`(
+  ${contactTicketMessages.emailDelivered} is distinct from false
+)`;
 export const needsReplyCondition = sql<boolean>`(
         ${inArray(contacts.status, OPEN_TICKET_STATUSES)}
         and coalesce((
@@ -21,6 +25,8 @@ export const needsReplyCondition = sql<boolean>`(
           from ${contactTicketMessages}
           where ${contactTicketMessages.contactId} = ${contacts.id}
             and ${contactTicketMessages.authorType} != ${TicketAuthorType.NOTE}
+            and (${contactTicketMessages.authorType} != ${TicketAuthorType.SUPPORT}
+              or ${supportReplyDelivered})
           order by ${contactTicketMessages.createdAt} desc,
             (${contactTicketMessages.authorType} = ${TicketAuthorType.USER}) desc
           limit 1

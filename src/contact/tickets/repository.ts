@@ -151,7 +151,11 @@ import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
-import { needsReplyCondition, OPEN_TICKET_STATUSES } from "./queue-predicate";
+import {
+  needsReplyCondition,
+  OPEN_TICKET_STATUSES,
+  supportReplyDelivered,
+} from "./queue-predicate";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketRequesterLocale } from "./requester-locale";
 import { enqueueStaffNotifications } from "./staff-notifications/enqueue";
@@ -1006,6 +1010,7 @@ export class SupportTicketRepository {
           and(
             eq(contactTicketMessages.contactId, contacts.id),
             eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
+            supportReplyDelivered,
           ),
         )
         .orderBy(desc(contactTicketMessages.createdAt))
@@ -1489,10 +1494,7 @@ export class SupportTicketRepository {
             and(
               eq(contactTicketMessages.contactId, contact.id),
               eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
-              or(
-                eq(contactTicketMessages.emailDelivered, true),
-                isNull(contactTicketMessages.emailDelivered),
-              ),
+              supportReplyDelivered,
               gte(
                 contactTicketMessages.createdAt,
                 parent?.createdAt ?? contact.createdAt,
@@ -1612,12 +1614,19 @@ export class SupportTicketRepository {
           .update(contacts)
           .set({
             status:
-              data.status ??
-              (kind === TicketReplyKind.REPLY
-                ? statusAfterSupportReply(now)
-                : kind === TicketReplyKind.USER_EMAIL
-                  ? statusAfterCustomerReply()
-                  : undefined),
+              kind === TicketReplyKind.REPLY
+                ? emailDelivered === false
+                  ? undefined
+                  : data.status && data.status !== ContactStatus.RESOLVED
+                    ? data.status
+                    : statusAfterSupportReply(
+                        now,
+                        data.status === ContactStatus.RESOLVED,
+                      )
+                : (data.status ??
+                  (kind === TicketReplyKind.USER_EMAIL
+                    ? statusAfterCustomerReply()
+                    : undefined)),
             updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
             ...(kind === TicketReplyKind.REPLY &&
               contact.assignedToUserId === null && {

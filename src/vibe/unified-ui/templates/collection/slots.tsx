@@ -27,6 +27,8 @@ export interface CollectionSlotsProps {
   /** Alternate result view with the same request controls. */
   body?: JSX.Element;
   toolbarLeading?: ReactNode;
+  /** Keep preset tabs in a disclosure when the default workflow needs less chrome. */
+  presetDisclosureLabel?: string;
   /** Keep every preset visible when the collection is narrow. */
   wrapPresetTabs?: true;
   calendarRange?: { start: string; end: string };

@@ -59,6 +59,7 @@ describe("E2E: support queue", () => {
       await gotoReady(`/tools/${SUPPORT_TICKETS_ADMIN_ALIAS}`, () =>
         search.waitFor(),
       );
+      await page.getByText(t("admin.workflow.moreViews"), { exact: true }).click();
       await page.getByRole("tab", { name: collectionT("allViews"), exact: true }).click();
       await search.fill(prefix);
       await search.press("Enter");
@@ -75,6 +76,13 @@ describe("E2E: support queue", () => {
       await page.getByRole("tab", { name: label, exact: true }).click();
       await answeredRow.waitFor({ state: "hidden" });
       expect(await unansweredRow.isVisible()).toBe(true);
+      await page.getByRole("heading", {
+        name: t("admin.workflow.waitingNow", { count: "1" }),
+      }).waitFor();
+      await page.getByRole("button", {
+        name: t("admin.workflow.answerOldest"),
+      }).waitFor();
+      await page.getByText(t("admin.workflow.moreViews"), { exact: true }).click();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page

@@ -940,6 +940,7 @@ describe("support tickets", () => {
     );
     await db.insert(contactTicketMessages).values([
       { contactId: answered, authorType: TicketAuthorType.NOTE, body: "Checking", createdAt: new Date("2003-01-15T12:01:00.000Z") },
+      { contactId: answered, authorType: TicketAuthorType.SUPPORT, body: "Failed to send", emailDelivered: false, createdAt: new Date("2003-01-15T12:02:00.000Z") },
       { contactId: answered, authorType: TicketAuthorType.SUPPORT, body: "First reply", createdAt: new Date("2003-01-15T12:10:00.000Z") },
       { contactId: answered, authorType: TicketAuthorType.SUPPORT, body: "Follow-up", createdAt: new Date("2003-01-15T12:20:00.000Z") },
       { contactId: outside, authorType: TicketAuthorType.SUPPORT, body: "Older request", createdAt: new Date("2003-01-15T12:20:00.000Z") },
@@ -1233,6 +1234,69 @@ describe("support tickets", () => {
     expect(web.success).toBe(true);
     const view = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
     expect(view.success && view.data.messages.at(-1)?.attachments).toMatchObject([{ filename: "ok.txt" }]);
+  });
+
+  it("saves an in-app answer and its file and resolves the ticket in one reply", async () => {
+    const smtp = stubSmtp();
+    const [ticket] = await db.insert(contacts).values({
+      name: "Reply and solve fixture",
+      subject: ContactSubject.GENERAL_INQUIRY,
+      message: "Please send the checklist.",
+    }).returning();
+    if (!ticket) {
+      return expect.unreachable("The ticket fixture was not inserted");
+    }
+    createdContactIds.push(ticket.id);
+    const ticketId = formatTicketRef(ticket.ticketNumber);
+    const result = await SupportTicketRepository.replyAdmin({
+      body: "Here is your checklist.",
+      kind: TicketReplyKind.REPLY,
+      status: ContactStatus.RESOLVED,
+      attachments: [{ filename: "checklist.txt", contentBase64: "Y2hlY2tsaXN0" }],
+    }, { ticketId }, answerCall(), logger, t);
+    expect(result).toMatchObject({
+      success: true,
+      data: { ticketStatus: ContactStatus.RESOLVED, emailDelivered: null },
+    });
+    expect(smtp).not.toHaveBeenCalled();
+    const detail = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
+    expect(detail.success && detail.data.ticket.status).toBe(ContactStatus.RESOLVED);
+    expect(detail.success && detail.data.messages.at(-1)?.attachments).toMatchObject([
+      { filename: "checklist.txt" },
+    ]);
+    const queue = await SupportTicketRepository.listAdmin({
+      search: ticketId,
+      needsReply: true,
+      paginationInfo: { page: 1, limit: 10 },
+    }, admin.user.id, logger, t);
+    expect(queue.success && queue.data.needsReplyCount).toBe(0);
+  });
+
+  it("keeps an undelivered answer in the queue with its original wait", async () => {
+    withMailbox().mockResolvedValue(fail({
+      message: mailboxScopedTranslation.scopedT(defaultLocale).t("errors.notConfigured"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    }));
+    const { ticketNumber } = await openTicket(owner.user, `Still waiting. ${stamp}`);
+    const ticketId = formatTicketRef(ticketNumber);
+    const result = await SupportTicketRepository.replyAdmin({
+      body: "This answer cannot be delivered.",
+      kind: TicketReplyKind.REPLY,
+      status: ContactStatus.RESOLVED,
+    }, { ticketId }, answerCall(), logger, t);
+    expect(result).toMatchObject({
+      success: true,
+      data: { ticketStatus: ContactStatus.NEW, emailDelivered: false },
+    });
+    const queue = await SupportTicketRepository.listAdmin({
+      search: ticketId,
+      needsReply: true,
+      paginationInfo: { page: 1, limit: 10 },
+    }, admin.user.id, logger, t);
+    expect(queue.success && queue.data.needsReplyCount).toBe(1);
+    expect(queue.success && queue.data.tickets[0]?.waitingSince).toEqual(
+      queue.success && queue.data.tickets[0]?.createdAt,
+    );
   });
 
   it("support replies go out from the support mailbox when one is configured", async () => {

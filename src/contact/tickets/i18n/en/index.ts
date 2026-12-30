@@ -309,6 +309,12 @@ export const translations = {
   },
   admin: {
     workflow: {
+      more: "More",
+      moreViews: "More views",
+      waitingNow: "Waiting for a reply: {{count}}",
+      longestCurrentWait: "Longest wait: {{duration}}",
+      answerOldest: "Answer oldest request",
+      sendAndSolve: "Send reply and mark as solved",
       longestReplyTimes: "Longest waits for a first reply",
       replyTimes: "First reply times",
       averageReplyTime: "Average time to first reply",

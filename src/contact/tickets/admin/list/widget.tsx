@@ -5,6 +5,7 @@
 
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -19,6 +20,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
 import { Span } from "next-vibe/ui/components/span";
+import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -48,6 +50,16 @@ interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
 }
 
+function elapsedWait(
+  since: string | Date,
+  locale: Parameters<typeof formatDuration>[1],
+): string {
+  return formatDuration(
+    Math.max(Date.now() - new Date(since).getTime(), 0),
+    locale,
+  );
+}
+
 export function SupportQueueControls({
   children,
 }: {
@@ -64,6 +76,13 @@ export function SupportQueueControls({
     form?.watch("partnerId") ||
     form?.watch("beforeCreatedAt"),
   );
+  const waiting = !embedded && form?.watch("needsReply") === true;
+  const first =
+    waiting && (form?.watch("paginationInfo.page") ?? 1) === 1
+      ? value?.tickets[0]
+      : undefined;
+  const oldest = first?.waitingSince;
+  const count = new Intl.NumberFormat(stableIntlLocale(locale));
   const openTicket = (ticketId: string): void => {
     void import("../[ticketId]/definition").then(({ default: detail }) =>
       navigation.push(detail.GET, { urlPathParams: { ticketId } }),
@@ -72,6 +91,9 @@ export function SupportQueueControls({
   return (
     <CollectionSlots
       wrapPresetTabs
+      presetDisclosureLabel={
+        embedded ? undefined : t("admin.workflow.moreViews")
+      }
       renderCell={(column, cell) => {
         if (
           column !== "waitingSince" ||
@@ -85,7 +107,7 @@ export function SupportQueueControls({
             <Span className="@2xl/rw:hidden">
               {t("admin.list.waitingSince")}{" "}
             </Span>
-            {formatDuration(Math.max(Date.now() - since, 0), locale)}
+            {elapsedWait(cell, locale)}
           </Span>
         ) : undefined;
       }}
@@ -103,7 +125,37 @@ export function SupportQueueControls({
           </Button>
         )
       }
-      header={showTimes && <SenseDashboardWidget inline />}
+      header={
+        <>
+          {waiting && value && (
+            <Div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+              <Div className="min-w-0">
+                <H2 className="text-base font-semibold">
+                  {t("admin.workflow.waitingNow", {
+                    count: count.format(value.needsReplyCount),
+                  })}
+                </H2>
+                {oldest && (
+                  <Span className="text-sm text-muted-foreground">
+                    {t("admin.workflow.longestCurrentWait", {
+                      duration: elapsedWait(oldest, locale),
+                    })}
+                  </Span>
+                )}
+              </Div>
+              {first && (
+                <Button
+                  type="button"
+                  onClick={() => openTicket(first.ticketRef)}
+                >
+                  {t("admin.workflow.answerOldest")}
+                </Button>
+              )}
+            </Div>
+          )}
+          {showTimes && <SenseDashboardWidget inline />}
+        </>
+      }
       rowActions={(row) => {
         if (
           row.waitingOnSupport !== true ||

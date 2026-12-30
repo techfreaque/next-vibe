@@ -313,6 +313,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      more: "Viac",
+      moreViews: "Ďalšie zobrazenia",
+      waitingNow: "Čakajú na odpoveď: {{count}}",
+      longestCurrentWait: "Najdlhšie čakanie: {{duration}}",
+      answerOldest: "Odpovedať na najstaršiu žiadosť",
+      sendAndSolve: "Odoslať odpoveď a označiť ako vyriešenú",
       longestReplyTimes: "Najdlhšie čakanie na prvú odpoveď",
       replyTimes: "Čas do prvej odpovede",
       averageReplyTime: "Priemerný čas do prvej odpovede",

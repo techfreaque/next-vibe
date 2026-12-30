@@ -19,6 +19,7 @@ import {
 import { contactTicketMessages } from "../../db";
 import { TicketAuthorType } from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
+import { supportReplyDelivered } from "../../queue-predicate";
 
 /** Time from opening an inquiry to the first public staff response. */
 export async function readFirstReplyTime(
@@ -38,6 +39,7 @@ export async function readFirstReplyTime(
       and(
         eq(contactTicketMessages.contactId, contacts.id),
         eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
+        supportReplyDelivered,
         gte(contactTicketMessages.createdAt, contacts.createdAt),
         lt(contactTicketMessages.createdAt, now),
       ),

@@ -5,9 +5,11 @@ import {
   useSenseView,
 } from "next-vibe/dataflow/views/saved/use-sense-view";
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { downloadFile } from "next-vibe/ui/lib/download";
@@ -1829,7 +1831,16 @@ export function DefinitionWorkspace({
     <Div
       className={searchResultsFirst ? "mt-3 empty:hidden" : "mb-3 empty:hidden"}
     >
-      {tabs}
+      {tabs && slots.presetDisclosureLabel ? (
+        <Details className="mb-2 rounded-lg border px-3 py-1">
+          <Summary className="cursor-pointer py-1 text-sm font-medium">
+            {slots.presetDisclosureLabel}
+          </Summary>
+          {tabs}
+        </Details>
+      ) : (
+        tabs
+      )}
       {senseSummary && <SenseDashboardWidget inline filters={<></>} />}
       {slots.header}
     </Div>

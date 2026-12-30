@@ -1,11 +1,3 @@
-/**
- * Support record of one ticket. In /tools it is an Odoo form view: status
- * bar, sheet with requester and triage fields, and the conversation as the
- * chatter (reply to the customer, log an internal note, or file a mail the
- * customer sent). Elsewhere (CLI, MCP, AI cards, ticket page) the same parts
- * stack in one column.
- */
-
 "use client";
 
 import { threadExportMarkdownLabels } from "next-vibe/agent/chat/threads/[threadId]/export/export-response";
@@ -34,13 +26,13 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
 import { Textarea } from "next-vibe/ui/components/textarea";
+import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   downloadFile,
   supportsTextFileDownload,
 } from "next-vibe/ui/lib/download";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetEndpointMutations,
@@ -62,7 +54,6 @@ import {
   RecordSheet,
 } from "next-vibe/unified-ui/templates/record/form-view";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
-import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
@@ -353,7 +344,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
   );
   const [allowSecondReply, setAllowSecondReply] = useState(false);
   const [secondReplyReason, setSecondReplyReason] = useState("");
-  const [pendingStatus, setPendingStatus] = useState<string | undefined>();
+  const [updating, setUpdating] = useState(false);
+  const [solveWithReply, setSolveWithReply] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [reasonError, setReasonError] = useState(false);
   const [savedReply, setSavedReply] = useState<
@@ -396,7 +388,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
     setUpdateError(null);
     setUpdated(false);
     setSavedReply(null);
-    setPendingStatus(patch.status);
+    setUpdating(true);
     const { default: adminDefinitions } = await import("./definition");
     const response = await apiClient.mutate(
       adminDefinitions.PATCH,
@@ -406,7 +398,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
       { ticketId: ticket.id },
       locale,
     );
-    setPendingStatus(undefined);
+    setUpdating(false);
     if (!response.success) {
       setUpdateError(response.message);
       return;
@@ -436,6 +428,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
       {
         body,
         kind: replyKind,
+        ...(replyWillWait &&
+          solveWithReply && { status: ContactStatus.RESOLVED }),
         ...(attachments.length && { attachments }),
         ...(replyKind === TicketReplyKind.REPLY &&
           allowSecondReply && {
@@ -452,6 +446,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
     setAllowSecondReply(false);
     setSecondReplyReason("");
     setSavedReply(response.data);
+    setSolveWithReply(false);
     await refreshQueue();
     return null;
   };
@@ -573,10 +568,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
     );
   }
 
-  const statusOptions = ContactStatusDB.map((status) => ({
-    value: status,
-    label: t(status),
-  }));
   const requesterFields = [
     { id: "name", label: t("fields.requesterName"), value: requester.name },
     {
@@ -688,7 +679,11 @@ export function SupportTicketAdminWidget(): JSX.Element {
       placeholder={t(`widget.composer.${replyKindKey(replyKind)}.placeholder`)}
       sendLabel={
         replyWillWait
-          ? t("admin.workflow.sendAndWait")
+          ? t(
+              solveWithReply
+                ? "admin.workflow.sendAndSolve"
+                : "admin.workflow.sendAndWait",
+            )
           : t(`widget.composer.${replyKindKey(replyKind)}.send`)
       }
       shortMessageError={t("admin.workflow.shortMessage")}
@@ -702,77 +697,94 @@ export function SupportTicketAdminWidget(): JSX.Element {
       }
       onSend={sendMessage}
       extra={
-        <Details className="text-sm">
-          <Summary className="cursor-pointer text-muted-foreground">
-            {replyKind === TicketReplyKind.REPLY
-              ? t("admin.workflow.otherMessages")
-              : t(replyKind)}
-          </Summary>
-          <Div className="flex flex-row flex-wrap gap-1">
-            {REPLY_KINDS.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                size="sm"
-                variant={kind === replyKind ? "secondary" : "ghost"}
-                aria-pressed={kind === replyKind}
-                className="h-7 px-2.5 text-xs"
-                onClick={() => {
-                  setReplyKind(kind);
-                  setReasonError(false);
-                }}
-              >
-                {t(kind)}
-              </Button>
-            ))}
-          </Div>
-          {replyKind === TicketReplyKind.REPLY && (
-            <Div className="flex flex-col gap-2">
-              <Div className="mt-2 flex flex-row items-center gap-2">
-                <Checkbox
-                  id="ticket-second-reply"
-                  checked={allowSecondReply}
-                  onCheckedChange={(checked) => {
-                    setAllowSecondReply(checked);
-                    setReasonError(false);
-                  }}
-                />
-                <Label htmlFor="ticket-second-reply">
-                  {t("replyProtection.allowSecondReply")}
-                </Label>
-              </Div>
-              {allowSecondReply && (
-                <Div className="flex flex-col gap-1">
-                  <Label htmlFor="ticket-second-reply-reason">
-                    {t("replyProtection.secondReplyReason")}
-                  </Label>
-                  <Input
-                    id="ticket-second-reply-reason"
-                    value={secondReplyReason}
-                    onChangeText={(text) => {
-                      setSecondReplyReason(text);
-                      setReasonError(false);
-                    }}
-                    aria-invalid={reasonError}
-                    aria-describedby={
-                      reasonError ? "ticket-reply-reason-error" : undefined
-                    }
-                    maxLength={1000}
-                  />
-                  {reasonError && (
-                    <Span
-                      id="ticket-reply-reason-error"
-                      role="alert"
-                      className="text-sm text-destructive"
-                    >
-                      {t("admin.workflow.reasonRequired")}
-                    </Span>
-                  )}
-                </Div>
-              )}
+        <Div className="flex flex-col gap-2">
+          {replyWillWait && (
+            <Div className="flex items-center gap-2">
+              <Checkbox
+                id="ticket-solve-with-reply"
+                checked={solveWithReply}
+                onCheckedChange={setSolveWithReply}
+              />
+              <Label htmlFor="ticket-solve-with-reply">
+                {t("resolve.titleShort")}
+              </Label>
             </Div>
           )}
-        </Details>
+          <Details className="text-sm">
+            <Summary className="cursor-pointer text-muted-foreground">
+              {replyKind === TicketReplyKind.REPLY
+                ? t("admin.workflow.more")
+                : t(replyKind)}
+            </Summary>
+            <Span className="block font-medium">
+              {t("admin.workflow.otherMessages")}
+            </Span>
+            <Div className="flex flex-row flex-wrap gap-1">
+              {REPLY_KINDS.map((kind) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  size="sm"
+                  variant={kind === replyKind ? "secondary" : "ghost"}
+                  aria-pressed={kind === replyKind}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => {
+                    setReplyKind(kind);
+                    setReasonError(false);
+                  }}
+                >
+                  {t(kind)}
+                </Button>
+              ))}
+            </Div>
+            {replyKind === TicketReplyKind.REPLY && (
+              <Div className="flex flex-col gap-2">
+                <Div className="mt-2 flex flex-row items-center gap-2">
+                  <Checkbox
+                    id="ticket-second-reply"
+                    checked={allowSecondReply}
+                    onCheckedChange={(checked) => {
+                      setAllowSecondReply(checked);
+                      setReasonError(false);
+                    }}
+                  />
+                  <Label htmlFor="ticket-second-reply">
+                    {t("replyProtection.allowSecondReply")}
+                  </Label>
+                </Div>
+                {allowSecondReply && (
+                  <Div className="flex flex-col gap-1">
+                    <Label htmlFor="ticket-second-reply-reason">
+                      {t("replyProtection.secondReplyReason")}
+                    </Label>
+                    <Input
+                      id="ticket-second-reply-reason"
+                      value={secondReplyReason}
+                      onChangeText={(text) => {
+                        setSecondReplyReason(text);
+                        setReasonError(false);
+                      }}
+                      aria-invalid={reasonError}
+                      aria-describedby={
+                        reasonError ? "ticket-reply-reason-error" : undefined
+                      }
+                      maxLength={1000}
+                    />
+                    {reasonError && (
+                      <Span
+                        id="ticket-reply-reason-error"
+                        role="alert"
+                        className="text-sm text-destructive"
+                      >
+                        {t("admin.workflow.reasonRequired")}
+                      </Span>
+                    )}
+                  </Div>
+                )}
+              </Div>
+            )}
+          </Details>
+        </Div>
       }
     />
   ) : null;
@@ -796,33 +808,57 @@ export function SupportTicketAdminWidget(): JSX.Element {
     );
   };
 
+  const latest =
+    messages.find(({ id }) => id === savedReply?.messageId) ??
+    messages.findLast(
+      ({ authorType }) => authorType !== TicketAuthorType.NOTE,
+    ) ??
+    messages.at(-1);
+  const history = messages.filter(({ id }) => id !== latest?.id);
   const conversation = (
-    <Div className="flex flex-col gap-3">
-      {savedReply && (
-        <ReplyConfirmation reply={savedReply} t={t}>
-          <Button type="button" onClick={openQueue}>
+    <Div className="flex min-w-0 flex-col gap-3">
+      <Div className="flex flex-wrap items-center justify-between gap-2">
+        <H2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
+          {ticket.title}
+        </H2>
+        <TicketStatusPill status={ticket.status} t={t} audience="support" />
+      </Div>
+      <Div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <Span className="text-sm font-semibold [overflow-wrap:anywhere]">
+          {requester.name}
+        </Span>
+        {requester.email && (
+          <Span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {requester.email}
+          </Span>
+        )}
+        <Span className="text-xs text-muted-foreground">
+          {ticket.ticketRef}
+        </Span>
+      </Div>
+      {updated && (
+        <Div className="flex flex-wrap items-center gap-2">
+          <Span aria-live="polite" className="text-sm">
+            {t("admin.workflow.updateSaved")}{" "}
+            {t("admin.workflow.currentStatus", { status: t(ticket.status) })}
+          </Span>
+          <Button type="button" variant="outline" size="sm" onClick={openQueue}>
             {t("widget.backToList")}
           </Button>
-        </ReplyConfirmation>
-      )}
-      {updated && (
-        <Span aria-live="polite" className="text-sm">
-          {t("admin.workflow.updateSaved")}{" "}
-          {t("admin.workflow.currentStatus", { status: t(ticket.status) })}
-        </Span>
+        </Div>
       )}
       {updateError && (
         <Span role="alert" className="text-sm text-destructive">
           {updateError}
         </Span>
       )}
-      {messages.length > 1 && (
+      {history.length > 0 && (
         <Details className="rounded-lg border px-3 py-2">
           <Summary className="cursor-pointer text-sm font-medium">
             {t("admin.workflow.previousMessages")}
           </Summary>
           <TicketConversation
-            messages={messages.slice(0, -1)}
+            messages={history}
             t={t}
             audience="support"
             ticketId={ticket.id}
@@ -830,13 +866,22 @@ export function SupportTicketAdminWidget(): JSX.Element {
           />
         </Details>
       )}
-      <TicketConversation
-        messages={messages.slice(-1)}
-        t={t}
-        audience="support"
-        ticketId={ticket.id}
-        footer={messageNote}
-      />
+      {latest && (
+        <TicketConversation
+          messages={[latest]}
+          t={t}
+          audience="support"
+          ticketId={ticket.id}
+          footer={messageNote}
+        />
+      )}
+      {savedReply && (
+        <ReplyConfirmation reply={savedReply} t={t}>
+          <Button type="button" onClick={openQueue}>
+            {t("widget.backToList")}
+          </Button>
+        </ReplyConfirmation>
+      )}
       {savedReply && composer ? (
         <Details className="rounded-lg border px-3 py-2">
           <Summary className="cursor-pointer text-sm font-medium">
@@ -847,31 +892,12 @@ export function SupportTicketAdminWidget(): JSX.Element {
       ) : (
         composer
       )}
-      {transcript && (
-        <Details className="rounded-lg border bg-muted/30 p-3">
-          <Summary className="cursor-pointer text-sm font-semibold">
-            {t("widget.attachedChat")}
-          </Summary>
-          <Div className="mt-3 max-h-[60vh] overflow-auto">
-            <Span className="block whitespace-pre-wrap break-words font-mono text-xs">
-              {transcript}
-            </Span>
-          </Div>
-        </Details>
-      )}
-      {editable && supportsTextFileDownload && (
-        <Div className="flex justify-end">
-          <Button type="button" variant="outline" onClick={exportConversation}>
-            {t("widget.exportConversation")}
-          </Button>
-        </Div>
-      )}
       {editable && ticket.status === ContactStatus.WAITING_FOR_USER && (
         <Button
           type="button"
           variant="outline"
           className="self-start"
-          disabled={pendingStatus !== undefined}
+          disabled={updating}
           onClick={() => void update({ status: ContactStatus.RESOLVED })}
         >
           {t("resolve.titleShort")}
@@ -895,7 +921,28 @@ export function SupportTicketAdminWidget(): JSX.Element {
             t={t}
           />
         )}
-        <RecordFieldGroup title={t("widget.triage")} fields={triageFields} />
+        <RecordFieldGroup
+          title={t("widget.triage")}
+          fields={[
+            {
+              id: "status",
+              label: t("fields.status"),
+              value: editable ? (
+                <EnumSelect<TicketStatusValue>
+                  value={ticket.status}
+                  options={ContactStatusDB}
+                  placeholder={t("fields.status")}
+                  t={(key) => t(key)}
+                  onChange={(status) => void update({ status })}
+                  disabled={updating}
+                />
+              ) : (
+                t(ticket.status)
+              ),
+            },
+            ...triageFields,
+          ]}
+        />
         <RecordFieldGroup
           title={t("feedback.stateLabel")}
           fields={[
@@ -965,39 +1012,42 @@ export function SupportTicketAdminWidget(): JSX.Element {
     </RecordSheet>
   );
 
+  const more = (
+    <Details className="min-w-0">
+      <Summary className="cursor-pointer text-sm font-semibold">
+        {t("admin.workflow.more")}
+      </Summary>
+      <Div className="mt-3 flex flex-col gap-3">
+        {transcript && (
+          <Details className="rounded-lg border p-3">
+            <Summary className="cursor-pointer text-sm font-semibold">
+              {t("widget.attachedChat")}
+            </Summary>
+            <Div className="mt-3 max-h-[60vh] overflow-auto">
+              <Span className="block whitespace-pre-wrap break-words font-mono text-xs">
+                {transcript}
+              </Span>
+            </Div>
+          </Details>
+        )}
+        {editable && supportsTextFileDownload && (
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            onClick={exportConversation}
+          >
+            {t("widget.exportConversation")}
+          </Button>
+        )}
+        {sheet}
+      </Div>
+    </Details>
+  );
+
   if (recordPage) {
     return (
-      <RecordFormView
-        locale={locale}
-        title={`${ticket.ticketRef} · ${ticket.title}`}
-        statusbar={
-          <RecordStatusbar
-            locale={locale}
-            options={statusOptions}
-            value={ticket.status}
-            onSelect={
-              editable
-                ? (status) => {
-                    if (isValidEnumValue(ContactStatus, status)) {
-                      void update({ status });
-                    }
-                  }
-                : undefined
-            }
-            pendingValue={pendingStatus}
-            error={Boolean(updateError)}
-            errorMessage={updateError ?? undefined}
-          />
-        }
-        chatter={
-          <Details>
-            <Summary className="cursor-pointer text-sm font-semibold">
-              {t("admin.workflow.requestDetails")}
-            </Summary>
-            <Div className="mt-3">{sheet}</Div>
-          </Details>
-        }
-      >
+      <RecordFormView locale={locale} title={ticket.ticketRef} chatter={more}>
         {conversation}
       </RecordFormView>
     );
@@ -1005,21 +1055,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
 
   return (
     <WidgetShell className="gap-4">
-      <Div className="flex flex-row flex-wrap items-center gap-2">
-        <TicketStatusPill status={ticket.status} t={t} audience="support" />
-        {editable && (
-          <EnumSelect<TicketStatusValue>
-            value={ticket.status}
-            options={ContactStatusDB}
-            placeholder={t("fields.status")}
-            t={(key) => t(key)}
-            onChange={(status) => void update({ status })}
-            disabled={pendingStatus !== undefined}
-          />
-        )}
-      </Div>
       {conversation}
-      {sheet}
+      {more}
     </WidgetShell>
   );
 }

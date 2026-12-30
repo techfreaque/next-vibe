@@ -318,6 +318,12 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      more: "Lainnya",
+      moreViews: "Tampilan lainnya",
+      waitingNow: "Menunggu jawaban: {{count}}",
+      longestCurrentWait: "Waktu tunggu terlama: {{duration}}",
+      answerOldest: "Jawab permintaan terlama",
+      sendAndSolve: "Kirim jawaban dan tandai selesai",
       longestReplyTimes: "Waktu tunggu terlama untuk balasan pertama",
       replyTimes: "Waktu hingga balasan pertama",
       averageReplyTime: "Rata-rata waktu hingga balasan pertama",
