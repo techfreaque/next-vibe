@@ -352,6 +352,7 @@ describe("contracts on the database", () => {
       locale,
     );
     expect(otherKind.success && otherKind.data.contracts).toEqual([]);
+    expect(otherKind.success && otherKind.data.selectedCompanyId).toBe(company);
   });
 
   test("only owners and admins sign; a past end date cannot be signed", async () => {

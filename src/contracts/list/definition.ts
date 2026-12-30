@@ -93,6 +93,11 @@ const fields = customWidgetObject({
       schema: z.boolean().optional(),
     }),
 
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.uuid(),
+    }),
     canManage: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       hidden: true,
@@ -280,7 +285,7 @@ const { GET } = createEndpoint({
       ],
       filters: ["search", "kind", "status", "needsAction"],
       paging: { kind: "complete", max: 2000 },
-      company: { request: "companyId" },
+      company: { request: "companyId", response: "selectedCompanyId" },
       group: {
         field: "kind",
         filter: "kind",
@@ -329,6 +334,7 @@ const { GET } = createEndpoint({
     requests: { default: { companyId: EXAMPLE_COMPANY_ID } },
     responses: {
       default: {
+        selectedCompanyId: EXAMPLE_COMPANY_ID,
         canManage: true,
         active: 1,
         actNow: 1,

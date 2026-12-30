@@ -54,6 +54,7 @@ export class ContractsRepository {
       const due = (row: (typeof matching)[number]): boolean =>
         needsAction(row.expiry, row.status);
       return success({
+        selectedCompanyId: company.data.id,
         canManage: company.data.canManage,
         kindCounts: {
           customer: matching.filter((row) => row.kind === ContractKind.CUSTOMER)

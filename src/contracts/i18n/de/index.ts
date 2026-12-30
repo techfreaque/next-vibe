@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     renewalMonths: "Verlängerungszeitraum (Monate)",
     currency: "Währung",
     currencyHint: "Ohne Auswahl gilt die Währung deines Unternehmens.",
-    totalValue: "Gesamtsumme für die Laufzeit",
+    totalValue: "Vertragssumme",
     totalValueHint:
       "Vereinbarte Gesamtsumme für die ganze Laufzeit, falls es eine gibt.",
     tolerance: "Erlaubte Preisabweichung (%)",
