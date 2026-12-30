@@ -339,6 +339,8 @@ export function createAimlApi(
       upstreamError.body,
       upstreamError.isHtmlPage,
     );
+    const providerRequestId =
+      shape.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null;
     const endUserBlockUntil = parseAimlapiEndUserBlockUntil(
       response.status,
       upstreamError.body,
@@ -367,15 +369,11 @@ export function createAimlApi(
       const errorJson = parseJsonValue(upstreamError.body);
       const reportedUsd =
         errorJson === undefined ? null : readAimlApiCostUsd(errorJson);
-      const requestId = response.headers.get("x-request-id");
       void recordAbsorbedCharge({
         apiProvider: ApiProvider.AIMLAPI,
         modelId: catalogModelId ?? model ?? AIML_API_LABEL,
         providerModel: model ?? AIML_API_LABEL,
-        providerJobId:
-          requestId && /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
-            ? requestId
-            : null,
+        providerJobId: providerRequestId,
         httpStatus: response.status,
         costUsd: reportedUsd ?? 0,
         startedAt,
@@ -389,21 +387,17 @@ export function createAimlApi(
         ? null
         : parseAimlApiFamilyRestriction(response.status, upstreamError.body);
     if (familyRestriction && model !== null) {
-      const { hold, opened } = recordProviderFamilyHold(
-        ApiProvider.AIMLAPI,
-        model,
-        {
-          until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
-          familyLabel: familyRestriction.familyLabel,
-          modelOnly: true,
-          refusal: {
-            status: response.status,
-            statusText: response.statusText,
-            body: upstreamError.body,
-            contentType: response.headers.get("content-type"),
-          },
+      const { hold } = recordProviderFamilyHold(ApiProvider.AIMLAPI, model, {
+        until: Date.now() + PROVIDER_FAMILY_REPROBE_MS,
+        familyLabel: familyRestriction.familyLabel,
+        modelOnly: true,
+        refusal: {
+          status: response.status,
+          statusText: response.statusText,
+          body: upstreamError.body,
+          contentType: response.headers.get("content-type"),
         },
-      );
+      });
       const familyEvidence = {
         provider: AIML_API_LABEL,
         status: response.status,
@@ -413,27 +407,13 @@ export function createAimlApi(
         heldUntil: new Date(hold.until).toISOString(),
         model,
         cfRay: upstreamError.cfRay,
-        ...(shape.accessDenialDigest && {
-          accessDenialDigest: shape.accessDenialDigest,
-          occurrenceEvidence: {
-            model,
-            providerRequestId:
-              shape.requestId?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null,
-          },
-        }),
+        accessDenialDigest: shape.accessDenialDigest,
+        occurrenceEvidence: { model, providerRequestId },
       };
-      if (opened) {
-        logger.error(
-          `[${AIML_API_LABEL}] Provider refused a model for our account`,
-          familyEvidence,
-        );
-      } else {
-        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
-          source: "provider-response",
-          holdReason: "model-family-restricted",
-          ...familyEvidence,
-        });
-      }
+      logger.error(
+        `[${AIML_API_LABEL}] Provider refused a model for our account`,
+        familyEvidence,
+      );
       return markResponseFailureLogged(
         upstreamErrorResponse(response, upstreamError),
       );

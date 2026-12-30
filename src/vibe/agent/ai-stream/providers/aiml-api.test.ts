@@ -540,7 +540,7 @@ describe("AI/ML API unavailability by status", () => {
     expect(classifyAimlApiRouteRefusal(abort)).toBe(null);
   });
 
-  it("a 403 err_trust_provider_closed holds the refused model and replays without hitting upstream again", async () => {
+  it("records concurrent account refusals and blocks later requests locally", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, defaultLocale);
     const absorbed = mock(() => Promise.resolve());
@@ -559,31 +559,39 @@ describe("AI/ML API unavailability by status", () => {
         data: { kind: "err_trust_provider_closed" },
       },
     });
-    const fetchFixture = mock(() =>
-      Promise.resolve(
-        new Response(body, {
+    const bothDispatched = Promise.withResolvers<void>();
+    let dispatched = 0;
+    const fetchFixture = mock(async () => {
+      const requestNumber = ++dispatched;
+      if (requestNumber >= 2) {
+        bothDispatched.resolve();
+      }
+      await bothDispatched.promise;
+      return new Response(body, {
           status: 403,
           statusText: "Forbidden",
           headers: {
             "content-type": "application/problem+json",
-            "x-request-id": "aiml-restricted",
+            "x-request-id": `aiml-restricted-${requestNumber}`,
           },
-        }),
-      ),
-    );
+        });
+    });
     const provider = createAimlApi(
       reporter,
       Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
       absorbed,
       ChatModelId.GPT_6_1_TERRA,
     );
-    await expect(
+    const request = () =>
       generateText({
         model: provider.chat("openai/gpt-6.1-terra"),
         prompt: "Offline fixture",
         maxRetries: 0,
-      }),
-    ).rejects.toMatchObject({ statusCode: 403 });
+      });
+    expect(await Promise.allSettled([request(), request()])).toMatchObject([
+      { status: "rejected", reason: { statusCode: 403 } },
+      { status: "rejected", reason: { statusCode: 403 } },
+    ]);
     expect(
       activeProviderFamilyHold(ApiProvider.AIMLAPI, "openai/gpt-6.1-terra"),
     ).toBeDefined();
@@ -605,38 +613,32 @@ describe("AI/ML API unavailability by status", () => {
         "anthropic/claude-opus-5.5",
       ),
     ).toBeUndefined();
-    expect(errorSpy).toHaveBeenCalledTimes(1);
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[AI/ML API] Provider refused a model for our account",
-      expect.objectContaining({
-        familyLabel: "openai",
-        heldProviderModel: "openai/gpt-6.1-terra",
-      }),
-    );
-
-    // A second call to the refused model is answered without calling fetch.
-    await expect(
-      generateText({
-        model: provider.chat("openai/gpt-6.1-terra"),
-        prompt: "Offline fixture",
-        maxRetries: 0,
-      }),
-    ).rejects.toMatchObject({ statusCode: 403 });
-    expect(fetchFixture).toHaveBeenCalledTimes(1);
-    expect(errorSpy).toHaveBeenCalledTimes(1);
-    expect(absorbed).toHaveBeenCalledTimes(1);
-    expect(absorbed).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiProvider: ApiProvider.AIMLAPI,
-        modelId: ChatModelId.GPT_6_1_TERRA,
-        providerModel: "openai/gpt-6.1-terra",
-        providerJobId: "aiml-restricted",
-        httpStatus: 403,
-        costUsd: 0,
-        costSource: "catalog-price",
-        keepZeroCost: true,
-      }),
-    );
+    await expect(request()).rejects.toMatchObject({ statusCode: 403 });
+    expect(fetchFixture).toHaveBeenCalledTimes(2);
+    expect(errorSpy).toHaveBeenCalledTimes(2);
+    expect(absorbed).toHaveBeenCalledTimes(2);
+    for (const providerRequestId of ["aiml-restricted-1", "aiml-restricted-2"]) {
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[AI/ML API] Provider refused a model for our account",
+        expect.objectContaining({
+          familyLabel: "openai",
+          heldProviderModel: "openai/gpt-6.1-terra",
+          occurrenceEvidence: expect.objectContaining({ providerRequestId }),
+        }),
+      );
+      expect(absorbed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiProvider: ApiProvider.AIMLAPI,
+          modelId: ChatModelId.GPT_6_1_TERRA,
+          providerModel: "openai/gpt-6.1-terra",
+          providerJobId: providerRequestId,
+          httpStatus: 403,
+          costUsd: 0,
+          costSource: "catalog-price",
+          keepZeroCost: true,
+        }),
+      );
+    }
     clearRouteStalls();
   });
 

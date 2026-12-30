@@ -987,7 +987,7 @@ export async function generateWithAimlapi(params: {
               errorMessage,
             )?.[1] ??
             null;
-          const { hold, opened } = recordProviderFamilyHold(
+          const { hold } = recordProviderFamilyHold(
             ApiProvider.AIMLAPI,
             providerModel,
             {
@@ -1014,21 +1014,19 @@ export async function generateWithAimlapi(params: {
             refusalKind: "accountPolicy",
             upstreamCostUsd: null,
             providerRequestId,
+            occurrenceEvidence: {
+              model: providerModel,
+              status: response.status,
+              providerRequestId,
+              edgeRequestId: providerEdgeId,
+            },
             hasReference: Boolean(inputMediaUrl),
             supplierAttempts: [receipt],
           };
-          if (opened) {
-            logger.error(
-              "[AIMLAPI Images] Provider restricted image requests for the account",
-              evidence,
-            );
-          } else {
-            logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
-              source: "provider-response",
-              holdReason: "model-family-restricted",
-              ...evidence,
-            });
-          }
+          logger.error(
+            "[AIMLAPI Images] Provider restricted image requests for the account",
+            evidence,
+          );
           const refusal = markMediaFailureLogged(
             withRouteFailureSource(
               fail({

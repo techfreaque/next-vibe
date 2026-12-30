@@ -633,7 +633,7 @@ export async function generateVideoWithAimlapi(params: {
         edgeRequestId,
       };
       if (accountRestricted) {
-        const { hold, opened } = recordProviderFamilyHold(
+        const { hold } = recordProviderFamilyHold(
           ApiProvider.AIMLAPI,
           providerModel,
           {
@@ -658,18 +658,10 @@ export async function generateVideoWithAimlapi(params: {
           occurrenceEvidence:
             providerRequestId || edgeRequestId ? occurrenceEvidence : undefined,
         };
-        if (opened) {
-          logger.error(
-            "[AIMLAPI Video] Provider restricted video requests for the account",
-            evidence,
-          );
-        } else {
-          logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
-            source: "provider-response",
-            holdReason: "model-family-restricted",
-            ...evidence,
-          });
-        }
+        logger.error(
+          "[AIMLAPI Video] Provider restricted video requests for the account",
+          evidence,
+        );
         const refusal = withRouteFailureSource(
           fail({
             message: t("post.errors.providerAccountUnavailable"),
