@@ -2586,9 +2586,14 @@ it("reports malformed wire JSON separately from a missing wrapper target", async
   expect(JSON.stringify(warning)).not.toContain("private marker");
 });
 
-it.each([false, true])(
-  "keeps the malformed argument shape with a prompt wire receipt present: %s",
-  async (hasPromptReceipt) => {
+it.each([
+  [false, null, undefined],
+  [true, null, undefined],
+  [true, "upstream/region", "upstream/region"],
+  [true, "https://example.test/private-path", undefined],
+])(
+  "keeps malformed argument shape and sanitized wire host with a prompt receipt: %s %s",
+  async (hasPromptReceipt, host, expectedHost) => {
     const takeWireEvidence = toolCallWire.takeToolCallWireEvidence;
     const args = '{"toolName": "private marker ✨';
     spyOn(toolCallWire, "takeToolCallWireEvidence").mockImplementation((id) => {
@@ -2596,7 +2601,7 @@ it.each([false, true])(
       return hasPromptReceipt
         ? {
             provider: "UncensoredAI",
-            host: null,
+            host,
             promptSource: "markup",
             deltaCount: 0,
             firstParsableChars: null,
@@ -2630,6 +2635,11 @@ it.each([false, true])(
           chars: args.length,
         },
       },
+    });
+    expect(warning?.[1]).toMatchObject({
+      occurrenceEvidence: expectedHost
+        ? { wireHost: expectedHost }
+        : expect.not.objectContaining({ wireHost: expect.any(String) }),
     });
     expect(JSON.stringify(warning)).not.toContain("private marker");
     expect(JSON.stringify(warning)).not.toContain("✨");

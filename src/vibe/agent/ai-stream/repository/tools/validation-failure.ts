@@ -465,6 +465,7 @@ export async function logValidationFailure(
     .update(evidence.toolMessageId)
     .digest("base64url")
     .slice(0, 12);
+  const wireHost = wire?.host?.trim();
   const metadata = {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
@@ -490,6 +491,13 @@ export async function logValidationFailure(
       wrapperInputShape,
       wrapperInputEncoding,
       wrapperInputJsonFailure: wrappedJsonFailure.wrapperInputJsonFailure,
+      // The nested wire receipt is overwritten on the next hit to this fingerprint.
+      wireHost:
+        wireHost &&
+        wireHost.length <= 80 &&
+        /^[\w.-]+(?:[:/][\w.-]+)*$/.test(wireHost)
+          ? wireHost
+          : undefined,
       wireSource: wire ? (wire.promptSource ?? "native") : undefined,
       wireBoundary: wire?.streamBoundary,
       wrappedTargetOffered,
