@@ -11,6 +11,7 @@ import type {
 import type { LeadWithEmailType } from "next-vibe/identity/lead/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { buildUnsubscribeUrl } from "@/leads/lifecycle/emails";
 import { LeadTrackingRepository } from "@/leads/tracking/repository";
 
 import { abTestingService } from "./services/ab-testing";
@@ -139,11 +140,7 @@ export class EmailService {
     email: string,
     locale: CountryLanguage,
   ): string {
-    // Generate unsubscribe URL that points to newsletter unsubscribe page
-    // This will handle both newsletter and leads unsubscription server-side
-    const encodedEmail = encodeURIComponent(email);
-    // eslint-disable-next-line i18next/no-literal-string
-    return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodedEmail}`;
+    return buildUnsubscribeUrl(baseUrl, locale, email);
   }
 
   /**

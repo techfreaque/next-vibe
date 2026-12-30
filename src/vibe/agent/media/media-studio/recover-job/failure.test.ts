@@ -1,8 +1,9 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { envAvailability } from "../../../availability/env-availability";
 import { ApiProvider } from "../../../models/models";
 import { VideoGenModelId } from "../../video-generation/models";
 import { recoveredJobFailure } from "./failure";
@@ -11,6 +12,13 @@ import {
   type RetrievedJob,
   retrieveMediaJob,
 } from "./retrieve";
+
+// The models a refusal names are those this installation can reach.
+const { veniceAI } = envAvailability;
+envAvailability.veniceAI = true;
+afterAll(() => {
+  envAvailability.veniceAI = veniceAI;
+});
 
 async function veniceAnswer(
   payload: Record<string, string | boolean>,

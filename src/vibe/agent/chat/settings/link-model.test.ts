@@ -214,7 +214,7 @@ describe("applyLinkedChatModel & buildPrefillUrl", () => {
         user: account,
         logger,
         locale: "en-GLOBAL" as const,
-        availability: { ...envAvailability, openRouter: true },
+        availability: { ...envAvailability, nanoGPT: true },
       };
       await adoptGuestLinkedModel(params);
       if (saved) {

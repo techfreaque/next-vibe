@@ -138,10 +138,11 @@ describe("replacing the current view in the tool pane", () => {
     expect(from()).toBe("deal");
 
     address = "deal";
-    await act(async () => {
-      popState();
-      await Bun.sleep(50);
-    });
+    await act(async () => popState());
+    // The page of the address is loaded on demand.
+    for (let wait = 0; wait < 200 && from() !== "contact"; wait += 1) {
+      await act(async () => Bun.sleep(20));
+    }
     expect(from()).toBe("contact");
     address = "";
     await act(async () => popState());

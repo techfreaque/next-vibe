@@ -32,6 +32,9 @@ const ALLOWED_FILES: Record<string, string> = {
     "callback",
     "repository.ts",
   )]: "admin-only",
+  // X sign-in return: redirects the admin who started it back to the
+  // admin-only X posts tool.
+  [join("social", "x", "connect", "callback", "route.ts")]: "admin-only",
   // This guard.
   [join("_pages", "no-tool-page-links.test.ts")]: "this file",
   // AGENTS.md generator: tells coding agents how to test endpoints.
@@ -47,6 +50,7 @@ const ADMIN_MAIL_FILES = new Set([
   join("contact", "email.tsx"),
   join("credits", "admin-add", "grant-audit.ts"),
   join("credits", "anti-farming", "alerts.ts"),
+  join("credits", "limits", "mail.tsx"),
   join("credits", "public-cap", "alert", "repository.ts"),
   join("finance", "alert-mail.ts"),
   join("finance", "margin-guard", "mail.ts"),

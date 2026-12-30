@@ -150,7 +150,7 @@ async function completionsCall(
 function expectPaidGuidance(message: string): void {
   const { subPrice } = getApiAccessPrices(defaultLocale);
   expect(message).toContain(`any purchase, from ${subPrice} a month`);
-  expect(message).toContain(`http://localhost/${defaultLocale}/${API_UNLOCK_PATH}`);
+  expect(message).toContain(`http://localhost/${API_UNLOCK_PATH}`);
 }
 
 function ApiKeyAuthAnonymous(): JWTPublicPayloadType {
@@ -665,7 +665,7 @@ describe("OpenAI-compatible API", () => {
       if (!res.success) {
         const { subPrice } = getApiAccessPrices(defaultLocale);
         expect(res.message).toContain(`any purchase, from ${subPrice} a month`);
-        expect(res.message).toContain(`/${defaultLocale}/${API_UNLOCK_PATH}`);
+        expect(res.message).toContain(`/${API_UNLOCK_PATH}`);
       }
     });
 

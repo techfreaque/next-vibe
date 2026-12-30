@@ -53,7 +53,9 @@ it("adds the public API pointer to a scripted cookie API refusal", async () => {
   expect(response.status).toBe(400);
   const body: { message: string } = await response.json();
   expect(body.message).toContain(t("errorTypes.invalid_input_error"));
-  expect(body.message).toContain(`/${locale}/docs/api`);
+  expect(body.message).toContain("/docs/api");
+  // The reader's language, not the language of this answer.
+  expect(body.message).not.toContain(`/${locale}/docs/api`);
   expect(body.message).not.toContain("/tools");
 });
 

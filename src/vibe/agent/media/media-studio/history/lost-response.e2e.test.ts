@@ -126,9 +126,10 @@ describe("E2E: Media Studio lost response", () => {
             .first()
             .waitFor({ timeout: 15_000 });
           expect(await notice.count()).toBe(0);
-          // Two resends, both with the key of the first call: whichever one
-          // arrives, the server runs the action once.
-          expect(attempts).toBe(3);
+          // One resend for the hidden tab and two for the visible one, all with
+          // the key of the first call: whichever one arrives, the server runs
+          // the action once.
+          expect(attempts).toBe(4);
           expect(actionKeys.size).toBe(1);
           expect([...actionKeys][0]).toBeTruthy();
         }

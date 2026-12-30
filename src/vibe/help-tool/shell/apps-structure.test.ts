@@ -131,7 +131,6 @@ test("launcher sections group apps by subject, with no platform split", () => {
     "payroll",
     "aiChat",
     "ai",
-    "modelCatalog",
     "skills",
     "analytics",
     "serviceHealth",
@@ -193,6 +192,9 @@ test("everyday tasks are one to three clicks from the launcher", () => {
     "open payroll statements": "finance-payroll-import-list",
     "who cancelled": "subscription-admin-list",
     "change a model price": "models",
+    "connect an AI provider": "ai-providers",
+    "choose which models people may use": "approved-models",
+    "see who uses AI and what it costs": "credit-usage-report",
     "grant credits": "grant-credits",
     "pay a supplier bill": "payment-bill-list",
     "profit and loss": "coa-profit-loss",
@@ -213,8 +215,11 @@ test("everyday tasks are one to three clicks from the launcher", () => {
     "open the VAT return": 1,
     "open payroll statements": 1,
     "who cancelled": 2,
-    "change a model price": 1,
-    "grant credits": 2,
+    "change a model price": 3,
+    "connect an AI provider": 2,
+    "choose which models people may use": 3,
+    "see who uses AI and what it costs": 3,
+    "grant credits": 1,
     "pay a supplier bill": 1,
     "profit and loss": 3,
     "answer a support ticket": 1,
@@ -233,7 +238,7 @@ test("the AI tile opens the chat and the website app links the public site", () 
     site?.sections.flatMap(({ entries }) =>
       entries.flatMap(({ href }) => href ?? []),
     ),
-  ).toEqual(["/story", "/story/blog"]);
+  ).toEqual(["/story", "/story/blog", "/story/diary"]);
   expect(adminApps("de-DE").find(({ key }) => key === "aiChat")?.label).toBe(
     "KI-Chat",
   );

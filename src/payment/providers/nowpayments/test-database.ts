@@ -58,6 +58,7 @@ export function createNowPaymentsTestDatabase(): {
         ${looseTable(paymentAccountingEvidence)}
         ${looseTable(paymentAccountingPostings)}
         ${looseTable(paymentAccountingCaptureRetries)}
+        CREATE UNIQUE INDEX ON payment_accounting_capture_retries (provider, provider_event_id);
       `);
     },
     close: (): Promise<void> => pg.close(),

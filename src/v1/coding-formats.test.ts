@@ -245,9 +245,7 @@ function sseEvents(text: string): SseEvent[] {
 function expectPaidGuidance(message: string): void {
   const { subPrice } = getApiAccessPrices(defaultLocale);
   expect(message).toContain(`any purchase, from ${subPrice} a month`);
-  expect(message).toContain(
-    `http://localhost/${defaultLocale}/${API_UNLOCK_PATH}`,
-  );
+  expect(message).toContain(`http://localhost/${API_UNLOCK_PATH}`);
 }
 
 describe("coding-agent formats", () => {

@@ -82,7 +82,7 @@ it("puts no visitor id into unsubscribe links, and names it for click counts", (
     new EmailService().generateUnsubscribeUrl(ORIGIN, email, defaultLocale),
   ]) {
     expect(url).toBe(
-      `${ORIGIN}/${defaultLocale}/story/newsletter/unsubscribe/${encodeURIComponent(email)}`,
+      `${ORIGIN}/story/newsletter/unsubscribe/${encodeURIComponent(email)}?lang=${defaultLocale}`,
     );
   }
   // The tracking page reads `leadId`; under another name no click counted.

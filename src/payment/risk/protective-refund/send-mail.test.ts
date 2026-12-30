@@ -99,7 +99,7 @@ it("claims one grouped customer notice and shows the confirmed GBP amounts", asy
   expect(body).toContain("£9.75");
   expect(body).toContain("subscription/buy");
   expect(body).toContain(
-    `subscription/history?refundCase=${caseId}#protective-refund-appeals`,
+    `subscription/history?refundCase=${caseId}&amp;lang=en-GB#protective-refund-appeals`,
   );
   expect(body).toContain("Appeal with ID check");
   expect(body).toContain("ended the plan it paid for");
@@ -188,7 +188,7 @@ it("uses the buyer's newer written appeal for the refund notice and its links", 
   const message = messages.at(-1);
   const html = message?.jsx ? await render(message.jsx) : "";
   expect(html).toContain('lang="es"');
-  expect(html).toContain("/es-ES/subscription/");
+  expect(html).toContain("/subscription/buy?lang=es-ES");
   expect(html).not.toContain("We refunded your card payment");
 });
 
@@ -216,7 +216,7 @@ it("sends the refund notice in the account locale if correspondence cannot be re
     expect(messages).toHaveLength(previousSends + 1);
     const message = messages.at(-1);
     const html = message?.jsx ? await render(message.jsx) : "";
-    expect(html).toContain("/en-GB/subscription/");
+    expect(html).toContain("/subscription/buy?lang=en-GB");
     expect(html).toContain("£12.50");
     expect(errorSpy).toHaveBeenCalledWith(
       "Account correspondence locale lookup failed",

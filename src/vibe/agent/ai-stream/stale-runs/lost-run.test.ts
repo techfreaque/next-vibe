@@ -24,8 +24,10 @@ import { CreditRepository } from "@/credits/repository";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import { envAvailability } from "../../availability/env-availability";
 import { cortexNodes } from "../../cortex/db";
 import * as messageEmbedding from "../../cortex/embeddings/message-embed";
+import { agentEnv } from "../../env";
 import {
   getFreeTierCreditRatio,
   upstreamCostToCredits,
@@ -79,6 +81,10 @@ const writerInput = z.object({
     roles: z.array(z.enum(UserRoleDB)),
   }),
 });
+// Every reply is replayed, so the provider needs a key by name only.
+agentEnv.UNCENSORED_AI_API_KEY ??= "replayed";
+envAvailability.uncensoredAI = true;
+
 const writerEnv = process.env["VIBE_TEST_LOST_RUN_WRITER"];
 
 // Message search embeddings are independent of provider inference and billing.
