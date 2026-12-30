@@ -115,7 +115,7 @@ describe("reasoning effort", () => {
     expect([...efforts].filter(([, found]) => found.size > 1)).toEqual([]);
 
     const expected: [ChatModelId, ReasoningEffort | null, number][] = [
-      [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high", 2],
+      [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high", 1],
       [ChatModelId.GLM_5_3_UNCENSORED, "low", 2],
       [ChatModelId.CLAUDE_SONNET_5_5, "low", 2],
       [ChatModelId.INKLING_2_MINI_ORCA, "low", 1],

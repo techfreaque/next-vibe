@@ -303,7 +303,9 @@ it.each([
           ? ApiProvider.NANO_GPT
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ApiProvider.UNCENSORED_AI
-            : ApiProvider.OPENUNCENSORED;
+            : outcome === "length-finish"
+              ? ApiProvider.VENICE_AI
+              : ApiProvider.OPENUNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
         (option) => option.id === model && option.apiProvider === apiProvider,
       );
