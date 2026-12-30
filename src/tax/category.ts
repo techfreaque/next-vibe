@@ -19,8 +19,9 @@ export const category: CategoryDefinition = {
         description: "Prepare and validate the draft for a reporting period.",
       },
       de: {
-        title: "Umsatzsteuervoranmeldung",
-        description: "Erstelle und prüfe den Entwurf für einen Meldezeitraum.",
+        title: "Umsatzsteuer",
+        description:
+          "Sieh den Betrag fürs Finanzamt und die zugehörigen Rechnungen.",
       },
       pl: {
         title: "Deklaracja VAT",
@@ -124,12 +125,12 @@ export const category: CategoryDefinition = {
   icon: "scale",
   order: 65,
   launcher: { group: "money", order: 5 },
-  appHome: ["tax-calendar"],
+  appHome: ["tax-vat-return", "tax-calendar"],
   createActions: ["tax_rate_create_POST"],
   landing: {
     destinations: [
-      "tax-calendar",
       "tax-vat-return",
+      "tax-calendar",
       EC_SALES_ALIAS,
       "company-tax-regime-view",
       "tax-records",
@@ -231,7 +232,7 @@ export const category: CategoryDefinition = {
         "en-GLOBAL":
           "Draft VAT return and CSV/XML export for review before submitting through your tax portal or adviser.",
         "de-DE":
-          "Erstelle den Entwurf der Umsatzsteuer-Voranmeldung und exportiere ihn als CSV oder XML. Prüfe ihn vor der Abgabe über dein Steuerportal oder deine Steuerberatung.",
+          "Sieh, wie viel Umsatzsteuer du voraussichtlich zahlst, aus welchen Rechnungen der Betrag kommt und was deine Steuerberatung braucht.",
         "pl-PL":
           "Robocza deklaracja VAT z eksportem CSV/XML do weryfikacji przed złożeniem w portalu podatkowym lub z księgowym.",
         "fr-FR":
@@ -252,8 +253,8 @@ export const category: CategoryDefinition = {
     },
   },
   defaultEntry: {
-    [UserPermissionRole.ADMIN]: "tax-calendar",
-    [UserPermissionRole.CUSTOMER]: "tax-calendar",
+    [UserPermissionRole.ADMIN]: "tax-vat-return",
+    [UserPermissionRole.CUSTOMER]: "tax-vat-return",
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
@@ -412,7 +413,7 @@ export const category: CategoryDefinition = {
           alias: "tax-compliance",
           label: menuLabel({
             en: "Tax check",
-            de: "Steuer-Check",
+            de: "Steuerdaten prüfen",
             pl: "Kontrola podatkowa",
             fr: "Contrôle fiscal",
             it: "Controllo fiscale",
