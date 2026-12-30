@@ -1,7 +1,8 @@
 import "server-only";
 
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
-import { type ModelMessage, safeValidateTypes } from "@ai-sdk/provider-utils";
+import type { ModelMessage } from "@ai-sdk/provider-utils";
+import type { ToolSet, TypedToolCall } from "ai";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -15,6 +16,7 @@ import type { AiStreamT } from "../../stream/i18n";
 import type { RunToolCall } from "./tool-gateway";
 
 interface CallAcknowledgement {
+  call: Pick<TypedToolCall<ToolSet>, "input" | "invalid">;
   requiresConfirmation: boolean;
 }
 
@@ -45,8 +47,12 @@ export class NativeGatewayPump {
     private readonly t: AiStreamT,
   ) {}
 
-  acknowledgeCall(id: string, requiresConfirmation: boolean): void {
-    this.callAcks.get(id)?.({ requiresConfirmation });
+  acknowledgeCall(
+    id: string,
+    call: CallAcknowledgement["call"],
+    requiresConfirmation: boolean,
+  ): void {
+    this.callAcks.get(id)?.({ call, requiresConfirmation });
   }
 
   acknowledgeResult(id: string, stop: boolean): boolean {
@@ -81,7 +87,9 @@ export class NativeGatewayPump {
       return result(this.t("errors.userDeclinedTool"), true);
     }
 
-    if (admitted.requiresConfirmation) {
+    const { call } = admitted;
+    const requiresConfirmation = !call.invalid && admitted.requiresConfirmation;
+    if (requiresConfirmation) {
       endTurn();
     }
     const invalid = (): ErrorResponseType =>
@@ -89,18 +97,15 @@ export class NativeGatewayPump {
         message: this.t("errors.toolExecutionFailed"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
-    const validated = await safeValidateTypes({
-      value: args,
-      schema: tool.inputSchema,
-    });
-    const encoded = admitted.requiresConfirmation
+    // Keep the SDK's validated value, including any schema defaults and transforms.
+    const encoded = requiresConfirmation
       ? JSON.stringify({
           result: { status: "waiting_for_confirmation", toolName: name },
         })
-      : validated.success && tool.execute && !signal.aborted
+      : !call.invalid && tool.execute
         ? await Promise.resolve()
             .then(() =>
-              tool.execute?.(validated.value, {
+              tool.execute?.(call.input, {
                 toolCallId,
                 messages: this.messages,
                 abortSignal: signal,

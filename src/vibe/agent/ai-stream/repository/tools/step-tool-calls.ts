@@ -181,6 +181,7 @@ export class StepToolCalls {
     ctx.pendingToolMessages.set(effectiveToolCallId, result.pendingToolMessage);
     this.p.nativeSession?.gateway?.acknowledgeCall(
       effectiveToolCallId,
+      part,
       result.requiresConfirmation,
     );
 
