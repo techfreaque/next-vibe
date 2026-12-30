@@ -5,11 +5,23 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
-import { Methods, WidgetType } from "next-vibe/core/definition/enums";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { FINANCE_STATUS_ALIAS } from "../constants";
@@ -94,6 +106,10 @@ const quotaRouteSchema = z.object({
   closedReason: z.string().nullable(),
 });
 
+const { view, ...dashboard } = dashboardFields(scopedTranslation, {
+  period: "status.response.week",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -110,8 +126,57 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: FinanceStatusWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...view, schema: view.schema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "status.response.week",
+        figures: "status.response.sources",
+      }),
+      defaultStatusWindow: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "status.response.week",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      financeEarned: senseFigureField(scopedTranslation, "scalar", {
+        label: "status.widget.margin.earned",
+      }),
+      financeCost: senseFigureField(scopedTranslation, "scalar", {
+        label: "status.widget.margin.cost",
+      }),
+      financeMargin: senseFigureField(scopedTranslation, "scalar", {
+        label: "status.widget.margin.margin",
+      }),
+      financeMarginRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "status.widget.margin.pct",
+      }),
+      financePaidRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "status.widget.margin.paidPct",
+      }),
+      financeDaily: senseFigureField(scopedTranslation, "records", {
+        label: "status.response.days",
+      }),
+      financeIngest: senseFigureField(scopedTranslation, "records", {
+        label: "status.response.lastIngestAt",
+      }),
+      financeProviders: senseFigureField(scopedTranslation, "records", {
+        label: "status.widget.providers.title",
+      }),
+      financeRevenue: senseFigureField(scopedTranslation, "records", {
+        label: "status.widget.revenue.title",
+      }),
+      financeQuotas: senseFigureField(scopedTranslation, "records", {
+        label: "status.widget.quota.title",
+      }),
+      financeAlerts: senseFigureField(scopedTranslation, "records", {
+        label: "status.widget.alerts.title",
+      }),
+      financeThresholds: senseFigureField(scopedTranslation, "records", {
+        label: "status.widget.thresholds.title",
+      }),
       lastIngestAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "status.response.lastIngestAt",
@@ -181,6 +246,7 @@ const { GET } = createEndpoint({
     description: "success.description",
   },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         asOf: "2026-11-19T12:00:00.000Z",
@@ -280,6 +346,7 @@ const { GET } = createEndpoint({
   },
 });
 
+export type FinanceStatusRequest = typeof GET.types.RequestOutput;
 export type FinanceStatusResponseOutput = typeof GET.types.ResponseOutput;
 
 const definitions = { GET } as const;

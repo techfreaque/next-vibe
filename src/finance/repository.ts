@@ -190,6 +190,7 @@ import {
   spendEvidenceCopy,
 } from "./spend-evidence";
 import type { FinanceStatusResponseOutput } from "./status/definition";
+import { financeStatusRange } from "./status/range";
 import type {
   FinanceThresholdSetRequestOutput,
   FinanceThresholdSetResponseOutput,
@@ -3425,6 +3426,7 @@ export class FinanceRepository {
   static async status(
     t: FinanceT,
     logger: EndpointLogger,
+    requested?: { from: Date; to: Date },
   ): Promise<ResponseType<FinanceStatusResponseOutput>> {
     try {
       const now = FinanceRepository.deps.now();
@@ -3463,17 +3465,19 @@ export class FinanceRepository {
         };
       });
 
-      const expectedDays = 7;
+      const range = financeStatusRange(now, requested);
       const today = startOfUtcDay(now);
-      const since = new Date(today.getTime() - (expectedDays - 1) * DAY_MS);
-      const tomorrow = new Date(today.getTime() + DAY_MS);
+      const until =
+        requested && requested.to <= today
+          ? requested.to
+          : new Date(today.getTime() + DAY_MS);
       const rollups = await db
         .select()
         .from(financeDailyRollups)
         .where(
           and(
-            gte(financeDailyRollups.day, since),
-            lt(financeDailyRollups.day, tomorrow),
+            gte(financeDailyRollups.day, range.from),
+            lt(financeDailyRollups.day, until),
           ),
         )
         .orderBy(desc(financeDailyRollups.day));
@@ -3482,7 +3486,7 @@ export class FinanceRepository {
       // arrive in monthly / yearly lumps, provider cost arrives per call.
       const consumption = await ConsumptionRepository.valued(
         GraphResolution.ONE_DAY,
-        { from: since, to: now },
+        range,
         now,
       );
       const cashByDay = new Map(
