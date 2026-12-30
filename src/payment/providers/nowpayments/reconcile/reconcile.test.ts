@@ -212,4 +212,216 @@ describe("NOWPayments reconcile", () => {
       },
     });
   });
+
+  it("settles a partial payment credited by hand and books it with every other sale the books miss", async () => {
+    const { NowPaymentsReconcileRepository } = await import("./repository");
+    const { PaymentAccountingCaptureRepository } =
+      await import("../../../accounting/capture-retry/repository");
+    const { SalesAccountingRepository } =
+      await import("../../../accounting/repository");
+    const { paymentAccountingEvidence, paymentAccountingPostings } =
+      await import("../../../accounting/db");
+    const { paymentInvoices } = await import("../../../db");
+    await db.delete(paymentTransactions);
+    const partial = {
+      status: "partially_paid",
+      payAmount: "0.0002",
+      payCurrency: "btc",
+      actuallyPaid: "0.00018",
+    };
+    const checkout = (
+      session: string,
+      paymentId: string,
+      status: (typeof paymentTransactions.$inferInsert)["status"],
+      metadata: (typeof paymentTransactions.$inferInsert)["metadata"] = null,
+    ): typeof paymentTransactions.$inferInsert => ({
+      userId,
+      provider: PaymentProvider.NOWPAYMENTS,
+      mode: CheckoutMode.PAYMENT,
+      status,
+      providerSessionId: session,
+      providerPaymentIntentId: paymentId,
+      amount: "8.00",
+      currency: "USD",
+      // Older than any lookback: a missed sale never ages out.
+      createdAt: new Date("2026-01-05T00:00:00.000Z"),
+      metadata,
+    });
+    const rows = await db
+      .insert(paymentTransactions)
+      .values([
+        checkout("8101", "7101", PaymentStatus.PROCESSING, {
+          nowpayments: { payments: { "7101": partial } },
+          nowpaymentsPartialCredits: {
+            "7101": {
+              credits: 720,
+              mail: "manual",
+              amounts: {
+                received: "0.00018",
+                expected: "0.0002",
+                shortfall: "0.00002",
+                currency: "BTC",
+              },
+            },
+          },
+        }),
+        // Not credited yet: stays open and out of the books.
+        checkout("8102", "7102", PaymentStatus.PROCESSING, {
+          nowpayments: { payments: { "7102": partial } },
+        }),
+        checkout("8103", "7103", PaymentStatus.SUCCEEDED),
+        checkout("8104", "7104", PaymentStatus.SUCCEEDED),
+      ])
+      .returning({
+        id: paymentTransactions.id,
+        session: paymentTransactions.providerSessionId,
+      });
+    const idOf = (session: string): string =>
+      rows.find((row) => row.session === session)?.id ?? "";
+    await db.insert(paymentInvoices).values(
+      ["8101", "8103"].map<typeof paymentInvoices.$inferInsert>((providerInvoiceId) => ({
+        userId,
+        providerInvoiceId,
+        amount: "8.00",
+        currency: "USD",
+        metadata: { productId: "offer-fixture", type: "credit_pack" },
+      })),
+    );
+    const posting = (
+      transactionId: string,
+      externalId: string,
+      grossMinor: number,
+    ): typeof paymentAccountingPostings.$inferInsert => ({
+      companyId: crypto.randomUUID(),
+      mappingId: crypto.randomUUID(),
+      journalEntryId: crypto.randomUUID(),
+      transactionId,
+      provider: PaymentProvider.NOWPAYMENTS,
+      merchantId: "merchant",
+      sourceKind: "sale",
+      externalId,
+      currency: "USD",
+      grossMinor,
+      netMinor: grossMinor,
+      taxMinor: 0,
+      sourceDate: new Date(),
+      evidenceDigest: externalId,
+    });
+    await db
+      .insert(paymentAccountingPostings)
+      .values(posting(idOf("8104"), "7104", 800));
+    await db.insert(paymentWebhooks).values({
+      providerEventId: "7101_partially_paid",
+      eventType: "payment_intent.processing",
+      processed: true,
+      data: {},
+      createdAt: new Date("2026-01-05T10:00:00.000Z"),
+    });
+
+    const enabled = spyOn(
+      PaymentAccountingCaptureRepository,
+      "captureEnabled",
+    ).mockResolvedValue(true);
+    const post = spyOn(
+      SalesAccountingRepository,
+      "postConfigured",
+    ).mockImplementation(async (evidenceId) => {
+      const [evidence] = await db
+        .select()
+        .from(paymentAccountingEvidence)
+        .where(eq(paymentAccountingEvidence.id, evidenceId));
+      await db
+        .insert(paymentAccountingPostings)
+        .values(
+          posting(
+            idOf(evidence?.checkoutId ?? ""),
+            evidence?.externalId ?? "",
+            evidence?.grossMinor ?? 0,
+          ),
+        );
+      return {
+        status: "posted",
+        invoiceId: null,
+        journalEntryId: crypto.randomUUID(),
+        receiptEntryId: null,
+      };
+    });
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        async (url: string | URL | Request) => {
+          const paid = String(url).endsWith("/payment/7101");
+          return Response.json({
+            payment_id: paid ? 7101 : 7103,
+            invoice_id: paid ? 8101 : 8103,
+            payment_status: paid ? "partially_paid" : "finished",
+            order_id: `${userId}_order`,
+            price_currency: "usd",
+            price_amount: 8,
+            pay_currency: "btc",
+            pay_amount: 0.0002,
+            actually_paid: paid ? 0.00018 : 0.0002,
+            outcome_currency: "sol",
+            outcome_amount: 0.05,
+            updated_at: "2026-01-06T10:00:00.000Z",
+          });
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    const reconcile = (): ReturnType<
+      typeof NowPaymentsReconcileRepository.reconcile
+    > =>
+      NowPaymentsReconcileRepository.reconcile(
+        { lookbackDays: 1, limit: 10, dryRun: false },
+        logger,
+        "en-US",
+        t,
+      );
+    try {
+      expect(await reconcile()).toMatchObject({
+        success: true,
+        data: { checkedCount: 2, updatedCount: 2, failedCount: 0 },
+      });
+      const evidence = await db
+        .select()
+        .from(paymentAccountingEvidence)
+        .orderBy(paymentAccountingEvidence.externalId);
+      expect(evidence).toMatchObject([
+        {
+          externalId: "7101",
+          grossMinor: 720,
+          currency: "USD",
+          sourceDate: new Date("2026-01-05T10:00:00.000Z"),
+        },
+        {
+          externalId: "7103",
+          grossMinor: 800,
+          currency: "USD",
+          sourceDate: new Date("2026-01-06T10:00:00.000Z"),
+        },
+      ]);
+      const settled = await db
+        .select({
+          session: paymentTransactions.providerSessionId,
+          status: paymentTransactions.status,
+          amount: paymentTransactions.amount,
+        })
+        .from(paymentTransactions)
+        .orderBy(paymentTransactions.providerSessionId);
+      expect(settled.slice(0, 2)).toEqual([
+        { session: "8101", status: PaymentStatus.SUCCEEDED, amount: "7.20" },
+        { session: "8102", status: PaymentStatus.PROCESSING, amount: "8.00" },
+      ]);
+      // The second run finds nothing left to book.
+      expect(await reconcile()).toMatchObject({
+        success: true,
+        data: { checkedCount: 0, updatedCount: 0, failedCount: 0 },
+      });
+      expect(post).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchMock.mockRestore();
+      post.mockRestore();
+      enabled.mockRestore();
+    }
+  });
 });

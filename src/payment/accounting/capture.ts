@@ -11,8 +11,13 @@ import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write"
 import { platformCatalogSku } from "@/products/catalog/platform-sku";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
-import { PaymentProvider } from "../enum";
+import { PaymentProvider, PaymentStatus } from "../enum";
 import { paymentEnv } from "../env";
+import { decimalToMinor } from "../money";
+import {
+  nowPaymentsRecordFromEvent,
+  readPartialCreditReceipts,
+} from "../providers/nowpayments/payment-record";
 import type { WebhookEvent } from "../providers/types";
 import { getWhopCredentials } from "../providers/whop/config";
 import { paymentAccountingCaptureRetries } from "./capture-retry/db";
@@ -100,6 +105,33 @@ export async function deferWhopSaleLedgerCapture(
   return true;
 }
 
+/** What an underpaid crypto checkout was credited for, in minor units. */
+async function readSettledPartialMinor(
+  event: WebhookEvent,
+): Promise<number | undefined> {
+  const payment = nowPaymentsRecordFromEvent(event);
+  if (payment?.status !== "partially_paid") {
+    return undefined;
+  }
+  const [checkout] = await db
+    .select({
+      amount: paymentTransactions.amount,
+      metadata: paymentTransactions.metadata,
+    })
+    .from(paymentTransactions)
+    .where(
+      and(
+        eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+        eq(paymentTransactions.providerSessionId, payment.invoiceId),
+        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+      ),
+    );
+  return checkout &&
+    readPartialCreditReceipts(checkout.metadata)[payment.paymentId]
+    ? (decimalToMinor(checkout.amount) ?? undefined)
+    : undefined;
+}
+
 export async function captureVerifiedAccountingEvidence(
   provider: typeof paymentAccountingEvidence.$inferInsert.provider,
   body: string,
@@ -159,6 +191,10 @@ export async function captureVerifiedAccountingEvidence(
   const productId = event.data.metadata?.productId;
   const interval = event.data.metadata?.billingInterval;
   const offerId = productId && platformCatalogSku(productId, interval);
+  const settledPartialMinor =
+    provider === PaymentProvider.NOWPAYMENTS
+      ? await readSettledPartialMinor(event)
+      : undefined;
   let evidence = readVerifiedAccountingEvidence(
     body,
     provider,
@@ -169,6 +205,7 @@ export async function captureVerifiedAccountingEvidence(
     provider === PaymentProvider.NOWPAYMENTS
       ? event.data.metadata?.invoiceId
       : undefined,
+    settledPartialMinor,
   );
   if (!evidence && provider === PaymentProvider.STRIPE) {
     if (

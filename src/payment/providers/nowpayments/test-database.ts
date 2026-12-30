@@ -1,5 +1,12 @@
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+
+import { paymentAccountingCaptureRetries } from "../../accounting/capture-retry/db";
+import {
+  paymentAccountingEvidence,
+  paymentAccountingPostings,
+} from "../../accounting/db";
 
 export function createNowPaymentsTestDatabase(): {
   db: PgliteDatabase;
@@ -48,6 +55,9 @@ export function createNowPaymentsTestDatabase(): {
           pack_id uuid, credits numeric(16, 6) NOT NULL, grant_reason text,
           created_at timestamp NOT NULL DEFAULT now()
         );
+        ${looseTable(paymentAccountingEvidence)}
+        ${looseTable(paymentAccountingPostings)}
+        ${looseTable(paymentAccountingCaptureRetries)}
       `);
     },
     close: (): Promise<void> => pg.close(),

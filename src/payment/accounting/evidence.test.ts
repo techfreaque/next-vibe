@@ -98,6 +98,45 @@ it("retains native NOWPayments amounts with an explicit credential identity and 
   expect(read({ ...nowPayment, payment_status: "waiting" })).toBeUndefined();
 });
 
+it("books a credited underpaid crypto checkout as a sale of what arrived, on the day it arrived", () => {
+  const received = new Date("2026-12-15T16:05:34.000Z");
+  const read = (
+    settledMinor?: number,
+    payment: Record<string, string | number> = {},
+  ) =>
+    readVerifiedAccountingEvidence(
+      JSON.stringify({
+        ...nowPayment,
+        payment_status: "partially_paid",
+        price_currency: "usd",
+        price_amount: 8,
+        pay_currency: "btc",
+        pay_amount: 0.0002,
+        actually_paid: 0.00018,
+        outcome_currency: "sol",
+        outcome_amount: 0.05,
+        updated_at: "2026-12-22T09:00:00.000Z",
+        ...payment,
+      }),
+      PaymentProvider.NOWPAYMENTS,
+      "merchant",
+      "offer-fixture",
+      undefined,
+      received,
+      undefined,
+      settledMinor,
+    );
+  expect(read(720)).toMatchObject({
+    currency: "USD",
+    grossMinor: 720,
+    sourceKind: "sale",
+    sourceDate: received,
+  });
+  expect(read()).toBeUndefined();
+  expect(read(800)).toBeUndefined();
+  expect(read(720, { actually_paid: 0.0002 })).toBeUndefined();
+});
+
 const whopMoney = (
   amount: string,
   currency = "usd",

@@ -788,7 +788,7 @@ const nowPayment = z.object({
   invoice_id: z
     .union([opaqueId, z.number().int().positive().max(Number.MAX_SAFE_INTEGER)])
     .nullish(),
-  payment_status: z.literal("finished"),
+  payment_status: z.enum(["finished", "partially_paid"]),
   price_currency: isoCurrency,
   pay_currency: opaqueId,
   outcome_currency: opaqueId,
@@ -813,6 +813,7 @@ export function readVerifiedAccountingEvidence(
   whopMerchantEvidence?: WhopMerchantEvidence,
   receivedAt?: Date,
   linkedCheckoutId?: string,
+  settledPartialMinor?: number,
 ): AccountingEvidence | undefined {
   const payload = parseJson(body);
   if (payload === undefined) {
@@ -832,14 +833,20 @@ export function readVerifiedAccountingEvidence(
     return undefined;
   }
   const payment = parsed.data;
-  const gross = decimalToMinor(payment.price_amount);
+  // An underpaid checkout is a sale of what arrived, once it was credited.
+  const partial = payment.payment_status === "partially_paid";
+  const price = decimalToMinor(payment.price_amount);
+  const gross = partial ? settledPartialMinor : price;
   const checkoutId =
     payment.invoice_id === null || payment.invoice_id === undefined
       ? linkedCheckoutId
       : String(payment.invoice_id);
-  const sourceDate = payment.updated_at
-    ? new Date(payment.updated_at)
-    : receivedAt;
+  // A payment read again later never moves past the day it was reported.
+  const reported = [payment.updated_at, receivedAt].flatMap((day) =>
+    day ? [new Date(day).getTime()] : [],
+  );
+  const sourceDate =
+    reported.length > 0 ? new Date(Math.min(...reported)) : undefined;
   const paid = positivePaymentAmount.safeParse(payment.actually_paid);
   const quoted = positivePaymentAmount.safeParse(payment.pay_amount);
   const outcome = positivePaymentAmount.safeParse(payment.outcome_amount);
@@ -853,11 +860,13 @@ export function readVerifiedAccountingEvidence(
     !sourceDate ||
     !paid.success ||
     !outcome.success ||
-    (sameCurrency
-      ? decimalToMinor(payment.actually_paid) !== gross ||
-        (decimalToMinor(payment.outcome_amount) ?? 0) <= 0 ||
-        outcome.data > Number(payment.price_amount)
-      : !quoted.success || paid.data < quoted.data)
+    (partial
+      ? !price || gross >= price || !quoted.success || paid.data >= quoted.data
+      : sameCurrency
+        ? decimalToMinor(payment.actually_paid) !== gross ||
+          (decimalToMinor(payment.outcome_amount) ?? 0) <= 0 ||
+          outcome.data > Number(payment.price_amount)
+        : !quoted.success || paid.data < quoted.data)
   ) {
     return undefined;
   }

@@ -5,7 +5,16 @@
 
 import "server-only";
 
-import { and, desc, eq, gt, inArray, isNotNull } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -18,12 +27,16 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { paymentAccountingCaptureRetries } from "../../../accounting/capture-retry/db";
+import { PaymentAccountingCaptureRepository } from "../../../accounting/capture-retry/repository";
+import { paymentAccountingPostings } from "../../../accounting/db";
 import { paymentTransactions } from "../../../db";
 import { PaymentProvider, PaymentStatus } from "../../../enum";
 import { PaymentRepository } from "../../../repository";
 import {
   registerManualPartialCredits,
   sendPendingPartialCreditNotices,
+  settleManualPartialCredits,
   settleNowPaymentsPartialCredit,
 } from "../partial-credit";
 import { readNowPaymentsRecords } from "../payment-record";
@@ -45,6 +58,101 @@ const OPEN_STATUSES = [
 ];
 
 export class NowPaymentsReconcileRepository {
+  /**
+   * Paid checkouts without a sale in the books, of any age. A credited partial
+   * payment has no "finished" delivery, and a delivery the capture skipped
+   * leaves no retry row, so neither reaches the books on its own.
+   */
+  private static async bookMissingSales(
+    provider: NOWPaymentsProvider,
+    limit: number,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    signal?: AbortSignal,
+  ): Promise<{ checked: number; booked: number; failed: number }> {
+    const counts = { checked: 0, booked: 0, failed: 0 };
+    if (!(await PaymentAccountingCaptureRepository.captureEnabled())) {
+      return counts;
+    }
+    const retries = paymentAccountingCaptureRetries;
+    const rows = await db
+      .select({
+        id: paymentTransactions.id,
+        invoiceId: paymentTransactions.providerSessionId,
+        paymentId: paymentTransactions.providerPaymentIntentId,
+      })
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+          eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+          isNotNull(paymentTransactions.providerSessionId),
+          isNotNull(paymentTransactions.providerPaymentIntentId),
+          notExists(
+            db
+              .select({ id: paymentAccountingPostings.id })
+              .from(paymentAccountingPostings)
+              .where(
+                and(
+                  eq(
+                    paymentAccountingPostings.transactionId,
+                    paymentTransactions.id,
+                  ),
+                  eq(paymentAccountingPostings.sourceKind, "sale"),
+                ),
+              ),
+          ),
+          // The retry task owns a delivery once it has a row.
+          notExists(
+            db
+              .select({ id: retries.id })
+              .from(retries)
+              .where(
+                and(
+                  eq(retries.provider, PaymentProvider.NOWPAYMENTS),
+                  sql`split_part(${retries.providerEventId}, '_', 1) = ${paymentTransactions.providerPaymentIntentId}`,
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(desc(paymentTransactions.createdAt))
+      .limit(limit);
+    for (const row of rows) {
+      if (signal?.aborted || !row.invoiceId || !row.paymentId) {
+        break;
+      }
+      counts.checked += 1;
+      const fetched = await provider.fetchPaymentEvent(
+        row.paymentId,
+        row.invoiceId,
+        logger,
+        locale,
+        signal,
+      );
+      if (!fetched.success) {
+        counts.failed += 1;
+        continue;
+      }
+      const { event, body } = fetched.data;
+      const result = await PaymentAccountingCaptureRepository.captureOnDelivery(
+        PaymentProvider.NOWPAYMENTS,
+        body,
+        // The checkout is settled, also when the provider still says partial.
+        { ...event, type: "checkout.session.completed" },
+        logger,
+        locale,
+      );
+      if (result.kind === "posted") {
+        counts.booked += 1;
+        logger.info("Missing crypto sale booked", { transactionId: row.id });
+      } else {
+        counts.failed += 1;
+      }
+    }
+    return counts;
+  }
+
   static async reconcile(
     data: NowPaymentsReconcileRequestOutput,
     logger: EndpointLogger,
@@ -181,9 +289,22 @@ export class NowPaymentsReconcileRepository {
       if (signal?.aborted) {
         return failed();
       }
+      await settleManualPartialCredits();
+      const sales = await NowPaymentsReconcileRepository.bookMissingSales(
+        provider,
+        data.limit,
+        logger,
+        locale,
+        signal,
+      );
+      updatedCount += sales.booked;
+      failedCount += sales.failed;
+      if (signal?.aborted) {
+        return failed();
+      }
       failedCount += await sendPendingPartialCreditNotices(data.limit, logger);
       return success({
-        checkedCount: rows.length,
+        checkedCount: rows.length + sales.checked,
         updatedCount,
         failedCount,
         dryRunApplied: false,

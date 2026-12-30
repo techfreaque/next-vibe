@@ -174,6 +174,59 @@ export async function registerManualPartialCredits(
   return true;
 }
 
+/** The invoice amount in proportion to the coins that arrived. */
+function partialInvoiceAmount(
+  checkout: Checkout,
+  amounts: { received: string; expected: string },
+): number {
+  return (
+    Number(checkout.amount) *
+    (Number(amounts.received) / Number(amounts.expected))
+  );
+}
+
+/**
+ * A partial payment credited by hand is as final as an automatic one: the
+ * checkout then holds what was paid and counts as a sale.
+ */
+export async function settleManualPartialCredits(): Promise<void> {
+  await db.transaction(async (tx) => {
+    const checkouts = await tx
+      .select()
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+          eq(paymentTransactions.status, PaymentStatus.PROCESSING),
+          sql`${paymentTransactions.metadata} @? '$.nowpaymentsPartialCredits.* ? (@.mail == "manual")'`,
+        ),
+      )
+      .for("no key update");
+    for (const checkout of checkouts) {
+      const receipts = Object.entries(
+        readPartialCreditReceipts(checkout.metadata),
+      );
+      const [first] = receipts;
+      const records = readNowPaymentsRecords(checkout.metadata);
+      if (
+        !first?.[1].amounts ||
+        receipts.length !== 1 ||
+        records[first[0]]?.status !== "partially_paid" ||
+        Object.values(records).some(({ status }) => status === "finished")
+      ) {
+        continue;
+      }
+      await saveReceipt(
+        tx,
+        checkout,
+        first[0],
+        first[1],
+        partialInvoiceAmount(checkout, first[1].amounts).toFixed(2),
+      );
+    }
+  });
+}
+
 /** Call only with the current payment returned by the authenticated provider API. */
 export async function settleNowPaymentsPartialCredit(
   event: WebhookEvent,
@@ -250,7 +303,7 @@ export async function settleNowPaymentsPartialCredit(
         return { status: "failed" };
       }
       const ratio = Number(amounts.received) / Number(amounts.expected);
-      const amountPaid = invoiceAmount * ratio;
+      const amountPaid = partialInvoiceAmount(checkout, amounts);
       const productId =
         purchase.data.type === "subscription"
           ? getTierProductForPlan(purchase.data.planId)
