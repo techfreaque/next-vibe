@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { type SQL, sql } from "drizzle-orm";
+import { type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { users } from "next-vibe/identity/user/db";
 
 import { FINANCE_CONFIG } from "@/finance/config";
@@ -68,6 +68,18 @@ export function collectionUsdSql(
 /** Timestamp literal comparable with UTC timestamp-without-time-zone columns. */
 export function utcTs(date: Date): SQL {
   return sql`(${date.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+}
+
+/** UTC payment time from a signed Whop checkout receipt, including older JSON strings. */
+export function whopCheckoutPaidAtSql(data: SQLWrapper): SQL {
+  const paidAt = sql`CASE
+    WHEN jsonb_typeof(${data}) = 'object' THEN ${data} #>> '{data,paid_at}'
+    WHEN jsonb_typeof(${data}) = 'string' AND pg_input_is_valid(${data} #>> '{}', 'jsonb')
+      THEN (${data} #>> '{}')::jsonb #>> '{data,paid_at}'
+  END`;
+  return sql`CASE WHEN pg_input_is_valid(${paidAt}, 'timestamptz')
+    THEN (${paidAt})::timestamptz AT TIME ZONE 'UTC'
+  END`;
 }
 
 /**

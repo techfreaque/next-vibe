@@ -12,6 +12,7 @@ import {
   refundReasonIsFraud,
   REPORTABLE_PAYMENT_SQL,
   reportingUserSql,
+  whopCheckoutPaidAtSql,
 } from "@/payment/analytics/money-sql";
 import {
   CheckoutMode,
@@ -96,6 +97,8 @@ export function paidSubscriptionTermsSql(
 ): SQL {
   const scheduledEnd = sql`COALESCE(s.cancel_at,
     CASE WHEN s.cancel_at_period_end THEN s.current_period_end END)`;
+  // An older Whop transaction can predate the start of coverage by the time spent in checkout.
+  const paidAt = sql`COALESCE(${whopCheckoutPaidAtSql(sql`checkout.data`)}, pt.created_at)`;
   return sql`
     WITH members AS (
       SELECT s.id, s.user_id, s.status, s.provider, s.provider_subscription_id, s.plan_id,
@@ -107,7 +110,7 @@ export function paidSubscriptionTermsSql(
         AND ${reportingUserSql("s.user_id", includeInternal)}
     ), receipts AS (
       SELECT pt.id, m.id AS subscription_id, pt.provider, pt.currency, pt.amount,
-        pt.created_at AT TIME ZONE 'UTC' AS paid_at, m.current_period_start, m.current_period_end, m.status AS member_status,
+        ${paidAt} AT TIME ZONE 'UTC' AS paid_at, m.current_period_start, m.current_period_end, m.status AS member_status,
         pt.provider <> ${PaymentProvider.NOWPAYMENTS}
           AND COALESCE(pt.metadata->>${PAY_ONCE_METADATA_KEY} <> 'true', true)
           AND (pt.provider <> m.provider OR m.interval <> ${ONE_TIME_INTERVAL}) AS auto_renews,
@@ -138,6 +141,9 @@ export function paidSubscriptionTermsSql(
         ${collectionUsdSql("pt.amount", "pt.currency", "pt.provider", "pt.created_at")} AS usd
       FROM members m
       JOIN payment_transactions pt ON pt.user_id = m.user_id
+      LEFT JOIN payment_webhooks checkout ON pt.provider = ${PaymentProvider.WHOP}
+        AND checkout.provider_event_id = 'whop_payment_' || pt.provider_payment_intent_id
+        AND checkout.event_type = 'checkout.session.completed'
       LEFT JOIN subscription_provider_switches sw
         ON sw.user_id = m.user_id AND sw.status IN (${SwitchStatus.COMPLETED}, ${SwitchStatus.CANCEL_FAILED})
         AND sw.id::text = pt.metadata->>'switchId'
@@ -149,7 +155,7 @@ export function paidSubscriptionTermsSql(
           AND p.from_provider = pt.provider
           AND (p.from_subscription_id = pt.metadata->>'subscriptionId'
             OR pt.metadata->>'subscriptionId' IS NULL)
-          AND p.completed_at >= pt.created_at AT TIME ZONE 'UTC'
+          AND p.completed_at >= ${paidAt} AT TIME ZONE 'UTC'
         ORDER BY p.completed_at LIMIT 1
       ) old_switch ON true
       LEFT JOIN LATERAL (
@@ -184,7 +190,7 @@ export function paidSubscriptionTermsSql(
       WHERE ${REPORTABLE_PAYMENT_SQL} AND ${paidStatusSql("pt")}
         AND pt.mode <> ${CheckoutMode.SETUP} AND ${paymentKindSql("pt")} <> 'pack'
         AND pt.amount::numeric > 0
-        AND pt.created_at AT TIME ZONE 'UTC' < ${tzSql(through)}
+        AND ${paidAt} AT TIME ZONE 'UTC' < ${tzSql(through)}
     ), dated AS (
       SELECT r.*,
         COALESCE(switch_start, grant_start,

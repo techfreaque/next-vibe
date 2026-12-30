@@ -13,7 +13,12 @@ import type { QueryResultRow } from "pg";
 
 import { CHECKOUT_OPENED_META } from "../../checkout/opened-event";
 import { PaymentProvider } from "../../enum";
-import { paidStatusSql, reportingUserSql, utcTs } from "../money-sql";
+import {
+  paidStatusSql,
+  reportingUserSql,
+  utcTs,
+  whopCheckoutPaidAtSql,
+} from "../money-sql";
 import { CHECKOUT_CONVERSION_HOURS } from "./constants";
 
 interface CheckoutCounts extends QueryResultRow {
@@ -74,21 +79,11 @@ export async function readCheckoutConversion(
         SELECT 1 FROM payment_transactions pt
         JOIN payment_webhooks w ON w.provider_event_id = 'whop_payment_' || pt.provider_payment_intent_id
           AND w.event_type = 'checkout.session.completed'
-        CROSS JOIN LATERAL (
-          SELECT CASE
-            WHEN jsonb_typeof(w.data) = 'object' THEN w.data #>> '{data,paid_at}'
-            WHEN jsonb_typeof(w.data) = 'string' AND pg_input_is_valid(w.data #>> '{}', 'jsonb')
-              THEN (w.data #>> '{}')::jsonb #>> '{data,paid_at}'
-          END AS paid_at
-        ) receipt
         WHERE pt.provider = ${PaymentProvider.WHOP}
           AND pt.provider_session_id = o.session_id AND pt.user_id = o.buyer_id
           AND ${paidStatusSql("pt")}
-          AND CASE WHEN pg_input_is_valid(receipt.paid_at, 'timestamptz')
-            THEN (receipt.paid_at::timestamptz AT TIME ZONE 'UTC')
-              BETWEEN o.opened_at AND o.opened_at + ${maturity}
-            ELSE false
-          END
+          AND ${whopCheckoutPaidAtSql(sql`w.data`)}
+            BETWEEN o.opened_at AND o.opened_at + ${maturity}
       ) AS paid
       FROM first_checkout o
       WHERE o.opened_at <= ${utcTs(now)} - ${maturity}
