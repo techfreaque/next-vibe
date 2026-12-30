@@ -158,6 +158,7 @@ export function BaseMessageInput({
           existingInputText={content}
           error={voice.error}
           creditRecovery={voice.creditRecovery}
+          creditAllowance={voice.creditAllowance}
           hasSavedAudio={voice.hasSavedAudio}
           onCancel={voice.cancelRecording}
           onTogglePause={voice.togglePause}

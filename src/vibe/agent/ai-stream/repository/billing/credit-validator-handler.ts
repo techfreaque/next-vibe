@@ -30,6 +30,12 @@ import {
 import type { ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 
+/** The daily limit that ends this turn before the wallet is empty. */
+export interface DailyLimit {
+  message: TranslatedKeyType;
+  allowance?: AllowanceRefusal;
+}
+
 export interface SetupCreditRefusal {
   gate:
     | "wallet-balance"
@@ -60,7 +66,7 @@ export class CreditValidatorHandler {
       balance: number;
       /** The credits the wallet shows, for messages to the user */
       walletBalance: number;
-      dailyLimitMessage?: TranslatedKeyType;
+      dailyLimit?: DailyLimit;
       freeTierReservationId?: string;
     }>
   > {
@@ -248,9 +254,12 @@ export class CreditValidatorHandler {
           capGate.data?.remaining ?? eligible.data,
         ),
         walletBalance: validationResult.data.balance,
-        dailyLimitMessage:
+        dailyLimit:
           capGate.data && capGate.data.remaining < eligible.data
-            ? capGate.data.limitMessage
+            ? {
+                message: capGate.data.limitMessage,
+                allowance: capGate.data.limitedBy,
+              }
             : undefined,
       },
     };

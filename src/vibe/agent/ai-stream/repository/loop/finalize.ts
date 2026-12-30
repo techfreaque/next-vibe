@@ -350,7 +350,7 @@ export async function complete(
   const balanceAnswer =
     ctx.limitAnswer === "balance" && !ctx.creditBudgetStopped;
   const budgetMessage =
-    state.p.dailyLimitMessage ??
+    state.p.dailyLimit?.message ??
     (balanceAnswer
       ? t("errors.balanceAnsweredEarly")
       : ctx.creditBudgetStopped &&
@@ -521,6 +521,7 @@ export async function complete(
     pausedAt,
     checkpointedToolStep,
     budgetMessage,
+    budgetAllowance: state.p.dailyLimit?.allowance,
     budgetMessageKey,
     balanceAnswer,
     emptyAnswerKey,

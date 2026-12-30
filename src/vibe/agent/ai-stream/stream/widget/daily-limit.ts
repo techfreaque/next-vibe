@@ -1,11 +1,3 @@
-/**
- * Pure helpers behind the daily free limit card (out-of-credits-card.tsx):
- * which lighter model still fits what is left today, and when the limit
- * resets in the viewer's own clock.
- */
-
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -67,29 +59,4 @@ export function findLighterModel({
     }
   }
   return best;
-}
-
-/** Reset time in the viewer's zone ("01:00") and how far away ("in 5 hours"). */
-export function describeReset(
-  resetsAt: string,
-  locale: CountryLanguage,
-  now: Date = new Date(),
-): { time: string; relative: string } {
-  const reset = new Date(resetsAt);
-  const time = reset.toLocaleTimeString(stableIntlLocale(locale), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const minutes = Math.max(
-    1,
-    Math.ceil((reset.getTime() - now.getTime()) / 60_000),
-  );
-  const relativeFormat = new Intl.RelativeTimeFormat(stableIntlLocale(locale), {
-    numeric: "always",
-  });
-  const relative =
-    minutes < 60
-      ? relativeFormat.format(minutes, "minute")
-      : relativeFormat.format(Math.round(minutes / 60), "hour");
-  return { time, relative };
 }

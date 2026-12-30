@@ -3,7 +3,11 @@
 import "server-only";
 
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
-import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import {
+  type AllowanceRefusal,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 
 import { publicFailureReason } from "../../providers/wire/provider-failure-detail";
 import { isProviderRequestFailureLogged } from "../../providers/wire/provider-failure-receipt";
@@ -20,6 +24,8 @@ export interface AnswerNotice {
   pausedAt: TurnPause | null;
   checkpointedToolStep: boolean;
   budgetMessage: TranslatedKeyType;
+  /** Set when a shared or daily limit, not the wallet, ended the turn. */
+  budgetAllowance: AllowanceRefusal | undefined;
   budgetMessageKey: "errors.creditBudgetReached" | "errors.insufficientCredits";
   /** The last affordable step went to the answer. */
   balanceAnswer: boolean;
@@ -55,6 +61,7 @@ export async function showMissingAnswer(
     pausedAt,
     checkpointedToolStep,
     budgetMessage,
+    budgetAllowance,
     balanceAnswer,
     emptyAnswerKey,
     walletCreditCost,
@@ -108,6 +115,7 @@ export async function showMissingAnswer(
       error: fail({
         message: budgetMessage,
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        allowance: budgetAllowance,
       }),
       content: budgetMessage,
       parentId: ctx.lastParentId,
@@ -261,6 +269,7 @@ export async function showEmptyStream(
     pausedAt,
     checkpointedToolStep,
     budgetMessage,
+    budgetAllowance,
     budgetMessageKey,
     emptyAnswerKey,
     walletCreditCost,
@@ -390,6 +399,7 @@ export async function showEmptyStream(
       errorType: StreamErrorType.STREAM_ERROR,
       error: fail({
         message: emptyMessage,
+        allowance: emptyKey === budgetMessageKey ? budgetAllowance : undefined,
         errorType:
           emptyKey === "errors.creditBudgetReached" ||
           emptyKey === "errors.insufficientCredits"

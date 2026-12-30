@@ -782,18 +782,9 @@ export const translations: typeof enTranslations = {
       description:
         "Siapa pun bisa membaca utas publik. Buat akun gratis untuk membuka utas atau membalas. Setelah itu, Anda langsung kembali ke sini.",
     },
-    noCredits: {
-      title: "Kredit habis",
-      addCredits: "Tambah kredit",
-      description: "Saldo Anda kosong. Isi ulang untuk melanjutkan obrolan.",
-    },
     creditsLoadFailed: {
       title: "Saldo gagal dimuat.",
       retry: "Coba lagi",
-    },
-    insufficientCredits: {
-      title: "Kredit tidak cukup (butuh {{cost}}, tersedia {{balance}})",
-      description: "Isi ulang atau pilih model yang lebih murah.",
     },
     noModel: {
       title: "Belum ada model yang dipilih",
@@ -823,58 +814,19 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Pembayaran paket Anda sudah jatuh tempo",
+      pastDueDetail: "Periksa pembayaran untuk memperpanjang paket.",
+      reviewPayment: "Periksa pembayaran",
+      balance: "Kredit Anda tersisa {{balance}}.",
+      pack: "Beli paket kredit · {{price}}",
+      freeUsed: "Kredit gratis Anda bulan ini sudah habis",
+      refillOn: "Kredit baru datang pada {{date}}.",
+      plan: "Ambil {{name}}: {{price}}/bulan",
+    },
     dismiss: "Tutup",
-    dailyLimit: {
-      title: "Batas gratis hari ini tercapai",
-      requestTitle: "Pesan ini melebihi batas gratis hari ini",
-      whyRequest:
-        "Pesan ini memerlukan sekitar {{required}} kredit. Saat ini Anda bisa memakai {{remaining}} kredit gratis.",
-      whyCaller:
-        "Kredit gratis memiliki batas harian per perangkat dan jaringan.",
-      whyPool:
-        "Semua pengunjung berbagi satu batas kredit gratis harian. Jatah hari ini sudah habis.",
-      whyHighDemand:
-        "Jam ramai: pemakaian gratis saat ini dibatasi {{limit}} kredit per hari. Batas diatur ulang pukul 00:00 UTC.",
-      whyHighDemandRequest:
-        "Jam ramai: pemakaian gratis saat ini dibatasi {{limit}} kredit per hari (diatur ulang pukul 00:00 UTC). Pesan ini memerlukan sekitar {{required}} kredit, sedangkan sisa jatah Anda hari ini {{remaining}}.",
-      raiseGuest:
-        "Dengan akun gratis, batas harian Anda naik menjadi {{next}} kredit.",
-      raiseAccount:
-        "Dengan berlangganan newsletter, batas harian Anda naik menjadi {{next}} kredit.",
-      poolExhaustedTitle: "Jatah gratis hari ini sudah habis",
-      whyPoolExhausted:
-        "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform sudah habis. Ini tidak terkait saldo kamu sendiri. Jatah diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
-      kept: "{{balance}} kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",
-      lighterFits: "Jatah hari ini masih cukup untuk {{model}}.",
-      pickLighter: "Pilih model yang lebih hemat",
-      guestPlan:
-        "Ingin lanjut sekarang? Buat akun gratis untuk memilih paket. Kredit berbayar langsung bisa dipakai.",
-    },
-    slotFull: {
-      title: "Kredit gratis kembali pukul {{time}}",
-      description:
-        "Kredit gratis jam ini sudah habis untuk semua pengguna. Ini bukan soal saldo Anda: jam berikutnya dibuka {{relative}}.",
-      kept: "{{balance}} kredit gratis Anda tetap aman.",
-      backTitle: "Kredit gratis sudah kembali",
-      backDescription: "Jam baru sudah dimulai. Kirim pesan Anda lagi.",
-      pacedDescription:
-        "Kredit gratis dibuka bertahap sepanjang jam, dan jatah tahap ini sudah habis. Ini bukan soal saldo Anda: tahap berikutnya dibuka {{relative}}.",
-      pacedBackDescription:
-        "Tahap berikutnya sudah dibuka. Kirim pesan Anda lagi.",
-      notify: "Kabari saya lewat email",
-      notifyBooked: "Beres. Kami akan mengirim email pukul {{time}}.",
-      planLine:
-        "Tidak mau menunggu? Kredit berbayar tidak terikat batas gratis.",
-    },
-    inFlight: {
-      title: "Respons masih diproses",
-      description:
-        "Respons ini memakai kredit gratis Anda. Tunggu sampai selesai, lalu kirim lagi.",
-    },
+    inFlight: { title: "Respons masih diproses" },
     guest: {
-      title: "Kredit gratis habis",
       description:
         "Dapatkan {{signedIn}} kredit per bulan dengan akun gratis, atau {{max}} jika berlangganan buletin. Setelah membuat akun, Anda langsung kembali ke obrolan ini.",
       privacy:
@@ -886,22 +838,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Kredit Anda habis",
       shortTitle: "Kredit tidak cukup untuk pesan ini",
-      shortDescription:
-        "Saldo Anda {{balance}} kredit. Setiap pesan di obrolan panjang memerlukan lebih banyak kredit. Mulai obrolan baru, pilih model yang lebih murah, atau isi ulang.",
-      description:
-        "Kredit gratis terisi lagi pada {{date}}. Pilih paket untuk langsung melanjutkan obrolan.",
-      subscriberDescription:
-        "Kredit paket diperbarui pada {{date}}. Butuh lebih banyak sebelum tanggal itu? Isi ulang atau pilih paket yang lebih tinggi.",
-      orTopUp: "Ingin langsung lanjut?",
-      newsletter: {
-        title: "+{{bonus}} kredit gratis setiap bulan",
-        consent:
-          "Langganan buletin dengan {{email}} untuk mendapat kabar produk dan model baru. Anda bisa berhenti kapan saja. Kami akan mengirim tautan konfirmasi terlebih dahulu.",
-        claim: "Langganan untuk +{{bonus}}/bulan",
-        claiming: "Mengirim...",
-        pending:
-          "Buka kotak masuk {{email}} dan klik tautan konfirmasi untuk mendapat +{{bonus}} kredit per bulan.",
-      },
     },
   },
   imageGen: {

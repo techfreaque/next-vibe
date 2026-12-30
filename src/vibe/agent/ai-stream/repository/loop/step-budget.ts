@@ -4,6 +4,7 @@
  */
 import type { ModelMessage, StepResult, ToolSet } from "ai";
 import {
+  type AllowanceRefusal,
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
@@ -19,6 +20,7 @@ import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CREDIT_HOLD_KEEPALIVE_MS } from "@/credits/repository";
 import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
 
+import { freeUseMessage } from "../../free-use-notice/notice";
 import { type ChatModelOption } from "../../models";
 import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/openuncensored";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
@@ -438,8 +440,7 @@ export class StepBudget {
     spendableCredits: number;
     poolRefusal: Extract<RequestHoldOutcome, { kind: "refused" }> | undefined;
   }): Promise<ErrorResponseType> {
-    const { modelConfig, ctx, threadId, user, locale, t, dailyLimitMessage } =
-      this.p;
+    const { modelConfig, ctx, threadId, user, locale, t, dailyLimit } = this.p;
     // Setup may have narrowed the turn's budget to today's allowance. If
     // the wallet lock rejected this call, that earlier ceiling did not stop it.
     // The pool HAS the credits; other in-flight requests hold them. Not a
@@ -452,17 +453,20 @@ export class StepBudget {
     );
     const isInFlightHold =
       heldByOtherReply && Boolean(this.p.freeTierReservationId);
+    const inFlight: AllowanceRefusal = {
+      scope: "inFlight",
+      remaining: Math.max(0, spendableCredits),
+      resetsAt: PublicCapRepository.nextReset().toISOString(),
+    };
     const limitingMessage = poolRefusal
-      ? heldByOtherReply
-        ? publicCapTranslation
-            .scopedT(locale)
-            .t(
-              isInFlightHold
-                ? "repository.reservedByRunningReply"
-                : "repository.heldByRunningReply",
-            )
-        : undefined
-      : dailyLimitMessage;
+      ? isInFlightHold
+        ? freeUseMessage(inFlight, locale)
+        : heldByOtherReply
+          ? publicCapTranslation
+              .scopedT(locale)
+              .t("repository.heldByRunningReply")
+          : undefined
+      : dailyLimit?.message;
     const message =
       limitingMessage ??
       t("route.errors.insufficientCredits", {
@@ -472,15 +476,11 @@ export class StepBudget {
     const error = fail({
       message,
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      ...(isInFlightHold
-        ? {
-            allowance: {
-              scope: "inFlight" as const,
-              remaining: Math.max(0, spendableCredits),
-              resetsAt: PublicCapRepository.nextReset().toISOString(),
-            },
-          }
-        : {}),
+      allowance: isInFlightHold
+        ? inFlight
+        : poolRefusal
+          ? undefined
+          : dailyLimit?.allowance,
     });
     await ctx.dbWriter.emitErrorMessage({
       threadId,
@@ -578,7 +578,7 @@ export class StepBudget {
         preparationCredits: ctx.dbWriter.totalCreditsDeducted,
         threadId,
       },
-      dailyLimit: !poolRefusal && dailyLimitMessage !== undefined,
+      dailyLimit: !poolRefusal && dailyLimit !== undefined,
     });
     return error;
   }

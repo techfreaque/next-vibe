@@ -261,20 +261,6 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Eines der Limits ist zu hoch. Gib einen niedrigeren Wert ein.",
     capUpdated: "Tageslimit auf {{capAmount}} Credits gesetzt",
-    poolExhausted:
-      "Das Gratiskontingent der gesamten Plattform ist für heute wegen hohem Andrang aufgebraucht. Mit deinem eigenen Guthaben hat das nichts zu tun. Um 00:00 UTC wird es zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
-    capExceeded:
-      "Das Gratiskontingent der gesamten Plattform ist für heute wegen hohem Andrang fast aufgebraucht, und diese Anfrage braucht mehr als noch übrig ist. Mit deinem eigenen Guthaben hat das nichts zu tun. Ein günstigeres Modell passt vielleicht noch. Um 00:00 UTC wird zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
-    leadCapExceeded:
-      "Tageslimit für Gratis-Nutzung auf diesem Gerät oder Netzwerk erreicht. Deine Gratis-Credits bleiben erhalten und funktionieren morgen wieder. Bezahlte Credits gehen sofort.",
-    tierLimit:
-      "Du hast deine {{limit}} Gratis-Credits für heute verbraucht. Zu Stoßzeiten ist die kostenlose Nutzung auf {{limit}} Credits pro Tag begrenzt. Um 00:00 UTC wird zurückgesetzt. Mit einem bezahlten Tarif geht es sofort weiter.",
-    slotFull:
-      "Die Gratis-Credits dieser Stunde sind für alle aufgebraucht. An deinem Guthaben liegt das nicht: Zur vollen Stunde gibt es neue. Mit einem bezahlten Tarif geht es sofort weiter.",
-    slotStepFull:
-      "Die Gratis-Credits werden über die Stunde verteilt freigegeben, und der aktuelle Anteil ist aufgebraucht. An deinem Guthaben liegt das nicht: In wenigen Minuten kommt der nächste. Mit einem bezahlten Tarif geht es sofort weiter.",
-    reservedByRunningReply:
-      "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
     heldByRunningReply:
       "Laufende Anfragen belegen noch deine Credits. Warte, bis sie abgeschlossen sind, und sende dann erneut.",
     capUnavailable:

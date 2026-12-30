@@ -779,18 +779,9 @@ export const translations: typeof enTranslations = {
       description:
         "Verejné vlákna si môže prečítať každý. Na vytvorenie vlákna alebo odpoveď potrebuješ bezplatný účet. Po registrácii sa vrátiš priamo sem.",
     },
-    noCredits: {
-      title: "Minuli sa ti kredity",
-      addCredits: "Doplniť kredity",
-      description: "Zostatok je nulový. Doplň si kredity a pokračuj v čete.",
-    },
     creditsLoadFailed: {
       title: "Zostatok sa nepodarilo načítať.",
       retry: "Skúsiť znova",
-    },
-    insufficientCredits: {
-      title: "Nemáš dosť kreditov. Potrebuješ {{cost}}, máš {{balance}}.",
-      description: "Doplň si kredity alebo si vyber lacnejší model.",
     },
     noModel: {
       title: "Nie je vybraný model",
@@ -820,55 +811,19 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Platba za predplatné je po splatnosti",
+      pastDueDetail: "Skontrolujte platbu a obnovte si predplatné.",
+      reviewPayment: "Skontrolovať platbu",
+      balance: "Zostáva vám {{balance}} kreditov.",
+      pack: "Kúpiť balík kreditov · {{price}}",
+      freeUsed: "Bezplatné kredity na tento mesiac sa ti minuli",
+      refillOn: "Nové dostaneš {{date}}.",
+      plan: "Získať {{name}}: {{price}}/mes.",
+    },
     dismiss: "Zavrieť",
-    dailyLimit: {
-      title: "Dnešný bezplatný limit je vyčerpaný",
-      requestTitle: "Na túto správu už dnešný bezplatný limit nestačí",
-      whyRequest:
-        "Na túto správu potrebuješ približne {{required}} kreditov. Teraz môžeš využiť ešte {{remaining}} bezplatných kreditov.",
-      whyCaller: "Bezplatné kredity majú denný limit na zariadenie a sieť.",
-      whyPool:
-        "Všetci návštevníci zdieľajú jeden denný limit bezplatných kreditov a ten dnešný sa minul.",
-      whyHighDemand:
-        "Špička: bezplatné používanie je teraz obmedzené na {{limit}} kreditov denne. Limit sa obnoví o 00:00 UTC.",
-      whyHighDemandRequest:
-        "Špička: bezplatné používanie je teraz obmedzené na {{limit}} kreditov denne (obnoví sa o 00:00 UTC). Táto správa potrebuje približne {{required}} kreditov a na dnes ti zostáva {{remaining}}.",
-      raiseGuest:
-        "S bezplatným účtom ti denný limit stúpne na {{next}} kreditov.",
-      raiseAccount:
-        "S newsletterom ti denný limit stúpne na {{next}} kreditov.",
-      poolExhaustedTitle: "Dnešný bezplatný limit je vyčerpaný",
-      whyPoolExhausted:
-        "Pre vysokú návštevnosť je dnešný bezplatný limit celej platformy vyčerpaný. S tvojím vlastným zostatkom to nesúvisí. Obnoví sa o 00:00 UTC. Platené plány to neovplyvní.",
-      kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú a znova fungujú od {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Tvoje bezplatné kredity ti zostávajú a znova fungujú od {{time}} ({{relative}}).",
-      lighterFits: "Dnešný limit ešte stačí na {{model}}.",
-      pickLighter: "Vybrať ľahší model",
-      guestPlan:
-        "Nechceš čakať? Na plán potrebuješ bezplatný účet. Platené kredity fungujú hneď.",
-    },
-    slotFull: {
-      title: "Bezplatné kredity opäť o {{time}}",
-      description:
-        "Bezplatné kredity na túto hodinu sa minuli všetkým. Tvoj zostatok to nie je: ďalšia hodina začne {{relative}}.",
-      kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú.",
-      backTitle: "Bezplatné kredity sú späť",
-      backDescription: "Práve začala nová hodina. Pošli správu znova.",
-      pacedDescription:
-        "Bezplatné kredity sa počas hodiny uvoľňujú po častiach a aktuálna časť sa minula. Tvoj zostatok to nie je: ďalšia príde {{relative}}.",
-      pacedBackDescription: "Ďalšia časť je tu. Pošli správu znova.",
-      notify: "Daj mi vedieť e-mailom",
-      notifyBooked: "Hotovo. Napíšeme ti o {{time}}.",
-      planLine: "Nechceš čakať? Platené kredity na bezplatné limity nečakajú.",
-    },
-    inFlight: {
-      title: "Odpoveď ešte beží",
-      description:
-        "Tvoje bezplatné kredity ju práve pokrývajú. Nechaj ju dobehnúť a pošli znova.",
-    },
+    inFlight: { title: "Odpoveď ešte beží" },
     guest: {
-      title: "Minuli sa ti bezplatné kredity",
       description:
         "Mesačné kredity s bezplatným účtom: {{signedIn}}, s odberom noviniek {{max}}. Po registrácii sa vrátiš do tohto četu.",
       privacy:
@@ -880,22 +835,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Minuli sa ti kredity",
       shortTitle: "Na túto správu nemáš dosť kreditov",
-      shortDescription:
-        "Zostatok máš {{balance}}. V dlhom čete stojí každá správa viac. Začni nový čet, vyber si lacnejší model alebo doplň kredity.",
-      description:
-        "Bezplatné kredity sa obnovia {{date}}. Ak chceš pokračovať hneď, vyber si plán.",
-      subscriberDescription:
-        "Kredity z plánu sa obnovia {{date}}. Ak ich potrebuješ skôr, doplň si ich alebo prejdi na vyšší plán.",
-      orTopUp: "Pokračuj bez čakania",
-      newsletter: {
-        title: "Bezplatné kredity každý mesiac navyše: +{{bonus}}",
-        consent:
-          "Prihlás sa na odber noviniek o platforme a modeloch na {{email}}. Odhlásiť sa môžeš kedykoľvek. Najprv ti pošleme potvrdzovací odkaz.",
-        claim: "Odoberať a získať +{{bonus}} mesačne",
-        claiming: "Odosiela sa…",
-        pending:
-          "Na adresu {{email}} sme poslali potvrdzovací odkaz. Klikni naň a každý mesiac získaš kredity navyše: +{{bonus}}.",
-      },
     },
   },
   imageGen: {

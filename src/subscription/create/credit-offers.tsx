@@ -15,6 +15,7 @@
  * checkout needs an account).
  */
 
+import { useReaderTimeZone } from "next-vibe/agent/ai-stream/free-use-notice/use-notice";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -50,6 +51,11 @@ import {
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import { PaymentProvider } from "@/payment/enum";
 import { navigateToCheckout } from "@/payment/utils/redirect";
+import { usePriceLocale } from "@/products/account-currency";
+import {
+  FREE_CREDIT_MAX_TOTAL,
+  FREE_CREDIT_SIGNED_IN_TOTAL,
+} from "@/products/constants";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPricingParams,
@@ -59,7 +65,7 @@ import {
   type SubscriptionTierProductId,
 } from "@/products/repository-client";
 
-import { BillingInterval } from "../enum";
+import { BillingInterval, SubscriptionStatus } from "../enum";
 import { useSubscription } from "../hooks";
 import { scopedTranslation } from "../i18n";
 import {
@@ -77,6 +83,87 @@ import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
 import subscriptionCreateDefinitions from "./definition";
 import { PlanTimingOptions } from "./plan-timing";
+
+/** What a free account gets every month. */
+const ACCOUNT_CREDITS = {
+  monthly: FREE_CREDIT_SIGNED_IN_TOTAL,
+  withNewsletter: FREE_CREDIT_MAX_TOTAL,
+};
+
+/** Free credits come back when the month turns on the server, in UTC. */
+function startOfNextMonth(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+interface CreditRecoveryOffer {
+  account: typeof ACCOUNT_CREDITS;
+  timeZone: string;
+  refill: Date | null;
+  next:
+    | { kind: "plan"; name: string; price: string }
+    | { kind: "pack"; price: string }
+    | { kind: "payment" }
+    | { kind: "unknown" }
+    | null;
+}
+
+/** The one purchase or payment action the viewer can take from a credit notice. */
+export function useCreditRecoveryOffer(
+  locale: CountryLanguage,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  isGuest: boolean,
+): CreditRecoveryOffer {
+  const timeZone = useReaderTimeZone();
+  const [now] = useState(Date.now);
+  const read = useSubscription(logger, user, !isGuest).read;
+  const subscription = read?.data;
+  const priceLocale = usePriceLocale(locale, subscription?.accountCurrency);
+  if (subscription?.status === SubscriptionStatus.PAST_DUE) {
+    return {
+      account: ACCOUNT_CREDITS,
+      timeZone,
+      refill: null,
+      next: { kind: "payment" },
+    };
+  }
+  const state = getPlanOfferState({ isPublic: isGuest, subscription });
+  if (state.mode === "topUp") {
+    const renewal =
+      subscription?.currentPeriodEnd &&
+      !subscription.cancelAtPeriodEnd &&
+      !subscription.oneTime &&
+      state.changePath !== "crypto"
+        ? new Date(subscription.currentPeriodEnd)
+        : null;
+    return {
+      account: ACCOUNT_CREDITS,
+      timeZone,
+      refill: renewal && renewal.getTime() > now ? renewal : null,
+      next: { kind: "pack", price: getPricingParams(priceLocale).packPrice },
+    };
+  }
+  if (isGuest || state.mode === "plans") {
+    const starter = getSubscriptionTiers(priceLocale)[0];
+    return {
+      account: ACCOUNT_CREDITS,
+      timeZone,
+      refill: startOfNextMonth(),
+      next: {
+        kind: "plan",
+        name: productsScopedTranslation.scopedT(locale).t(starter.name),
+        price: starter.priceLabel,
+      },
+    };
+  }
+  return {
+    account: ACCOUNT_CREDITS,
+    timeZone,
+    refill: null,
+    next: read?.response?.success === false ? { kind: "unknown" } : null,
+  };
+}
 
 type Pending = "pack" | "upgrade" | SubscriptionTierProductId | null;
 

@@ -431,8 +431,8 @@ describe("PublicCapRepository", () => {
       defaultLocale,
     );
     assert(!res.success);
-    expect(res.message).toBe(t("repository.poolExhausted"));
-    expect(res.message).toContain("whole platform");
+    expect(res.message).toContain("Too much traffic today");
+    expect(res.message).toContain("paused for everyone");
     expect(res.allowance).toMatchObject({
       scope: "pool",
       remaining: 0,
@@ -977,14 +977,20 @@ describe("PublicCapRepository", () => {
     );
     expect(results.filter((r) => r.success)).toHaveLength(5);
     const refused = results.find((r) => !r.success);
-    expect(refused?.message).toBe(
-      "Your free credits are still covering a reply in progress. Let it finish, then send again.",
+    expect(refused?.message).toContain(
+      "Your last message is still being answered.",
     );
     // Each passing turn's budget excludes what the others already hold.
     const budgets = results.flatMap((r) =>
       r.success ? [r.data.remaining] : [],
     );
     expect(budgets.toSorted()).toEqual([1, 2, 3, 4, 5]);
+    // What a passed turn is short of is named truthfully: its own running
+    // answers, never traffic for everyone.
+    const limits = results.flatMap((r) =>
+      r.success && r.data.remaining < 5 ? [r.data.limitedBy?.scope] : [],
+    );
+    expect(limits).toEqual(Array.from({ length: 4 }, () => "inFlight"));
   });
 
   it("parallel requests from one IP stop at the IP sub-cap", async () => {
@@ -1203,8 +1209,8 @@ describe("PublicCapRepository", () => {
       defaultLocale,
     );
     assert(!blockedHeavy.success);
-    expect(blockedHeavy.message).toBe(
-      t("repository.tierLimit", { limit: TIER_DAILY_LIMIT.guest }),
+    expect(blockedHeavy.message).toContain(
+      "everyone gets a smaller free share today",
     );
     expect(blockedHeavy.allowance).toEqual({
       scope: "highDemand",
@@ -1334,7 +1340,7 @@ describe("PublicCapRepository", () => {
       })
       .finally(() => info.mockRestore());
     assert(!refused.success);
-    expect(refused.message).toBe(t("repository.slotFull"));
+    expect(refused.message).toContain("Too much traffic right now");
     const now = new Date();
     const nextSlot = new Date(
       Date.UTC(
@@ -1389,7 +1395,7 @@ describe("PublicCapRepository", () => {
       );
     const refused = await gate();
     assert(!refused.success);
-    expect(refused.message).toBe(t("repository.slotStepFull"));
+    expect(refused.message).toContain("paused for everyone");
     expect(refused.allowance).toEqual({
       scope: "slot",
       remaining: 0,

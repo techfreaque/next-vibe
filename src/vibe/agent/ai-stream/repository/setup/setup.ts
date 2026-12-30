@@ -61,7 +61,10 @@ import {
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { type SystemPromptParams } from "../../system-prompt/builder";
-import type { SetupCreditRefusal } from "../billing/credit-validator-handler";
+import type {
+  DailyLimit,
+  SetupCreditRefusal,
+} from "../billing/credit-validator-handler";
 import { canFundCompaction } from "../billing/output-cost-cap";
 import { buildMessageContext } from "../context/history";
 import { type AcceptedTurn } from "../intake/turn-admission";
@@ -136,7 +139,7 @@ export interface StreamSetupResult {
   /** Spendable credits at validation time, in listed credits */
   creditBalance: number;
   freeTierReservationId?: string;
-  dailyLimitMessage?: TranslatedKeyType;
+  dailyLimit?: DailyLimit;
   effectiveThreadId: string | null | undefined;
   effectiveParentMessageId: string | null | undefined;
   effectiveContent: string;
@@ -787,7 +790,7 @@ async function prepareAiStream(
     modelCost,
     balance: creditBalance,
     walletBalance,
-    dailyLimitMessage,
+    dailyLimit,
   } = modelCreditResult.data;
   onFreeTierReservation(modelCreditResult.data.freeTierReservationId);
 
@@ -1012,7 +1015,7 @@ async function prepareAiStream(
     modelCost,
     creditBalance,
     walletBalance,
-    dailyLimitMessage,
+    dailyLimit,
     hasFreeTierReservation:
       modelCreditResult.data.freeTierReservationId !== undefined,
     messages,
@@ -1094,7 +1097,7 @@ async function prepareAiStream(
       modelCost,
       creditBalance,
       freeTierReservationId: modelCreditResult.data.freeTierReservationId,
-      dailyLimitMessage,
+      dailyLimit,
       effectiveThreadId,
       effectiveParentMessageId,
       effectiveContent,

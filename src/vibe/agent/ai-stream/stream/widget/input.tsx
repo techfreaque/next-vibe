@@ -6,7 +6,10 @@
  */
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
-import type { InferenceAccessRefusal } from "next-vibe/core/route/response.schema";
+import type {
+  AllowanceRefusal,
+  InferenceAccessRefusal,
+} from "next-vibe/core/route/response.schema";
 import { endpoints as cronIdEndpoints } from "next-vibe/tasks/cron/[id]/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -50,7 +53,6 @@ import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 
 import { FreeTierPrompt } from "@/credits/public-cap/funnel/widget";
 import { listedSpendable } from "@/credits/spendable";
-import { formatCreditAmount } from "@/products/credit-money";
 
 import { isIncognitoFolder } from "../../../chat/config";
 import { getAgentMessageMaxLength } from "../../../chat/constants";
@@ -91,6 +93,7 @@ import {
   getDefaultImageVisionModel,
 } from "../../constants";
 import { endedChatModelRoute } from "../../../models/selection/model-retirement";
+import { useFreeUseNotice } from "../../free-use-notice/use-notice";
 import {
   getChatModelForUser,
   getChatModelInputsForUser,
@@ -460,7 +463,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         )
       : 0;
   // Allow typing during streaming - queued messages can be sent while AI is active
-  const noCredits = messageOps.creditsTotal <= 0;
+  const noCredits = modelCost > 0 && messageOps.creditsTotal <= 0;
   const insufficientCredits =
     !noCredits &&
     modelCost > 0 &&
@@ -472,11 +475,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       currentModel?.apiProvider,
     ) < modelCost;
   const isInputDisabled = !canPost || noCredits || insufficientCredits;
-  // Empty balance (or a guest who can't afford the model): the out-of-credits
-  // card replaces the textarea. Members who can still afford a cheaper model
-  // keep the textarea with the "insufficient credits" notice.
-  const outOfCredits =
-    canPost && (noCredits || (user.isPublic && insufficientCredits));
+  const outOfCredits = canPost && (noCredits || insufficientCredits);
+  const [dismissedWalletNotice, setDismissedWalletNotice] = useState<string>();
+  const walletNoticeKey = `${draftKey}:${selectedModel}:${messageOps.creditsTotal}`;
   // Guest in Public: reading is open, posting needs an account. The sign-up
   // card replaces the textarea instead of a bare "no permission" line.
   const guestNeedsAccount =
@@ -591,6 +592,33 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         })
       : null;
 
+  const storedRefusal = useAIStreamStore((s) => s.creditRefusal);
+  const refusedAllowance = useAIStreamStore((s) => s.creditRefusalAllowance);
+  const refusedModel = useAIStreamStore((s) => s.creditRefusalModel);
+  const setCreditRefusal = useAIStreamStore((s) => s.setCreditRefusal);
+  // Paid credits and a model the pause leaves room for are not held up by it.
+  const pausedAllowance =
+    refusedAllowance &&
+    !(messageOps.creditsTotal > messageOps.creditsFree) &&
+    (selectedModel === refusedModel || modelCost > refusedAllowance.remaining)
+      ? refusedAllowance
+      : undefined;
+  const { notice: pause } = useFreeUseNotice(pausedAllowance, locale);
+  const sendingPaused =
+    pause !== null && !pause.open && pause.kind !== "running";
+  // A closed notice comes back when the person tries to send again.
+  const [closedPause, setClosedPause] = useState<AllowanceRefusal>();
+  const creditRefusal =
+    storedRefusal &&
+    (refusedAllowance === undefined ||
+      (pausedAllowance !== undefined && pausedAllowance !== closedPause));
+  // The message chosen to go out by itself. Any change to it takes the choice back.
+  const [heldMessage, setHeldMessage] = useState<string | null>(null);
+  if (heldMessage !== null && !storedRefusal) {
+    setHeldMessage(null);
+  }
+  const messageToHold = `${draftKey}:${attachments.length}:${input}`;
+
   // Input handlers
   const inputHandlers = useInputHandlers({
     sendMessage: sendMessageWithStreamNotify,
@@ -598,16 +626,22 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     locale,
     logger,
     draftKey,
-    canSend: (resendOnAgree) =>
-      retiredModel
-        ? Promise.resolve(false)
-        : checkUncensoredConsentBeforeSend(
-            selectedModel,
-            user,
-            logger,
-            locale,
-            resendOnAgree,
-          ),
+    canSend: (resendOnAgree) => {
+      if (retiredModel) {
+        return Promise.resolve(false);
+      }
+      if (sendingPaused) {
+        setClosedPause(undefined);
+        return Promise.resolve(false);
+      }
+      return checkUncensoredConsentBeforeSend(
+        selectedModel,
+        user,
+        logger,
+        locale,
+        resendOnAgree,
+      );
+    },
     canSendMedia: (content, files): boolean =>
       checkMedia(content, files).canSend,
   });
@@ -646,11 +680,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const isAborting = useAIStreamStore((s) =>
     activeThreadId ? s.isAborting(activeThreadId) : false,
   );
-  const creditRefusal = useAIStreamStore((s) => s.creditRefusal);
-  const creditRefusalAllowance = useAIStreamStore(
-    (s) => s.creditRefusalAllowance,
-  );
-  const setCreditRefusal = useAIStreamStore((s) => s.setCreditRefusal);
   // Submitting state - send clicked but stream hasn't confirmed start yet
   const isSubmitting = useChatInputStore((s) =>
     s.pendingSubmissions.has(draftKey),
@@ -799,12 +828,8 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // UI state
   const showMicButton =
     !voice.isRecording && !voice.isProcessing && !showStopButton;
-  // No empty, disabled textarea under the out-of-credits card
   const showTextarea =
-    !voice.isRecording &&
-    !voice.isProcessing &&
-    !outOfCredits &&
-    !guestNeedsAccount;
+    !voice.isRecording && !voice.isProcessing && !guestNeedsAccount;
 
   return (
     <Form
@@ -830,7 +855,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
       )}
 
       {/* Next free tier (sign up, newsletter, plan): own progress or busy hour */}
-      {!creditRefusal && !outOfCredits && (
+      {!creditRefusal && !sendingPaused && !outOfCredits && (
         <FreeTierPrompt
           locale={locale}
           user={user}
@@ -841,7 +866,10 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
 
       {/* Send refused for lack of credits (402): the way forward, not an error */}
       {!retiredModel &&
-        (creditRefusal || (outOfCredits && !creditCardInChat)) && (
+        (creditRefusal ||
+          (outOfCredits &&
+            !creditCardInChat &&
+            dismissedWalletNotice !== walletNoticeKey)) && (
           <OutOfCreditsCard
             locale={locale}
             isGuest={user.isPublic}
@@ -849,11 +877,38 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
               typeof creditRefusal === "string" ? creditRefusal : undefined
             }
             variant="composer"
-            allowance={creditRefusal ? creditRefusalAllowance : undefined}
+            allowance={creditRefusal ? pausedAllowance : undefined}
             balance={messageOps.creditsTotal}
             currentModelId={selectedModel ?? undefined}
-            onDismiss={
-              outOfCredits ? undefined : (): void => setCreditRefusal(false)
+            lighterModel={attachments.length > 0 ? null : undefined}
+            onPickModel={(model): void => {
+              void updateSettings({
+                activeFavoriteId: null,
+                selectedModel: model,
+              });
+            }}
+            onDismiss={(): void => {
+              if (outOfCredits) {
+                setDismissedWalletNotice(walletNoticeKey);
+              }
+              setHeldMessage(null);
+              if (refusedAllowance) {
+                setClosedPause(refusedAllowance);
+              } else {
+                setCreditRefusal(false);
+              }
+            }}
+            autoSend={{
+              chosen: heldMessage === messageToHold,
+              onChange: (chosen): void =>
+                setHeldMessage(chosen ? messageToHold : null),
+            }}
+            onRetry={
+              !outOfCredits && input.trim()
+                ? (): void => {
+                    void handleSubmit();
+                  }
+                : undefined
             }
             className="mb-2 @sm:mb-3"
           />
@@ -895,6 +950,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         existingInputText={input}
         error={voice.error}
         creditRecovery={voice.creditRecovery}
+        creditAllowance={voice.creditAllowance}
         hasSavedAudio={voice.hasSavedAudio}
         onCancel={voice.cancelRecording}
         onTogglePause={voice.togglePause}
@@ -940,7 +996,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                 }
               }
             }}
-            disabled={isInputDisabled}
+            disabled={!canPost}
             placeholder=""
             className="px-0 text-base pl-3"
             variant="ghost"
@@ -950,7 +1006,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
           />
 
           {/* Hint overlay */}
-          {!input && canPost && !noCredits && !insufficientCredits && (
+          {!input && canPost && (
             <Div className="absolute inset-0 pl-3 pr-3 pointer-events-none flex flex-col justify-between pb-1">
               <Div className="text-base text-muted-foreground pt-2 @sm:text-sm">
                 {isImageModel
@@ -1010,26 +1066,6 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
               >
                 {t("input.creditsLoadFailed.retry")}
               </Button>
-            </Div>
-          )}
-
-          {/* No credits / insufficient credits error */}
-          {/* Member can't afford this model but has credits: cheaper model or top up */}
-          {canPost && insufficientCredits && !creditRefusal && (
-            // Opaque backdrop: a kept draft must not bleed through the notice
-            <Div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 pointer-events-none rounded-t-md bg-background/95">
-              <Div className="text-sm font-medium text-destructive">
-                {t("input.insufficientCredits.title", {
-                  cost: formatCreditAmount(modelCost, locale),
-                  balance: formatCreditAmount(messageOps.creditsTotal, locale),
-                })}
-              </Div>
-              <Link
-                href={`/${locale}/subscription/buy`}
-                className="pointer-events-auto text-xs text-primary underline underline-offset-2 hover:text-primary/80"
-              >
-                {t("input.noCredits.addCredits")}
-              </Link>
             </Div>
           )}
         </Div>
@@ -1191,7 +1227,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
 
           {showFileUpload && (
             <FileUploadButton
-              disabled={isInputDisabled}
+              disabled={!canPost}
               locale={locale}
               attachments={attachments}
               onFilesSelected={setAttachments}
@@ -1218,6 +1254,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                       ttsAutoplay && !voiceUnconfigured ? "default" : "ghost"
                     }
                     onClick={handleToggleCallMode}
+                    disabled={sendingPaused}
                     className={cn(
                       "h-8 w-8 @sm:h-9 @sm:w-9",
                       !voiceUnconfigured &&
@@ -1263,7 +1300,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    disabled={!canPost || voiceUnconfigured}
+                    disabled={!canPost || voiceUnconfigured || sendingPaused}
                     onClick={handleStartRecording}
                     className={cn(
                       "h-8 w-8 @sm:h-9 @sm:w-9",
@@ -1344,6 +1381,8 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   disabled={
                     !canPost ||
                     retiredModel !== null ||
+                    // With the notice closed, a tap on Send explains it again.
+                    (sendingPaused && creditRefusal) ||
                     ((!input.trim() || !canSendDraft) &&
                       !voice.isRecording &&
                       !voice.isProcessing)

@@ -261,20 +261,6 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Salah satu batas terlalu tinggi untuk disimpan. Masukkan angka yang lebih kecil.",
     capUpdated: "Batas harian diatur ke {{capAmount}} kredit",
-    poolExhausted:
-      "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform sudah habis. Ini tidak terkait saldo kamu sendiri. Jatah diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
-    capExceeded:
-      "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform hampir habis, dan permintaan ini butuh lebih dari sisanya. Ini tidak terkait saldo kamu sendiri. Model yang lebih ringan mungkin masih muat. Diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
-    leadCapExceeded:
-      "Batas gratis harian di perangkat atau jaringan ini sudah tercapai. Kredit gratis tetap tersimpan di akun Anda dan bisa dipakai lagi besok. Kredit berbayar bisa langsung dipakai.",
-    tierLimit:
-      "Anda sudah memakai {{limit}} kredit gratis hari ini. Pada jam ramai, pemakaian gratis dibatasi {{limit}} kredit per hari. Diatur ulang pukul 00:00 UTC. Paket berbayar langsung bisa dipakai.",
-    slotFull:
-      "Kredit gratis jam ini sudah habis untuk semua pengguna. Ini bukan soal saldo Anda: jatah baru dibuka tepat di awal jam berikutnya. Paket berbayar langsung bisa dipakai.",
-    slotStepFull:
-      "Kredit gratis dibuka bertahap sepanjang jam, dan jatah tahap ini sudah habis. Ini bukan soal saldo Anda: tahap berikutnya dibuka beberapa menit lagi. Paket berbayar langsung bisa dipakai.",
-    reservedByRunningReply:
-      "Kredit gratis Anda masih dipakai untuk balasan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     heldByRunningReply:
       "Kredit Anda masih dicadangkan untuk permintaan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     capUnavailable:

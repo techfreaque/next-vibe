@@ -84,7 +84,7 @@ export async function runTurn(
     modelCost,
     creditBalance,
     freeTierReservationId,
-    dailyLimitMessage,
+    dailyLimit,
     effectiveParentMessageId,
     effectiveContent,
     threadId,
@@ -405,7 +405,7 @@ export async function runTurn(
                 requestStartedAt,
               )
           : undefined,
-      dailyLimitMessage,
+      dailyLimit,
       modelCost,
       maxToolCalls,
       reasoningEffort: runOptions.data?.effort,

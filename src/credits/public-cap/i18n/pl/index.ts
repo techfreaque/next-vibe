@@ -262,20 +262,6 @@ export const translations: typeof enTranslations = {
   repository: {
     capAmountOverflow: "Jeden z limitów jest za wysoki. Wpisz niższą wartość.",
     capUpdated: "Dzienny limit ustawiony na {{capAmount}} kredytów",
-    poolExhausted:
-      "Dzienna darmowa pula całej platformy jest dziś wyczerpana z powodu dużego ruchu. To nie dotyczy Twojego salda. Reset nastąpi o 00:00 UTC. Płatne plany działają bez zmian.",
-    capExceeded:
-      "Dzienna darmowa pula całej platformy jest dziś prawie wyczerpana z powodu dużego ruchu, a to zapytanie potrzebuje więcej, niż zostało. To nie dotyczy Twojego salda. Lżejszy model może jeszcze się zmieścić. Reset nastąpi o 00:00 UTC. Płatne plany działają bez zmian.",
-    leadCapExceeded:
-      "Dzienny darmowy limit na tym urządzeniu lub w tej sieci jest wyczerpany. Twoje darmowe kredyty zostają na koncie i znowu zadziałają jutro. Płatne kredyty działają od razu.",
-    tierLimit:
-      "Wykorzystano Twoje {{limit}} darmowych kredytów na dziś. W godzinach szczytu darmowe korzystanie jest ograniczone do {{limit}} kredytów dziennie. Reset o 00:00 UTC. Płatne plany działają od razu.",
-    slotFull:
-      "Darmowe kredyty na tę godzinę skończyły się dla wszystkich. To nie Twoje saldo: nowa pula rusza o pełnej godzinie. Płatne plany działają od razu.",
-    slotStepFull:
-      "Darmowe kredyty trafiają do puli etapami przez całą godzinę i obecny etap już się skończył. To nie Twoje saldo: kolejny ruszy za kilka minut. Płatne plany działają od razu.",
-    reservedByRunningReply:
-      "Twoje darmowe kredyty pokrywają jeszcze trwającą odpowiedź. Poczekaj, aż się skończy, i wyślij ponownie.",
     heldByRunningReply:
       "Trwające żądania nadal blokują twoje kredyty. Poczekaj, aż się zakończą, i wyślij ponownie.",
     capUnavailable:

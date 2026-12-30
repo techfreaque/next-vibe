@@ -5,183 +5,561 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as frameworkMessages } from "next-vibe/core/i18n/shared";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
-import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
-import { Bell } from "next-vibe/ui/components/icons/Bell";
-import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
-import { Info } from "next-vibe/ui/components/icons/Info";
-import { Layers } from "next-vibe/ui/components/icons/Layers";
-import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
-import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { X } from "next-vibe/ui/components/icons/X";
+import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { useRefusalLine } from "next-vibe/unified-ui/_shared/refusal-line";
 import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { JSX, ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 import { FreeCreditsStatus } from "@/credits/enum";
 import { useCreditsTotal, useFreeCreditsStatus } from "@/credits/hooks";
 import { scopedTranslation as creditMessages } from "@/credits/i18n";
-import {
-  DEFAULT_PACING,
-  TIER_DAILY_LIMIT,
-} from "@/credits/public-cap/constants";
 import { useFreeTierFunnel } from "@/credits/public-cap/funnel/hooks";
-import { nextTierLimit, tierDailyLimits } from "@/credits/public-cap/pacing";
-import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
-import { useNewsletterCreditBonus } from "@/newsletter/credit-bonus/hooks";
 import { formatCreditAmount } from "@/products/credit-money";
-import { getPricingParams } from "@/products/repository-client";
-import { CreditOffers } from "@/subscription/create/credit-offers";
-import { useSubscription } from "@/subscription/hooks";
-import { isLivePlan } from "@/subscription/plan-offers";
+import { useCreditRecoveryOffer } from "@/subscription/create/credit-offers";
 import { VerifyEmailCreditsPrompt } from "@/user/public/verify-email/credits-prompt";
 
 import { useProviderAvailability } from "../../../availability/env-availability-store";
 import { useModelSelectorState } from "../../../chat/hooks/model-selector-state";
 import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
+import { scopedTranslation as freeUseMessages } from "../../free-use-notice/i18n";
+import { useFreeUseNotice } from "../../free-use-notice/use-notice";
+import type { ChatModelId } from "../../models-definitions";
 import { scopedTranslation } from "../i18n";
-import { describeReset, findLighterModel } from "./daily-limit";
+import { findLighterModel } from "./daily-limit";
 
 interface OutOfCreditsCardProps {
   locale: CountryLanguage;
-  /** Guests: sign up / log in. Members: top up, refill date, newsletter bonus. */
   isGuest: boolean;
   reason?: CreditPolicyReason;
-  /** Shows a close button (composer placement). */
   onDismiss?: () => void;
-  /**
-   * "composer": rendered inside the chat input's own border, no card chrome.
-   * "card": standalone bordered card (message list).
-   */
+  onRetry?: () => void;
+  /** The composer can hold the message and send it once free chat opens. */
+  autoSend?: { chosen: boolean; onChange: (chosen: boolean) => void };
+  onPickModel?: (model: ChatModelId) => void;
   variant?: "composer" | "card";
-  /**
-   * A daily allowance (not the wallet) refused the send: its own card, never
-   * stacked on "not enough credits" (the wallet may hold plenty).
-   */
   allowance?: AllowanceRefusal;
-  /** Spendable credits the composer knows (daily limit card names them). */
   balance?: number;
-  /** Selected model: the daily limit card suggests a lighter one. */
   currentModelId?: string;
-  /**
-   * Surface-specific lighter model offer for daily-limit cards outside chat
-   * (e.g. Media Studio). `undefined` uses chat's model picker; `null` hides
-   * the offer when no model on this surface fits the remaining allowance.
-   */
+  /** A non-chat surface can supply its own offer, or null to disable it. */
   lighterModel?: { name: string; onPick: () => void } | null;
   className?: string;
 }
 
-/** Below this a member is "out of credits"; above it just short for this message. */
-const MIN_SHORT_OF_CREDITS_BALANCE = 1;
-
-/** First day of next month (UTC): when the free allowance refills (credits/free-allowance.ts). */
-function nextFreeRefill(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+/**
+ * Two different things, told apart at a glance: a pause that traffic causes
+ * for everyone, and a wallet that is empty.
+ */
+export function OutOfCreditsCard(props: OutOfCreditsCardProps): JSX.Element {
+  // The card says the refusal: the form adds no notice of its own
+  useRefusalLine(true);
+  return props.allowance && !props.reason ? (
+    <FreeUsePauseCard {...props} allowance={props.allowance} />
+  ) : (
+    <WalletCard {...props} />
+  );
 }
 
-/**
- * Shown instead of a raw error when a turn is refused for lack of credits
- * (402) or the balance is empty. Every state ends one tap from more credits:
- * - Guests: free account first (what it gives, from config), back to this chat.
- * - Unverified accounts: confirm the email (unlocks the free credits), paid
- *   offers below for anyone who won't wait.
- * - Members without a plan: the cheapest plans with one-tap checkout (packs
- *   need a plan), when the free credits refill, and the newsletter bonus.
- * - Subscribers: a pack and the next tier up, and when the plan renews.
- */
-export function OutOfCreditsCard({
+const actionClass =
+  "min-h-11 h-auto w-full whitespace-normal text-center @sm/ooc:w-auto";
+
+function NoticeFrame({
+  icon,
+  title,
+  locale,
+  onDismiss,
+  variant,
+  kind,
+  className,
+  children,
+}: Pick<
+  OutOfCreditsCardProps,
+  "locale" | "onDismiss" | "variant" | "className"
+> & {
+  icon: JSX.Element;
+  title: string;
+  kind: string;
+  children?: ReactNode;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div
+      data-testid="out-of-credits-card"
+      data-kind={kind}
+      className={cn(
+        "@container/ooc relative w-full min-w-0 rounded-lg border border-border bg-card px-3 py-2 text-card-foreground",
+        variant !== "composer" && "max-w-md rounded-xl",
+        className,
+      )}
+    >
+      <Div className="flex items-start gap-2.5">
+        <Span className="shrink-0 pt-1.5 text-muted-foreground [&_svg]:size-4">
+          {icon}
+        </Span>
+        <Div className="min-w-0 flex-1 py-1">
+          <P
+            role="alert"
+            className={cn(
+              "m-0 break-words text-[15px] font-semibold leading-snug",
+              onDismiss && "pr-8",
+            )}
+          >
+            {title}
+          </P>
+          {children}
+        </Div>
+        {onDismiss && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            onClick={onDismiss}
+            aria-label={t("outOfCredits.dismiss")}
+            className="absolute right-0 top-0 size-11 rounded-lg text-muted-foreground"
+          >
+            <X className="size-4" />
+          </Button>
+        )}
+      </Div>
+    </Div>
+  );
+}
+
+/** Everyone who waited is let in within these seconds, not in the same one. */
+const AUTO_SEND_SPREAD_MS = 8000;
+
+function FreeUsePauseCard({
+  locale,
+  isGuest,
+  onDismiss,
+  onRetry,
+  autoSend,
+  onPickModel,
+  variant,
+  allowance,
+  balance,
+  currentModelId,
+  lighterModel,
+  className,
+}: OutOfCreditsCardProps & { allowance: AllowanceRefusal }): JSX.Element {
+  const { t } = freeUseMessages.scopedT(locale);
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const availability = useProviderAvailability();
+  const wallet = useCreditsTotal(
+    user,
+    logger,
+    !isGuest && balance === undefined,
+  );
+  const chatLighter =
+    lighterModel === undefined && allowance.scope !== "inFlight"
+      ? findLighterModel({
+          remaining: allowance.remaining,
+          currentModelId,
+          user,
+          availability,
+        })
+      : null;
+  // What is left lets no model answer: the pause covers all of them.
+  const nothingFits = lighterModel === undefined && !chatLighter;
+  const { notice, formatAt } = useFreeUseNotice(
+    nothingFits ? { ...allowance, remaining: 0 } : allowance,
+    locale,
+    {
+      inChat: lighterModel === undefined || variant === "composer",
+      balance: balance ?? wallet,
+    },
+  );
+  const { next } = useCreditRecoveryOffer(locale, user, logger, isGuest);
+  const pathname = useChatReturnPath(locale);
+  const isSlot = allowance.scope === "slot";
+  const {
+    record,
+    canRecordImpression,
+    data: funnel,
+  } = useFreeTierFunnel(user, logger, isSlot);
+  const recordedSlot = useRef<string | null>(null);
+  const [bookedFor, setBookedFor] = useState<Date | null>(null);
+  const [booking, setBooking] = useState(false);
+  const { resetsAt } = allowance;
+
+  useEffect(() => {
+    if (!isSlot || !canRecordImpression || recordedSlot.current === resetsAt) {
+      return;
+    }
+    recordedSlot.current = resetsAt;
+    void record("shown", "slotFull", "slotFull");
+  }, [canRecordImpression, isSlot, record, resetsAt]);
+
+  const sends = notice.open && autoSend?.chosen === true && Boolean(onRetry);
+  const send = useEffectEvent(() => onRetry?.());
+  useEffect(() => {
+    if (!sends) {
+      return undefined;
+    }
+    const timer = setTimeout(send, Math.random() * AUTO_SEND_SPREAD_MS);
+    return (): void => clearTimeout(timer);
+  }, [sends]);
+
+  const alternative = notice.open
+    ? null
+    : (lighterModel ??
+      (chatLighter && {
+        name: chatLighter.model.name,
+        onPick: (): void => {
+          if (onPickModel) {
+            onPickModel(chatLighter.model.id);
+          } else {
+            useModelSelectorState.getState().setModelSelectorOpen(true);
+          }
+        },
+      }));
+  // An account ends the wait only where its larger share covers the message.
+  const accountHelps =
+    isGuest &&
+    !notice.open &&
+    allowance.scope === "highDemand" &&
+    typeof allowance.nextDailyLimit === "number" &&
+    typeof allowance.dailyLimit === "number" &&
+    (allowance.requestedCredits ?? 0) <=
+      allowance.remaining + allowance.nextDailyLimit - allowance.dailyLimit &&
+    allowance.nextDailyLimit > allowance.dailyLimit;
+  const canBook =
+    isSlot &&
+    !allowance.paced &&
+    !notice.open &&
+    funnel?.notifyAvailable === true;
+  const offersAutoSend =
+    autoSend !== undefined &&
+    onRetry !== undefined &&
+    notice.shortWait &&
+    !canBook;
+
+  return (
+    <NoticeFrame
+      icon={<Clock />}
+      title={notice.title}
+      kind={notice.kind}
+      locale={locale}
+      onDismiss={onDismiss}
+      variant={variant}
+      className={className}
+    >
+      {(sends || notice.lines.length > 0) && (
+        <P className="m-0 mt-0.5 break-words text-sm leading-snug">
+          {(sends ? [t("action.sending")] : notice.lines).map((line) => (
+            <Span key={line} className="block">
+              {line}
+            </Span>
+          ))}
+        </P>
+      )}
+      {notice.when && (
+        <P
+          aria-live="polite"
+          className="m-0 mt-1 break-words text-sm font-semibold leading-snug tabular-nums"
+        >
+          {notice.when}
+        </P>
+      )}
+      {(notice.open || notice.kind === "running") && onRetry && !sends && (
+        <Button
+          type="button"
+          variant={notice.open ? "default" : "outline"}
+          className={cn("mt-2", actionClass)}
+          onClick={onRetry}
+        >
+          {t("action.sendNow")}
+        </Button>
+      )}
+      {alternative && (
+        <Button
+          type="button"
+          className={cn("mt-2", actionClass)}
+          onClick={(): void => {
+            onDismiss?.();
+            alternative.onPick();
+          }}
+        >
+          {t("action.tryModel", { model: alternative.name })}
+        </Button>
+      )}
+      {!alternative && accountHelps && (
+        <Button asChild className={cn("mt-2", actionClass)}>
+          <Link
+            href={`/${locale}/user/signup?callbackUrl=${encodeURIComponent(pathname)}`}
+          >
+            {scopedTranslation.scopedT(locale).t("outOfCredits.guest.signUp")}
+          </Link>
+        </Button>
+      )}
+      {offersAutoSend && (
+        <Label className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-normal">
+          <Checkbox
+            checked={autoSend.chosen}
+            onCheckedChange={autoSend.onChange}
+          />
+          <Span className="flex flex-col leading-snug">
+            {t("action.autoSend")}
+            <Span className="text-xs text-muted-foreground">
+              {t("action.keepOpen")}
+            </Span>
+          </Span>
+        </Label>
+      )}
+      {canBook &&
+        (bookedFor ? (
+          <P className="m-0 mt-2 text-sm text-muted-foreground">
+            {t("action.booked", { when: formatAt(bookedFor) })}
+          </P>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className={cn("mt-2", actionClass)}
+            disabled={booking}
+            onClick={async (): Promise<void> => {
+              setBooking(true);
+              try {
+                const result = await record("notify", "slotFull", "slotFull");
+                if (result?.notifyAt) {
+                  setBookedFor(new Date(result.notifyAt));
+                }
+              } finally {
+                setBooking(false);
+              }
+            }}
+          >
+            {t("action.notify")}
+          </Button>
+        ))}
+      {!notice.open && notice.kind !== "running" && next?.kind === "plan" && (
+        <Link
+          href={`/${locale}/subscription/buy#billing-offers`}
+          className="flex min-h-9 w-fit items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {t("action.skip", { plan: next.name, price: next.price })}
+        </Link>
+      )}
+      {/* The plan loads after the card: its line keeps its place, so nothing jumps. */}
+      {!notice.open && notice.kind !== "running" && next === null && (
+        <Div className="min-h-9" />
+      )}
+    </NoticeFrame>
+  );
+}
+
+function WalletCard({
   locale,
   isGuest,
   reason,
   onDismiss,
-  variant = "card",
-  allowance,
+  onPickModel,
+  variant,
   balance,
   currentModelId,
   lighterModel,
   className,
 }: OutOfCreditsCardProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: creditT } = creditMessages.scopedT(locale);
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const availability = useProviderAvailability();
+  const pathname = useChatReturnPath(locale);
+  const wallet = useCreditsTotal(
+    user,
+    logger,
+    !isGuest && balance === undefined,
+  );
+  const freeStatus = useFreeCreditsStatus(user, logger, !isGuest);
+  const { timeZone, refill, next, account } = useCreditRecoveryOffer(
+    locale,
+    user,
+    logger,
+    isGuest,
+  );
+  const left = balance ?? wallet ?? 0;
+  const buy = `/${locale}/subscription/buy`;
+
+  if (!reason && freeStatus === FreeCreditsStatus.VERIFY_EMAIL) {
+    return (
+      <Div
+        role="alert"
+        data-testid="out-of-credits-card"
+        className={cn(
+          "w-full rounded-lg border border-border bg-card px-3 py-2",
+          className,
+        )}
+      >
+        <VerifyEmailCreditsPrompt locale={locale} variant="lead" />
+      </Div>
+    );
+  }
+
+  const chatLighter =
+    !reason && lighterModel === undefined && left > 0
+      ? findLighterModel({
+          remaining: left,
+          currentModelId,
+          user,
+          availability,
+        })
+      : null;
+  const alternative =
+    lighterModel ??
+    (chatLighter && {
+      name: chatLighter.model.name,
+      onPick: (): void => {
+        if (onPickModel) {
+          onPickModel(chatLighter.model.id);
+        } else {
+          useModelSelectorState.getState().setModelSelectorOpen(true);
+        }
+      },
+    });
+
+  const head = ((): { title: string; detail: string | null } => {
+    if (reason) {
+      return {
+        title: frameworkMessages.scopedT(locale).t(reason),
+        detail: null,
+      };
+    }
+    if (next?.kind === "payment") {
+      return {
+        title: t("outOfCredits.compact.pastDue"),
+        detail: t("outOfCredits.compact.pastDueDetail"),
+      };
+    }
+    if (freeStatus === FreeCreditsStatus.SUBNET_LIMIT) {
+      return {
+        title: creditT(FreeCreditsStatus.SUBNET_LIMIT),
+        detail: creditT("get.freeStatus.subnetLimit"),
+      };
+    }
+    if (left > 0) {
+      return {
+        title: t("outOfCredits.member.shortTitle"),
+        detail: t("outOfCredits.compact.balance", {
+          balance: formatCreditAmount(Math.floor(left * 100) / 100, locale),
+        }),
+      };
+    }
+    if (isGuest) {
+      return {
+        title: t("outOfCredits.compact.freeUsed"),
+        detail: t("outOfCredits.guest.description", {
+          signedIn: account.monthly,
+          max: account.withNewsletter,
+        }),
+      };
+    }
+    return {
+      title: t(
+        next?.kind === "plan"
+          ? "outOfCredits.compact.freeUsed"
+          : "outOfCredits.member.title",
+      ),
+      detail: refill
+        ? t("outOfCredits.compact.refillOn", {
+            date: new Intl.DateTimeFormat(stableIntlLocale(locale), {
+              timeZone,
+              day: "numeric",
+              month: "long",
+            }).format(refill),
+          })
+        : null,
+    };
+  })();
+
+  const action = ((): { label: string; href: string } | null => {
+    if (isGuest) {
+      return reason
+        ? null
+        : {
+            label: t("outOfCredits.guest.signUp"),
+            href: `/${locale}/user/signup?callbackUrl=${encodeURIComponent(pathname)}`,
+          };
+    }
+    switch (next?.kind) {
+      case "payment":
+        return {
+          label: t("outOfCredits.compact.reviewPayment"),
+          href: `/${locale}/subscription/overview`,
+        };
+      case "pack":
+        return {
+          label: t("outOfCredits.compact.pack", { price: next.price }),
+          href: `${buy}#pack-card`,
+        };
+      case "plan":
+        return {
+          label: t("outOfCredits.compact.plan", {
+            name: next.name,
+            price: next.price,
+          }),
+          href: `${buy}#billing-offers`,
+        };
+      case "unknown":
+        return { label: creditT("purchase.post.title"), href: buy };
+      case undefined:
+      default:
+        return null;
+    }
+  })();
 
   return (
-    <Div
-      data-testid="out-of-credits-card"
-      className={cn(
-        "@container/ooc relative w-full",
-        variant === "card"
-          ? "max-w-md rounded-2xl border border-border bg-card p-4 shadow-sm"
-          : "px-1 pb-3 pt-1 border-b border-border/60",
-        className,
-      )}
+    <NoticeFrame
+      icon={<Coins />}
+      title={head.title}
+      kind="wallet"
+      locale={locale}
+      onDismiss={onDismiss}
+      variant={variant}
+      className={className}
     >
-      {onDismiss && (
+      {head.detail && (
+        <P className="m-0 mt-0.5 break-words text-sm leading-snug text-muted-foreground">
+          {head.detail}
+        </P>
+      )}
+      {alternative && next?.kind !== "payment" ? (
         <Button
           type="button"
-          variant="ghost"
-          size="unset"
-          onClick={onDismiss}
-          title={t("outOfCredits.dismiss")}
-          aria-label={t("outOfCredits.dismiss")}
-          className="absolute right-0 top-0 h-7 w-7 rounded-md text-muted-foreground hover:text-foreground"
+          className={cn("mt-2", actionClass)}
+          onClick={(): void => {
+            onDismiss?.();
+            alternative.onPick();
+          }}
         >
-          <X className="h-4 w-4" />
+          {freeUseMessages
+            .scopedT(locale)
+            .t("action.tryModel", { model: alternative.name })}
         </Button>
+      ) : (
+        action && (
+          <Button asChild className={cn("mt-2", actionClass)}>
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        )
       )}
-      <Div className={cn(onDismiss && "pr-8")}>
-        {reason ? (
-          <Div className="flex flex-col items-start gap-2">
-            <P>{frameworkMessages.scopedT(locale).t(reason)}</P>
-            <Link
-              href={`/${locale}/subscription/buy`}
-              className="font-semibold text-primary underline"
-            >
-              {creditMessages.scopedT(locale).t("purchase.post.title")}
-            </Link>
-          </Div>
-        ) : allowance?.scope === "slot" ? (
-          <SlotFullBody
-            locale={locale}
-            isGuest={isGuest}
-            allowance={allowance}
-            balance={balance}
-          />
-        ) : allowance?.scope === "inFlight" ? (
-          <CardHead
-            icon={<Loader2 className="h-4 w-4 animate-spin" />}
-            title={t("outOfCredits.inFlight.title")}
-            description={t("outOfCredits.inFlight.description")}
-          />
-        ) : allowance ? (
-          <DailyLimitBody
-            locale={locale}
-            isGuest={isGuest}
-            allowance={allowance}
-            balance={balance}
-            currentModelId={currentModelId}
-            lighterModel={lighterModel}
-            onDismiss={onDismiss}
-          />
-        ) : isGuest ? (
-          <GuestBody locale={locale} />
-        ) : (
-          <MemberBody locale={locale} />
-        )}
-      </Div>
-    </Div>
+    </NoticeFrame>
   );
 }
 
@@ -209,383 +587,6 @@ function CardHead({
         </P>
       </Div>
     </Div>
-  );
-}
-
-/**
- * The daily free limit (per device and network, or the shared pool) refused
- * the send while the wallet may still hold credits. Says why, that the
- * credits are kept, when they work again (viewer's clock), then the ways
- * forward: a lighter model only when one fits what is left today, else a
- * plan (members) or an account (guests: plans need one).
- */
-function DailyLimitBody({
-  locale,
-  isGuest,
-  allowance,
-  balance,
-  currentModelId,
-  lighterModel,
-  onDismiss,
-}: {
-  locale: CountryLanguage;
-  isGuest: boolean;
-  allowance: AllowanceRefusal;
-  balance: number | undefined;
-  currentModelId: string | undefined;
-  lighterModel: { name: string; onPick: () => void } | null | undefined;
-  onDismiss: (() => void) | undefined;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const user = useWidgetUser();
-  const availability = useProviderAvailability();
-  const pathname = useChatReturnPath(locale);
-  const reset = describeReset(allowance.resetsAt, locale);
-  const chatLighter =
-    lighterModel === undefined
-      ? findLighterModel({
-          remaining: allowance.remaining,
-          currentModelId,
-          user,
-          availability,
-        })
-      : null;
-  const lighterAction =
-    lighterModel !== undefined
-      ? lighterModel
-      : chatLighter
-        ? {
-            name: chatLighter.model.name,
-            onPick: (): void => {
-              useModelSelectorState.getState().setModelSelectorOpen(true);
-            },
-          }
-        : null;
-  const requestedCredits = allowance.requestedCredits;
-  const isHighDemand =
-    allowance.scope === "highDemand" || allowance.scope === "newcomers";
-  // Messages persisted before the tier limits carry no dailyLimit: they were
-  // refused at the flat 20 credits, the account tier's limit today.
-  const highDemandLimit = formatCreditAmount(
-    allowance.dailyLimit ?? TIER_DAILY_LIMIT.account,
-    locale,
-  );
-  const nextLimit =
-    allowance.nextDailyLimit === undefined && allowance.freeTier
-      ? nextTierLimit(allowance.freeTier, tierDailyLimits(DEFAULT_PACING))
-          ?.limit
-      : allowance.nextDailyLimit;
-  const raise =
-    nextLimit !== null &&
-    nextLimit !== undefined &&
-    nextLimit > (allowance.dailyLimit ?? 0)
-      ? nextLimit
-      : null;
-  const raiseLine =
-    isHighDemand && raise !== null && allowance.freeTier !== undefined
-      ? t(
-          allowance.freeTier === "guest"
-            ? "outOfCredits.dailyLimit.raiseGuest"
-            : "outOfCredits.dailyLimit.raiseAccount",
-          { next: formatCreditAmount(raise, locale) },
-        )
-      : null;
-  const poolExhausted = allowance.poolExhausted === true;
-  const why = poolExhausted
-    ? t("outOfCredits.dailyLimit.whyPoolExhausted")
-    : requestedCredits !== undefined
-      ? isHighDemand
-        ? t("outOfCredits.dailyLimit.whyHighDemandRequest", {
-            limit: highDemandLimit,
-            required: formatCreditAmount(requestedCredits, locale),
-            remaining: formatCreditAmount(allowance.remaining, locale),
-          })
-        : t("outOfCredits.dailyLimit.whyRequest", {
-            required: formatCreditAmount(requestedCredits, locale),
-            remaining: formatCreditAmount(allowance.remaining, locale),
-          })
-      : allowance.scope === "pool"
-        ? t("outOfCredits.dailyLimit.whyPool")
-        : isHighDemand
-          ? t("outOfCredits.dailyLimit.whyHighDemand", {
-              limit: highDemandLimit,
-            })
-          : t("outOfCredits.dailyLimit.whyCaller");
-  const kept =
-    balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE
-      ? t("outOfCredits.dailyLimit.kept", {
-          balance: formatCreditAmount(balance, locale),
-          time: reset.time,
-          relative: reset.relative,
-        })
-      : t("outOfCredits.dailyLimit.keptNoBalance", {
-          time: reset.time,
-          relative: reset.relative,
-        });
-  const callback = `callbackUrl=${encodeURIComponent(pathname)}`;
-
-  return (
-    <Div data-testid="daily-limit-card" className="flex flex-col">
-      <CardHead
-        icon={<Clock className="h-4 w-4" />}
-        title={t(
-          poolExhausted
-            ? "outOfCredits.dailyLimit.poolExhaustedTitle"
-            : requestedCredits === undefined
-              ? "outOfCredits.dailyLimit.title"
-              : "outOfCredits.dailyLimit.requestTitle",
-        )}
-        description={`${why} ${kept}`}
-      />
-      {raiseLine && (
-        <Div data-testid="daily-limit-raise" className="mt-2 @md/ooc:pl-11">
-          <P className="m-0 text-xs font-medium leading-snug text-foreground">
-            {raiseLine}
-          </P>
-        </Div>
-      )}
-      {raise !== null && allowance.freeTier === "account" && (
-        <NewsletterBonus locale={locale} />
-      )}
-      {lighterAction && (
-        <Div
-          data-testid="daily-limit-lighter"
-          className="mt-3 flex flex-col gap-2 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11"
-        >
-          <P className="m-0 text-xs leading-snug text-muted-foreground">
-            {t("outOfCredits.dailyLimit.lighterFits", {
-              model: lighterAction.name,
-            })}
-          </P>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-full flex-shrink-0 @md/ooc:w-auto"
-            onClick={(): void => {
-              onDismiss?.();
-              lighterAction.onPick();
-            }}
-          >
-            <Layers className="mr-1.5 h-4 w-4" />
-            {t("outOfCredits.dailyLimit.pickLighter")}
-          </Button>
-        </Div>
-      )}
-      {isGuest ? (
-        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11">
-          <P className="m-0 text-xs leading-snug text-muted-foreground">
-            {t("outOfCredits.dailyLimit.guestPlan")}
-          </P>
-          <Div className="flex flex-shrink-0 flex-col gap-2 @md/ooc:flex-row @md/ooc:items-center @md/ooc:gap-4">
-            <Button asChild size="sm" className="w-full @md/ooc:w-auto">
-              <Link
-                data-testid="daily-limit-signup"
-                href={`/${locale}/user/signup?${callback}`}
-              >
-                <Gift className="mr-1.5 h-4 w-4" />
-                {t("outOfCredits.guest.signUp")}
-              </Link>
-            </Button>
-            <P className="m-0 whitespace-nowrap text-center text-xs text-muted-foreground">
-              {t("outOfCredits.guest.haveAccount")}{" "}
-              <Link
-                href={`/${locale}/user/login?${callback}`}
-                className="font-medium text-primary underline-offset-2 hover:underline"
-              >
-                {t("outOfCredits.guest.logIn")}
-              </Link>
-            </P>
-          </Div>
-        </Div>
-      ) : (
-        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11">
-          <P className="m-0 text-xs font-medium text-muted-foreground">
-            {t("outOfCredits.member.orTopUp")}
-          </P>
-          <CreditOffers locale={locale} />
-        </Div>
-      )}
-    </Div>
-  );
-}
-
-/** How often the slot countdown refreshes. */
-const SLOT_COUNTDOWN_TICK_MS = 30 * 1000;
-
-/**
- * This hour's free slot for everyone is used up (hourly pacing). Says it is
- * not the visitor's balance, counts down to the next slot in the viewer's
- * clock, offers paid credits (members) or an account (guests), and lets a
- * signed-in visitor book one email for when it opens. Microsoft consumer
- * addresses get the countdown only while Microsoft blocks our mail.
- */
-function SlotFullBody({
-  locale,
-  isGuest,
-  allowance,
-  balance,
-}: {
-  locale: CountryLanguage;
-  isGuest: boolean;
-  allowance: AllowanceRefusal;
-  balance: number | undefined;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const pathname = useChatReturnPath(locale);
-  const funnel = useFreeTierFunnel(user, logger, true);
-  const { record, canRecordImpression } = funnel;
-  const [now, setNow] = useState(() => new Date());
-  const [notifyAt, setNotifyAt] = useState<string | null>(null);
-  const [booking, setBooking] = useState(false);
-  const shownRef = useRef(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, SLOT_COUNTDOWN_TICK_MS);
-    return (): void => {
-      clearInterval(timer);
-    };
-  }, []);
-  useEffect(() => {
-    if (shownRef.current || !canRecordImpression) {
-      return;
-    }
-    shownRef.current = true;
-    void record("shown", "slotFull", "slotFull");
-  }, [record, canRecordImpression]);
-
-  const reset = describeReset(allowance.resetsAt, locale, now);
-  const isBack = now.getTime() >= new Date(allowance.resetsAt).getTime();
-  const paced = allowance.paced === true;
-  const kept =
-    balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE
-      ? ` ${t("outOfCredits.slotFull.kept", {
-          balance: formatCreditAmount(balance, locale),
-        })}`
-      : "";
-  const callback = `callbackUrl=${encodeURIComponent(pathname)}`;
-  const notifyAvailable = !isGuest && funnel.data?.notifyAvailable === true;
-  const bookedTime = notifyAt
-    ? describeReset(notifyAt, locale, now).time
-    : null;
-
-  return (
-    <Div data-testid="slot-full-card" className="flex flex-col">
-      <CardHead
-        icon={
-          isBack ? (
-            <CheckCircle className="h-4 w-4" />
-          ) : (
-            <Clock className="h-4 w-4" />
-          )
-        }
-        title={
-          isBack
-            ? t("outOfCredits.slotFull.backTitle")
-            : t("outOfCredits.slotFull.title", { time: reset.time })
-        }
-        description={
-          isBack
-            ? t(
-                paced
-                  ? "outOfCredits.slotFull.pacedBackDescription"
-                  : "outOfCredits.slotFull.backDescription",
-              )
-            : `${t(
-                paced
-                  ? "outOfCredits.slotFull.pacedDescription"
-                  : "outOfCredits.slotFull.description",
-                { relative: reset.relative },
-              )}${kept}`
-        }
-      />
-      {/* A paced step reopens within minutes; the mail goes out hourly. */}
-      {!isBack && !paced && notifyAvailable && (
-        <Div
-          data-testid="slot-full-notify"
-          className="mt-3 flex flex-col gap-2 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11"
-        >
-          {bookedTime ? (
-            <P className="m-0 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
-              <Mail className="mt-px h-3.5 w-3.5 flex-shrink-0 text-primary" />
-              <Span>
-                {t("outOfCredits.slotFull.notifyBooked", { time: bookedTime })}
-              </Span>
-            </P>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={booking}
-              className="w-full flex-shrink-0 @md/ooc:w-auto"
-              onClick={async (): Promise<void> => {
-                setBooking(true);
-                const result = await record("notify", "slotFull", "slotFull");
-                setBooking(false);
-                if (result?.notifyAt) {
-                  setNotifyAt(new Date(result.notifyAt).toISOString());
-                }
-              }}
-            >
-              {booking ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-              ) : (
-                <Bell className="mr-1.5 h-4 w-4" />
-              )}
-              {t("outOfCredits.slotFull.notify")}
-            </Button>
-          )}
-        </Div>
-      )}
-      {isGuest ? (
-        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11">
-          <P className="m-0 text-xs leading-snug text-muted-foreground">
-            {t("outOfCredits.dailyLimit.guestPlan")}
-          </P>
-          <Button asChild size="sm" className="w-full @md/ooc:w-auto">
-            <Link
-              data-testid="slot-full-signup"
-              href={`/${locale}/user/signup?${callback}`}
-              onClick={(): void => {
-                void record("clicked", "slotFull", "slotFull");
-              }}
-            >
-              <Gift className="mr-1.5 h-4 w-4" />
-              {t("outOfCredits.guest.signUp")}
-            </Link>
-          </Button>
-        </Div>
-      ) : (
-        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11">
-          <P className="m-0 text-xs font-medium text-muted-foreground">
-            {t("outOfCredits.slotFull.planLine")}
-          </P>
-          <CreditOffers locale={locale} />
-        </Div>
-      )}
-    </Div>
-  );
-}
-
-/** Account first: what a free account gives, sign up, back to this chat. */
-function GuestBody({ locale }: { locale: CountryLanguage }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const pricing = getPricingParams(locale);
-  return (
-    <GuestAuthBody
-      signupTestId="out-of-credits-signup"
-      locale={locale}
-      title={t("outOfCredits.guest.title")}
-      description={t("outOfCredits.guest.description", {
-        signedIn: pricing.freeCreditsSignedIn,
-        max: pricing.freeCreditsMax,
-      })}
-    />
   );
 }
 
@@ -674,195 +675,6 @@ export function SignInToPostCard({
         title={t("input.signInToPost.title")}
         description={t("input.signInToPost.description")}
       />
-    </Div>
-  );
-}
-
-/**
- * Signed in. Unverified accounts lead with "confirm your email" (that is what
- * unlocks their free credits); everyone gets the real offers one tap away.
- */
-function MemberBody({ locale }: { locale: CountryLanguage }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const freeStatus = useFreeCreditsStatus(user, logger, !user.isPublic);
-  const balance = useCreditsTotal(user, logger, !user.isPublic);
-  const subscription = useSubscription(logger, user).read?.data;
-  // A plan that ended renews nothing: those accounts get the free refill date.
-  const hasPlan = isLivePlan(subscription);
-
-  if (freeStatus === FreeCreditsStatus.VERIFY_EMAIL) {
-    return (
-      <Div className="flex flex-col">
-        <VerifyEmailCreditsPrompt locale={locale} variant="lead" />
-        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11">
-          <P className="m-0 text-xs font-medium text-muted-foreground">
-            {t("outOfCredits.member.orTopUp")}
-          </P>
-          <CreditOffers locale={locale} />
-        </Div>
-      </Div>
-    );
-  }
-
-  if (freeStatus === FreeCreditsStatus.SUBNET_LIMIT && !hasPlan) {
-    const { t: creditT } = creditMessages.scopedT(locale);
-    return (
-      <Div className="flex flex-col" data-testid="free-credits-shared">
-        <CardHead
-          icon={<Info className="h-4 w-4" />}
-          title={creditT(FreeCreditsStatus.SUBNET_LIMIT)}
-          description={creditT("get.freeStatus.subnetLimit")}
-        />
-        <CreditOffers locale={locale} className="mt-3 @md/ooc:pl-11" />
-      </Div>
-    );
-  }
-
-  // UTC, not the device zone: the server renders this card too, and a
-  // renewal at 17:00 UTC is the next day east of UTC+7, and a different
-  // date fails hydration (#418) on every load for those visitors.
-  const dateFormat: Intl.DateTimeFormatOptions = {
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  };
-  const renewsAt =
-    hasPlan && subscription?.currentPeriodEnd
-      ? new Date(subscription.currentPeriodEnd)
-      : null;
-
-  // Credits left, just not enough for this message (long thread, pricey
-  // model): "you're out of credits" would be wrong (prod: 11.55 credits, a
-  // kimi-k3 turn needing 20.7). Point at the cheaper ways forward first.
-  const shortOfCredits =
-    balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE;
-
-  return (
-    <Div className="flex flex-col">
-      <CardHead
-        icon={<Coins className="h-4 w-4" />}
-        title={
-          shortOfCredits
-            ? t("outOfCredits.member.shortTitle")
-            : t("outOfCredits.member.title")
-        }
-        description={
-          shortOfCredits
-            ? t("outOfCredits.member.shortDescription", {
-                balance: formatCreditAmount(balance, locale),
-              })
-            : renewsAt
-              ? t("outOfCredits.member.subscriberDescription", {
-                  date: renewsAt.toLocaleDateString(
-                    stableIntlLocale(locale),
-                    dateFormat,
-                  ),
-                })
-              : t("outOfCredits.member.description", {
-                  date: nextFreeRefill().toLocaleDateString(
-                    stableIntlLocale(locale),
-                    dateFormat,
-                  ),
-                })
-        }
-      />
-      <CreditOffers locale={locale} className="mt-3 @md/ooc:pl-11" />
-      <NewsletterBonus locale={locale} />
-    </Div>
-  );
-}
-
-/**
- * Newsletter bonus row: one-click explicit opt-in while the account never
- * subscribed, a confirm reminder while the double opt-in is pending, nothing
- * once claimed.
- */
-function NewsletterBonus({
-  locale,
-}: {
-  locale: CountryLanguage;
-}): JSX.Element | null {
-  const { t } = scopedTranslation.scopedT(locale);
-  const user = useWidgetUser();
-  const logger = useWidgetLogger();
-  const { data, claim, isClaiming } = useNewsletterCreditBonus(
-    user,
-    logger,
-    !user.isPublic,
-  );
-  const [error, setError] = useState<string | null>(null);
-
-  if (!data) {
-    return null;
-  }
-  const params = { bonus: String(data.bonusCredits), email: data.email };
-
-  if (data.offer === NewsletterCreditOffer.PENDING_CONFIRMATION) {
-    return (
-      <Div
-        data-testid="newsletter-credit-pending"
-        className="mt-3 flex items-start gap-2 border-t border-dashed border-border/70 pt-3 text-xs leading-snug text-muted-foreground @md/ooc:pl-11"
-      >
-        <Mail className="mt-px h-3.5 w-3.5 flex-shrink-0 text-primary" />
-        <Span>{t("outOfCredits.member.newsletter.pending", params)}</Span>
-      </Div>
-    );
-  }
-
-  if (data.offer !== NewsletterCreditOffer.AVAILABLE) {
-    return null;
-  }
-
-  return (
-    <Div
-      data-testid="newsletter-credit-offer"
-      className="mt-3 flex flex-col gap-2.5 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11 @2xl/ooc:flex-row @2xl/ooc:items-center @2xl/ooc:gap-6"
-    >
-      <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <P className="m-0 text-sm font-medium leading-tight text-foreground">
-          {t("outOfCredits.member.newsletter.title", params)}
-        </P>
-        <P className="m-0 text-xs leading-snug text-muted-foreground">
-          {t("outOfCredits.member.newsletter.consent", params)}
-        </P>
-        {error && (
-          <Div
-            role="alert"
-            className="mt-1 flex items-start gap-1.5 text-xs text-destructive"
-          >
-            <AlertCircle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
-            <Span>{error}</Span>
-          </Div>
-        )}
-      </Div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={isClaiming}
-        onClick={async (): Promise<void> => {
-          setError(null);
-          const result = await claim();
-          if (result.kind === "error") {
-            setError(result.message);
-          }
-        }}
-        className="w-full flex-shrink-0 @md/ooc:w-auto @md/ooc:self-start @2xl/ooc:self-center"
-      >
-        {isClaiming ? (
-          <>
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            {t("outOfCredits.member.newsletter.claiming")}
-          </>
-        ) : (
-          <>
-            <Mail className="mr-1.5 h-4 w-4" />
-            {t("outOfCredits.member.newsletter.claim", params)}
-          </>
-        )}
-      </Button>
     </Div>
   );
 }

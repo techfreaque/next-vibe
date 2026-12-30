@@ -18,14 +18,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import * as creditHooksModule from "@/credits/hooks";
 import * as funnelHooksModule from "@/credits/public-cap/funnel/hooks";
-import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
-import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
 
 import { ApiProvider, type ModelOptionCreditBased } from "../../../models/models";
 import { getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
-import type { AiStreamTranslationKey } from "../i18n";
 
 const ALL: AgentEnvAvailability = {
   openRouter: true,
@@ -67,10 +64,8 @@ const member: JwtPrivatePayloadType = {
 const widgetContext = { ...widgetContextModule };
 const availabilityStore = { ...availabilityStoreModule };
 const navigation = { ...navigationModule };
-const creditOffers = { ...creditOffersModule };
 const creditHooks = { ...creditHooksModule };
 const subscriptionHooks = { ...subscriptionHooksModule };
-const newsletterHooks = { ...newsletterHooksModule };
 const funnelHooks = { ...funnelHooksModule };
 /** What the slot-full card's funnel read reports (email allowed or not). */
 let notifyAvailable = true;
@@ -87,10 +82,6 @@ void mock.module("next-vibe/agent/availability/env-availability-store", () => ({
 void mock.module("next-vibe/ui/hooks/use-navigation", () => ({
   ...navigation,
   usePathname: (): string => "/en-GLOBAL/threads/private",
-}));
-void mock.module("@/subscription/create/credit-offers", () => ({
-  ...creditOffers,
-  CreditOffers: (): JSX.Element => <div data-testid="credit-offers" />,
 }));
 void mock.module("@/credits/hooks", () => ({
   ...creditHooks,
@@ -125,25 +116,13 @@ void mock.module("@/subscription/hooks", () => ({
     read: { data: undefined },
   }),
 }));
-void mock.module("@/newsletter/credit-bonus/hooks", () => ({
-  ...newsletterHooks,
-  useNewsletterCreditBonus: (): {
-    data: undefined;
-    claim: () => Promise<{ kind: "done" }>;
-    isClaiming: boolean;
-  } => ({
-    data: undefined,
-    claim: (): Promise<{ kind: "done" }> => Promise.resolve({ kind: "done" }),
-    isClaiming: false,
-  }),
-}));
-
 const resetsAt = new Date(Date.now() + 5 * 3_600_000).toISOString();
 
 async function render(
   allowance: AllowanceRefusal | undefined,
   isGuest = false,
   lighterModel?: { name: string; onPick: () => void } | null,
+  onRetry?: () => void,
 ): Promise<string> {
   const { OutOfCreditsCard } = await import("./out-of-credits-card");
   return renderToStaticMarkup(
@@ -156,225 +135,106 @@ async function render(
       currentModelId="kimi-k3"
       lighterModel={lighterModel}
       onDismiss={(): void => undefined}
+      onRetry={onRetry}
+      autoSend={{ chosen: false, onChange: (): void => undefined }}
     />,
   );
 }
 
-/** Translated copy as React escapes it in static markup. */
-async function texts(): Promise<(key: AiStreamTranslationKey) => string> {
-  const { scopedTranslation } = await import("../i18n");
-  const { t } = scopedTranslation.scopedT(defaultLocale);
-  return (key) => t(key).replaceAll("'", "&#x27;");
-}
-
 describe("OutOfCreditsCard per refusal reason", () => {
-  it("daily limit (caller): one card, why, kept credits, plan tiles, no wallet copy", async () => {
-    const t = await texts();
-    const { findLighterModel } = await import("./daily-limit");
-    const markup = await render({ scope: "caller", remaining: 0, resetsAt });
-    expect(markup).toContain('data-testid="daily-limit-card"');
-    expect(markup).toContain(t("outOfCredits.dailyLimit.title"));
-    expect(markup).toContain(t("outOfCredits.dailyLimit.whyCaller"));
-    expect(markup).toContain("37.02");
-    expect(markup).toContain('data-testid="credit-offers"');
-    const freeAlternative = findLighterModel({
-      remaining: 0,
-      currentModelId: ChatModelId.KIMI_K3,
-      user: member,
-      availability: ALL,
-    });
-    expect(markup.includes('data-testid="daily-limit-lighter"')).toBe(
-      freeAlternative !== null,
+  const inMinutes = (minutes: number): string =>
+    new Date(Date.now() + minutes * 60_000 - 1000).toISOString();
+
+  it.each([
+    ["five-minute release", { scope: "slot", paced: true, remaining: 0, resetsAt: inMinutes(4) }, "Too much traffic right now", "in 4 minutes"],
+    ["hour or staggered reopening", { scope: "slot", remaining: 0, resetsAt: inMinutes(35) }, "Too much traffic right now", "in 35 minutes"],
+    ["daily pool", { scope: "pool", remaining: 0, poolExhausted: true, resetsAt }, "Too much traffic today", "at"],
+  ] as const)(
+    "%s: traffic, everyone, the balance, then the time, and buying stays quiet",
+    async (_name, allowance, title, time) => {
+      const markup = await render({ ...allowance });
+      const order = [
+        title,
+        "Free chat is paused for everyone.",
+        "Your 37 free credits are safe.",
+        "It opens again",
+      ].map((text) => markup.indexOf(text));
+      expect(order.every((at) => at >= 0)).toBe(true);
+      expect(order).toEqual(order.toSorted((x, y) => x - y));
+      expect(markup).toContain(time);
+      expect(markup).not.toMatch(/quota|limit|used up|UTC|2026|2027/);
+      expect(markup).not.toContain("/user/signup");
+      expect(markup).toContain('aria-label="Dismiss"');
+    },
+  );
+
+  it("says the same to a guest without a sign-up that would not help", async () => {
+    const markup = await render({ scope: "slot", remaining: 0, resetsAt }, true);
+    expect(markup).toContain("paused for everyone");
+    expect(markup).toContain("Skip the wait: Starter");
+    expect(markup).not.toContain("/user/signup");
+  });
+
+  it("holds the message for a short wait and offers to send it when free chat opens", async () => {
+    const short = { scope: "slot", paced: true, remaining: 0 } as const;
+    const hold = (): void => undefined;
+    expect(
+      await render({ ...short, resetsAt: inMinutes(4) }, false, null, hold),
+    ).toContain("Send my message then");
+    expect(await render({ ...short, resetsAt }, false, null, hold)).not.toContain(
+      "Send my message then",
     );
-    expect(markup).not.toContain(t("outOfCredits.member.shortTitle"));
+    const open = await render({ ...short, resetsAt: inMinutes(-1) }, false, null, hold);
+    expect(open).toContain("Free chat is open again");
+    expect(open).toContain("Send my message");
+    expect(open).not.toContain("/subscription/buy");
   });
 
-  it("daily limit (pool) with room left offers a lighter model", async () => {
-    const t = await texts();
-    const markup = await render({ scope: "pool", remaining: 5, resetsAt });
-    expect(markup).toContain(t("outOfCredits.dailyLimit.whyPool"));
-    expect(markup).toContain('data-testid="daily-limit-lighter"');
-    expect(markup).toContain(t("outOfCredits.dailyLimit.pickLighter"));
+  it("tells the person's own smaller share apart from the pause", async () => {
+    const markup = await render({ scope: "highDemand", freeTier: "account", dailyLimit: 20, nextDailyLimit: 40, remaining: 0, resetsAt });
+    expect(markup).toContain("Your free share for today is used");
+    expect(markup).toContain("everyone gets a smaller free share today");
+    expect(markup).toContain("You keep your 37 free credits");
+    expect(markup).toContain("at the latest");
+    expect(markup).not.toContain("paused for everyone");
   });
 
-  it("uses surface-specific lighterModel in Studio and hides chat suggestions when null", async () => {
-    const hidden = await render(
-      { scope: "pool", remaining: 0.5, requestedCredits: 18.8, resetsAt },
-      false,
+  it("names the taper and the model that still answers", async () => {
+    const allowance: AllowanceRefusal = { scope: "pool", taper: true, remaining: 2, requestedCredits: 6.5, resetsAt };
+    const markup = await render(allowance, false, { name: "Chroma", onPick: (): void => undefined });
+    expect(markup).toContain("bigger models is paused for everyone");
+    expect(markup).toContain("Continue with Chroma");
+  });
+
+  it("offers an account where its larger share covers the message", async () => {
+    const markup = await render(
+      { scope: "highDemand", freeTier: "guest", dailyLimit: 10, nextDailyLimit: 20, remaining: 1, requestedCredits: 6.5, resetsAt },
+      true,
       null,
     );
-    expect(hidden).not.toContain('data-testid="daily-limit-lighter"');
-
-    const studio = await render(
-      { scope: "pool", remaining: 2, requestedCredits: 6.5, resetsAt },
-      false,
-      { name: "Chroma", onPick: (): void => undefined },
-    );
-    expect(studio).toContain('data-testid="daily-limit-lighter"');
-    expect(studio).toContain("Chroma");
-  });
-
-  it("explains why a guest's turn costs more than today's remaining allowance", async () => {
-    const t = await texts();
-    const markup = await render(
-      { scope: "pool", remaining: 0.17, requestedCredits: 6.5, resetsAt },
-      true,
-    );
-    expect(markup).toContain(t("outOfCredits.dailyLimit.requestTitle"));
-    expect(markup).toContain("6.5");
-    expect(markup).toContain("0.17");
     expect(markup).toContain("/user/signup?callbackUrl=");
-    expect(markup).not.toContain(t("outOfCredits.dailyLimit.whyPool"));
   });
 
-  it("tier limit: names the tier's daily cap, the 00:00 UTC reset, what raises it, and offers plans", async () => {
-    const t = await texts();
-    const member = await render({
-      scope: "highDemand",
-      remaining: 0,
-      dailyLimit: 20,
-      freeTier: "account",
-      resetsAt,
-    });
-    expect(member).toContain(t("outOfCredits.dailyLimit.title"));
-    expect(member).toContain("Busy hour");
-    expect(member).toContain("20 credits");
-    expect(member).toContain('data-testid="daily-limit-raise"');
-    expect(member).toContain("newsletter raises your daily limit to 40");
-    expect(member).toContain("00:00 UTC");
-    expect(member).not.toContain(t("outOfCredits.dailyLimit.whyCaller"));
-    expect(member).toContain('data-testid="credit-offers"');
-
-    const guest = await render(
-      {
-        scope: "highDemand",
-        remaining: 0,
-        dailyLimit: 10,
-        freeTier: "guest",
-        resetsAt,
-      },
-      true,
-    );
-    expect(guest).toContain("10 credits");
-    expect(guest).toContain("free account raises your daily limit to 20");
-    expect(guest).toContain("00:00 UTC");
-    expect(guest).toContain("/user/signup?callbackUrl=");
-
-    const partial = await render({
-      scope: "highDemand",
-      remaining: 5,
-      requestedCredits: 8,
-      resetsAt,
-    });
-    expect(partial).toContain(t("outOfCredits.dailyLimit.requestTitle"));
-    expect(partial).toContain("Busy hour");
-    expect(partial).toContain("00:00 UTC");
-    expect(partial).toContain("8");
-    expect(partial).toContain("5");
-    expect(partial).toContain('data-testid="daily-limit-lighter"');
-
-    // Legacy stored scopes (no dailyLimit) render the old flat 20 credits.
-    const legacy = await render({ scope: "newcomers", remaining: 0, resetsAt });
-    expect(legacy).toContain("Busy hour");
-    expect(legacy).toContain("20 credits");
-    expect(legacy).toContain("00:00 UTC");
-    expect(legacy).not.toContain('data-testid="daily-limit-raise"');
-  });
-
-  it("full hourly slot: countdown to the next slot, not the balance, email option and plans", async () => {
-    const nextSlot = new Date(Date.now() + 20 * 60_000).toISOString();
+  it("offers the email for the hour, not for the five-minute release", async () => {
+    const allowance: AllowanceRefusal = { scope: "slot", remaining: 0, resetsAt };
     notifyAvailable = true;
-    const member = await render({ scope: "slot", remaining: 0, resetsAt: nextSlot });
-    expect(member).toContain('data-testid="slot-full-card"');
-    expect(member).toContain("Free capacity back at");
-    expect(member).toContain("in 20 minutes");
-    expect(member).toContain("Not your balance");
-    expect(member).toContain('data-testid="slot-full-notify"');
-    expect(member).toContain('data-testid="credit-offers"');
-    expect(member).not.toContain('data-testid="daily-limit-card"');
-
-    // Microsoft consumer mail while blocked: countdown only, no email button.
+    expect(await render(allowance)).toContain("Email me when");
+    expect(await render({ ...allowance, paced: true })).not.toContain("Email me when");
     notifyAvailable = false;
-    const outlook = await render({ scope: "slot", remaining: 0, resetsAt: nextSlot });
-    expect(outlook).toContain("Free capacity back at");
-    expect(outlook).not.toContain('data-testid="slot-full-notify"');
-
-    // Guests never get an email offer: sign up instead.
-    notifyAvailable = true;
-    const guest = await render(
-      { scope: "slot", remaining: 0, resetsAt: nextSlot },
-      true,
-    );
-    expect(guest).not.toContain('data-testid="slot-full-notify"');
-    expect(guest).toContain("/user/signup?callbackUrl=");
-
-    // Once the slot opened the card says so.
-    const past = await render({
-      scope: "slot",
-      remaining: 0,
-      resetsAt: new Date(Date.now() - 1000).toISOString(),
-    });
-    expect(past).toContain("Free capacity is back");
+    expect(await render(allowance)).not.toContain("Email me when");
   });
 
-  it("used-up release step: names the next step minutes away and offers no hourly email", async () => {
-    const nextStep = new Date(Date.now() + 4 * 60_000).toISOString();
-    notifyAvailable = true;
-    const member = await render({
-      scope: "slot",
-      remaining: 0,
-      paced: true,
-      resetsAt: nextStep,
-    });
-    expect(member).toContain('data-testid="slot-full-card"');
-    expect(member).toContain("Free capacity back at");
-    expect(member).toContain("handed out in steps across the hour");
-    expect(member).toContain("in 4 minutes");
-    expect(member).not.toContain("next hour");
-    expect(member).not.toContain('data-testid="slot-full-notify"');
-
-    const back = await render({
-      scope: "slot",
-      remaining: 0,
-      paced: true,
-      resetsAt: new Date(Date.now() - 1000).toISOString(),
-    });
-    expect(back).toContain("The next step just opened");
-  });
-
-  it("daily limit for a guest points to an account, not plan tiles", async () => {
-    const markup = await render(
-      { scope: "caller", remaining: 0, resetsAt },
-      true,
-    );
-    expect(markup).toContain("/user/signup?callbackUrl=");
-    expect(markup).not.toContain('data-testid="credit-offers"');
-  });
-
-  it("reply in flight gets its own short card", async () => {
-    const t = await texts();
+  it("explains an answer that still holds the credits", async () => {
     const markup = await render({ scope: "inFlight", remaining: 0, resetsAt });
-    expect(markup).toContain(t("outOfCredits.inFlight.title"));
-    expect(markup).not.toContain('data-testid="credit-offers"');
-    expect(markup).not.toContain('data-testid="daily-limit-card"');
+    expect(markup).toContain("Your last message is still being answered");
+    expect(markup).not.toContain("/subscription/buy");
   });
 
-  it("wallet short of credits keeps its own card without the server banner", async () => {
-    const t = await texts();
+  it("keeps an empty wallet apart from the traffic pause", async () => {
     const markup = await render(undefined);
-    expect(markup).toContain(t("outOfCredits.member.shortTitle"));
-    expect(markup).not.toContain('data-testid="daily-limit-card"');
-  });
-});
-
-describe("daily limit helpers", () => {
-  it("names the reset in the viewer's clock and how far away it is", async () => {
-    const { describeReset } = await import("./daily-limit");
-    const now = new Date("2026-11-27T19:00:00.000Z");
-    const reset = describeReset("2026-11-28T00:00:00.000Z", "en-US", now);
-    expect(reset.relative).toBe("in 5 hours");
-    const soon = describeReset("2026-11-27T19:20:00.000Z", "en-US", now);
-    expect(soon.relative).toBe("in 20 minutes");
+    expect(markup).toContain("Not enough credits for this message");
+    expect(markup).toContain("37.02 credits left");
+    expect(markup).not.toMatch(/everyone|traffic/);
   });
 
   it("suggests the strongest model that fits, none when nothing does", async () => {

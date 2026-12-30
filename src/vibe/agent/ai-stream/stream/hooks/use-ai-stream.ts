@@ -1407,6 +1407,7 @@ export function useAIStream(): UseAIStreamReturn {
               creditPolicyReason(errorType.errorKey) ?? true,
               result.message,
               result.allowance,
+              data.model,
             );
           return false;
         }

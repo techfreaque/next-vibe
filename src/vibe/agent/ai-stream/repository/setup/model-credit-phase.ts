@@ -8,7 +8,6 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   ErrorResponseTypes,
   fail,
@@ -76,6 +75,7 @@ import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import {
   CreditValidatorHandler,
+  type DailyLimit,
   type SetupCreditRefusal,
 } from "../billing/credit-validator-handler";
 import { estimateTextTokens } from "../billing/token-estimator";
@@ -145,7 +145,7 @@ interface ModelCreditPhaseResult {
   balance: number;
   /** The credits the wallet shows, for messages to the user */
   walletBalance: number;
-  dailyLimitMessage?: TranslatedKeyType;
+  dailyLimit?: DailyLimit;
   freeTierReservationId?: string;
 }
 

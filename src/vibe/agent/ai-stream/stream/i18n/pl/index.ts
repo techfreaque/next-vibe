@@ -765,18 +765,9 @@ export const translations: typeof enTranslations = {
       description:
         "Publiczne wątki czyta każdy. Żeby założyć własny albo odpowiedzieć, wystarczy darmowe konto. Potem wracasz prosto tutaj.",
     },
-    noCredits: {
-      title: "Skończyły się kredyty",
-      addCredits: "Doładuj kredyty",
-      description: "Saldo jest puste. Doładuj i rozmawiaj dalej.",
-    },
     creditsLoadFailed: {
       title: "Nie udało się wczytać salda.",
       retry: "Ponów",
-    },
-    insufficientCredits: {
-      title: "Za mało kredytów (potrzeba {{cost}}, masz {{balance}})",
-      description: "Doładuj kredyty albo wybierz tańszy model.",
     },
     noModel: {
       title: "Nie wybrano modelu",
@@ -806,58 +797,19 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Płatność za plan jest zaległa",
+      pastDueDetail: "Sprawdź płatność, żeby odnowić plan.",
+      reviewPayment: "Sprawdź płatność",
+      balance: "Pozostało Ci {{balance}} kredytów.",
+      pack: "Kup pakiet kredytów · {{price}}",
+      freeUsed: "Twoje darmowe kredyty na ten miesiąc się skończyły",
+      refillOn: "Nowe dostaniesz {{date}}.",
+      plan: "Weź {{name}}: {{price}}/mies.",
+    },
     dismiss: "Zamknij",
-    dailyLimit: {
-      title: "Dzisiejszy darmowy limit wykorzystany",
-      requestTitle: "Na tę wiadomość nie wystarczy darmowy limit",
-      whyRequest:
-        "Na tę wiadomość potrzeba około {{required}} kredytów. Teraz możesz wykorzystać jeszcze {{remaining}} darmowych kredytów.",
-      whyCaller: "Darmowe kredyty mają dzienny limit na urządzenie i sieć.",
-      whyPool:
-        "Wszyscy odwiedzający dzielą jeden dzienny limit darmowych kredytów, a dzisiejszy już się skończył.",
-      whyHighDemand:
-        "Godzina szczytu: darmowe korzystanie jest teraz ograniczone do {{limit}} kredytów dziennie. Limit resetuje się o 00:00 UTC.",
-      whyHighDemandRequest:
-        "Godzina szczytu: darmowe korzystanie jest teraz ograniczone do {{limit}} kredytów dziennie (reset o 00:00 UTC). Ta wiadomość wymaga około {{required}} kredytów, a na dziś zostało Ci jeszcze {{remaining}}.",
-      raiseGuest:
-        "Z darmowym kontem Twój dzienny limit rośnie do {{next}} kredytów.",
-      raiseAccount:
-        "Zapisz się do newslettera, a Twój dzienny limit wzrośnie do {{next}} kredytów.",
-      poolExhaustedTitle: "Dzisiejsza darmowa pula się skończyła",
-      whyPoolExhausted:
-        "Z powodu dużego ruchu dzisiejsza darmowa pula całej platformy się skończyła. To nie dotyczy Twojego salda. Reset nastąpi o 00:00 UTC. Płatne plany działają bez zmian.",
-      kept: "Twoje darmowe kredyty ({{balance}}) zostają na koncie i znów działają od {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Twoje darmowe kredyty zostają na koncie i znów działają od {{time}} ({{relative}}).",
-      lighterFits: "Dzisiejszy limit wystarczy jeszcze na {{model}}.",
-      pickLighter: "Wybierz lżejszy model",
-      guestPlan:
-        "Nie chcesz czekać? Plan wymaga darmowego konta. Płatne kredyty działają od razu.",
-    },
-    slotFull: {
-      title: "Darmowe kredyty wracają o {{time}}",
-      description:
-        "Darmowe kredyty na tę godzinę skończyły się dla wszystkich. To nie Twoje saldo: kolejna godzina startuje {{relative}}.",
-      kept: "Twoje darmowe kredyty ({{balance}}) zostają na koncie.",
-      backTitle: "Darmowe kredyty wróciły",
-      backDescription:
-        "Nowa godzina właśnie ruszyła. Wyślij wiadomość jeszcze raz.",
-      pacedDescription:
-        "Darmowe kredyty trafiają do puli etapami przez całą godzinę i obecny etap już się skończył. To nie Twoje saldo: kolejny ruszy {{relative}}.",
-      pacedBackDescription:
-        "Kolejny etap właśnie ruszył. Wyślij wiadomość jeszcze raz.",
-      notify: "Daj mi znać mailem",
-      notifyBooked: "Gotowe. Napiszemy do Ciebie o {{time}}.",
-      planLine:
-        "Nie chcesz czekać? Płatne kredyty nie czekają na darmowe limity.",
-    },
-    inFlight: {
-      title: "Odpowiedź wciąż się generuje",
-      description:
-        "Twoje darmowe kredyty ją pokrywają. Poczekaj, aż skończy, i wyślij ponownie.",
-    },
+    inFlight: { title: "Odpowiedź wciąż się generuje" },
     guest: {
-      title: "Darmowe kredyty się skończyły",
       description:
         "Darmowe konto: {{signedIn}} kredytów co miesiąc, {{max}} z newsletterem. Wrócisz prosto do tego czatu.",
       privacy:
@@ -869,22 +821,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Skończyły Ci się kredyty",
       shortTitle: "Za mało kredytów na tę wiadomość",
-      shortDescription:
-        "Masz {{balance}} kredytów. Długi czat kosztuje więcej za wiadomość: zacznij nowy czat albo wybierz tańszy model. Albo doładuj:",
-      description:
-        "Darmowe kredyty odnowią się {{date}}. Albo wybierz plan i pisz dalej już teraz:",
-      subscriberDescription:
-        "Kredyty z planu odnowią się {{date}}. Potrzebujesz więcej wcześniej? Doładuj albo weź większy plan:",
-      orTopUp: "Albo nie czekaj:",
-      newsletter: {
-        title: "+{{bonus}} darmowych kredytów co miesiąc",
-        consent:
-          "Newsletter na {{email}}: nowości i nowe modele, wypiszesz się w każdej chwili. Najpierw wyślemy link potwierdzający.",
-        claim: "Zapisz się: +{{bonus}}/mies.",
-        claiming: "Wysyłanie...",
-        pending:
-          "Sprawdź {{email}} i kliknij link potwierdzający, żeby odblokować +{{bonus}} kredytów/mies.",
-      },
     },
   },
   imageGen: {

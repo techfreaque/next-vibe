@@ -6,7 +6,10 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  type AllowanceRefusal,
+  ErrorResponseTypes,
+} from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -354,6 +357,8 @@ interface UseEdenAISpeechReturn {
   togglePause: () => void;
   error: string | null;
   creditRecovery: "guest" | "member" | undefined;
+  /** Why free use refused the recording, when it was not the wallet. */
+  creditAllowance: AllowanceRefusal | undefined;
   transcript: string | null;
   /**
    * Analyser of the live microphone (its context started inside the tap),
@@ -514,9 +519,9 @@ export function useEdenAISpeech({
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | { needsCredits: string } | null>(
-    null,
-  );
+  const [error, setError] = useState<
+    string | { needsCredits: string; allowance?: AllowanceRefusal } | null
+  >(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [hasSavedAudio, setHasSavedAudio] = useState(false);
   // Mirrors analyserRef for render consumers (refs must not be read during render)
@@ -740,7 +745,9 @@ export function useEdenAISpeech({
             logFailure("STT: API returned error", details);
           }
           setError(
-            canRecoverCredits ? { needsCredits: errorMessage } : errorMessage,
+            canRecoverCredits
+              ? { needsCredits: errorMessage, allowance: apiError.allowance }
+              : errorMessage,
           );
           onError?.(errorMessage, { errorName: null, alreadyLogged: true });
           setIsProcessing(false);
@@ -1550,6 +1557,8 @@ export function useEdenAISpeech({
           ? "guest"
           : "member"
         : undefined,
+    creditAllowance:
+      error !== null && typeof error !== "string" ? error.allowance : undefined,
     transcript,
     analyser: activeAnalyser,
     clearError,

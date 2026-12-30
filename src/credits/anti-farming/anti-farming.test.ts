@@ -207,7 +207,7 @@ beforeAll(() => {
   capGate.mockImplementation(async ({ expectedCost }) =>
     success({
       remaining: expectedCost,
-      limitMessage: capT("repository.leadCapExceeded"),
+      limitMessage: capT("repository.capUnavailable"),
     }),
   );
   incrementCapSpend.mockResolvedValue(undefined);

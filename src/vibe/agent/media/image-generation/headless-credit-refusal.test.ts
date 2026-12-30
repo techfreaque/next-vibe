@@ -31,7 +31,7 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
   const logger = createEndpointLogger(false, locale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const refusal = fail({
-    message: allowanceT("repository.capExceeded"),
+    message: allowanceT("repository.capUnavailable"),
     errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     allowance: {
       scope: "pool",

@@ -774,18 +774,9 @@ export const translations = {
       description:
         "Anyone can read the public threads. Starting one or replying takes a free account, and you land right back here.",
     },
-    noCredits: {
-      title: "No credits left",
-      addCredits: "Add credits",
-      description: "Your balance is empty. Top up to keep chatting.",
-    },
     creditsLoadFailed: {
       title: "Couldn't load your balance.",
       retry: "Retry",
-    },
-    insufficientCredits: {
-      title: "Not enough credits (need {{cost}}, have {{balance}})",
-      description: "Top up or pick a cheaper model.",
     },
     noModel: {
       title: "No model selected",
@@ -815,55 +806,19 @@ export const translations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Your plan payment is overdue",
+      pastDueDetail: "Review your payment to renew your plan.",
+      reviewPayment: "Review payment",
+      balance: "You have {{balance}} credits left.",
+      pack: "Get a credit pack · {{price}}",
+      freeUsed: "Your free credits for this month are used up",
+      refillOn: "New ones come on {{date}}.",
+      plan: "Get {{name}}: {{price}}/month",
+    },
     dismiss: "Dismiss",
-    dailyLimit: {
-      title: "Free limit for today reached",
-      requestTitle: "This message exceeds today's free limit",
-      whyRequest:
-        "This message needs about {{required}} credits. You can use {{remaining}} free credits right now.",
-      whyCaller: "Free credits have a daily limit per device and network.",
-      whyPool:
-        "Free credits share one daily limit across all visitors, and today's is used up.",
-      whyHighDemand:
-        "Busy hour: free use is capped at {{limit}} credits a day right now. It resets at 00:00 UTC.",
-      whyHighDemandRequest:
-        "Busy hour: free use is capped at {{limit}} credits a day right now (resets at 00:00 UTC). This message needs about {{required}} credits, and you have {{remaining}} left today.",
-      raiseGuest: "A free account raises your daily limit to {{next}} credits.",
-      raiseAccount:
-        "The newsletter raises your daily limit to {{next}} credits.",
-      poolExhaustedTitle: "Today's free quota is used up",
-      whyPoolExhausted:
-        "Because of high traffic, today's free quota for the whole platform is used up. This is not about your own balance. It resets at 00:00 UTC. Paid plans are not affected.",
-      kept: "Your {{balance}} free credits stay yours and work again at {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Your free credits stay yours and work again at {{time}} ({{relative}}).",
-      lighterFits: "Today's limit still has room for {{model}}.",
-      pickLighter: "Pick a lighter model",
-      guestPlan:
-        "Can't wait? Plans need a free account. Paid credits work right away.",
-    },
-    slotFull: {
-      title: "Free capacity back at {{time}}",
-      description:
-        "This hour's free credits for everyone are used up. Not your balance: the next hour opens {{relative}}.",
-      kept: "Your {{balance}} free credits are kept.",
-      backTitle: "Free capacity is back",
-      backDescription: "The next hour just opened. Send your message again.",
-      pacedDescription:
-        "Free credits for everyone are handed out in steps across the hour, and this step is used up. Not your balance: the next one opens {{relative}}.",
-      pacedBackDescription:
-        "The next step just opened. Send your message again.",
-      notify: "Email me when it's back",
-      notifyBooked: "Done. We'll email you at {{time}}.",
-      planLine: "Can't wait? Paid credits never wait for free-tier limits.",
-    },
-    inFlight: {
-      title: "A reply is still running",
-      description:
-        "Your free credits are covering it. Let it finish, then send again.",
-    },
+    inFlight: { title: "A reply is still running" },
     guest: {
-      title: "Out of free credits",
       description:
         "Free account: {{signedIn}} credits every month, {{max}} with the newsletter. You land right back in this chat.",
       privacy:
@@ -875,22 +830,6 @@ export const translations = {
     member: {
       title: "You're out of credits",
       shortTitle: "Not enough credits for this message",
-      shortDescription:
-        "You have {{balance}} credits. Long chats cost more per message: start a new chat or pick a cheaper model. Or top up:",
-      description:
-        "Free credits refill on {{date}}. Or pick a plan and keep going now:",
-      subscriberDescription:
-        "Plan credits renew on {{date}}. Need more before then? Top up or move up a plan:",
-      orTopUp: "Or skip the wait:",
-      newsletter: {
-        title: "+{{bonus}} free credits every month",
-        consent:
-          "Join the newsletter with {{email}}: product news and new models, unsubscribe anytime. We'll email a confirm link first.",
-        claim: "Join for +{{bonus}}/month",
-        claiming: "Sending...",
-        pending:
-          "Check {{email}} and click the confirm link to unlock +{{bonus}} credits/month.",
-      },
     },
   },
   imageGen: {

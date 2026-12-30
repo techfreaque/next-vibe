@@ -30,12 +30,12 @@ import {
 import { useCredits } from "@/credits/hooks";
 import { listedSpendable } from "@/credits/spendable";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
-import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
-import { getPricingParams } from "@/products/repository-client";
 import { useUser } from "@/user/private/me/hooks";
 
-import type { ChatModelId } from "../../../../../ai-stream/models";
-import { getChatModelById } from "../../../../../ai-stream/models";
+import {
+  type ChatModelId,
+  getChatModelForUser,
+} from "../../../../../ai-stream/models";
 import { answerAsAI as answerAsAIOp } from "../../../../../ai-stream/stream/hooks/answer-as-ai";
 import { branchMessage as branchMessageOp } from "../../../../../ai-stream/stream/hooks/branch-message";
 import type { SendIdentity } from "../../../../../ai-stream/stream/hooks/given-back";
@@ -50,10 +50,13 @@ import {
 } from "../../../../../ai-stream/stream/hooks/send-message";
 import { isClientOnly } from "../../../../../ai-stream/stream/hooks/send-parent";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
+import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import { getDraftKey } from "../../../../../ai-stream/stream/hooks/use-input-autosave";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
+import type { AgentEnvAvailability } from "../../../../../availability/env-availability";
+import { useProviderAvailability } from "../../../../../availability/env-availability-store";
 import {
   DEFAULT_INPUT_TOKENS,
   DEFAULT_OUTPUT_TOKENS,
@@ -185,63 +188,33 @@ function toastNoModel(t: AiStreamT): void {
  * A block is reported as a credit wall for the admin funnel.
  */
 function passesCreditGuard(
-  t: AiStreamT,
   creditsTotal: number,
   creditsFree: number,
   modelId: ChatModelId,
   user: JwtPayloadType,
   locale: CountryLanguage,
   logger: EndpointLogger,
+  availability: AgentEnvAvailability,
 ): boolean {
-  const isGuest = user.isPublic;
-  const reportWall = (): void => {
-    sendWallBeacon({ wall: "credits", model: modelId, user, locale, logger });
-  };
-  if (creditsTotal <= 0) {
-    reportWall();
-    const pricing = isGuest ? getPricingParams(locale) : undefined;
-    toast({
-      // Guests can't top up — point them at a free account instead
-      title: isGuest
-        ? t("outOfCredits.guest.title")
-        : t("input.noCredits.title"),
-      description: pricing
-        ? t("outOfCredits.guest.description", {
-            signedIn: pricing.freeCreditsSignedIn,
-            max: pricing.freeCreditsMax,
-          })
-        : t("input.noCredits.description"),
-      variant: "destructive",
-      duration: Infinity,
-    });
-    return false;
+  const model = getChatModelForUser(modelId, user, availability);
+  if (!model) {
+    return true;
   }
-  const modelInfo = getChatModelById(modelId);
-  if (modelInfo) {
-    const modelCost = calculateCreditCost(
-      modelInfo,
-      DEFAULT_INPUT_TOKENS,
-      DEFAULT_OUTPUT_TOKENS,
-    );
-    const spendable = listedSpendable(
-      { free: creditsFree, paid: creditsTotal - creditsFree },
-      modelInfo.apiProvider,
-    );
-    if (spendable < modelCost) {
-      reportWall();
-      toast({
-        title: t("input.insufficientCredits.title", {
-          cost: formatCreditPrice(modelCost, locale),
-          balance: formatCreditAmount(creditsTotal, locale),
-        }),
-        description: t("input.insufficientCredits.description"),
-        variant: "destructive",
-        duration: Infinity,
-      });
-      return false;
-    }
+  const cost = calculateCreditCost(
+    model,
+    DEFAULT_INPUT_TOKENS,
+    DEFAULT_OUTPUT_TOKENS,
+  );
+  const spendable = listedSpendable(
+    { free: creditsFree, paid: creditsTotal - creditsFree },
+    model.apiProvider,
+  );
+  if (spendable >= cost) {
+    return true;
   }
-  return true;
+  sendWallBeacon({ wall: "credits", model: modelId, user, locale, logger });
+  useAIStreamStore.getState().setCreditRefusal(true);
+  return false;
 }
 
 /**
@@ -252,6 +225,7 @@ export function useMessageOperations(
 ): MessageOperations {
   const { cancelStream, activeThreadId, currentRootFolderId } = deps;
   const selection = useContext(ComposerSelectionContext);
+  const availability = useProviderAvailability();
 
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -383,16 +357,15 @@ export function useMessageOperations(
         return { success: false, createdThreadId: null };
       }
       const d = depsRef.current;
-      const { t } = aiStreamScopedTranslation.scopedT(locale);
       if (
         !passesCreditGuard(
-          t,
           creditsTotal,
           creditsFree,
           selectedModel,
           user,
           locale,
           logger,
+          availability,
         )
       ) {
         return { success: false, createdThreadId: null };
@@ -426,7 +399,15 @@ export function useMessageOperations(
       }
       return result;
     },
-    [logger, user, locale, creditsTotal, creditsFree, modelForTurn],
+    [
+      logger,
+      user,
+      locale,
+      creditsTotal,
+      creditsFree,
+      modelForTurn,
+      availability,
+    ],
   );
 
   const retryMessage = useCallback(
@@ -440,16 +421,15 @@ export function useMessageOperations(
         return;
       }
       const d = depsRef.current;
-      const { t } = aiStreamScopedTranslation.scopedT(locale);
       if (
         !passesCreditGuard(
-          t,
           creditsTotal,
           creditsFree,
           selectedModel,
           user,
           locale,
           logger,
+          availability,
         )
       ) {
         return;
@@ -485,6 +465,7 @@ export function useMessageOperations(
       creditsTotal,
       creditsFree,
       modelForTurn,
+      availability,
     ],
   );
 

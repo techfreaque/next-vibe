@@ -146,7 +146,7 @@ async function deductForAllowanceTest(
   const gate = vi.spyOn(PublicCapRepository, "gate").mockResolvedValue(
     success({
       remaining: amount,
-      limitMessage: capT("repository.leadCapExceeded"),
+      limitMessage: capT("repository.capUnavailable"),
     }),
   );
   const incrementSpend = vi

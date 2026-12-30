@@ -777,18 +777,9 @@ export const translations: typeof enTranslations = {
       description:
         "Öffentliche Threads liest jeder. Eigene starten und antworten geht mit einem kostenlosen Konto. Danach landest du direkt wieder hier.",
     },
-    noCredits: {
-      title: "Keine Credits mehr",
-      addCredits: "Credits aufladen",
-      description: "Dein Guthaben ist leer. Lade auf und chatte weiter.",
-    },
     creditsLoadFailed: {
       title: "Guthaben nicht geladen.",
       retry: "Erneut laden",
-    },
-    insufficientCredits: {
-      title: "Nicht genug Credits (benötigt {{cost}}, vorhanden {{balance}})",
-      description: "Lade auf oder wähle ein günstigeres Modell.",
     },
     noModel: {
       title: "Kein Modell gewählt",
@@ -819,58 +810,19 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Deine Abo-Zahlung ist überfällig",
+      pastDueDetail: "Prüfe deine Zahlung, um dein Abo zu verlängern.",
+      reviewPayment: "Zahlung prüfen",
+      balance: "Du hast noch {{balance}} Credits.",
+      pack: "Credit-Paket kaufen · {{price}}",
+      freeUsed: "Deine Gratis-Credits für diesen Monat sind aufgebraucht",
+      refillOn: "Neue gibt es am {{date}}.",
+      plan: "{{name}} holen: {{price}}/Monat",
+    },
     dismiss: "Schließen",
-    dailyLimit: {
-      title: "Tageslimit für Gratis-Credits erreicht",
-      requestTitle: "Für diese Nachricht reicht das Tageslimit nicht",
-      whyRequest:
-        "Die Nachricht braucht etwa {{required}} Credits. Aktuell kannst du noch {{remaining}} Gratis-Credits nutzen.",
-      whyCaller: "Gratis-Credits haben ein Tageslimit pro Gerät und Netzwerk.",
-      whyPool:
-        "Alle Besucher teilen sich ein Tageslimit für Gratis-Credits, und das ist für heute aufgebraucht.",
-      whyHighDemand:
-        "Stoßzeit: Die kostenlose Nutzung ist gerade auf {{limit}} Credits pro Tag begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt.",
-      whyHighDemandRequest:
-        "Stoßzeit: Die kostenlose Nutzung ist gerade auf {{limit}} Credits pro Tag begrenzt (Reset um 00:00 UTC). Diese Nachricht braucht etwa {{required}} Credits, du hast heute noch {{remaining}} übrig.",
-      raiseGuest:
-        "Mit einem kostenlosen Konto steigt dein Tageslimit auf {{next}} Credits.",
-      raiseAccount:
-        "Mit dem Newsletter steigt dein Tageslimit auf {{next}} Credits.",
-      poolExhaustedTitle: "Das Gratiskontingent für heute ist aufgebraucht",
-      whyPoolExhausted:
-        "Wegen hohem Andrang ist das Gratiskontingent der gesamten Plattform für heute aufgebraucht. Mit deinem eigenen Guthaben hat das nichts zu tun. Um 00:00 UTC wird es zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
-      kept: "Deine {{balance}} Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Deine Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",
-      lighterFits: "Für {{model}} reicht das heutige Limit noch.",
-      pickLighter: "Leichteres Modell wählen",
-      guestPlan:
-        "Keine Lust zu warten? Für ein Abo brauchst du ein kostenloses Konto. Bezahlte Credits wirken sofort.",
-    },
-    slotFull: {
-      title: "Gratis-Kontingent wieder ab {{time}}",
-      description:
-        "Die Gratis-Credits dieser Stunde sind für alle aufgebraucht. An deinem Guthaben liegt das nicht: Die nächste Stunde startet {{relative}}.",
-      kept: "Deine {{balance}} Gratis-Credits bleiben dir erhalten.",
-      backTitle: "Das Gratis-Kontingent ist wieder da",
-      backDescription:
-        "Die neue Stunde hat begonnen. Sende deine Nachricht noch einmal.",
-      pacedDescription:
-        "Die Gratis-Credits werden über die Stunde verteilt freigegeben, und der aktuelle Anteil ist aufgebraucht. An deinem Guthaben liegt das nicht: Der nächste kommt {{relative}}.",
-      pacedBackDescription:
-        "Der nächste Anteil ist da. Sende deine Nachricht noch einmal.",
-      notify: "Per E-Mail Bescheid geben",
-      notifyBooked: "Erledigt. Wir schreiben dir um {{time}}.",
-      planLine:
-        "Keine Lust zu warten? Bezahlte Credits kennen keine Gratis-Limits.",
-    },
-    inFlight: {
-      title: "Eine Antwort läuft noch",
-      description:
-        "Deine Gratis-Credits decken sie gerade ab. Lass sie fertig laufen, dann sende erneut.",
-    },
+    inFlight: { title: "Eine Antwort läuft noch" },
     guest: {
-      title: "Gratis-Credits aufgebraucht",
       description:
         "Gratis-Konto: {{signedIn}} Credits jeden Monat, {{max}} mit Newsletter. Danach geht es genau hier weiter.",
       privacy:
@@ -882,22 +834,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Keine Credits mehr",
       shortTitle: "Zu wenig Credits für diese Nachricht",
-      shortDescription:
-        "Noch {{balance}} Credits. Lange Chats kosten pro Nachricht mehr: neuen Chat starten oder günstigeres Modell wählen. Oder aufladen:",
-      description:
-        "Gratis-Credits kommen am {{date}} wieder. Oder Abo wählen und sofort weitermachen:",
-      subscriberDescription:
-        "Abo-Credits kommen am {{date}} wieder. Vorher mehr nötig? Aufladen oder größeres Abo nehmen:",
-      orTopUp: "Oder ohne Warten weiter:",
-      newsletter: {
-        title: "+{{bonus}} Gratis-Credits jeden Monat",
-        consent:
-          "Newsletter an {{email}}: Produkt-News und neue Modelle, jederzeit abbestellbar. Zuerst kommt ein Bestätigungslink.",
-        claim: "Abonnieren: +{{bonus}}/Monat",
-        claiming: "Wird gesendet...",
-        pending:
-          "Schau in {{email}} nach und klick den Bestätigungslink. Dann gibt es +{{bonus}} Credits/Monat.",
-      },
     },
   },
   imageGen: {

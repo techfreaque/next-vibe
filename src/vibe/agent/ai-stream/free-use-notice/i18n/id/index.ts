@@ -1,0 +1,55 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: {
+    now: "Sedang terlalu ramai saat ini",
+    today: "Hari ini terlalu ramai",
+    share: "Jatah gratis Anda hari ini sudah terpakai",
+    shareSmall: "Sisa jatah gratis hari ini tidak cukup",
+    running: "Pesan terakhir Anda masih dijawab",
+    open: "Obrolan gratis sudah dibuka lagi",
+    openShare: "Anda mendapat jatah gratis baru",
+  },
+  reason: {
+    chat: "Obrolan gratis dijeda untuk semua orang.",
+    any: "Pemakaian gratis dijeda untuk semua orang.",
+    modelsChat: "Obrolan gratis dengan model besar dijeda untuk semua orang.",
+    modelsAny: "Pemakaian gratis model besar dijeda untuk semua orang.",
+    shareWhy:
+      "Pengunjung sedang ramai, jadi hari ini semua orang mendapat jatah gratis lebih kecil.",
+    deviceWhy:
+      "Obrolan gratis punya jatah harian untuk tiap perangkat dan jaringan.",
+    runningWhy:
+      "Jawaban itu memakai sisa kredit gratis Anda. Setelah selesai, Anda bisa mengirim pesan ini.",
+    wasPaused: "Tadi dijeda untuk semua orang karena terlalu ramai.",
+  },
+  credits: {
+    known: "{{balance}} kredit gratis Anda tetap aman.",
+    unknown: "Kredit gratis Anda tetap aman.",
+    none: "Selain itu, kredit gratis Anda bulan ini sudah habis.",
+    renewed: "Kredit gratis Anda diperbarui pada saat yang sama.",
+    keep: "{{balance}} kredit gratis Anda tetap ada untuk hari-hari berikutnya.",
+    keepUnknown:
+      "Sisa kredit gratis Anda tetap ada untuk hari-hari berikutnya.",
+  },
+  when: {
+    again: "Dibuka lagi {{when}}.",
+    latest: "Anda bisa lanjut paling lambat {{when}}.",
+    soon: "kurang dari semenit lagi",
+    todayAt: "hari ini pukul {{time}}",
+    tomorrowAt: "besok pukul {{time}}",
+    dateAt: "{{date}} pukul {{time}}",
+  },
+  action: {
+    sendNow: "Kirim pesan saya",
+    autoSend: "Kirim pesan saya saat dibuka",
+    keepOpen: "Biarkan halaman ini tetap terbuka",
+    sending: "Pesan Anda sedang dikirim.",
+    skip: "Tanpa menunggu: {{plan}}, {{price}}/bulan",
+    tryModel: "Lanjut dengan {{model}}",
+    notify: "Kabari saya lewat email",
+    booked: "Beres. Kami akan mengirim email {{when}}.",
+  },
+  message: "{{title}}. {{text}}",
+  bar: "Ramai: dijeda untuk semua",
+};

@@ -789,18 +789,9 @@ export const translations: typeof enTranslations = {
       description:
         "Los hilos públicos los lee cualquiera. Para abrir uno o responder necesitas una cuenta gratis, y vuelves justo aquí.",
     },
-    noCredits: {
-      title: "No quedan créditos",
-      addCredits: "Agregar créditos",
-      description: "Te quedaste sin créditos. Recarga para seguir conversando.",
-    },
     creditsLoadFailed: {
       title: "No se pudo cargar el saldo.",
       retry: "Reintentar",
-    },
-    insufficientCredits: {
-      title: "Créditos insuficientes (necesitas {{cost}} y tienes {{balance}})",
-      description: "Recarga o elige un modelo más económico.",
     },
     noModel: {
       title: "No se ha seleccionado ningún modelo",
@@ -831,59 +822,19 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "El pago de tu plan está vencido",
+      pastDueDetail: "Revisa el pago para renovar tu plan.",
+      reviewPayment: "Revisar el pago",
+      balance: "Te quedan {{balance}} créditos.",
+      pack: "Comprar un paquete de créditos · {{price}}",
+      freeUsed: "Se acabaron tus créditos gratis de este mes",
+      refillOn: "Recibirás más el {{date}}.",
+      plan: "Elegir {{name}}: {{price}}/mes",
+    },
     dismiss: "Cerrar",
-    dailyLimit: {
-      title: "Límite gratis de hoy alcanzado",
-      requestTitle: "El límite gratis de hoy no alcanza para este mensaje",
-      whyRequest:
-        "Este mensaje necesita unos {{required}} créditos. Ahora puedes usar {{remaining}} créditos gratis.",
-      whyCaller:
-        "Los créditos gratis tienen un límite diario por dispositivo y red.",
-      whyPool:
-        "Todos los visitantes comparten un límite diario de créditos gratis, y el de hoy ya se agotó.",
-      whyHighDemand:
-        "Hora punta: ahora mismo el uso gratuito está limitado a {{limit}} créditos al día. El límite se reinicia a las 00:00 UTC.",
-      whyHighDemandRequest:
-        "Hora punta: ahora mismo el uso gratuito está limitado a {{limit}} créditos al día (se reinicia a las 00:00 UTC). Este mensaje necesita unos {{required}} créditos y hoy te quedan {{remaining}}.",
-      raiseGuest:
-        "Con una cuenta gratis, tu límite diario sube a {{next}} créditos.",
-      raiseAccount:
-        "Suscríbete al boletín y tu límite diario sube a {{next}} créditos.",
-      poolExhaustedTitle: "La cuota gratuita de hoy se ha agotado",
-      whyPoolExhausted:
-        "Por el alto tráfico, la cuota gratuita de hoy de toda la plataforma se ha agotado. No tiene que ver con tu saldo. Se restablece a las 00:00 UTC. Los planes de pago no se ven afectados.",
-      kept: "Tus {{balance}} créditos gratis siguen siendo tuyos y vuelven a funcionar a las {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Tus créditos gratis siguen siendo tuyos y vuelven a funcionar a las {{time}} ({{relative}}).",
-      lighterFits: "El límite de hoy aún alcanza para {{model}}.",
-      pickLighter: "Elegir un modelo más ligero",
-      guestPlan:
-        "¿No quieres esperar? Los planes requieren una cuenta gratis. Los créditos de pago funcionan al instante.",
-    },
-    slotFull: {
-      title: "Más créditos gratis a las {{time}}",
-      description:
-        "Los créditos gratis de esta hora se han agotado para todos. No es tu saldo: la siguiente hora empieza {{relative}}.",
-      kept: "Conservas tus {{balance}} créditos gratis.",
-      backTitle: "Ya hay créditos gratis otra vez",
-      backDescription:
-        "Acaba de empezar una nueva hora. Envía tu mensaje de nuevo.",
-      pacedDescription:
-        "Los créditos gratuitos se reparten por tramos a lo largo de la hora y el tramo actual se ha agotado. No es tu saldo: el siguiente se abre {{relative}}.",
-      pacedBackDescription:
-        "Acaba de abrirse el siguiente tramo. Envía tu mensaje de nuevo.",
-      notify: "Avísame por email",
-      notifyBooked: "Listo. Te escribimos a las {{time}}.",
-      planLine:
-        "¿No quieres esperar? Los créditos de pago no dependen de los límites gratuitos.",
-    },
-    inFlight: {
-      title: "Todavía hay una respuesta en curso",
-      description:
-        "Tus créditos gratis la están cubriendo. Deja que termine y vuelve a enviar.",
-    },
+    inFlight: { title: "Todavía hay una respuesta en curso" },
     guest: {
-      title: "Se agotaron los créditos gratis",
       description:
         "Con una cuenta gratis tienes {{signedIn}} créditos al mes, {{max}} con el boletín. Tras registrarte, vuelves a este chat.",
       privacy:
@@ -895,22 +846,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Te quedaste sin créditos",
       shortTitle: "Créditos insuficientes para este mensaje",
-      shortDescription:
-        "Tienes {{balance}} créditos. En chats largos cada mensaje cuesta más. Inicia un chat nuevo, elige un modelo más económico o recarga:",
-      description:
-        "Los créditos gratis se renuevan el {{date}}. Elige un plan para continuar ahora:",
-      subscriberDescription:
-        "Los créditos del plan se renuevan el {{date}}. ¿Necesitas más antes? Recarga o elige un plan superior:",
-      orTopUp: "O salta la espera:",
-      newsletter: {
-        title: "+ {{bonus}} créditos gratis cada mes",
-        consent:
-          "Únase al boletín con {{email}} : noticias de productos y nuevos modelos, descríbese en cualquier momento. Enviaremos un enlace de confirmación primero.",
-        claim: "Únete a + {{bonus}} /mes",
-        claiming: "Enviando…",
-        pending:
-          "Compruebe {{email}} y haga clic en el enlace de confirmación para desbloquear + créditos {{bonus}}/mes.",
-      },
     },
   },
   imageGen: {

@@ -6,6 +6,7 @@
 
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
@@ -47,6 +48,7 @@ export interface UseVoiceRecordingReturn {
   /** Current error message */
   error: string | null;
   creditRecovery: "guest" | "member" | undefined;
+  creditAllowance: AllowanceRefusal | undefined;
   /** Live microphone analyser for the waveform (started in the tap) */
   analyser: AnalyserNode | null;
   /** Start recording */
@@ -155,6 +157,7 @@ export function useVoiceRecording({
     togglePause,
     error,
     creditRecovery,
+    creditAllowance,
     analyser,
     clearError,
     startRecording: startSTT,
@@ -263,6 +266,7 @@ export function useVoiceRecording({
       isProcessing,
       error,
       creditRecovery,
+      creditAllowance,
       analyser,
       startRecording,
       transcribeToInput,
@@ -282,6 +286,7 @@ export function useVoiceRecording({
       isProcessing,
       error,
       creditRecovery,
+      creditAllowance,
       analyser,
       startRecording,
       transcribeToInput,

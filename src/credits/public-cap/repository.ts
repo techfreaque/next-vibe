@@ -14,12 +14,14 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { freeUseMessage } from "next-vibe/agent/ai-stream/free-use-notice/notice";
 import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
+  type AllowanceRefusal,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -150,6 +152,8 @@ export interface PublicCapAllowance {
   reservationId?: string;
   remaining: number;
   limitMessage: TranslatedKeyType;
+  /** The limit that stops this request once `remaining` is spent. */
+  limitedBy?: AllowanceRefusal;
 }
 
 export interface PublicCapGateParams {
@@ -1534,12 +1538,15 @@ export class PublicCapRepository {
           ipHash ? row.perIpCap - ipUsed : poolRemaining,
           highDemandLeft ?? poolRemaining,
         );
-        const limitedBy: "pool" | "highDemand" | "caller" =
-          capRemaining === poolRemaining
-            ? "pool"
-            : highDemandLeft !== undefined && capRemaining === highDemandLeft
-              ? "highDemand"
-              : "caller";
+        // Less than every cap leaves: the person's own running answers hold it.
+        const limitedBy: "pool" | "highDemand" | "caller" | "inFlight" =
+          walletLeft !== undefined && walletLeft < capRemaining
+            ? "inFlight"
+            : capRemaining === poolRemaining
+              ? "pool"
+              : highDemandLeft !== undefined && capRemaining === highDemandLeft
+                ? "highDemand"
+                : "caller";
         return {
           ok: true as const,
           reservationId,
@@ -1568,56 +1575,58 @@ export class PublicCapRepository {
             poolRefusing: true,
           });
         }
-        const message =
-          outcome.refusal === "tierLimit"
-            ? t("repository.tierLimit", { limit: outcome.dailyLimit })
-            : t(`repository.${outcome.refusal}`);
-        return fail({
-          message,
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-          allowance: outcome.scope
+        if (!outcome.scope) {
+          return fail({
+            message: t(`repository.${outcome.refusal}`),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+          });
+        }
+        const allowance: AllowanceRefusal = {
+          scope: outcome.scope,
+          // Model selection compares prices against this value. Preserve
+          // six decimal places of stored credits and the taper's 1% share.
+          remaining: Number(outcome.left.toFixed(8)),
+          ...(outcome.event?.kind === "single-request" ||
+          outcome.event?.kind === "taper" ||
+          ((outcome.scope === "caller" || outcome.scope === "highDemand") &&
+            outcome.left > 0)
+            ? { requestedCredits: expectedCost }
+            : {}),
+          ...(outcome.event?.kind === "taper" ? { taper: true } : {}),
+          ...("paced" in outcome && outcome.paced ? { paced: true } : {}),
+          ...(outcome.event?.kind === "global-cap" ||
+          outcome.event?.kind === "single-request"
+            ? { poolExhausted: true }
+            : {}),
+          ...(outcome.refusal === "tierLimit"
             ? {
-                scope: outcome.scope,
-                // Model selection compares prices against this value. Preserve
-                // six decimal places of stored credits and the taper's 1% share.
-                remaining: Number(outcome.left.toFixed(8)),
-                ...(outcome.event?.kind === "single-request" ||
-                outcome.event?.kind === "taper" ||
-                ((outcome.scope === "caller" ||
-                  outcome.scope === "highDemand") &&
-                  outcome.left > 0)
-                  ? { requestedCredits: expectedCost }
-                  : {}),
-                ...(outcome.event?.kind === "taper" ? { taper: true } : {}),
-                ...("paced" in outcome && outcome.paced ? { paced: true } : {}),
-                ...(outcome.event?.kind === "global-cap" ||
-                outcome.event?.kind === "single-request"
-                  ? { poolExhausted: true }
-                  : {}),
-                ...(outcome.refusal === "tierLimit"
-                  ? {
-                      dailyLimit: outcome.dailyLimit,
-                      nextDailyLimit: outcome.nextDailyLimit,
-                      freeTier: tier,
-                    }
-                  : {}),
-                resetsAt: (
-                  ("resetsAt" in outcome ? outcome.resetsAt : undefined) ??
-                  PublicCapRepository.nextReset()
-                ).toISOString(),
+                dailyLimit: outcome.dailyLimit,
+                nextDailyLimit: outcome.nextDailyLimit,
+                freeTier: tier,
               }
-            : undefined,
+            : {}),
+          resetsAt: (
+            ("resetsAt" in outcome ? outcome.resetsAt : undefined) ??
+            PublicCapRepository.nextReset()
+          ).toISOString(),
+        };
+        return fail({
+          message: freeUseMessage(allowance, locale),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+          allowance,
         });
       }
+      const limitedBy: AllowanceRefusal = {
+        scope: outcome.limitedBy,
+        remaining: 0,
+        dailyLimit: outcome.dailyLimit,
+        resetsAt: PublicCapRepository.nextReset().toISOString(),
+      };
       return success({
         reservationId: outcome.reservationId,
         remaining: outcome.remaining,
-        limitMessage:
-          outcome.limitedBy === "pool"
-            ? t("repository.capExceeded")
-            : outcome.limitedBy === "highDemand"
-              ? t("repository.tierLimit", { limit: outcome.dailyLimit })
-              : t("repository.leadCapExceeded"),
+        limitedBy,
+        limitMessage: freeUseMessage(limitedBy, locale),
       });
     } catch (error) {
       // FAIL CLOSED: never allow unbounded free spend because the cap is unreadable.

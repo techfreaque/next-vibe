@@ -6,6 +6,7 @@
  * Used by both ChatInput and MessageEditor
  */
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { AudioWaveform } from "next-vibe/ui/components/audio-waveform";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -27,6 +28,7 @@ import { authPageHref } from "@/user/public/login/callback-url";
 
 import { useChatReturnPath } from "../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation as aiStreamScopedTranslation } from "../i18n";
+import { OutOfCreditsCard } from "../widget/out-of-credits-card";
 
 interface RecordingModalProps {
   /** Whether currently recording */
@@ -44,6 +46,8 @@ interface RecordingModalProps {
   /** Current error message (shown with retry option if hasSavedAudio) */
   error: string | null;
   creditRecovery?: "guest" | "member";
+  /** Free use refused the recording for another reason than the wallet. */
+  creditAllowance?: AllowanceRefusal;
   /** Whether a saved audio file exists to retry */
   hasSavedAudio: boolean;
   /** Cancel recording */
@@ -71,6 +75,7 @@ export function RecordingInputArea({
   existingInputText,
   error,
   creditRecovery,
+  creditAllowance,
   hasSavedAudio,
   onCancel,
   onTogglePause,
@@ -197,9 +202,22 @@ export function RecordingInputArea({
       ) : error ? (
         // Error state - show message and retry/cancel buttons
         <Div className="flex flex-col items-center gap-3 py-2">
-          <Span className="text-sm text-destructive text-center">{error}</Span>
+          {creditAllowance ? (
+            <OutOfCreditsCard
+              locale={locale}
+              isGuest={creditRecovery === "guest"}
+              allowance={creditAllowance}
+              lighterModel={null}
+              className="max-w-none"
+            />
+          ) : (
+            <Span className="text-sm text-destructive text-center">
+              {error}
+            </Span>
+          )}
           <Div className="flex items-center gap-2 flex-wrap justify-center">
             {creditRecovery &&
+              !creditAllowance &&
               (creditRecovery === "guest" ? (
                 <>
                   <Button asChild size="default">

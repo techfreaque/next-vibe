@@ -263,20 +263,6 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Jeden z limitov je príliš vysoký. Zadaj nižšiu hodnotu.",
     capUpdated: "Denný limit nastavený na {{capAmount}} kreditov",
-    poolExhausted:
-      "Pre vysokú návštevnosť je dnešný bezplatný limit celej platformy vyčerpaný. S tvojím vlastným zostatkom to nesúvisí. Obnoví sa o 00:00 UTC. Platené plány to neovplyvní.",
-    capExceeded:
-      "Pre vysokú návštevnosť je dnešný bezplatný limit celej platformy takmer vyčerpaný a táto požiadavka potrebuje viac, než zostalo. S tvojím vlastným zostatkom to nesúvisí. Ľahší model sa ešte môže zmestiť. Obnoví sa o 00:00 UTC. Platené plány to neovplyvní.",
-    leadCapExceeded:
-      "Denný bezplatný limit na tomto zariadení alebo v tejto sieti je vyčerpaný. Tvoje bezplatné kredity ti zostávajú a zajtra zase fungujú. Platené kredity fungujú hneď.",
-    tierLimit:
-      "Dnešných {{limit}} bezplatných kreditov si už minul. V špičke je bezplatné používanie obmedzené na {{limit}} kreditov denne. Obnoví sa o 00:00 UTC. Platené plány fungujú hneď.",
-    slotFull:
-      "Bezplatné kredity na túto hodinu sa minuli všetkým. Tvoj zostatok to nie je: nové pribudnú o celej hodine. Platené plány fungujú hneď.",
-    slotStepFull:
-      "Bezplatné kredity sa počas hodiny uvoľňujú po častiach a aktuálna časť sa minula. Tvoj zostatok to nie je: ďalšia príde o pár minút. Platené plány fungujú hneď.",
-    reservedByRunningReply:
-      "Tvoje bezplatné kredity ešte pokrývajú rozpracovanú odpoveď. Počkaj, kým skončí, a potom pošli znova.",
     heldByRunningReply:
       "Prebiehajúce požiadavky stále blokujú tvoje kredity. Počkaj, kým sa dokončia, a potom správu pošli znova.",
     capUnavailable: "Bezplatné kredity sú dočasne nedostupné. Skús to neskôr.",

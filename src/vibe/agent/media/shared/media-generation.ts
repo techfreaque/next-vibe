@@ -39,7 +39,6 @@ import { protectedBalance } from "@/credits/anti-farming/spending";
 import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import type { CreditsT } from "@/credits/i18n";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
@@ -57,6 +56,7 @@ import {
 } from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
+import { freeUseMessage } from "../../ai-stream/free-use-notice/notice";
 import {
   buildStorageFilePath,
   isCortexDocumentPath,
@@ -752,10 +752,8 @@ export async function checkMediaBalance(
             options.speech?.insufficientCredits?.(
               reservation.data.availableBalance ?? reservation.data.available,
             ) ??
-            (heldByOtherRequest
-              ? publicCapTranslation
-                  .scopedT(locale)
-                  .t("repository.reservedByRunningReply")
+            (inFlightAllowance
+              ? freeUseMessage(inFlightAllowance, locale)
               : tCredits("errors.insufficientCredits", { cost: creditCost })),
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           ...(inFlightAllowance ? { allowance: inFlightAllowance } : {}),

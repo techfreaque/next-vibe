@@ -264,20 +264,6 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Um dos limites é alto demais para salvar. Digite um valor menor.",
     capUpdated: "Limite diário definido para {{capAmount}} créditos",
-    poolExhausted:
-      "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma acabou. Isso não tem a ver com o seu saldo. Ela reinicia às 00:00 UTC. Os planos pagos não são afetados.",
-    capExceeded:
-      "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma está quase no fim, e este pedido precisa de mais do que sobrou. Isso não tem a ver com o seu saldo. Um modelo mais leve ainda pode caber. Reinicia às 00:00 UTC. Os planos pagos não são afetados.",
-    leadCapExceeded:
-      "Limite diário gratuito atingido neste dispositivo ou rede. Seus créditos gratuitos continuam na conta e voltam a funcionar amanhã. Créditos pagos funcionam na hora.",
-    tierLimit:
-      "Você usou seus {{limit}} créditos gratuitos de hoje. No horário de pico, o uso gratuito fica limitado a {{limit}} créditos por dia. Reinicia às 00:00 UTC. Os planos pagos funcionam na hora.",
-    slotFull:
-      "Os créditos gratuitos desta hora acabaram para todo mundo. Não é o seu saldo: novos créditos chegam na virada da hora. Os planos pagos funcionam na hora.",
-    slotStepFull:
-      "Os créditos gratuitos são liberados em etapas ao longo da hora, e a etapa atual acabou. Não é o seu saldo: a próxima abre em poucos minutos. Os planos pagos funcionam na hora.",
-    reservedByRunningReply:
-      "Seus créditos gratuitos ainda cobrem uma resposta em andamento. Espere ela terminar e envie de novo.",
     heldByRunningReply:
       "Solicitações em andamento ainda reservam seus créditos. Espere que terminem e envie novamente.",
     capUnavailable:

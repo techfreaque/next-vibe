@@ -231,7 +231,7 @@ describe("pending signup", () => {
     // Exercise the fixture's wallet carryover independently of today's shared
     // free-tier usage. Only the disposable lead's real wallet is debited.
     const gate = vi.spyOn(PublicCapRepository, "gate").mockResolvedValue(
-      success({ remaining: 3, limitMessage: capT("repository.leadCapExceeded") }),
+      success({ remaining: 3, limitMessage: capT("repository.capUnavailable") }),
     );
     const meter = vi.spyOn(PublicCapRepository, "incrementSpend").mockResolvedValue(undefined);
     try {

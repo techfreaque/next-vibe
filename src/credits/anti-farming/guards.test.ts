@@ -470,7 +470,7 @@ describe("related accounts", () => {
       Promise.resolve(
         success({
           remaining: params.expectedCost,
-          limitMessage: capT("repository.leadCapExceeded"),
+          limitMessage: capT("repository.capUnavailable"),
         }),
       ),
     );

@@ -37,7 +37,7 @@ export async function refuseUnpaidPrompt({
   modelCost,
   creditBalance,
   walletBalance,
-  dailyLimitMessage,
+  dailyLimit,
   hasFreeTierReservation,
   messages,
   systemPrompt,
@@ -48,7 +48,7 @@ export async function refuseUnpaidPrompt({
 }: Pick<
   StreamSetupResult,
   | "creditBalance"
-  | "dailyLimitMessage"
+  | "dailyLimit"
   | "effectiveCompactTrigger"
   | "isIncognito"
   | "messages"
@@ -112,7 +112,7 @@ export async function refuseUnpaidPrompt({
         inputCredits: inputGate.inputCredits,
         requiredCredits,
         balance: creditBalance,
-        dailyAllowanceLimited: dailyLimitMessage !== undefined,
+        dailyAllowanceLimited: dailyLimit !== undefined,
         hadFreeTierReservation: hasFreeTierReservation,
       },
     });
@@ -184,12 +184,17 @@ export async function refuseUnpaidPrompt({
     }
     return fail({
       message:
-        dailyLimitMessage ??
+        dailyLimit?.message ??
         aiStreamT("route.errors.insufficientCredits", {
           cost: formatCreditPrice(requiredCredits, locale),
           balance: formatCreditAmount(walletBalance, locale),
         }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      allowance: dailyLimit?.allowance && {
+        ...dailyLimit.allowance,
+        remaining: creditBalance,
+        requestedCredits: requiredCredits,
+      },
     });
   }
 

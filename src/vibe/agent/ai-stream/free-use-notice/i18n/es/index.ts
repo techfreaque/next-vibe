@@ -1,0 +1,54 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: {
+    now: "Hay demasiado tráfico ahora",
+    today: "Hoy hay demasiado tráfico",
+    share: "Ya has usado tu parte gratis de hoy",
+    shareSmall: "Tu parte gratis de hoy ya no alcanza",
+    running: "Tu último mensaje aún se está respondiendo",
+    open: "El chat gratis vuelve a estar abierto",
+    openShare: "Tienes una nueva parte gratis",
+  },
+  reason: {
+    chat: "El chat gratis está en pausa para todos.",
+    any: "El uso gratis está en pausa para todos.",
+    modelsChat: "El chat gratis con modelos grandes está en pausa para todos.",
+    modelsAny: "El uso gratis de modelos grandes está en pausa para todos.",
+    shareWhy:
+      "Hay mucho tráfico, así que hoy todos reciben una parte gratis más pequeña.",
+    deviceWhy: "El chat gratis tiene una parte diaria por dispositivo y red.",
+    runningWhy:
+      "La respuesta está usando el resto de tus créditos gratis. Cuando termine, podrás enviar este mensaje.",
+    wasPaused: "Estaba en pausa para todos por exceso de tráfico.",
+  },
+  credits: {
+    known: "Tus {{balance}} créditos gratis están a salvo.",
+    unknown: "Tus créditos gratis están a salvo.",
+    none: "Aparte de eso, ya no te quedan créditos gratis este mes.",
+    renewed: "Tus créditos gratis se renuevan en ese mismo momento.",
+    keep: "Conservas tus {{balance}} créditos gratis para los próximos días.",
+    keepUnknown:
+      "Conservas el resto de tus créditos gratis para los próximos días.",
+  },
+  when: {
+    again: "Vuelve a abrir {{when}}.",
+    latest: "Podrás seguir {{when}} como muy tarde.",
+    soon: "en menos de un minuto",
+    todayAt: "hoy a las {{time}}",
+    tomorrowAt: "mañana a las {{time}}",
+    dateAt: "el {{date}} a las {{time}}",
+  },
+  action: {
+    sendNow: "Enviar mi mensaje",
+    autoSend: "Enviar mi mensaje entonces",
+    keepOpen: "Deja esta página abierta",
+    sending: "Enviando tu mensaje.",
+    skip: "Sin esperas: {{plan}}, {{price}}/mes",
+    tryModel: "Seguir con {{model}}",
+    notify: "Avísame por correo",
+    booked: "Listo. Te escribiremos {{when}}.",
+  },
+  message: "{{title}}. {{text}}",
+  bar: "Tráfico alto: pausa para todos",
+};

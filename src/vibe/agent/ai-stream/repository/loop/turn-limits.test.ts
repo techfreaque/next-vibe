@@ -49,6 +49,7 @@ import { CreditRepository } from "@/credits/repository";
 import { getRouteHandler } from "@/generated/routes/handlers";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { freeUseMessage } from "../../free-use-notice/notice";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import {
@@ -4803,9 +4804,13 @@ it.each([
       modelCost: 6.5,
       creditBalance: 7,
     });
+    const heldMessage = freeUseMessage(
+      { scope: "inFlight", remaining: 0.5, resetsAt: new Date().toISOString() },
+      locale,
+    );
     const reservationId = crypto.randomUUID();
     loop.p.freeTierReservationId = reservationId;
-    loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
+    loop.p.dailyLimit = { message: capT("repository.capUnavailable") };
     const info = spyOn(loop.p.logger, "info").mockImplementation(
       () => undefined,
     );
@@ -4840,12 +4845,12 @@ it.each([
       const result = await loop.run();
       expect(result).toMatchObject({
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        message: capT("repository.reservedByRunningReply"),
+        message: heldMessage,
         allowance: { scope: "inFlight", remaining: 0.5 },
       });
       expect(notice).toHaveBeenCalledWith(
         expect.objectContaining({
-          content: capT("repository.reservedByRunningReply"),
+          content: heldMessage,
           error: expect.objectContaining({
             allowance: {
               scope: "inFlight",

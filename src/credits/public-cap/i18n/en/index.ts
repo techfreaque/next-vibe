@@ -257,20 +257,6 @@ export const translations = {
     capAmountOverflow:
       "One of the caps is too large to save. Enter a smaller amount.",
     capUpdated: "Daily cap set to {{capAmount}} credits",
-    poolExhausted:
-      "Today's free quota for the whole platform is used up because of high traffic. This is not about your own balance. It resets at 00:00 UTC. Paid plans are not affected.",
-    capExceeded:
-      "Today's free quota for the whole platform is almost used up because of high traffic, and this request needs more than what is left. This is not about your own balance. A lighter model may still fit. It resets at 00:00 UTC. Paid plans are not affected.",
-    leadCapExceeded:
-      "Daily free limit reached on this device or network. Your free credits stay in your account and work again tomorrow. Paid credits work right away.",
-    tierLimit:
-      "You have used your {{limit}} free credits for today. During busy hours free use is capped at {{limit}} credits a day. It resets at 00:00 UTC. Paid plans work right away.",
-    slotFull:
-      "This hour's free credits for everyone are used up. Not your balance: the next hour opens at the top of the hour. Paid plans work right away.",
-    slotStepFull:
-      "Free credits for everyone are handed out in steps across the hour, and this step is used up. Not your balance: the next step opens in a few minutes. Paid plans work right away.",
-    reservedByRunningReply:
-      "Your free credits are still covering a reply in progress. Let it finish, then send again.",
     heldByRunningReply:
       "Requests in progress are still holding your credits. Wait for them to finish, then send again.",
     capUnavailable:

@@ -46,6 +46,7 @@ import {
   isClientOnly,
   resolveSendParentId,
 } from "../../../../../ai-stream/stream/hooks/send-parent";
+import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import { scopedTranslation as streamScopedTranslation } from "../../../../../ai-stream/stream/i18n";
 import { InferenceAccessCard } from "../../../../../ai-stream/stream/widget/inference-access-card";
 import {
@@ -192,7 +193,7 @@ function VisibleErrorMessageBubble({
   message,
   rootFolderId,
   messages,
-}: ErrorMessageBubbleProps): JSX.Element {
+}: ErrorMessageBubbleProps): JSX.Element | null {
   const { locale } = useTranslation();
   const { t: ts } = scopedTranslation.scopedT(locale);
   // A paused turn displays its reason and a Continue action.
@@ -266,6 +267,11 @@ function VisibleErrorMessageBubble({
   // Credit refusal (402) is an expected outcome rendered as a top-up card. The
   // composer drops its own card by the same rule (endsWithCreditCard).
   const isCreditRefusal = isCreditRefusalMessage(message);
+  const pausedBy =
+    errorData?.allowance ?? message.metadata?.streamError?.allowance;
+  const composerPaused = useAIStreamStore(
+    (s) => s.creditRefusal !== false && s.creditRefusalAllowance !== undefined,
+  );
   const clientFailure = message.metadata?.clientStreamFailure;
   const streamError = message.metadata?.streamError;
   const serverSetupReport = useMemo(
@@ -614,6 +620,10 @@ function VisibleErrorMessageBubble({
   // content, the 402 lives in streamError): it used to render as a red
   // "auto-reported" error bubble (prod 2026-11-26).
   if (isCreditRefusal) {
+    // The composer tells about the same pause: once on the screen is enough.
+    if (pausedBy && composerPaused) {
+      return null;
+    }
     return (
       <Div className={cn("flex items-start gap-3", group)}>
         <OutOfCreditsCard
@@ -623,10 +633,9 @@ function VisibleErrorMessageBubble({
             errorData?.errorType?.errorKey ??
               message.metadata?.streamError?.key,
           )}
-          allowance={
-            errorData?.allowance ?? message.metadata?.streamError?.allowance
-          }
+          allowance={pausedBy}
           currentModelId={message.model ?? undefined}
+          onRetry={canRetry ? handleRetry : undefined}
         />
       </Div>
     );

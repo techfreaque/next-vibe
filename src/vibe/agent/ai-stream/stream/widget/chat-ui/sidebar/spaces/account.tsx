@@ -42,6 +42,9 @@ import { authPageHref } from "@/user/public/login/callback-url";
 import { useChatBootContext } from "../../../../../../chat/hooks/context";
 import { useChatReturnPath } from "../../../../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation as threads } from "../../../../../../chat/threads/widget/i18n";
+import { scopedTranslation as freeUseMessages } from "../../../../../free-use-notice/i18n";
+import { useFreeUseNotice } from "../../../../../free-use-notice/use-notice";
+import { useAIStreamStore } from "../../../../hooks/store";
 import { TOUR_DATA_ATTRS } from "../../data-attrs";
 import { scopedTranslation } from "./i18n";
 
@@ -63,6 +66,8 @@ interface CreditState {
   levelText: string;
   /** Tinted track in the fill's own hue. */
   track: string;
+  /** Free chat is paused for everyone: said under the bar, which stays as it is. */
+  paused: string | null;
   /** True when the person should top up now. */
   warn: boolean;
 }
@@ -76,6 +81,18 @@ function useCreditState({
   const response = useCredits(user, logger, initialCredits)?.read?.response;
   const credits = response?.success ? response.data : initialCredits;
   const { t } = scopedTranslation.scopedT(locale);
+  const { notice } = useFreeUseNotice(
+    useAIStreamStore((s) => s.creditRefusalAllowance),
+    locale,
+  );
+  const paused =
+    credits &&
+    credits.total <= credits.free &&
+    notice &&
+    !notice.open &&
+    notice.kind === "everyone"
+      ? freeUseMessages.scopedT(locale).t("bar")
+      : null;
   const fraction = credits
     ? Math.max(0, Math.min(1, credits.total / Math.max(1, credits.capacity)))
     : null;
@@ -97,7 +114,10 @@ function useCreditState({
         : level === "low"
           ? "bg-warning"
           : "bg-primary",
-    label: `${t("credits")}, ${t(level)}`,
+    label: [`${t("credits")}, ${t(level)}`, paused, paused && notice?.when]
+      .filter(Boolean)
+      .join(". "),
+    paused,
     levelText: t(level),
     warn: level === "low" || level === "depleted",
     track:
@@ -422,7 +442,7 @@ export function AccountDock({
         aria-label={open ? t("backToChat") : `${short}. ${credits.label}`}
         onClick={() => onOpenChange(!open)}
         className={cn(
-          "flex min-h-12 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-xl border px-2 text-left transition-colors duration-200",
+          "flex min-h-12 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-xl border px-2 py-1.5 text-left transition-colors duration-200",
           open
             ? "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
             : "border-border bg-card hover:bg-accent",
@@ -448,6 +468,11 @@ export function AccountDock({
             </Span>
           )}
           {!open && <CreditBar state={credits} className="min-w-8" />}
+          {!open && credits.paused && (
+            <Span className="truncate text-[11px] font-normal leading-none text-muted-foreground">
+              {credits.paused}
+            </Span>
+          )}
         </Span>
         <ChevronUp
           className={cn(
@@ -529,6 +554,11 @@ export function AccountPanel({
             className="mx-1 mt-1 block rounded-lg border border-border bg-background px-3 py-2.5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CreditBar state={credits} />
+            {credits.paused && (
+              <Span className="mt-2 block text-xs text-muted-foreground">
+                {credits.paused}
+              </Span>
+            )}
             {!user.isPublic && (
               <Span className="mt-2 flex items-center gap-1 text-xs font-medium text-primary">
                 {t(credits.warn ? "topUpNow" : "topUp")}

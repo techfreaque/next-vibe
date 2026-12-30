@@ -263,20 +263,6 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "L’un des plafonds est trop élevé. Saisis un montant inférieur.",
     capUpdated: "Plafond quotidien fixé à {{capAmount}} crédits",
-    poolExhausted:
-      "Avec le trafic actuel, le quota gratuit du jour est épuisé pour toute la plateforme. Votre propre solde n'y est pour rien. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
-    capExceeded:
-      "Avec le trafic actuel, le quota gratuit du jour est presque épuisé pour toute la plateforme, et cette demande demande plus que ce qui reste. Votre propre solde n'y est pour rien. Un modèle plus léger peut encore passer. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
-    leadCapExceeded:
-      "Limite gratuite du jour atteinte sur cet appareil ou ce réseau. Vos crédits gratuits restent sur votre compte et fonctionneront de nouveau demain. Les crédits payants marchent tout de suite.",
-    tierLimit:
-      "Vous avez utilisé vos {{limit}} crédits gratuits du jour. Aux heures de pointe, l'usage gratuit est plafonné à {{limit}} crédits par jour. Réinitialisation à 00:00 UTC. Les forfaits payants fonctionnent tout de suite.",
-    slotFull:
-      "Les crédits gratuits de cette heure sont épuisés pour tout le monde. Votre solde n'y est pour rien : le compteur repart à l'heure pile. Les forfaits payants fonctionnent tout de suite.",
-    slotStepFull:
-      "Les crédits gratuits sont distribués par paliers au fil de l'heure, et le palier en cours est épuisé. Votre solde n'y est pour rien : le suivant s'ouvre dans quelques minutes. Les forfaits payants fonctionnent tout de suite.",
-    reservedByRunningReply:
-      "Vos crédits gratuits couvrent encore une réponse en cours. Attendez qu'elle se termine, puis renvoyez.",
     heldByRunningReply:
       "Des requêtes en cours réservent encore vos crédits. Attendez qu'elles se terminent, puis renvoyez.",
     capUnavailable:

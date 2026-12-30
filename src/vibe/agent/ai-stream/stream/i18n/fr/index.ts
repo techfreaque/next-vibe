@@ -782,19 +782,9 @@ export const translations: typeof enTranslations = {
       description:
         "Tout le monde peut lire les fils publics. Pour en lancer un ou répondre, il faut un compte gratuit, et vous revenez directement ici.",
     },
-    noCredits: {
-      title: "Plus de crédits",
-      addCredits: "Ajouter des crédits",
-      description: "Votre solde est vide. Rechargez pour continuer à discuter.",
-    },
     creditsLoadFailed: {
       title: "Impossible de charger votre solde.",
       retry: "Réessayer",
-    },
-    insufficientCredits: {
-      title:
-        "Crédits insuffisants (requis : {{cost}}, disponibles : {{balance}})",
-      description: "Rechargez ou choisissez un modèle moins cher.",
     },
     noModel: {
       title: "Aucun modèle sélectionné",
@@ -825,59 +815,20 @@ export const translations: typeof enTranslations = {
     },
   },
   outOfCredits: {
+    compact: {
+      pastDue: "Le paiement de votre abonnement est en retard",
+      pastDueDetail:
+        "Vérifiez votre paiement pour renouveler votre abonnement.",
+      reviewPayment: "Vérifier le paiement",
+      balance: "Il vous reste {{balance}} crédits.",
+      pack: "Acheter un pack de crédits · {{price}}",
+      freeUsed: "Vos crédits gratuits de ce mois sont épuisés",
+      refillOn: "Vous en recevrez de nouveaux le {{date}}.",
+      plan: "Prendre {{name}} : {{price}}/mois",
+    },
     dismiss: "Fermer",
-    dailyLimit: {
-      title: "Limite gratuite du jour atteinte",
-      requestTitle: "Le quota gratuit du jour ne suffit pas pour ce message",
-      whyRequest:
-        "Ce message demande environ {{required}} crédits. Tu peux encore utiliser {{remaining}} crédits gratuits pour le moment.",
-      whyCaller:
-        "Les crédits gratuits ont une limite quotidienne par appareil et par réseau.",
-      whyPool:
-        "Tous les visiteurs partagent une limite quotidienne de crédits gratuits, et celle d'aujourd'hui est épuisée.",
-      whyHighDemand:
-        "Heure de pointe : l'utilisation gratuite est plafonnée à {{limit}} crédits par jour en ce moment. Réinitialisation à 00:00 UTC.",
-      whyHighDemandRequest:
-        "Heure de pointe : l'utilisation gratuite est plafonnée à {{limit}} crédits par jour en ce moment (réinitialisation à 00:00 UTC). Ce message demande environ {{required}} crédits et il reste {{remaining}} pour aujourd'hui.",
-      raiseGuest:
-        "Avec un compte gratuit, votre limite quotidienne passe à {{next}} crédits.",
-      raiseAccount:
-        "Avec la newsletter, votre limite quotidienne passe à {{next}} crédits.",
-      poolExhaustedTitle: "Le quota gratuit du jour est épuisé",
-      whyPoolExhausted:
-        "Avec le trafic actuel, le quota gratuit du jour est épuisé pour toute la plateforme. Votre propre solde n'y est pour rien. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
-      kept: "Vos {{balance}} crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",
-      keptNoBalance:
-        "Vos crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",
-      lighterFits: "La limite du jour suffit encore pour {{model}}.",
-      pickLighter: "Choisir un modèle plus léger",
-      guestPlan:
-        "Pas envie d'attendre ? Un forfait demande un compte gratuit. Les crédits payants marchent tout de suite.",
-    },
-    slotFull: {
-      title: "Crédits gratuits de retour à {{time}}",
-      description:
-        "Les crédits gratuits de cette heure sont épuisés pour tout le monde. Votre solde n'y est pour rien : la prochaine heure commence {{relative}}.",
-      kept: "Vos {{balance}} crédits gratuits sont conservés.",
-      backTitle: "Les crédits gratuits sont de retour",
-      backDescription:
-        "Une nouvelle heure vient de commencer. Renvoyez votre message.",
-      pacedDescription:
-        "Les crédits gratuits sont distribués par paliers au fil de l'heure, et le palier en cours est épuisé. Votre solde n'y est pour rien : le suivant s'ouvre {{relative}}.",
-      pacedBackDescription:
-        "Le palier suivant vient de s'ouvrir. Renvoyez votre message.",
-      notify: "Prévenez-moi par e-mail",
-      notifyBooked: "C'est noté. Nous vous écrirons à {{time}}.",
-      planLine:
-        "Pas envie d'attendre ? Les crédits payants ne dépendent pas des limites gratuites.",
-    },
-    inFlight: {
-      title: "Une réponse est encore en cours",
-      description:
-        "Vos crédits gratuits la couvrent. Laissez-la finir, puis renvoyez.",
-    },
+    inFlight: { title: "Une réponse est encore en cours" },
     guest: {
-      title: "Plus de crédits gratuits",
       description:
         "Compte gratuit : {{signedIn}} crédits chaque mois, {{max}} avec la newsletter. Vous revenez directement dans cette discussion.",
       privacy:
@@ -889,22 +840,6 @@ export const translations: typeof enTranslations = {
     member: {
       title: "Vous n'avez plus de crédits",
       shortTitle: "Pas assez de crédits pour ce message",
-      shortDescription:
-        "Il vous reste {{balance}} crédits. Une longue conversation coûte plus cher par message : lancez une nouvelle conversation ou choisissez un modèle moins cher. Ou rechargez :",
-      description:
-        "Vos crédits gratuits se rechargent le {{date}}. Ou choisissez une formule et continuez dès maintenant :",
-      subscriberDescription:
-        "Les crédits de votre formule se renouvellent le {{date}}. Besoin de plus avant ? Rechargez ou passez à la formule supérieure :",
-      orTopUp: "Ou sans attendre :",
-      newsletter: {
-        title: "+{{bonus}} crédits gratuits chaque mois",
-        consent:
-          "Inscrivez {{email}} à la newsletter : nouveautés produit et nouveaux modèles, désinscription à tout moment. Nous vous envoyons d'abord un lien de confirmation.",
-        claim: "S'inscrire pour +{{bonus}}/mois",
-        claiming: "Envoi...",
-        pending:
-          "Consultez {{email}} et cliquez sur le lien de confirmation pour débloquer +{{bonus}} crédits/mois.",
-      },
     },
   },
   imageGen: {

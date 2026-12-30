@@ -1,0 +1,51 @@
+export const translations = {
+  title: {
+    now: "Too much traffic right now",
+    today: "Too much traffic today",
+    share: "Your free share for today is used",
+    shareSmall: "Too little of today's free share left",
+    running: "Your last message is still being answered",
+    open: "Free chat is open again",
+    openShare: "You have a new free share",
+  },
+  reason: {
+    chat: "Free chat is paused for everyone.",
+    any: "Free use is paused for everyone.",
+    modelsChat: "Free chat with bigger models is paused for everyone.",
+    modelsAny: "Free use of bigger models is paused for everyone.",
+    shareWhy:
+      "There is a lot of traffic, so everyone gets a smaller free share today.",
+    deviceWhy: "Free chat has a daily share for each device and network.",
+    runningWhy:
+      "The answer is using the rest of your free credits. Once it is done, you can send this message.",
+    wasPaused: "Too much traffic had paused it for everyone.",
+  },
+  credits: {
+    known: "Your {{balance}} free credits are safe.",
+    unknown: "Your free credits are safe.",
+    none: "Separately, you have no free credits left this month.",
+    renewed: "Your free credits are renewed at the same time.",
+    keep: "You keep your {{balance}} free credits.",
+    keepUnknown: "You keep the rest of your free credits.",
+  },
+  when: {
+    again: "It opens again {{when}}.",
+    latest: "Back {{when}} at the latest.",
+    soon: "in less than a minute",
+    todayAt: "today at {{time}}",
+    tomorrowAt: "tomorrow at {{time}}",
+    dateAt: "on {{date}} at {{time}}",
+  },
+  action: {
+    sendNow: "Send my message",
+    autoSend: "Send my message then",
+    keepOpen: "Keep this page open",
+    sending: "Sending your message.",
+    skip: "Skip the wait: {{plan}}, {{price}}/month",
+    tryModel: "Continue with {{model}}",
+    notify: "Email me when it opens",
+    booked: "Done. We will email you {{when}}.",
+  },
+  message: "{{title}}. {{text}}",
+  bar: "High traffic: paused for all",
+};

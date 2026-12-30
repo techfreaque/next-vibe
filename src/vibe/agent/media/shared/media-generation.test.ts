@@ -213,7 +213,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     expect(warn).not.toHaveBeenCalled();
     expect(cap).toHaveBeenCalledTimes(1);
     const exhausted = fail({
-      message: t("repository.capExceeded"),
+      message: t("repository.capUnavailable"),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       allowance: {
         scope: "pool",
@@ -247,7 +247,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     );
     cap.mockResolvedValueOnce(
       fail({
-        message: t("repository.capExceeded"),
+        message: t("repository.capUnavailable"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         allowance: {
           scope: "highDemand",
@@ -268,7 +268,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     ).toBe(true);
     cap.mockResolvedValueOnce(
       fail({
-        message: t("repository.capExceeded"),
+        message: t("repository.capUnavailable"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         allowance: {
           scope: "pool",
@@ -603,7 +603,7 @@ describe("media credit holds", () => {
       "releaseCreditHolds",
     ).mockResolvedValue(undefined);
     const refusal = fail({
-      message: t("repository.slotFull"),
+      message: t("repository.capUnavailable"),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       allowance: {
         scope: "slot",
@@ -615,7 +615,7 @@ describe("media credit holds", () => {
       refusal,
     );
     const formatter = spyOn(
-      { message: () => t("repository.reservedByRunningReply") },
+      { message: () => t("repository.heldByRunningReply") },
       "message",
     );
     try {

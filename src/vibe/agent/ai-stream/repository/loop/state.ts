@@ -16,7 +16,6 @@ import type {
   streamText as aiStreamText,
 } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -28,6 +27,7 @@ import type { OpenUncensoredCharge } from "../../providers/openuncensored/openun
 import type { RouteFailoverCharge } from "../../providers/routing/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
+import type { DailyLimit } from "../billing/credit-validator-handler";
 import type { CreateRunMeter, RunMeter } from "../billing/run-meter";
 import type { TokenCounters } from "../billing/token-accumulator";
 import type { DecideCompaction } from "../compacting/notice";
@@ -85,7 +85,7 @@ export interface StreamLoopParams {
    */
   creditBalance: number;
   freeTierReservationId?: string;
-  dailyLimitMessage?: TranslatedKeyType;
+  dailyLimit?: DailyLimit;
   /** Flat pre-check cost of the model (0 = free model: never capped). */
   modelCost: number;
   /** The meter of this run's route; by default the loop's own requests. */
