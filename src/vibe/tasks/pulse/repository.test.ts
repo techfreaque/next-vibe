@@ -211,6 +211,40 @@ test("pulse status logs a database failure but keeps a missing health row quiet"
   }
 });
 
+test("pulse discovery preserves the driver code without exposing SQL", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const error = mock<typeof logger.error>();
+  const run = () =>
+    PulseHealthRepository.executePulse(
+      { dryRun: true, overdueMs: 90_000, systemLocale: defaultLocale },
+      { ...logger, error },
+      defaultLocale,
+    );
+
+  await pg.exec("ALTER TABLE cron_tasks RENAME TO unavailable_cron_tasks");
+  try {
+    const result = await run();
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).not.toContain("cron_tasks");
+      expect(result.message).not.toContain("Failed query");
+    }
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "Scheduled task pulse failed",
+      expect.objectContaining({
+        databaseCode: "42P01",
+        role: "standby",
+        dryRun: true,
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("cron_tasks");
+  } finally {
+    await pg.exec("ALTER TABLE unavailable_cron_tasks RENAME TO cron_tasks");
+  }
+  expect((await run()).success).toBe(true);
+});
+
 test("due tasks dispatch during a long run on the same and following pulses", async () => {
   const { PulseHealthRepository } = await import("./repository");
   const addTask = (

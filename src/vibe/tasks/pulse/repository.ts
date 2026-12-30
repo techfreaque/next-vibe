@@ -652,11 +652,17 @@ export class PulseHealthRepository {
         isDryRun: options.dryRun || false,
       });
     } catch (error) {
+      logger.error("Scheduled task pulse failed", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
+        role,
+        drainRequested,
+        dryRun: options.dryRun ?? false,
+      });
       const { t } = tasksScopedTranslation.scopedT(locale);
       return fail({
-        message: t("errors.repositoryInternalErrorDetail", {
-          error: parseError(error).message,
-        }),
+        message: t("errors.repositoryInternalError"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     } finally {

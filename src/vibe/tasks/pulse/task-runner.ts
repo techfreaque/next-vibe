@@ -18,7 +18,7 @@ import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 import { RunningTaskRegistry } from "../watchdog/registry";
-import type { DevPulseDispatch, DevPulseSummary } from "./dev-dispatch";
+import type { DevPulseInput, DevPulseSummary } from "./dev-dispatch";
 
 /**
  * Second within the minute at which pulses fire. Host CPU steal on our VMs
@@ -135,7 +135,9 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       ),
     );
 
-    let dispatch: DevPulseDispatch;
+    let dispatch: (
+      input: DevPulseInput,
+    ) => Promise<DevPulseSummary | undefined>;
     if (dispatchDevPulse) {
       dispatch = dispatchDevPulse;
     } else {
@@ -152,15 +154,13 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
         finishRepositoryImport,
       );
       await yieldToEventLoop();
-      dispatch = async (input): Promise<DevPulseSummary> => {
+      dispatch = async (input): Promise<DevPulseSummary | undefined> => {
         const result = await PulseHealthRepository.executePulse(
           { ...input, dryRun: false, force: false },
           logger,
           input.systemLocale,
         );
-        return result.success
-          ? result.data.summary
-          : Promise.reject(new Error(result.message));
+        return result.success ? result.data.summary : undefined;
       };
     }
 
@@ -168,7 +168,7 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       try {
         logger.debug(`Pulse #${pulseNumber} - Triggering task execution...`);
         const summary = await dispatch({ overdueMs, systemLocale });
-        if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
+        if (summary && coreEnv.NODE_ENV !== Environment.PRODUCTION) {
           logger.info(
             formatTask(
               `Pulse #${pulseNumber}: ${summary.tasksSucceeded.length} tasks succeeded, ${summary.tasksFailed.length} tasks failed, ${summary.tasksSkipped.length} tasks skipped in ${formatDuration(summary.totalExecutionTimeMs)}`,
