@@ -16,6 +16,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { isUuid } from "../../../agent/chat/slugify";
 import { pathSegmentsToToolName } from "../../../core/core-utils/path";
 import { zodSchemaToJsonSchema } from "../../../core/definition/endpoint-to-metadata";
 import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
@@ -997,7 +998,11 @@ async function getSkillSkillInfo(
     };
   }
 
-  // Fall back to DB - only PUBLIC custom skills are accessible without auth
+  // Custom manifest links use UUIDs; unknown built-in skill IDs have no DB row.
+  if (!isUuid(skillId)) {
+    return null;
+  }
+
   const { db } = await import("../../../database");
   const { customSkills, publicCustomSkillCondition } =
     await import("../../../agent/skills/db");
