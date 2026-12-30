@@ -1,5 +1,5 @@
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import { endpointMethod, readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import {
@@ -40,7 +40,7 @@ describe("Lead analytics controls", () => {
                   url.pathname === apiPath &&
                   endpointMethod(result.request()) === "GET" &&
                   Object.entries(expected).every(
-                    ([key, value]) => url.searchParams.get(key) === value,
+                    ([key, value]) => readFields(result.request()).get(key) === value,
                   )
                 );
               },
@@ -48,11 +48,13 @@ describe("Lead analytics controls", () => {
             );
           await authAtlas(fixture, await resolveTestAdminUser());
           const [initial] = await Promise.all([
-            waitForReport({}),
+            waitForReport({}).then(async (response) => {
+              expect(response.ok()).toBe(true);
+              return response.json();
+            }),
             fixture.goto(`/tools/${view}`, locale),
           ]);
-          expect(initial.ok()).toBe(true);
-          expect(await initial.json()).toMatchObject({ success: true });
+          expect(initial).toMatchObject({ success: true });
           const refresh = page.getByRole("button", {
             name: t("analytics.chart.refresh"),
             exact: true,
@@ -105,6 +107,7 @@ describe("Lead analytics controls", () => {
       `filters and drills into the saved funnel sample in ${locale}`,
       async (fixture) => {
         const { page } = fixture;
+        await page.setViewportSize({ width: 390, height: 844 });
         const { t } = funnelTranslation.scopedT(locale);
         const { t: sharedT } = leadAnalyticsTranslation.scopedT(locale);
         const apiPath = `/api/${locale}/leads/analytics/funnel`;
@@ -114,7 +117,7 @@ describe("Lead analytics controls", () => {
         await page.route(
           (url) => url.pathname === apiPath,
           (route) => {
-            const query = new URL(route.request().url()).searchParams;
+            const query = readFields(route.request());
             const byCountry = query.get("dimension") === LeadDimension.COUNTRY;
             return route.fulfill({
               json: {
@@ -137,24 +140,25 @@ describe("Lead analytics controls", () => {
           page.waitForResponse((result) => {
             const url = new URL(result.url());
             return (
-              url.pathname === apiPath && url.searchParams.get(field) === value
+              url.pathname === apiPath && readFields(result.request()).get(field) === value
             );
           });
         await authAtlas(fixture, await resolveTestAdminUser());
-        await fixture.goto("/tools/funnel-report", locale);
-        const dimension = page.getByRole("tab", {
-          name: sharedT("leadAnalytics.dimension.country"),
+        const dimension = page.getByRole("combobox", {
+          name: sharedT("leadAnalytics.dimension.label"),
           exact: true,
         });
-        await dimension.waitFor();
+        await fixture.gotoReady("/tools/funnel-report", () => dimension.waitFor(), locale);
         await saveAdminReviewScreenshots(page, "funnel-report", locale);
 
+        await dimension.click();
+        const country = sharedT("leadAnalytics.dimension.country");
         const [grouped] = await Promise.all([
           waitForReport("dimension", LeadDimension.COUNTRY),
-          dimension.click(),
+          page.getByRole("option", { name: country, exact: true }).click(),
         ]);
         expect(grouped.ok()).toBe(true);
-        expect(await dimension.getAttribute("aria-selected")).toBe("true");
+        await dimension.getByText(country, { exact: true }).waitFor();
         await page
           .getByRole("button", { name: t("widget.filtersTitle") })
           .click();
