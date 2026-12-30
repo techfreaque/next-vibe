@@ -113,6 +113,7 @@ export function PosSessionOpenWidget({
   const terminalName =
     terminal?.name ?? posTerminalNameMap.get(terminalId) ?? "";
   const currency = result?.currency ?? terminal?.currency;
+  const canCount = !interactive || terminal?.isActive === true;
 
   const back = (): void => {
     if (navigation.canGoBack) {
@@ -317,11 +318,12 @@ export function PosSessionOpenWidget({
             </Div>
           ) : null}
         </ResultBanner>
-      ) : (
+      ) : canCount ? (
         <Div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
           <NumberFieldWidget
             fieldName="details.openingFloat"
             presentation="money"
+            currency={currency}
             field={withValue(
               field.children.details.children.openingFloat,
               undefined,
@@ -353,7 +355,7 @@ export function PosSessionOpenWidget({
             {t("sessionOpen.post.widget.floatHint")}
           </Span>
         </Div>
-      )}
+      ) : null}
 
       {terminal?.openSessionId ? null : (
         <Div className="flex flex-wrap items-center justify-end gap-2">
@@ -362,9 +364,11 @@ export function PosSessionOpenWidget({
               {t("sessionOpen.post.widget.cancel")}
             </Button>
           ) : null}
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "shared.openTill" }}
-          />
+          {canCount ? (
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "shared.openTill" }}
+            />
+          ) : null}
         </Div>
       )}
     </WidgetShell>
