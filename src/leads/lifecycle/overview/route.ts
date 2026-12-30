@@ -7,13 +7,14 @@ import "server-only";
 import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
-import { LifecycleRepository } from "../repository";
 import definitions from "./definition";
+import { LifecycleOverviewRepository } from "./repository";
 
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ logger, t }) => LifecycleRepository.overview(logger, t),
+    handler: ({ data, logger, t, user, locale }) =>
+      LifecycleOverviewRepository.get(data, t, logger, user, locale),
   },
 });

@@ -9,6 +9,11 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -27,6 +32,11 @@ const LifecycleOverviewWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LifecycleOverviewWidget })),
 );
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "overview.get.title" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -43,8 +53,23 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: LifecycleOverviewWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      ...dashboardControls,
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "overview.get.title",
+        figures: "overview.get.response.journeys",
+      }),
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
+      lifecycleJourneys: senseFigureField(scopedTranslation, "records", {
+        label: "overview.get.response.journeys",
+      }),
+      lifecycleActive: senseFigureField(scopedTranslation, "scalar", {
+        label: "overview.get.response.active",
+      }),
+      lifecycleSent24h: senseFigureField(scopedTranslation, "scalar", {
+        label: "overview.get.response.sent24h",
+      }),
       paused: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "overview.get.response.paused",
@@ -149,6 +174,7 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         paused: true,
