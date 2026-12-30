@@ -21,6 +21,7 @@ export interface FanoutSurface {
 
 export function EndpointFanout({
   code,
+  phoneCode,
   filename,
   genLabel,
   genNote,
@@ -29,6 +30,7 @@ export function EndpointFanout({
 }: {
   more: { label: string; items: readonly string[] };
   code: string;
+  phoneCode: string;
   filename: string;
   genLabel: string;
   genNote: string;
@@ -46,14 +48,11 @@ export function EndpointFanout({
           <Span className="text-slate-400">{genNote}</Span>
         </Div>
       </Div>
-      <Div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 sm:hidden">
+      <Div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 sm:hidden [&_.token.comment]:text-slate-400!">
         <Div className="border-b border-slate-800 bg-slate-900 px-4 py-2 font-mono text-xs text-slate-300">
           {filename}
         </Div>
-        <StaticCode
-          code={code.split("\n").slice(0, 2).join("\n")}
-          language="typescript"
-        />
+        <StaticCode code={phoneCode} language="typescript" />
       </Div>
       <Div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {surfaces.map(({ key, icon: Icon, title, detail, mono }) => (

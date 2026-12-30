@@ -109,6 +109,7 @@ import {
   FEATURE_TREE,
   FEATURE_TREE_NARROW,
   HERO_DEFINITION,
+  HERO_FIELD_PREVIEW,
   HERO_GEN_COMMAND,
   HERO_SURFACE_CALLS,
   SURFACE_ADD,
@@ -722,12 +723,13 @@ export function TanstackPage({
                 />
                 <CardLink href="#self-host" label={t("selfHost.eyebrow")} />
               </Div>
-              <P className="mt-2 text-sm text-muted-foreground">
+              <P className="mt-2 hidden text-sm text-muted-foreground sm:block">
                 {t("hero.meta")}
               </P>
             </Div>
             <EndpointFanout
               code={HERO_DEFINITION}
+              phoneCode={HERO_FIELD_PREVIEW}
               filename={`${CONTACT_SOURCE_PATH}/definition.ts`}
               genLabel={HERO_GEN_COMMAND}
               genNote={t("hero.fanout.gen", { count: surfaceCount })}
@@ -739,6 +741,9 @@ export function TanstackPage({
                 ),
               }}
             />
+            <P className="text-sm text-muted-foreground sm:hidden">
+              {t("hero.meta")}
+            </P>
           </Div>
           <StatGrid
             className="hidden md:mt-8 md:grid md:grid-cols-2"
@@ -892,6 +897,7 @@ export function TanstackPage({
                   label={t("framework.source")}
                   external
                 />
+                <CardLink href="#self-host" label={t("selfHost.eyebrow")} />
               </Div>
             </Div>
           </StepRow>
@@ -1166,6 +1172,9 @@ export function TanstackPage({
               })}
             >
               <>
+                <P className="text-sm leading-relaxed text-foreground">
+                  {renderRich(t("pricing.bill"))}
+                </P>
                 <P className="text-sm leading-relaxed text-muted-foreground">
                   {t("quickstart.step1.catalog")}
                 </P>
@@ -1250,10 +1259,7 @@ export function TanstackPage({
                   {renderRich(t("pricing.never"))}
                 </IconRow>
               </Div>
-              <P className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
-                {renderRich(t("pricing.bill"))}
-              </P>
-              <P className="hidden md:block mt-2 text-sm leading-relaxed text-muted-foreground">
+              <P className="mt-4 hidden border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground md:block">
                 {t("pricing.topup", { packPrice: prices.packPrice })}
               </P>
               <Div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">

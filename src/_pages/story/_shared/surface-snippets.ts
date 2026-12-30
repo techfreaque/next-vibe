@@ -336,9 +336,14 @@ vibe check src/my-feature
 # live in the CLI
 vibe my-feature --help`;
 
-/** The hero excerpt: the smallest real slice of src/contact/definition.ts. */
-export const HERO_DEFINITION = `name: requestField(scopedTranslation, {
-  schema: z.string().min(2),
+const CONTACT_NAME_VALIDATOR = `name: requestField(scopedTranslation, {
+  schema: z.string().min(2),`;
+
+export const HERO_FIELD_PREVIEW = `${CONTACT_NAME_VALIDATOR}
+  // …
+}),`;
+
+export const HERO_DEFINITION = `${CONTACT_NAME_VALIDATOR}
   type: WidgetType.FORM_FIELD,
   fieldType: FieldDataType.TEXT,
   label: "form.fields.name.label",
