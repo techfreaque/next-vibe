@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     apiUnlockAfterRefund:
       "यह अनुरोध कुल {{cap}} API क्रेडिट की सीमा से ज़्यादा है। भुगतान वापस हुआ या उस पर विवाद हुआ है। कार्ड से अगले भुगतान के {{days}} दिन बाद पूरा API एक्सेस मिलेगा। जानकारी के लिए {{url}} देखें।",
     keySpendLimitReached:
-      "इस key ने अपनी मासिक खर्च सीमा {{limit}} क्रेडिट पूरी कर ली है ({{spent}} खर्च हुए)। यह {{resetsAt}} को फिर से चलेगी, या {{url}} पर सीमा बढ़ाएं।",
+      "यह अनुरोध इस कुंजी की {{limit}} क्रेडिट की मासिक सीमा पार कर देगा ({{spent}} खर्च हो चुके हैं)। सीमा {{resetsAt}} को रीसेट होगी। आप इसे {{url}} पर बढ़ा सकते हैं।",
     upstreamRateLimited:
       "मॉडल प्रोवाइडर अभी अस्थायी रूप से रिक्वेस्ट सीमित कर रहा है: {{error}}",
     upstreamContentFiltered:

@@ -88,9 +88,7 @@ export class TurnStop {
     const truncatedPause = streamAbortController.signal.aborted
       ? null
       : this.noteTruncatedToolCalls(steps);
-    if (maxToolCalls === undefined) {
-      await this.budget.refreshLimits();
-    }
+    await this.budget.refreshLimits();
     const creditLimit = this.p.turnCreditLimit;
     const decision = afterToolStep({
       aborted: streamAbortController.signal.aborted,
@@ -121,9 +119,7 @@ export class TurnStop {
             }
           : null,
       creditLimit:
-        maxToolCalls === undefined &&
-        creditLimit !== undefined &&
-        creditLimit > 0
+        creditLimit !== undefined && creditLimit > 0
           ? { used: this.budget.creditsUsed(), limit: creditLimit }
           : null,
       drainCheckpoint:

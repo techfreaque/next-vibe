@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     apiUnlockAfterRefund:
       "Esta solicitud supera el cupo total de {{cap}} créditos de API. Hubo un reembolso o una disputa. Tendrás acceso completo {{days}} días después de tu próximo pago con tarjeta. Más información en {{url}}.",
     keySpendLimitReached:
-      "Esta clave alcanzó su límite de gasto mensual de {{limit}} créditos (gastado: {{spent}}). Vuelve a funcionar el {{resetsAt}}, o sube el límite en {{url}}.",
+      "Esta solicitud superaría el límite mensual de {{limit}} créditos de esta clave ({{spent}} gastados). El límite se restablece el {{resetsAt}}. Puedes subirlo en {{url}}.",
     upstreamRateLimited:
       "El proveedor del modelo está limitando temporalmente las solicitudes: {{error}}",
     upstreamContentFiltered:

@@ -510,37 +510,34 @@ export async function prepareV1Call(
   if ("error" in preflightResult) {
     return { ok: false, error: preflightResult.error };
   }
-  // A key with a monthly spend cap may spend at most what is left of it, so
-  // one long reply cannot run far past the cap.
   const keyResolution = input.request
     ? await ApiKeyAuth.keyForRequest(input.request, logger)
     : undefined;
-  const apiKeyId =
+  const key =
     keyResolution?.status === "ok" && keyResolution.key.userId === payer.id
-      ? keyResolution.key.id
+      ? keyResolution.key
       : undefined;
-  const keyBudget =
-    keyResolution?.status === "ok"
-      ? remainingKeyBudget(keyResolution.key)
-      : null;
-  // A card-funded account that is not unlocked yet may bill at most what is
-  // left of its /v1 waiting-period allowance (src/api-keys/unlock).
+  const apiKeyId = key?.id;
+  if (key) {
+    const keyBudget = remainingKeyBudget(key);
+    // Admission uses the estimate. A request that starts retains its output limit.
+    if (keyBudget !== null && estimatedCost > 0 && estimatedCost > keyBudget) {
+      return {
+        ok: false,
+        error: keySpendLimitError(key, input.request, locale, t),
+      };
+    }
+  }
+  // The card waiting-period allowance is an account access rule.
   const unlock = await apiUnlockForRequest(input.request, payer);
-  const lockBudget = unlock.unlocked ? null : unlock.allowanceRemaining;
   const lockBound =
-    lockBudget !== null &&
-    lockBudget < preflightResult.balance &&
-    (keyBudget === null || lockBudget <= keyBudget);
-  const keyBound =
-    !lockBound && keyBudget !== null && keyBudget < preflightResult.balance;
+    !unlock.unlocked && unlock.allowanceRemaining < preflightResult.balance;
   const outputCap = computeOutputCap({
     model,
     modelCost: estimatedCost,
     remainingCredits: lockBound
-      ? lockBudget
-      : keyBound
-        ? keyBudget
-        : preflightResult.balance,
+      ? unlock.allowanceRemaining
+      : preflightResult.balance,
     inputTokens: estimatedInputTokens,
   });
   if (outputCap.kind === "unaffordable" && lockBound && !unlock.unlocked) {
@@ -548,16 +545,6 @@ export async function prepareV1Call(
     return {
       ok: false,
       error: apiUnlockRequiredError(unlock, input.request, locale, t),
-    };
-  }
-  if (
-    outputCap.kind === "unaffordable" &&
-    keyBound &&
-    keyResolution?.status === "ok"
-  ) {
-    return {
-      ok: false,
-      error: keySpendLimitError(keyResolution.key, input.request, locale, t),
     };
   }
   if (outputCap.kind === "unaffordable") {

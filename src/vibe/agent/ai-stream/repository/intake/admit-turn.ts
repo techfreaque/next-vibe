@@ -238,8 +238,7 @@ export async function admitTurn(
   const loadSavedTurnLimits =
     userId &&
     (turnStepLimitOverride === undefined ||
-      turnCreditLimitOverride === undefined) &&
-    maxToolCalls === undefined
+      turnCreditLimitOverride === undefined)
       ? async (): Promise<{
           turnStepLimit: number;
           turnCreditLimit: number;

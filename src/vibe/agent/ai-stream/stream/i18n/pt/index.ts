@@ -573,6 +573,8 @@ export const translations: typeof enTranslations = {
       "A IA parou antes do passo seguinte: a verificação de créditos não terminou. Nada se perdeu. Continue daqui.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Restam {{remaining}} créditos no limite desta resposta. O próximo pedido deverá custar {{cost}} créditos. Altere o limite nas definições para o iniciar.",
     toolExecutionError:
       "Uma ferramenta falhou durante a execução. Tente novamente.",
     toolExecutionErrorDetail: "Erro da ferramenta: {{error}}",

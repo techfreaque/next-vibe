@@ -575,6 +575,8 @@ export const translations: typeof enTranslations = {
       "L'IA si è fermata prima del passo successivo: il controllo dei crediti non è andato a buon fine. Non si è perso nulla. Continua da qui.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Ti restano {{remaining}} crediti entro il limite di questo turno. La prossima richiesta costerà circa {{cost}} crediti. Cambia il limite nelle impostazioni per avviarla.",
     toolExecutionError:
       "Uno strumento non è riuscito a eseguire correttamente. Per favore, riprovate.",
     toolExecutionErrorDetail: "Errore dello strumento: {{error}}",

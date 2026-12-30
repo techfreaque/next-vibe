@@ -4,8 +4,8 @@
  * Every billable /v1 call adds its credit cost to the key that made it. A key
  * with a monthly cap answers 402 `key_spend_limit_reached` once the current
  * UTC month's spend reaches the cap, until the month rolls over or the owner
- * raises the cap. The cap is also passed into the output-token bound, so one
- * long reply cannot run far past it.
+ * raises the cap. Text requests are also checked against their estimate
+ * before dispatch. An admitted request keeps its output limit.
  *
  * Pure helpers (period math, remaining budget) are exported for tests; the DB
  * writes are fire-and-forget safe: a failed spend write never fails the call

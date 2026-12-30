@@ -536,6 +536,8 @@ export const translations: typeof enTranslations = {
     title: "Stream-Fehler",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Für diese Antwort sind nach deinem Limit noch {{remaining}} Credits verfügbar. Die nächste Anfrage kostet voraussichtlich {{cost}} Credits. Ändere das Limit in den Einstellungen, um sie zu starten.",
     toolExecutionError:
       "Ein Werkzeug konnte nicht korrekt ausgeführt werden. Bitte versuchen Sie es erneut.",
     toolExecutionErrorDetail: "Tool-Fehler: {{error}}",

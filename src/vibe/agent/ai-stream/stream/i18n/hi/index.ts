@@ -558,6 +558,8 @@ export const translations: typeof enTranslations = {
       "AI अगले चरण से पहले रुक गया: क्रेडिट जाँच पूरी नहीं हुई। कुछ भी खोया नहीं है। यहीं से जारी रखें।",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "इस जवाब की तय सीमा में {{remaining}} क्रेडिट बचे हैं। अगले अनुरोध में करीब {{cost}} क्रेडिट लगेंगे। उसे शुरू करने के लिए सेटिंग में सीमा बदलें।",
     toolExecutionError: "कोई टूल ठीक से नहीं चल सका। दोबारा कोशिश करें।",
     toolExecutionErrorDetail: "टूल एरर: {{error}}",
     toolExecutionFailed: "टूल चलाना फ़ेल हुआ। दोबारा कोशिश करें।",

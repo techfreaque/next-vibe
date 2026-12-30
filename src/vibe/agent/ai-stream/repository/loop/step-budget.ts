@@ -249,7 +249,7 @@ export class StepBudget {
     previousInputTokens: number,
     budgetModel: ChatModelOption,
   ): NextStepBudgetFacts {
-    const { ctx, maxToolCalls, modelCost } = this.p;
+    const { ctx, modelCost } = this.p;
     const outputTokens = expectedStepOutputTokens(
       budgetModel,
       steps
@@ -261,8 +261,7 @@ export class StepBudget {
     const growth = Math.max(0, inputTokens - previousInputTokens);
     const answerInputTokens = inputTokens + growth;
     const measured = this.lastStepModelCredits(steps.length);
-    const creditLimit =
-      maxToolCalls === undefined ? this.p.turnCreditLimit : undefined;
+    const creditLimit = this.p.turnCreditLimit;
     const lastUsage = steps.at(-1)?.usage;
     const readTokens = lastUsage?.inputTokens ?? 0;
     // The credit limit counts what steps are charged: the prompt the last

@@ -573,6 +573,8 @@ export const translations: typeof enTranslations = {
       "L'IA s'est arrêtée avant son étape suivante : la vérification des crédits n'a pas abouti. Rien n'est perdu. Continuez à partir d’ici.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Il reste {{remaining}} crédits sur la limite de ce tour. La prochaine requête devrait coûter {{cost}} crédits. Modifiez la limite dans les paramètres pour la lancer.",
     toolExecutionError:
       "Un outil ne s'est pas exécuté correctement. Veuillez réessayer.",
     toolExecutionErrorDetail: "Erreur d'outil : {{error}}",

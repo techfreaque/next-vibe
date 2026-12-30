@@ -46,7 +46,7 @@ export const translations = {
     apiUnlockAfterRefund:
       "This request exceeds the API allowance of {{cap}} credits in total. A refund or dispute restarted the wait. You get full API access {{days}} days after your next card payment. Details at {{url}}.",
     keySpendLimitReached:
-      "This key reached its monthly spend cap of {{limit}} credits (spent {{spent}}). It works again on {{resetsAt}}, or raise the cap at {{url}}.",
+      "This request would exceed this key’s monthly limit of {{limit}} credits ({{spent}} spent). The limit resets on {{resetsAt}}. You can raise it at {{url}}.",
     upstreamRateLimited:
       "The model provider is temporarily rate-limiting requests: {{error}}",
     upstreamContentFiltered:

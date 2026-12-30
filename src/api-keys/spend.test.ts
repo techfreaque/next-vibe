@@ -317,6 +317,20 @@ describe("per-key monthly spend caps", () => {
     expect(models.response.status).toBe(200);
   });
 
+  it("refuses a request whose estimate exceeds the key’s remaining credits", async () => {
+    const { id, key } = await createKey(carol.user, "almost exhausted", 5);
+    await recordKeySpend(id, 4.999999, logger);
+    const before = await keyRow(id);
+
+    const response = await complete(key, modelId);
+
+    expect(response.status).toBe(402);
+    const body = errorBody.parse(await response.json());
+    expect(body.error.code).toBe("key_spend_limit_reached");
+    expect(body.error.message).toContain("would exceed");
+    expect(await keyRow(id)).toEqual(before);
+  });
+
   it("other keys of the same account keep working", async () => {
     const { id } = await createKey(carol.user, "blocked", 1);
     await recordKeySpend(id, 1, logger);

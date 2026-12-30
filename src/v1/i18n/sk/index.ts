@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     apiUnlockAfterRefund:
       "Táto požiadavka prekračuje celkový limit {{cap}} kreditov API. Po vrátení alebo reklamácii platby získaš plný prístup {{days}} dní po ďalšej platbe kartou. Podrobnosti na {{url}}.",
     keySpendLimitReached:
-      "Tento kľúč dosiahol mesačný limit výdavkov {{limit}} kreditov (minuté: {{spent}}). Znova funguje od {{resetsAt}}, alebo si limit zvýš na {{url}}.",
+      "Táto požiadavka by prekročila mesačný limit tohto kľúča vo výške {{limit}} kreditov (minuté: {{spent}}). Limit sa obnoví {{resetsAt}}. Zvýšiť ho môžeš na {{url}}.",
     upstreamRateLimited:
       "Poskytovateľ modelu dočasne obmedzuje požiadavky: {{error}}",
     upstreamContentFiltered:

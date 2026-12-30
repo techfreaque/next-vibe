@@ -564,6 +564,8 @@ export const translations = {
       "The AI paused before its next step: the credit check for it did not complete. Nothing was lost. Continue from here.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Your turn has {{remaining}} credits left under your limit. The next request is estimated to cost {{cost}} credits. Change the limit in Settings to start it.",
     toolExecutionError: "A tool failed to execute properly. Please try again.",
     toolExecutionErrorDetail: "Tool error: {{error}}",
     toolExecutionFailed: "Tool execution failed. Please try again.",

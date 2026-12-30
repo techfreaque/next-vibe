@@ -10,6 +10,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
+import { formatCreditAmount, formatCreditPrice } from "@/products/credit-money";
+
 import { getOpenUncensoredBudgetModel } from "../../providers/openuncensored/openuncensored";
 import type { RequestHoldOutcome } from "../billing/credit-holds";
 import { computeOutputCap } from "../billing/output-cost-cap";
@@ -19,6 +21,7 @@ import { StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { StepBudget } from "./step-budget";
 import { sanitizeStepMessages } from "./steps";
+import { expectedStepOutputTokens, stepCredits } from "./turn-end";
 import type { TurnRoute } from "./turn-route";
 import { answerUnansweredToolCalls } from "./unanswered-tool-calls";
 
@@ -60,6 +63,39 @@ export async function admitTurn(
   if (contextRefusal) {
     return contextRefusal;
   }
+  const turnLimit = p.turnCreditLimit ?? 0;
+  const turnCreditsRemaining =
+    turnLimit > 0 ? Math.max(0, turnLimit - budget.creditsUsed()) : undefined;
+  if (
+    turnCreditsRemaining !== undefined &&
+    modelCost > 0 &&
+    !meter.measured()
+  ) {
+    const estimate = stepCredits(
+      budgetModel,
+      inputTokens,
+      expectedStepOutputTokens(budgetModel, []),
+    );
+    if (estimate > turnCreditsRemaining) {
+      const error = fail({
+        message: t("errors.turnCreditLimitBeforeStart", {
+          cost: formatCreditPrice(estimate, p.locale),
+          remaining: formatCreditAmount(turnCreditsRemaining, p.locale),
+        }),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      });
+      await ctx.dbWriter.emitErrorMessage({
+        threadId,
+        user,
+        content: error.message,
+        error,
+        errorType: StreamErrorType.TURN_CREDIT_LIMIT,
+        parentId: ctx.lastParentId,
+        sequenceId: ctx.lastSequenceId,
+      });
+      return error;
+    }
+  }
   let cap = computeOutputCap({
     model: budgetModel,
     modelCost,
@@ -77,11 +113,6 @@ export async function admitTurn(
   }
   if (cap.kind !== "unaffordable") {
     const endHold = p.timing?.phase("initialCreditHold");
-    const turnLimit = p.turnCreditLimit;
-    const turnCreditsRemaining =
-      turnLimit && turnLimit > 0
-        ? Math.max(0, turnLimit - budget.creditsUsed())
-        : undefined;
     const held = await meter.reserve({
       inputTokens,
       cap,

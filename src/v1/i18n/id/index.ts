@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     apiUnlockAfterRefund:
       "Permintaan ini melebihi jatah total {{cap}} kredit API. Setelah pengembalian dana atau sengketa, akses penuh tersedia {{days}} hari setelah pembayaran berikutnya dengan kartu. Lihat {{url}} untuk detailnya.",
     keySpendLimitReached:
-      "Kunci ini sudah mencapai batas bulanan {{limit}} kredit (terpakai {{spent}}). Kunci bisa dipakai lagi pada {{resetsAt}}. Batas juga bisa dinaikkan di {{url}}.",
+      "Permintaan ini akan melampaui batas bulanan kunci ini sebesar {{limit}} kredit ({{spent}} sudah terpakai). Batas diatur ulang pada {{resetsAt}}. Anda dapat menaikkannya di {{url}}.",
     upstreamRateLimited:
       "Penyedia model sedang membatasi laju permintaan: {{error}}",
     upstreamContentFiltered:

@@ -569,6 +569,8 @@ export const translations: typeof enTranslations = {
       "AI sa zastavila pred ďalším krokom: kontrola kreditov sa nedokončila. Nič sa nestratilo. Pokračuj odtiaľto.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Z limitu na túto odpoveď zostáva {{remaining}} kreditov. Ďalšia požiadavka bude stáť približne {{cost}} kreditov. Ak ju chceš spustiť, zmeň limit v nastaveniach.",
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",
     toolExecutionErrorDetail: "Chyba nástroja: {{error}}",
     toolExecutionFailed: "Vykonanie nástroja zlyhalo. Skús znova.",

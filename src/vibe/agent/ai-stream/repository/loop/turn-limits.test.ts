@@ -3800,6 +3800,27 @@ async function fixtureStepCredits(): Promise<number> {
   return perStep;
 }
 
+it("refuses a first model request that exceeds the chosen credit limit", async () => {
+  const { loop, replay, execute, reserve, deduction, notice } = makeToolLoop({
+    turnCreditLimit: 0.000001,
+    creditBalance: 100_000,
+  });
+
+  const result = await loop.run();
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({ errorType: StreamErrorType.TURN_CREDIT_LIMIT }),
+  );
+  expect(replay).not.toHaveBeenCalled();
+  expect(execute).not.toHaveBeenCalled();
+  expect(reserve).not.toHaveBeenCalled();
+  expect(deduction).not.toHaveBeenCalled();
+});
+
 it("answers inside the per-turn credit limit instead of passing it on a tool result", async () => {
   const perStep = await fixtureStepCredits();
   expect(perStep).toBeGreaterThan(0);

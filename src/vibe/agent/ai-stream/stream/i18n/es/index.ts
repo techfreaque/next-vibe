@@ -572,6 +572,8 @@ export const translations: typeof enTranslations = {
       "La IA se detuvo antes de su siguiente paso: la comprobación de créditos no se completó. No se perdió nada. Continúa desde aquí.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Te quedan {{remaining}} créditos según el límite de este turno. La siguiente solicitud costará unos {{cost}} créditos. Cambia el límite en Ajustes para iniciarla.",
     toolExecutionError:
       "Una herramienta no se ejecutó correctamente. Por favor, inténtalo de nuevo.",
     toolExecutionErrorDetail: "Error de la herramienta: {{error}}",

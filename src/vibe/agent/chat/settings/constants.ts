@@ -11,10 +11,9 @@ export const turnStepLimitSchema = z
 
 /**
  * Credits one turn may spend before the loop pauses (same Continue as the
- * step limit). 0 = no limit. A normal tool turn costs a few credits; 50 stops
- * runaway loops early without getting in the way of real work.
+ * step limit). 0 = no limit. The person opts in through Settings.
  */
-export const DEFAULT_TURN_CREDIT_LIMIT = 50;
+export const DEFAULT_TURN_CREDIT_LIMIT = 0;
 export const MAX_TURN_CREDIT_LIMIT = 100_000;
 export const turnCreditLimitSchema = z
   .number()

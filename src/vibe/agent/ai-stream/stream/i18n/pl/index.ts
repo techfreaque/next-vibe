@@ -528,6 +528,8 @@ export const translations: typeof enTranslations = {
     title: "Błąd strumienia",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "W limicie tej odpowiedzi pozostało {{remaining}} kredytów. Następne żądanie będzie kosztować około {{cost}} kredytów. Zmień limit w ustawieniach, aby je rozpocząć.",
     toolExecutionError:
       "Narzędzie nie zostało poprawnie wykonane. Spróbuj ponownie.",
     toolExecutionErrorDetail: "Błąd narzędzia: {{error}}",

@@ -574,6 +574,8 @@ export const translations: typeof enTranslations = {
       "AI berhenti sebelum langkah berikutnya: pemeriksaan kredit belum selesai. Tidak ada yang hilang. Lanjutkan dari sini.",
   },
   errors: {
+    turnCreditLimitBeforeStart:
+      "Sisa batas untuk giliran ini adalah {{remaining}} kredit. Permintaan berikutnya diperkirakan memakai {{cost}} kredit. Ubah batas di Pengaturan untuk memulainya.",
     toolExecutionError: "Alat gagal berjalan dengan semestinya. Coba lagi.",
     toolExecutionErrorDetail: "Kesalahan alat: {{error}}",
     toolExecutionFailed: "Alat gagal dijalankan. Coba lagi.",
