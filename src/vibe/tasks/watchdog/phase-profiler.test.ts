@@ -437,7 +437,10 @@ describe("PhaseProfiler", () => {
     }
   });
 
-  it("reports continuous cron streaks once recordTimerStall confirms an event-loop stall", async () => {
+  it.each([
+    { lateMs: 53, reports: 0 },
+    { lateMs: 180, reports: 1 },
+  ])("a ticker $lateMs ms late inside the streak gives $reports reports", async ({ lateMs, reports }) => {
     const previousEnv = coreEnv.NODE_ENV;
     coreEnv.NODE_ENV = Environment.PRODUCTION;
     const warn = mock<EndpointLogger["warn"]>();
@@ -450,13 +453,16 @@ describe("PhaseProfiler", () => {
       await Bun.sleep(100);
       const sampling = sampler.completeAtWindowEnd();
       const stallStartedAt = Date.now();
-      await Bun.sleep(20);
-      const stallEndedAt = Date.now();
+      await Bun.sleep(lateMs);
+      const stallEndedAt = stallStartedAt + lateMs;
       PhaseProfiler.recordTimerStall(stallStartedAt, stallEndedAt);
       end();
       await PhaseProfiler.flush(stallStartedAt);
       await sampling;
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledTimes(reports);
+      if (reports === 0) {
+        return;
+      }
       expect(warn).toHaveBeenCalledWith(
         "[EventLoop] Stall profiled in a window with cron bookkeeping",
         expect.objectContaining({
@@ -465,7 +471,7 @@ describe("PhaseProfiler", () => {
             startedAt: stallStartedAt,
             endedAt: stallEndedAt,
             source: "event-loop-ticker",
-            delayMs: stallEndedAt - stallStartedAt,
+            delayMs: lateMs,
             taskOverlaps: [],
           }),
         }),

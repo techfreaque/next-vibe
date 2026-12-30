@@ -85,6 +85,7 @@ import {
 } from "../../../realtime/server/http-proxy";
 import {
   describeStallProfile,
+  EVENT_LOOP_TICK_MS,
   PhaseProfiler,
   stallTimerOccurrence,
 } from "../../../tasks/watchdog/phase-profiler";
@@ -824,10 +825,9 @@ export class ServerStartRepository {
       // wall-clock start, plus what was in flight right after it (running
       // tasks, recent proxied requests), so a lag row can be matched against
       // task executions, chat messages and access logs.
-      const STALL_TICK_MS = 50;
       // The histogram and ticker sample on different schedules. Capture
       // nearby ticker delays so borderline warnings can include a profile.
-      const stallCaptureMs = EL_LAG_WARN_MS - STALL_TICK_MS;
+      const stallCaptureMs = EL_LAG_WARN_MS - EVENT_LOOP_TICK_MS;
       interface SchedulerSample {
         counters: Awaited<ReturnType<typeof readThreadSchedulerSample>>;
         /** Host /proc/stat totals used to measure steal between scheduler reads. */
@@ -907,7 +907,7 @@ export class ServerStartRepository {
       } | null = null;
       setInterval(() => {
         const now = performance.now();
-        const stallMs = now - lastTickAt - STALL_TICK_MS;
+        const stallMs = now - lastTickAt - EVENT_LOOP_TICK_MS;
         lastTickAt = now;
         const tickThreadCpu = process.threadCpuUsage?.();
         const previousTickThreadCpu = lastTickThreadCpu;
@@ -1014,7 +1014,7 @@ export class ServerStartRepository {
             void PhaseProfiler.flush(startedAt, endedAt);
           }
         }
-      }, STALL_TICK_MS);
+      }, EVENT_LOOP_TICK_MS);
 
       const reportsHostCpuSteal =
         resolveLogTarget() === "db" &&

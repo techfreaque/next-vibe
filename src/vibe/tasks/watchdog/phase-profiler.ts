@@ -44,6 +44,8 @@ const CONTINUOUS_SAMPLE_INTERVAL_US = 16_000;
  * actually stalled across a window cut before the external ticker fired.
  */
 const WINDOW_TIMER_STALL_MS = 50;
+/** The server's event-loop ticker fires this often. */
+export const EVENT_LOOP_TICK_MS = 50;
 /** Sample explicit phase-only captures at JSC's default rate. */
 const SAMPLE_INTERVAL_US = 1000;
 /** Baseline gap threshold between samples in a busy streak. */
@@ -394,6 +396,9 @@ export function summarizeTimerStall(
  * 2026-12-27 01:44:18 reported a 466 ms stall 71 s after a boot whose only
  * late timer was 56 ms, 620 ms after the streak had ended. A timer that is
  * itself late past the threshold is a stall wherever it falls.
+ * The ticker also limits what is possible: the session keeps its longest
+ * delay, so no turn lasted longer than that delay plus one tick. A longer
+ * streak is then several short turns read as one.
  */
 function timerStallConfirms(
   stall: StallProfile,
@@ -403,8 +408,15 @@ function timerStallConfirms(
   if (!timerStall) {
     return false;
   }
+  const delayMs = timerStall.endedAt - timerStall.startedAt;
+  if (
+    timerStall.source === "event-loop-ticker" &&
+    delayMs + EVENT_LOOP_TICK_MS < reportThresholdMs
+  ) {
+    return false;
+  }
   return (
-    timerStall.endedAt - timerStall.startedAt >= reportThresholdMs ||
+    delayMs >= reportThresholdMs ||
     (earliestStreakStartMs !== null &&
       latestStreakEndMs !== null &&
       timerStall.startedAt <= latestStreakEndMs &&
