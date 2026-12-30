@@ -66,7 +66,7 @@ const { POST } = createEndpoint({
         label: "settings.post.fields.maxSendsPerRun.label",
         description: "settings.post.fields.maxSendsPerRun.description",
         columns: 6,
-        schema: z.coerce.number().int().min(1).max(500).optional(),
+        schema: z.coerce.number().int().min(0).max(500).optional(),
       }),
       autoEnrollWindowDays: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

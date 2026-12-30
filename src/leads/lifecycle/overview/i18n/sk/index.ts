@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Zaradenia celkom",
   sent: "Odoslané e-maily",
   sent24h: "Odoslané za posledných 24 hodín",
-  paid: "Prvá platba po zaradení",
+  paid: "Zaplatili do 7 dní od e-mailu",
   pausedTitle: "Plánované odosielanie je pozastavené",
   runningTitle: "Plánované odosielanie je zapnuté",
   pausedBody:
     "Plánované zaraďovanie a odosielanie je pozastavené. Stále si môžeš pozrieť náhľad alebo ručne zaradiť nové účty, ktoré spĺňajú podmienky.",
+  noSendsTitle: "E-maily zo sérií sú vypnuté",
+  noSendsBody:
+    "Limit na jedno spustenie je 0, preto neodíde žiadny e-mail zo sérií. Kontakty sa zaraďujú ďalej a upozornenia na neúspešnú platbu chodia ďalej.",
   runningBody:
     "Plánované spustenia zaraďujú kontakty, ktoré spĺňajú podmienky, a spracujú e-maily pripravené na odoslanie.",
   interval: "Minimálny odstup medzi e-mailmi v hodinách",

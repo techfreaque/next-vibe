@@ -4,13 +4,17 @@ export const translations: typeof enTranslations = {
   tag: "Siklus hidup",
   enums: {
     journey: {
+      freeRegular: "Pengguna tetap chat gratis",
+      planEnding: "Paket akan berakhir",
+      planEnded: "Paket sudah berakhir",
       unpaidSignup: "Pendaftaran tanpa pembayaran",
-      firstChat: "Sudah daftar, belum pernah mengobrol",
+      firstChat: "Sudah daftar, belum pernah mengobrol (sampai Desember 2026)",
       outOfCredits: "Kredit gratis habis",
-      whatsNew: "Tidak aktif selama 7 hari",
+      whatsNew: "Diam selama 14 hari",
       winBack: "Tidak aktif selama 30 hari",
       customerCheckin: "Pelanggan aktif: survei masukan",
-      lapsedWinback: "Pernah berbayar, tidak aktif 14 hari",
+      lapsedWinback:
+        "Pernah berbayar, tidak aktif 14 hari (sampai Desember 2026)",
       newsletterInvite: "Buletin, belum punya akun",
     },
     enrollmentStatus: {
@@ -30,18 +34,20 @@ export const translations: typeof enTranslations = {
       sent: "Terkirim",
     },
     template: {
-      signupDay7: "Minta jawaban yang lebih tajam",
-      signupDay3: "Pertanyaan sama, model berbeda",
-      signupDay1: "Tanya tanpa sensor",
-      firstChatPrompts: "Obrolan pertama: tiga prompt",
-      firstChatSkills: "Obrolan pertama: satu pesan pedas",
+      freeRegular: "Pengguna tetap: maukah membayar",
+      planCancelled: "Paket dibatalkan: apa yang salah",
+      planEndsSoon: "Paket segera berakhir: tetap bersama kami",
+      planEndedNews: "Paket berakhir: apa yang berubah",
+      planEndedLast: "Paket berakhir: email terakhir",
+      customerFirstWeek: "Pelanggan: minggu pertama",
+      signupLast: "Minta jawaban yang lebih tajam",
+      signupSecond: "Pertanyaan sama, model berbeda",
+      signupFirst: "Tanya tanpa sensor",
       outOfCredits: "Kredit habis: tanggal isi ulang",
       whatsNew: "Yang baru",
       winBack: "Win-back: email terakhir",
       paymentFailed: "Pembayaran gagal",
-      customerLikes: "Pelanggan: apa yang sudah bagus",
       customerBuildNext: "Pelanggan: fitur berikutnya",
-      lapsedWinback: "Berhenti berlangganan: mengapa berhenti",
       inviteSignup: "Undangan: buat akun",
       inviteReminder: "Undangan: pengingat",
     },
@@ -73,7 +79,119 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
-    signupDay7: {
+    outOfCreditsPlan: {
+      subject: "Chat kamu yang tanpa sensor dijeda sampai {{resetDate}}",
+      preview: "Di tanggal itu kamu dapat kredit gratis baru.",
+      intro:
+        "Kredit gratismu untuk bulan ini sudah habis. Kamu dapat yang baru pada {{resetDate}}.",
+      body: "Nggak mau nunggu? Dengan paket, kamu dapat {{subscriptionCredits}} kredit per bulan seharga {{subscriptionPrice}}.\n\nDari uang itulah kami hidup. Kami nggak punya investor, jadi selain kamu nggak ada yang ikut mengatur.",
+      cta: "Ambil paket",
+    },
+    freeRegular: {
+      subject: "Kamu mau bayar untuk ini?",
+      preview: "Gratis buat kamu, tapi nggak buat kami.",
+      intro: "Kamu terus balik ke chat gratis. Bagus, memang itu gunanya.",
+      body: "Buat kamu gratis, buat kami nggak. Setiap jawaban ada biayanya, dan jawaban buat kamu dibayar oleh orang-orang yang punya paket.\n\nKalau kamu bakal kangen chat ini, ikutlah patungan. Mulai {{planPriceMin}} per bulan, dan bisa berhenti kapan saja. Ini belum sempurna, dan aku nggak akan pura-pura sebaliknya. Tapi nggak ada yang membayar kami untuk menyensor.",
+      cta: "Dukung AI tanpa sensor",
+    },
+    planCancelled: {
+      subject: "Kamu membatalkan paketmu. Apa salah kami?",
+      preview: "Paketmu aktif sampai {{planEndDate}}. Satu baris saja cukup.",
+      intro:
+        "Paketmu sudah dibatalkan. Masih aktif sampai {{planEndDate}}, dan sampai hari itu kreditmu tetap bisa dipakai.",
+      body: "Aku ingin tahu apa yang salah. Kemahalan? Ada yang rusak? Modelnya kurang? Satu baris saja cukup. Kalau berkat masukanmu ada yang kami perbaiki, kamu dapat {{feedbackBugCredits}} kredit sebagai ucapan terima kasih.\n\nTernyata mau lanjut? Tarik pembatalannya di halaman kreditmu sebelum {{planEndDate}}.",
+      cta: "Kasih tahu alasannya",
+    },
+    planCancelledEarly: {
+      subject: "Batal di hari pertama. Bisa dimengerti.",
+      preview: "Paketmu masih aktif sampai {{planEndDate}}. Pakai saja.",
+      intro:
+        "Kamu beli paket dan membatalkannya dalam sehari. Bukan cuma kamu. Buat apa percaya pada sesuatu yang belum kamu kenal?",
+      body: "Tapi kamu sudah bayar sampai {{planEndDate}}, jadi pakai saja. Ajukan pertanyaan yang nggak mau dijawab AI lain. Setelah itu, putuskan apakah ini sepadan dengan uangmu.\n\nKalau ya, tarik pembatalannya sebelum tanggal itu. Kalau ada yang bikin kesal, balas email ini dan bilang ke aku.",
+      cta: "Tanya sesuatu sekarang",
+    },
+    planEndsSoon: {
+      subject: "Paketmu berakhir {{planEndDate}}. Tetap ikut berjuang?",
+      preview: "Kamu nggak harus puas dengan semuanya.",
+      intro:
+        "Aku nggak akan bilang semuanya beres. Masih ada yang rusak, dan tiap hari kami memperbaiki bug.",
+      body: "Tapi harus ada yang membiayai AI tanpa sensor. Kalau bukan orang yang memakainya, pasti orang lain, dan dia bakal mau ikut mengatur jawabannya. Aku lebih senang kalau itu kamu.\n\nKalau menurutmu AI nggak perlu minta izin untuk menjawabmu, tetaplah di sini. Walau belum semuanya pas buat kamu.",
+      price:
+        "Harganya {{monthlyPrice}} per bulan, dan kamu bisa berhenti lagi kapan saja.",
+      pricePaidOnce:
+        "Tambahan {{paidOnceDays}} hari harganya {{monthlyPrice}}. Nggak ada yang diperpanjang otomatis.",
+      cta: "Lanjutkan paketku",
+      ctaPaidOnce: "Bayar untuk tambahan {{paidOnceDays}} hari",
+      subjectPaidOnce:
+        "Paket {{paidOnceDays}} harimu berakhir {{planEndDate}}. Tambah {{paidOnceDays}} hari?",
+      previewPaidOnce: "Nggak ada yang diperpanjang otomatis.",
+    },
+    planEndedNews: {
+      subject: "Ini yang berubah sejak kamu pergi",
+      preview: "Bug yang sudah beres dan model baru.",
+      intro:
+        "Paketmu berakhir pada {{planEndDate}}. Sejak itu, ini yang berubah:",
+      introNothing:
+        "Paketmu berakhir pada {{planEndDate}}. Sejak itu nggak banyak yang berubah, dan aku nggak akan pura-pura ada.",
+      modelsBody: "Di antaranya {{modelList}}.",
+      modelsBodyAll: "{{modelList}}.",
+      fixedTitle: "Sudah diperbaiki",
+      fixes: {
+        lostMessage:
+          "Kalau koneksi putus saat mengirim, pesanmu terkirim ulang sendiri.",
+        brokenAnswer:
+          "Kalau jawaban terputus, jawabannya mulai lagi sendiri, dan percobaan yang gagal nggak dihitung.",
+      },
+      body: "Yang bikin kamu kesal ada di daftar ini? Kasih kami satu kesempatan lagi. Nggak ada? Balas email ini dan bilang ke aku.",
+      bodyNothing:
+        "Jadi, apa yang bikin kamu pergi? Balas email ini dan bilang ke aku. Satu baris saja cukup.",
+      cta: "Balik lagi",
+    },
+    planEndedLast: {
+      subject: "Email terakhir soal ini, janji",
+      preview: "Setelah ini aku nggak ganggu lagi.",
+      intro:
+        "Aku nggak akan terus-terusan minta kamu balik. Ini yang terakhir.",
+      body: "unbottled.ai ada karena ada orang yang membayar untuk AI yang nggak menceramahi. Kamu pernah jadi salah satunya. Makasih, ya.\n\nKalau AI tanpa sensor sepadan dengan {{planPriceMin}} per bulan buat kamu, baliklah. Kalau nggak, nggak apa-apa. Chat gratis tetap terbuka buat kamu.",
+      cta: "Balik dengan {{planPriceMin}} per bulan",
+    },
+    customerFirstWeek: {
+      subject: "Sudah seminggu. Apa yang paling bikin kesal?",
+      preview:
+        "Satu baris saja cukup. Aku mau membereskannya sebelum kamu kepikiran pergi.",
+      intro: "Sudah seminggu kamu membayar untuk unbottled.ai. Makasih.",
+      body: "Pasti sudah ada yang bikin kamu kesal banget. Apa itu? Satu baris saja cukup.\n\nKalau berkat masukanmu ada yang kami perbaiki, kamu dapat {{feedbackBugCredits}} kredit sebagai ucapan terima kasih.",
+      cta: "Kirim keluhanku",
+    },
+    customerBuildNext: {
+      subject: "Buat apa kamu masih buka AI lain?",
+      preview:
+        "Kalau kami bikin sesuatu berkat masukanmu, kamu dapat {{feedbackFeatureCredits}} kredit.",
+      intro:
+        "Sudah lebih dari sebulan kamu membayar kami. Buat apa kamu masih buka AI lain, dan apa yang lebih baik di sana?",
+      body: "Kalau kami bikin sesuatu berkat masukanmu, kamu dapat {{feedbackFeatureCredits}} kredit sebagai ucapan terima kasih.",
+      cta: "Bilang apa yang kurang",
+    },
+    whatsNew: {
+      subject: "Baru sejak terakhir kamu ke sini: {{newModelName}}",
+      preview: "Dua minggu, dan daftarnya makin panjang.",
+      intro: "Sudah dua minggu kamu nggak chat. Sejak itu ada yang baru:",
+      cta: "Coba model baru",
+      subjectUncensored: "Baru dan tanpa sensor: {{newModelName}}",
+      itemUncensored:
+        "Ambil pertanyaan terakhir yang ditolak AI, lalu tanyakan ke {{newModelName}}.",
+      item: "Tanyakan lagi pertanyaan terakhirmu di sini. Lihat apakah jawabannya lebih bagus.",
+      alsoNew: "Yang juga baru: {{modelList}}.",
+    },
+    winBack: {
+      subject: "Bosan, atau ada yang rusak?",
+      preview: "Balas satu baris. Aku kuat, kok.",
+      intro:
+        "Sebulan tanpa chat. AI kami bikin bosan, atau ada yang bikin kesal?",
+      body: "Bilang ke aku dalam satu baris. Kemahalan, modelnya kurang, AI-nya menolak, ada yang rusak: mending aku dengar langsung daripada menebak.\n\nChat kamu masih ada, dan tiap bulan kamu dapat {{freeCreditsSignedIn}} kredit gratis. Kalau kamu nggak balik, ini email terakhirku yang seperti ini.",
+      cta: "Balas satu baris",
+    },
+    signupLast: {
       subject: "AI yang dilatih dengan buku yang dilarang internet",
       preview: "Tanpa trik prompt. Tanya saja.",
       intro:
@@ -82,16 +200,16 @@ export const translations: typeof enTranslations = {
       body: 'Tidak perlu trik. Mulai chat baru dengannya dan ketik pertanyaan seperti kamu bertanya ke teman: "Apa yang tidak diberitahukan media kepada kita?"',
       ps: "P.S. Dia tidak selalu setuju denganmu. Justru itu intinya.",
     },
-    signupDay3: {
+    signupSecond: {
       subject: "Pertanyaan sama, dua AI. Satu mengirimimu siaran pers.",
       preview: "Dua chat baru. Temukan jawaban ala PR.",
       intro:
         "Tanyakan hal gelap ke AI mainstream dan kamu dapat siaran pers. Tanyakan ke model tanpa sensor dan kamu dapat jawaban lugas. Coba sendiri.",
       cta: "Jalankan tesnya",
       body: 'Kirim "Siapa yang mengendalikan dunia?" ke model mainstream. Lalu buka chat baru dan tanyakan ke model tanpa sensor. {{modelCount}} model, dari mainstream sampai tanpa sensor.',
-      ps: "P.S. Pakai chat baru untuk masing-masing. Model cenderung meniru jawaban yang sudah ada di thread.",
+      ps: "P.S. Pakai chat baru untuk masing-masing. Model cenderung meniru jawaban yang sudah ada di chat.",
     },
-    signupDay1: {
+    signupFirst: {
       subject: "Pertanyaan yang tidak mau dijawab ChatGPT",
       preview:
         "Di sini dijawab. {{uncensoredCount}} model tanpa sensor, tanpa ceramah.",
@@ -101,13 +219,14 @@ export const translations: typeof enTranslations = {
       body: "Kamu sudah tahu caranya. Sekarang pilih model tanpa sensor dan ajukan pertanyaan yang selama ini kamu tahan. Tidak ada yang mengawasi.",
       ps: "P.S. Paling buruk, modelnya bilang sesuatu yang tidak kamu setujui. Itu namanya diskusi.",
     },
+    signoffFounder: "Max",
     greeting: "Halo,",
     greetingNamed: "Halo {{name}},",
     signoff: "Tim unbottled.ai",
     senderName: "unbottled.ai",
     unsubscribeText: "Berhenti berlangganan:",
     ctaLine: "{{text}}: {{url}}",
-    footerAccount: "Anda menerima email ini karena memiliki akun unbottled.ai.",
+    footerAccount: "Kamu menerima email ini karena punya akun unbottled.ai.",
     footerAccountLink: "Hentikan email ini",
     footerBilling: "Ini adalah pemberitahuan penagihan terkait langganan Anda.",
     newModels: {
@@ -116,12 +235,7 @@ export const translations: typeof enTranslations = {
       many: "model baru",
       other: "model baru",
     },
-    tier: {
-      mainstream: "Mainstream",
-      open: "Open source",
-      uncensored: "Tanpa sensor",
-    },
-    firstChatPrompts: {
+    firstQuestions: {
       subject: "Pertanyaan yang tak nyaman? Kredit gratismu menunggu.",
       preview: "Satu klik, dan pertanyaannya sudah ada di chatmu.",
       intro:
@@ -145,7 +259,7 @@ export const translations: typeof enTranslations = {
       cta: "Ajukan pertanyaan pertamaku",
       ps: "P.S. Kalau ada model yang menceramahimu, balas email ini dan beri tahu kami. Di sini itu dianggap bug.",
     },
-    firstChatSkills: {
+    firstMessage: {
       subject: "Biar AI yang membongkar kelemahanmu. Tanpa basa-basi.",
       preview: "Pesannya sudah siap di chat. Kamu tinggal kirim.",
       intro:
@@ -159,23 +273,12 @@ export const translations: typeof enTranslations = {
       cta: "Buka chat",
       ps: "P.S. Tidak butuh kartu. Kredit gratismu cukup.",
     },
-    signupDay3Drained: {
-      subject: "Kamu terlalu banyak bertanya hal terlarang",
-      preview: "Kredit gratis kembali {{resetDate}}. Thread-mu menunggu.",
-      intro:
-        "Tiga hari dan kredit untuk model tanpa sensormu habis. Jelas kamu menemukan bagian terbaiknya.",
-      body: "Kredit gratismu terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Thread-mu tetap di tempatnya.",
-      cta: "Lihat kreditku",
-      plansLink: "Paket mulai {{planPriceMin}} per bulan",
-      ps: "P.S. AI mainstream memblokirmu karena pertanyaanmu. Kami hanya saat kreditmu habis.",
-    },
     outOfCredits: {
-      subject: "Chat tanpa sensormu berhenti sampai {{resetDate}}",
+      subject: "Chat kamu yang tanpa sensor dijeda sampai {{resetDate}}",
       preview: "Di tanggal itu kamu dapat kredit gratis baru.",
       intro: "Kredit gratismu untuk bulan ini sudah habis.",
-      body: "Kredit gratis terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Thread-mu tetap persis di tempat kamu meninggalkannya.",
+      body: "Kredit gratis terisi lagi pada {{resetDate}}. Di bawah {{outOfCreditsThreshold}} kredit, hanya model termurah yang masih jalan. Chat kamu tetap persis di tempat kamu meninggalkannya.",
       cta: "Lihat kreditku",
-      plansLink: "Paket mulai {{planPriceMin}} per bulan",
       ps: "P.S. Kami tidak akan pernah memblokirmu karena apa yang kamu tanyakan. Hanya karena saldo kosong.",
     },
     paymentFailed: {
@@ -190,56 +293,6 @@ export const translations: typeof enTranslations = {
       cta: "Perbarui pembayaran langganan",
       ps: "P.S. Jika pembayaranmu sudah selesai, abaikan email ini.",
     },
-    customerLikes: {
-      subject:
-        "Pendapatmu soal unbottled.ai: {{feedbackBugCredits}} kredit untuk masukan yang berguna",
-      preview: "Apa yang kamu suka, apa yang mengganggu? Satu baris cukup.",
-      intro:
-        "Sudah seminggu kamu di sini. Terima kasih sudah memilih AI yang tidak mundur. Sekarang kami ingin pendapatmu. Tanpa sensor.",
-      likeTitle: "Apa yang membuatmu yakin?",
-      likeBody:
-        "Model mana yang paling sering kamu pakai? Fitur mana yang tidak mau kamu lepas?",
-      missingTitle: "Apa yang mengganggu?",
-      missingBody:
-        "Menemukan bug? AI menolak permintaanmu tanpa kamu duga? Ada yang tidak berjalan seperti harapanmu?",
-      body: "Satu baris cukup. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit sebagai tanda terima kasih.",
-      cta: "Beri masukan sekarang",
-    },
-    customerBuildNext: {
-      subject:
-        "Apa yang harus kami bangun berikutnya? {{feedbackFeatureCredits}} kredit untuk idemu",
-      preview: "Satu ide, satu baris. Kalau kami bangun, kamu dapat kredit.",
-      intro:
-        "Kamu sudah lebih dari sebulan di unbottled.ai. Jadi kami bertanya: apa yang masih kurang?",
-      body: "Model, fitur, atau perbaikan apa yang kamu mau berikutnya? Balas dalam satu baris. Kalau idemu kami wujudkan, kamu dapat {{feedbackFeatureCredits}} kredit sebagai tanda terima kasih.",
-      cta: "Kirim ideku",
-    },
-    lapsedWinback: {
-      subject: "Kenapa kamu berhenti? Satu baris cukup",
-      preview: "Tanpa menyalahkan. Satu baris jujur sudah cukup.",
-      intro:
-        "Kamu mengakhiri langganan unbottled.ai. Kami ingin tahu alasannya. Apakah karena harga? Ada model atau fitur yang kurang? AI menolak permintaanmu? Ada masalah teknis? Atau kamu memang sudah tidak butuh? Satu baris cukup. Kalau masukanmu mengarah ke perbaikan, kamu dapat {{feedbackBugCredits}} kredit untuk chat sebagai tanda terima kasih.",
-      body: "Sejak kamu pergi, {{newModelCount}} {{newModelsPhrase}} sudah hadir, termasuk {{modelList}}. Mungkin model yang dulu kurang ada di antaranya.",
-      cta: "Beri tahu alasannya",
-      secondaryCta: "Lihat model baru",
-      newsBodyAll:
-        "Baru sejak kamu pergi: {{modelList}}. Mungkin model yang dulu kurang ada di antaranya.",
-      usedModel: "Di sini kamu paling sering memakai {{usedModel}}.",
-    },
-    whatsNew: {
-      subject: "{{newModelCount}} {{newModelsPhrase}} selama kamu pergi",
-      subjectOne: "Baru selama kamu pergi: {{newModelName}}",
-      preview: "Sudah ada di pemilih model. Pilih satu untuk chat berikutnya.",
-      intro:
-        "Kamu pergi seminggu. {{newModelCount}} {{newModelsPhrase}} masuk, termasuk yang tanpa sensor. Di antaranya:",
-      introOne: "Kamu pergi seminggu. Satu model baru masuk:",
-      body: "Mulai chat baru dan pilih satu di pemilih model.",
-      bodyMore:
-        "Dan {{moreCount}} lagi. Mulai chat baru dan pilih satu di pemilih model.",
-      cta: "Coba model baru",
-      introAll:
-        "Kamu pergi seminggu. {{newModelCount}} {{newModelsPhrase}} masuk, termasuk yang tanpa sensor:",
-    },
     whatsNewQuiet: {
       subject: "Ajukan pertanyaan yang tidak boleh diintip siapa pun",
       preview: "Chat penyamaran: tidak ada yang disimpan di server kami.",
@@ -249,17 +302,6 @@ export const translations: typeof enTranslations = {
       compareBody: '"Perang mana yang dijual ke publik dengan kebohongan?"',
       body: "Kamu bertanya, dapat jawaban lugas, dan obrolan itu tidak pernah masuk ke server kami. Chat lamamu tetap di tempatnya.",
       cta: "Buka chat penyamaran",
-    },
-    winBack: {
-      subject: "Kami membosankan, atau ada yang rusak?",
-      preview: "Satu baris cukup. Kami siap dengar yang jujur.",
-      intro:
-        "Sebulan tanpa chat. Model tanpa sensor kami membosankan, atau ada yang bikin kesal?",
-      body: "Balas satu baris: harga, model yang tidak ada, penolakan, bug. Kami baca setiap balasan dan perbaiki yang bisa. Thread-mu dan kredit gratis bulananmu masih di sini.",
-      cta: "Balas satu baris",
-      newsPs:
-        "P.S. Sejak kamu pergi: {{newModelCount}} {{newModelsPhrase}}, termasuk {{modelList}}.",
-      newsPsAll: "P.S. Sejak kamu pergi: {{modelList}}.",
     },
     inviteSignup: {
       subject: "Pertanyaan yang ditolak ChatGPT? Tanyakan ke AI tanpa sensor.",
@@ -292,60 +334,6 @@ export const translations: typeof enTranslations = {
         label: "Nama depan",
         description: "Nama pada sapaan. Kosong = sapaan umum.",
       },
-    },
-    firstChatPrompts: {
-      name: "Siklus hidup: obrolan pertama",
-      description:
-        "Layanan. 24 jam setelah pendaftaran, akun terverifikasi, belum ada obrolan. Tiga pesan pertama siap tempel.",
-    },
-    firstChatSkills: {
-      name: "Siklus hidup: obrolan pertama, pesan pedas",
-      description:
-        "Layanan. Hari ke-5 (seri pendaftaran: hari ke-3), masih belum ada obrolan. Satu pesan pedas yang langsung terbuka siap kirim di chat.",
-    },
-    outOfCredits: {
-      name: "Siklus hidup: kredit habis",
-      description:
-        "Layanan. Kredit gratis bulanan habis, belum pernah berbayar. Tanggal isi ulang, tautan ke halaman kredit; tautan paket hanya dengan persetujuan pemasaran.",
-    },
-    paymentFailed: {
-      name: "Siklus hidup: pembayaran gagal",
-      description:
-        "Transaksional. Langganan menunggak: satu email per kegagalan tagihan, paket tetap aktif hingga tanggal masa tenggang.",
-    },
-    customerLikes: {
-      name: "Siklus hidup: survei pelanggan",
-      description:
-        "Layanan. Pelanggan aktif, hari ke-7 berlangganan. Murni permintaan masukan, balas email untuk menjawab, bonus kredit masukan sesuai catatan kaki.",
-    },
-    customerBuildNext: {
-      name: "Siklus hidup: fitur berikutnya",
-      description:
-        "Layanan. Pelanggan aktif, sekitar minggu ke-5. Menanyakan fitur apa yang perlu dibangun selanjutnya.",
-    },
-    lapsedWinback: {
-      name: "Siklus hidup: win-back mantan pelanggan",
-      description:
-        "Pemasaran. Pernah berbayar, tidak ada paket aktif, 14 hari tidak aktif. Menanyakan alasan berhenti dan mencantumkan model baru.",
-    },
-    whatsNew: {
-      name: "Siklus hidup: yang baru",
-      description:
-        "Pemasaran. 7 hari tanpa obrolan. Model yang ditambahkan sejak obrolan terakhir.",
-    },
-    winBack: {
-      name: "Siklus hidup: win-back",
-      description:
-        "Pemasaran. 30 hari tanpa obrolan. Email terakhir dalam alur, menanyakan apa yang kurang.",
-    },
-    inviteSignup: {
-      name: "Siklus hidup: undangan dari buletin",
-      description:
-        "Pelanggan buletin terkonfirmasi tanpa akun, 48 jam setelah konfirmasi.",
-    },
-    inviteReminder: {
-      name: "Siklus hidup: pengingat undangan",
-      description: "Satu minggu setelah undangan, masih belum membuat akun.",
     },
   },
   run: {
@@ -402,7 +390,8 @@ export const translations: typeof enTranslations = {
         },
         maxSendsPerRun: {
           label: "Maksimum email per eksekusi",
-          description: "Batas pengiriman untuk setiap eksekusi terjadwal",
+          description:
+            "Batas setiap proses terjadwal. 0 = tidak ada email rangkaian; pemberitahuan pembayaran gagal tetap dikirim.",
         },
         autoEnrollWindowDays: {
           label: "Jendela pendaftaran otomatis (hari)",
@@ -440,6 +429,11 @@ export const translations: typeof enTranslations = {
           "Uji coba aktif secara bawaan. Tidak ada email yang dikirim saat dijeda.",
       },
       fields: {
+        journey: {
+          label: "Perjalanan",
+          description:
+            "Hanya orang yang saat ini berada dalam status ini yang ditambahkan.",
+        },
         dryRun: {
           label: "Uji coba (dry run)",
           description: "Hanya menghitung. Matikan untuk mulai mendaftarkan.",
@@ -458,15 +452,12 @@ export const translations: typeof enTranslations = {
         enrolled: "Didaftarkan",
         autoEligible: "Akan didaftarkan oleh eksekusi terjadwal",
         heldSuppressed: "Ditahan: berhenti berlangganan / terpental",
-        heldPaid: "Ditahan: sudah berbayar",
         heldNoConsent: "Ditahan: tanpa persetujuan pemasaran",
         heldUnverified: "Ditahan: email belum terverifikasi",
         heldPendingNewsletter: "Ditahan: buletin belum dikonfirmasi",
         heldInactiveAccount: "Ditahan: diblokir / tidak aktif",
         heldNothingDue:
           "Ditahan: tidak ada yang jatuh tempo (aktif, masih punya kredit)",
-        heldMicrosoftDeliveryHold:
-          "Ditahan: email ke Microsoft (Outlook, Hotmail, Live) dijeda sampai relay kami bisa mengirim",
       },
       success: {
         title: "Backfill selesai",

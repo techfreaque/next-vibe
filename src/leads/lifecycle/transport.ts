@@ -37,7 +37,7 @@ export interface LifecycleMail {
   leadId: string | null;
   /** Human unsubscribe page; its presence adds the RFC 8058 one-click headers. Null for billing notices. */
   unsubscribeUrl: string | null;
-  /** Display name of the sender (personal voice, localized). */
+  /** Used when the mail account has no sender name of its own. */
   senderName: string;
 }
 

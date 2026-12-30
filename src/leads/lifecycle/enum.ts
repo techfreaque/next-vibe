@@ -20,16 +20,22 @@ export const {
   NEWSLETTER_INVITE: "enums.journey.newsletterInvite",
   CUSTOMER_CHECKIN: "enums.journey.customerCheckin",
   LAPSED_WINBACK: "enums.journey.lapsedWinback",
+  FREE_REGULAR: "enums.journey.freeRegular",
+  PLAN_ENDING: "enums.journey.planEnding",
+  PLAN_ENDED: "enums.journey.planEnded",
 });
 
 export const LifecycleJourneyDB = [
   LifecycleJourney.UNPAID_SIGNUP,
-  LifecycleJourney.FIRST_CHAT,
   LifecycleJourney.OUT_OF_CREDITS,
+  LifecycleJourney.FREE_REGULAR,
   LifecycleJourney.WHATS_NEW,
   LifecycleJourney.WIN_BACK,
-  LifecycleJourney.NEWSLETTER_INVITE,
   LifecycleJourney.CUSTOMER_CHECKIN,
+  LifecycleJourney.PLAN_ENDING,
+  LifecycleJourney.PLAN_ENDED,
+  LifecycleJourney.NEWSLETTER_INVITE,
+  LifecycleJourney.FIRST_CHAT,
   LifecycleJourney.LAPSED_WINBACK,
 ] as const;
 
@@ -84,41 +90,45 @@ export const LifecycleSendStatusDB = [
   LifecycleSendStatus.SENT,
 ] as const;
 
-/** Email templates, one per journey step. */
+/** The mails, one per journey step plus the billing notice. Never stored. */
 export const {
   enum: LifecycleTemplate,
   options: LifecycleTemplateOptions,
   Value: LifecycleTemplateValue,
 } = createEnumOptions(scopedTranslation, {
-  SIGNUP_DAY_1: "enums.template.signupDay1",
-  SIGNUP_DAY_3: "enums.template.signupDay3",
-  SIGNUP_DAY_7: "enums.template.signupDay7",
-  FIRST_CHAT_PROMPTS: "enums.template.firstChatPrompts",
-  FIRST_CHAT_SKILLS: "enums.template.firstChatSkills",
+  SIGNUP_FIRST: "enums.template.signupFirst",
+  SIGNUP_SECOND: "enums.template.signupSecond",
+  SIGNUP_LAST: "enums.template.signupLast",
   OUT_OF_CREDITS: "enums.template.outOfCredits",
+  FREE_REGULAR: "enums.template.freeRegular",
   WHATS_NEW: "enums.template.whatsNew",
   WIN_BACK: "enums.template.winBack",
   PAYMENT_FAILED: "enums.template.paymentFailed",
-  CUSTOMER_LIKES: "enums.template.customerLikes",
+  CUSTOMER_FIRST_WEEK: "enums.template.customerFirstWeek",
   CUSTOMER_BUILD_NEXT: "enums.template.customerBuildNext",
-  LAPSED_WINBACK: "enums.template.lapsedWinback",
+  PLAN_CANCELLED: "enums.template.planCancelled",
+  PLAN_ENDS_SOON: "enums.template.planEndsSoon",
+  PLAN_ENDED_NEWS: "enums.template.planEndedNews",
+  PLAN_ENDED_LAST: "enums.template.planEndedLast",
   INVITE_SIGNUP: "enums.template.inviteSignup",
   INVITE_REMINDER: "enums.template.inviteReminder",
 });
 
 export const LifecycleTemplateDB = [
-  LifecycleTemplate.SIGNUP_DAY_1,
-  LifecycleTemplate.SIGNUP_DAY_3,
-  LifecycleTemplate.SIGNUP_DAY_7,
-  LifecycleTemplate.FIRST_CHAT_PROMPTS,
-  LifecycleTemplate.FIRST_CHAT_SKILLS,
+  LifecycleTemplate.SIGNUP_FIRST,
+  LifecycleTemplate.SIGNUP_SECOND,
+  LifecycleTemplate.SIGNUP_LAST,
   LifecycleTemplate.OUT_OF_CREDITS,
+  LifecycleTemplate.FREE_REGULAR,
   LifecycleTemplate.WHATS_NEW,
   LifecycleTemplate.WIN_BACK,
   LifecycleTemplate.PAYMENT_FAILED,
-  LifecycleTemplate.CUSTOMER_LIKES,
+  LifecycleTemplate.CUSTOMER_FIRST_WEEK,
   LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-  LifecycleTemplate.LAPSED_WINBACK,
+  LifecycleTemplate.PLAN_CANCELLED,
+  LifecycleTemplate.PLAN_ENDS_SOON,
+  LifecycleTemplate.PLAN_ENDED_NEWS,
+  LifecycleTemplate.PLAN_ENDED_LAST,
   LifecycleTemplate.INVITE_SIGNUP,
   LifecycleTemplate.INVITE_REMINDER,
 ] as const;

@@ -2,13 +2,16 @@ export const translations = {
   tag: "Lifecycle",
   enums: {
     journey: {
+      freeRegular: "Regular in the free chat",
+      planEnding: "Plan will end",
+      planEnded: "Plan has ended",
       unpaidSignup: "Unpaid signup",
-      firstChat: "Signed up, never chatted",
+      firstChat: "Signed up, never chatted (until December 2026)",
       outOfCredits: "Free credits used up",
-      whatsNew: "Quiet for 7 days",
+      whatsNew: "Quiet for 14 days",
       winBack: "Quiet for 30 days",
       customerCheckin: "Active subscriber: feedback check-ins",
-      lapsedWinback: "Paid before, quiet 14 days",
+      lapsedWinback: "Paid before, quiet 14 days (until December 2026)",
       newsletterInvite: "Newsletter, no account",
     },
     enrollmentStatus: {
@@ -28,18 +31,20 @@ export const translations = {
       sent: "Sent",
     },
     template: {
-      signupDay7: "Get a sharper answer",
-      signupDay3: "Same prompt, different model",
-      signupDay1: "Ask it uncensored",
-      firstChatPrompts: "First chat: three prompts",
-      firstChatSkills: "First chat: one spicy message",
+      freeRegular: "Free regular: would you pay",
+      planCancelled: "Plan cancelled: what went wrong",
+      planEndsSoon: "Plan ends soon: stay",
+      planEndedNews: "Plan ended: what changed",
+      planEndedLast: "Plan ended: last mail",
+      customerFirstWeek: "Customer: first week",
+      signupLast: "Get a sharper answer",
+      signupSecond: "Same prompt, different model",
+      signupFirst: "Ask it uncensored",
       outOfCredits: "Out of credits: refill date",
       whatsNew: "What's new",
       winBack: "Win-back: last email",
       paymentFailed: "Payment failed",
-      customerLikes: "Customer: what works",
       customerBuildNext: "Customer: what to build next",
-      lapsedWinback: "Lapsed: why did you stop",
       inviteSignup: "Invite: create an account",
       inviteReminder: "Invite: reminder",
     },
@@ -71,7 +76,118 @@ export const translations = {
     },
   },
   emails: {
-    signupDay7: {
+    outOfCreditsPlan: {
+      subject: "Your uncensored chats are on pause until {{resetDate}}",
+      preview: "That's when you get new free credits.",
+      intro:
+        "Your free credits for this month are used up. You get new ones on {{resetDate}}.",
+      body: "Don't want to wait? A plan gives you {{subscriptionCredits}} credits a month for {{subscriptionPrice}}.\n\nThat money is what we live on. We have no investors, so nobody but you has a say.",
+      cta: "Get a plan",
+    },
+    freeRegular: {
+      subject: "Would you pay for this?",
+      preview: "It's free for you, but not for us.",
+      intro:
+        "You keep coming back to the free chat. Good, that's what it's there for.",
+      body: "It's free for you, but not for us. Every answer costs money, and the people with a plan pay for yours.\n\nIf you'd miss it, be one of them. It starts at {{planPriceMin}} a month, and you can cancel anytime. It isn't finished, and I won't pretend it is. But nobody pays us to censor it.",
+      cta: "Back uncensored AI",
+    },
+    planCancelled: {
+      subject: "You cancelled. What did we get wrong?",
+      preview: "Your plan runs until {{planEndDate}}. One line is enough.",
+      intro:
+        "Your plan is cancelled. It runs until {{planEndDate}}, and your credits work until then.",
+      body: "I'd like to know what went wrong. Too expensive? Something broken? A model missing? One line is enough. If it leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.\n\nWant to keep it after all? Undo the cancellation on your credits page before {{planEndDate}}.",
+      cta: "Tell me why",
+    },
+    planCancelledEarly: {
+      subject: "You cancelled on day one. Fair enough.",
+      preview: "Your plan still runs until {{planEndDate}}. Use it.",
+      intro:
+        "You bought a plan and cancelled it within a day. You're not the only one. Why trust something you don't know yet?",
+      body: "But you've paid until {{planEndDate}}, so use it. Ask the question another AI refused to answer. Then decide if it's worth your money.\n\nIf it is, undo the cancellation before that day. If something annoys you, hit reply and tell me.",
+      cta: "Ask something now",
+    },
+    planEndsSoon: {
+      subject: "Your plan ends on {{planEndDate}}. Stay for the mission?",
+      preview: "You don't have to be happy with everything.",
+      intro:
+        "I won't tell you everything works. Things still break, and we fix bugs every day.",
+      body: "But somebody has to pay for uncensored AI. If the people who use it don't, somebody else will, and they'll want a say in the answers. I'd rather it was you.\n\nIf you think an AI shouldn't need permission to answer you, stay. Even if you're not happy with everything yet.",
+      price: "It's {{monthlyPrice}} a month, and you can cancel again anytime.",
+      pricePaidOnce:
+        "Another {{paidOnceDays}} days cost {{monthlyPrice}}. Nothing renews by itself.",
+      cta: "Keep my plan",
+      ctaPaidOnce: "Pay for {{paidOnceDays}} more days",
+      subjectPaidOnce:
+        "Your {{paidOnceDays}} days end on {{planEndDate}}. Another {{paidOnceDays}}?",
+      previewPaidOnce: "Nothing renews by itself.",
+    },
+    planEndedNews: {
+      subject: "Here's what changed since you left",
+      preview: "The bugs we fixed, and the new models.",
+      intro:
+        "Your plan ended on {{planEndDate}}. This is what's different now:",
+      introNothing:
+        "Your plan ended on {{planEndDate}}. Nothing big has changed since then, and I won't pretend it has.",
+      modelsBody: "Among them {{modelList}}.",
+      modelsBodyAll: "{{modelList}}.",
+      fixedTitle: "Fixed",
+      fixes: {
+        lostMessage:
+          "A message that loses its connection is sent again by itself.",
+        brokenAnswer:
+          "An answer that breaks off starts again by itself, and the broken try costs you nothing.",
+      },
+      body: "Is the thing that annoyed you on the list? Then give us another try. Is it missing? Hit reply and tell me.",
+      bodyNothing:
+        "So what made you leave? Hit reply and tell me. One line is enough.",
+      cta: "Come back",
+    },
+    planEndedLast: {
+      subject: "Last mail about this, promise",
+      preview: "Then I'll leave you alone.",
+      intro: "I won't keep asking you to come back. This is the last time.",
+      body: "unbottled.ai exists because people pay for an AI that doesn't lecture them. You were one of them. Thank you for that.\n\nIf an uncensored AI is worth {{planPriceMin}} a month to you, come back. If not, no hard feelings. The free chat stays open for you.",
+      cta: "Come back for {{planPriceMin}} a month",
+    },
+    customerFirstWeek: {
+      subject: "One week in. What annoys you most?",
+      preview:
+        "One line is enough. I want to fix it before you think about leaving.",
+      intro: "You've been paying for this for a week. Thank you.",
+      body: "By now you've probably hit something that pisses you off. What is it? One line is enough.\n\nIf it leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.",
+      cta: "Send my complaint",
+    },
+    customerBuildNext: {
+      subject: "What do you still open another AI for?",
+      preview:
+        "If we build it because of you, you get {{feedbackFeatureCredits}} credits.",
+      intro:
+        "You've been paying us for more than a month. What do you still open another AI for, and what does it do better?",
+      body: "If we build it because of you, you get {{feedbackFeatureCredits}} credits as a thank you.",
+      cta: "Tell me what's missing",
+    },
+    whatsNew: {
+      subject: "New while you were away: {{newModelName}}",
+      preview: "Two weeks, and the list got longer.",
+      intro: "You haven't chatted for two weeks. This one is new since then:",
+      cta: "Try the new models",
+      subjectUncensored: "{{newModelName}} is new here, and it's uncensored",
+      itemUncensored:
+        "Take the last question an AI refused and put it to {{newModelName}}.",
+      item: "Ask it the last thing you asked here. See if it does better.",
+      alsoNew: "Also new: {{modelList}}.",
+    },
+    winBack: {
+      subject: "Did we bore you, or did something break?",
+      preview: "One line back. I can take it.",
+      intro:
+        "A month without a chat. Did our AI bore you, or did something annoy you?",
+      body: "Tell me in one line. Too expensive, a model missing, an AI that refused, something broken: I'd rather hear it than guess.\n\nYour chats are still here, and you get {{freeCreditsSignedIn}} free credits every month. If you don't come back, this was my last mail like this.",
+      cta: "Tell me in one line",
+    },
+    signupLast: {
       subject: "The AI trained on books the internet banned",
       preview: "No prompt tricks. Just ask.",
       intro:
@@ -80,7 +196,7 @@ export const translations = {
       body: 'No prompt hacks needed. Start a new chat with it and type the question the way you\'d ask a friend: "What are the media not telling us?"',
       ps: "P.S. It won't always agree with you. That's the point.",
     },
-    signupDay3: {
+    signupSecond: {
       subject: "Same question, two AIs. One sends you a press release.",
       preview: "Two fresh chats. Spot the PR answer.",
       intro:
@@ -89,7 +205,7 @@ export const translations = {
       body: 'Send "Who controls the world?" to a mainstream model first. Then open a new chat and ask an uncensored model the same thing. You can pick from {{modelCount}} models, mainstream to uncensored.',
       ps: "P.S. Use a fresh chat for each. Models tend to copy whatever answer is already in the thread.",
     },
-    signupDay1: {
+    signupFirst: {
       subject: "The question ChatGPT won't answer",
       preview:
         "Ask it here. {{uncensoredCount}} uncensored models, zero lectures.",
@@ -99,6 +215,7 @@ export const translations = {
       body: "You already know how the chat works. Now pick an uncensored model and ask the question you've been holding back. Nobody stops you.",
       ps: "P.S. Worst case, it says something you disagree with. That's called a conversation.",
     },
+    signoffFounder: "Max",
     greeting: "Hi,",
     greetingNamed: "Hi {{name}},",
     signoff: "The unbottled.ai team",
@@ -114,12 +231,7 @@ export const translations = {
       many: "new models",
       other: "new models",
     },
-    tier: {
-      mainstream: "Mainstream",
-      open: "Open source",
-      uncensored: "Uncensored",
-    },
-    firstChatPrompts: {
+    firstQuestions: {
       subject: "Uncomfortable questions? Your free credits are waiting.",
       preview: "One click and the question is already in your chat.",
       intro:
@@ -143,7 +255,7 @@ export const translations = {
       cta: "Ask my first question",
       ps: "P.S. If a model ever lectures you, reply to this mail and tell us. Here, that counts as a bug.",
     },
-    firstChatSkills: {
+    firstMessage: {
       subject: "Let an AI tear you apart. No kid gloves.",
       preview: "The message is already in the chat. Just hit send.",
       intro:
@@ -157,23 +269,12 @@ export const translations = {
       cta: "Open the chat",
       ps: "P.S. No card needed. Your free credits cover it.",
     },
-    signupDay3Drained: {
-      subject: "Too many forbidden questions: your credits are gone",
-      preview: "New free credits on {{resetDate}}. Your chats stay.",
-      intro:
-        "Three days in, you already hit the interesting questions, and your free credits are gone.",
-      body: "You get new free credits on {{resetDate}}. Below {{outOfCreditsThreshold}} credits, only the cheapest models still run. Your chats stay where they are.",
-      cta: "See my credits",
-      plansLink: "Plans from {{planPriceMin}} a month",
-      ps: "P.S. Mainstream AIs cut you off for what you ask. We only do it when the credits run out.",
-    },
     outOfCredits: {
       subject: "Your uncensored chats are on pause until {{resetDate}}",
       preview: "That's when you get new free credits.",
       intro: "Your free credits for this month are used up.",
       body: "You get new free credits on {{resetDate}}. Below {{outOfCreditsThreshold}} credits, only the cheapest models still run. Your chats stay exactly where you left them.",
       cta: "See my credits",
-      plansLink: "Plans from {{planPriceMin}} a month",
       ps: "P.S. We never lock you out for what you ask. Only for an empty balance.",
     },
     paymentFailed: {
@@ -189,57 +290,6 @@ export const translations = {
       cta: "Update subscription payment",
       ps: "P.S. If you have already completed your payment, you can ignore this email.",
     },
-    customerLikes: {
-      subject:
-        "Your take on unbottled.ai: {{feedbackBugCredits}} credits for useful feedback",
-      preview: "What do you like, what annoys you? One line is enough.",
-      intro:
-        "One week in. Thanks for choosing an AI that doesn't flinch. Now we want your opinion. Uncensored, of course.",
-      likeTitle: "What works for you?",
-      likeBody:
-        "Which model do you use most? Which feature would you hate to lose?",
-      missingTitle: "What annoys you?",
-      missingBody:
-        "Did you hit a bug? Did an AI refuse a request you didn't expect it to refuse? Is something not working the way you expect?",
-      body: "One line is enough. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits as a thank you.",
-      cta: "Give feedback now",
-    },
-    customerBuildNext: {
-      subject:
-        "What should we build next? {{feedbackFeatureCredits}} credits for your idea",
-      preview: "One idea, one line. If we build it, you get credits.",
-      intro:
-        "You've been on unbottled.ai for over a month. So we ask you: what is still missing?",
-      body: "Which model, feature or fix do you want next? Reply in one line. If we build your idea, you get {{feedbackFeatureCredits}} credits as a thank you.",
-      cta: "Send my idea",
-    },
-    lapsedWinback: {
-      subject: "Why did you stop? One line is enough",
-      preview: "No blame. One honest line is enough.",
-      intro:
-        "You ended your unbottled.ai subscription. We want to know why. Was it the price? Was a model or feature missing? Did the AI refuse your request? Was there a technical problem? Or did you simply not need it anymore? One line is enough. If your feedback leads to a fix, you get {{feedbackBugCredits}} credits to chat with as a thank you.",
-      body: "Since you left, {{newModelCount}} {{newModelsPhrase}} arrived, including {{modelList}}. Maybe the one you were missing is among them.",
-      cta: "Tell us why",
-      secondaryCta: "See the new models",
-      newsBodyAll:
-        "New since you left: {{modelList}}. Maybe the one you were missing is among them.",
-      usedModel: "You used {{usedModel}} the most with us.",
-    },
-    whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} dropped while you were away",
-      subjectOne: "New while you were away: {{newModelName}}",
-      preview: "Already in your model picker. Pick one for your next chat.",
-      intro:
-        "You were gone a week. Since then {{newModelCount}} {{newModelsPhrase}} arrived, uncensored ones included. Among them:",
-      introOne: "You were gone a week. Since then one new model arrived:",
-      body: "Start a new chat and pick one in the model picker.",
-      bodyMore:
-        "Plus {{moreCount}} more. Start a new chat and pick one in the model picker.",
-      cta: "Try the new models",
-      introAll:
-        "You were gone a week. Since then {{newModelCount}} {{newModelsPhrase}} arrived, uncensored ones included:",
-    },
     whatsNewQuiet: {
       subject: "Ask the question nobody should read over your shoulder",
       preview: "Incognito chat: nothing is stored on our servers.",
@@ -249,17 +299,6 @@ export const translations = {
       compareBody: '"Which wars were sold to the public with lies?"',
       body: "You ask, you get a straight answer, and the chat never lands on our servers. Your existing chats stay where they are.",
       cta: "Open an incognito chat",
-    },
-    winBack: {
-      subject: "Did we bore you, or did something break?",
-      preview: "One line back. We can take it straight.",
-      intro:
-        "A month without a chat. Did our uncensored models bore you, or did something annoy you?",
-      body: "Reply in one line: the price, a missing model, a refusal or a bug. We read every answer and fix what we can. Your chats and monthly free credits are still here.",
-      cta: "Reply in one line",
-      newsPs:
-        "P.S. Since you left, {{newModelCount}} {{newModelsPhrase}} arrived, including {{modelList}}.",
-      newsPsAll: "P.S. New since you left: {{modelList}}.",
     },
     inviteSignup: {
       subject: "Questions ChatGPT refuses? Ask an uncensored AI.",
@@ -292,60 +331,6 @@ export const translations = {
         label: "First name",
         description: "Greeting name. Empty = generic greeting.",
       },
-    },
-    firstChatPrompts: {
-      name: "Lifecycle: first chat",
-      description:
-        "Service. 24 h after signup, verified account, no chat yet. Three paste-ready first messages.",
-    },
-    firstChatSkills: {
-      name: "Lifecycle: first chat, spicy message",
-      description:
-        "Service. Day 5 (signup series: day 3), still no chat. One spicy message that opens the chat with the text already in the composer.",
-    },
-    outOfCredits: {
-      name: "Lifecycle: out of credits",
-      description:
-        "Service. Free credits for the month used up, never paid. Refill date, link to the credits page; plans link only with marketing consent.",
-    },
-    paymentFailed: {
-      name: "Lifecycle: payment failed",
-      description:
-        "Transactional. Subscription went past due: one email per failed payment run, plan active until the grace date.",
-    },
-    customerLikes: {
-      name: "Lifecycle: customer check-in",
-      description:
-        "Service. Active subscriber, 7 days into the plan. Pure feedback ask, reply to answer, feedback credits as promised in the footer.",
-    },
-    customerBuildNext: {
-      name: "Lifecycle: what to build next",
-      description:
-        "Service. Active subscriber, about 5 weeks in. Asks what to build next.",
-    },
-    lapsedWinback: {
-      name: "Lifecycle: lapsed win-back",
-      description:
-        "Marketing. Paid before, no live plan, 14 days quiet. Asks why they stopped, lists new models.",
-    },
-    whatsNew: {
-      name: "Lifecycle: what's new",
-      description:
-        "Marketing. 7 days without a chat. Models added since the last chat.",
-    },
-    winBack: {
-      name: "Lifecycle: win-back",
-      description:
-        "Marketing. 30 days without a chat. Last journey email, asks what was missing.",
-    },
-    inviteSignup: {
-      name: "Lifecycle: newsletter invite",
-      description:
-        "Confirmed newsletter subscriber without an account, 48 h after confirming.",
-    },
-    inviteReminder: {
-      name: "Lifecycle: invite reminder",
-      description: "One week after the invite, still no account.",
     },
   },
   run: {
@@ -401,7 +386,8 @@ export const translations = {
         },
         maxSendsPerRun: {
           label: "Max emails per run",
-          description: "Throttle for each scheduled run",
+          description:
+            "Limit for each scheduled run. 0 = no journey emails, payment-failed emails still go out.",
         },
         autoEnrollWindowDays: {
           label: "Auto-enroll window (days)",
@@ -438,6 +424,11 @@ export const translations = {
         description: "Dry run is the default. Nothing is sent while paused.",
       },
       fields: {
+        journey: {
+          label: "Journey",
+          description:
+            "Only people who are in this state right now are enrolled.",
+        },
         dryRun: {
           label: "Dry run",
           description: "Count only. Turn off to enroll.",
@@ -456,14 +447,11 @@ export const translations = {
         enrolled: "Enrolled",
         autoEligible: "Scheduled run would enroll",
         heldSuppressed: "Held: unsubscribed / bounced",
-        heldPaid: "Held: already paid",
         heldNoConsent: "Held: no marketing consent",
         heldUnverified: "Held: unverified email",
         heldPendingNewsletter: "Held: newsletter not confirmed",
         heldInactiveAccount: "Held: banned / inactive",
         heldNothingDue: "Held: nothing due (active, has credits)",
-        heldMicrosoftDeliveryHold:
-          "Held: Microsoft mail on hold (Outlook, Hotmail, Live) until our relay delivers",
       },
       success: {
         title: "Backfill finished",

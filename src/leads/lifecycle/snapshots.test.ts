@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { PaymentProvider } from "@/payment/enum";
+import { KEEP_PLAN_ON_PAGE } from "@/subscription/keep-plan";
+import { ONE_TIME_INTERVAL } from "@/subscription/one-time-plan";
+import { SubscriptionStatus } from "@/subscription/enum";
+
 import {
   collectCandidateEmails,
   indexLeadsByContact,
   normalizeEmail,
+  planState,
 } from "./snapshots";
 
 interface Row {
@@ -74,5 +80,87 @@ describe("indexLeadsByContact", () => {
       { id: 2, email: null, convertedUserId: "u1" },
     ];
     expect(indexLeadsByContact(rows)("a@x.test", "u1").map((r) => r.id)).toEqual([1, 2]);
+  });
+});
+
+describe("planState", () => {
+  const now = new Date("2026-12-30T12:00:00Z");
+  const day = (n: number): Date => new Date(now.getTime() + n * 86_400_000);
+  type PlanRow = Parameters<typeof planState>[0][number];
+  const row = (patch: Partial<PlanRow> = {}): PlanRow => ({
+    id: "s1",
+    status: SubscriptionStatus.ACTIVE,
+    createdAt: day(-20),
+    provider: PaymentProvider.WHOP,
+    interval: "month",
+    currentPeriodEnd: day(10),
+    cancelAtPeriodEnd: false,
+    canceledAt: null,
+    endedAt: null,
+    providerSubscriptionId: "mem_1",
+    cancellationTrigger: null,
+    ...patch,
+  });
+  const cancelled = { cancelAtPeriodEnd: true, canceledAt: day(-1) };
+
+  it("a renewing plan is live and does not end", () => {
+    expect(planState([row()], now)).toEqual({
+      activeSubSince: day(-20),
+      paymentOverdue: false,
+      planEnding: null,
+      planEnded: null,
+    });
+  });
+
+  it("a cancelled plan is live until it ends", () => {
+    const state = planState([row(cancelled)], now);
+    expect(state.activeSubSince).toEqual(day(-20));
+    expect(state.planEnding).toEqual({
+      subscriptionId: "s1",
+      startedAt: day(-20),
+      cancelledAt: day(-1),
+      endsAt: day(10),
+      canStay: KEEP_PLAN_ON_PAGE,
+    });
+  });
+
+  it("nobody is asked to stay while a second plan renews", () => {
+    const state = planState([row(cancelled), row({ id: "s2" })], now);
+    expect(state.planEnding).toBeNull();
+  });
+
+  it("a plan paid once ends by itself in its last week", () => {
+    const once = { interval: ONE_TIME_INTERVAL };
+    expect(planState([row(once)], now).planEnding).toBeNull();
+    expect(
+      planState([row({ ...once, currentPeriodEnd: day(6) })], now).planEnding
+    ).toMatchObject({ cancelledAt: null, canStay: true });
+  });
+
+  it("a crypto plan cannot be paid again before it has ended", () => {
+    const crypto = {
+      provider: PaymentProvider.NOWPAYMENTS,
+      currentPeriodEnd: day(3),
+    };
+    expect(planState([row(crypto)], now).planEnding?.canStay).toBe(false);
+  });
+
+  it("the leave clock starts when the last plan ended", () => {
+    const ended = (id: string, endedAt: Date): PlanRow =>
+      row({ id, status: SubscriptionStatus.CANCELED, endedAt });
+    const state = planState([ended("s1", day(-40)), ended("s2", day(-5))], now);
+    expect(state.activeSubSince).toBeNull();
+    expect(state.planEnded?.endsAt).toEqual(day(-5));
+    // A new plan ends the leaving.
+    expect(
+      planState([ended("s1", day(-40)), row({ id: "s2" })], now).planEnded,
+    ).toBeNull();
+  });
+
+  it("an overdue payment is reported", () => {
+    expect(
+      planState([row({ status: SubscriptionStatus.PAST_DUE })], now)
+        .paymentOverdue,
+    ).toBe(true);
   });
 });

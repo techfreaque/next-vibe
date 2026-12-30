@@ -1,7 +1,7 @@
 /**
  * Lifecycle copy - every user-journey email renders fully in every locale:
  * no unresolved {{params}}, no em/en dashes, no /tools links, honest dynamic
- * facts (refill date, models added since the last chat).
+ * facts (refill date, news since the last chat or plan, own price).
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,10 +16,12 @@ import {
   formatFreeCreditResetDate,
   getLifecycleCopy,
   type LifecycleCopy,
+  type LifecycleCopyContext,
   newChatModelsSince,
   featuredNewModels,
 } from "./emails";
-import { LifecycleTemplate } from "./enum";
+import { LifecycleTemplate, type LifecycleTemplateValue } from "./enum";
+import { fixedSince, NOTICEABLE_FIXES } from "./fixed-since";
 
 const LOCALES: CountryLanguage[] = [
   "id-ID",
@@ -33,22 +35,7 @@ const LOCALES: CountryLanguage[] = [
   "sk-SK",
   "hi-IN",
 ];
-const USER_TEMPLATES = [
-  LifecycleTemplate.SIGNUP_DAY_1,
-  LifecycleTemplate.SIGNUP_DAY_3,
-  LifecycleTemplate.SIGNUP_DAY_7,
-  LifecycleTemplate.FIRST_CHAT_PROMPTS,
-  LifecycleTemplate.FIRST_CHAT_SKILLS,
-  LifecycleTemplate.OUT_OF_CREDITS,
-  LifecycleTemplate.WHATS_NEW,
-  LifecycleTemplate.WIN_BACK,
-  LifecycleTemplate.PAYMENT_FAILED,
-  LifecycleTemplate.CUSTOMER_LIKES,
-  LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-  LifecycleTemplate.LAPSED_WINBACK,
-  LifecycleTemplate.INVITE_SIGNUP,
-  LifecycleTemplate.INVITE_REMINDER,
-] as const;
+const TEMPLATES = Object.values(LifecycleTemplate);
 const counts = {
   modelCount: 90,
   mainstreamCount: 50,
@@ -66,154 +53,178 @@ function allText(copy: LifecycleCopy): string {
     copy.body,
     copy.cta.text,
     copy.cta.path,
-    copy.secondaryCta?.text ?? "",
-    copy.secondaryCta?.path ?? "",
     copy.ps ?? "",
   ].join("\n");
 }
 
-describe("lifecycle user-journey copy", () => {
-  const contexts = {
-    fresh: {
-      newModels: [],
-      resetDate: "1 December",
-      marketingOk: false,
-      graceDate: "2 December",
-      hasUsedChat: false,
-      outOfCredits: false,
-    },
-    drained: {
-      newModels: [],
-      resetDate: "1 December",
-      marketingOk: true,
-      graceDate: "2 December",
-      hasUsedChat: true,
-      outOfCredits: true,
-    },
-    none: {
-      newModels: [],
-      resetDate: "1 December",
-      marketingOk: false,
-      graceDate: "2 December",
-      hasUsedChat: true,
-      outOfCredits: false,
-    },
-    newsletter: {
-      newModels: [],
-      resetDate: "1 December",
-      marketingOk: true,
-      graceDate: "2 December",
-      hasUsedChat: true,
-      outOfCredits: false,
-    },
-    one: {
-      newModels: [{ name: "GLM 5", content: "uncensored" as const }],
-      resetDate: "1 December",
-      marketingOk: false,
-      graceDate: "2 December",
-      hasUsedChat: true,
-      outOfCredits: false,
-    },
-    many: {
-      newModels: ["GLM 5", "Qwen 4", "Kimi K3", "Llama 5", "Mistral 4"].map(
-        (name) => ({
-          name,
-          content: "mainstream" as const,
-        }),
-      ),
-      resetDate: "1 December",
-      marketingOk: true,
-      graceDate: "2 December",
-      hasUsedChat: true,
-      outOfCredits: false,
-    },
-  };
+const base: LifecycleCopyContext = {
+  newModels: [],
+  fixes: [],
+  resetDate: "1 December",
+  mayOfferPlan: false,
+  graceDate: "2 December",
+  hasUsedChat: true,
+  planEndDate: "9 December",
+  plan: null,
+};
+const plan = { cancelledEarly: false, paidOnce: false, monthlyPrice: "$8" };
+const fiveModels = ["GLM 5", "Qwen 4", "Kimi K3", "Llama 5", "Mistral 4"].map(
+  (name) => ({ name, content: "mainstream" as const }),
+);
+/** Every branch the copy takes. */
+const contexts: Record<string, LifecycleCopyContext> = {
+  neverChatted: { ...base, hasUsedChat: false },
+  plain: base,
+  mayOffer: { ...base, mayOfferPlan: true },
+  oneModel: {
+    ...base,
+    newModels: [{ name: "GLM 5", content: "uncensored" }],
+  },
+  manyModels: {
+    ...base,
+    newModels: fiveModels,
+    fixes: ["brokenAnswer", "lostMessage"],
+  },
+  ownPrice: { ...base, plan },
+  priceUnknown: { ...base, plan: { ...plan, monthlyPrice: null } },
+  paidOnce: { ...base, plan: { ...plan, paidOnce: true } },
+  cancelledEarly: { ...base, plan: { ...plan, cancelledEarly: true } },
+};
 
+const en = (
+  template: typeof LifecycleTemplateValue,
+  ctx: LifecycleCopyContext = base,
+): LifecycleCopy => getLifecycleCopy(template, "en-US", counts, ctx);
+
+/** Words for a mail that sells or asks for money. */
+const ASKS_FOR_MONEY = /\/subscription\/buy|get a plan|plan from|[$€]\s?\d/i;
+
+describe("lifecycle copy", () => {
   for (const locale of LOCALES) {
-    for (const template of USER_TEMPLATES) {
-      for (const [label, ctx] of Object.entries(contexts)) {
-        it(`${locale} ${template} (${label})`, () => {
+    for (const template of TEMPLATES) {
+      it(`${locale} ${template} is complete in every variant`, () => {
+        for (const ctx of Object.values(contexts)) {
           const copy = getLifecycleCopy(template, locale, counts, ctx);
           const text = allText(copy);
-          expect(text).not.toContain("{{");
-          expect(text).not.toMatch(/[–—]/);
+          expect(text).not.toMatch(/\{\{|undefined|[–—]/);
           expect(text).not.toContain("/tools");
           expect(copy.subject.length).toBeGreaterThan(5);
           expect(copy.cta.text.length).toBeGreaterThan(2);
-        });
-      }
+        }
+      });
     }
   }
 
-  it("what's new lists the newest models and counts the rest", () => {
-    const copy = getLifecycleCopy(
-      LifecycleTemplate.WHATS_NEW,
-      "en-US",
-      counts,
-      contexts.many,
-    );
-    expect(copy.subject).toBe("5 new models dropped while you were away");
-    expect(copy.items.map((i) => i.title)).toEqual([
-      "GLM 5",
-      "Qwen 4",
-      "Kimi K3",
-    ]);
-    expect(copy.body).toContain("2 more");
-  });
-
-  it("plural forms: Polish few/many, English one/other", () => {
-    const four = getLifecycleCopy(
-      LifecycleTemplate.WHATS_NEW,
-      "pl-PL",
-      counts,
+  it("what's new leads with an uncensored model and calls no other one that", () => {
+    const copy = en(LifecycleTemplate.WHATS_NEW, contexts.oneModel);
+    expect(copy.subject).toBe("GLM 5 is new here, and it's uncensored");
+    expect(copy.items).toEqual([
       {
-        ...contexts.many,
-        newModels: contexts.many.newModels.slice(0, 4),
+        title: "GLM 5",
+        body: "Take the last question an AI refused and put it to GLM 5.",
       },
-    );
-    expect(four.subject).toBe("4 nowe modele, kiedy Cię nie było");
-    const five = getLifecycleCopy(
-      LifecycleTemplate.WHATS_NEW,
-      "pl-PL",
-      counts,
-      contexts.many,
-    );
-    expect(five.subject).toBe("5 nowych modeli, kiedy Cię nie było");
+    ]);
+    expect(copy.body).toBe("");
+    expect(allText(en(LifecycleTemplate.WHATS_NEW, contexts.manyModels))).not.toMatch(/uncensored/i);
   });
 
-  it("out of credits is informational: credits page, plans link only with consent", () => {
-    const off = getLifecycleCopy(
-      LifecycleTemplate.OUT_OF_CREDITS,
-      "en-US",
-      counts,
-      contexts.none,
-    );
-    expect(off.cta.path).toBe("/subscription/overview");
-    expect(off.secondaryCta).toBeNull();
-    expect(allText(off)).not.toMatch(/newsletter|\$\d/i);
-    const on = getLifecycleCopy(
-      LifecycleTemplate.OUT_OF_CREDITS,
-      "en-US",
-      counts,
-      contexts.newsletter,
-    );
-    expect(on.secondaryCta?.path).toBe("/subscription/buy");
+  it("what's new shows one model and names the others in one sentence", () => {
+    const copy = en(LifecycleTemplate.WHATS_NEW, contexts.manyModels);
+    expect(copy.subject).toBe("New while you were away: GLM 5");
+    expect(copy.items.map((i) => i.title)).toEqual(["GLM 5"]);
+    expect(copy.body).toBe("Also new: Qwen 4 and Kimi K3.");
   });
 
-  it("customer feedback asks reply to support and promise the ticket impact rewards", () => {
-    for (const [template, reward] of [
-      [LifecycleTemplate.CUSTOMER_LIKES, ticketImpactCredits[TicketImpact.BUG]],
-      [
-        LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-        ticketImpactCredits[TicketImpact.FEATURE],
+  it("what's new puts the uncensored model first, wherever it stands", () => {
+    const copy = en(LifecycleTemplate.WHATS_NEW, {
+      ...base,
+      newModels: [
+        { name: "Qwen 4", content: "mainstream" },
+        { name: "GLM 5", content: "uncensored" },
       ],
-      [LifecycleTemplate.LAPSED_WINBACK, ticketImpactCredits[TicketImpact.BUG]],
-    ] as const) {
-      const copy = getLifecycleCopy(template, "en-US", counts, contexts.many);
-      expect(copy.cta.path.startsWith("mailto:")).toBe(true);
-      expect(allText(copy)).toContain(`${reward} credits`);
-      expect(allText(copy)).not.toMatch(/\/subscription\/buy|plan from|\$\d/i);
+    });
+    expect(copy.items.map((i) => i.title)).toEqual(["GLM 5"]);
+    expect(copy.body).toBe("Also new: Qwen 4.");
+  });
+
+  it("out of credits names a plan only to people who agreed to offers", () => {
+    const notice = en(LifecycleTemplate.OUT_OF_CREDITS);
+    expect(notice.cta.path).toBe("/subscription/overview");
+    expect(allText(notice)).not.toMatch(ASKS_FOR_MONEY);
+    const offer = en(LifecycleTemplate.OUT_OF_CREDITS, contexts.mayOffer);
+    expect(offer.cta.path).toBe("/subscription/buy");
+  });
+
+  it("service mails never ask for money, whoever gets them", () => {
+    for (const template of [
+      LifecycleTemplate.SIGNUP_FIRST,
+      LifecycleTemplate.SIGNUP_SECOND,
+      LifecycleTemplate.SIGNUP_LAST,
+      LifecycleTemplate.CUSTOMER_FIRST_WEEK,
+      LifecycleTemplate.CUSTOMER_BUILD_NEXT,
+      LifecycleTemplate.PLAN_CANCELLED,
+    ]) {
+      for (const ctx of Object.values(contexts)) {
+        expect(allText(en(template, ctx))).not.toMatch(ASKS_FOR_MONEY);
+      }
     }
+  });
+
+  it("customer mails open a reply and promise the ticket rewards", () => {
+    for (const [template, impact] of [
+      [LifecycleTemplate.CUSTOMER_FIRST_WEEK, TicketImpact.BUG],
+      [LifecycleTemplate.CUSTOMER_BUILD_NEXT, TicketImpact.FEATURE],
+    ] as const) {
+      const copy = en(template);
+      expect(copy.cta.path.startsWith("mailto:")).toBe(true);
+      expect(allText(copy)).toContain(`${ticketImpactCredits[impact]} credits`);
+    }
+  });
+
+  it("a plan that ends shows the reader's own price, or none", () => {
+    const { PLAN_ENDS_SOON } = LifecycleTemplate;
+    const kept = en(PLAN_ENDS_SOON, contexts.ownPrice);
+    expect(kept.body).toContain("$8 a month");
+    expect(kept.cta.path).toBe("/subscription/overview");
+    expect(allText(en(PLAN_ENDS_SOON, contexts.priceUnknown))).not.toMatch(
+      ASKS_FOR_MONEY,
+    );
+    // Paid once: there is nothing to keep, it is paid again.
+    const again = en(PLAN_ENDS_SOON, contexts.paidOnce);
+    expect(again.body).toContain("Nothing renews by itself");
+    expect(again.cta).toEqual({
+      text: "Pay for 30 more days",
+      path: "/subscription/buy",
+    });
+  });
+
+  it("whoever cancels within a day is not asked what went wrong", () => {
+    const { PLAN_CANCELLED } = LifecycleTemplate;
+    expect(en(PLAN_CANCELLED, contexts.ownPrice).id).toBe("plan-cancelled");
+    expect(en(PLAN_CANCELLED, contexts.cancelledEarly).id).toBe(
+      "plan-cancelled-early",
+    );
+  });
+
+  it("news for former customers names only what is new, or says there is nothing", () => {
+    const { PLAN_ENDED_NEWS } = LifecycleTemplate;
+    const news = en(PLAN_ENDED_NEWS, contexts.manyModels);
+    expect(news.items.map((item) => item.title)).toEqual([
+      "Fixed",
+      "5 new models",
+    ]);
+    expect(news.items[1].body).toBe("Among them GLM 5, Qwen 4, and Kimi K3.");
+    const nothing = en(PLAN_ENDED_NEWS);
+    expect(nothing.items).toEqual([]);
+    expect(nothing.intro).toContain("Nothing big has changed");
+  });
+
+  it("a fix is news only to people whose plan ended before it", () => {
+    const [newest] = NOTICEABLE_FIXES;
+    expect(fixedSince(new Date("2026-01-01T00:00:00Z"))).toHaveLength(
+      NOTICEABLE_FIXES.length,
+    );
+    expect(fixedSince(new Date(`${newest.date}T09:00:00Z`))).toEqual([]);
   });
 
   it("refill date is the 1st of next month in the reader's language", () => {
@@ -221,6 +232,7 @@ describe("lifecycle user-journey copy", () => {
     expect(formatFreeCreditResetDate(NOW, "de-DE")).toBe("1. Dezember");
     expect(formatFreeCreditResetDate(NOW, "fr-FR")).toBe("1er décembre");
     expect(formatFreeCreditResetDate(NOW, "it-IT")).toBe("1° dicembre");
+    expect(formatFreeCreditResetDate(NOW, "pt-BR")).toBe("1º de dezembro");
     expect(
       formatFreeCreditResetDate(new Date("2026-12-31T23:00:00Z"), "en-GLOBAL"),
     ).toBe("January 1");
@@ -258,134 +270,55 @@ describe("lifecycle user-journey copy", () => {
   });
 });
 
-describe("first-chat mails never pitch skills", () => {
-  const never = {
-    newModels: [],
-    resetDate: "1 December",
-    marketingOk: false,
-    graceDate: "2 December",
-    hasUsedChat: false,
-    outOfCredits: false,
-  };
-  for (const locale of LOCALES) {
-    it(`${locale}: step 2 opens a chat with the message prefilled`, () => {
-      for (const template of [
-        LifecycleTemplate.FIRST_CHAT_PROMPTS,
-        LifecycleTemplate.FIRST_CHAT_SKILLS,
-        LifecycleTemplate.SIGNUP_DAY_3,
-      ]) {
-        const copy = getLifecycleCopy(template, locale, counts, never);
-        expect(copy.cta.path).toBe("/threads");
-        expect(JSON.stringify(copy)).not.toMatch(/skill/i);
-      }
-      const spicy = getLifecycleCopy(
-        LifecycleTemplate.FIRST_CHAT_SKILLS,
-        locale,
-        counts,
-        never,
-      );
-      expect(spicy.cta.query?.q?.length ?? 0).toBeGreaterThan(20);
-      expect(spicy.cta.query?.q).not.toMatch(/[–—]/);
-    });
-  }
-});
-
-describe("first-chat questions are clickable and plain German", () => {
-  const never = {
-    newModels: [],
-    resetDate: "1 Dezember",
-    marketingOk: false,
-    graceDate: "2 Dezember",
-    hasUsedChat: false,
-    outOfCredits: false,
-  };
-  it("each question opens a chat with that exact question prefilled", () => {
-    for (const locale of LOCALES) {
-      const copy = getLifecycleCopy(
-        LifecycleTemplate.FIRST_CHAT_PROMPTS,
-        locale,
-        counts,
-        never,
-      );
-      expect(copy.items).toHaveLength(3);
-      for (const item of copy.items) {
-        expect(item.link?.path).toBe("/threads");
-        expect(item.link?.query?.q?.length ?? 0).toBeGreaterThan(20);
-        expect(item.body).toContain(item.link?.query?.q ?? "\0");
-      }
-      expect(copy.cta.query?.q).toBe(copy.items[0].link?.query?.q);
-    }
-  });
-  it("de lifecycle mails use no anglicisms a reader would have to look up", () => {
-    for (const template of USER_TEMPLATES) {
-      const text = allText(
-        getLifecycleCopy(template, "de-DE", counts, never),
-      );
-      expect(text).not.toMatch(/roast|prompt|skill|claimen|killt/i);
-    }
-  });
-  // Language strategy (Sabine, 2026-12-24): the audience is not developers.
-  // Words a non-technical reader would have to look up, and "Tarif"/"Plan"
-  // where "Abo" is meant, never appear in German lifecycle mail copy.
-  const GERMAN_JARGON =
-    /\b(fix(es|en)?|feature|bug|update|plan|tarif\w*|hey|prompt\w*|skill\w*|roast|claimen|killt|workflow|onboarding|dashboard|trial)\b/i;
-  it("de lifecycle mails avoid developer jargon and say Abo, not Tarif or Plan", () => {
-    for (const template of USER_TEMPLATES) {
-      for (const marketingOk of [true, false]) {
-        const text = allText(
-          getLifecycleCopy(template, "de-DE", counts, {
-            ...never,
-            marketingOk,
-            graceDate: "30. Dezember 2026",
-          }),
-        );
-        expect(text).not.toMatch(GERMAN_JARGON);
-      }
-    }
-  });
-});
-
-describe("lapsed win-back personalization from usage metadata", () => {
-  const ctx = {
-    newModels: [{ name: "GLM 5", content: "uncensored" as const }],
-    resetDate: "1 December",
-    marketingOk: true,
-    graceDate: "2 December",
-    hasUsedChat: true,
-    outOfCredits: false,
-  };
-  it("names the most used model when known", () => {
-    for (const locale of LOCALES) {
-      const copy = getLifecycleCopy(
-        LifecycleTemplate.LAPSED_WINBACK,
-        locale,
-        counts,
-        { ...ctx, mostUsedModel: "Kimi K3" },
-      );
-      expect(copy.body).toContain("Kimi K3");
-      expect(copy.body).toContain("GLM 5");
-      expect(copy.body).not.toContain("{{");
-    }
-  });
-  it("falls back to the generic mail without usage data", () => {
-    for (const mostUsedModel of [undefined, null]) {
-      const copy = getLifecycleCopy(
-        LifecycleTemplate.LAPSED_WINBACK,
-        "en-US",
-        counts,
-        { ...ctx, mostUsedModel },
-      );
-      expect(copy.body).toContain("GLM 5");
-      expect(copy.body).not.toContain("most");
-    }
-    const quiet = getLifecycleCopy(
-      LifecycleTemplate.LAPSED_WINBACK,
-      "en-US",
+describe("mails to people who never chatted", () => {
+  const first = (locale: CountryLanguage): LifecycleCopy =>
+    getLifecycleCopy(
+      LifecycleTemplate.SIGNUP_FIRST,
+      locale,
       counts,
-      { ...ctx, newModels: [], mostUsedModel: null },
+      contexts.neverChatted,
     );
-    expect(quiet.body).toBe("");
+  const second = (locale: CountryLanguage): LifecycleCopy =>
+    getLifecycleCopy(
+      LifecycleTemplate.SIGNUP_SECOND,
+      locale,
+      counts,
+      contexts.neverChatted,
+    );
+
+  it.each(LOCALES)("%s: each question opens a chat with that question", (locale) => {
+    const copy = first(locale);
+    expect(copy.items).toHaveLength(3);
+    for (const item of copy.items) {
+      expect(item.link?.path).toBe("/threads");
+      expect(item.link?.query?.q?.length ?? 0).toBeGreaterThan(20);
+      expect(item.body).toContain(item.link?.query?.q ?? "\0");
+    }
+    expect(copy.cta.query?.q).toBe(copy.items[0].link?.query?.q);
   });
+
+  it.each(LOCALES)("%s: the second mail has its message ready, no skills", (locale) => {
+    const copy = second(locale);
+    expect(copy.cta.path).toBe("/threads");
+    expect(copy.cta.query?.q?.length ?? 0).toBeGreaterThan(20);
+    for (const mail of [first(locale), copy]) {
+      expect(JSON.stringify(mail)).not.toMatch(/skill/i);
+    }
+  });
+});
+
+// The audience is not developers: words a reader would have to look up, and
+// "Tarif"/"Plan" where "Abo" is meant, never appear in German mails.
+const GERMAN_JARGON =
+  /\b(fix(es|en)?|feature|bug|update|plan|tarif\w*|hey|prompt\w*|skill\w*|roast|claimen|killt|workflow|onboarding|dashboard|trial)\b/i;
+
+it("German mails avoid jargon and say Abo", () => {
+  for (const template of TEMPLATES) {
+    for (const ctx of Object.values(contexts)) {
+      const copy = getLifecycleCopy(template, "de-DE", counts, ctx);
+      expect(allText(copy)).not.toMatch(GERMAN_JARGON);
+    }
+  }
 });
 
 // Max, 2026-12-30: our mails never say "filter", in any language. The word is

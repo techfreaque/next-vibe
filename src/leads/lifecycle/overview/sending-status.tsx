@@ -46,6 +46,7 @@ export function SendingStatus({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>();
   const paused = data.paused;
+  const noSends = !paused && data.maxSendsPerRun === 0;
   const action = paused ? t("resume") : t("pause");
 
   const changeSending = (): void => {
@@ -70,9 +71,13 @@ export function SendingStatus({
   return (
     <Div className="flex flex-col gap-2" aria-live="polite">
       <ResultBanner
-        variant={paused ? "warning" : "info"}
-        title={paused ? t("pausedTitle") : t("runningTitle")}
-        message={paused ? t("pausedBody") : t("runningBody")}
+        variant={paused || noSends ? "warning" : "info"}
+        title={t(
+          paused ? "pausedTitle" : noSends ? "noSendsTitle" : "runningTitle",
+        )}
+        message={t(
+          paused ? "pausedBody" : noSends ? "noSendsBody" : "runningBody",
+        )}
         className="[&>div]:w-full"
       >
         <Div className="flex w-full min-w-0 flex-col items-start gap-3">

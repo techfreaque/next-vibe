@@ -5,6 +5,8 @@
  * Requires the dev DB; the transport records, nothing is mailed.
  */
 import { inArray } from "drizzle-orm";
+import { chatThreads } from "next-vibe/agent/chat/db";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -22,15 +24,17 @@ import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 
 import { lifecycleEnrollments, lifecycleSends } from "./db";
-import { advanceDue, planContacts, type SettingsValues } from "./engine";
+import { advanceDue, type SettingsValues } from "./engine";
 import { scopedTranslation } from "./i18n";
 import { LifecycleEnrollmentStatus, LifecycleJourney } from "./enum";
+import { REWRITE_START } from "./journeys";
 import type { LifecycleMail } from "./transport";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const RUN = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const HOUR = 3_600_000;
-const NOW = new Date();
+/** Never before the rewritten journeys start. */
+const NOW = new Date(Math.max(Date.now(), REWRITE_START.getTime() + 24 * 3_600_000));
 const capped = Array.from(
   { length: 6 },
   (_, i) => `lc-pages-${RUN}-capped-${i}@example-test.invalid`,
@@ -40,7 +44,6 @@ const late = [0, 1].map((i) => `lc-pages-${RUN}-late-${i}@example-test.invalid`)
 const held = `lc-pages-${RUN}-held@example-test.invalid`;
 const signup = `lc-pages-${RUN}-signup@example-test.invalid`;
 const pacedSignup = `lc-pages-${RUN}-paced@example-test.invalid`;
-const outlook = `lc-pages-${RUN}@outlook.de`;
 const hotmail = Array.from(
   { length: 7 },
   (_, i) => `lc-pages-${RUN}-${i}@hotmail.com`,
@@ -52,10 +55,11 @@ const everyone = [
   held,
   signup,
   pacedSignup,
-  outlook,
   ...hotmail,
 ];
 const userIds: string[] = [];
+/** Day 1 of the signup series is due, day 3 is not. */
+const DAY_ONE = new Date(NOW.getTime() - 30 * HOUR);
 const leadIds: string[] = [];
 
 const settings: SettingsValues = {
@@ -81,6 +85,7 @@ afterAll(async () => {
     await db.delete(leads).where(inArray(leads.id, leadIds));
   }
   if (userIds.length) {
+    await db.delete(chatThreads).where(inArray(chatThreads.userId, userIds));
     await db.delete(users).where(inArray(users.id, userIds));
   }
 });
@@ -99,6 +104,7 @@ describe("lifecycle due pages", () => {
           locale: defaultLocale,
           emailVerified: true,
           marketingConsent: true,
+          createdAt: DAY_ONE,
         })
         .returning({ id: users.id });
       userIds.push(user.id);
@@ -120,7 +126,7 @@ describe("lifecycle due pages", () => {
       }
       await db.insert(lifecycleEnrollments).values({
         email,
-        journey: LifecycleJourney.FIRST_CHAT,
+        journey: LifecycleJourney.UNPAID_SIGNUP,
         userId: user.id,
         locale: defaultLocale,
         // Capped rows are the oldest due; the free one is due last.
@@ -160,12 +166,13 @@ describe("lifecycle due pages", () => {
           locale: defaultLocale,
           emailVerified: true,
           marketingConsent: true,
+          createdAt: DAY_ONE,
         })
         .returning({ id: users.id });
       userIds.push(user.id);
       await db.insert(lifecycleEnrollments).values({
         email,
-        journey: LifecycleJourney.FIRST_CHAT,
+        journey: LifecycleJourney.UNPAID_SIGNUP,
         userId: user.id,
         locale: defaultLocale,
         nextDueAt: new Date(NOW.getTime() - 3 * HOUR),
@@ -187,7 +194,7 @@ describe("lifecycle due pages", () => {
       expect(error).toHaveBeenCalledWith(
         "[Lifecycle] Due steps are waiting past the alert window",
         expect.objectContaining({
-          signupOnly: false,
+          signupOnly: true,
           refusalDetail: expect.objectContaining({
             maxSendsPerRun: 1,
             waiting: 1,
@@ -198,6 +205,26 @@ describe("lifecycle due pages", () => {
       // The cap changes while a backlog drains; at the top level it split
       // one backlog into two groups (prod kqLzuZ3_DTVVbaBG / tBayO).
       expect(error.mock.calls[0]?.[1]).not.toHaveProperty("maxSendsPerRun");
+    } finally {
+      error.mockRestore();
+    }
+  }, 60_000);
+
+  it("sends nothing and reports no backlog with a limit of 0", async () => {
+    const error = vi.spyOn(logger, "error");
+    try {
+      const result = await advanceDue({
+        now: NOW,
+        settings: { ...settings, maxSendsPerRun: 0 },
+        logger,
+        onlyEmails: everyone,
+        checkDomain: async () => "reachable",
+        transport: {
+          send: async (mail) => success({ messageId: mail.messageId ?? "m" }),
+        },
+      });
+      expect(result).toEqual({ sent: 0, exited: 0, deferred: 0, failed: 0 });
+      expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
     }
@@ -214,9 +241,18 @@ describe("lifecycle due pages", () => {
         locale: defaultLocale,
         emailVerified: false,
         marketingConsent: true,
+        createdAt: DAY_ONE,
       })
       .returning({ id: users.id });
     userIds.push(user.id);
+    const lastChat = new Date(NOW.getTime() - 15 * 24 * HOUR);
+    await db.insert(chatThreads).values({
+      userId: user.id,
+      title: "t",
+      rootFolderId: DefaultFolderId.PRIVATE,
+      createdAt: lastChat,
+      updatedAt: lastChat,
+    });
     // The newsletter opt-in makes the contact eligible while the unverified
     // account still uses the domain reachability check.
     await db.insert(newsletterSubscriptions).values({
@@ -229,7 +265,7 @@ describe("lifecycle due pages", () => {
     // Held once already: the earlier hold moved next_due_at, not first_due_at.
     await db.insert(lifecycleEnrollments).values({
       email: held,
-      journey: LifecycleJourney.FIRST_CHAT,
+      journey: LifecycleJourney.WHATS_NEW,
       userId: user.id,
       locale: defaultLocale,
       nextDueAt: new Date(NOW.getTime() - 10 * 60_000),
@@ -299,7 +335,6 @@ describe("lifecycle due pages", () => {
       settings: { ...settings, maxSendsPerRun: 5 },
       logger,
       onlyEmails: [signup],
-      signupOnly: true,
       checkDomain: async () => "reachable",
       transport: {
         send: async (mail) => success({ messageId: mail.messageId ?? "s" }),
@@ -341,7 +376,6 @@ describe("lifecycle due pages", () => {
       settings: { ...settings, maxSendsPerRun: 5 },
       logger,
       onlyEmails: [pacedSignup],
-      signupOnly: true,
       checkDomain: async () => "reachable",
       transport: {
         send: async () =>
@@ -372,33 +406,6 @@ describe("lifecycle due pages", () => {
     ).toEqual([]);
   }, 60_000);
 
-  it("does not hold an Outlook signup now that Microsoft delivery is released", async () => {
-    const [user] = await db
-      .insert(users)
-      .values({
-        email: outlook,
-        password: "x",
-        privateName: "Test",
-        publicName: "Test",
-        locale: defaultLocale,
-        emailVerified: true,
-        marketingConsent: true,
-        createdAt: new Date(NOW.getTime() - 25 * HOUR),
-      })
-      .returning({ id: users.id });
-    userIds.push(user.id);
-    const plan = await planContacts({
-      mode: "auto",
-      now: NOW,
-      settings,
-      onlyEmails: [outlook],
-      signupOnly: true,
-      checkDomain: async () => "reachable",
-    });
-    expect(plan.held.microsoftDeliveryHold).toBe(0);
-    expect(plan.held.suppressed).toBe(0);
-  }, 60_000);
-
   it("gives Microsoft consumer mailboxes at most 5 sends of one run", async () => {
     for (const email of hotmail) {
       const [user] = await db
@@ -411,12 +418,13 @@ describe("lifecycle due pages", () => {
           locale: defaultLocale,
           emailVerified: true,
           marketingConsent: true,
+          createdAt: DAY_ONE,
         })
         .returning({ id: users.id });
       userIds.push(user.id);
       await db.insert(lifecycleEnrollments).values({
         email,
-        journey: LifecycleJourney.FIRST_CHAT,
+        journey: LifecycleJourney.UNPAID_SIGNUP,
         userId: user.id,
         locale: defaultLocale,
         nextDueAt: new Date(NOW.getTime() - HOUR),

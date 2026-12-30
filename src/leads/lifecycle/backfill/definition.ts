@@ -22,7 +22,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { LifecycleJourney, LifecycleJourneyDB } from "../enum";
+import {
+  LifecycleJourney,
+  LifecycleJourneyDB,
+  LifecycleJourneyOptions,
+} from "../enum";
 import { lifecycleErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
 
@@ -48,6 +52,17 @@ const { POST } = createEndpoint({
     columns: 12,
     usage: { request: "data", response: true },
     children: {
+      journey: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "backfill.post.fields.journey.label",
+        description: "backfill.post.fields.journey.description",
+        columns: 12,
+        options: LifecycleJourneyOptions,
+        schema: z
+          .enum(LifecycleJourneyDB)
+          .default(LifecycleJourney.UNPAID_SIGNUP),
+      }),
       dryRun: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
@@ -113,11 +128,6 @@ const { POST } = createEndpoint({
         label: "backfill.post.response.heldSuppressed",
         schema: z.number(),
       }),
-      heldPaid: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "backfill.post.response.heldPaid",
-        schema: z.number(),
-      }),
       heldNoConsent: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "backfill.post.response.heldNoConsent",
@@ -143,11 +153,6 @@ const { POST } = createEndpoint({
         label: "backfill.post.response.heldNothingDue",
         schema: z.number(),
       }),
-      heldMicrosoftDeliveryHold: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "backfill.post.response.heldMicrosoftDeliveryHold",
-        schema: z.number(),
-      }),
     },
   }),
 
@@ -159,13 +164,19 @@ const { POST } = createEndpoint({
   },
 
   examples: {
-    requests: { default: { dryRun: true, spreadHours: 72 } },
+    requests: {
+      default: {
+        journey: LifecycleJourney.PLAN_ENDED,
+        dryRun: true,
+        spreadHours: 72,
+      },
+    },
     responses: {
       default: {
         dryRunResult: true,
         segments: [
           {
-            journey: LifecycleJourney.FIRST_CHAT,
+            journey: LifecycleJourney.PLAN_ENDED,
             eligible: 0,
             autoEligible: 0,
             alreadyEnrolled: 0,
@@ -173,13 +184,11 @@ const { POST } = createEndpoint({
           },
         ],
         heldSuppressed: 0,
-        heldPaid: 0,
         heldNoConsent: 0,
         heldUnverified: 0,
         heldPendingNewsletter: 0,
         heldInactiveAccount: 0,
         heldNothingDue: 0,
-        heldMicrosoftDeliveryHold: 0,
       },
     },
   },

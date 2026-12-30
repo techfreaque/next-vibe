@@ -29,6 +29,8 @@ import { users } from "next-vibe/identity/user/db";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
+import { emails as sentEmails } from "@/messenger/messages/db";
+import { MessageType } from "@/messenger/messages/enum";
 import {
   newsletterSubscriptions,
   platformNewsletterSubscription,
@@ -36,15 +38,22 @@ import {
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
+import { protectiveRefundMemberships } from "@/payment/risk/protective-refund/db";
 import { subscriptions } from "@/subscription/db";
 import {
-  DISPUTE_CANCELLATION_TRIGGERS,
+  NON_CHURN_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "@/subscription/enum";
+import { canKeepPlan, KEEP_PLAN_ON_PAGE } from "@/subscription/keep-plan";
+import {
+  canPayOneTimePlanAgain,
+  isOneTimePlan,
+  PAY_AGAIN_WINDOW_DAYS,
+} from "@/subscription/one-time-plan";
 import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
 
 import { lifecycleSends } from "./db";
-import type { ContactSnapshot } from "./eligibility";
+import type { ContactSnapshot, PlanFacts, RecentMail } from "./eligibility";
 import { PaymentSegment, paymentSegment } from "./eligibility";
 import { LifecycleSendStatus } from "./enum";
 import { OUT_OF_CREDITS_THRESHOLD } from "./journeys";
@@ -111,6 +120,102 @@ function chunk<T>(items: readonly T[]): T[][] {
   return out;
 }
 
+const DAY_MS = 86_400_000;
+
+type PlanRow = Pick<
+  typeof subscriptions.$inferSelect,
+  | "id"
+  | "status"
+  | "createdAt"
+  | "provider"
+  | "interval"
+  | "currentPeriodEnd"
+  | "cancelAtPeriodEnd"
+  | "canceledAt"
+  | "endedAt"
+  | "providerSubscriptionId"
+  | "cancellationTrigger"
+>;
+
+function planFacts(
+  row: PlanRow,
+  endsAt: Date | null,
+  now: Date,
+): PlanFacts | null {
+  const paidOnce = isOneTimePlan(row);
+  return (
+    endsAt && {
+      subscriptionId: row.id,
+      startedAt: row.createdAt,
+      cancelledAt: paidOnce ? null : row.canceledAt,
+      endsAt,
+      canStay: paidOnce
+        ? canPayOneTimePlanAgain(row, now.getTime())
+        : KEEP_PLAN_ON_PAGE && canKeepPlan(row, now.getTime()),
+    }
+  );
+}
+
+function latestEnd(plans: readonly (PlanFacts | null)[]): PlanFacts | null {
+  return plans.reduce<PlanFacts | null>(
+    (latest, plan) =>
+      plan && (!latest || plan.endsAt > latest.endsAt) ? plan : latest,
+    null,
+  );
+}
+
+/** Where the subscriptions of one account stand. */
+export function planState(
+  rows: readonly PlanRow[],
+  now: Date,
+): Pick<
+  ContactSnapshot,
+  "activeSubSince" | "paymentOverdue" | "planEnding" | "planEnded"
+> {
+  const live = rows.filter((row) =>
+    ACTIVE_SUBSCRIPTION_STATUSES.includes(row.status),
+  );
+  if (live.length === 0) {
+    return {
+      activeSubSince: null,
+      paymentOverdue: false,
+      planEnding: null,
+      planEnded: latestEnd(
+        rows
+          .filter((row) => row.status === SubscriptionStatus.CANCELED)
+          .map((row) =>
+            planFacts(row, row.endedAt ?? row.currentPeriodEnd, now),
+          ),
+      ),
+    };
+  }
+  const ending = live.filter(
+    (row) =>
+      row.cancelAtPeriodEnd ||
+      // Paid once: over by itself, and it can be paid again from here on.
+      (isOneTimePlan(row) &&
+        row.currentPeriodEnd !== null &&
+        row.currentPeriodEnd.getTime() - now.getTime() <=
+          PAY_AGAIN_WINDOW_DAYS * DAY_MS),
+  );
+  return {
+    activeSubSince: live.reduce(
+      (first, row) => (row.createdAt < first ? row.createdAt : first),
+      live[0].createdAt,
+    ),
+    paymentOverdue: live.some(
+      (row) => row.status === SubscriptionStatus.PAST_DUE,
+    ),
+    planEnding:
+      ending.length === live.length
+        ? latestEnd(
+            ending.map((row) => planFacts(row, row.currentPeriodEnd, now)),
+          )
+        : null,
+    planEnded: null,
+  };
+}
+
 /** A subscription in these states is a live, paying customer. */
 const ACTIVE_SUBSCRIPTION_STATUSES: readonly string[] = [
   SubscriptionStatus.ACTIVE,
@@ -125,23 +230,11 @@ const BLOCKED_LEAD_STATUSES: readonly string[] = [
 ];
 
 /** Distinct lower-cased emails of everyone who could possibly be in a journey. */
-export async function listCandidateEmails(
-  signupsSince?: Date,
-): Promise<string[]> {
+export async function listCandidateEmails(): Promise<string[]> {
   const userRows = await db
     .select({ email: sql<string>`lower(${users.email})` })
     .from(users)
-    .where(
-      and(
-        eq(users.isActive, true),
-        eq(users.isBanned, false),
-        signupsSince && eq(users.emailVerified, true),
-        signupsSince && gte(users.createdAt, signupsSince),
-      ),
-    );
-  if (signupsSince) {
-    return userRows.map((row) => row.email);
-  }
+    .where(and(eq(users.isActive, true), eq(users.isBanned, false)));
   const newsletterRows = await db
     .select({ email: sql<string>`lower(${newsletterSubscriptions.email})` })
     .from(newsletterSubscriptions)
@@ -180,6 +273,7 @@ export async function collectCandidateEmails(
 
 export async function loadSnapshots(
   emailsIn: readonly string[],
+  now: Date = new Date(),
 ): Promise<Map<string, ContactSnapshot>> {
   const result = new Map<string, ContactSnapshot>();
   const uniqueEmails = new Set<string>();
@@ -226,6 +320,9 @@ export async function loadSnapshots(
             .select({
               userId: chatThreads.userId,
               last: max(chatThreads.createdAt),
+              days: sql<number>`count(distinct ${chatThreads.createdAt}::date) filter (where ${chatThreads.createdAt} > now() - interval '30 days')`.mapWith(
+                Number,
+              ),
             })
             .from(chatThreads)
             .where(inArray(chatThreads.userId, userIds))
@@ -233,19 +330,28 @@ export async function loadSnapshots(
 
     // paidIds = real money ever (payment, subscription row, growth first paid).
     // grantIds = purchase/subscription credit rows without real money: admin
-    // grants (testers, creators). activeSince = live subscription start.
+    // grants (testers, creators).
     const paidIds = new Set<string>();
     const grantIds = new Set<string>();
-    const activeSince = new Map<string, Date>();
-    // Card issuer disputes (plan ended for a dispute, or an issuer-alert
-    // refund): never mailed again by lifecycle.
-    const disputedIds = new Set<string>();
+    const plansByUser = new Map<string, PlanRow[]>();
+    // Disputes, issuer-alert refunds and refunds that protect a card holder:
+    // never mailed again by lifecycle.
+    const reversedIds = new Set<string>();
     if (userIds.length > 0) {
       const subRows = await db
         .select({
+          id: subscriptions.id,
           userId: subscriptions.userId,
           status: subscriptions.status,
           createdAt: subscriptions.createdAt,
+          provider: subscriptions.provider,
+          interval: subscriptions.interval,
+          currentPeriodEnd: subscriptions.currentPeriodEnd,
+          cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+          canceledAt: subscriptions.canceledAt,
+          endedAt: subscriptions.endedAt,
+          providerSubscriptionId: subscriptions.providerSubscriptionId,
+          cancellationTrigger: subscriptions.cancellationTrigger,
         })
         .from(subscriptions)
         .where(
@@ -260,14 +366,14 @@ export async function loadSnapshots(
             ]),
           ),
         );
-      const disputedSubRows = await db
+      const reversedSubRows = await db
         .select({ userId: subscriptions.userId })
         .from(subscriptions)
         .where(
           and(
             inArray(subscriptions.userId, userIds),
             inArray(subscriptions.cancellationTrigger, [
-              ...DISPUTE_CANCELLATION_TRIGGERS,
+              ...NON_CHURN_CANCELLATION_TRIGGERS,
             ]),
           ),
         );
@@ -280,9 +386,19 @@ export async function loadSnapshots(
             sql`(${paymentRefunds.metadata}->>'issuerAlert')::boolean is true`,
           ),
         );
-      for (const r of [...disputedSubRows, ...issuerRefundRows]) {
+      const protectiveRefundRows = await db
+        .selectDistinct({
+          userId: protectiveRefundMemberships.userId,
+        })
+        .from(protectiveRefundMemberships)
+        .where(inArray(protectiveRefundMemberships.userId, userIds));
+      for (const r of [
+        ...reversedSubRows,
+        ...issuerRefundRows,
+        ...protectiveRefundRows,
+      ]) {
         if (r.userId) {
-          disputedIds.add(r.userId);
+          reversedIds.add(r.userId);
         }
       }
       for (const r of subRows) {
@@ -290,12 +406,7 @@ export async function loadSnapshots(
           continue;
         }
         paidIds.add(r.userId);
-        if (ACTIVE_SUBSCRIPTION_STATUSES.includes(r.status)) {
-          const prev = activeSince.get(r.userId);
-          if (!prev || r.createdAt < prev) {
-            activeSince.set(r.userId, r.createdAt);
-          }
-        }
+        plansByUser.set(r.userId, [...(plansByUser.get(r.userId) ?? []), r]);
       }
       const txRows = await db
         .selectDistinct({ userId: creditWallets.userId })
@@ -390,32 +501,21 @@ export async function loadSnapshots(
     const pool = await loadPoolCredits(
       userIds,
       leadRows.map((l) => ({ id: l.id, convertedUserId: l.convertedUserId })),
+      now,
     );
 
-    const sendRows = await db
-      .select({ email: lifecycleSends.email, last: max(lifecycleSends.sentAt) })
-      .from(lifecycleSends)
-      .where(
-        and(
-          inArray(lifecycleSends.email, batch),
-          eq(lifecycleSends.status, LifecycleSendStatus.SENT),
-        ),
-      )
-      .groupBy(lifecycleSends.email);
+    const recentMailOf = await loadRecentMail(batch, [
+      ...userRows.map((row) => row.email),
+      ...newsletterRows.map((row) => row.email),
+    ]);
 
     const userByEmail = new Map(
       userRows.map((u) => [normalizeEmail(u.email), u]),
     );
-    const chatByUser = new Map<string, Date | null>();
-    for (const r of chatRows) {
-      if (r.userId) {
-        chatByUser.set(r.userId, r.last);
-      }
-    }
+    const chatByUser = new Map(chatRows.map((r) => [r.userId, r]));
     const newsletterByEmail = new Map(
       newsletterRows.map((n) => [normalizeEmail(n.email), n]),
     );
-    const sendByEmail = new Map(sendRows.map((s) => [s.email, s.last]));
     const relatedLeadsOf = indexLeadsByContact(leadRows);
 
     for (const email of batch) {
@@ -427,17 +527,18 @@ export async function loadSnapshots(
       );
       const primaryLead = blockedLead ?? relatedLeads[0] ?? null;
 
-      let lastEmailAt: Date | null = sendByEmail.get(email) ?? null;
-      for (const l of relatedLeads) {
-        if (
-          l.lastEmailSentAt &&
-          (lastEmailAt === null || l.lastEmailSentAt > lastEmailAt)
-        ) {
-          lastEmailAt = l.lastEmailSentAt;
-        }
-      }
-
-      const lastChatAt = user ? (chatByUser.get(user.id) ?? null) : null;
+      const recentMail = recentMailOf(
+        email,
+        relatedLeads.flatMap((lead) =>
+          lead.lastEmailSentAt ? [lead.lastEmailSentAt] : [],
+        ),
+      );
+      const chats = user ? chatByUser.get(user.id) : undefined;
+      const lastChatAt = chats?.last ?? null;
+      const plans = planState(
+        user ? (plansByUser.get(user.id) ?? []) : [],
+        now,
+      );
       const poolInfo = user ? pool.get(user.id) : undefined;
       const lastUsageAt = poolInfo?.lastUsageAt ?? null;
       const lastActivityAt =
@@ -471,7 +572,8 @@ export async function loadSnapshots(
               createdAt: user.createdAt,
             }
           : null,
-        hasChatted: user ? chatByUser.has(user.id) : false,
+        hasChatted: chats !== undefined,
+        chatDays: chats?.days ?? 0,
         lastChatAt,
         lastActivityAt,
         outOfCreditsAt: poolInfo?.outOfCreditsAt ?? null,
@@ -479,11 +581,11 @@ export async function loadSnapshots(
         segment: user
           ? paymentSegment({
               paid: paidIds.has(user.id),
-              activeSub: activeSince.has(user.id),
+              activeSub: plans.activeSubSince !== null,
               granted: grantIds.has(user.id),
             })
           : PaymentSegment.NEVER_PAID,
-        activeSubSince: user ? (activeSince.get(user.id) ?? null) : null,
+        ...plans,
         newsletter: newsletter
           ? {
               status: newsletter.status,
@@ -492,12 +594,96 @@ export async function loadSnapshots(
             }
           : null,
         leadStatus: primaryLead?.status ?? null,
-        lastEmailAt,
-        paymentDisputed: user ? disputedIds.has(user.id) : false,
+        recentMail,
+        paymentReversed: user ? reversedIds.has(user.id) : false,
       });
     }
   }
   return result;
+}
+
+const WEEK_MS = 7 * DAY_MS;
+
+/**
+ * Everything we sent these addresses in the last seven days: journey mails
+ * from their own log, the rest from the mail log. `spellings` are the
+ * addresses as stored, because the mail log keeps the reader's casing.
+ */
+async function loadRecentMail(
+  batch: readonly string[],
+  spellings: readonly string[],
+): Promise<(email: string, leadStamps: readonly Date[]) => RecentMail> {
+  const since = new Date(Date.now() - WEEK_MS);
+  const [journeyRows, mailRows] = await Promise.all([
+    db
+      .select({
+        email: lifecycleSends.email,
+        sentAt: lifecycleSends.sentAt,
+        messageId: lifecycleSends.messageId,
+      })
+      .from(lifecycleSends)
+      .where(
+        and(
+          inArray(lifecycleSends.email, [...batch]),
+          eq(lifecycleSends.status, LifecycleSendStatus.SENT),
+          gte(lifecycleSends.sentAt, since),
+        ),
+      ),
+    db
+      .select({
+        email: sentEmails.recipientEmail,
+        sentAt: sentEmails.sentAt,
+        messageId: sentEmails.messageId,
+        type: sentEmails.type,
+      })
+      .from(sentEmails)
+      .where(
+        and(
+          inArray(sentEmails.recipientEmail, [
+            ...new Set([...batch, ...spellings]),
+          ]),
+          gte(sentEmails.sentAt, since),
+        ),
+      ),
+  ]);
+  const journeyIds = new Set(journeyRows.map((row) => row.messageId));
+  const counted = new Map<string, Date[]>();
+  const account = new Map<string, Date>();
+  const count = (email: string, sentAt: Date): void => {
+    counted.set(email, [...(counted.get(email) ?? []), sentAt]);
+  };
+  for (const { email, sentAt } of journeyRows) {
+    if (sentAt) {
+      count(email, sentAt);
+    }
+  }
+  for (const row of mailRows) {
+    if (!row.sentAt || (row.messageId && journeyIds.has(row.messageId))) {
+      continue;
+    }
+    const email = normalizeEmail(row.email);
+    if (
+      row.type === MessageType.MARKETING ||
+      row.type === MessageType.LEAD_CAMPAIGN
+    ) {
+      count(email, row.sentAt);
+    } else if (row.sentAt > (account.get(email) ?? since)) {
+      account.set(email, row.sentAt);
+    }
+  }
+  return (email, leadStamps) => {
+    const own = counted.get(email) ?? [];
+    // A campaign also stamps the lead: the same mail, so it counts only when
+    // nothing newer is known.
+    const newest = Math.max(0, ...own.map((date) => date.getTime()));
+    const stamp = leadStamps.find(
+      (date) => date > since && date.getTime() > newest,
+    );
+    return {
+      counted: stamp ? [stamp, ...own] : own,
+      account: account.get(email) ?? null,
+    };
+  };
 }
 
 interface PoolCredits {
@@ -521,6 +707,7 @@ function periodId(date: Date): string {
 async function loadPoolCredits(
   userIds: readonly string[],
   knownLeads: ReadonlyArray<{ id: string; convertedUserId: string | null }>,
+  now: Date,
 ): Promise<Map<string, PoolCredits>> {
   const out = new Map<string, PoolCredits>();
   if (userIds.length === 0) {
@@ -635,7 +822,7 @@ async function loadPoolCredits(
     }
   }
 
-  const currentPeriod = periodId(new Date());
+  const currentPeriod = periodId(now);
   const availableByUser = new Map<string, number>();
   for (const w of walletRows) {
     const owner = ownerByWallet.get(w.id);

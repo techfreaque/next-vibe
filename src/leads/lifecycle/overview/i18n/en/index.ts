@@ -12,11 +12,14 @@ export const translations = {
   enrolled: "Total enrollments",
   sent: "Emails sent",
   sent24h: "Sent in the last 24 hours",
-  paid: "First paid after enrollment",
+  paid: "Paid within 7 days of a mail",
   pausedTitle: "Scheduled sending paused",
   runningTitle: "Scheduled sending enabled",
   pausedBody:
     "Scheduled enrollment and sending are paused. You can still preview or enroll eligible sign-ups manually.",
+  noSendsTitle: "Journey emails are off",
+  noSendsBody:
+    "The limit per run is 0, so no journey email goes out. Contacts are still enrolled and payment-failed emails still go out.",
   runningBody:
     "Scheduled runs enroll eligible contacts and process emails that are due.",
   interval: "Minimum hours between emails",

@@ -139,7 +139,7 @@ export class LifecycleRepository {
       const result = await runBackfill({
         dryRun: data.dryRun,
         spreadHours: data.spreadHours,
-        signupOnly: true,
+        onlyJourney: data.journey,
         now: new Date(),
         settings,
       });
@@ -147,13 +147,11 @@ export class LifecycleRepository {
         dryRunResult: result.dryRun,
         segments: result.perJourney,
         heldSuppressed: result.held.suppressed,
-        heldPaid: result.held.paid,
         heldNoConsent: result.held.noConsent,
         heldUnverified: result.held.unverified,
         heldPendingNewsletter: result.held.pendingNewsletter,
         heldInactiveAccount: result.held.inactiveAccount,
         heldNothingDue: result.held.nothingDue,
-        heldMicrosoftDeliveryHold: result.held.microsoftDeliveryHold,
       });
     } catch (error) {
       this.logFailure(

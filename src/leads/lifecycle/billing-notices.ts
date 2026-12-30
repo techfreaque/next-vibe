@@ -139,7 +139,7 @@ export async function sendPaymentFailedNotices(opts: {
         name: snapshot.name,
         baseUrl: coreEnv.NEXT_PUBLIC_APP_URL,
         lastActiveAt: null,
-        marketingOk: false,
+        mayOfferPlan: false,
         graceEndsAt: row.gracePeriodEndsAt,
         now: opts.now,
       });

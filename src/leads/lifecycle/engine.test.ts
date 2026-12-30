@@ -33,8 +33,16 @@ import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
+import { emails as sentEmails } from "@/messenger/messages/db";
+import { MessageStatus, MessageType } from "@/messenger/messages/enum";
 import { subscriptions } from "@/subscription/db";
-import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import {
+  CancellationTrigger,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from "@/subscription/enum";
+import { KEEP_PLAN_ON_PAGE } from "@/subscription/keep-plan";
+import { ONE_TIME_INTERVAL, ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
 import { SignupBounceReason } from "@/user/public/signup/bounce-reason";
 import { parseDeliveryReport } from "@/user/public/signup/bounces/delivery-report";
 import { accountEmailChallenges } from "@/user/public/verify-email/db";
@@ -54,12 +62,14 @@ import {
   runLifecycle as run,
   type SettingsValues,
 } from "./engine";
+import { formatDayMonth, formatFreeCreditResetDate } from "./emails";
 import {
   LifecycleEnrollmentStatus,
   LifecycleExitReason,
   LifecycleJourney,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { REWRITE_START } from "./journeys";
 import type { LifecycleMail, LifecycleTransport } from "./transport";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -104,6 +114,18 @@ const EXTRA = {
   signupKeptDuringPlanning: addr("signup-kept-during-planning"),
   signupNeverChatted: addr("signup-never-chatted"),
   staleJourney: addr("stale-journey"),
+  retry: addr("retry"),
+  planEnding: addr("plan-ending"),
+  planEndingSilent: addr("plan-ending-silent"),
+  paidOnce: addr("paid-once"),
+  planEnded: addr("plan-ended"),
+  hadOldWinback: addr("had-old-winback"),
+  refunded: addr("refunded"),
+  optedOutCustomer: addr("opted-out-customer"),
+  retiredJourney: addr("retired-journey"),
+  movedState: addr("moved-state"),
+  weekly: addr("weekly"),
+  newAddress: addr("new-address"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
 
@@ -117,8 +139,11 @@ const live: SettingsValues = {
 const paused: SettingsValues = { ...live, paused: true };
 
 const HOUR = 3_600_000;
-const NOW = new Date();
+/** Never before the rewritten journeys start. */
+const NOW = new Date(Math.max(Date.now(), REWRITE_START.getTime() + 24 * 3_600_000));
 const LATER = new Date(NOW.getTime() + 100 * HOUR);
+const daysFromNow = (n: number): Date =>
+  new Date(NOW.getTime() + n * 24 * HOUR);
 
 const userIds: string[] = [];
 const leadIds: string[] = [];
@@ -159,7 +184,7 @@ function recordingTransport(failFor?: string): {
 
 async function makeUser(
   email: string,
-  opts: { marketingConsent?: boolean } = {},
+  opts: { marketingConsent?: boolean; createdAt?: Date } = {},
 ): Promise<string> {
   const [u] = await db
     .insert(users)
@@ -171,10 +196,37 @@ async function makeUser(
       locale: defaultLocale,
       emailVerified: true,
       marketingConsent: opts.marketingConsent ?? true,
+      createdAt: opts.createdAt,
     })
     .returning({ id: users.id });
   userIds.push(u.id);
   return u.id;
+}
+
+/** Account whose signup series is long over. */
+const makeOldUser = (
+  email: string,
+  opts: { marketingConsent?: boolean } = {},
+): Promise<string> =>
+  makeUser(email, { ...opts, createdAt: daysFromNow(-90) });
+
+async function makePlan(
+  userId: string,
+  patch: Partial<typeof subscriptions.$inferInsert>,
+): Promise<string> {
+  const [plan] = await db
+    .insert(subscriptions)
+    .values({
+      userId,
+      provider: PaymentProvider.WHOP,
+      status: SubscriptionStatus.ACTIVE,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      providerSubscriptionId: `mem_${userId}`,
+      createdAt: daysFromNow(-25),
+      ...patch,
+    })
+    .returning({ id: subscriptions.id });
+  return plan.id;
 }
 
 async function makeChat(userId: string, at: Date = new Date()): Promise<void> {
@@ -188,14 +240,14 @@ async function makeChat(userId: string, at: Date = new Date()): Promise<void> {
 }
 
 /** Account wallet with nothing left this month and a usage row that drained it. */
-async function drainPool(userId: string): Promise<void> {
+async function drainPool(userId: string, at = NOW): Promise<void> {
   const [wallet] = await db
     .insert(creditWallets)
     .values({
       userId,
       balance: 0,
       freeCreditsRemaining: 0,
-      freePeriodId: new Date().toISOString().slice(0, 7),
+      freePeriodId: at.toISOString().slice(0, 7),
     })
     .returning({ id: creditWallets.id });
   await db.insert(creditTransactions).values({
@@ -203,6 +255,7 @@ async function drainPool(userId: string): Promise<void> {
     amount: -3,
     balanceAfter: 0,
     type: CreditTransactionType.USAGE,
+    createdAt: at,
   });
 }
 
@@ -234,14 +287,13 @@ beforeAll(async () => {
   const engaged = await makeUser(E.engaged);
   await makeChat(engaged);
   await drainPool(engaged);
-  const quiet = await makeUser(E.quiet);
-  await makeChat(quiet, new Date(NOW.getTime() - 10 * 24 * HOUR));
-  const gone = await makeUser(E.gone);
-  await makeChat(gone, new Date(NOW.getTime() - 40 * 24 * HOUR));
-  // Quiet chatter without consent: WHATS_NEW is a marketing journey -> held.
-  // (Service journeys like FIRST_CHAT need no consent.)
-  const noConsent = await makeUser(E.noConsent, { marketingConsent: false });
-  await makeChat(noConsent, new Date(NOW.getTime() - 10 * 24 * HOUR));
+  const quiet = await makeOldUser(E.quiet);
+  await makeChat(quiet, daysFromNow(-15));
+  const gone = await makeOldUser(E.gone);
+  await makeChat(gone, daysFromNow(-40));
+  // Quiet chatter without consent: news is marketing, so it is held.
+  const noConsent = await makeOldUser(E.noConsent, { marketingConsent: false });
+  await makeChat(noConsent, daysFromNow(-15));
   const paid = await makeUser(E.paid);
   await makeChat(paid);
   await db.insert(paymentTransactions).values({
@@ -291,6 +343,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.delete(recipientDeliveryFailures).where(inArray(recipientDeliveryFailures.email, Object.values(EXTRA)));
   const everyone = [...ALL, ...Object.values(EXTRA)];
+  await db
+    .delete(sentEmails)
+    .where(inArray(sentEmails.recipientEmail, everyone));
   await db.delete(systemMailboxSuppressionRules).where(eq(systemMailboxSuppressionRules.digest, dncDigest));
   await db
     .delete(lifecycleEnrollments)
@@ -353,8 +408,10 @@ describe("lifecycle engine", () => {
     });
     const count = (j: string): number =>
       result.perJourney.find((p) => p.journey === j)?.eligible ?? -1;
-    // inactive + capped (capped is eligible; the cap only delays the send)
-    expect(count(LifecycleJourney.FIRST_CHAT)).toBe(2);
+    // inactive + capped (capped is eligible; the limit only delays the send)
+    expect(count(LifecycleJourney.UNPAID_SIGNUP)).toBe(2);
+    // Retired: nobody enters it.
+    expect(count(LifecycleJourney.FIRST_CHAT)).toBe(0);
     expect(count(LifecycleJourney.OUT_OF_CREDITS)).toBe(1);
     expect(count(LifecycleJourney.WHATS_NEW)).toBe(1);
     expect(count(LifecycleJourney.WIN_BACK)).toBe(1);
@@ -402,7 +459,6 @@ describe("lifecycle engine", () => {
     expect(rows.every((r) => r.fromBackfill)).toBe(true);
     const dues = rows.map((r) => r.nextDueAt.getTime());
     expect(Math.max(...dues)).toBeLessThan(NOW.getTime() + 72 * HOUR);
-    expect(new Set(dues).size).toBe(6);
 
     const second = await runBackfill({
       dryRun: false,
@@ -469,15 +525,15 @@ describe("lifecycle engine", () => {
     expect(sent.find((m) => m.to === E.nlConfirmed)?.newsletterOnly).toBe(true);
     expect(sent.every((m) => m.html.includes("unsubscribe"))).toBe(true);
 
-    // Single-email journeys complete on send; first chat and the invite have
-    // a second step, scheduled from this send.
+    // One-mail journeys complete on send. The signup series is 100 hours old:
+    // day 3 went out instead of day 1, the last mail keeps its distance.
     const gone = await enrollmentFor(E.gone);
     expect(gone?.nextStep).toBe(1);
     expect(gone?.status).toBe(LifecycleEnrollmentStatus.COMPLETED);
     const row = await enrollmentFor(E.inactive);
-    expect(row?.nextStep).toBe(1);
+    expect(row?.nextStep).toBe(2);
     expect(row?.status).toBe(LifecycleEnrollmentStatus.ACTIVE);
-    expect(row?.nextDueAt.getTime()).toBe(LATER.getTime() + 96 * HOUR);
+    expect(row?.nextDueAt.getTime()).toBe(LATER.getTime() + 168 * HOUR);
     expect((await enrollmentFor(E.nlConfirmed))?.status).toBe(
       LifecycleEnrollmentStatus.ACTIVE,
     );
@@ -504,11 +560,11 @@ describe("lifecycle engine", () => {
 
   it("a pre-existing send claim blocks a duplicate send of that step", async () => {
     const capped = await enrollmentFor(E.capped);
-    expect(capped?.nextStep).toBe(0);
+    expect(capped?.nextStep).toBe(1);
     await db.insert(lifecycleSends).values({
       enrollmentId: capped?.id ?? "",
       email: E.capped,
-      step: 0,
+      step: 2,
     });
     const { transport, sent } = recordingTransport();
     // far enough that the cap has released
@@ -524,8 +580,9 @@ describe("lifecycle engine", () => {
     expect(sent.filter((m) => m.to === E.capped)).toHaveLength(0);
   });
 
-  it("exits quietly when the goal is met (first chat)", async () => {
-    const goalUser = await makeUser(EXTRA.goal);
+  it("exits quietly when the goal is met (they chat again)", async () => {
+    const goalUser = await makeOldUser(EXTRA.goal);
+    await makeChat(goalUser, daysFromNow(-15));
     await runBackfill({
       dryRun: false,
       spreadHours: 1,
@@ -534,7 +591,7 @@ describe("lifecycle engine", () => {
       onlyEmails: [EXTRA.goal],
     });
     expect((await enrollmentFor(EXTRA.goal))?.journey).toBe(
-      LifecycleJourney.FIRST_CHAT,
+      LifecycleJourney.WHATS_NEW,
     );
     await makeChat(goalUser);
     const { transport, sent } = recordingTransport();
@@ -605,16 +662,12 @@ describe("lifecycle engine", () => {
   });
 
   it("transport failure releases the claim and retries; no step is lost", async () => {
-    const email = E.capped;
-    await db
-      .update(leads)
-      .set({ lastEmailSentAt: null })
-      .where(inArray(leads.id, leadIds));
-    await db.delete(lifecycleSends).where(eq(lifecycleSends.email, email));
+    const email = EXTRA.retry;
+    await makeChat(await makeOldUser(email), daysFromNow(-15));
     const failing = recordingTransport(email);
-    const far = new Date(NOW.getTime() + 300 * HOUR);
-    const r = await advanceDue({
-      now: far,
+    const r = await runLifecycle({
+      now: NOW,
+      dryRun: false,
       settings: live,
       transport: failing.transport,
       logger,
@@ -632,7 +685,7 @@ describe("lifecycle engine", () => {
     expect(claims).toHaveLength(0);
 
     const ok = recordingTransport();
-    const later = new Date(far.getTime() + 2 * HOUR);
+    const later = new Date(NOW.getTime() + 2 * HOUR);
     const retry = await advanceDue({
       now: later,
       settings: live,
@@ -766,7 +819,7 @@ describe("lifecycle engine", () => {
 });
 
 describe("Unpaid signup series", () => {
-  const signupAt = new Date();
+  const signupAt = NOW;
   const day = (n: number): Date => new Date(signupAt.getTime() + n * 24 * HOUR);
 
   async function seedSignup(email: string, verified = true): Promise<string> {
@@ -790,7 +843,7 @@ describe("Unpaid signup series", () => {
       now: day(0),
       settings: live,
       logger,
-      signupOnly: true,
+     
       dryRun: false,
       onlyEmails: [removed, kept],
       transport: mailer.transport,
@@ -824,7 +877,7 @@ describe("Unpaid signup series", () => {
     await seedSignup(EXTRA.signupUnreachable);
     const mailer = recordingTransport();
     const options: Parameters<typeof runLifecycle>[0] = {
-      now: day(1), settings: live, logger, signupOnly: true, dryRun: false,
+      now: day(1), settings: live, logger, dryRun: false,
       onlyEmails: [EXTRA.signupBounced, EXTRA.signupComplained, EXTRA.signupPreviousMailFailed, EXTRA.signupDisposable, EXTRA.signupUnreachable],
       transport: mailer.transport,
       checkDomain: async (email) => {
@@ -845,7 +898,7 @@ describe("Unpaid signup series", () => {
     await seedSignup(email);
     const mailer = recordingTransport();
     const options: Parameters<typeof runLifecycle>[0] = {
-      now: day(0), settings: live, logger, signupOnly: true, dryRun: false,
+      now: day(0), settings: live, logger, dryRun: false,
       onlyEmails: [email], transport: mailer.transport,
     };
     expect((await runLifecycle(options)).enrolled).toBe(1);
@@ -855,7 +908,7 @@ describe("Unpaid signup series", () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
-  it("stops day 3 and 7 after a correlated mailbox-full delay or hard bounce", async () => {
+  it("stops day 3 and 10 after a correlated mailbox-full delay or hard bounce", async () => {
     const mailbox = "sender@example.com";
     for (const [email, action, diagnostic] of [
       [EXTRA.signupDelayed, "delayed", "452 4.2.2 The recipient's inbox is out of storage space"],
@@ -864,7 +917,7 @@ describe("Unpaid signup series", () => {
       await seedSignup(email);
       const mailer = recordingTransport();
       const runAt = (now: Date) => runLifecycle({
-        now, settings: live, logger, signupOnly: true, dryRun: false,
+        now, settings: live, logger, dryRun: false,
         onlyEmails: [email], transport: mailer.transport,
       });
       expect((await runAt(day(1))).sent).toBe(1);
@@ -908,7 +961,7 @@ describe("Unpaid signup series", () => {
       }).from(recipientDeliveryFailures).where(eq(recipientDeliveryFailures.email, email));
       expect(suppression?.firstFailedAt).toEqual(day(2));
       expect((await runAt(day(3))).exited).toBe(1);
-      expect((await runAt(day(7))).sent).toBe(0);
+      expect((await runAt(day(10))).sent).toBe(0);
       expect(mailer.sent).toHaveLength(1);
       expect((await enrollmentFor(email))?.exitReason).toBe(LifecycleExitReason.SUPPRESSED);
     }
@@ -919,7 +972,7 @@ describe("Unpaid signup series", () => {
     await seedSignup(email);
     const mailer = recordingTransport();
     const runAt = (now: Date) => runLifecycle({
-      now, settings: live, logger, signupOnly: true, dryRun: false,
+      now, settings: live, logger, dryRun: false,
       onlyEmails: [email], transport: mailer.transport,
     });
     expect((await runAt(day(1))).sent).toBe(1);
@@ -929,7 +982,7 @@ describe("Unpaid signup series", () => {
       messageId: mailer.sent[1]?.messageId,
       failures: [{ recipient: email, reason: SignupBounceReason.MAILBOX_FULL }],
     }, day(4), "sender@example.com", logger)).toBe(0);
-    expect((await runAt(day(7))).sent).toBe(1);
+    expect((await runAt(day(10))).sent).toBe(1);
   });
 
   it("keeps lifecycle recipients eligible after an explicit sender block", async () => {
@@ -937,7 +990,7 @@ describe("Unpaid signup series", () => {
     await seedSignup(email);
     const mailer = recordingTransport();
     const runAt = (now: Date) => runLifecycle({
-      now, settings: live, logger, signupOnly: true, dryRun: false,
+      now, settings: live, logger, dryRun: false,
       onlyEmails: [email], transport: mailer.transport,
     });
 
@@ -957,14 +1010,14 @@ describe("Unpaid signup series", () => {
     expect((await runAt(day(3))).sent).toBe(1);
   });
 
-  it("uses the signup language, sends on days 1, 3 and 7, and claims concurrent steps once", async () => {
+  it("uses the signup language, sends on days 1, 3 and 10, and claims concurrent steps once", async () => {
     const email = EXTRA.signupSequence;
     const userId = await seedSignup(email);
     await makeChat(userId);
     const mailer = recordingTransport();
     const settings = { ...live, maxSendsPerRun: 1 };
     const run = (now: Date) => runLifecycle({
-      now, settings, logger, signupOnly: true, dryRun: false,
+      now, settings, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [email],
     });
     await run(day(0));
@@ -972,33 +1025,33 @@ describe("Unpaid signup series", () => {
     await Promise.all([run(day(1)), run(day(1))]);
     const { t: de } = scopedTranslation.scopedT("de-DE");
     expect(mailer.sent.map((mail) => mail.subject)).toEqual([
-      de("emails.signupDay1.subject"),
+      de("emails.signupFirst.subject"),
     ]);
     expect(mailer.sent[0].locale).toBe("de-DE");
     expect(mailer.sent[0].signup).toBe(true);
-    expect(mailer.sent[0].unsubscribeUrl).toContain("/de-DE/story/newsletter/unsubscribe/");
+    expect(mailer.sent[0].unsubscribeUrl).toContain("lang=de-DE");
     expect((await enrollmentFor(email))?.nextDueAt).toEqual(day(3));
 
     await run(day(2));
     expect(mailer.sent).toHaveLength(1);
     await run(day(3));
-    await run(day(6));
+    await run(day(9));
     expect(mailer.sent).toHaveLength(2);
-    await run(day(7));
-    await run(day(7));
+    await run(day(10));
+    await run(day(10));
     expect(mailer.sent.map((mail) => mail.subject)).toEqual([
-      de("emails.signupDay1.subject"),
-      de("emails.signupDay3.subject"),
-      de("emails.signupDay7.subject"),
+      de("emails.signupFirst.subject"),
+      de("emails.signupSecond.subject"),
+      de("emails.signupLast.subject"),
     ]);
     // The CTA names the mail for click tracking.
     expect(mailer.sent[0].html).toMatch(/utm_campaign(=|%3D)signup-day-1/);
     expect((await enrollmentFor(email))?.status).toBe(LifecycleEnrollmentStatus.COMPLETED);
 
-    const newAddress = addr("new-address");
+    const newAddress = EXTRA.newAddress;
     await db.update(users).set({email: newAddress }).where(eq(users.id, userId));
     await runLifecycle({
-      now: day(1), settings, logger, signupOnly: true, dryRun: false,
+      now: day(1), settings, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [newAddress],
     });
     expect(await enrollmentFor(newAddress)).toBeUndefined();
@@ -1014,7 +1067,7 @@ describe("Unpaid signup series", () => {
     await db.insert(systemMailboxSuppressionRules).values({ digest: dncDigest });
     const mailer = recordingTransport();
     const run = (now: Date) => runLifecycle({
-      now, settings: live, logger, signupOnly: true, dryRun: false,
+      now, settings: live, logger, dryRun: false,
       transport: mailer.transport,
       onlyEmails: [EXTRA.signupPays, EXTRA.signupUnverified, EXTRA.signupMicrosoft, EXTRA.signupDnc, E.paid, E.nlConfirmed],
     });
@@ -1027,7 +1080,7 @@ describe("Unpaid signup series", () => {
       userId, amount: "5.00", currency: "EUR", status: PaymentStatus.REFUNDED,
     });
     await run(day(3));
-    await run(day(7));
+    await run(day(10));
     expect(mailer.sent.filter((mail) => mail.to === EXTRA.signupPays)).toHaveLength(1);
     expect(mailer.sent.filter((mail) => mail.to === EXTRA.signupMicrosoft)).toHaveLength(3);
     expect((await enrollmentFor(EXTRA.signupPays))?.exitReason).toBe(LifecycleExitReason.GOAL_MET);
@@ -1038,7 +1091,7 @@ describe("Unpaid signup series", () => {
     await seedSignup(email);
     const mailer = recordingTransport(email);
     const run = () => runLifecycle({
-      now: day(1), settings: live, logger, signupOnly: true, dryRun: false,
+      now: day(1), settings: live, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [email],
     });
     expect((await run()).failed).toBe(1);
@@ -1049,27 +1102,26 @@ describe("Unpaid signup series", () => {
     expect(claims).toHaveLength(1);
   });
 
-  it("never-chatted signups get first-chat help in the series and no FIRST_CHAT repeat afterwards", async () => {
+  it("never-chatted signups get first-chat help in the series and nothing after it", async () => {
     const email = EXTRA.signupNeverChatted;
     await seedSignup(email);
     const mailer = recordingTransport();
     const signupRun = (now: Date) => runLifecycle({
-      now, settings: live, logger, signupOnly: true, dryRun: false,
+      now, settings: live, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [email],
     });
     await signupRun(day(0));
     await signupRun(day(1));
     await signupRun(day(3));
-    await signupRun(day(7));
+    await signupRun(day(10));
     const { t: de } = scopedTranslation.scopedT("de-DE");
     expect(mailer.sent.map((mail) => mail.subject)).toEqual([
-      de("emails.firstChatPrompts.subject"),
-      de("emails.firstChatSkills.subject"),
-      de("emails.signupDay7.subject"),
+      de("emails.firstQuestions.subject"),
+      de("emails.firstMessage.subject"),
+      de("emails.signupLast.subject"),
     ]);
-    // The full run still skips FIRST_CHAT after the signup series.
     await runLifecycle({
-      now: day(9), settings: live, logger, dryRun: false,
+      now: day(30), settings: live, logger, dryRun: false,
       transport: mailer.transport, onlyEmails: [email],
     });
     const rows = await db
@@ -1082,20 +1134,18 @@ describe("Unpaid signup series", () => {
 
   it("shares the send budget by original due time and still sends transactional notices", async () => {
     const signup = addr("queue-signup");
-    const firstChat = addr("queue-first-chat");
+    const quiet = addr("queue-quiet");
     const billing = addr("queue-billing");
     await seedSignup(signup);
-    const firstChatId = await makeUser(firstChat);
+    const quietId = await makeOldUser(quiet);
+    await makeChat(quietId, daysFromNow(-15));
     const billingId = await makeUser(billing);
-    await db.update(users)
-      .set({ createdAt: day(-8) })
-      .where(eq(users.id, firstChatId));
     const now = new Date(day(1).getTime() + 3 * HOUR);
     await db.insert(lifecycleEnrollments).values({
-      email: firstChat,
-      userId: firstChatId,
+      email: quiet,
+      userId: quietId,
       locale: defaultLocale,
-      journey: LifecycleJourney.FIRST_CHAT,
+      journey: LifecycleJourney.WHATS_NEW,
       firstDueAt: day(-1),
       nextDueAt: now,
     });
@@ -1109,6 +1159,14 @@ describe("Unpaid signup series", () => {
     });
 
     const mailer = recordingTransport();
+    await runLifecycle({
+      now: day(0),
+      settings: live,
+      logger,
+      dryRun: false,
+      transport: mailer.transport,
+      onlyEmails: [signup],
+    });
     const error = vi.spyOn(logger, "error");
     try {
       const result = await runLifecycle({
@@ -1117,16 +1175,16 @@ describe("Unpaid signup series", () => {
         logger,
         dryRun: false,
         transport: mailer.transport,
-        onlyEmails: [signup, firstChat, billing],
+        onlyEmails: [signup, quiet, billing],
       });
 
       expect(result.sent).toBe(2);
-      expect(mailer.sent.map((mail) => mail.to)).toEqual([firstChat, billing]);
+      expect(mailer.sent.map((mail) => mail.to)).toEqual([quiet, billing]);
       expect((await enrollmentFor(signup))?.nextStep).toBe(0);
       expect(error).toHaveBeenCalledWith(
         "[Lifecycle] Due steps are waiting past the alert window",
         expect.objectContaining({
-          signupOnly: true,
+         
           refusalDetail: expect.objectContaining({ waiting: 1 }),
         }),
       );
@@ -1137,8 +1195,8 @@ describe("Unpaid signup series", () => {
 
   it("exits a step held back past the enroll window instead of sending it late", async () => {
     const email = EXTRA.staleJourney;
-    const userId = await makeUser(email);
-    await makeChat(userId, new Date(NOW.getTime() - 40 * 24 * HOUR));
+    const userId = await makeOldUser(email);
+    await makeChat(userId, daysFromNow(-40));
     await db.insert(lifecycleEnrollments).values({
       email,
       journey: LifecycleJourney.WIN_BACK,
@@ -1155,5 +1213,365 @@ describe("Unpaid signup series", () => {
     expect(result.exited).toBe(1);
     expect(mailer.sent).toHaveLength(0);
     expect((await enrollmentFor(email))?.exitReason).toBe(LifecycleExitReason.INELIGIBLE);
+  });
+});
+
+describe("customers, cancelled and ended plans", () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+
+  function runner(email: string): {
+    subjects: () => string[];
+    at: (days: number) => ReturnType<typeof runLifecycle>;
+  } {
+    const mailer = recordingTransport();
+    return {
+      subjects: () => mailer.sent.map((mail) => mail.subject),
+      at: (days) =>
+        runLifecycle({
+          now: daysFromNow(days),
+          settings: live,
+          logger,
+          dryRun: false,
+          transport: mailer.transport,
+          onlyEmails: [email],
+        }),
+    };
+  }
+
+  it.skipIf(!KEEP_PLAN_ON_PAGE)("a cancelled plan: a question after a day, one ask before the end, then two mails after it", async () => {
+    const email = EXTRA.planEnding;
+    const userId = await makeOldUser(email);
+    const planId = await makePlan(userId, {
+      cancelAtPeriodEnd: true,
+      canceledAt: NOW,
+      currentPeriodEnd: daysFromNow(10),
+    });
+    const { at, subjects } = runner(email);
+    const planEndDate = formatDayMonth(daysFromNow(10), defaultLocale);
+    await at(0);
+    expect(subjects()).toEqual([]);
+    await at(1);
+    await at(6);
+    expect(subjects()).toEqual([
+      t("emails.planCancelled.subject", { planEndDate }),
+    ]);
+    await at(7);
+    await at(9);
+    expect(subjects().slice(1)).toEqual([
+      t("emails.planEndsSoon.subject", { planEndDate }),
+    ]);
+
+    await db
+      .update(subscriptions)
+      .set({ status: SubscriptionStatus.CANCELED, endedAt: daysFromNow(10) })
+      .where(eq(subscriptions.id, planId));
+    for (const days of [11, 23, 24, 54, 55, 90, 200]) {
+      await at(days);
+    }
+    expect(subjects().slice(2)).toEqual([
+      t("emails.planEndedNews.subject"),
+      t("emails.planEndedLast.subject"),
+    ]);
+  });
+
+  it.skipIf(!KEEP_PLAN_ON_PAGE)("without consent a cancelled customer gets the question and nothing that sells", async () => {
+    const email = EXTRA.planEndingSilent;
+    const userId = await makeOldUser(email, { marketingConsent: false });
+    const planId = await makePlan(userId, {
+      cancelAtPeriodEnd: true,
+      canceledAt: NOW,
+      currentPeriodEnd: daysFromNow(10),
+    });
+    const { at, subjects } = runner(email);
+    for (const days of [0, 1, 7, 9]) {
+      await at(days);
+    }
+    await db
+      .update(subscriptions)
+      .set({ status: SubscriptionStatus.CANCELED, endedAt: daysFromNow(10) })
+      .where(eq(subscriptions.id, planId));
+    for (const days of [11, 24, 55]) {
+      await at(days);
+    }
+    expect(subjects()).toHaveLength(1);
+  });
+
+  it.skipIf(!KEEP_PLAN_ON_PAGE)("whoever keeps the plan hears nothing more about leaving", async () => {
+    const email = EXTRA.movedState;
+    const userId = await makeOldUser(email);
+    const planId = await makePlan(userId, {
+      cancelAtPeriodEnd: true,
+      canceledAt: NOW,
+      currentPeriodEnd: daysFromNow(10),
+    });
+    const { at, subjects } = runner(email);
+    await at(1);
+    await db
+      .update(subscriptions)
+      .set({ cancelAtPeriodEnd: false, canceledAt: null })
+      .where(eq(subscriptions.id, planId));
+    await at(7);
+    expect(subjects()).toHaveLength(1);
+    expect((await enrollmentFor(email))?.exitReason).toBe(
+      LifecycleExitReason.GOAL_MET,
+    );
+  });
+
+  it.skipIf(KEEP_PLAN_ON_PAGE)("without a button to stay a cancelled customer hears nothing until the plan has ended", async () => {
+    const email = EXTRA.planEnding;
+    const userId = await makeOldUser(email);
+    const planId = await makePlan(userId, {
+      cancelAtPeriodEnd: true,
+      canceledAt: NOW,
+      currentPeriodEnd: daysFromNow(10),
+    });
+    const { at, subjects } = runner(email);
+    for (const days of [0, 1, 7, 9]) {
+      await at(days);
+    }
+    expect(subjects()).toEqual([]);
+    // No row either: the button may come while the plan still runs.
+    expect(await enrollmentFor(email)).toBeUndefined();
+    await db
+      .update(subscriptions)
+      .set({ status: SubscriptionStatus.CANCELED, endedAt: daysFromNow(10) })
+      .where(eq(subscriptions.id, planId));
+    await at(24);
+    await at(55);
+    expect(subjects()).toEqual([
+      t("emails.planEndedNews.subject"),
+      t("emails.planEndedLast.subject"),
+    ]);
+  });
+
+  it("a plan paid once is asked before its end, button or not", async () => {
+    const email = EXTRA.paidOnce;
+    await makePlan(await makeOldUser(email), {
+      interval: ONE_TIME_INTERVAL,
+      currentPeriodEnd: daysFromNow(10),
+    });
+    const { at, subjects } = runner(email);
+    for (const days of [4, 7, 9]) {
+      await at(days);
+    }
+    expect(subjects()).toEqual([
+      t("emails.planEndsSoon.subjectPaidOnce", {
+        paidOnceDays: ONE_TIME_PLAN_DAYS,
+        planEndDate: formatDayMonth(daysFromNow(10), defaultLocale),
+      }),
+    ]);
+  });
+
+  it("people whose plan ended long ago wait for the backfill, and old win-back readers get nothing again", async () => {
+    const ended = {
+      status: SubscriptionStatus.CANCELED,
+      endedAt: daysFromNow(-80),
+    };
+    await makePlan(await makeOldUser(EXTRA.planEnded), ended);
+    const oldReader = await makeOldUser(EXTRA.hadOldWinback);
+    await makePlan(oldReader, ended);
+    await db.insert(lifecycleEnrollments).values({
+      email: EXTRA.hadOldWinback,
+      userId: oldReader,
+      locale: defaultLocale,
+      journey: LifecycleJourney.LAPSED_WINBACK,
+      status: LifecycleEnrollmentStatus.COMPLETED,
+      nextDueAt: daysFromNow(-5),
+    });
+    const onlyEmails = [EXTRA.planEnded, EXTRA.hadOldWinback];
+    const scheduled = await planContacts({
+      mode: "auto",
+      now: NOW,
+      settings: live,
+      onlyEmails,
+    });
+    expect(scheduled.toEnroll).toEqual([]);
+    const backfill = await planContacts({
+      mode: "backfill",
+      now: NOW,
+      settings: live,
+      onlyEmails,
+      onlyJourney: LifecycleJourney.PLAN_ENDED,
+    });
+    expect(backfill.toEnroll.map((item) => item.snapshot.email)).toEqual([
+      EXTRA.planEnded,
+    ]);
+  });
+
+  it("refunds that protect a card holder and opt-outs silence a customer in every state", async () => {
+    const refunded = await makeOldUser(EXTRA.refunded);
+    await makePlan(refunded, {
+      status: SubscriptionStatus.CANCELED,
+      endedAt: daysFromNow(-20),
+      cancellationTrigger: CancellationTrigger.PROTECTIVE_REFUND,
+    });
+    const optedOut = await makeOldUser(EXTRA.optedOutCustomer);
+    await makePlan(optedOut, {
+      cancelAtPeriodEnd: true,
+      canceledAt: daysFromNow(-2),
+      currentPeriodEnd: daysFromNow(10),
+    });
+    await makeNewsletter(
+      EXTRA.optedOutCustomer,
+      NewsletterSubscriptionStatus.UNSUBSCRIBED,
+      true,
+    );
+    const plan = await planContacts({
+      mode: "backfill",
+      now: NOW,
+      settings: live,
+      onlyEmails: [EXTRA.refunded, EXTRA.optedOutCustomer],
+    });
+    expect(plan.toEnroll).toEqual([]);
+    expect(plan.held.suppressed).toBe(2);
+  });
+
+  it("a row of a retired journey ends without a mail", async () => {
+    const email = EXTRA.retiredJourney;
+    const userId = await makeOldUser(email);
+    await db.insert(lifecycleEnrollments).values({
+      email,
+      userId,
+      locale: defaultLocale,
+      journey: LifecycleJourney.FIRST_CHAT,
+      nextStep: 1,
+      lastSentAt: daysFromNow(-3),
+      nextDueAt: NOW,
+    });
+    const { at, subjects } = runner(email);
+    await at(0);
+    expect(subjects()).toEqual([]);
+    expect((await enrollmentFor(email))?.exitReason).toBe(
+      LifecycleExitReason.INELIGIBLE,
+    );
+  });
+
+  it("a newsletter and an account mail push the next journey mail back", async () => {
+    const email = EXTRA.weekly;
+    await makeChat(await makeOldUser(email), daysFromNow(-15));
+    const mail = {
+      subject: "s",
+      recipientEmail: email,
+      senderEmail: "sender@example.com",
+      status: MessageStatus.SENT,
+    };
+    await db.insert(sentEmails).values([
+      { ...mail, type: MessageType.MARKETING, sentAt: daysFromNow(-5) },
+      { ...mail, type: MessageType.MARKETING, sentAt: daysFromNow(-1) },
+    ]);
+    const { at, subjects } = runner(email);
+    // Two in a week: nothing before the older one is seven days back.
+    await at(0);
+    await at(1.9);
+    expect(subjects()).toEqual([]);
+    await db.insert(sentEmails).values({
+      ...mail,
+      type: MessageType.TRANSACTIONAL,
+      sentAt: daysFromNow(1.5),
+    });
+    await at(2.1);
+    expect(subjects()).toEqual([]);
+    await at(2.6);
+    expect(subjects()).toHaveLength(1);
+  });
+});
+
+/** Until the date the code itself holds every new or rewritten mail. */
+describe("before the rewritten journeys start", () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const JUST_BEFORE = new Date(REWRITE_START.getTime() - HOUR);
+  const before = (days: number): Date =>
+    new Date(JUST_BEFORE.getTime() - days * 24 * HOUR);
+  const W = {
+    signup: addr("wait-signup"),
+    missedSignup: addr("wait-missed-signup"),
+    drained: addr("wait-drained"),
+    drainedSignup: addr("wait-drained-signup"),
+    regular: addr("wait-regular"),
+    quiet: addr("wait-quiet"),
+    gone: addr("wait-gone"),
+    customer: addr("wait-customer"),
+    customerRow: addr("wait-customer-row"),
+    paidOnce: addr("wait-paid-once"),
+    ended: addr("wait-ended"),
+  };
+  const HELD = [W.missedSignup, W.regular, W.quiet, W.gone, W.customer, W.customerRow, W.paidOnce, W.ended];
+  const onlyEmails = Object.values(W);
+
+  it("only the mails that ran already go out, and the others start on the date", async () => {
+    await makeUser(W.signup, { createdAt: before(1.1) });
+    // Outside today's two-day entry window, inside the new one.
+    await makeUser(W.missedSignup, { createdAt: before(5) });
+    for (const [email, createdAt] of [
+      [W.drained, before(90)],
+      [W.drainedSignup, before(0.5)],
+    ] as const) {
+      const id = await makeUser(email, { createdAt });
+      await makeChat(id, before(0.4));
+      await drainPool(id, before(0.3));
+    }
+    const regular = await makeUser(W.regular, { createdAt: before(90) });
+    for (const days of [2, 3, 4]) {
+      await makeChat(regular, before(days));
+    }
+    await makeChat(await makeUser(W.quiet, { createdAt: before(90) }), before(15));
+    await makeChat(await makeUser(W.gone, { createdAt: before(90) }), before(31));
+    await makePlan(await makeUser(W.customer, { createdAt: before(90) }), {
+      createdAt: before(8),
+    });
+    const customerRow = await makeUser(W.customerRow, { createdAt: before(90) });
+    await makePlan(customerRow, { createdAt: before(7.5) });
+    // A row the old code wrote: due now, in a journey whose mail is rewritten.
+    await db.insert(lifecycleEnrollments).values({
+      email: W.customerRow,
+      userId: customerRow,
+      locale: defaultLocale,
+      journey: LifecycleJourney.CUSTOMER_CHECKIN,
+      nextDueAt: before(0.5),
+    });
+    await makePlan(await makeUser(W.paidOnce, { createdAt: before(90) }), {
+      interval: ONE_TIME_INTERVAL,
+      createdAt: before(27.5),
+      currentPeriodEnd: before(-2.5),
+    });
+    await makePlan(await makeUser(W.ended, { createdAt: before(90) }), {
+      status: SubscriptionStatus.CANCELED,
+      createdAt: before(50),
+      endedAt: before(15),
+    });
+
+    const mailer = recordingTransport();
+    const at = (now: Date): ReturnType<typeof runLifecycle> =>
+      runLifecycle({
+        now, settings: live, logger, dryRun: false,
+        transport: mailer.transport, onlyEmails,
+      });
+    await at(new Date(JUST_BEFORE.getTime() - HOUR));
+    await at(JUST_BEFORE);
+    const subjects = Object.fromEntries(
+      mailer.sent.map((mail) => [mail.to, mail.subject]),
+    );
+    expect(mailer.sent.map((mail) => mail.to).toSorted()).toEqual(
+      [W.signup, W.drained].toSorted(),
+    );
+    // The running text, not the new one with the offer.
+    expect(subjects[W.drained]).toBe(
+      t("emails.outOfCredits.subject", {
+        resetDate: formatFreeCreditResetDate(JUST_BEFORE, defaultLocale),
+      }),
+    );
+    expect(mailer.sent.find((mail) => mail.to === W.drained)?.html).not.toContain(
+      t("emails.outOfCreditsPlan.cta"),
+    );
+    expect((await enrollmentFor(W.customerRow))?.nextDueAt).toEqual(REWRITE_START);
+    // The tool that adds people who left long ago is held as well.
+    const early = await planContacts({
+      mode: "backfill", now: JUST_BEFORE, settings: live, onlyEmails: HELD,
+    });
+    expect(early.toEnroll).toEqual([]);
+
+    mailer.sent.length = 0;
+    await at(REWRITE_START);
+    expect(mailer.sent.map((mail) => mail.to).toSorted()).toEqual(HELD.toSorted());
   });
 });

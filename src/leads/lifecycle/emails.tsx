@@ -3,15 +3,16 @@
  *
  * Rendered in the regular branded transactional template (EmailTemplate: logo
  * header, footer, sender identification) like every other platform mail.
- * Body: greeting, a short intro, an optional list (prompts, what changed), one
- * paragraph, ONE primary call to action (secondaryCta is there for steps that
- * need a second), sign-off, optional P.S.; the opt-out line depends on the
- * mail type (see footerKind).
+ * Body: greeting, a short intro, an optional list (questions, what changed),
+ * the text, ONE button, sign-off, optional P.S. Mails that ask for something
+ * are signed by the founder, the others by the team; the opt-out line depends
+ * on the mail type (see footerKind).
  *
  * Every number comes from config at render time: free-credit tiers
- * (products/constants), prices (getPricingParams, per locale/currency), model
- * counts (live model catalog), models added since the user's last chat (model
- * changelog filtered to models still offered), referral rate (referral/config).
+ * (products/constants), prices (getPricingParams, per locale/currency; a
+ * running plan at its own renewal price, plan-copy-facts.ts), model counts
+ * (live model catalog), models added since the last chat or the end of the plan
+ * (model changelog filtered to models still offered), fixes (fixed-since.ts).
  * Copy is translated at send time in the recipient's locale.
  */
 
@@ -33,6 +34,7 @@ import {
 import type { ModelChangelogContent } from "next-vibe/agent/models/model-changelog/types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { publicLink } from "next-vibe/core/i18n/core/public-link";
 import type { JSX } from "react";
 import React from "react";
 
@@ -51,10 +53,11 @@ import {
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
 import { getPricingParams } from "@/products/repository-client";
-import { REFERRAL_CONFIG } from "@/referral/config";
+import { ONE_TIME_PLAN_DAYS } from "@/subscription/one-time-plan";
 
 import type { LifecycleTemplateValue } from "./enum";
 import { LifecycleTemplate } from "./enum";
+import { fixedSince, type NoticeableFix } from "./fixed-since";
 import type { LifecycleT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import {
@@ -62,6 +65,7 @@ import {
   OUT_OF_CREDITS_THRESHOLD,
   WHATS_NEW_AFTER_DAYS,
 } from "./journeys";
+import type { PlanCopyFacts } from "./plan-copy-facts";
 import { lifecycleReplyAddress } from "./reply-address";
 import { LIFECYCLE_UTM_SOURCE } from "./utm";
 
@@ -137,13 +141,21 @@ export function newChatModelsSince(
 /** "December 1" / "1. Dezember" / "1er décembre": day + month in the reader's language (UTC). */
 export function formatDayMonth(date: Date, locale: CountryLanguage): string {
   const language = getLanguageFromLocale(locale);
-  if (date.getUTCDate() === 1 && (language === "fr" || language === "it")) {
-    // French and Italian write the first day of a month as an ordinal.
+  // These languages write the first day of a month as an ordinal.
+  if (date.getUTCDate() === 1) {
     const month = new Intl.DateTimeFormat(language, {
       month: "long",
       timeZone: "UTC",
     }).format(date);
-    return language === "fr" ? `1er ${month}` : `1° ${month}`;
+    if (language === "fr") {
+      return `1er ${month}`;
+    }
+    if (language === "it") {
+      return `1° ${month}`;
+    }
+    if (language === "pt") {
+      return `1º de ${month}`;
+    }
   }
   return new Intl.DateTimeFormat(language, {
     day: "numeric",
@@ -176,25 +188,23 @@ export function formatFreeCreditResetDate(
 /** Per-recipient facts the copy needs beyond the global params. */
 export interface LifecycleCopyContext {
   /**
-   * The account has spent credits or opened a thread. Signup day 1 and day 3
-   * show first-message help instead when false (most signups never chat).
+   * The account has spent credits or opened a thread. The signup mails show
+   * first-message help instead when false (most signups never chat).
    */
   hasUsedChat: boolean;
-  /** Pool drained (paid balance + this month's free credits below the threshold). */
-  outOfCredits: boolean;
-  /** Models added since the last chat (WHATS_NEW / WIN_BACK). */
+  /** Models added since the last chat, or since the plan ended. */
   newModels: readonly NewChatModel[];
+  /** Fixes released since the plan ended. */
+  fixes: readonly NoticeableFix[];
   /** Localized free-credit refill date (OUT_OF_CREDITS). */
   resetDate: string;
-  /** May get a plain plans link (marketing consent or confirmed newsletter). */
-  marketingOk: boolean;
+  /** Agreed to offers and has no plan: a service mail may name one. */
+  mayOfferPlan: boolean;
   /** Localized end of the payment grace period (PAYMENT_FAILED). */
   graceDate: string;
-  /**
-   * Chat model the reader paid for most often (LAPSED_WINBACK), from credit
-   * ledger usage rows only. Null/absent: no usage data, the mail stays generic.
-   */
-  mostUsedModel?: string | null;
+  /** Localized last day of the plan (PLAN_*). */
+  planEndDate: string;
+  plan: Omit<PlanCopyFacts, "endsAt"> | null;
 }
 
 type CopyParams = Record<string, string | number>;
@@ -210,7 +220,7 @@ function copyParams(
     freeCreditsSignedIn: FREE_CREDIT_SIGNED_IN_TOTAL,
     freeCreditsNewsletterBonus: FREE_CREDIT_ALLOWANCE.newsletterBonus,
     freeCreditsMax: FREE_CREDIT_MAX_TOTAL,
-    referralPercent: Math.round(REFERRAL_CONFIG.DIRECT_PERCENTAGE * 100),
+    paidOnceDays: ONE_TIME_PLAN_DAYS,
     // Feedback rewards are paid per ticket by impact once the fix ships.
     feedbackBugCredits: ticketImpactCredits[TicketImpact.BUG],
     feedbackFeatureCredits: ticketImpactCredits[TicketImpact.FEATURE],
@@ -258,7 +268,7 @@ function ctaHref(
     utm_medium: "email",
     utm_campaign: copyId,
   });
-  return `${baseUrl}/${locale}${path}?${query.toString()}`;
+  return publicLink(`${path}?${query.toString()}`, { origin: baseUrl || undefined, reader: locale });
 }
 
 export interface LifecycleCopy {
@@ -268,19 +278,12 @@ export interface LifecycleCopy {
   preview: string;
   intro: string;
   items: CopyItem[];
+  /** Paragraphs separated by an empty line. */
   body: string;
   cta: CopyCta;
-  secondaryCta: CopyCta | null;
+  /** Who signs: the founder in the first person, or the team. */
+  signedBy: "founder" | "team";
   ps: string | null;
-}
-
-function tierLabel(t: LifecycleT, content: ModelChangelogContent): string {
-  const labels: Record<ModelChangelogContent, () => string> = {
-    mainstream: () => t("emails.tier.mainstream"),
-    open: () => t("emails.tier.open"),
-    uncensored: () => t("emails.tier.uncensored"),
-  };
-  return labels[content]();
 }
 
 /**
@@ -344,16 +347,6 @@ export function featuredNewModels(
   return out;
 }
 
-function newModelItems(
-  t: LifecycleT,
-  models: readonly NewChatModel[],
-): CopyItem[] {
-  return models.map((model) => ({
-    title: model.name,
-    body: tierLabel(t, model.content),
-  }));
-}
-
 /** "new model" / "new models" in the reader's plural form (pl has few/many). */
 function newModelsPhrase(
   t: LifecycleT,
@@ -372,138 +365,34 @@ function newModelsPhrase(
   }
 }
 
-/**
- * "P.S. Since your last visit we added 38 new models, including A, B and C."
- * Lists every model when there are at most NEW_MODELS_LISTED. Null when nothing new.
- */
-function newsPs(
-  t: LifecycleT,
+/** The names of the new models, as a list in the reader's language. */
+function modelNames(
   locale: CountryLanguage,
   models: readonly NewChatModel[],
-  p: CopyParams,
-): string | null {
-  const featured = featuredNewModels(models);
-  if (featured.length === 0) {
-    return null;
-  }
-  const names = new Intl.ListFormat(getLanguageFromLocale(locale), {
+): string {
+  return new Intl.ListFormat(getLanguageFromLocale(locale), {
     type: "conjunction",
-  }).format(featured.map((m) => m.name));
-  const params = { ...p, modelList: names };
-  return models.length > featured.length
-    ? t("emails.winBack.newsPs", params)
-    : t("emails.winBack.newsPsAll", params);
+  }).format(models.map((model) => model.name));
 }
 
-/** Former payer: why to come back, from the real new-model data. Null when nothing new. */
-function lapsedNews(
-  t: LifecycleT,
-  locale: CountryLanguage,
-  models: readonly NewChatModel[],
-  p: CopyParams,
-): string | null {
-  const featured = featuredNewModels(models);
-  if (featured.length === 0) {
-    return null;
-  }
-  const modelList = new Intl.ListFormat(getLanguageFromLocale(locale), {
-    type: "conjunction",
-  }).format(featured.map((m) => m.name));
-  const params = { ...p, modelList };
-  return models.length > featured.length
-    ? t("emails.lapsedWinback.body", params)
-    : t("emails.lapsedWinback.newsBodyAll", params);
-}
+/** The blocks of a mail in the founder's voice: intro, text, one button. */
+type FounderBlock =
+  | "outOfCreditsPlan"
+  | "freeRegular"
+  | "planCancelled"
+  | "planCancelledEarly"
+  | "planEndsSoon"
+  | "planEndedLast"
+  | "customerFirstWeek"
+  | "customerBuildNext"
+  | "winBack";
 
-/**
- * First-message help (FIRST_CHAT step 1, signup day 1 for non-users): three
- * questions on different topics. Each one is a link that opens a new chat with
- * the question in the composer and the uncensored model selected, so the
- * reader never copies anything.
- */
-function firstChatPromptsCopy(
+function founderCopy(
   id: string,
+  block: FounderBlock,
+  target: Omit<CopyCta, "text">,
   t: LifecycleT,
   p: CopyParams,
-): LifecycleCopy {
-  const topics = ["politics", "religion", "satire"] as const;
-  const items = topics.map((topic) => ({
-    title: t(`emails.firstChatPrompts.${topic}Title`, p),
-    body: t(`emails.firstChatPrompts.${topic}Prompt`, p),
-    link: {
-      path: PATH.chat,
-      query: {
-        q: t(`emails.firstChatPrompts.${topic}Query`, p),
-        model: ChatModelId.UNCENSORED_LM_V1_2,
-      },
-    },
-  }));
-  return {
-    id,
-    subject: t("emails.firstChatPrompts.subject", p),
-    preview: t("emails.firstChatPrompts.preview", p),
-    intro: t("emails.firstChatPrompts.intro", p),
-    items,
-    body: t("emails.firstChatPrompts.body", p),
-    cta: {
-      text: t("emails.firstChatPrompts.cta", p),
-      path: PATH.chat,
-      query: items[0].link.query,
-    },
-    secondaryCta: null,
-    ps: t("emails.firstChatPrompts.ps", p),
-  };
-}
-
-/**
- * One spicy message that opens the chat (FIRST_CHAT step 2, signup day 3 for
- * non-users). Never a skills pitch: this reader has not sent a first message
- * yet. The CTA opens a new chat with the text in the composer and the
- * uncensored model selected (?q= / ?model=, see use-query-prefill). Template
- * and i18n keys keep the legacy "skills" name: renaming them would orphan
- * stored sends.
- */
-function firstChatSkillsCopy(
-  id: string,
-  t: LifecycleT,
-  p: CopyParams,
-): LifecycleCopy {
-  return {
-    id,
-    subject: t("emails.firstChatSkills.subject", p),
-    preview: t("emails.firstChatSkills.preview", p),
-    intro: t("emails.firstChatSkills.intro", p),
-    items: [
-      {
-        title: t("emails.firstChatSkills.promptTitle", p),
-        body: t("emails.firstChatSkills.promptBody", p),
-      },
-    ],
-    body: t("emails.firstChatSkills.body", p),
-    cta: {
-      text: t("emails.firstChatSkills.cta", p),
-      path: PATH.chat,
-      query: {
-        q: t("emails.firstChatSkills.prompt", p),
-        model: ChatModelId.UNCENSORED_LM_V1_2,
-      },
-    },
-    secondaryCta: null,
-    ps: t("emails.firstChatSkills.ps", p),
-  };
-}
-
-/**
- * Account notice, not a sales email: when credits come back, and the credits
- * page that already shows every option. Plans only as a plain link, and only
- * for people who opted into marketing.
- */
-function outOfCreditsCopy(
-  id: string,
-  block: "outOfCredits" | "signupDay3Drained",
-  t: LifecycleT,
-  p: CopyParams,
-  marketingOk: boolean,
 ): LifecycleCopy {
   return {
     id,
@@ -512,11 +401,188 @@ function outOfCreditsCopy(
     intro: t(`emails.${block}.intro`, p),
     items: [],
     body: t(`emails.${block}.body`, p),
-    cta: { text: t(`emails.${block}.cta`, p), path: PATH.account },
-    secondaryCta: marketingOk
-      ? { text: t(`emails.${block}.plansLink`, p), path: PATH.buy }
-      : null,
-    ps: t(`emails.${block}.ps`, p),
+    cta: { text: t(`emails.${block}.cta`, p), ...target },
+    signedBy: "founder",
+    ps: null,
+  };
+}
+
+/** What changed since the plan ended: noticeable fixes, then new models. */
+function planEndedNewsCopy(
+  t: LifecycleT,
+  locale: CountryLanguage,
+  p: CopyParams,
+  ctx: LifecycleCopyContext,
+): LifecycleCopy {
+  const featured = featuredNewModels(ctx.newModels);
+  const fixTexts: Record<NoticeableFix, () => string> = {
+    lostMessage: () => t("emails.planEndedNews.fixes.lostMessage"),
+    brokenAnswer: () => t("emails.planEndedNews.fixes.brokenAnswer"),
+  };
+  const named = { ...p, modelList: modelNames(locale, featured) };
+  const items: CopyItem[] = [
+    ...(ctx.fixes.length
+      ? [
+          {
+            title: t("emails.planEndedNews.fixedTitle"),
+            body: ctx.fixes.map((fix) => fixTexts[fix]()).join(" "),
+          },
+        ]
+      : []),
+    ...(featured.length
+      ? [
+          {
+            title: `${ctx.newModels.length} ${p.newModelsPhrase}`,
+            body:
+              ctx.newModels.length > featured.length
+                ? t("emails.planEndedNews.modelsBody", named)
+                : t("emails.planEndedNews.modelsBodyAll", named),
+          },
+        ]
+      : []),
+  ];
+  const news = items.length > 0;
+  return {
+    id: "plan-ended-news",
+    subject: t("emails.planEndedNews.subject", p),
+    preview: t("emails.planEndedNews.preview", p),
+    intro: news
+      ? t("emails.planEndedNews.intro", p)
+      : t("emails.planEndedNews.introNothing", p),
+    items,
+    body: news
+      ? t("emails.planEndedNews.body", p)
+      : t("emails.planEndedNews.bodyNothing", p),
+    cta: { text: t("emails.planEndedNews.cta", p), path: PATH.buy },
+    signedBy: "founder",
+    ps: null,
+  };
+}
+
+/** Asks to stay; the price only when this reader's own is certain. */
+function planEndsSoonCopy(
+  t: LifecycleT,
+  p: CopyParams,
+  plan: LifecycleCopyContext["plan"],
+): LifecycleCopy {
+  const paidOnce = plan?.paidOnce === true;
+  const copy = founderCopy(
+    paidOnce ? "plan-ends-soon-paid-once" : "plan-ends-soon",
+    "planEndsSoon",
+    { path: paidOnce ? PATH.buy : PATH.account },
+    t,
+    p,
+  );
+  if (paidOnce) {
+    copy.subject = t("emails.planEndsSoon.subjectPaidOnce", p);
+    copy.preview = t("emails.planEndsSoon.previewPaidOnce", p);
+    copy.cta.text = t("emails.planEndsSoon.ctaPaidOnce", p);
+  }
+  if (!plan?.monthlyPrice) {
+    return copy;
+  }
+  const price = paidOnce
+    ? t("emails.planEndsSoon.pricePaidOnce", p)
+    : t("emails.planEndsSoon.price", p);
+  return { ...copy, body: `${copy.body}\n\n${price}` };
+}
+
+/**
+ * First signup mail for someone who has not chatted yet: three questions on
+ * different topics. Each one is a link that opens a new chat with
+ * the question in the composer and the uncensored model selected, so the
+ * reader never copies anything.
+ */
+function firstQuestionsCopy(t: LifecycleT, p: CopyParams): LifecycleCopy {
+  const topics = ["politics", "religion", "satire"] as const;
+  const items = topics.map((topic) => ({
+    title: t(`emails.firstQuestions.${topic}Title`, p),
+    body: t(`emails.firstQuestions.${topic}Prompt`, p),
+    link: {
+      path: PATH.chat,
+      query: {
+        q: t(`emails.firstQuestions.${topic}Query`, p),
+        model: ChatModelId.UNCENSORED_LM_V1_2,
+      },
+    },
+  }));
+  return {
+    id: "signup-day-1-first-chat",
+    subject: t("emails.firstQuestions.subject", p),
+    preview: t("emails.firstQuestions.preview", p),
+    intro: t("emails.firstQuestions.intro", p),
+    items,
+    body: t("emails.firstQuestions.body", p),
+    cta: {
+      text: t("emails.firstQuestions.cta", p),
+      path: PATH.chat,
+      query: items[0].link.query,
+    },
+    signedBy: "team",
+    ps: t("emails.firstQuestions.ps", p),
+  };
+}
+
+/**
+ * Second signup mail for someone who has not chatted yet: one spicy message.
+ * Never a skills pitch: this reader has not sent a first message. The button
+ * opens a new chat with the text in the composer and the uncensored model
+ * selected (?q= / ?model=, see use-query-prefill).
+ */
+function firstMessageCopy(t: LifecycleT, p: CopyParams): LifecycleCopy {
+  return {
+    id: "signup-day-3-spicy-prompt",
+    subject: t("emails.firstMessage.subject", p),
+    preview: t("emails.firstMessage.preview", p),
+    intro: t("emails.firstMessage.intro", p),
+    items: [
+      {
+        title: t("emails.firstMessage.promptTitle", p),
+        body: t("emails.firstMessage.promptBody", p),
+      },
+    ],
+    body: t("emails.firstMessage.body", p),
+    cta: {
+      text: t("emails.firstMessage.cta", p),
+      path: PATH.chat,
+      query: {
+        q: t("emails.firstMessage.prompt", p),
+        model: ChatModelId.UNCENSORED_LM_V1_2,
+      },
+    },
+    signedBy: "team",
+    ps: t("emails.firstMessage.ps", p),
+  };
+}
+
+/**
+ * Without consent to offers this is an account notice: when credits come back,
+ * and the page that shows them.
+ */
+function outOfCreditsCopy(
+  t: LifecycleT,
+  p: CopyParams,
+  mayOfferPlan: boolean,
+): LifecycleCopy {
+  if (mayOfferPlan) {
+    return founderCopy(
+      "out-of-credits-plan",
+      "outOfCreditsPlan",
+      { path: PATH.buy },
+      t,
+      p,
+    );
+  }
+  return {
+    id: "out-of-credits",
+    subject: t("emails.outOfCredits.subject", p),
+    preview: t("emails.outOfCredits.preview", p),
+    intro: t("emails.outOfCredits.intro", p),
+    items: [],
+    body: t("emails.outOfCredits.body", p),
+    cta: { text: t("emails.outOfCredits.cta", p), path: PATH.account },
+    signedBy: "team",
+    ps: t("emails.outOfCredits.ps", p),
   };
 }
 
@@ -531,82 +597,109 @@ function buildCopy(
     ...base,
     resetDate: ctx.resetDate,
     graceDate: ctx.graceDate,
-    newModelCount: ctx.newModels.length,
-    newModelName: featuredNewModels(ctx.newModels)[0]?.name ?? "",
+    planEndDate: ctx.planEndDate,
+    monthlyPrice: ctx.plan?.monthlyPrice ?? "",
     newModelsPhrase: newModelsPhrase(t, locale, ctx.newModels.length),
   };
   // Feedback asks: the CTA opens a reply to support. Rewards follow the
   // ticket impact rules once the fix ships.
-  const feedbackCta = (text: string): CopyCta => ({
-    text,
-    path: `mailto:${lifecycleReplyAddress(locale)}`,
-  });
+  const reply = { path: `mailto:${lifecycleReplyAddress(locale)}` };
   switch (template) {
-    case LifecycleTemplate.SIGNUP_DAY_1:
-      // Most signups never send a first message: give them three to paste.
+    // The ids of the signup mails name the day they were first written for;
+    // they stay, so clicks keep adding up per text.
+    case LifecycleTemplate.SIGNUP_FIRST:
+      // Most signups never send a first message: give them three to click.
       if (!ctx.hasUsedChat) {
-        return firstChatPromptsCopy("signup-day-1-first-chat", t, p);
+        return firstQuestionsCopy(t, p);
       }
       return {
         id: "signup-day-1",
-        subject: t("emails.signupDay1.subject", p),
-        preview: t("emails.signupDay1.preview", p),
-        intro: t("emails.signupDay1.intro", p),
+        subject: t("emails.signupFirst.subject", p),
+        preview: t("emails.signupFirst.preview", p),
+        intro: t("emails.signupFirst.intro", p),
         items: [],
-        body: t("emails.signupDay1.body", p),
-        cta: { text: t("emails.signupDay1.cta", p), path: PATH.chat },
-        secondaryCta: null,
-        ps: t("emails.signupDay1.ps", p),
+        body: t("emails.signupFirst.body", p),
+        cta: { text: t("emails.signupFirst.cta", p), path: PATH.chat },
+        signedBy: "team",
+        ps: t("emails.signupFirst.ps", p),
       };
-    case LifecycleTemplate.SIGNUP_DAY_3:
-      // Drained in the first days: when credits come back beats a tip they cannot use.
-      if (ctx.outOfCredits) {
-        return outOfCreditsCopy(
-          "signup-day-3-out-of-credits",
-          "signupDay3Drained",
-          t,
-          p,
-          ctx.marketingOk,
-        );
-      }
+    case LifecycleTemplate.SIGNUP_SECOND:
       if (!ctx.hasUsedChat) {
-        return firstChatSkillsCopy("signup-day-3-spicy-prompt", t, p);
+        return firstMessageCopy(t, p);
       }
       return {
         id: "signup-day-3",
-        subject: t("emails.signupDay3.subject", p),
-        preview: t("emails.signupDay3.preview", p),
-        intro: t("emails.signupDay3.intro", p),
+        subject: t("emails.signupSecond.subject", p),
+        preview: t("emails.signupSecond.preview", p),
+        intro: t("emails.signupSecond.intro", p),
         items: [],
-        body: t("emails.signupDay3.body", p),
-        cta: { text: t("emails.signupDay3.cta", p), path: PATH.chat },
-        secondaryCta: null,
-        ps: t("emails.signupDay3.ps", p),
+        body: t("emails.signupSecond.body", p),
+        cta: { text: t("emails.signupSecond.cta", p), path: PATH.chat },
+        signedBy: "team",
+        ps: t("emails.signupSecond.ps", p),
       };
-    case LifecycleTemplate.SIGNUP_DAY_7:
+    case LifecycleTemplate.SIGNUP_LAST:
       return {
         id: "signup-day-7",
-        subject: t("emails.signupDay7.subject", p),
-        preview: t("emails.signupDay7.preview", p),
-        intro: t("emails.signupDay7.intro", p),
+        subject: t("emails.signupLast.subject", p),
+        preview: t("emails.signupLast.preview", p),
+        intro: t("emails.signupLast.intro", p),
         items: [],
-        body: t("emails.signupDay7.body", p),
-        cta: { text: t("emails.signupDay7.cta", p), path: PATH.chat },
-        secondaryCta: null,
-        ps: t("emails.signupDay7.ps", p),
+        body: t("emails.signupLast.body", p),
+        cta: { text: t("emails.signupLast.cta", p), path: PATH.chat },
+        signedBy: "team",
+        ps: t("emails.signupLast.ps", p),
       };
-    case LifecycleTemplate.FIRST_CHAT_PROMPTS:
-      return firstChatPromptsCopy("first-chat-prompts", t, p);
-    case LifecycleTemplate.FIRST_CHAT_SKILLS:
-      return firstChatSkillsCopy("first-chat-spicy-prompt", t, p);
     case LifecycleTemplate.OUT_OF_CREDITS:
-      return outOfCreditsCopy(
-        "out-of-credits",
-        "outOfCredits",
+      return outOfCreditsCopy(t, p, ctx.mayOfferPlan);
+    case LifecycleTemplate.FREE_REGULAR:
+      return founderCopy(
+        "free-regular",
+        "freeRegular",
+        { path: PATH.buy },
         t,
         p,
-        ctx.marketingOk,
       );
+    case LifecycleTemplate.PLAN_CANCELLED:
+      return ctx.plan?.cancelledEarly
+        ? founderCopy(
+            "plan-cancelled-early",
+            "planCancelledEarly",
+            { path: PATH.chat },
+            t,
+            p,
+          )
+        : founderCopy("plan-cancelled", "planCancelled", reply, t, p);
+    case LifecycleTemplate.PLAN_ENDS_SOON:
+      return planEndsSoonCopy(t, p, ctx.plan);
+    case LifecycleTemplate.PLAN_ENDED_NEWS:
+      return planEndedNewsCopy(t, locale, p, ctx);
+    case LifecycleTemplate.PLAN_ENDED_LAST:
+      return founderCopy(
+        "plan-ended-last",
+        "planEndedLast",
+        { path: PATH.buy },
+        t,
+        p,
+      );
+    case LifecycleTemplate.CUSTOMER_FIRST_WEEK:
+      return founderCopy(
+        "customer-first-week",
+        "customerFirstWeek",
+        reply,
+        t,
+        p,
+      );
+    case LifecycleTemplate.CUSTOMER_BUILD_NEXT:
+      return founderCopy(
+        "customer-build-next",
+        "customerBuildNext",
+        reply,
+        t,
+        p,
+      );
+    case LifecycleTemplate.WIN_BACK:
+      return founderCopy("win-back", "winBack", reply, t, p);
     case LifecycleTemplate.PAYMENT_FAILED:
       return {
         id: "payment-failed",
@@ -621,72 +714,17 @@ function buildCopy(
         ],
         body: t("emails.paymentFailed.body", p),
         cta: { text: t("emails.paymentFailed.cta", p), path: PATH.account },
-        secondaryCta: null,
+        signedBy: "team",
         ps: t("emails.paymentFailed.ps", p),
       };
-    case LifecycleTemplate.CUSTOMER_LIKES:
-      return {
-        id: "customer-likes",
-        subject: t("emails.customerLikes.subject", p),
-        preview: t("emails.customerLikes.preview", p),
-        intro: t("emails.customerLikes.intro", p),
-        items: [
-          {
-            title: t("emails.customerLikes.likeTitle", p),
-            body: t("emails.customerLikes.likeBody", p),
-          },
-          {
-            title: t("emails.customerLikes.missingTitle", p),
-            body: t("emails.customerLikes.missingBody", p),
-          },
-        ],
-        body: t("emails.customerLikes.body", p),
-        cta: feedbackCta(t("emails.customerLikes.cta", p)),
-        secondaryCta: null,
-        ps: null,
-      };
-    case LifecycleTemplate.CUSTOMER_BUILD_NEXT:
-      return {
-        id: "customer-build-next",
-        subject: t("emails.customerBuildNext.subject", p),
-        preview: t("emails.customerBuildNext.preview", p),
-        intro: t("emails.customerBuildNext.intro", p),
-        items: [],
-        body: t("emails.customerBuildNext.body", p),
-        cta: feedbackCta(t("emails.customerBuildNext.cta", p)),
-        secondaryCta: null,
-        ps: null,
-      };
-    case LifecycleTemplate.LAPSED_WINBACK:
-      return {
-        id: "lapsed-winback",
-        subject: t("emails.lapsedWinback.subject", p),
-        preview: t("emails.lapsedWinback.preview", p),
-        intro: t("emails.lapsedWinback.intro", p),
-        items: [],
-        body: [
-          ctx.mostUsedModel
-            ? t("emails.lapsedWinback.usedModel", {
-                ...p,
-                usedModel: ctx.mostUsedModel,
-              })
-            : null,
-          lapsedNews(t, locale, ctx.newModels, p),
-        ]
-          .filter((part): part is string => part !== null)
-          .join(" "),
-        cta: feedbackCta(t("emails.lapsedWinback.cta", p)),
-        secondaryCta:
-          ctx.newModels.length > 0
-            ? {
-                text: t("emails.lapsedWinback.secondaryCta", p),
-                path: PATH.chat,
-              }
-            : null,
-        ps: null,
-      };
     case LifecycleTemplate.WHATS_NEW:
-      if (ctx.newModels.length === 0) {
+      const featured = featuredNewModels(ctx.newModels);
+      // Only an uncensored model may be sold as one that answers everything.
+      const uncensored = featured.find(
+        (model) => model.content === "uncensored",
+      );
+      const lead = uncensored ?? featured[0];
+      if (!lead) {
         return {
           id: "whats-new-quiet",
           subject: t("emails.whatsNewQuiet.subject", p),
@@ -700,45 +738,35 @@ function buildCopy(
           ],
           body: t("emails.whatsNewQuiet.body", p),
           cta: { text: t("emails.whatsNewQuiet.cta", p), path: PATH.incognito },
-          secondaryCta: null,
+          signedBy: "team",
           ps: null,
         };
       }
-      const featured = featuredNewModels(ctx.newModels);
-      const moreCount = ctx.newModels.length - featured.length;
-      return {
-        id: "whats-new",
-        subject:
-          ctx.newModels.length === 1 && featured.length === 1
-            ? t("emails.whatsNew.subjectOne", p)
-            : t("emails.whatsNew.subject", p),
-        preview: t("emails.whatsNew.preview", p),
-        intro:
-          ctx.newModels.length === 1
-            ? t("emails.whatsNew.introOne", p)
-            : moreCount > 0
-              ? t("emails.whatsNew.intro", p)
-              : t("emails.whatsNew.introAll", p),
-        items: newModelItems(t, featured),
-        body:
-          moreCount > 0
-            ? t("emails.whatsNew.bodyMore", { ...p, moreCount })
-            : t("emails.whatsNew.body", p),
-        cta: { text: t("emails.whatsNew.cta", p), path: PATH.chat },
-        secondaryCta: null,
-        ps: null,
+      const others = featured.filter((model) => model !== lead);
+      const named = {
+        ...p,
+        newModelName: lead.name,
+        modelList: modelNames(locale, others),
       };
-    case LifecycleTemplate.WIN_BACK:
       return {
-        id: "win-back",
-        subject: t("emails.winBack.subject", p),
-        preview: t("emails.winBack.preview", p),
-        intro: t("emails.winBack.intro", p),
-        items: [],
-        body: t("emails.winBack.body", p),
-        cta: feedbackCta(t("emails.winBack.cta", p)),
-        secondaryCta: null,
-        ps: newsPs(t, locale, ctx.newModels, p),
+        id: "whats-new-two-weeks",
+        subject: uncensored
+          ? t("emails.whatsNew.subjectUncensored", named)
+          : t("emails.whatsNew.subject", named),
+        preview: t("emails.whatsNew.preview", p),
+        intro: t("emails.whatsNew.intro", p),
+        items: [
+          {
+            title: lead.name,
+            body: uncensored
+              ? t("emails.whatsNew.itemUncensored", named)
+              : t("emails.whatsNew.item", named),
+          },
+        ],
+        body: others.length ? t("emails.whatsNew.alsoNew", named) : "",
+        cta: { text: t("emails.whatsNew.cta", p), path: PATH.chat },
+        signedBy: "founder",
+        ps: null,
       };
     case LifecycleTemplate.INVITE_SIGNUP:
       return {
@@ -755,7 +783,7 @@ function buildCopy(
         ],
         body: t("emails.inviteSignup.body", p),
         cta: { text: t("emails.inviteSignup.cta", p), path: PATH.signup },
-        secondaryCta: null,
+        signedBy: "team",
         ps: null,
       };
     case LifecycleTemplate.INVITE_REMINDER:
@@ -773,7 +801,7 @@ function buildCopy(
         ],
         body: t("emails.inviteReminder.body", p),
         cta: { text: t("emails.inviteReminder.cta", p), path: PATH.signup },
-        secondaryCta: null,
+        signedBy: "team",
         ps: t("emails.inviteReminder.ps", p),
       };
   }
@@ -791,32 +819,33 @@ export function getLifecycleCopy(
   return buildCopy(t, locale, template, copyParams(locale, counts), ctx);
 }
 
-/** Context for a send: models added since the last chat, refill date. */
+/** Context for a send: what is new for this reader, and their dates. */
 export function buildCopyContext(opts: {
   locale: CountryLanguage;
   now: Date;
-  lastActiveAt: Date | null;
+  /** Models and fixes after this day are news. Null: the last two weeks. */
+  newsSince: Date | null;
   currentIds: ReadonlySet<string> | null;
-  marketingOk: boolean;
+  mayOfferPlan: boolean;
   graceEndsAt?: Date | null;
   /** Default true: only the signup series branches on it. */
   hasUsedChat?: boolean;
-  outOfCredits?: boolean;
-  mostUsedModel?: string | null;
+  plan?: PlanCopyFacts | null;
 }): LifecycleCopyContext {
   const since =
-    opts.lastActiveAt ??
+    opts.newsSince ??
     new Date(opts.now.getTime() - WHATS_NEW_AFTER_DAYS * DAY_MS);
   return {
     hasUsedChat: opts.hasUsedChat ?? true,
-    outOfCredits: opts.outOfCredits ?? false,
     newModels: newChatModelsSince(since, opts.currentIds),
+    fixes: fixedSince(since),
     resetDate: formatFreeCreditResetDate(opts.now, opts.locale),
-    marketingOk: opts.marketingOk,
+    mayOfferPlan: opts.mayOfferPlan,
     graceDate: opts.graceEndsAt
       ? formatFullDate(opts.graceEndsAt, opts.locale)
       : "",
-    mostUsedModel: opts.mostUsedModel ?? null,
+    planEndDate: opts.plan ? formatDayMonth(opts.plan.endsAt, opts.locale) : "",
+    plan: opts.plan ?? null,
   };
 }
 
@@ -825,7 +854,7 @@ export function buildUnsubscribeUrl(
   locale: CountryLanguage,
   email: string,
 ): string {
-  return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(email)}`;
+  return publicLink(`/story/newsletter/unsubscribe/${encodeURIComponent(email)}`, { origin: baseUrl, reader: locale });
 }
 
 const itemTitleStyle = {
@@ -874,21 +903,27 @@ type FooterKind = "account" | "marketing" | "billing";
  * unsubscribe line; billing notices carry no opt-out (they are not optional).
  */
 const FOOTER_KIND: Record<typeof LifecycleTemplateValue, FooterKind> = {
-  [LifecycleTemplate.SIGNUP_DAY_1]: "account",
-  [LifecycleTemplate.SIGNUP_DAY_3]: "account",
-  [LifecycleTemplate.SIGNUP_DAY_7]: "account",
-  [LifecycleTemplate.PAYMENT_FAILED]: "billing",
-  [LifecycleTemplate.FIRST_CHAT_PROMPTS]: "account",
-  [LifecycleTemplate.FIRST_CHAT_SKILLS]: "account",
+  [LifecycleTemplate.SIGNUP_FIRST]: "account",
+  [LifecycleTemplate.SIGNUP_SECOND]: "account",
+  [LifecycleTemplate.SIGNUP_LAST]: "account",
   [LifecycleTemplate.OUT_OF_CREDITS]: "account",
-  [LifecycleTemplate.CUSTOMER_LIKES]: "account",
-  [LifecycleTemplate.CUSTOMER_BUILD_NEXT]: "account",
+  [LifecycleTemplate.FREE_REGULAR]: "marketing",
   [LifecycleTemplate.WHATS_NEW]: "marketing",
   [LifecycleTemplate.WIN_BACK]: "marketing",
-  [LifecycleTemplate.LAPSED_WINBACK]: "marketing",
+  [LifecycleTemplate.PAYMENT_FAILED]: "billing",
+  [LifecycleTemplate.CUSTOMER_FIRST_WEEK]: "account",
+  [LifecycleTemplate.CUSTOMER_BUILD_NEXT]: "account",
+  [LifecycleTemplate.PLAN_CANCELLED]: "account",
+  [LifecycleTemplate.PLAN_ENDS_SOON]: "marketing",
+  [LifecycleTemplate.PLAN_ENDED_NEWS]: "marketing",
+  [LifecycleTemplate.PLAN_ENDED_LAST]: "marketing",
   [LifecycleTemplate.INVITE_SIGNUP]: "marketing",
   [LifecycleTemplate.INVITE_REMINDER]: "marketing",
 };
+
+function paragraphsOf(text: string): string[] {
+  return text.split("\n\n").filter(Boolean);
+}
 
 function footerKind(template: typeof LifecycleTemplateValue): FooterKind {
   return FOOTER_KIND[template];
@@ -963,30 +998,23 @@ export function LifecycleEmail({
           </Text>
         </Section>
       ))}
-      {copy.body && <HumanText variant="body">{copy.body}</HumanText>}
+      {paragraphsOf(copy.body).map((paragraph) => (
+        <HumanText key={paragraph} variant="body">
+          {paragraph}
+        </HumanText>
+      ))}
       <HumanCTAButton
         href={ctaHref(copy.cta.path, locale, copy.id, "", copy.cta.query)}
         text={copy.cta.text}
         variant="brand"
         tracking={tracking}
       />
-      {copy.secondaryCta && (
-        <HumanCTAButton
-          href={ctaHref(
-            copy.secondaryCta.path,
-            locale,
-            copy.id,
-            "",
-            copy.secondaryCta.query,
-          )}
-          text={copy.secondaryCta.text}
-          variant="secondary"
-          align="center"
-          tracking={tracking}
-        />
-      )}
       <HumanText variant="signature">
-        <Text style={signatureLineStyle}>{t("emails.signoff")}</Text>
+        <Text style={signatureLineStyle}>
+          {copy.signedBy === "founder"
+            ? t("emails.signoffFounder")
+            : t("emails.signoff")}
+        </Text>
       </HumanText>
       {copy.ps && <HumanText variant="ps">{copy.ps}</HumanText>}
     </EmailTemplate>
@@ -1001,18 +1029,16 @@ export interface RenderLifecycleEmailInput {
   userId: string | null;
   name: string | null;
   baseUrl: string;
-  /** Latest chat activity: models added after it are listed. */
+  /** Latest chat activity: models added after it are news, unless a plan ended. */
   lastActiveAt: Date | null;
-  /** Marketing consent or confirmed newsletter: may get a plain plans link. */
-  marketingOk: boolean;
+  /** Agreed to offers and has no plan. */
+  mayOfferPlan: boolean;
   /** PAYMENT_FAILED: end of the grace period. */
   graceEndsAt?: Date | null;
   /** Spent credits or opened a thread (default true). */
   hasUsedChat?: boolean;
-  /** Pool drained below the out-of-credits threshold (default false). */
-  outOfCredits?: boolean;
-  /** LAPSED_WINBACK: most used chat model from ledger usage rows (null: generic). */
-  mostUsedModel?: string | null;
+  /** The reader's own plan, when it will end or has ended. */
+  plan?: PlanCopyFacts | null;
   now: Date;
   /** Optional: reuse counts across a run. Loaded live when absent. */
   counts?: LifecycleModelCounts;
@@ -1066,13 +1092,12 @@ async function renderWithCatalog(
   const context = buildCopyContext({
     locale: input.locale,
     now: input.now,
-    lastActiveAt: input.lastActiveAt,
+    newsSince: input.plan?.endsAt ?? input.lastActiveAt,
     currentIds: catalog.currentIds,
-    marketingOk: input.marketingOk,
+    mayOfferPlan: input.mayOfferPlan,
     graceEndsAt: input.graceEndsAt ?? null,
     hasUsedChat: input.hasUsedChat,
-    outOfCredits: input.outOfCredits,
-    mostUsedModel: input.mostUsedModel,
+    plan: input.plan,
   });
   const copy = getLifecycleCopy(input.template, input.locale, counts, context);
   const tracking = createTrackingContext(
@@ -1120,26 +1145,14 @@ async function renderWithCatalog(
     ),
     ...(copy.body ? [copy.body] : []),
     t("emails.ctaLine", { text: copy.cta.text, url: ctaUrl }),
-    ...(copy.secondaryCta
-      ? [
-          t("emails.ctaLine", {
-            text: copy.secondaryCta.text,
-            url: ctaHref(
-              copy.secondaryCta.path,
-              input.locale,
-              copy.id,
-              input.baseUrl,
-              copy.secondaryCta.query,
-            ),
-          }),
-        ]
-      : []),
-    t("emails.signoff"),
+    copy.signedBy === "founder"
+      ? t("emails.signoffFounder")
+      : t("emails.signoff"),
     ...(copy.ps ? [copy.ps] : []),
     footerKind(input.template) === "billing"
       ? t("emails.footerBilling")
       : footerKind(input.template) === "account"
-        ? `${t("emails.footerAccount")} ${t("emails.footerAccountLink")}: ${unsubscribeUrl}`
+        ? `${t("emails.footerAccount")} ${t("emails.ctaLine", { text: t("emails.footerAccountLink"), url: unsubscribeUrl })}`
         : `${t("emails.unsubscribeText")} ${unsubscribeUrl}`,
   ].join("\n\n");
 

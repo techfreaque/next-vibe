@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Total pendaftaran",
   sent: "Email terkirim",
   sent24h: "Terkirim dalam 24 jam terakhir",
-  paid: "Pembayaran pertama setelah pendaftaran",
+  paid: "Membayar dalam 7 hari setelah email",
   pausedTitle: "Pengiriman terjadwal dijeda",
   runningTitle: "Pengiriman terjadwal aktif",
   pausedBody:
     "Pendaftaran dan pengiriman terjadwal dijeda. Anda masih bisa meninjau atau mendaftarkan akun baru yang memenuhi syarat secara manual.",
+  noSendsTitle: "Email rangkaian dimatikan",
+  noSendsBody:
+    "Batas per proses adalah 0, jadi tidak ada email rangkaian yang dikirim. Kontak tetap didaftarkan dan pemberitahuan pembayaran gagal tetap dikirim.",
   runningBody:
     "Proses terjadwal mendaftarkan kontak yang memenuhi syarat dan memproses email yang waktunya sudah tiba.",
   interval: "Jeda minimum antaremail (jam)",

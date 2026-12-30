@@ -1,48 +1,93 @@
 /**
- * Lifecycle journey definitions - data, not code.
+ * Lifecycle journeys as data. A journey belongs to one state of a person
+ * (eligibility.ts decides which one they are in) and holds the mails of that
+ * state. Leaving the state ends the journey.
  *
- * A journey is a sequence of steps. Each step = delay (hours, measured from the
- * previous step was sent; for step 0 from the trigger event or backfill start)
- * + email template. Entry and exit conditions live in eligibility.ts so they are
- * pure and unit tested.
- *
- * Design rules (2026-11-25 redesign, signed-up users):
- *  - One job per email, one call to action. Fewer, better emails.
- *  - Day 0 is the transactional signup welcome (user/public/signup/email.tsx).
- *    Unverified addresses get nothing from here, ever.
- *  - SERVICE journeys help a user use what they signed up for (first chat,
- *    credits ran out). They go to every verified account, no newsletter opt-in
- *    needed, and still honor unsubscribe/bounce suppression.
- *  - MARKETING journeys (what's new, win-back) need marketing consent or a
- *    confirmed newsletter opt-in while `requireUserMarketingConsent` is on.
- *  - Each journey runs at most once per contact (unique email+journey), one
- *    journey at a time, and the global cap keeps `minHoursBetweenEmails`
- *    between any two journey/campaign emails.
+ *  - Day 0 is the signup mail (user/public/signup/email.tsx). Unverified
+ *    addresses get nothing from here.
+ *  - A step is due a fixed time after the state began, or before the plan
+ *    ends. A step whose successor is already due is skipped, never sent late.
+ *  - Steps that sell or bring news need marketing consent (`needsConsent`);
+ *    the others help with an account or a running plan and still honor every
+ *    opt-out and bounce.
+ *  - Each journey runs once per contact, one journey at a time. Everything we
+ *    send counts into one limit (see nextMailAllowedAt in eligibility.ts).
  */
 
 import type { LifecycleJourneyValue, LifecycleTemplateValue } from "./enum";
 import { LifecycleJourney, LifecycleTemplate } from "./enum";
 
-export interface JourneyStep {
-  delayHours: number;
-  template: typeof LifecycleTemplateValue;
+/**
+ * The rewritten journeys start here, after the December newsletter, no matter
+ * when the code goes live. Before it only the mails that ran already go out,
+ * and nobody gets one of them earlier. Remove it with everything that reads it
+ * once the date has passed.
+ */
+export const REWRITE_START = new Date("2027-01-02T22:00:00Z");
+
+/** These ran before the rewrite, with the same text. */
+const RUNNING_BEFORE_REWRITE: readonly (typeof LifecycleTemplateValue)[] = [
+  LifecycleTemplate.SIGNUP_FIRST,
+  LifecycleTemplate.SIGNUP_SECOND,
+  LifecycleTemplate.SIGNUP_LAST,
+  LifecycleTemplate.OUT_OF_CREDITS,
+  LifecycleTemplate.INVITE_SIGNUP,
+  LifecycleTemplate.INVITE_REMINDER,
+];
+
+export function waitsForRewrite(
+  { template }: Pick<JourneyStep, "template">,
+  now: Date,
+): boolean {
+  return now < REWRITE_START && !RUNNING_BEFORE_REWRITE.includes(template);
 }
 
-/** service = account help, no newsletter consent needed; marketing = needs consent. */
-export type JourneyKind = "service" | "marketing";
+const SIGNUP_ENTRY_BEFORE_REWRITE_MS = 48 * 3_600_000;
+
+/** Until the rewrite only accounts of the last two days enter the signup series. */
+export function entersAfterRewrite(
+  journeyKey: typeof LifecycleJourneyValue,
+  triggerAt: Date,
+  now: Date,
+): boolean {
+  return (
+    now < REWRITE_START &&
+    journeyKey === LifecycleJourney.UNPAID_SIGNUP &&
+    now.getTime() - triggerAt.getTime() > SIGNUP_ENTRY_BEFORE_REWRITE_MS
+  );
+}
+
+export interface JourneyStep {
+  /** What `afterHours` counts from. A step without its anchor is skipped. */
+  from: "start" | "planEnd";
+  /** Negative: before the anchor. */
+  afterHours: number;
+  template: typeof LifecycleTemplateValue;
+  needsConsent: boolean;
+}
 
 export interface JourneyConfig {
   key: typeof LifecycleJourneyValue;
-  kind: JourneyKind;
+  /** Empty: retired. Its old rows stay readable, nobody enters it. */
   steps: readonly JourneyStep[];
+  /** Retired journeys with the same purpose: whoever had one skips this. */
+  replaces: readonly (typeof LifecycleJourneyValue)[];
 }
 
-/** Days without chat activity before the "what's new" email. */
-export const WHATS_NEW_AFTER_DAYS = 7;
-/** Days without chat activity before the win-back email. */
+/** Days without chat activity before the "what's new" mail. */
+export const WHATS_NEW_AFTER_DAYS = 14;
+/** Days without chat activity before the last mail to a free user. */
 export const WIN_BACK_AFTER_DAYS = 30;
-/** Lapsed payers: days without activity before "why did you stop?". */
-export const LAPSED_WINBACK_AFTER_DAYS = 14;
+/** Age at which the signup series is over, sent or not. */
+export const SIGNUP_SERIES_DAYS = 14;
+/** Chatting on this many different days within 30 makes a free user a regular. */
+export const REGULAR_CHAT_DAYS = 3;
+/** The renewal was switched off this soon after buying: nothing went wrong yet. */
+export const EARLY_CANCEL_HOURS = 24;
+/** Mails from journeys and newsletters one person gets in any seven days. */
+export const MAX_MAILS_PER_WEEK = 2;
+/** Quiet time after an account mail (receipt, sign-in code). */
+export const ACCOUNT_MAIL_QUIET_HOURS = 24;
 /**
  * A pool is "out of credits" when paid balance + this month's free credits left
  * drop below this. Cheap models still run below it, but most do not.
@@ -51,125 +96,156 @@ export const OUT_OF_CREDITS_THRESHOLD = 5;
 /** At most this many new model names are listed in one email. */
 export const NEW_MODELS_LISTED = 3;
 
-const DAY_HOURS = 24;
+const DAY = 24;
+
+function step(
+  afterHours: number,
+  template: typeof LifecycleTemplateValue,
+  options: Partial<Pick<JourneyStep, "from" | "needsConsent">> = {},
+): JourneyStep {
+  return {
+    from: "start",
+    needsConsent: false,
+    afterHours,
+    template,
+    ...options,
+  };
+}
+
+const CONSENT = { needsConsent: true } as const;
+
+function journey(
+  key: typeof LifecycleJourneyValue,
+  steps: readonly JourneyStep[],
+  replaces: JourneyConfig["replaces"] = [],
+): JourneyConfig {
+  return { key, steps, replaces };
+}
 
 export const LIFECYCLE_JOURNEYS: Record<
   typeof LifecycleJourneyValue,
   JourneyConfig
 > = {
-  [LifecycleJourney.UNPAID_SIGNUP]: {
-    key: LifecycleJourney.UNPAID_SIGNUP,
-    kind: "service",
-    steps: [
-      { delayHours: DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_1 },
-      { delayHours: 2 * DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_3 },
-      { delayHours: 4 * DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_7 },
+  // New account, never paid. Goal: a plan.
+  [LifecycleJourney.UNPAID_SIGNUP]: journey(
+    LifecycleJourney.UNPAID_SIGNUP,
+    [
+      step(DAY, LifecycleTemplate.SIGNUP_FIRST),
+      step(3 * DAY, LifecycleTemplate.SIGNUP_SECOND),
+      step(10 * DAY, LifecycleTemplate.SIGNUP_LAST),
     ],
-  },
-  // Verified account, never chatted. Trigger: signup. Exit: first chat or purchase.
-  // Day 1: three paste-ready first messages. Day 5: one spicy message that opens the chat (never skills: this reader has not chatted).
-  [LifecycleJourney.FIRST_CHAT]: {
-    key: LifecycleJourney.FIRST_CHAT,
-    kind: "service",
-    steps: [
-      { delayHours: 24, template: LifecycleTemplate.FIRST_CHAT_PROMPTS },
-      {
-        delayHours: 4 * DAY_HOURS,
-        template: LifecycleTemplate.FIRST_CHAT_SKILLS,
-      },
+    [LifecycleJourney.FIRST_CHAT],
+  ),
+  // Free credits of the month used up. Goal: a plan.
+  [LifecycleJourney.OUT_OF_CREDITS]: journey(LifecycleJourney.OUT_OF_CREDITS, [
+    step(2, LifecycleTemplate.OUT_OF_CREDITS),
+  ]),
+  // Uses the free chat again and again, never paid. Goal: a plan.
+  [LifecycleJourney.FREE_REGULAR]: journey(LifecycleJourney.FREE_REGULAR, [
+    step(DAY, LifecycleTemplate.FREE_REGULAR, CONSENT),
+  ]),
+  // Chatted before, then quiet. Goal: the next chat.
+  [LifecycleJourney.WHATS_NEW]: journey(LifecycleJourney.WHATS_NEW, [
+    step(WHATS_NEW_AFTER_DAYS * DAY, LifecycleTemplate.WHATS_NEW, CONSENT),
+  ]),
+  [LifecycleJourney.WIN_BACK]: journey(LifecycleJourney.WIN_BACK, [
+    step(WIN_BACK_AFTER_DAYS * DAY, LifecycleTemplate.WIN_BACK, CONSENT),
+  ]),
+  // Paying customer. Goal: an answer, before they think about leaving.
+  [LifecycleJourney.CUSTOMER_CHECKIN]: journey(
+    LifecycleJourney.CUSTOMER_CHECKIN,
+    [
+      step(7 * DAY, LifecycleTemplate.CUSTOMER_FIRST_WEEK),
+      step(37 * DAY, LifecycleTemplate.CUSTOMER_BUILD_NEXT),
     ],
-  },
-  // Chatted, never paid, this month's free credits used up.
-  // Trigger: the usage that drained the pool. Exit: purchase, or credits back.
-  [LifecycleJourney.OUT_OF_CREDITS]: {
-    key: LifecycleJourney.OUT_OF_CREDITS,
-    kind: "service",
-    steps: [{ delayHours: 2, template: LifecycleTemplate.OUT_OF_CREDITS }],
-  },
-  // Chatted before, quiet for 7 days. Reason to return: models added since.
-  // Trigger: last activity. Exit: comes back.
-  [LifecycleJourney.WHATS_NEW]: {
-    key: LifecycleJourney.WHATS_NEW,
-    kind: "marketing",
-    steps: [
-      {
-        delayHours: WHATS_NEW_AFTER_DAYS * DAY_HOURS,
-        template: LifecycleTemplate.WHATS_NEW,
-      },
+  ),
+  // The plan runs but will end: cancelled, or paid once. Goal: they keep it.
+  [LifecycleJourney.PLAN_ENDING]: journey(LifecycleJourney.PLAN_ENDING, [
+    step(DAY, LifecycleTemplate.PLAN_CANCELLED),
+    step(-3 * DAY, LifecycleTemplate.PLAN_ENDS_SOON, {
+      ...CONSENT,
+      from: "planEnd",
+    }),
+  ]),
+  // The plan has ended, whether or not they still use the free chat. Goal: a
+  // plan again. After the second mail we stay silent.
+  [LifecycleJourney.PLAN_ENDED]: journey(
+    LifecycleJourney.PLAN_ENDED,
+    [
+      step(14 * DAY, LifecycleTemplate.PLAN_ENDED_NEWS, CONSENT),
+      step(45 * DAY, LifecycleTemplate.PLAN_ENDED_LAST, CONSENT),
     ],
-  },
-  // Chatted before, quiet for 30 days. Last journey email. Exit: comes back.
-  [LifecycleJourney.WIN_BACK]: {
-    key: LifecycleJourney.WIN_BACK,
-    kind: "marketing",
-    steps: [
-      {
-        delayHours: WIN_BACK_AFTER_DAYS * DAY_HOURS,
-        template: LifecycleTemplate.WIN_BACK,
-      },
+    [LifecycleJourney.LAPSED_WINBACK],
+  ),
+  // Confirmed newsletter reader without an account. Goal: signup.
+  [LifecycleJourney.NEWSLETTER_INVITE]: journey(
+    LifecycleJourney.NEWSLETTER_INVITE,
+    [
+      step(2 * DAY, LifecycleTemplate.INVITE_SIGNUP, CONSENT),
+      step(9 * DAY, LifecycleTemplate.INVITE_REMINDER, CONSENT),
     ],
-  },
-  // ACTIVE SUBSCRIBERS: relationship, not sales. Day 7 of the plan: what do
-  // you like, what's missing. ~5 weeks later: what should we build next.
-  // Pure feedback asks, no promotion, so they count as service mail to a
-  // paying customer. Exit: the plan ends (ineligible).
-  [LifecycleJourney.CUSTOMER_CHECKIN]: {
-    key: LifecycleJourney.CUSTOMER_CHECKIN,
-    kind: "service",
-    steps: [
-      { delayHours: 7 * DAY_HOURS, template: LifecycleTemplate.CUSTOMER_LIKES },
-      {
-        delayHours: 30 * DAY_HOURS,
-        template: LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-      },
-    ],
-  },
-  // LAPSED PAYERS (paid before, no live plan), quiet 14 days: why did you
-  // stop, plus models added since. Marketing (has news). Exit: back or resubscribed.
-  [LifecycleJourney.LAPSED_WINBACK]: {
-    key: LifecycleJourney.LAPSED_WINBACK,
-    kind: "marketing",
-    steps: [
-      {
-        delayHours: LAPSED_WINBACK_AFTER_DAYS * DAY_HOURS,
-        template: LifecycleTemplate.LAPSED_WINBACK,
-      },
-    ],
-  },
-  // LEAD journey (not a signed-up user): confirmed newsletter subscriber
-  // without an account. The newsletter welcome already went out on subscribe,
-  // so the invite waits 2 days. Exit: signup.
-  [LifecycleJourney.NEWSLETTER_INVITE]: {
-    key: LifecycleJourney.NEWSLETTER_INVITE,
-    kind: "marketing",
-    steps: [
-      { delayHours: 48, template: LifecycleTemplate.INVITE_SIGNUP },
-      { delayHours: 168, template: LifecycleTemplate.INVITE_REMINDER },
-    ],
-  },
+  ),
+  [LifecycleJourney.FIRST_CHAT]: journey(LifecycleJourney.FIRST_CHAT, []),
+  [LifecycleJourney.LAPSED_WINBACK]: journey(
+    LifecycleJourney.LAPSED_WINBACK,
+    [],
+  ),
 };
 
-export const LIFECYCLE_JOURNEY_LIST: readonly JourneyConfig[] = [
-  LIFECYCLE_JOURNEYS[LifecycleJourney.UNPAID_SIGNUP],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.FIRST_CHAT],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.OUT_OF_CREDITS],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.WHATS_NEW],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.WIN_BACK],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.NEWSLETTER_INVITE],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.CUSTOMER_CHECKIN],
-  LIFECYCLE_JOURNEYS[LifecycleJourney.LAPSED_WINBACK],
-];
+const HOUR_MS = 3_600_000;
 
-/** First-step delay of a journey (hours from its trigger). */
-export function firstStepDelayHours(
-  journey: typeof LifecycleJourneyValue,
-): number {
-  return LIFECYCLE_JOURNEYS[journey].steps[0].delayHours;
+/** When the state began, and when the plan ends if there is one. */
+export interface JourneyAnchors {
+  start: Date | null;
+  planEnd: Date | null;
 }
 
-/** Does this journey need marketing consent (when the setting requires it)? */
-export function journeyNeedsMarketingConsent(
-  journey: typeof LifecycleJourneyValue,
-): boolean {
-  return LIFECYCLE_JOURNEYS[journey].kind === "marketing";
+/**
+ * When step `index` is due, null when its anchor is missing. After a mail that
+ * went out late the next one keeps its distance.
+ */
+export function stepDueAt(
+  steps: readonly JourneyStep[],
+  index: number,
+  anchors: JourneyAnchors,
+  lastSentAt: Date | null = null,
+): Date | null {
+  const current = steps[index];
+  const anchor =
+    current && (current.from === "planEnd" ? anchors.planEnd : anchors.start);
+  if (!current || !anchor) {
+    return null;
+  }
+  const due = anchor.getTime() + current.afterHours * HOUR_MS;
+  const previous = steps[index - 1];
+  const distance =
+    lastSentAt && previous && previous.from === current.from
+      ? lastSentAt.getTime() +
+        (current.afterHours - previous.afterHours) * HOUR_MS
+      : due;
+  return new Date(Math.max(due, distance));
+}
+
+/**
+ * The step that fits now, counted from step `from`: steps without an anchor
+ * and steps whose successor is already due are passed over.
+ */
+export function currentStepIndex(
+  steps: readonly JourneyStep[],
+  from: number,
+  anchors: JourneyAnchors,
+  now: Date,
+): number {
+  let index = from;
+  while (index < steps.length) {
+    const nextDue = stepDueAt(steps, index + 1, anchors);
+    if (
+      stepDueAt(steps, index, anchors) !== null &&
+      (nextDue === null || nextDue > now)
+    ) {
+      break;
+    }
+    index += 1;
+  }
+  return index;
 }

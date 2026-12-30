@@ -2,31 +2,53 @@
  * Lifecycle eligibility - pure functions, no DB, no IO.
  *
  * Consent model (hard rules):
- *  - Registered users: verified address, active, not banned. SERVICE journeys
- *    (first chat, out of credits) need nothing more. MARKETING journeys (what's
- *    new, win-back) also need marketing consent or a confirmed newsletter opt-in
+ *  - Registered users: verified address, active, not banned. Steps that help
+ *    with an account or a running plan need nothing more. Steps marked
+ *    `needsConsent` also need marketing consent or a confirmed newsletter opt-in
  *    unless the admin explicitly relaxes `requireUserMarketingConsent`.
  *  - Newsletter-only contacts: ONLY status SUBSCRIBED + confirmedAt set + marketing consent.
  *    Pending, unsubscribed, bounced and complained addresses are never mailed.
  *  - Any unsubscribe / bounce / complaint / invalid marker anywhere suppresses the contact.
- *  - A card issuer dispute (disputed payment or issuer-alert refund) suppresses the
- *    account too: no "why did you leave?" or win-back mail to someone who disputed.
+ *  - A disputed payment, an issuer-alert refund or a refund that protects a card
+ *    holder suppresses the account: that is no customer who left.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
-import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
 import type { LifecycleJourneyValue } from "./enum";
 import { LifecycleJourney } from "./enum";
 import {
-  journeyNeedsMarketingConsent,
-  LAPSED_WINBACK_AFTER_DAYS,
+  ACCOUNT_MAIL_QUIET_HOURS,
+  LIFECYCLE_JOURNEYS,
+  MAX_MAILS_PER_WEEK,
+  REGULAR_CHAT_DAYS,
+  REWRITE_START,
+  SIGNUP_SERIES_DAYS,
   WHATS_NEW_AFTER_DAYS,
   WIN_BACK_AFTER_DAYS,
 } from "./journeys";
+
+/** The live plan that will not renew, or the last plan once none is live. */
+export interface PlanFacts {
+  subscriptionId: string;
+  startedAt: Date;
+  /** Null for a plan paid once: nobody cancelled it. */
+  cancelledAt: Date | null;
+  endsAt: Date;
+  /** There is a place to stay: pay again, or take the cancellation back. */
+  canStay: boolean;
+}
+
+/** What we sent this contact in the last seven days. */
+export interface RecentMail {
+  /** Journey mails and newsletters, newest first. */
+  counted: readonly Date[];
+  /** Latest receipt, sign-in code or support answer. */
+  account: Date | null;
+}
 
 export interface ContactSnapshot {
   /** Lower-cased email. */
@@ -58,22 +80,29 @@ export interface ContactSnapshot {
   segment: PaymentSegmentValue;
   /** Start of the live subscription (ACTIVE / TRIALING / PAST_DUE), else null. */
   activeSubSince: Date | null;
+  /** A live plan waits for a payment: the billing notice owns this person. */
+  paymentOverdue: boolean;
+  /** Set when every live plan will end. */
+  planEnding: PlanFacts | null;
+  /** Set when there was a plan and none is live. */
+  planEnded: PlanFacts | null;
+  /** Different days with a new chat in the last 30 days. */
+  chatDays: number;
   newsletter: {
     status: string;
     confirmedAt: Date | null;
     marketingConsent: boolean;
   } | null;
   leadStatus: string | null;
-  /** Latest lifecycle send OR campaign send to this contact. */
-  lastEmailAt: Date | null;
-  /** The card issuer disputed or flagged one of this account's payments. */
-  paymentDisputed: boolean;
+  recentMail: RecentMail;
+  /** A payment was disputed, or refunded to protect a card holder. */
+  paymentReversed: boolean;
 }
 
 /**
  * Who the user is to us right now. Decides which journeys they can get:
- *  - neverPaid: activation + value; plans only as a plain link with consent.
- *  - activeSub: paying customer; no sales, no credit nags; feedback check-ins.
+ *  - neverPaid: activation and value; asked for a plan only with consent.
+ *  - activeSub: paying customer; feedback check-ins, or asked to stay.
  *  - lapsed: paid before (subscription ended, or packs only), no live plan.
  *  - granted: credits only from admin grants (testers, creators); no sales.
  */
@@ -100,13 +129,18 @@ export function paymentSegment(flags: {
   return flags.granted ? PaymentSegment.GRANTED : PaymentSegment.NEVER_PAID;
 }
 
-/** May this user see a plain "see the plans" link? */
-export function mayMentionPlans(snapshot: ContactSnapshot): boolean {
-  const consent =
-    hasConfirmedNewsletterOptIn(snapshot) ||
-    snapshot.user?.marketingConsent === true;
+/** Agreed to get news and offers from us. */
+export function hasMarketingConsent(snapshot: ContactSnapshot): boolean {
   return (
-    consent &&
+    hasConfirmedNewsletterOptIn(snapshot) ||
+    snapshot.user?.marketingConsent === true
+  );
+}
+
+/** May a service mail ask this user to buy a plan? */
+export function mayOfferPlan(snapshot: ContactSnapshot): boolean {
+  return (
+    hasMarketingConsent(snapshot) &&
     (snapshot.segment === PaymentSegment.NEVER_PAID ||
       snapshot.segment === PaymentSegment.LAPSED)
   );
@@ -118,27 +152,14 @@ export interface EligibilitySettings {
 
 export const HeldReason = {
   SUPPRESSED: "suppressed",
-  PAID: "paid",
   NO_CONSENT: "noConsent",
   UNVERIFIED: "unverified",
   PENDING_NEWSLETTER: "pendingNewsletter",
   INACTIVE_ACCOUNT: "inactiveAccount",
   /** Lawful to mail, but nothing is due: active, has credits, or never chatted while paid. */
   NOTHING_DUE: "nothingDue",
-  /** Microsoft consumer mailbox while our Microsoft delivery path is on hold. */
-  MICROSOFT_DELIVERY_HOLD: "microsoftDeliveryHold",
 } as const;
 
-/**
- * Switch for holding the signup series to Microsoft consumer mailboxes
- * (Outlook, Hotmail, Live, MSN). Held since 12-16 (brief-lifecycle-1216:
- * "skip until delisted"): our IP was on Microsoft's S3150 block list. Released
- * 12-23: since 12-22 the mail server hands every Microsoft recipient to SES
- * (24 of 24 sends accepted, 0 S3150 rejects since). Set to true again only if
- * Microsoft delivery breaks. A held signup is counted under its own reason,
- * never as suppressed.
- */
-export const MICROSOFT_DELIVERY_HOLD = false;
 export type HeldReasonValue = (typeof HeldReason)[keyof typeof HeldReason];
 
 export type Classification =
@@ -150,9 +171,9 @@ export type Classification =
     }
   | { journey: null; held: HeldReasonValue };
 
-/** True when an unsubscribe, bounce, complaint, invalid marker or payment dispute exists. */
+/** True when an unsubscribe, bounce, complaint, invalid marker or reversed payment exists. */
 export function isSuppressed(snapshot: ContactSnapshot): boolean {
-  if (snapshot.paymentDisputed) {
+  if (snapshot.paymentReversed) {
     return true;
   }
   const newsletterBlocked =
@@ -215,63 +236,92 @@ function journey(
   return { journey: key, triggerAt, held: null };
 }
 
-/** Which journey a lawful, verified account is due for (consent not checked here). */
+const NOTHING_DUE: Classification = {
+  journey: null,
+  held: HeldReason.NOTHING_DUE,
+};
+
+/** Which journey a lawful, verified account is due for. */
 function classifyAccount(
   snapshot: ContactSnapshot,
   user: NonNullable<ContactSnapshot["user"]>,
+  consent: boolean,
   now: Date,
 ): Classification {
-  // Paying customers: feedback check-ins only. No sales, no credit nags.
   if (snapshot.segment === PaymentSegment.ACTIVE_SUB) {
-    return journey(
-      LifecycleJourney.CUSTOMER_CHECKIN,
-      snapshot.activeSubSince ?? user.createdAt,
-    );
+    if (snapshot.paymentOverdue) {
+      return NOTHING_DUE;
+    }
+    const ending = snapshot.planEnding;
+    // Every mail of that journey says how to stay. Nobody enters it while
+    // that would lead nowhere; the mails after the end still come.
+    if (ending && !ending.canStay) {
+      return NOTHING_DUE;
+    }
+    return ending
+      ? journey(
+          LifecycleJourney.PLAN_ENDING,
+          ending.cancelledAt ?? ending.startedAt,
+        )
+      : journey(
+          LifecycleJourney.CUSTOMER_CHECKIN,
+          snapshot.activeSubSince ?? user.createdAt,
+        );
+  }
+  // Counts from the end of the plan, also for people who still chat for free.
+  if (snapshot.planEnded && consent) {
+    return journey(LifecycleJourney.PLAN_ENDED, snapshot.planEnded.endsAt);
   }
   const lastActive =
     snapshot.lastActivityAt ?? snapshot.lastChatAt ?? user.createdAt;
   const quietMs = now.getTime() - lastActive.getTime();
-  // Paid before, no live plan: one respectful "why did you stop?".
-  if (snapshot.segment === PaymentSegment.LAPSED) {
-    if (quietMs >= LAPSED_WINBACK_AFTER_DAYS * DAY_MS) {
-      return journey(LifecycleJourney.LAPSED_WINBACK, lastActive);
-    }
-    if (snapshot.outOfCreditsAt) {
-      return journey(LifecycleJourney.OUT_OF_CREDITS, snapshot.outOfCreditsAt);
-    }
-    return { journey: null, held: HeldReason.NOTHING_DUE };
+  const rewriteRuns = now >= REWRITE_START;
+  const inSignupSeries =
+    !snapshot.isPaid &&
+    user.emailVerified &&
+    now.getTime() - user.createdAt.getTime() < SIGNUP_SERIES_DAYS * DAY_MS;
+  // Drained: stays here until the monthly refill, so nobody hears about
+  // models they cannot use.
+  if (snapshot.outOfCreditsAt && (rewriteRuns || !inSignupSeries)) {
+    return journey(LifecycleJourney.OUT_OF_CREDITS, snapshot.outOfCreditsAt);
   }
-  // Never paid (or credits only from admin grants): activation and value.
+  if (
+    rewriteRuns &&
+    snapshot.segment === PaymentSegment.NEVER_PAID &&
+    snapshot.chatDays >= REGULAR_CHAT_DAYS &&
+    quietMs < WHATS_NEW_AFTER_DAYS * DAY_MS &&
+    consent
+  ) {
+    return journey(LifecycleJourney.FREE_REGULAR, lastActive);
+  }
+  if (inSignupSeries) {
+    return journey(LifecycleJourney.UNPAID_SIGNUP, user.createdAt);
+  }
   if (!snapshot.hasChatted) {
-    return journey(LifecycleJourney.FIRST_CHAT, user.createdAt);
+    return NOTHING_DUE;
   }
   if (quietMs >= WIN_BACK_AFTER_DAYS * DAY_MS) {
     return journey(LifecycleJourney.WIN_BACK, lastActive);
   }
-  // Drained: stay in OUT_OF_CREDITS until the monthly refill, so nobody gets
-  // "new models" pitched while they cannot use them.
-  if (snapshot.outOfCreditsAt) {
-    return journey(LifecycleJourney.OUT_OF_CREDITS, snapshot.outOfCreditsAt);
-  }
   if (quietMs >= WHATS_NEW_AFTER_DAYS * DAY_MS) {
     return journey(LifecycleJourney.WHATS_NEW, lastActive);
   }
-  return { journey: null, held: HeldReason.NOTHING_DUE };
+  return NOTHING_DUE;
 }
 
 /**
  * Decide which journey (if any) a contact belongs to right now, or why they are
  * held back. States are mutually exclusive, checked in this order:
- *   no account + confirmed newsletter -> NEWSLETTER_INVITE
- *   active subscriber                 -> CUSTOMER_CHECKIN (service: pure feedback ask)
- *   lapsed payer, quiet >= 14 days    -> LAPSED_WINBACK   (marketing)
- *   lapsed payer, pool drained        -> OUT_OF_CREDITS   (service)
- *   never paid / granted:
- *     never chatted                   -> FIRST_CHAT       (service)
- *     quiet >= 30 days                -> WIN_BACK         (marketing)
- *     pool drained                    -> OUT_OF_CREDITS   (service, until refill)
- *     quiet >= 7 days                 -> WHATS_NEW        (marketing)
- * `triggerAt` is when the state began; the journey's first-step delay counts from it.
+ *   no account + confirmed newsletter    -> NEWSLETTER_INVITE
+ *   live plan, payment overdue           -> nothing (billing notice)
+ *   live plan that will end              -> PLAN_ENDING (nothing if it cannot be kept)
+ *   live plan                            -> CUSTOMER_CHECKIN
+ *   plan ended (with consent)            -> PLAN_ENDED
+ *   credits used up                      -> OUT_OF_CREDITS (until the refill)
+ *   chats on several days (with consent) -> FREE_REGULAR
+ *   new account                          -> UNPAID_SIGNUP
+ *   chatted before, quiet                -> WHATS_NEW, later WIN_BACK
+ * `triggerAt` is when the state began; the steps count from it.
  */
 export function classifyContact(
   snapshot: ContactSnapshot,
@@ -286,25 +336,19 @@ export function classifyContact(
     if (!snapshot.user.isActive || snapshot.user.isBanned) {
       return { journey: null, held: HeldReason.INACTIVE_ACCOUNT };
     }
-    const optIn = hasConfirmedNewsletterOptIn(snapshot);
-    if (!snapshot.user.emailVerified && !optIn) {
+    if (
+      !snapshot.user.emailVerified &&
+      !hasConfirmedNewsletterOptIn(snapshot)
+    ) {
       return { journey: null, held: HeldReason.UNVERIFIED };
     }
-    const due = classifyAccount(snapshot, snapshot.user, now);
-    if (due.journey === null) {
-      return due;
-    }
-    // Service journeys (first chat, out of credits) help the user use the
-    // account they made. Marketing journeys need an opt-in.
-    if (
-      settings.requireUserMarketingConsent &&
-      journeyNeedsMarketingConsent(due.journey) &&
-      !snapshot.user.marketingConsent &&
-      !optIn
-    ) {
-      return { journey: null, held: HeldReason.NO_CONSENT };
-    }
-    return due;
+    const consent = mayGetStep({ needsConsent: true }, snapshot, settings);
+    const due = classifyAccount(snapshot, snapshot.user, consent, now);
+    return due.journey !== null &&
+      !consent &&
+      LIFECYCLE_JOURNEYS[due.journey].steps.every((step) => step.needsConsent)
+      ? { journey: null, held: HeldReason.NO_CONSENT }
+      : due;
   }
 
   if (hasConfirmedNewsletterOptIn(snapshot)) {
@@ -316,27 +360,17 @@ export function classifyContact(
   return { journey: null, held: HeldReason.PENDING_NEWSLETTER };
 }
 
-/** Approved signup series. Chat activity and newsletter membership do not qualify or disqualify an account. */
-export function classifyUnpaidSignup(
+/** Is this step lawful for the contact? */
+export function mayGetStep(
+  step: { needsConsent: boolean },
   snapshot: ContactSnapshot,
-): Classification {
-  if (isSuppressed(snapshot)) {
-    return { journey: null, held: HeldReason.SUPPRESSED };
-  }
-  if (MICROSOFT_DELIVERY_HOLD && isMicrosoftConsumerMail(snapshot.email)) {
-    return { journey: null, held: HeldReason.MICROSOFT_DELIVERY_HOLD };
-  }
-  const user = snapshot.user;
-  if (!user || !user.emailVerified) {
-    return { journey: null, held: HeldReason.UNVERIFIED };
-  }
-  if (!user.isActive || user.isBanned) {
-    return { journey: null, held: HeldReason.INACTIVE_ACCOUNT };
-  }
-  if (snapshot.isPaid) {
-    return { journey: null, held: HeldReason.PAID };
-  }
-  return journey(LifecycleJourney.UNPAID_SIGNUP, user.createdAt);
+  settings: EligibilitySettings,
+): boolean {
+  return (
+    !step.needsConsent ||
+    !settings.requireUserMarketingConsent ||
+    hasMarketingConsent(snapshot)
+  );
 }
 
 /** Has the journey goal been reached? (exit quietly) */
@@ -348,40 +382,46 @@ export function isGoalMet(
   const cameBack =
     snapshot.lastActivityAt !== null &&
     snapshot.lastActivityAt.getTime() > enrolledAt.getTime();
+  const hasPlan = snapshot.segment === PaymentSegment.ACTIVE_SUB;
   const goalByJourney: Record<typeof LifecycleJourneyValue, boolean> = {
     [LifecycleJourney.UNPAID_SIGNUP]: snapshot.isPaid,
-    [LifecycleJourney.FIRST_CHAT]: snapshot.hasChatted || snapshot.isPaid,
-    [LifecycleJourney.OUT_OF_CREDITS]:
-      snapshot.segment === PaymentSegment.ACTIVE_SUB,
+    [LifecycleJourney.OUT_OF_CREDITS]: hasPlan,
+    [LifecycleJourney.FREE_REGULAR]: hasPlan,
     [LifecycleJourney.WHATS_NEW]: cameBack,
     [LifecycleJourney.WIN_BACK]: cameBack,
-    [LifecycleJourney.LAPSED_WINBACK]:
-      cameBack || snapshot.segment === PaymentSegment.ACTIVE_SUB,
-    // Runs its course while they pay; a lapse makes it ineligible instead.
+    // Runs its course while they pay.
     [LifecycleJourney.CUSTOMER_CHECKIN]: false,
+    [LifecycleJourney.PLAN_ENDING]: hasPlan && snapshot.planEnding === null,
+    [LifecycleJourney.PLAN_ENDED]: hasPlan,
     [LifecycleJourney.NEWSLETTER_INVITE]: snapshot.user !== null,
+    [LifecycleJourney.FIRST_CHAT]: false,
+    [LifecycleJourney.LAPSED_WINBACK]: false,
   };
   return goalByJourney[key];
 }
 
-/** Earliest moment the frequency cap lets another email go out. */
-export function capReleaseAt(
-  lastEmailAt: Date | null,
+/**
+ * The one limit on how often we write: earliest moment the next journey mail
+ * may go out. Keeps the minimum distance to the last journey mail or
+ * newsletter, at most MAX_MAILS_PER_WEEK of them in seven days, and one quiet
+ * day after an account mail. Null: right away.
+ */
+export function nextMailAllowedAt(
+  recentMail: RecentMail,
   minHoursBetweenEmails: number,
 ): Date | null {
-  if (!lastEmailAt) {
-    return null;
-  }
-  return new Date(lastEmailAt.getTime() + minHoursBetweenEmails * HOUR_MS);
-}
-
-export function capAllows(
-  lastEmailAt: Date | null,
-  now: Date,
-  minHoursBetweenEmails: number,
-): boolean {
-  const release = capReleaseAt(lastEmailAt, minHoursBetweenEmails);
-  return release === null || release.getTime() <= now.getTime();
+  const counted = recentMail.counted.toSorted(
+    (a, b) => b.getTime() - a.getTime(),
+  );
+  const latest = counted[0];
+  const oldestInQuota = counted[MAX_MAILS_PER_WEEK - 1];
+  const bounds = [
+    latest && latest.getTime() + minHoursBetweenEmails * HOUR_MS,
+    oldestInQuota && oldestInQuota.getTime() + 7 * DAY_MS,
+    recentMail.account &&
+      recentMail.account.getTime() + ACCOUNT_MAIL_QUIET_HOURS * HOUR_MS,
+  ].filter((bound) => typeof bound === "number");
+  return bounds.length ? new Date(Math.max(...bounds)) : null;
 }
 
 /**

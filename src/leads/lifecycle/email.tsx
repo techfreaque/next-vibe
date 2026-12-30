@@ -11,15 +11,12 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
-import type {
-  EmailTemplateDefinition,
-  TemplateMetadata,
-} from "@/messenger/registry/template";
+import type { EmailTemplateDefinition } from "@/messenger/registry/template";
+import { getPricingParams } from "@/products/repository-client";
 
 import { buildCopyContext, getLifecycleCopy, LifecycleEmail } from "./emails";
 import type { LifecycleTemplateValue } from "./enum";
 import { LifecycleTemplate } from "./enum";
-import type { LifecycleTranslationKey } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import type runDefinition from "./run/definition";
 import type {
@@ -45,6 +42,8 @@ type LifecycleEmailTemplate = EmailTemplateDefinition<
   typeof runDefinition.POST.allowedRoles
 >;
 
+const DAY_MS = 86_400_000;
+
 /** Stand-in for the engine's per-recipient context. */
 function previewContext(
   locale: CountryLanguage,
@@ -52,24 +51,50 @@ function previewContext(
   return buildCopyContext({
     locale,
     now: new Date(),
-    lastActiveAt: null,
+    newsSince: null,
     currentIds: null,
-    marketingOk: true,
-    graceEndsAt: new Date(Date.now() + 7 * 86_400_000),
+    mayOfferPlan: true,
+    graceEndsAt: new Date(Date.now() + 7 * DAY_MS),
+    plan: {
+      endsAt: new Date(Date.now() + 3 * DAY_MS),
+      cancelledEarly: false,
+      paidOnce: false,
+      monthlyPrice: getPricingParams(locale).planPriceMin,
+    },
   });
 }
 
+type PreviewBlock =
+  | "signupFirst"
+  | "signupSecond"
+  | "signupLast"
+  | "outOfCredits"
+  | "freeRegular"
+  | "whatsNew"
+  | "winBack"
+  | "paymentFailed"
+  | "customerFirstWeek"
+  | "customerBuildNext"
+  | "planCancelled"
+  | "planEndsSoon"
+  | "planEndedNews"
+  | "planEndedLast"
+  | "inviteSignup"
+  | "inviteReminder";
+
+/** Preview entry of one mail, named and described by its own texts. */
 function lifecycleTemplate(
   template: typeof LifecycleTemplateValue,
-  meta: Pick<
-    TemplateMetadata<LifecycleTranslationKey>,
-    "id" | "name" | "description" | "defaultSubject"
-  >,
+  id: string,
+  copy: PreviewBlock,
 ): LifecycleEmailTemplate {
   return {
     scopedTranslation,
     meta: {
-      ...meta,
+      id,
+      name: template,
+      description: `emails.${copy}.preview`,
+      defaultSubject: `emails.${copy}.subject`,
       version: "3.0.0",
       category: "emailTemplates.category",
       path: "/leads/lifecycle/email.tsx",
@@ -112,142 +137,98 @@ function lifecycleTemplate(
   };
 }
 
-export const lifecycleFirstChatEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.FIRST_CHAT_PROMPTS,
-  {
-    id: "lifecycle-first-chat",
-    name: "emailTemplates.firstChatPrompts.name",
-    description: "emailTemplates.firstChatPrompts.description",
-    defaultSubject: "emails.firstChatPrompts.subject",
-  },
+export const lifecycleSignupFirstEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_FIRST,
+  "lifecycle-signup-first",
+  "signupFirst",
 );
 
-export const lifecycleFirstChatSkillsEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.FIRST_CHAT_SKILLS,
-  {
-    id: "lifecycle-first-chat-skills",
-    name: "emailTemplates.firstChatSkills.name",
-    description: "emailTemplates.firstChatSkills.description",
-    defaultSubject: "emails.firstChatSkills.subject",
-  },
+export const lifecycleSignupSecondEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_SECOND,
+  "lifecycle-signup-second",
+  "signupSecond",
+);
+
+export const lifecycleSignupLastEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_LAST,
+  "lifecycle-signup-last",
+  "signupLast",
 );
 
 export const lifecycleOutOfCreditsEmailTemplate = lifecycleTemplate(
   LifecycleTemplate.OUT_OF_CREDITS,
-  {
-    id: "lifecycle-out-of-credits",
-    name: "emailTemplates.outOfCredits.name",
-    description: "emailTemplates.outOfCredits.description",
-    defaultSubject: "emails.outOfCredits.subject",
-  },
+  "lifecycle-out-of-credits",
+  "outOfCredits",
 );
 
-export const lifecyclePaymentFailedEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.PAYMENT_FAILED,
-  {
-    id: "lifecycle-payment-failed",
-    name: "emailTemplates.paymentFailed.name",
-    description: "emailTemplates.paymentFailed.description",
-    defaultSubject: "emails.paymentFailed.subject",
-  },
-);
-
-export const lifecycleCustomerLikesEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.CUSTOMER_LIKES,
-  {
-    id: "lifecycle-customer-likes",
-    name: "emailTemplates.customerLikes.name",
-    description: "emailTemplates.customerLikes.description",
-    defaultSubject: "emails.customerLikes.subject",
-  },
-);
-
-export const lifecycleCustomerBuildNextEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.CUSTOMER_BUILD_NEXT,
-  {
-    id: "lifecycle-customer-build-next",
-    name: "emailTemplates.customerBuildNext.name",
-    description: "emailTemplates.customerBuildNext.description",
-    defaultSubject: "emails.customerBuildNext.subject",
-  },
-);
-
-export const lifecycleLapsedWinbackEmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.LAPSED_WINBACK,
-  {
-    id: "lifecycle-lapsed-winback",
-    name: "emailTemplates.lapsedWinback.name",
-    description: "emailTemplates.lapsedWinback.description",
-    defaultSubject: "emails.lapsedWinback.subject",
-  },
+export const lifecycleFreeRegularEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.FREE_REGULAR,
+  "lifecycle-free-regular",
+  "freeRegular",
 );
 
 export const lifecycleWhatsNewEmailTemplate = lifecycleTemplate(
   LifecycleTemplate.WHATS_NEW,
-  {
-    id: "lifecycle-whats-new",
-    name: "emailTemplates.whatsNew.name",
-    description: "emailTemplates.whatsNew.description",
-    defaultSubject: "emails.whatsNew.subject",
-  },
+  "lifecycle-whats-new",
+  "whatsNew",
 );
 
 export const lifecycleWinBackEmailTemplate = lifecycleTemplate(
   LifecycleTemplate.WIN_BACK,
-  {
-    id: "lifecycle-win-back",
-    name: "emailTemplates.winBack.name",
-    description: "emailTemplates.winBack.description",
-    defaultSubject: "emails.winBack.subject",
-  },
+  "lifecycle-win-back",
+  "winBack",
+);
+
+export const lifecyclePaymentFailedEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.PAYMENT_FAILED,
+  "lifecycle-payment-failed",
+  "paymentFailed",
+);
+
+export const lifecycleCustomerFirstWeekEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.CUSTOMER_FIRST_WEEK,
+  "lifecycle-customer-first-week",
+  "customerFirstWeek",
+);
+
+export const lifecycleCustomerBuildNextEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.CUSTOMER_BUILD_NEXT,
+  "lifecycle-customer-build-next",
+  "customerBuildNext",
+);
+
+export const lifecyclePlanCancelledEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.PLAN_CANCELLED,
+  "lifecycle-plan-cancelled",
+  "planCancelled",
+);
+
+export const lifecyclePlanEndsSoonEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.PLAN_ENDS_SOON,
+  "lifecycle-plan-ends-soon",
+  "planEndsSoon",
+);
+
+export const lifecyclePlanEndedNewsEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.PLAN_ENDED_NEWS,
+  "lifecycle-plan-ended-news",
+  "planEndedNews",
+);
+
+export const lifecyclePlanEndedLastEmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.PLAN_ENDED_LAST,
+  "lifecycle-plan-ended-last",
+  "planEndedLast",
 );
 
 export const lifecycleInviteSignupEmailTemplate = lifecycleTemplate(
   LifecycleTemplate.INVITE_SIGNUP,
-  {
-    id: "lifecycle-invite-signup",
-    name: "emailTemplates.inviteSignup.name",
-    description: "emailTemplates.inviteSignup.description",
-    defaultSubject: "emails.inviteSignup.subject",
-  },
+  "lifecycle-invite-signup",
+  "inviteSignup",
 );
 
 export const lifecycleInviteReminderEmailTemplate = lifecycleTemplate(
   LifecycleTemplate.INVITE_REMINDER,
-  {
-    id: "lifecycle-invite-reminder",
-    name: "emailTemplates.inviteReminder.name",
-    description: "emailTemplates.inviteReminder.description",
-    defaultSubject: "emails.inviteReminder.subject",
-  },
-);
-
-export const lifecycleSignupDay1EmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.SIGNUP_DAY_1,
-  {
-    id: "lifecycle-signup-day-1",
-    name: "enums.template.signupDay1",
-    description: "emails.signupDay1.preview",
-    defaultSubject: "emails.signupDay1.subject",
-  },
-);
-
-export const lifecycleSignupDay3EmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.SIGNUP_DAY_3,
-  {
-    id: "lifecycle-signup-day-3",
-    name: "enums.template.signupDay3",
-    description: "emails.signupDay3.preview",
-    defaultSubject: "emails.signupDay3.subject",
-  },
-);
-
-export const lifecycleSignupDay7EmailTemplate = lifecycleTemplate(
-  LifecycleTemplate.SIGNUP_DAY_7,
-  {
-    id: "lifecycle-signup-day-7",
-    name: "enums.template.signupDay7",
-    description: "emails.signupDay7.preview",
-    defaultSubject: "emails.signupDay7.subject",
-  },
+  "lifecycle-invite-reminder",
+  "inviteReminder",
 );

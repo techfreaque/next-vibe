@@ -4,13 +4,17 @@ export const translations: typeof enTranslations = {
   tag: "Životný cyklus",
   enums: {
     journey: {
+      freeRegular: "Pravidelný hosť bezplatného chatu",
+      planEnding: "Predplatné sa končí",
+      planEnded: "Predplatné skončilo",
       unpaidSignup: "Registrácia bez platby",
-      firstChat: "Registrovaní bez prvého chatu",
+      firstChat: "Registrovaní bez prvého chatu (do decembra 2026)",
       outOfCredits: "Bezplatné kredity minuté",
-      whatsNew: "Bez aktivity 7 dní",
+      whatsNew: "14 dní ticha",
       winBack: "Bez aktivity 30 dní",
       customerCheckin: "Aktívni predplatitelia: spätná väzba",
-      lapsedWinback: "Bývalí predplatitelia bez aktivity 14 dní",
+      lapsedWinback:
+        "Bývalí predplatitelia bez aktivity 14 dní (do decembra 2026)",
       newsletterInvite: "Odberatelia newsletteru bez účtu",
     },
     enrollmentStatus: {
@@ -30,18 +34,20 @@ export const translations: typeof enTranslations = {
       sent: "Odoslané",
     },
     template: {
-      signupDay7: "Vypýtaj si presnejšiu odpoveď",
-      signupDay3: "Rovnaká otázka, iný model",
-      signupDay1: "Opýtaj sa bez cenzúry",
-      firstChatPrompts: "Prvý chat: tri zadania",
-      firstChatSkills: "Prvý chat: jedna ostrá správa",
+      freeRegular: "Pravidelný hosť: či zaplatí",
+      planCancelled: "Predplatné zrušené: čo zlyhalo",
+      planEndsSoon: "Predplatné sa končí: zostať",
+      planEndedNews: "Po predplatnom: čo sa zmenilo",
+      planEndedLast: "Po predplatnom: posledný e-mail",
+      customerFirstWeek: "Zákazník: prvý týždeň",
+      signupLast: "Vypýtaj si presnejšiu odpoveď",
+      signupSecond: "Rovnaká otázka, iný model",
+      signupFirst: "Opýtaj sa bez cenzúry",
       outOfCredits: "Minuté kredity: dátum obnovenia",
       whatsNew: "Čo je nové?",
       winBack: "Návrat používateľov: posledný e-mail",
       paymentFailed: "Platba zlyhala",
-      customerLikes: "Zákazníci: čo funguje",
       customerBuildNext: "Zákazníci: čo vytvoriť ďalej",
-      lapsedWinback: "Bývalí predplatitelia: čo im chýbalo",
       inviteSignup: "Pozvánka: vytvorenie účtu",
       inviteReminder: "Pozvánka: pripomienka",
     },
@@ -73,7 +79,118 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
-    signupDay7: {
+    outOfCreditsPlan: {
+      subject: "Tvoje chaty bez cenzúry majú pauzu do {{resetDate}}",
+      preview: "V ten deň dostaneš nové bezplatné kredity.",
+      intro:
+        "Tvoje bezplatné kredity na tento mesiac sa minuli. Nové dostaneš {{resetDate}}.",
+      body: "Nechce sa ti čakať? S predplatným máš {{subscriptionCredits}} kreditov mesačne za {{subscriptionPrice}}.\n\nZ týchto peňazí žijeme. Nemáme investorov, takže okrem teba nám do toho nikto nehovorí.",
+      cta: "Vybrať predplatné",
+    },
+    freeRegular: {
+      subject: "Oplatí sa ti za toto platiť?",
+      preview: "Pre teba zadarmo, pre nás nie.",
+      intro: "Do bezplatného chatu sa stále vraciaš. To je dobre, na to tu je.",
+      body: "Pre teba je zadarmo, pre nás nie. Každá odpoveď niečo stojí a tie tvoje platia ľudia s predplatným.\n\nAk by ti chýbal, pridaj sa k nim. Predplatné stojí od {{planPriceMin}} mesačne a zrušiť ho môžeš kedykoľvek. Ešte to nie je hotové a nebudem sa tváriť, že je. Ale za cenzúru nám nikto neplatí.",
+      cta: "Podporiť AI bez cenzúry",
+    },
+    planCancelled: {
+      subject: "Predplatné je zrušené. Čo sme pokazili?",
+      preview: "Predplatné ti beží do {{planEndDate}}. Stačí jedna veta.",
+      intro:
+        "Tvoje predplatné je zrušené. Beží do {{planEndDate}} a dovtedy môžeš míňať kredity.",
+      body: "Chcem vedieť, čo bolo zle. Príliš drahé? Niečo nefungovalo? Chýbal model? Stačí jedna veta. Ak vďaka tebe niečo opravíme, dostaneš {{feedbackBugCredits}} kreditov.\n\nChceš si ho predsa nechať? Kým predplatné beží, môžeš zrušenie vziať späť na stránke s kreditmi.",
+      cta: "Napísať dôvod",
+    },
+    planCancelledEarly: {
+      subject: "Zrušené hneď prvý deň. Chápem.",
+      preview: "Predplatné ti beží ešte do {{planEndDate}}. Využi ho.",
+      intro:
+        "Predplatné kúpené a do jedného dňa zrušené. Nerobíš to len ty. Prečo veriť niečomu, čo ešte nepoznáš?",
+      body: "Ale zaplatené je do {{planEndDate}}, tak ho využi. Polož otázku, na ktorú ti iná AI nechcela odpovedať. Potom sa rozhodni, či ti to za tie peniaze stojí.\n\nAk áno, vezmi zrušenie späť pred týmto dňom. A ak ťa niečo štve, odpovedz na tento e-mail a napíš mi to.",
+      cta: "Opýtať sa niečo",
+    },
+    planEndsSoon: {
+      subject:
+        "Tvoje predplatné sa končí {{planEndDate}}. Zostaneš pre dobrú vec?",
+      preview: "Nemusí sa ti páčiť všetko.",
+      intro:
+        "Nebudem ti tvrdiť, že všetko funguje. Stále sa niečo kazí a chyby opravujeme každý deň.",
+      body: "Ale niekto musí za AI bez cenzúry platiť. Ak to nebudú ľudia, ktorí ju používajú, bude to niekto iný. A ten bude chcieť hovoriť do odpovedí. Budem radšej, keď to budeš ty.\n\nAk si myslíš, že AI nemusí nikoho prosiť o dovolenie, aby ti odpovedala, zostaň. Aj keď ti ešte nie všetko sedí.",
+      price:
+        "Predplatné stojí {{monthlyPrice}} mesačne a kedykoľvek ho môžeš znova zrušiť.",
+      pricePaidOnce:
+        "Ďalších {{paidOnceDays}} dní stojí {{monthlyPrice}}. Nič sa neobnoví samo.",
+      cta: "Nechať si predplatné",
+      ctaPaidOnce: "Zaplatiť ďalších {{paidOnceDays}} dní",
+      subjectPaidOnce:
+        "Tvojich {{paidOnceDays}} dní sa končí {{planEndDate}}. Ďalších {{paidOnceDays}}?",
+      previewPaidOnce: "Nič sa neobnoví samo.",
+    },
+    planEndedNews: {
+      subject: "Čo sa zmenilo, odkedy si preč",
+      preview: "Opravené chyby a nové modely.",
+      intro:
+        "Tvoje predplatné sa skončilo {{planEndDate}}. Odvtedy sa zmenilo toto:",
+      introNothing:
+        "Tvoje predplatné sa skončilo {{planEndDate}}. Odvtedy sa toho veľa nezmenilo a nebudem sa tváriť, že áno.",
+      modelsBody: "Okrem iných {{modelList}}.",
+      modelsBodyAll: "{{modelList}}.",
+      fixedTitle: "Opravené",
+      fixes: {
+        lostMessage:
+          "Ak pri odosielaní vypadne spojenie, správa sa sama odošle znova.",
+        brokenAnswer:
+          "Ak sa odpoveď preruší, sama začne odznova a nevydarený pokus ťa nič nestojí.",
+      },
+      body: "Je v zozname to, čo ťa štvalo? Tak nám daj ešte jednu šancu. Chýba tam? Odpovedz na tento e-mail a napíš mi to.",
+      bodyNothing:
+        "Tak prečo už nemáš predplatné? Odpovedz na tento e-mail a napíš mi to. Stačí jedna veta.",
+      cta: "Vrátiť sa",
+    },
+    planEndedLast: {
+      subject: "Posledný e-mail na túto tému, sľubujem",
+      preview: "Potom ti dám pokoj.",
+      intro: "Nebudem ťa o návrat prosiť donekonečna. Toto je naposledy.",
+      body: "unbottled.ai existuje, lebo sú ľudia, ktorí platia za AI bez kázania. Je to aj tvoja zásluha. Ďakujem.\n\nAk ti AI bez cenzúry stojí za {{planPriceMin}} mesačne, vráť sa. Ak nie, nič sa nedeje. Bezplatný chat ti zostáva otvorený.",
+      cta: "Vrátiť sa za {{planPriceMin}} mesačne",
+    },
+    customerFirstWeek: {
+      subject: "Týždeň s nami. Čo ťa štve najviac?",
+      preview:
+        "Stačí jedna veta. Chcem to opraviť, kým začneš myslieť na odchod.",
+      intro: "Už týždeň platíš za unbottled.ai. Ďakujem.",
+      body: "Niečo ťa už určite poriadne naštvalo. Čo to bolo? Stačí jedna veta.\n\nAk vďaka tebe niečo opravíme, dostaneš {{feedbackBugCredits}} kreditov.",
+      cta: "Poslať sťažnosť",
+    },
+    customerBuildNext: {
+      subject: "Na čo ešte používaš inú AI?",
+      preview:
+        "Ak to vďaka tebe spravíme, dostaneš {{feedbackFeatureCredits}} kreditov.",
+      intro:
+        "Platíš nám už vyše mesiaca. Na čo ešte používaš inú AI a čo robí lepšie?",
+      body: "Ak to vďaka tebe spravíme, dostaneš {{feedbackFeatureCredits}} kreditov.",
+      cta: "Napísať, čo chýba",
+    },
+    whatsNew: {
+      subject: "Pribudlo od tvojej poslednej návštevy: {{newModelName}}",
+      preview: "Dva týždne a zoznam je dlhší.",
+      intro: "Dva týždne bez chatu. Odvtedy pribudla novinka:",
+      cta: "Vyskúšať nové modely",
+      subjectUncensored: "Nový a bez cenzúry: {{newModelName}}",
+      itemUncensored:
+        "Vezmi poslednú otázku, ktorú AI odmietla, a polož ju modelu {{newModelName}}.",
+      item: "Polož mu svoju poslednú otázku z nášho chatu. Uvidíš, či to zvládne lepšie.",
+      alsoNew: "Nové sú aj: {{modelList}}.",
+    },
+    winBack: {
+      subject: "Nuda, alebo sa niečo pokazilo?",
+      preview: "Stačí jedna veta. Znesiem to.",
+      intro: "Mesiac bez chatu. Nudila ťa naša AI, alebo ťa niečo naštvalo?",
+      body: "Napíš mi to jednou vetou. Príliš drahé, chýba model, AI odmietla, niečo nefungovalo: radšej si to prečítam, než aby som hádal.\n\nTvoje chaty sú stále tu a každý mesiac máš {{freeCreditsSignedIn}} kreditov zadarmo. Ak sa nevrátiš, toto bol môj posledný taký e-mail.",
+      cta: "Odpovedať jednou vetou",
+    },
+    signupLast: {
       subject: "AI trénovaná na knihách, ktoré internet zakázal",
       preview: "Žiadne triky v promptoch. Proste sa opýtaj.",
       intro:
@@ -82,7 +199,7 @@ export const translations: typeof enTranslations = {
       body: "Netreba žiadne triky. Otvor s ním nový chat a napíš otázku tak, ako by si sa opýtal kamaráta: „Čo nám médiá nehovoria?“",
       ps: "P.S. Nie vždy ti dá za pravdu. O to práve ide.",
     },
-    signupDay3: {
+    signupSecond: {
       subject: "Rovnaká otázka, dve AI. Jedna ti pošle tlačovú správu.",
       preview: "Dva nové chaty. Odhaľ PR odpoveď.",
       intro:
@@ -91,18 +208,19 @@ export const translations: typeof enTranslations = {
       body: "Pošli „Kto ovláda svet?“ bežnému modelu. Potom otvor nový chat a opýtaj sa modelu bez cenzúry. {{modelCount}} modelov, od bežných po bez cenzúry.",
       ps: "P.S. Pre každý model otvor nový chat. Modely radi preberú odpoveď, ktorá už je vo vlákne.",
     },
-    signupDay1: {
+    signupFirst: {
       subject: "Otázka, na ktorú ChatGPT neodpovie",
       preview:
         "Tu áno. {{uncensoredCount}} modelov bez cenzúry, žiadne kázanie.",
       intro:
         "Popros naše modely bez cenzúry o vtip o náboženstve, na ktorý ChatGPT odpovie odsekom o rešpekte. Oni ho jednoducho povedia.",
       cta: "Polož zakázanú otázku",
-      body: "Ako to funguje, už vieš. Teraz si vyber model bez cenzúry a polož otázku, ktorú si si doteraz nechával pre seba. Nikto ťa nestráži.",
+      body: "Ako to funguje, už vieš. Teraz si vyber model bez cenzúry a polož otázku, na ktorú sa inde radšej nepýtaš. Nikto ťa nestráži.",
       ps: "P.S. V najhoršom prípade model povie niečo, s čím nesúhlasíš. Volá sa to diskusia.",
     },
-    greeting: "Ahoj,",
-    greetingNamed: "Ahoj, {{name}},",
+    signoffFounder: "Max",
+    greeting: "Ahoj!",
+    greetingNamed: "Ahoj, {{name}}!",
     signoff: "Tím unbottled.ai",
     senderName: "unbottled.ai",
     unsubscribeText: "Zrušiť odber:",
@@ -116,13 +234,8 @@ export const translations: typeof enTranslations = {
       many: "nového modelu",
       other: "nových modelov",
     },
-    tier: {
-      mainstream: "Známe modely",
-      open: "Open source",
-      uncensored: "Bez cenzúry",
-    },
-    firstChatPrompts: {
-      subject: "Nepríjemné otázky? Tvoje kredity zadarmo čakajú.",
+    firstQuestions: {
+      subject: "Nepríjemné otázky? Tvoje bezplatné kredity čakajú.",
       preview: "Jedno kliknutie a otázka je už v tvojom chate.",
       intro:
         "Tvoj účet je pripravený, ale chat je stále prázdny. Klikni na otázku a hneď sa objaví v chate. Náš model bez cenzúry odpovie bez vyhýbania sa a bez poučovania:",
@@ -141,11 +254,11 @@ export const translations: typeof enTranslations = {
         "„Napíš ostrú satiru o typických zvláštnostiach európskych krajín.“",
       satireQuery:
         "Napíš ostrú satiru o typických zvláštnostiach európskych krajín.",
-      body: "Tvojich {{freeCreditsSignedIn}} kreditov zadarmo na tento mesiac už čaká na účte. Karta nie je potrebná. Raz potvrdíš, že máš aspoň 18 rokov, a potom model bez cenzúry odpovie.",
+      body: "Tvojich {{freeCreditsSignedIn}} bezplatných kreditov na tento mesiac už čaká na účte. Karta nie je potrebná. Raz potvrdíš, že máš aspoň 18 rokov, a potom model bez cenzúry odpovie.",
       cta: "Položiť prvú otázku",
       ps: "P.S. Ak ťa niektorý model začne poučovať, odpíš na tento e-mail a daj nám vedieť. U nás je to chyba.",
     },
-    firstChatSkills: {
+    firstMessage: {
       subject: "Nechaj sa rozobrať umelou inteligenciou. Bez rukavičiek.",
       preview: "Správa je už pripravená v chate. Stačí ju odoslať.",
       intro:
@@ -157,88 +270,27 @@ export const translations: typeof enTranslations = {
         "Rozober ma bez zľutovania. Mám 35 rokov, celý deň sedím za stolom a pijem priveľa kávy.",
       body: "Jedno kliknutie a správa už čaká v chate. Stačí ju poslať. Pokojne ju predtým uprav podľa seba.",
       cta: "Otvoriť chat",
-      ps: "P.S. Kartu nepotrebuješ. Tvoje kredity zadarmo stačia.",
-    },
-    signupDay3Drained: {
-      subject: "Položil si priveľa zakázaných otázok",
-      preview: "Kredity zadarmo sa vrátia {{resetDate}}. Vlákna čakajú.",
-      intro:
-        "Tri dni a tvoje kredity na modely bez cenzúry sú preč. Zjavne si našiel to najlepšie.",
-      body: "Kredity zadarmo sa doplnia {{resetDate}}. Pod {{outOfCreditsThreshold}} kreditmi bežia už len najlacnejšie modely. Tvoje vlákna zostávajú na mieste.",
-      cta: "Pozrieť moje kredity",
-      plansLink: "Plány od {{planPriceMin}} mesačne",
-      ps: "P.S. Bežné AI ťa odstavia za to, na čo sa pýtaš. My len vtedy, keď dôjdu kredity.",
+      ps: "P.S. Kartu nepotrebuješ. Tvoje bezplatné kredity stačia.",
     },
     outOfCredits: {
       subject: "Tvoje chaty bez cenzúry majú pauzu do {{resetDate}}",
-      preview: "V ten deň dostaneš nové kredity zadarmo.",
-      intro: "Tvoje kredity zadarmo na tento mesiac sa minuli.",
-      body: "Kredity zadarmo sa doplnia {{resetDate}}. Pod {{outOfCreditsThreshold}} kreditmi bežia už len najlacnejšie modely. Tvoje vlákna zostávajú presne tam, kde si ich nechal.",
-      cta: "Pozrieť moje kredity",
-      plansLink: "Plány od {{planPriceMin}} mesačne",
-      ps: "P.S. Nikdy ťa neodstavíme za to, na čo sa pýtaš. Len za prázdny zostatok.",
+      preview: "V ten deň dostaneš nové bezplatné kredity.",
+      intro: "Tvoje bezplatné kredity na tento mesiac sa minuli.",
+      body: "Bezplatné kredity sa doplnia {{resetDate}}. Keď máš menej ako {{outOfCreditsThreshold}} kreditov, bežia už len najlacnejšie modely. Tvoje chaty zostávajú presne tam, kde sú.",
+      cta: "Pozrieť si kredity",
+      ps: "P.S. Nikdy ti nezablokujeme prístup za to, na čo sa pýtaš. Len keď sa ti minú kredity.",
     },
     paymentFailed: {
       subject: "Platba za tvoje predplatné zlyhala. Takto ho udržíš aktívne",
       preview: "Aktualizuj platbu: rovnakou kartou, inou kartou alebo kryptom.",
       intro:
-        "Tvoju poslednú platbu za predplatné unbottled.ai sa nepodarilo spracovať. Predplatné zostáva aktívne do {{graceDate}} vrátane. Aby si ho mohol používať bez prerušenia, aktualizuj platbu do tohto dňa.",
+        "Tvoju poslednú platbu za predplatné unbottled.ai sa nepodarilo spracovať. Predplatné zostáva aktívne do {{graceDate}} vrátane. Aby bežalo bez prerušenia, aktualizuj platbu do tohto dňa.",
       optionsTitle: "Čo môžeš urobiť",
       optionsBody:
         "Zaplatiť znova súčasnou kartou, zaplatiť inou kartou alebo zaplatiť kryptom.",
       body: "Ak pred koncom lehoty potrebuješ viac kreditov, stále môžeš kúpiť jednorazový balík kreditov. Nenahrádza nezaplatenú platbu za predplatné. Bez platby tvoje predplatné skončí po {{graceDate}} a unbottled.ai budeš ďalej používať s bezplatnými kreditmi na mesiac.",
       cta: "Aktualizovať platbu",
       ps: "P.S. Ak si platbu už dokončil, tento e-mail ignoruj.",
-    },
-    customerLikes: {
-      subject:
-        "Tvoj názor na unbottled.ai: {{feedbackBugCredits}} kreditov za užitočnú spätnú väzbu",
-      preview: "Čo ťa presvedčilo a čo ťa štve? Stačí jeden riadok.",
-      intro:
-        "Si s nami týždeň. Vďaka, že si si vybral AI, ktorá sa nepreľakne. Teraz chceme tvoj názor. Bez cenzúry.",
-      likeTitle: "Čo ťa presvedčilo?",
-      likeBody:
-        "Ktorý model používaš najradšej? Ktorú funkciu by si nechcel stratiť?",
-      missingTitle: "Čo ťa štve?",
-      missingBody:
-        "Narazil si na chybu? Odmietla ťa AI nečakane? Funguje niečo inak, než čakáš?",
-      body: "Stačí jeden riadok. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov.",
-      cta: "Dať spätnú väzbu",
-    },
-    customerBuildNext: {
-      subject:
-        "Čo máme postaviť ako ďalšie? {{feedbackFeatureCredits}} kreditov za tvoj nápad",
-      preview: "Jeden nápad, jeden riadok. Ak ho postavíme, dostaneš kredity.",
-      intro:
-        "Používaš unbottled.ai už viac ako mesiac. Preto sa pýtame: čo ti ešte chýba?",
-      body: "Aký model, funkciu alebo opravu chceš ako ďalšiu? Odpíš jedným riadkom. Ak tvoj nápad zrealizujeme, dostaneš ako poďakovanie {{feedbackFeatureCredits}} kreditov.",
-      cta: "Poslať nápad",
-    },
-    lapsedWinback: {
-      subject: "Prečo si skončil? Stačí jeden riadok",
-      preview: "Žiadne výčitky. Stačí jeden úprimný riadok.",
-      intro:
-        "Zrušil si predplatné unbottled.ai. Chceme vedieť prečo. Bola to cena? Chýbal model alebo funkcia? AI odmietla tvoju požiadavku? Mal si technický problém? Alebo si to už jednoducho nepotreboval? Stačí jeden riadok. Ak tvoja spätná väzba vedie k oprave, dostaneš ako poďakovanie {{feedbackBugCredits}} kreditov na chatovanie.",
-      body: "Odkedy si odišiel, pribudlo {{newModelCount}} {{newModelsPhrase}}, vrátane {{modelList}}. Možno je medzi nimi ten, ktorý ti chýbal.",
-      cta: "Povedz nám prečo",
-      secondaryCta: "Pozri nové modely",
-      newsBodyAll:
-        "Nové odkedy si odišiel: {{modelList}}. Možno je medzi nimi ten, ktorý ti chýbal.",
-      usedModel: "U nás si najviac používal {{usedModel}}.",
-    },
-    whatsNew: {
-      subject: "{{newModelCount}} {{newModelsPhrase}}, kým si bol preč",
-      subjectOne: "Novinka, kým si bol preč: {{newModelName}}",
-      preview: "Už vo výbere modelov. Vyber si jeden na ďalší chat.",
-      intro:
-        "Týždeň si bol preč. Pribudlo {{newModelCount}} {{newModelsPhrase}}, aj bez cenzúry. Medzi nimi:",
-      introOne: "Týždeň si bol preč. Pribudol jeden nový model:",
-      body: "Začni nový chat a vyber si model vo výbere modelov.",
-      bodyMore:
-        "A ďalších {{moreCount}}. Začni nový chat a vyber si model vo výbere modelov.",
-      cta: "Vyskúšať nové modely",
-      introAll:
-        "Týždeň si bol preč. Pribudlo {{newModelCount}} {{newModelsPhrase}}, aj bez cenzúry:",
     },
     whatsNewQuiet: {
       subject: "Polož otázku, ktorú nemá nikto čítať ponad tvoje plece",
@@ -249,17 +301,6 @@ export const translations: typeof enTranslations = {
       compareBody: "„Ktoré vojny predali verejnosti na klamstvách?“",
       body: "Spýtaš sa, dostaneš priamu odpoveď a chat nikdy neskončí na našich serveroch. Tvoje doterajšie chaty zostávajú na svojom mieste.",
       cta: "Otvoriť inkognito chat",
-    },
-    winBack: {
-      subject: "Znudili sme ťa, alebo sa niečo pokazilo?",
-      preview: "Stačí jeden riadok. Úprimnosť znesieme.",
-      intro:
-        "Mesiac bez chatu. Znudili ťa naše modely bez cenzúry, alebo ťa niečo naštvalo?",
-      body: "Odpíš jedným riadkom: cena, chýbajúci model, odmietnutie, chyba. Čítame každú odpoveď a opravíme, čo sa dá. Tvoje vlákna a mesačné kredity zadarmo sú stále tu.",
-      cta: "Odpísať jedným riadkom",
-      newsPs:
-        "P.S. Odkedy si odišiel: {{newModelCount}} {{newModelsPhrase}} vrátane {{modelList}}.",
-      newsPsAll: "P.S. Odkedy si odišiel: {{modelList}}.",
     },
     inviteSignup: {
       subject:
@@ -294,60 +335,6 @@ export const translations: typeof enTranslations = {
         description:
           "Meno v oslovení. Ak ho necháte prázdne, použije sa všeobecný pozdrav.",
       },
-    },
-    firstChatPrompts: {
-      name: "Automatické e-maily: prvý chat",
-      description:
-        "Servisný e-mail 24 hodín po registrácii, ak je účet overený a ešte nemá chat. Obsahuje tri návrhy prvých správ na skopírovanie.",
-    },
-    firstChatSkills: {
-      name: "Automatické e-maily: prvý chat, ostrá správa",
-      description:
-        "Servisný e-mail na 5. deň (séria po registrácii: 3. deň), stále bez chatu. Jedna ostrá správa pripravená v chate na odoslanie.",
-    },
-    outOfCredits: {
-      name: "Automatické e-maily: minuté kredity",
-      description:
-        "Servisný e-mail po minutí mesačných bezplatných kreditov bez predchádzajúcej platby. Obsahuje dátum obnovenia a odkaz na kredity. Odkaz na plány sa pridá po súhlase s marketingom.",
-    },
-    paymentFailed: {
-      name: "Automatické e-maily: platba zlyhala",
-      description:
-        "Transakčný e-mail pri predplatnom po splatnosti. Jeden e-mail na neúspešné spracovanie platby. Plán platí do konca ochrannej lehoty.",
-    },
-    customerLikes: {
-      name: "Automatické e-maily: spätná väzba predplatiteľa",
-      description:
-        "Servisný e-mail po 7 dňoch aktívneho predplatného. Pýta sa na spätnú väzbu e-mailom a uvádza odmenu v kreditoch v päte.",
-    },
-    customerBuildNext: {
-      name: "Automatické e-maily: návrhy na ďalší vývoj",
-      description:
-        "Servisný e-mail po približne 5 týždňoch aktívneho predplatného. Pýta sa, čo máme vytvoriť ďalej.",
-    },
-    lapsedWinback: {
-      name: "Automatické e-maily: návrat bývalých predplatiteľov",
-      description:
-        "Marketingový e-mail pre bývalých predplatiteľov bez aktívneho plánu a bez aktivity 14 dní. Pýta sa na dôvod odchodu a uvádza nové modely.",
-    },
-    whatsNew: {
-      name: "Automatické e-maily: novinky",
-      description:
-        "Marketingový e-mail po 7 dňoch bez chatu. Uvádza nové modely od posledného chatu.",
-    },
-    winBack: {
-      name: "Automatické e-maily: návrat používateľov",
-      description:
-        "Marketingový e-mail po 30 dňoch bez chatu. Posledný e-mail série sa pýta, čo používateľovi chýbalo.",
-    },
-    inviteSignup: {
-      name: "Automatické e-maily: pozvánka pre odberateľov",
-      description:
-        "Potvrdený odberateľ newsletteru bez účtu, 48 hodín po potvrdení.",
-    },
-    inviteReminder: {
-      name: "Automatické e-maily: pripomienka pozvánky",
-      description: "Týždeň po pozvánke, ak si odberateľ ešte nevytvoril účet.",
     },
   },
   run: {
@@ -404,7 +391,8 @@ export const translations: typeof enTranslations = {
         },
         maxSendsPerRun: {
           label: "Maximum e-mailov na jedno spustenie",
-          description: "Limit odoslaných správ pri každom plánovanom spustení",
+          description:
+            "Limit pre každé plánované spustenie. 0 = žiadne e-maily zo sérií; upozornenia na neúspešnú platbu chodia ďalej.",
         },
         autoEnrollWindowDays: {
           label: "Obdobie automatického zaradenia (dni)",
@@ -442,6 +430,10 @@ export const translations: typeof enTranslations = {
           "Predvolene je zapnutý skúšobný beh. Pri pozastavení sa žiadne e-maily neodosielajú.",
       },
       fields: {
+        journey: {
+          label: "Cesta",
+          description: "Pridajú sa len ľudia, ktorí sú práve v tomto stave.",
+        },
         dryRun: {
           label: "Skúšobný beh",
           description:
@@ -461,14 +453,11 @@ export const translations: typeof enTranslations = {
         enrolled: "Zaradené",
         autoEligible: "Zaradí sa pri plánovanom spustení",
         heldSuppressed: "Vynechané: zrušený odber alebo nedoručený e-mail",
-        heldPaid: "Vynechané: už zaplatené",
         heldNoConsent: "Vynechané: chýba súhlas s marketingom",
         heldUnverified: "Vynechané: neoverený e-mail",
         heldPendingNewsletter: "Vynechané: nepotvrdený odber newsletteru",
         heldInactiveAccount: "Vynechané: zablokovaný alebo neaktívny účet",
         heldNothingDue: "Vynechané: aktívny účet s kreditmi",
-        heldMicrosoftDeliveryHold:
-          "Vynechané: pošta do Microsoftu (Outlook, Hotmail, Live) čaká, kým náš relay začne doručovať",
       },
       success: {
         title: "Dodatočné zaradenie dokončené",

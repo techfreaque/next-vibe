@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Nombre total d’inscriptions",
   sent: "E-mails envoyés",
   sent24h: "Envois des dernières 24 heures",
-  paid: "Premier paiement après l’inscription",
+  paid: "Ont payé dans les 7 jours suivant un e-mail",
   pausedTitle: "Envois programmés en pause",
   runningTitle: "Envois programmés activés",
   pausedBody:
     "Les inscriptions et les envois programmés sont en pause. Vous pouvez toujours prévisualiser ou inscrire manuellement les nouveaux comptes éligibles.",
+  noSendsTitle: "Les e-mails des parcours sont désactivés",
+  noSendsBody:
+    "Le maximum par exécution est de 0 : aucun e-mail des parcours ne part. Les contacts sont toujours inscrits et les avis d’échec de paiement partent toujours.",
   runningBody:
     "Les exécutions programmées inscrivent les contacts éligibles et traitent les e-mails arrivés à échéance.",
   interval: "Délai minimal entre deux e-mails (heures)",

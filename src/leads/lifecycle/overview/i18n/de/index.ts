@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Teilnahmen insgesamt",
   sent: "Gesendete E-Mails",
   sent24h: "In den letzten 24 Stunden gesendet",
-  paid: "Erstmals nach der Aufnahme bezahlt",
+  paid: "Bezahlt binnen 7 Tagen nach einer Mail",
   pausedTitle: "Geplanter Versand pausiert",
   runningTitle: "Geplanter Versand aktiv",
   pausedBody:
     "Die automatische Aufnahme und der geplante Versand sind pausiert. Du kannst weiterhin prüfen, welche neuen Konten infrage kommen, und sie manuell aufnehmen.",
+  noSendsTitle: "Mails aus den Strecken sind aus",
+  noSendsBody:
+    "Die Höchstzahl pro Lauf ist 0, deshalb geht keine Mail aus den Strecken raus. Kontakte werden weiter aufgenommen, und Hinweise auf fehlgeschlagene Zahlungen gehen weiter raus.",
   runningBody:
     "Die geplanten Läufe nehmen geeignete Kontakte auf und verarbeiten fällige E-Mails.",
   interval: "Mindestabstand zwischen E-Mails in Stunden",

@@ -7,23 +7,28 @@ import { describe, expect, it } from "vitest";
 
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 
-import type { ContactSnapshot } from "./eligibility";
+import type {
+  Classification,
+  ContactSnapshot,
+  PlanFacts,
+  RecentMail,
+} from "./eligibility";
 import {
   canSendBillingNotice,
-  capAllows,
   classifyContact,
-  classifyUnpaidSignup,
   HeldReason,
   isGoalMet,
   isSuppressed,
-  mayMentionPlans,
+  mayGetStep,
+  mayOfferPlan,
+  nextMailAllowedAt,
   PaymentSegment,
   paymentSegment,
   staggerDueAt,
 } from "./eligibility";
 import { LifecycleJourney } from "./enum";
 
-const NOW = new Date("2026-11-07T12:00:00Z");
+const NOW = new Date("2027-11-07T12:00:00Z");
 const DAY = 24 * 3_600_000;
 const daysAgo = (d: number): Date => new Date(NOW.getTime() - d * DAY);
 const strict = { requireUserMarketingConsent: true };
@@ -46,8 +51,12 @@ function snapshot(patch: Partial<ContactSnapshot>): ContactSnapshot {
     activeSubSince: null,
     newsletter: null,
     leadStatus: null,
-    lastEmailAt: null,
-    paymentDisputed: false,
+    paymentOverdue: false,
+    planEnding: null,
+    planEnded: null,
+    chatDays: 0,
+    recentMail: { counted: [], account: null },
+    paymentReversed: false,
     ...patch,
   };
 }
@@ -57,206 +66,286 @@ const goodUser: NonNullable<ContactSnapshot["user"]> = {
   isActive: true,
   isBanned: false,
   marketingConsent: true,
-  createdAt: new Date("2026-11-01T00:00:00Z"),
+  createdAt: new Date("2027-11-01T00:00:00Z"),
 };
+
+const noConsent = { ...goodUser, marketingConsent: false };
+/** Signup series long over. */
+const oldUser = { ...goodUser, createdAt: daysAgo(90) };
+
+const plan = (patch: Partial<PlanFacts> = {}): PlanFacts => ({
+  subscriptionId: "s",
+  startedAt: daysAgo(20),
+  cancelledAt: daysAgo(2),
+  endsAt: daysAgo(-10),
+  canStay: true,
+  ...patch,
+});
+
+/** Classify an account; the defaults are a user who agreed to marketing. */
+function account(
+  patch: Partial<ContactSnapshot>,
+  settings = strict,
+): Classification {
+  return classifyContact(
+    snapshot({ userId: "u", user: oldUser, ...patch }),
+    settings,
+    NOW,
+  );
+}
+
+const customer = {
+  isPaid: true,
+  hasChatted: true,
+  segment: PaymentSegment.ACTIVE_SUB,
+  activeSubSince: daysAgo(20),
+} as const;
+
+const formerCustomer = {
+  isPaid: true,
+  hasChatted: true,
+  segment: PaymentSegment.LAPSED,
+  planEnded: plan({ endsAt: daysAgo(20) }),
+} as const;
 
 const confirmed = {
   status: NewsletterSubscriptionStatus.SUBSCRIBED,
-  confirmedAt: new Date("2026-11-02T00:00:00Z"),
+  confirmedAt: new Date("2027-11-02T00:00:00Z"),
   marketingConsent: true,
 };
 
-describe("classifyUnpaidSignup", () => {
-  it("does not hold a Microsoft consumer mailbox now that SES delivers to Microsoft", () => {
-    const c = classifyUnpaidSignup(
-      snapshot({
-        email: "someone@outlook.com",
-        userId: "u",
-        user: goodUser,
-      }),
-    );
-    expect(c.held).not.toBe(HeldReason.MICROSOFT_DELIVERY_HOLD);
-    expect(c.held).toBeNull();
-  });
-});
-
-describe("classifyContact", () => {
-  it("registered user who never chatted -> FIRST_CHAT anchored on signup", () => {
-    const c = classifyContact(
-      snapshot({ userId: "u", user: goodUser }),
-      strict,
-      NOW,
-    );
-    expect(c).toEqual({
-      journey: LifecycleJourney.FIRST_CHAT,
-      triggerAt: goodUser.createdAt,
-      held: null,
-    });
-  });
-
-  it("active chatter with credits -> nothing due", () => {
-    const c = classifyContact(
-      snapshot({
-        userId: "u",
-        user: goodUser,
-        hasChatted: true,
-        lastActivityAt: daysAgo(1),
-      }),
-      strict,
-      NOW,
-    );
-    expect(c).toEqual({ journey: null, held: HeldReason.NOTHING_DUE });
-  });
-
-  it("drained free pool, never paid -> OUT_OF_CREDITS anchored on the draining usage", () => {
-    const drainedAt = daysAgo(0.5);
-    const c = classifyContact(
-      snapshot({
-        userId: "u",
-        user: goodUser,
-        hasChatted: true,
-        lastActivityAt: drainedAt,
-        outOfCreditsAt: drainedAt,
-      }),
-      strict,
-      NOW,
-    );
-    expect(c).toEqual({
-      journey: LifecycleJourney.OUT_OF_CREDITS,
-      triggerAt: drainedAt,
-      held: null,
-    });
-    // Active subscribers never get the out-of-credits email
-    expect(
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: goodUser,
-          hasChatted: true,
-          isPaid: true,
-          segment: PaymentSegment.ACTIVE_SUB,
-          activeSubSince: daysAgo(3),
-          lastActivityAt: drainedAt,
-          outOfCreditsAt: drainedAt,
-        }),
-        strict,
-        NOW,
-      ).journey,
-    ).toBe(LifecycleJourney.CUSTOMER_CHECKIN);
-  });
-
-  it("never paid / granted: quiet 7-29 days -> WHATS_NEW, 30+ days -> WIN_BACK", () => {
-    const quiet = (
-      days: number,
-      segment: ContactSnapshot["segment"] = PaymentSegment.NEVER_PAID,
-    ): ReturnType<typeof classifyContact> =>
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: goodUser,
-          hasChatted: true,
-          segment,
-          lastActivityAt: daysAgo(days),
-        }),
-        strict,
-        NOW,
-      );
-    expect(quiet(6.9).journey).toBeNull();
-    expect(quiet(7)).toEqual({
-      journey: LifecycleJourney.WHATS_NEW,
-      triggerAt: daysAgo(7),
-      held: null,
-    });
-    expect(quiet(29, PaymentSegment.GRANTED).journey).toBe(
-      LifecycleJourney.WHATS_NEW,
-    );
-    expect(quiet(30).journey).toBe(LifecycleJourney.WIN_BACK);
-  });
-
-  it("segments: active subscribers get check-ins only, lapsed payers a lapsed win-back", () => {
-    const at = (
-      segment: ContactSnapshot["segment"],
-      days: number,
-    ): ReturnType<typeof classifyContact> =>
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: goodUser,
-          hasChatted: true,
-          isPaid: segment !== PaymentSegment.NEVER_PAID,
-          segment,
-          activeSubSince:
-            segment === PaymentSegment.ACTIVE_SUB ? daysAgo(40) : null,
-          lastActivityAt: daysAgo(days),
-        }),
-        strict,
-        NOW,
-      );
-    for (const days of [1, 10, 60]) {
-      expect(at(PaymentSegment.ACTIVE_SUB, days)).toEqual({
-        journey: LifecycleJourney.CUSTOMER_CHECKIN,
-        triggerAt: daysAgo(40),
+describe("classifyContact: one state per person", () => {
+  it("new account that never paid gets the signup series, with or without consent", () => {
+    for (const user of [goodUser, noConsent]) {
+      expect(account({ user })).toEqual({
+        journey: LifecycleJourney.UNPAID_SIGNUP,
+        triggerAt: goodUser.createdAt,
         held: null,
       });
     }
-    expect(at(PaymentSegment.LAPSED, 13).journey).toBeNull();
-    expect(at(PaymentSegment.LAPSED, 14).journey).toBe(
-      LifecycleJourney.LAPSED_WINBACK,
-    );
-    expect(at(PaymentSegment.LAPSED, 200).journey).toBe(
-      LifecycleJourney.LAPSED_WINBACK,
-    );
+    // Microsoft mailboxes are no special case.
+    expect(
+      account({ user: goodUser, email: "someone@outlook.com" }).journey,
+    ).toBe(LifecycleJourney.UNPAID_SIGNUP);
   });
 
-  it("customer check-ins need no marketing consent, lapsed win-back does", () => {
-    const noConsent = { ...goodUser, marketingConsent: false };
-    expect(
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: noConsent,
+  it("the signup series is over after two weeks, sent or not", () => {
+    const at = (days: number): Classification =>
+      account({ user: { ...goodUser, createdAt: daysAgo(days) } });
+    expect(at(13.9).journey).toBe(LifecycleJourney.UNPAID_SIGNUP);
+    expect(at(14)).toEqual({ journey: null, held: HeldReason.NOTHING_DUE });
+  });
+
+  it("active chatter with credits: nothing due", () => {
+    expect(account({ hasChatted: true, lastActivityAt: daysAgo(1) })).toEqual({
+      journey: null,
+      held: HeldReason.NOTHING_DUE,
+    });
+  });
+
+  it("used-up free credits win over every other free state and need no consent", () => {
+    const drainedAt = daysAgo(16);
+    for (const user of [oldUser, goodUser, noConsent]) {
+      expect(
+        account({
+          user,
           hasChatted: true,
-          isPaid: true,
-          segment: PaymentSegment.ACTIVE_SUB,
-          activeSubSince: daysAgo(8),
+          chatDays: 5,
+          lastActivityAt: drainedAt,
+          outOfCreditsAt: drainedAt,
         }),
-        strict,
-        NOW,
-      ).journey,
-    ).toBe(LifecycleJourney.CUSTOMER_CHECKIN);
+      ).toEqual({
+        journey: LifecycleJourney.OUT_OF_CREDITS,
+        triggerAt: drainedAt,
+        held: null,
+      });
+    }
+  });
+
+  it("free users who come back on several days are asked, with consent only", () => {
+    const regular = {
+      hasChatted: true,
+      chatDays: 3,
+      lastActivityAt: daysAgo(1),
+    };
+    expect(account(regular)).toEqual({
+      journey: LifecycleJourney.FREE_REGULAR,
+      triggerAt: daysAgo(1),
+      held: null,
+    });
+    expect(account({ ...regular, chatDays: 2 }).journey).toBeNull();
+    // Without consent they stay in the signup series or hear nothing.
+    expect(account({ ...regular, user: noConsent }).journey).toBe(
+      LifecycleJourney.UNPAID_SIGNUP,
+    );
     expect(
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: noConsent,
-          hasChatted: true,
-          isPaid: true,
-          segment: PaymentSegment.LAPSED,
-          lastActivityAt: daysAgo(20),
-        }),
-        strict,
-        NOW,
-      ),
+      account({ ...regular, user: { ...oldUser, marketingConsent: false } })
+        .journey,
+    ).toBeNull();
+    // Testers and creators are never asked for money.
+    expect(
+      account({ ...regular, segment: PaymentSegment.GRANTED }).journey,
+    ).toBeNull();
+  });
+
+  it("quiet for 14 days: what's new, for 30: win-back, both with consent only", () => {
+    const quiet = (
+      days: number,
+      user = oldUser,
+      settings = strict,
+    ): Classification =>
+      account({ user, hasChatted: true, lastActivityAt: daysAgo(days) }, settings);
+    expect(quiet(13.9).journey).toBeNull();
+    expect(quiet(14)).toEqual({
+      journey: LifecycleJourney.WHATS_NEW,
+      triggerAt: daysAgo(14),
+      held: null,
+    });
+    expect(quiet(30).journey).toBe(LifecycleJourney.WIN_BACK);
+    const silent = { ...oldUser, marketingConsent: false };
+    for (const days of [15, 31]) {
+      expect(quiet(days, silent)).toEqual({
+        journey: null,
+        held: HeldReason.NO_CONSENT,
+      });
+    }
+    expect(quiet(15, silent, relaxed).journey).toBe(LifecycleJourney.WHATS_NEW);
+    // A confirmed newsletter opt-in counts as consent.
+    expect(
+      account({
+        user: silent,
+        newsletter: confirmed,
+        hasChatted: true,
+        lastActivityAt: daysAgo(15),
+      }).journey,
+    ).toBe(LifecycleJourney.WHATS_NEW);
+  });
+
+  it("paying customers get check-ins only, however quiet or empty they are", () => {
+    for (const days of [1, 20, 60]) {
+      for (const outOfCreditsAt of [null, daysAgo(days)]) {
+        expect(
+          account({
+            ...customer,
+            user: noConsent,
+            lastActivityAt: daysAgo(days),
+            outOfCreditsAt,
+          }),
+        ).toEqual({
+          journey: LifecycleJourney.CUSTOMER_CHECKIN,
+          triggerAt: customer.activeSubSince,
+          held: null,
+        });
+      }
+    }
+  });
+
+  it("a plan set to end is its own state, counted from the cancellation", () => {
+    const ending = plan();
+    expect(
+      account({ ...customer, user: noConsent, planEnding: ending }),
+    ).toEqual({
+      journey: LifecycleJourney.PLAN_ENDING,
+      triggerAt: ending.cancelledAt,
+      held: null,
+    });
+  });
+
+  it("no mail about staying while there is no way to stay", () => {
+    expect(
+      account({ ...customer, planEnding: plan({ canStay: false }) }),
+    ).toEqual({ journey: null, held: HeldReason.NOTHING_DUE });
+  });
+
+  it("an overdue payment belongs to the billing notice alone", () => {
+    for (const planEnding of [null, plan()]) {
+      expect(
+        account({ ...customer, paymentOverdue: true, planEnding }),
+      ).toEqual({ journey: null, held: HeldReason.NOTHING_DUE });
+    }
+  });
+
+  it("an ended plan counts from its end, also for people who still chat or ran dry", () => {
+    for (const patch of [
+      { lastActivityAt: daysAgo(1), chatDays: 9 },
+      { lastActivityAt: daysAgo(60) },
+      { lastActivityAt: daysAgo(1), outOfCreditsAt: daysAgo(1) },
+    ]) {
+      expect(account({ ...formerCustomer, ...patch })).toEqual({
+        journey: LifecycleJourney.PLAN_ENDED,
+        triggerAt: daysAgo(20),
+        held: null,
+      });
+    }
+  });
+
+  it("without consent nobody is asked to come back", () => {
+    expect(
+      account({
+        ...formerCustomer,
+        user: { ...oldUser, marketingConsent: false },
+        lastActivityAt: daysAgo(20),
+      }),
     ).toEqual({ journey: null, held: HeldReason.NO_CONSENT });
   });
 
-  it("plans links only for consenting never-paid or lapsed users, never for granted accounts", () => {
-    const withConsent = snapshot({ userId: "u", user: goodUser });
-    expect(mayMentionPlans(withConsent)).toBe(true);
+  it("disputed or protectively refunded payments silence the account for good", () => {
+    for (const settings of [strict, relaxed]) {
+      for (const state of [customer, formerCustomer, {}]) {
+        expect(
+          account(
+            { ...state, paymentReversed: true, outOfCreditsAt: daysAgo(1) },
+            settings,
+          ),
+        ).toEqual({ journey: null, held: HeldReason.SUPPRESSED });
+      }
+    }
+  });
+
+  it("an opt-out or bounce holds in every state", () => {
+    for (const leadStatus of [
+      LeadStatus.UNSUBSCRIBED,
+      LeadStatus.BOUNCED,
+      LeadStatus.INVALID,
+    ]) {
+      for (const state of [
+        customer,
+        { ...customer, planEnding: plan() },
+        formerCustomer,
+        { outOfCreditsAt: daysAgo(1) },
+        { user: goodUser },
+      ]) {
+        expect(account({ ...state, leadStatus }, relaxed)).toEqual({
+          journey: null,
+          held: HeldReason.SUPPRESSED,
+        });
+      }
+    }
+  });
+
+  it("offers go only to consenting users without a plan, never to granted accounts", () => {
+    const agreed = snapshot({ userId: "u", user: goodUser });
+    expect(mayOfferPlan(agreed)).toBe(true);
+    expect(mayOfferPlan({ ...agreed, segment: PaymentSegment.LAPSED })).toBe(
+      true,
+    );
+    for (const segment of [PaymentSegment.GRANTED, PaymentSegment.ACTIVE_SUB]) {
+      expect(mayOfferPlan({ ...agreed, segment })).toBe(false);
+    }
+    expect(mayOfferPlan({ ...agreed, user: noConsent })).toBe(false);
+  });
+
+  it("a step that needs consent is lawful only with it", () => {
+    const silent = snapshot({ userId: "u", user: noConsent });
+    expect(mayGetStep({ needsConsent: false }, silent, strict)).toBe(true);
+    expect(mayGetStep({ needsConsent: true }, silent, strict)).toBe(false);
     expect(
-      mayMentionPlans({ ...withConsent, segment: PaymentSegment.GRANTED }),
-    ).toBe(false);
-    expect(
-      mayMentionPlans({ ...withConsent, segment: PaymentSegment.ACTIVE_SUB }),
-    ).toBe(false);
-    expect(
-      mayMentionPlans(
-        snapshot({
-          userId: "u",
-          user: { ...goodUser, marketingConsent: false },
-        }),
+      mayGetStep(
+        { needsConsent: true },
+        { ...silent, newsletter: confirmed },
+        strict,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("paymentSegment: live plan wins, real money beats grants", () => {
@@ -356,118 +445,6 @@ describe("classifyContact", () => {
     }
   });
 
-  it("a payer who disputed a payment never gets a win-back", () => {
-    const c = classifyContact(
-      snapshot({
-        userId: "u",
-        user: { ...goodUser, marketingConsent: true },
-        hasChatted: true,
-        isPaid: true,
-        segment: PaymentSegment.LAPSED,
-        lastActivityAt: daysAgo(200),
-        paymentDisputed: true,
-      }),
-      relaxed,
-      NOW,
-    );
-    expect(c).toEqual({ journey: null, held: HeldReason.SUPPRESSED });
-  });
-
-  it("lapsed payers with credits and recent activity get nothing", () => {
-    const c = classifyContact(
-      snapshot({
-        userId: "u",
-        user: goodUser,
-        hasChatted: true,
-        isPaid: true,
-        segment: PaymentSegment.LAPSED,
-        lastActivityAt: daysAgo(1),
-      }),
-      strict,
-      NOW,
-    );
-    expect(c).toEqual({ journey: null, held: HeldReason.NOTHING_DUE });
-  });
-
-  it("service journeys (first chat, out of credits) need no marketing consent", () => {
-    const noConsent = { ...goodUser, marketingConsent: false };
-    expect(
-      classifyContact(snapshot({ userId: "u", user: noConsent }), strict, NOW)
-        .journey,
-    ).toBe(LifecycleJourney.FIRST_CHAT);
-    expect(
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: noConsent,
-          hasChatted: true,
-          lastChatAt: daysAgo(1),
-          lastActivityAt: daysAgo(1),
-          outOfCreditsAt: daysAgo(1),
-        }),
-        strict,
-        NOW,
-      ).journey,
-    ).toBe(LifecycleJourney.OUT_OF_CREDITS);
-  });
-
-  it("drained, unpaid and quiet for a week stays in OUT_OF_CREDITS (no what's new without credits)", () => {
-    const c = classifyContact(
-      snapshot({
-        userId: "u",
-        user: goodUser,
-        hasChatted: true,
-        lastChatAt: daysAgo(9),
-        lastActivityAt: daysAgo(9),
-        outOfCreditsAt: daysAgo(9),
-      }),
-      strict,
-      NOW,
-    );
-    expect(c.journey).toBe(LifecycleJourney.OUT_OF_CREDITS);
-  });
-
-  it("marketing journeys (what's new, win-back) are held without consent unless relaxed", () => {
-    const noConsent = { ...goodUser, marketingConsent: false };
-    const quiet = (days: number): ContactSnapshot =>
-      snapshot({
-        userId: "u",
-        user: noConsent,
-        hasChatted: true,
-        lastChatAt: daysAgo(days),
-        lastActivityAt: daysAgo(days),
-      });
-    expect(classifyContact(quiet(8), strict, NOW)).toEqual({
-      journey: null,
-      held: HeldReason.NO_CONSENT,
-    });
-    expect(classifyContact(quiet(31), strict, NOW)).toEqual({
-      journey: null,
-      held: HeldReason.NO_CONSENT,
-    });
-    expect(classifyContact(quiet(8), relaxed, NOW).journey).toBe(
-      LifecycleJourney.WHATS_NEW,
-    );
-  });
-
-  it("a confirmed newsletter opt-in counts as consent for a registered user", () => {
-    const noConsent = { ...goodUser, marketingConsent: false };
-    expect(
-      classifyContact(
-        snapshot({
-          userId: "u",
-          user: noConsent,
-          newsletter: confirmed,
-          hasChatted: true,
-          lastChatAt: daysAgo(8),
-          lastActivityAt: daysAgo(8),
-        }),
-        strict,
-        NOW,
-      ).journey,
-    ).toBe(LifecycleJourney.WHATS_NEW);
-  });
-
   it("unverified, banned and inactive users are held", () => {
     expect(
       classifyContact(
@@ -495,90 +472,71 @@ describe("classifyContact", () => {
 
 describe("isGoalMet", () => {
   const enrolledAt = daysAgo(1);
+  const base = snapshot({ userId: "u", user: goodUser, hasChatted: true });
+  const met = (
+    journey: Parameters<typeof isGoalMet>[0],
+    patch: Partial<ContactSnapshot> = {},
+  ): boolean => isGoalMet(journey, { ...base, ...patch }, enrolledAt);
 
-  it("FIRST_CHAT exits on first chat or purchase", () => {
-    const base = snapshot({ userId: "u", user: goodUser });
-    expect(isGoalMet(LifecycleJourney.FIRST_CHAT, base, enrolledAt)).toBe(
-      false,
-    );
-    expect(
-      isGoalMet(
-        LifecycleJourney.FIRST_CHAT,
-        { ...base, hasChatted: true },
-        enrolledAt,
-      ),
-    ).toBe(true);
-    expect(
-      isGoalMet(
-        LifecycleJourney.FIRST_CHAT,
-        { ...base, isPaid: true },
-        enrolledAt,
-      ),
-    ).toBe(true);
+  it("mails that ask for a plan stop once there is one", () => {
+    for (const journey of [
+      LifecycleJourney.UNPAID_SIGNUP,
+      LifecycleJourney.OUT_OF_CREDITS,
+      LifecycleJourney.FREE_REGULAR,
+      LifecycleJourney.PLAN_ENDED,
+    ]) {
+      expect(met(journey)).toBe(false);
+      expect(met(journey, customer)).toBe(true);
+    }
   });
 
-  it("OUT_OF_CREDITS exits only when they subscribe", () => {
-    const base = snapshot({ userId: "u", user: goodUser, hasChatted: true });
-    expect(isGoalMet(LifecycleJourney.OUT_OF_CREDITS, base, enrolledAt)).toBe(
-      false,
-    );
-    expect(
-      isGoalMet(
-        LifecycleJourney.OUT_OF_CREDITS,
-        { ...base, isPaid: true, segment: PaymentSegment.ACTIVE_SUB },
-        enrolledAt,
-      ),
-    ).toBe(true);
+  it("a cancelled plan is saved when it renews again", () => {
+    const { PLAN_ENDING } = LifecycleJourney;
+    expect(met(PLAN_ENDING, { ...customer, planEnding: plan() })).toBe(false);
+    expect(met(PLAN_ENDING, customer)).toBe(true);
+    expect(met(PLAN_ENDING, formerCustomer)).toBe(false);
   });
 
-  it("WHATS_NEW / WIN_BACK exit when the contact comes back after enrollment", () => {
+  it("quiet users are back when they chat after enrolling", () => {
     for (const journey of [
       LifecycleJourney.WHATS_NEW,
       LifecycleJourney.WIN_BACK,
     ]) {
-      const before = snapshot({
-        userId: "u",
-        user: goodUser,
-        hasChatted: true,
-        lastActivityAt: daysAgo(10),
-      });
-      expect(isGoalMet(journey, before, enrolledAt)).toBe(false);
-      expect(
-        isGoalMet(
-          journey,
-          { ...before, lastActivityAt: daysAgo(0.1) },
-          enrolledAt,
-        ),
-      ).toBe(true);
+      expect(met(journey, { lastActivityAt: daysAgo(10) })).toBe(false);
+      expect(met(journey, { lastActivityAt: daysAgo(0.1) })).toBe(true);
     }
   });
 
-  it("NEWSLETTER_INVITE exits on signup", () => {
-    expect(
-      isGoalMet(
-        LifecycleJourney.NEWSLETTER_INVITE,
-        snapshot({ newsletter: confirmed }),
-        enrolledAt,
-      ),
-    ).toBe(false);
-    expect(
-      isGoalMet(
-        LifecycleJourney.NEWSLETTER_INVITE,
-        snapshot({ newsletter: confirmed, userId: "u", user: goodUser }),
-        enrolledAt,
-      ),
-    ).toBe(true);
+  it("the newsletter invite ends on signup", () => {
+    const { NEWSLETTER_INVITE } = LifecycleJourney;
+    expect(met(NEWSLETTER_INVITE, { user: null })).toBe(false);
+    expect(met(NEWSLETTER_INVITE)).toBe(true);
   });
 });
 
-describe("frequency cap", () => {
-  it("blocks within the window, allows after it", () => {
-    const sentAt = new Date(NOW.getTime() - 47 * 3_600_000);
-    expect(capAllows(sentAt, NOW, 48)).toBe(false);
-    expect(capAllows(new Date(NOW.getTime() - 48 * 3_600_000), NOW, 48)).toBe(
-      true,
-    );
-    expect(capAllows(null, NOW, 48)).toBe(true);
+describe("nextMailAllowedAt: one limit for everything we send", () => {
+  const free = (recent: Partial<RecentMail>): number | null => {
+    const at = nextMailAllowedAt({ counted: [], account: null, ...recent }, 48);
+    return at && (at.getTime() - NOW.getTime()) / DAY;
+  };
+
+  it("nothing sent: right away", () => {
+    expect(free({})).toBeNull();
+  });
+
+  it("two days after a journey mail or newsletter", () => {
+    expect(free({ counted: [daysAgo(0)] })).toBe(2);
+  });
+
+  it("at most two in seven days, whatever their order", () => {
+    expect(free({ counted: [daysAgo(6), daysAgo(3)] })).toBe(1);
+    expect(free({ counted: [daysAgo(3), daysAgo(5)] })).toBe(2);
+    expect(free({ counted: [daysAgo(6), daysAgo(4), daysAgo(3)] })).toBe(3);
+  });
+
+  it("one quiet day after an account mail", () => {
+    expect(free({ account: daysAgo(0) })).toBe(1);
+    expect(free({ account: daysAgo(0), counted: [daysAgo(0)] })).toBe(2);
   });
 });
 

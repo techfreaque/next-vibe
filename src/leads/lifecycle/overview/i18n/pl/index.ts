@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Wszystkie zapisy",
   sent: "Wysłane e-maile",
   sent24h: "Wysłane w ciągu ostatnich 24 godzin",
-  paid: "Pierwsza płatność po zapisie",
+  paid: "Płatność w ciągu 7 dni od maila",
   pausedTitle: "Zaplanowana wysyłka wstrzymana",
   runningTitle: "Zaplanowana wysyłka włączona",
   pausedBody:
     "Zaplanowane zapisy i wysyłka są wstrzymane. Nadal możesz sprawdzić, które nowe konta spełniają warunki, i zapisać je ręcznie.",
+  noSendsTitle: "Maile z sekwencji są wyłączone",
+  noSendsBody:
+    "Limit na uruchomienie wynosi 0, więc żaden mail z sekwencji nie wychodzi. Kontakty są nadal zapisywane, a powiadomienia o nieudanej płatności nadal wychodzą.",
   runningBody:
     "Zaplanowane uruchomienia zapisują kontakty spełniające warunki i obsługują e-maile gotowe do wysłania.",
   interval: "Minimalny odstęp między e-mailami w godzinach",

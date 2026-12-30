@@ -4,13 +4,17 @@ export const translations: typeof enTranslations = {
   tag: "Ciclo de vida",
   enums: {
     journey: {
+      freeRegular: "Frequentador do chat grátis",
+      planEnding: "A assinatura vai terminar",
+      planEnded: "A assinatura terminou",
       unpaidSignup: "Cadastro sem pagamento",
-      firstChat: "Criou conta, nunca usou o chat",
+      firstChat: "Criou conta, nunca usou o chat (até dezembro de 2026)",
       outOfCredits: "Créditos grátis esgotados",
-      whatsNew: "Sem atividade há 7 dias",
+      whatsNew: "14 dias sem atividade",
       winBack: "Sem atividade há 30 dias",
       customerCheckin: "Assinante ativo: pedido de feedback",
-      lapsedWinback: "Ex-assinante, sem atividade há 14 dias",
+      lapsedWinback:
+        "Ex-assinante, sem atividade há 14 dias (até dezembro de 2026)",
       newsletterInvite: "Newsletter, sem conta",
     },
     enrollmentStatus: {
@@ -30,18 +34,20 @@ export const translations: typeof enTranslations = {
       sent: "Enviado",
     },
     template: {
-      signupDay7: "Peça uma resposta mais precisa",
-      signupDay3: "Mesma pergunta, outro modelo",
-      signupDay1: "Pergunte sem censura",
-      firstChatPrompts: "Primeiro chat: três prompts",
-      firstChatSkills: "Primeiro chat: uma mensagem afiada",
+      freeRegular: "Frequentador: se pagaria",
+      planCancelled: "Assinatura cancelada: o que deu errado",
+      planEndsSoon: "A assinatura vai terminar: ficar",
+      planEndedNews: "Fim da assinatura: o que mudou",
+      planEndedLast: "Fim da assinatura: último e-mail",
+      customerFirstWeek: "Cliente: primeira semana",
+      signupLast: "Peça uma resposta mais precisa",
+      signupSecond: "Mesma pergunta, outro modelo",
+      signupFirst: "Pergunte sem censura",
       outOfCredits: "Sem créditos: data de renovação",
       whatsNew: "Novidades",
       winBack: "Reativação: último e-mail",
       paymentFailed: "Falha no pagamento",
-      customerLikes: "Cliente: o que está funcionando",
       customerBuildNext: "Cliente: o que criar a seguir",
-      lapsedWinback: "Ex-assinante: por que parou",
       inviteSignup: "Convite: criar conta",
       inviteReminder: "Convite: lembrete",
     },
@@ -73,7 +79,118 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
-    signupDay7: {
+    outOfCreditsPlan: {
+      subject: "Seus chats sem censura estão pausados até {{resetDate}}",
+      preview: "Nesse dia você recebe novos créditos grátis.",
+      intro:
+        "Seus créditos grátis deste mês acabaram. Os novos chegam em {{resetDate}}.",
+      body: "Não quer esperar? Com um plano você tem {{subscriptionCredits}} créditos por mês por {{subscriptionPrice}}.\n\nÉ desse dinheiro que a gente vive. Não temos investidores, então ninguém manda aqui além de você.",
+      cta: "Assinar um plano",
+    },
+    freeRegular: {
+      subject: "Você pagaria por isso?",
+      preview: "Para você é grátis. Para nós, não.",
+      intro:
+        "Você sempre volta ao chat grátis. Que bom, é para isso que ele existe.",
+      body: "Para você é grátis, para nós não. Cada resposta custa dinheiro, e quem paga as suas é quem tem um plano.\n\nEle faria falta? Então entre nessa também. Custa a partir de {{planPriceMin}} por mês, e você cancela quando quiser. Não está pronto, e não vou fingir que está. Mas ninguém nos paga para censurar.",
+      cta: "Apoiar a IA sem censura",
+    },
+    planCancelled: {
+      subject: "Você cancelou. Onde a gente errou?",
+      preview: "Seu plano vale até {{planEndDate}}. Uma linha basta.",
+      intro:
+        "Seu plano está cancelado. Ele vale até {{planEndDate}}, e até lá você pode usar seus créditos.",
+      body: "Quero saber o que deu errado. Caro demais? Algo quebrado? Faltou um modelo? Uma linha basta. Se a gente corrigir algo graças a você, você ganha {{feedbackBugCredits}} créditos.\n\nMudou de ideia? Desfaça o cancelamento na sua página de créditos antes de {{planEndDate}}.",
+      cta: "Contar o motivo",
+    },
+    planCancelledEarly: {
+      subject: "Cancelou no primeiro dia. Eu entendo.",
+      preview: "Seu plano ainda vale até {{planEndDate}}. Aproveite.",
+      intro:
+        "Você comprou um plano e cancelou no mesmo dia. Mais gente faz isso. Por que confiar em algo que você ainda não conhece?",
+      body: "Mas está pago até {{planEndDate}}, então use. Faça aquela pergunta que outra IA não quis responder. Depois decida se vale o seu dinheiro.\n\nSe valer, desfaça o cancelamento antes dessa data. E se algo te incomodar, responda a este e-mail e me conte.",
+      cta: "Perguntar algo agora",
+    },
+    planEndsSoon: {
+      subject: "Seu plano termina em {{planEndDate}}. Você fica pela causa?",
+      preview: "Você não precisa gostar de tudo.",
+      intro:
+        "Não vou dizer que tudo funciona. Ainda tem coisa que quebra, e a gente corrige bugs todo dia.",
+      body: "Mas alguém tem que pagar pela IA sem censura. Se não for quem usa, vai ser outra pessoa, e ela vai querer dar palpite nas respostas. Prefiro que seja você.\n\nSe você acha que uma IA não precisa pedir licença para te responder, fique. Mesmo que nem tudo te agrade ainda.",
+      price:
+        "Custa {{monthlyPrice}} por mês, e você pode cancelar de novo quando quiser.",
+      pricePaidOnce:
+        "Mais {{paidOnceDays}} dias custam {{monthlyPrice}}. Nada se renova sozinho.",
+      cta: "Manter meu plano",
+      ctaPaidOnce: "Pagar mais {{paidOnceDays}} dias",
+      subjectPaidOnce:
+        "Seus {{paidOnceDays}} dias terminam em {{planEndDate}}. Mais {{paidOnceDays}}?",
+      previewPaidOnce: "Nada se renova sozinho.",
+    },
+    planEndedNews: {
+      subject: "O que mudou desde que você saiu",
+      preview: "Os bugs corrigidos e os modelos novos.",
+      intro:
+        "Seu plano terminou em {{planEndDate}}. De lá para cá, mudou isto:",
+      introNothing:
+        "Seu plano terminou em {{planEndDate}}. De lá para cá não mudou muita coisa, e não vou fingir que mudou.",
+      modelsBody: "Entre eles, {{modelList}}.",
+      modelsBodyAll: "{{modelList}}.",
+      fixedTitle: "Corrigido",
+      fixes: {
+        lostMessage:
+          "Se a conexão cair no envio, a mensagem é enviada de novo sozinha.",
+        brokenAnswer:
+          "Se uma resposta parar no meio, ela recomeça sozinha, e a tentativa que falhou não te custa nada.",
+      },
+      body: "O que te incomodava está na lista? Então dê mais uma chance para a gente. Não está? Responda a este e-mail e me conte.",
+      bodyNothing:
+        "Então, por que você saiu? Responda a este e-mail e me conte. Uma linha basta.",
+      cta: "Voltar",
+    },
+    planEndedLast: {
+      subject: "Último e-mail sobre isso, prometo",
+      preview: "Depois te deixo em paz.",
+      intro: "Não vou ficar pedindo para você voltar. Esta é a última vez.",
+      body: "O unbottled.ai existe porque tem gente que paga por uma IA que não dá sermão. Você fez parte disso. Valeu.\n\nSe uma IA sem censura vale {{planPriceMin}} por mês para você, volte. Se não, sem ressentimentos. O chat grátis continua aberto para você.",
+      cta: "Voltar por {{planPriceMin}} ao mês",
+    },
+    customerFirstWeek: {
+      subject: "Uma semana por aqui. O que mais te incomoda?",
+      preview: "Uma linha basta. Quero corrigir antes que você pense em sair.",
+      intro: "Faz uma semana que você paga pelo unbottled.ai. Valeu mesmo.",
+      body: "A esta altura, alguma coisa já deve ter te tirado do sério. O que foi? Uma linha basta.\n\nSe a gente corrigir algo graças a você, você ganha {{feedbackBugCredits}} créditos.",
+      cta: "Mandar minha reclamação",
+    },
+    customerBuildNext: {
+      subject: "Para que você ainda abre outra IA?",
+      preview:
+        "Se a gente criar isso graças a você, são {{feedbackFeatureCredits}} créditos seus.",
+      intro:
+        "Faz mais de um mês que você nos paga. Para que você ainda abre outra IA, e o que ela faz melhor?",
+      body: "Se a gente criar isso graças a você, você ganha {{feedbackFeatureCredits}} créditos.",
+      cta: "Dizer o que falta",
+    },
+    whatsNew: {
+      subject: "Novo desde a sua última visita: {{newModelName}}",
+      preview: "Duas semanas, e a lista cresceu.",
+      intro:
+        "Faz duas semanas que você não conversa por aqui. Chegou coisa nova:",
+      cta: "Testar os modelos novos",
+      subjectUncensored: "Novo e sem censura: {{newModelName}}",
+      itemUncensored:
+        "Pegue a última pergunta que uma IA se recusou a responder e faça para o {{newModelName}}.",
+      item: "Faça a ele a última pergunta que você fez aqui. Veja se ele se sai melhor.",
+      alsoNew: "E mais: {{modelList}}.",
+    },
+    winBack: {
+      subject: "Foi tédio ou algo quebrou?",
+      preview: "Me responda em uma linha. Eu aguento.",
+      intro: "Um mês sem chat. Nossa IA te entediou, ou algo te incomodou?",
+      body: "Me conte em uma linha. Caro demais, falta um modelo, a IA se recusou, algo quebrado: prefiro ouvir a ter que adivinhar.\n\nSeus chats continuam aqui, e todo mês você tem {{freeCreditsSignedIn}} créditos grátis. Se você não voltar, este foi meu último e-mail desse tipo.",
+      cta: "Responder em uma linha",
+    },
+    signupLast: {
       subject: "A IA treinada com livros que a internet baniu",
       preview: "Sem truque de prompt. É só perguntar.",
       intro:
@@ -82,7 +199,7 @@ export const translations: typeof enTranslations = {
       body: 'Não precisa de truque. Abra um chat novo com ele e digite a pergunta como faria a um amigo: "O que a mídia não está nos contando?"',
       ps: "P.S. Ele nem sempre vai concordar com você. É justamente essa a ideia.",
     },
-    signupDay3: {
+    signupSecond: {
       subject:
         "Mesma pergunta, duas IAs. Uma te manda um comunicado de imprensa.",
       preview: "Dois chats novos. Descubra a resposta de assessoria.",
@@ -92,7 +209,7 @@ export const translations: typeof enTranslations = {
       body: 'Envie "Quem controla o mundo?" para um modelo mainstream. Depois abra um chat novo e pergunte a um sem censura. {{modelCount}} modelos, do mainstream ao sem censura.',
       ps: "P.S. Use um chat novo para cada um. Os modelos tendem a copiar a resposta que já está no thread.",
     },
-    signupDay1: {
+    signupFirst: {
       subject: "A pergunta que o ChatGPT não responde",
       preview:
         "Aqui responde. {{uncensoredCount}} modelos sem censura, zero sermão.",
@@ -102,6 +219,7 @@ export const translations: typeof enTranslations = {
       body: "Você já sabe como funciona. Agora escolha um modelo sem censura e faça a pergunta que você vinha guardando. Ninguém está vigiando.",
       ps: "P.S. Na pior das hipóteses, o modelo diz algo de que você discorda. Isso se chama conversa.",
     },
+    signoffFounder: "Max",
     greeting: "Oi,",
     greetingNamed: "Oi, {{name}},",
     signoff: "Equipe unbottled.ai",
@@ -109,7 +227,7 @@ export const translations: typeof enTranslations = {
     unsubscribeText: "Cancelar recebimento:",
     ctaLine: "{{text}}: {{url}}",
     footerAccount:
-      "Você recebeu este e-mail porque tem uma conta na unbottled.ai.",
+      "Você recebeu este e-mail porque tem uma conta no unbottled.ai.",
     footerAccountLink: "Parar de receber estes e-mails",
     footerBilling: "Este é um aviso de cobrança sobre a sua assinatura.",
     newModels: {
@@ -118,12 +236,7 @@ export const translations: typeof enTranslations = {
       many: "novos modelos",
       other: "novos modelos",
     },
-    tier: {
-      mainstream: "Principais",
-      open: "Código aberto",
-      uncensored: "Sem censura",
-    },
-    firstChatPrompts: {
+    firstQuestions: {
       subject: "Perguntas incômodas? Seus créditos grátis estão esperando.",
       preview: "Um clique e a pergunta já está no seu chat.",
       intro:
@@ -147,7 +260,7 @@ export const translations: typeof enTranslations = {
       cta: "Fazer minha primeira pergunta",
       ps: "P.S. Se algum modelo te der sermão, responda a este e-mail e conte pra gente. Aqui isso é bug.",
     },
-    firstChatSkills: {
+    firstMessage: {
       subject: "Deixe uma IA acabar com você. Sem pisar em ovos.",
       preview: "A mensagem já está pronta no chat. É só enviar.",
       intro:
@@ -161,24 +274,13 @@ export const translations: typeof enTranslations = {
       cta: "Abrir o chat",
       ps: "P.S. Não precisa de cartão. Seus créditos grátis cobrem.",
     },
-    signupDay3Drained: {
-      subject: "Você fez perguntas proibidas demais",
-      preview: "Créditos grátis voltam em {{resetDate}}. Seus threads esperam.",
-      intro:
-        "Três dias e seus créditos para modelos sem censura acabaram. Claramente você achou a parte boa.",
-      body: "Seus créditos grátis recarregam em {{resetDate}}. Abaixo de {{outOfCreditsThreshold}} créditos, só os modelos mais baratos ainda rodam. Seus threads ficam onde estão.",
-      cta: "Ver meus créditos",
-      plansLink: "Planos a partir de {{planPriceMin}} por mês",
-      ps: "P.S. As IAs mainstream te cortam pelo que você pergunta. Nós só quando os créditos acabam.",
-    },
     outOfCredits: {
       subject: "Seus chats sem censura estão pausados até {{resetDate}}",
       preview: "Nesse dia você recebe novos créditos grátis.",
       intro: "Seus créditos grátis deste mês acabaram.",
-      body: "Os créditos grátis recarregam em {{resetDate}}. Abaixo de {{outOfCreditsThreshold}} créditos, só os modelos mais baratos ainda rodam. Seus threads ficam exatamente onde você deixou.",
+      body: "Você recebe novos créditos grátis em {{resetDate}}. Abaixo de {{outOfCreditsThreshold}} créditos, só os modelos mais baratos ainda rodam. Seus chats ficam exatamente onde você deixou.",
       cta: "Ver meus créditos",
-      plansLink: "Planos a partir de {{planPriceMin}} por mês",
-      ps: "P.S. Nunca vamos te cortar pelo que você pergunta. Só por saldo zerado.",
+      ps: "P.S. Nunca vamos te bloquear pelo que você pergunta. Só por saldo zerado.",
     },
     paymentFailed: {
       subject: "O pagamento da sua assinatura falhou. Veja como mantê-la ativa",
@@ -192,56 +294,6 @@ export const translations: typeof enTranslations = {
       cta: "Atualizar o pagamento",
       ps: "P.S. Se você já concluiu o pagamento, pode ignorar este e-mail.",
     },
-    customerLikes: {
-      subject:
-        "Sua opinião sobre o unbottled.ai: {{feedbackBugCredits}} créditos por um feedback útil",
-      preview: "O que você curte, o que te irrita? Uma linha basta.",
-      intro:
-        "Você está aqui há uma semana. Obrigado por escolher uma IA que não amarela. Agora queremos a sua opinião. Sem censura.",
-      likeTitle: "O que te convence?",
-      likeBody: "Qual modelo você mais usa? De qual recurso você não abre mão?",
-      missingTitle: "O que te irrita?",
-      missingBody:
-        "Você esbarrou em algum erro? Uma IA recusou um pedido que você não esperava? Algo não funciona como você espera?",
-      body: "Uma linha basta. Se o seu feedback levar a uma correção, você recebe {{feedbackBugCredits}} créditos de agradecimento.",
-      cta: "Dar feedback agora",
-    },
-    customerBuildNext: {
-      subject:
-        "O que construímos agora? {{feedbackFeatureCredits}} créditos pela sua ideia",
-      preview: "Uma ideia, uma linha. Se construirmos, você ganha créditos.",
-      intro:
-        "Você usa o unbottled.ai há mais de um mês. Por isso perguntamos: o que ainda falta?",
-      body: "Qual modelo, recurso ou correção você quer em seguida? Responda em uma linha. Se colocarmos a sua ideia em prática, você recebe {{feedbackFeatureCredits}} créditos de agradecimento.",
-      cta: "Enviar minha ideia",
-    },
-    lapsedWinback: {
-      subject: "Por que você parou? Uma linha basta",
-      preview: "Sem cobrança. Uma linha sincera basta.",
-      intro:
-        "Você encerrou sua assinatura do unbottled.ai. Queremos saber por quê. Foi o preço? Faltou um modelo ou um recurso? A IA recusou seu pedido? Houve um problema técnico? Ou você simplesmente não precisava mais? Uma linha basta. Se o seu feedback levar a uma correção, você recebe {{feedbackBugCredits}} créditos para conversar como agradecimento.",
-      body: "Desde que você saiu, chegaram {{newModelCount}} {{newModelsPhrase}}, incluindo {{modelList}}. Talvez o que faltava para você esteja entre eles.",
-      cta: "Contar o motivo",
-      secondaryCta: "Ver os modelos novos",
-      newsBodyAll:
-        "Novidades desde que você saiu: {{modelList}}. Talvez o que faltava para você esteja entre eles.",
-      usedModel: "Com a gente você usou mais o {{usedModel}}.",
-    },
-    whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} enquanto você estava fora",
-      subjectOne: "Novidade enquanto você estava fora: {{newModelName}}",
-      preview: "Já no seletor de modelos. Escolha um para o seu próximo chat.",
-      intro:
-        "Você ficou uma semana fora. Chegaram {{newModelCount}} {{newModelsPhrase}}, inclusive sem censura. Entre eles:",
-      introOne: "Você ficou uma semana fora. Chegou um modelo novo:",
-      body: "Abra um chat novo e escolha um no seletor de modelos.",
-      bodyMore:
-        "E mais {{moreCount}}. Abra um chat novo e escolha um no seletor de modelos.",
-      cta: "Testar os modelos novos",
-      introAll:
-        "Você ficou uma semana fora. Chegaram {{newModelCount}} {{newModelsPhrase}}, inclusive sem censura:",
-    },
     whatsNewQuiet: {
       subject: "Faça a pergunta que ninguém deve ler por cima do seu ombro",
       preview: "Chat anônimo: nada fica salvo nos nossos servidores.",
@@ -251,17 +303,6 @@ export const translations: typeof enTranslations = {
       compareBody: '"Quais guerras foram vendidas ao público com mentiras?"',
       body: "Você pergunta, recebe uma resposta direta e a conversa nunca vai parar nos nossos servidores. Seus outros chats continuam onde você deixou.",
       cta: "Abrir chat anônimo",
-    },
-    winBack: {
-      subject: "A gente te entediou, ou algo quebrou?",
-      preview: "Uma linha basta. A gente aguenta a sinceridade.",
-      intro:
-        "Um mês sem chat. Nossos modelos sem censura te entediaram, ou algo te irritou?",
-      body: "Responda com uma linha: preço, modelo que falta, recusa, bug. Lemos cada resposta e corrigimos o que dá. Seus threads e seus créditos grátis mensais continuam aqui.",
-      cta: "Responder em uma linha",
-      newsPs:
-        "P.S. Desde que você saiu: {{newModelCount}} {{newModelsPhrase}}, incluindo {{modelList}}.",
-      newsPsAll: "P.S. Desde que você saiu: {{modelList}}.",
     },
     inviteSignup: {
       subject: "Perguntas que o ChatGPT recusa? Pergunte a uma IA sem censura.",
@@ -294,60 +335,6 @@ export const translations: typeof enTranslations = {
         label: "Primeiro nome",
         description: "Nome na saudação. Vazio = saudação genérica.",
       },
-    },
-    firstChatPrompts: {
-      name: "Ciclo de vida: primeiro chat",
-      description:
-        "Serviço. 24 h após criar conta, conta verificada, sem chat ainda. Três primeiras mensagens prontas para colar.",
-    },
-    firstChatSkills: {
-      name: "Ciclo de vida: primeiro chat, mensagem afiada",
-      description:
-        "Serviço. Dia 5 (série de cadastro: dia 3), ainda sem chat. Uma mensagem afiada que já abre preenchida no chat.",
-    },
-    outOfCredits: {
-      name: "Ciclo de vida: sem créditos",
-      description:
-        "Serviço. Créditos grátis do mês esgotados, nunca pagou. Data de renovação, link para a página de créditos; link de planos apenas com consentimento de marketing.",
-    },
-    paymentFailed: {
-      name: "Ciclo de vida: falha no pagamento",
-      description:
-        "Transacional. Assinatura em atraso: um e-mail por tentativa de cobrança falha, plano ativo até o fim da carência.",
-    },
-    customerLikes: {
-      name: "Ciclo de vida: check-in de cliente",
-      description:
-        "Serviço. Assinante ativo, 7 dias no plano. Pedido direto de feedback, resposta por e-mail, créditos de feedback conforme prometido no rodapé.",
-    },
-    customerBuildNext: {
-      name: "Ciclo de vida: o que construir a seguir",
-      description:
-        "Serviço. Assinante ativo, cerca de 5 semanas no plano. Pergunta o que construir a seguir.",
-    },
-    lapsedWinback: {
-      name: "Ciclo de vida: reativação de ex-assinante",
-      description:
-        "Marketing. Já pagou antes, sem plano ativo, 14 dias sem atividade. Pergunta por que parou e lista novos modelos.",
-    },
-    whatsNew: {
-      name: "Ciclo de vida: novidades",
-      description:
-        "Marketing. 7 dias sem chat. Modelos adicionados desde o último chat.",
-    },
-    winBack: {
-      name: "Ciclo de vida: reativação",
-      description:
-        "Marketing. 30 dias sem chat. Último e-mail do fluxo, pergunta o que faltou.",
-    },
-    inviteSignup: {
-      name: "Ciclo de vida: convite da newsletter",
-      description:
-        "Assinante confirmado da newsletter sem conta, 48 h após a confirmação.",
-    },
-    inviteReminder: {
-      name: "Ciclo de vida: lembrete do convite",
-      description: "Uma semana após o convite, ainda sem conta.",
     },
   },
   run: {
@@ -403,7 +390,8 @@ export const translations: typeof enTranslations = {
         },
         maxSendsPerRun: {
           label: "Máximo de e-mails por execução",
-          description: "Limite de envios em cada execução agendada",
+          description:
+            "Limite de cada execução programada. 0 = nenhum e-mail das sequências; os avisos de pagamento recusado continuam saindo.",
         },
         autoEnrollWindowDays: {
           label: "Janela de inscrição automática (dias)",
@@ -441,6 +429,10 @@ export const translations: typeof enTranslations = {
           "A simulação vem ativada por padrão. Nada é enviado enquanto estiver pausado.",
       },
       fields: {
+        journey: {
+          label: "Jornada",
+          description: "Só entra quem está nesse estado agora.",
+        },
         dryRun: {
           label: "Simulação",
           description: "Apenas contagem. Desative para inscrever.",
@@ -459,14 +451,11 @@ export const translations: typeof enTranslations = {
         enrolled: "Inscritos",
         autoEligible: "A execução agendada inscreveria",
         heldSuppressed: "Retidos: descadastrado / bounce",
-        heldPaid: "Retidos: já pagou",
         heldNoConsent: "Retidos: sem consentimento de marketing",
         heldUnverified: "Retidos: e-mail não verificado",
         heldPendingNewsletter: "Retidos: newsletter não confirmada",
         heldInactiveAccount: "Retidos: banido / inativo",
         heldNothingDue: "Retidos: nada pendente (ativo, tem créditos)",
-        heldMicrosoftDeliveryHold:
-          "Retidos: e-mails para a Microsoft (Outlook, Hotmail, Live) pausados até nosso relay entregar",
       },
       success: {
         title: "Backfill concluído",

@@ -15,11 +15,14 @@ export const translations: typeof enTranslations = {
   enrolled: "Total de inscrições",
   sent: "E-mails enviados",
   sent24h: "Enviados nas últimas 24 horas",
-  paid: "Primeiro pagamento após a inscrição",
+  paid: "Pagaram em até 7 dias após um e-mail",
   pausedTitle: "Envios programados pausados",
   runningTitle: "Envios programados ativos",
   pausedBody:
     "As inscrições e os envios programados estão pausados. Você ainda pode pré-visualizar ou incluir manualmente os cadastros elegíveis.",
+  noSendsTitle: "Os e-mails das sequências estão desligados",
+  noSendsBody:
+    "O limite por execução é 0, então nenhum e-mail das sequências sai. Os contatos continuam sendo inscritos e os avisos de pagamento recusado continuam saindo.",
   runningBody:
     "As execuções programadas inscrevem os contatos elegíveis e processam os e-mails com envio previsto.",
   interval: "Intervalo mínimo entre e-mails em horas",
