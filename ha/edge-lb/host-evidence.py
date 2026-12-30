@@ -1421,6 +1421,12 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
             lower,
         ):
             return "info", "WireGuard TCP forwarder backend recovered", {"forwarderCause": "backend-up"}, None
+        # HAProxy prints these only for an ordered stop. A crash is an [ALERT], a dead target its own error.
+        if re.match(
+            r"^(?:\[warning\]\s+\(\d+\)\s*:\s*)?(?:exiting master process\.\.\.|proxy \S+ stopped \(cumulated conns: )",
+            lower,
+        ):
+            return "info", "WireGuard TCP forwarder stopped in order", {"forwarderCause": "ordered-stop"}, None
         if "[warning]" in lower:
             return "warn", "WireGuard TCP forwarder warning", {"forwarderCause": "warning"}, None
         return None

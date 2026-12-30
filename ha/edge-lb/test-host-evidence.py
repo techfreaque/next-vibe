@@ -3515,6 +3515,10 @@ class Evidence(unittest.TestCase):
             f"2026-12-29T21:48:50.729281027Z [WARNING] (9) : {recovery}\n"
             f"2026-12-29T21:48:50.729657211Z {recovery}\n"
             "2026-12-29T21:49:01Z [WARNING] (9) : Unrecognized diagnostic\n"
+            "2026-12-29T23:11:32.739138441Z [WARNING]  (1) : Exiting Master process...\n"
+            "2026-12-29T23:11:32.739338441Z Proxy fwd stopped (cumulated conns: FE: 580, BE: 0).\n"
+            "2026-12-29T23:11:32.739538441Z [WARNING]  (9) : Proxy target stopped (cumulated conns: FE: 0, BE: 580).\n"
+            "2026-12-29T23:11:33Z [ALERT]    (1) : Current worker (9) exited with code 139 (Segmentation fault)\n"
         )
         process = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
         with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(process):
@@ -3526,11 +3530,14 @@ class Evidence(unittest.TestCase):
         self.assertEqual(
             [(entry["level"], entry["hostRuntimeReceipt"]["forwarderCause"], entry["occurrences"])
              for entry in archive],
-            [("error", "backend-down", 2), ("info", "backend-up", 2), ("warn", "warning", 1)],
+            [("error", "backend-down", 2), ("info", "backend-up", 2), ("warn", "warning", 1),
+             ("info", "ordered-stop", 3), ("error", "alert", 1)],
         )
         self.assertEqual([(report["level"], report["message"]) for report in reports], [
             ("error", "WireGuard TCP forwarder backend down"),
             ("warn", "WireGuard TCP forwarder warning"),
+            # The crash keeps its own report beside the dead backend.
+            ("error", "WireGuard TCP forwarder backend down"),
         ])
 
     def test_powerdns_archives_policy_denials_and_reports_transfer_failures(self):
