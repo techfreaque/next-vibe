@@ -334,7 +334,7 @@ export async function websocketReceiptEvidence(
         }),
       ),
     ];
-    const postIds = startupFramePostIds(entry["streamSend"]);
+    const postIds = streamFramePostIds(entry["streamSend"]);
     if (ids.length > 0 || postIds.length > 0) {
       const [receipts, framePosts] = await Promise.all([
         Promise.all(
@@ -392,7 +392,7 @@ export async function websocketReceiptEvidence(
   return null;
 }
 
-function startupFramePostIds(value: WidgetData): string[] {
+export function streamFramePostIds(value: LoggerMetadata): string[] {
   let evidence = value;
   if (typeof evidence === "string") {
     // Older tabs serialized this small transport record as a string.
@@ -409,19 +409,22 @@ function startupFramePostIds(value: WidgetData): string[] {
     !evidence ||
     typeof evidence !== "object" ||
     Array.isArray(evidence) ||
-    evidence instanceof Date ||
-    !Array.isArray(evidence["startupPostRequestIds"])
+    evidence instanceof Date
   ) {
     return [];
   }
-  return [
-    ...new Set(
-      evidence["startupPostRequestIds"]
-        .slice(-2)
-        .map(receiptId)
-        .filter((id) => id !== null),
-    ),
+  const startup =
+    "startupPostRequestIds" in evidence ? evidence.startupPostRequestIds : null;
+  const retry =
+    "latestRetryPostRequestId" in evidence &&
+    typeof evidence.latestRetryPostRequestId === "string"
+      ? evidence.latestRetryPostRequestId
+      : null;
+  const attempts = [
+    ...(Array.isArray(startup) ? startup.slice(-2) : []),
+    retry,
   ];
+  return [...new Set(attempts.map(receiptId).filter((id) => id !== null))];
 }
 
 function handshakeRequestId(value: LoggerMetadata | undefined): string | null {

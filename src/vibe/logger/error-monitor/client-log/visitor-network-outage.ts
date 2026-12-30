@@ -48,6 +48,7 @@ import {
 } from "../../../realtime/server/request-receipts";
 import type { LoggerMetadata } from "../../types";
 import type { ClientLogRequestOutput } from "./definition";
+import { streamFramePostIds } from "./request-receipt-evidence";
 
 export const WS_OUTAGE_DEADLINE_MESSAGE =
   "[WS Client] Connection did not recover by the outage deadline";
@@ -192,7 +193,7 @@ function attemptIds(drop: MetaRecord): string[] {
         ...(Array.isArray(retries)
           ? retries.map((retry) => str(asRecord(retry)?.["requestId"]))
           : []),
-        ...framePostIds(drop),
+        ...streamFramePostIds(drop["streamSend"]),
       ].filter((id): id is string => id !== null),
     ),
   ];
@@ -210,12 +211,6 @@ function retryStarts(drop: MetaRecord): Map<string, number> {
     }
   }
   return starts;
-}
-
-/** The subscribe frames an HTTP connection posted and got no answer to. */
-function framePostIds(drop: MetaRecord): (string | null)[] {
-  const ids = asRecord(drop["streamSend"])?.["startupPostRequestIds"];
-  return Array.isArray(ids) ? ids.map((id) => str(id)) : [];
 }
 
 /**

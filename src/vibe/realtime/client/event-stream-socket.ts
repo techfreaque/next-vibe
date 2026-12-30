@@ -441,6 +441,7 @@ export type StreamSendEvidence = {
   lastPostStatus: number | null;
   repeatedPosts: number;
   startupPostRequestIds?: string[];
+  latestRetryPostRequestId?: string;
 };
 
 /**
@@ -462,6 +463,7 @@ class StreamFrameSender {
   private repeatedPosts = 0;
   private lastPostStatus: number | null = null;
   private readonly startupPostRequestIds: string[] = [];
+  private latestRetryPostRequestId: string | undefined;
 
   constructor(
     private readonly streamUrl: () => string,
@@ -499,12 +501,16 @@ class StreamFrameSender {
       ...(this.startupPostRequestIds.length > 0 && {
         startupPostRequestIds: [...this.startupPostRequestIds],
       }),
+      ...(this.latestRetryPostRequestId !== undefined && {
+        latestRetryPostRequestId: this.latestRetryPostRequestId,
+      }),
     };
   }
 
   private async post(
     streamId: string,
     frames: string[],
+    retry: boolean,
   ): Promise<{ status: number | null; renewed: boolean }> {
     const attempt = new AbortController();
     const id = mintRequestId();
@@ -520,20 +526,22 @@ class StreamFrameSender {
     const stop = (): void => cancel("frame-post-stream-ended");
     this.streamSignal.addEventListener("abort", stop, { once: true });
     this.pending = { startedAt: Date.now(), cancel };
-    // The server keeps receipts only for the first POSTs of a stream.
-    const requestId = this.answeredPosts === 0 ? id : null;
-    if (requestId !== null) {
-      this.startupPostRequestIds.push(requestId);
+    // Trace startup and retries so a late stalled resend can be joined.
+    const startup = this.answeredPosts === 0;
+    if (startup) {
+      this.startupPostRequestIds.push(id);
       if (this.startupPostRequestIds.length > 2) {
         this.startupPostRequestIds.shift();
       }
+    } else if (retry) {
+      this.latestRetryPostRequestId = id;
     }
     const status = await postStreamFrames(
       this.streamUrl(),
       streamId,
       frames,
       attempt.signal,
-      requestId,
+      startup || retry ? id : null,
     );
     this.streamSignal.removeEventListener("abort", stop);
     this.pending = null;
@@ -545,11 +553,13 @@ class StreamFrameSender {
     if (this.pending || this.outbox.length === 0 || streamId === null) {
       return;
     }
+    this.latestRetryPostRequestId = undefined;
     const frames = this.outbox.splice(0, MAX_EVENT_STREAM_FRAMES_PER_POST);
     let networkFailures = 0;
+    let retry = false;
     let status: number | null = null;
     while (streamId !== null) {
-      const result = await this.post(streamId, frames);
+      const result = await this.post(streamId, frames, retry);
       status = result.status;
       streamId = this.openStreamId();
       if (streamId === null) {
@@ -562,6 +572,7 @@ class StreamFrameSender {
         break;
       }
       this.repeatedPosts++;
+      retry = true;
     }
     if (status === null || status < 200 || status >= 300) {
       this.onFailure(status === null ? "network" : `http-${String(status)}`);

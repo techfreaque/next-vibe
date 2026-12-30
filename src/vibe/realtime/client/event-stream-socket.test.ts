@@ -532,9 +532,11 @@ describe("event stream mode", () => {
       socket.renewPendingSend();
       await flush();
       expect(posts[3]?.body).toBe('["two"]');
+      expect(posts[3]?.requestId).toBeString();
       expect(socket.sendEvidence()).toMatchObject({
         answeredPosts: 2,
         pendingPostMs: null,
+        latestRetryPostRequestId: posts[3]?.requestId,
       });
 
       socket.send("three");
@@ -543,6 +545,11 @@ describe("event stream mode", () => {
         reason: "event-stream-post-network",
       });
       expect(posts).toHaveLength(6);
+      expect(posts[4]?.requestId).toBeNull();
+      expect(posts[5]?.requestId).toBeString();
+      expect(socket.sendEvidence().latestRetryPostRequestId).toBe(
+        posts[5]?.requestId ?? undefined,
+      );
     } finally {
       globalThis.fetch = original;
     }

@@ -260,6 +260,28 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("joins a repeated frame POST after the stream has already received a response", async () => {
+    const evidence = await websocketReceiptEvidence(
+      [{ streamSend: { latestRetryPostRequestId: RETRY_ID } }],
+      storeWith({
+        [RETRY_ID]: JSON.stringify({
+          outcome: "event-stream-post-admitted",
+          elapsedMs: 0,
+          at: Date.now(),
+        }),
+      }),
+    );
+    expect(evidence?.["eventStreamFramePostReceipts"]).toEqual([
+      {
+        requestId: RETRY_ID,
+        outcome: "event-stream-post-admitted",
+        status: null,
+        elapsedMs: 0,
+        ingressRequestId: null,
+      },
+    ]);
+  });
+
   const streamSend = { startupPostRequestIds: [ID, INGRESS_ID] };
   test.each([streamSend, JSON.stringify(streamSend)])(
     "joins the first frame POST and its renewal independently (%p)",
