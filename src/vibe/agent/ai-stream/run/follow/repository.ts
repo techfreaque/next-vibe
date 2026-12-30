@@ -19,8 +19,13 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { stripThinkTags } from "../../../media/text-to-speech/content-processing";
 import { AgentEventType, AgentStatus } from "../enum";
 import { aiRunNames } from "../names/db";
-import { type AgentVerbParams, asAgentOwner } from "../owner";
-import { agentToolName, endedStatus, isAgentChat } from "../session";
+import { type AgentVerbParams, asAgentOwner, noSuchAgent } from "../owner";
+import {
+  agentToolName,
+  endedStatus,
+  findAgentThread,
+  isAgentChat,
+} from "../session";
 import { FOLLOW_END, FOLLOW_START } from "./cursor";
 import type { AgentFollowRequest, AgentFollowResponse } from "./definition";
 
@@ -111,13 +116,15 @@ function cursorOf(row: EventRow): string {
 /** One page of what the agents' chats stored, and one row more if there is one. */
 async function readRows(
   ownerId: string,
-  reference: string | undefined,
+  threadId: string | undefined,
   { after, before, newestFirst }: EventRange,
 ): Promise<EventRow[]> {
   const from = cursorPosition(after);
   const until = new Date(Date.now() - SETTLE_MS).toISOString();
   const order = newestFirst ? sql`DESC` : sql`ASC`;
   const end = before === undefined ? null : cursorPosition(before);
+  const target =
+    threadId === undefined ? isAgentChat(undefined) : sql`t.id = ${threadId}`;
   const { rows } = await db.execute<EventRow>(sql`
     SELECT m.id, to_char(m.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.US') AS at,
       t.id AS "threadId", coalesce(n.name, t.id::text) AS name, t.title, m.role, m.content,
@@ -127,7 +134,7 @@ async function readRows(
     FROM ${chatThreads} t
     LEFT JOIN ${aiRunNames} n ON n.thread_id = t.id AND n.owner_id = t.user_id
     JOIN ${chatMessages} m ON m.thread_id = t.id
-    WHERE t.user_id = ${ownerId} AND ${isAgentChat(reference)}
+    WHERE t.user_id = ${ownerId} AND ${target}
       -- Only chats something happened in: an ended run touches its chat last.
       AND (t.streaming_state <> ${ThreadStreamingState.IDLE}
         OR t.updated_at >= ${from.at}::timestamp - interval '5 minutes')
@@ -170,9 +177,9 @@ function eventsOf(rows: EventRow[]): AgentEvent[] {
 async function readEvents(
   ownerId: string,
   cursor: string,
-  reference: string | undefined,
+  threadId: string | undefined,
 ): Promise<AgentFollowResponse> {
-  const rows = await readRows(ownerId, reference, { after: cursor });
+  const rows = await readRows(ownerId, threadId, { after: cursor });
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   return {
@@ -186,7 +193,7 @@ async function readEvents(
 async function readEventsBefore(
   ownerId: string,
   cursor: string,
-  reference: string | undefined,
+  threadId: string | undefined,
 ): Promise<AgentFollowResponse> {
   const before = cursor === FOLLOW_END ? cursorNow() : cursor;
   const beforeMs = Date.parse(`${cursorPosition(before).at}Z`);
@@ -194,7 +201,7 @@ async function readEventsBefore(
   // Sorting years of messages for one page is slow, so older ones are read
   // only when the recent ones do not fill it.
   for (const hours of BACKWARD_WINDOWS_HOURS) {
-    rows = await readRows(ownerId, reference, {
+    rows = await readRows(ownerId, threadId, {
       after:
         hours === null
           ? FOLLOW_START
@@ -228,10 +235,11 @@ function writeLine(value: AgentEvent | { cursor: string }): Promise<boolean> {
 
 async function stream(
   ownerId: string,
-  data: AgentFollowRequest,
+  threadId: string | undefined,
+  since: string | undefined,
   signal: AbortSignal,
 ): Promise<AgentFollowResponse> {
-  let cursor = data.since ?? cursorNow();
+  let cursor = since ?? cursorNow();
   const output = new AbortController();
   const disconnect = (): void => output.abort();
   const running = combineAbortSignals([signal, output.signal]);
@@ -241,7 +249,7 @@ async function stream(
   try {
     await writeLine({ cursor });
     while (!running.aborted) {
-      const page = await readEvents(ownerId, cursor, data.name);
+      const page = await readEvents(ownerId, cursor, threadId);
       for (const event of page.events) {
         const key = `${event.cursor.split("_")[1] ?? ""}:${event.type}`;
         if (seen.has(key)) {
@@ -272,15 +280,28 @@ export class AgentFollowRepository {
     const { data, logger, platform, t } = params;
     return asAgentOwner(params, async ({ user, toolExecutionContext }) => {
       try {
+        let threadId: string | undefined;
+        if (data.name !== undefined) {
+          const thread = await findAgentThread(user.id, data.name);
+          if (!thread) {
+            return noSuchAgent(t, data.name);
+          }
+          threadId = thread.id;
+        }
         if (data.before !== undefined) {
           return success(
-            await readEventsBefore(user.id, data.before, data.name),
+            await readEventsBefore(user.id, data.before, threadId),
           );
         }
         return success(
           isCliPlatform(platform) && !data.poll
-            ? await stream(user.id, data, toolExecutionContext.abortSignal)
-            : await readEvents(user.id, data.since ?? FOLLOW_START, data.name),
+            ? await stream(
+                user.id,
+                threadId,
+                data.since,
+                toolExecutionContext.abortSignal,
+              )
+            : await readEvents(user.id, data.since ?? FOLLOW_START, threadId),
         );
       } catch (error) {
         logger.error("The agents could not be followed", parseError(error));
