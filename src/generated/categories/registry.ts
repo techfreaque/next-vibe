@@ -6258,7 +6258,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         labels: {
           "en-US": "Payment runs",
           "en-GLOBAL": "Payment runs",
-          "de-DE": "Zahlläufe",
+          "de-DE": "Zahlungen bündeln",
           "pl-PL": "Przelewy zbiorcze",
           "fr-FR": "Lots de paiement",
           "it-IT": "Pagamenti in blocco",
