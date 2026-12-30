@@ -10,6 +10,7 @@ import { toIntlLocale } from "../../core/i18n/core/language-utils";
 import { formatMoney } from "../_shared/format-money";
 import type { chartScale } from "./chart";
 import type { AnalyticsBucket } from "./enum";
+import { scopedTranslation } from "./i18n";
 
 /** Below one credit the ledger's six decimals are the amount, above only noise. */
 const CREDIT_CENTS_FROM = 1;
@@ -335,15 +336,14 @@ export function formatPointsDelta(
   }).format(ratioDiff * 100);
 }
 
-/**
- * Period-over-period change of a KPI: relative for counts and amounts,
- * percentage points for ratios (format "percent"). null = not comparable.
- */
+type KpiChange = { kind: "relative" | "points" | "absolute"; amount: number };
+
+/** Use an absolute change from zero, where a relative change is undefined. */
 export function kpiChange(
   value: number | null,
   previous: number | null | undefined,
   format: AnalyticsValueFormat | undefined,
-): { kind: "relative" | "points"; amount: number } | null | undefined {
+): KpiChange | null | undefined {
   if (previous === undefined || value === null) {
     return undefined;
   }
@@ -354,9 +354,29 @@ export function kpiChange(
     return { kind: "points", amount: value - previous };
   }
   if (previous === 0) {
-    return value === 0 ? { kind: "relative", amount: 0 } : null;
+    return { kind: "absolute", amount: value };
   }
   return { kind: "relative", amount: (value - previous) / Math.abs(previous) };
+}
+
+export function formatKpiChange(
+  change: KpiChange | null | undefined,
+  options: AnalyticsFormatOptions,
+): string {
+  if (!change) {
+    return "";
+  }
+  if (change.kind === "absolute") {
+    return `${change.amount > 0 ? "+" : ""}${formatAnalyticsValue(change.amount, options)}`;
+  }
+  if (change.kind === "points") {
+    return scopedTranslation
+      .scopedT(options.locale)
+      .t("analytics.chart.points", {
+        value: formatPointsDelta(change.amount, options.locale),
+      });
+  }
+  return formatDelta(change.amount, options.locale);
 }
 
 /** Legend/period total of a series: explicit total, else aggregate (null = hidden). */

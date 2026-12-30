@@ -27,9 +27,8 @@ import {
   formatAnalyticsValue,
   formatAxisValue,
   formatBucketLabel,
-  formatDelta,
+  formatKpiChange,
   formatPeriod,
-  formatPointsDelta,
   kpiChange,
   seriesTotal,
 } from "../../../unified-ui/analytics/format";
@@ -107,14 +106,12 @@ export function KpiTile({
   const delta = kpiChange(value, previous, format);
   const change =
     delta === undefined ? undefined : delta === null ? null : delta.amount;
-  const deltaLabel =
-    delta === undefined || delta === null
-      ? ""
-      : delta.kind === "points"
-        ? t("analytics.chart.points", {
-            value: formatPointsDelta(delta.amount, locale),
-          })
-        : formatDelta(delta.amount, locale);
+  const deltaLabel = formatKpiChange(delta, {
+    format,
+    currency,
+    currencyPrecision,
+    locale,
+  });
   const vsText =
     previous === null || previous === undefined
       ? t("analytics.chart.vsPrevious")
