@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
   localOnly:
     "Uji coba tetap di lingkungan pengujian ini. Tidak ada email yang dikirim keluar.",
   draftSaved: "Draf tersimpan di tab ini.",
+  saveFailed:
+    "Draf tidak bisa disimpan di tab ini. Salin subjek dan pesan sebelum memuat ulang halaman.",
   testSubject: "Uji coba: {{subject}}",
   previewTitle: "Pratinjau email",
   previewAction: "Lihat email",
@@ -42,16 +44,20 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Buka pratinjau dulu, lalu pilih siapa yang akan menerima email.",
   counting: "Menghitung penerima…",
-  countZero: "Tidak ada yang akan menerima buletin ini.",
-  countOne: "1 orang akan menerima buletin ini.",
-  countMany: "{{count}} orang akan menerima buletin ini.",
+  countZero: "Belum ada penerima yang dipilih.",
+  countOne: "1 penerima dipilih.",
+  countMany: "{{count}} penerima dipilih.",
   nothingSent: "Belum ada email yang dikirim ke pelanggan.",
   testOptions: "Lainnya: kirim uji coba ke diri sendiri",
+  localTestOptions: "Uji email di perangkat ini",
+  localTestAction: "Simpan email uji di perangkat ini",
   sendTitle: "Kirim buletin",
   sendUnavailable:
     "Pengiriman ke pelanggan dinonaktifkan di lingkungan uji ini.",
   sendNext: "Periksa lagi subjek dan jumlah penerima sebelum mengirim.",
   reviewSend: "Periksa sebelum mengirim",
+  reviewTitle: "Tinjau sebelum mengirim",
+  backToRecipients: "Kembali ke daftar penerima",
   confirmTitle: "Kirim buletin ini?",
   confirm: "Masukkan “{{subject}}” ke antrean untuk {{count}} orang?",
   confirmOne: "Masukkan “{{subject}}” ke antrean untuk 1 orang?",

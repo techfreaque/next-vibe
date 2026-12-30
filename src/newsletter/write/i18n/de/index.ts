@@ -34,6 +34,8 @@ export const translations: typeof enTranslations = {
   localOnly:
     "Deine Probe bleibt in dieser Testumgebung. Es geht keine E-Mail nach draußen.",
   draftSaved: "Dein Entwurf ist in diesem Fenster gespeichert.",
+  saveFailed:
+    "Dein Entwurf konnte hier nicht gespeichert werden. Kopiere Betreff und Nachricht, bevor du die Seite neu lädst.",
   testSubject: "Probe: {{subject}}",
   previewTitle: "E-Mail-Vorschau",
   previewAction: "E-Mail ansehen",
@@ -45,16 +47,20 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Öffne zuerst die Vorschau. Danach wählst du aus, wer die E-Mail bekommen soll.",
   counting: "Empfänger werden gezählt …",
-  countZero: "Niemand bekommt diesen Rundbrief.",
-  countOne: "1 Person bekommt diesen Rundbrief.",
-  countMany: "{{count}} Personen bekommen diesen Rundbrief.",
+  countZero: "Keine Empfänger ausgewählt.",
+  countOne: "1 Empfänger ausgewählt.",
+  countMany: "{{count}} Empfänger ausgewählt.",
   nothingSent: "An die Abonnenten wurde noch nichts verschickt.",
   testOptions: "Mehr: Probe an dich selbst",
+  localTestOptions: "Probe auf diesem Rechner",
+  localTestAction: "Probe auf diesem Rechner speichern",
   sendTitle: "Rundbrief verschicken",
   sendUnavailable:
     "In dieser Testumgebung kannst du nichts an Abonnenten verschicken.",
   sendNext: "Prüf vor dem Verschicken noch einmal Betreff und Empfängerzahl.",
   reviewSend: "Versand prüfen",
+  reviewTitle: "Versand prüfen",
+  backToRecipients: "Zurück zu den Empfängern",
   confirmTitle: "Diesen Rundbrief verschicken?",
   confirm: "„{{subject}}“ für {{count}} Personen zum Versand vormerken?",
   confirmOne: "„{{subject}}“ für 1 Person zum Versand vormerken?",

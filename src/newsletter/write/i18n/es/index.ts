@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
     "Confirma la dirección de tu cuenta antes de enviar una prueba.",
   localOnly: "Tu prueba se queda en este entorno. No saldrá ningún correo.",
   draftSaved: "Borrador guardado en esta pestaña.",
+  saveFailed:
+    "No se pudo guardar el borrador en esta pestaña. Copia el asunto y el mensaje antes de recargar la página.",
   testSubject: "Prueba: {{subject}}",
   previewTitle: "Vista previa del correo",
   previewAction: "Ver el correo",
@@ -42,17 +44,21 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Abre primero la vista previa y luego elige quién recibirá el correo.",
   counting: "Contando destinatarios…",
-  countZero: "Nadie recibirá este boletín.",
-  countOne: "1 persona recibirá este boletín.",
-  countMany: "{{count}} personas recibirán este boletín.",
+  countZero: "No has seleccionado a nadie.",
+  countOne: "Has seleccionado a 1 persona.",
+  countMany: "Has seleccionado a {{count}} personas.",
   nothingSent: "Todavía no se ha enviado ningún correo a los suscriptores.",
   testOptions: "Más: enviarme una prueba",
+  localTestOptions: "Prueba en este equipo",
+  localTestAction: "Guardar la prueba en este equipo",
   sendTitle: "Enviar boletín",
   sendUnavailable:
     "En este entorno de prueba está desactivado el envío a los suscriptores.",
   sendNext:
     "Revisa una vez más el asunto y el número de destinatarios antes de enviar.",
   reviewSend: "Revisar antes del envío",
+  reviewTitle: "Revisión del envío",
+  backToRecipients: "Volver a los destinatarios",
   confirmTitle: "¿Enviar este boletín?",
   confirm: "¿Poner «{{subject}}» en cola para {{count}} personas?",
   confirmOne: "¿Poner «{{subject}}» en cola para 1 persona?",

@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
   localOnly:
     "Ton essai reste dans cet environnement de test. Aucun e-mail n’en sortira.",
   draftSaved: "Brouillon enregistré dans cet onglet.",
+  saveFailed:
+    "Ce brouillon n’a pas pu être enregistré dans cet onglet. Copie l’objet et le message avant de recharger la page.",
   testSubject: "Essai : {{subject}}",
   previewTitle: "Aperçu de l’e-mail",
   previewAction: "Voir l’e-mail",
@@ -43,17 +45,21 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Ouvrez d’abord l’aperçu, puis choisissez qui recevra l’e-mail.",
   counting: "Comptage des destinataires…",
-  countZero: "Personne ne recevra cette lettre.",
-  countOne: "1 personne recevra cette lettre.",
-  countMany: "{{count}} personnes recevront cette lettre.",
+  countZero: "Aucun destinataire sélectionné.",
+  countOne: "1 destinataire sélectionné.",
+  countMany: "{{count}} destinataires sélectionnés.",
   nothingSent: "Aucun e-mail n’a été envoyé aux abonnés.",
   testOptions: "Plus : s’envoyer un essai",
+  localTestOptions: "Essai sur cet appareil",
+  localTestAction: "Enregistrer l’essai sur cet appareil",
   sendTitle: "Envoyer la lettre",
   sendUnavailable:
     "Les envois aux abonnés sont désactivés dans cet environnement de test.",
   sendNext:
     "Vérifiez une dernière fois l’objet et le nombre de destinataires avant l’envoi.",
   reviewSend: "Vérifier avant l’envoi",
+  reviewTitle: "Vérification avant l’envoi",
+  backToRecipients: "Revenir aux destinataires",
   confirmTitle: "Envoyer cette lettre ?",
   confirm:
     "Mettre « {{subject}} » en file d’attente pour {{count}} personnes ?",

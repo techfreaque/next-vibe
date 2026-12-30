@@ -33,6 +33,8 @@ export const translations: typeof enTranslations = {
   localOnly:
     "La prova resta in questo ambiente di test. Non partirà nessuna email.",
   draftSaved: "Bozza salvata in questa scheda.",
+  saveFailed:
+    "Impossibile salvare la bozza in questa scheda. Copia l’oggetto e il messaggio prima di ricaricare la pagina.",
   testSubject: "Prova: {{subject}}",
   previewTitle: "Anteprima dell’email",
   previewAction: "Visualizza l’email",
@@ -42,17 +44,21 @@ export const translations: typeof enTranslations = {
   chooseRecipients: "Scegli i destinatari",
   recipientsAhead: "Apri prima l’anteprima, poi scegli a chi inviare l’email.",
   counting: "Conteggio dei destinatari…",
-  countZero: "Nessuno riceverà questa newsletter.",
-  countOne: "1 persona riceverà questa newsletter.",
-  countMany: "{{count}} persone riceveranno questa newsletter.",
+  countZero: "Nessun destinatario selezionato.",
+  countOne: "1 destinatario selezionato.",
+  countMany: "{{count}} destinatari selezionati.",
   nothingSent: "Agli iscritti non è stata ancora inviata alcuna email.",
   testOptions: "Altro: inviati una prova",
+  localTestOptions: "Prova su questo dispositivo",
+  localTestAction: "Salva la prova su questo dispositivo",
   sendTitle: "Invia la newsletter",
   sendUnavailable:
     "In questo ambiente di prova l’invio agli iscritti è disattivato.",
   sendNext:
     "Prima di inviare, controlla ancora l’oggetto e il numero di destinatari.",
   reviewSend: "Controlla prima dell’invio",
+  reviewTitle: "Verifica prima dell’invio",
+  backToRecipients: "Torna ai destinatari",
   confirmTitle: "Inviare questa newsletter?",
   confirm: "Mettere «{{subject}}» in coda per {{count}} persone?",
   confirmOne: "Mettere «{{subject}}» in coda per 1 persona?",

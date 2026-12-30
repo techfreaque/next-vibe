@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
   localOnly:
     "Próba zostanie w środowisku testowym. Żaden e-mail z niego nie wyjdzie.",
   draftSaved: "Szkic zapisany w tej karcie.",
+  saveFailed:
+    "Nie udało się zapisać szkicu w tej karcie. Skopiuj temat i treść wiadomości przed odświeżeniem strony.",
   testSubject: "Próba: {{subject}}",
   previewTitle: "Podgląd wiadomości",
   previewAction: "Zobacz podgląd",
@@ -42,16 +44,20 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Najpierw otwórz podgląd, potem zdecyduj, do kogo wysłać wiadomość.",
   counting: "Liczymy odbiorców…",
-  countZero: "Nikt nie otrzyma tego newslettera.",
-  countOne: "Ten newsletter otrzyma 1 osoba.",
-  countMany: "Liczba osób, które otrzymają newsletter: {{count}}.",
+  countZero: "Nie wybrano odbiorców.",
+  countOne: "Wybrano 1 odbiorcę.",
+  countMany: "Liczba wybranych odbiorców: {{count}}.",
   nothingSent: "Subskrybenci nie otrzymali jeszcze wiadomości.",
   testOptions: "Więcej: wyślij próbkę do siebie",
+  localTestOptions: "Próba na tym urządzeniu",
+  localTestAction: "Zapisz próbę na tym urządzeniu",
   sendTitle: "Wyślij newsletter",
   sendUnavailable:
     "W środowisku testowym wysyłka do subskrybentów jest wyłączona.",
   sendNext: "Przed wysłaniem sprawdź jeszcze raz temat i liczbę odbiorców.",
   reviewSend: "Sprawdź przed wysłaniem",
+  reviewTitle: "Sprawdzenie przed wysłaniem",
+  backToRecipients: "Wróć do odbiorców",
   confirmTitle: "Wysłać ten newsletter?",
   confirm: "Dodać „{{subject}}” do kolejki z liczbą odbiorców {{count}}?",
   confirmOne: "Dodać „{{subject}}” do kolejki dla 1 osoby?",

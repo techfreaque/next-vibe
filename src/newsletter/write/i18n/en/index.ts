@@ -31,6 +31,8 @@ export const translations = {
   localOnly:
     "Your test stays in this test environment. No email will leave it.",
   draftSaved: "Draft saved in this tab.",
+  saveFailed:
+    "This tab couldn’t save your draft. Copy your subject and message before reloading.",
   testSubject: "Test: {{subject}}",
   previewTitle: "Email preview",
   previewAction: "Preview email",
@@ -41,17 +43,21 @@ export const translations = {
   recipientsAhead:
     "Open the preview first. Then choose who should get the email.",
   counting: "Counting recipients…",
-  countZero: "Nobody will receive this newsletter.",
-  countOne: "1 person will receive this newsletter.",
-  countMany: "{{count}} people will receive this newsletter.",
+  countZero: "No recipients selected.",
+  countOne: "1 recipient selected.",
+  countMany: "{{count}} recipients selected.",
   nothingSent: "No email has been sent to subscribers.",
   testOptions: "More: send yourself a test",
+  localTestOptions: "Local email test",
+  localTestAction: "Save a local test email",
   sendTitle: "Send newsletter",
   sendUnavailable:
     "Sending to subscribers is disabled in this test environment.",
   sendNext:
     "When you’re ready, review the subject and recipient count one more time.",
   reviewSend: "Review before sending",
+  reviewTitle: "Review before sending",
+  backToRecipients: "Back to recipients",
   confirmTitle: "Send this newsletter?",
   confirm: "Queue “{{subject}}” for {{count}} people?",
   confirmOne: "Queue “{{subject}}” for 1 person?",

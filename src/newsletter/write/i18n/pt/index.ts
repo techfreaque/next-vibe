@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
   missingAddress: "Confirme o endereço da sua conta antes de enviar um teste.",
   localOnly: "O teste fica neste ambiente de testes. Nenhum e-mail sai daqui.",
   draftSaved: "Rascunho salvo nesta aba.",
+  saveFailed:
+    "O rascunho não foi salvo nesta aba. Copie o assunto e a mensagem antes de recarregar a página.",
   testSubject: "Teste: {{subject}}",
   previewTitle: "Prévia do e-mail",
   previewAction: "Ver o e-mail",
@@ -42,17 +44,21 @@ export const translations: typeof enTranslations = {
   recipientsAhead:
     "Abra a prévia primeiro. Depois escolha quem vai receber o e-mail.",
   counting: "Contando destinatários…",
-  countZero: "Ninguém vai receber esta newsletter.",
-  countOne: "1 pessoa vai receber esta newsletter.",
-  countMany: "{{count}} pessoas vão receber esta newsletter.",
+  countZero: "Nenhum destinatário selecionado.",
+  countOne: "1 destinatário selecionado.",
+  countMany: "{{count}} destinatários selecionados.",
   nothingSent: "Nenhum e-mail foi enviado aos inscritos.",
   testOptions: "Mais: enviar um teste para mim",
+  localTestOptions: "Teste neste dispositivo",
+  localTestAction: "Salvar teste neste dispositivo",
   sendTitle: "Enviar a newsletter",
   sendUnavailable:
     "O envio para inscritos está desativado neste ambiente de teste.",
   sendNext:
     "Antes de enviar, confira mais uma vez o assunto e o número de destinatários.",
   reviewSend: "Revisar antes de enviar",
+  reviewTitle: "Revisão antes do envio",
+  backToRecipients: "Voltar aos destinatários",
   confirmTitle: "Enviar esta newsletter?",
   confirm: "Colocar “{{subject}}” na fila para {{count}} pessoas?",
   confirmOne: "Colocar “{{subject}}” na fila para 1 pessoa?",
