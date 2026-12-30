@@ -78,6 +78,11 @@ export const translations: typeof enTranslations = {
       description: "Faktur dibuat sebagai draf",
     },
     widget: {
+      issueOnly: "Terbitkan tanpa mengirim email",
+      issuedNumber: "Faktur {{number}} telah diterbitkan",
+      issuedWithoutEmail:
+        "{{amount}} masih harus dibayar. Tidak ada email yang dikirim.",
+      taxHelp: "Masukkan harga sebelum PPN. Totalnya sudah termasuk PPN.",
       sendNow: "Terbitkan faktur",
       customerMissing: "Pilih siapa yang menerima faktur ini.",
       closeDefaults: "Selesai",

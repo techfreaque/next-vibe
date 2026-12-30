@@ -106,6 +106,7 @@ export const translations = {
     },
   },
   widget: {
+    cancelledSummary: "The customer owes nothing on this invoice.",
     noCustomer: "No customer",
     undoneOn: "Undone on {{date}}",
     paymentOn: "Payment on {{date}}",

@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cancelledSummary: "Dein Kunde muss diese Rechnung nicht mehr bezahlen.",
     noCustomer: "Kein Kunde",
     undoneOn: "Zurückgenommen am {{date}}",
     paymentOn: "Zahlung vom {{date}}",
@@ -174,7 +175,7 @@ export const translations: typeof enTranslations = {
     total: "Gesamt",
     subtotal: "Zwischensumme",
     addLine: "Position hinzufügen",
-    recordPayment: "Zahlung erfassen",
+    recordPayment: "Zahlung eintragen",
     sendReminder: "Erinnerung vorbereiten",
     void: "Stornieren",
     remainingBalance: "Offener Betrag",

@@ -142,6 +142,7 @@ export const translations: typeof enTranslations = {
     placeholder: "Konto auswählen",
   },
   widget: {
+    remainingAfterPayment: "Nach dieser Zahlung sind noch {{amount}} offen.",
     defaultAccount:
       "Wenn du hier nichts auswählst, erscheint der Zahlungseingang auf „{{name}}“.",
     fxSection: "Fremdwährung",

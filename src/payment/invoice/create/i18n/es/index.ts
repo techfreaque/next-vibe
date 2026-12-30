@@ -78,6 +78,11 @@ export const translations: typeof enTranslations = {
       description: "Se ha guardado la factura como borrador",
     },
     widget: {
+      issueOnly: "Emitir sin enviar correo",
+      issuedNumber: "Factura {{number}} emitida",
+      issuedWithoutEmail:
+        "Quedan {{amount}} por pagar. No se ha enviado ningún correo.",
+      taxHelp: "Introduce los precios sin IVA. El total incluye el impuesto.",
       sendNow: "Emitir factura",
       customerMissing: "Elige quién recibe esta factura.",
       closeDefaults: "Listo",

@@ -76,8 +76,13 @@ export class InvoiceSendRepository {
       logger,
       locale,
     );
-    if (!issued.success || !emailTo) {
+    if (!issued.success) {
       return issued;
+    }
+    const { success: completed, message, viewUrl } = issued.data;
+    const response = { success: completed, message, viewUrl };
+    if (!emailTo) {
+      return success(response);
     }
     const { DocumentDeliveryService } =
       await import("../../../document-delivery/service");
@@ -93,7 +98,7 @@ export class InvoiceSendRepository {
     const { t } = scopedTranslation.scopedT(locale);
     // The invoice is issued either way: a failed email is said, not hidden.
     return success({
-      ...issued.data,
+      ...response,
       emailedTo: mail.success ? emailTo : null,
       message: mail.success
         ? null
@@ -106,7 +111,16 @@ export class InvoiceSendRepository {
     urlPathParams: InvoiceSendUrlPathParams,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
-  ): Promise<ResponseType<InvoiceSendResponseOutput>> {
+  ): Promise<
+    ResponseType<
+      InvoiceSendResponseOutput & {
+        invoiceNumber: string | null;
+        dueDate: Date | null;
+        notes: string | null;
+        updatedAt: Date;
+      }
+    >
+  > {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
@@ -425,6 +439,10 @@ export class InvoiceSendRepository {
             });
           }
 
+          const notes = [taxNotice, ...legalNotes].reduce(
+            (current, notice) => notesWithTaxNotice(current, notice),
+            invoice.notes,
+          );
           await tx
             .update(paymentInvoices)
             .set({
@@ -435,10 +453,7 @@ export class InvoiceSendRepository {
                     dueDate: schedule.dueDate,
                   }
                 : {}),
-              notes: [taxNotice, ...legalNotes].reduce(
-                (notes, notice) => notesWithTaxNotice(notes, notice),
-                invoice.notes,
-              ),
+              notes,
               // Without a schedule now, a draft-time schedule (made
               // for another total) must not reach the issued invoice.
               metadata: sql`(coalesce(${paymentInvoices.metadata}, '{}'::jsonb)${schedule ? sql`` : sql` - 'paymentSchedule'`}) || ${JSON.stringify(
@@ -463,7 +478,15 @@ export class InvoiceSendRepository {
             journalEntryId,
           });
 
-          return success({ success: true, message: null, viewUrl });
+          return success({
+            success: true,
+            message: null,
+            viewUrl,
+            invoiceNumber,
+            dueDate: schedule?.dueDate ?? invoice.dueDate,
+            notes,
+            updatedAt: today,
+          });
         })
         .then(async (result) => {
           if (result.success) {

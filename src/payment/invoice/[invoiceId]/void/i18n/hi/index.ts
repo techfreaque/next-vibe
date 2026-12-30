@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
     placeholder: "इनवॉइस ID डालें",
   },
   widget: {
+    customerAfter:
+      "ग्राहक को कोई ईमेल या नया दस्तावेज़ नहीं मिलेगा। साझा किया हुआ लिंक दिखाएगा कि बिल रद्द है। अगर आपने कॉपी भेजी थी, तो ग्राहक को बताएं कि भुगतान की ज़रूरत नहीं है।",
     invoice: "इनवॉइस",
     total: "इनवॉइस का योग",
     customer: "कस्टमर",

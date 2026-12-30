@@ -78,6 +78,11 @@ export const translations: typeof enTranslations = {
       description: "Facture créée à l'état de brouillon",
     },
     widget: {
+      issueOnly: "Émettre sans envoyer d’e-mail",
+      issuedNumber: "Facture {{number}} émise",
+      issuedWithoutEmail:
+        "Il reste {{amount}} à payer. Aucun e-mail n’a été envoyé.",
+      taxHelp: "Saisis les prix hors TVA. Le total inclut la taxe.",
       sendNow: "Émettre la facture",
       customerMissing: "Choisissez qui reçoit cette facture.",
       closeDefaults: "Terminé",

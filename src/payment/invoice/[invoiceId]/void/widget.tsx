@@ -127,21 +127,22 @@ export function InvoiceVoidWidget({
       )}
 
       {confirmed ? (
-        !responseOnly &&
-        invoiceId && (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={() =>
-              openRelated(() => Promise.resolve(invoiceDetails.GET), {
-                urlPathParams: { invoiceId },
-              })
-            }
-          >
-            {t("widget.openInvoice")}
-          </Button>
-        )
+        <>
+          <P className="text-sm">{t("widget.customerAfter")}</P>
+          {!responseOnly && invoiceId && (
+            <Button
+              type="button"
+              className="self-start"
+              onClick={() =>
+                openRelated(() => Promise.resolve(invoiceDetails.GET), {
+                  urlPathParams: { invoiceId },
+                })
+              }
+            >
+              {t("widget.openInvoice")}
+            </Button>
+          )}
+        </>
       ) : !invoiceId ? (
         <EntityPickerFieldWidget
           fieldName="invoiceId"
@@ -165,7 +166,7 @@ export function InvoiceVoidWidget({
               {t(needsReversal ? "widget.reversal" : "widget.cancelOnly")}
             </P>
             <P className="text-sm text-muted-foreground">
-              {t("widget.warning")}
+              {t(needsReversal ? "widget.customerAfter" : "widget.warning")}
             </P>
           </Div>
           <FormAlertWidget field={{}} />

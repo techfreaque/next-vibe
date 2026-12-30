@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Rechnungs-ID eingeben",
   },
   widget: {
+    customerAfter:
+      "Dein Kunde bekommt keine E-Mail und keinen neuen Beleg. Ein geteilter Link zeigt die Rechnung als storniert an. Hast du schon eine Kopie verschickt, sag deinem Kunden, dass er sie nicht mehr bezahlen muss.",
     invoice: "Rechnung",
     total: "Rechnungsbetrag",
     customer: "Kunde",
@@ -83,7 +85,7 @@ export const translations: typeof enTranslations = {
     loading: "Rechnung wird geladen …",
     unavailable: "Rechnung nicht verfügbar",
     reversal:
-      "Eine Stornobuchung mit heutigem Datum gleicht die offene Forderung aus.",
+      "Die Rechnung wird ungültig. Der offene Betrag fällt weg und der Eintrag in deiner Buchhaltung wird rückgängig gemacht.",
     cancelOnly: "Die Rechnung wird storniert.",
     ineligible:
       "Nur Entwürfe und unbezahlte Rechnungen ohne Zuordnungen können storniert werden.",

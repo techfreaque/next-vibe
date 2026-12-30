@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cancelledSummary: "ग्राहक को अब इस बिल का भुगतान नहीं करना है।",
     noCustomer: "कोई ग्राहक नहीं",
     undoneOn: "{{date}} को रद्द किया गया",
     paymentOn: "{{date}} का भुगतान",

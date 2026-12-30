@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Pilih akun",
   },
   widget: {
+    remainingAfterPayment:
+      "Setelah pembayaran ini, masih ada {{amount}} yang harus dibayar.",
     defaultAccount: "Pembayaran dicatat di {{name}} jika akun tidak dipilih.",
     fxSection: "Mata uang lain",
     fxHint:

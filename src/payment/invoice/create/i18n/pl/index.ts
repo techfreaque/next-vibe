@@ -77,6 +77,11 @@ export const translations: typeof enTranslations = {
       description: "Faktura utworzona w trybie szkicu",
     },
     widget: {
+      issueOnly: "Wystaw bez wysyłania e-maila",
+      issuedNumber: "Faktura {{number}} wystawiona",
+      issuedWithoutEmail:
+        "Do zapłaty pozostało {{amount}}. Nie wysłano e-maila.",
+      taxHelp: "Wpisz ceny bez VAT-u. Suma uwzględnia podatek.",
       sendNow: "Wystaw fakturę",
       customerMissing: "Wybierz, kto dostanie tę fakturę.",
       closeDefaults: "Gotowe",

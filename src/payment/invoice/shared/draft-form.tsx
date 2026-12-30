@@ -100,6 +100,8 @@ export function InvoiceDraftForm({
   title,
   subtitle,
   editing = false,
+  quickIssue = false,
+  draftAction,
   children,
 }: {
   fields: Pick<
@@ -110,7 +112,9 @@ export function InvoiceDraftForm({
   companyCurrency: string | undefined;
   companyPicker?: ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  quickIssue?: boolean;
+  draftAction?: ReactNode;
   /** A saved draft: nothing is filled in on its own. */
   editing?: boolean;
   /** The save button. */
@@ -371,6 +375,17 @@ export function InvoiceDraftForm({
       />
     </DocumentField>
   );
+  const totalBar = (
+    <SalesLinesTotalBar
+      lines={lines}
+      currency={effectiveCurrency}
+      listPrice={listPrice}
+      placement={quickIssue ? "before" : undefined}
+    >
+      {children}
+    </SalesLinesTotalBar>
+  );
+
   const customerError = form.formState.isSubmitted && !partnerId && !customerId;
   const lineErrors = form.formState.errors.lineItems;
   const content = (
@@ -394,7 +409,8 @@ export function InvoiceDraftForm({
         </Div>
       )}
 
-      <Div className="flex w-full min-w-0 flex-col gap-6">
+      {quickIssue && totalBar}
+      <Div className="flex w-full min-w-0 flex-col gap-5">
         {companyPicker}
         {customerId ? (
           accountPicker
@@ -424,6 +440,11 @@ export function InvoiceDraftForm({
           />
         )}
 
+        {quickIssue && !vatFree && (
+          <P className="text-sm text-muted-foreground">
+            {t("post.widget.taxHelp")}
+          </P>
+        )}
         {exemptionNotice && (
           <P className="rounded-md bg-muted/40 p-3 text-sm">
             {exemptionNotice}
@@ -452,13 +473,8 @@ export function InvoiceDraftForm({
           }
         />
 
-        <SalesLinesTotalBar
-          lines={lines}
-          currency={effectiveCurrency}
-          listPrice={listPrice}
-        >
-          {children}
-        </SalesLinesTotalBar>
+        {!quickIssue && totalBar}
+        {draftAction && <Div className="flex">{draftAction}</Div>}
 
         <Div className="flex min-w-0 flex-col gap-3">
           <Div className="grid min-w-0 grid-cols-1 gap-4 @md:grid-cols-2">

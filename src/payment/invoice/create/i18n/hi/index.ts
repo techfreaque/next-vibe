@@ -77,6 +77,10 @@ export const translations: typeof enTranslations = {
       description: "इनवॉइस ड्राफ़्ट स्थिति में बना",
     },
     widget: {
+      issueOnly: "ईमेल भेजे बिना जारी करें",
+      issuedNumber: "बिल {{number}} जारी हो गया",
+      issuedWithoutEmail: "{{amount}} का भुगतान बाकी है। कोई ईमेल नहीं भेजा गया।",
+      taxHelp: "कीमत में वैट जोड़े बिना दर्ज करें। कुल रकम में वैट शामिल है।",
       sendNow: "बिल जारी करें",
       customerMissing: "चुनें कि यह बिल किसे मिलेगा।",
       closeDefaults: "हो गया",

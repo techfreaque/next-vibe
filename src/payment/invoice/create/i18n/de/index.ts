@@ -77,6 +77,12 @@ export const translations: typeof enTranslations = {
       description: "Rechnung im Entwurfsstatus erstellt",
     },
     widget: {
+      issueOnly: "Ohne E-Mail ausstellen",
+      issuedNumber: "Rechnung {{number}} ausgestellt",
+      issuedWithoutEmail:
+        "{{amount}} sind noch offen. Es wurde keine E-Mail verschickt.",
+      taxHelp:
+        "Trag die Preise ohne Umsatzsteuer ein. Im Gesamtbetrag ist die Steuer enthalten.",
       sendNow: "Rechnung ausstellen",
       customerMissing: "Wähle, wer die Rechnung bekommt.",
       closeDefaults: "Fertig",

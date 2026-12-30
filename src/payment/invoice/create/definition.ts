@@ -87,6 +87,13 @@ const { POST } = createEndpoint({
         schema: z.array(invoiceDraftLineSchema).max(100).optional(),
       }),
 
+      issueNow: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "post.widget.issueOnly",
+        schema: z.boolean().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -132,6 +139,11 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             label: "post.response.invoice.invoiceSequenceNumber" as const,
             schema: z.number().nullable(),
+          }),
+          invoiceNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "post.response.invoice.invoiceSequenceNumber",
+            schema: z.string().nullable().optional(),
           }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Wprowadź ID faktury",
   },
   widget: {
+    customerAfter:
+      "Klient nie dostanie e-maila ani nowego dokumentu. Udostępniony link pokazuje, że faktura została anulowana. Jeśli kopia została już wysłana, poinformuj klienta, że nie musi jej płacić.",
     invoice: "Faktura",
     total: "Kwota faktury",
     customer: "Klient",

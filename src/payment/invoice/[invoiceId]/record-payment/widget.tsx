@@ -12,6 +12,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -387,6 +388,13 @@ export function InvoiceRecordPaymentWidget({
           field={withValue(field.children.paidAt, undefined, null)}
         />
       </Div>
+      {gap < 0 && currency && !writesOff && (
+        <P aria-live="polite" className="text-sm font-medium">
+          {t("widget.remainingAfterPayment", {
+            amount: formatMoney(-gap / 100, currency, locale),
+          })}
+        </P>
+      )}
       {companyId && (
         <Collapsible defaultOpen={fx.foreign} className="rounded-lg border">
           <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">

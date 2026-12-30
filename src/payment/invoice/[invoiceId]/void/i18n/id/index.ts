@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Masukkan ID faktur",
   },
   widget: {
+    customerAfter:
+      "Pelanggan tidak menerima email atau dokumen baru. Tautan yang sudah dibagikan menunjukkan bahwa faktur dibatalkan. Jika salinannya sudah dikirim, beri tahu pelanggan bahwa faktur tidak perlu dibayar.",
     invoice: "Faktur",
     total: "Total faktur",
     customer: "Pelanggan",

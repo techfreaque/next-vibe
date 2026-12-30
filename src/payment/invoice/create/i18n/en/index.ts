@@ -75,6 +75,10 @@ export const translations = {
       description: "Invoice created in draft status",
     },
     widget: {
+      issueOnly: "Issue without email",
+      issuedNumber: "Invoice {{number}} issued",
+      issuedWithoutEmail: "The customer owes {{amount}}. No email was sent.",
+      taxHelp: "Enter prices before VAT. VAT is added to the total.",
       sendNow: "Issue invoice",
       customerMissing: "Choose who gets this invoice.",
       closeDefaults: "Done",

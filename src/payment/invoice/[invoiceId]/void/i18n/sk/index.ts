@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Zadajte ID faktúry",
   },
   widget: {
+    customerAfter:
+      "Zákazník nedostane e-mail ani nový doklad. Zdieľaný odkaz ukáže, že faktúra bola stornovaná. Ak si už poslal kópiu, povedz zákazníkovi, že ju nemusí uhradiť.",
     invoice: "Faktúra",
     total: "Suma faktúry",
     customer: "Zákazník",

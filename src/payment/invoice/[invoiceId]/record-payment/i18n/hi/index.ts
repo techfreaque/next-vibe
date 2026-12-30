@@ -133,6 +133,7 @@ export const translations: typeof enTranslations = {
     placeholder: "अकाउंट चुनें",
   },
   widget: {
+    remainingAfterPayment: "इस भुगतान के बाद {{amount}} बाकी रहेगा।",
     defaultAccount: "भुगतान अपने आप {{name}} में दर्ज होगा।",
     fxSection: "दूसरी मुद्रा",
     fxHint: "सिर्फ तब भरें जब पैसा इनवॉइस से अलग मुद्रा में आया हो।",

@@ -77,6 +77,11 @@ export const translations: typeof enTranslations = {
       description: "A fatura está em rascunho",
     },
     widget: {
+      issueOnly: "Emitir sem enviar e-mail",
+      issuedNumber: "Fatura {{number}} emitida",
+      issuedWithoutEmail:
+        "Faltam pagar {{amount}}. Não foi enviado nenhum e-mail.",
+      taxHelp: "Insira os preços sem IVA. O total inclui o imposto.",
       sendNow: "Emitir fatura",
       customerMissing: "Escolha quem recebe esta fatura.",
       closeDefaults: "Pronto",

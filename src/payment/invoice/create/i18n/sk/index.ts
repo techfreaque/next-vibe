@@ -78,6 +78,10 @@ export const translations: typeof enTranslations = {
       description: "Faktúra bola uložená ako koncept.",
     },
     widget: {
+      issueOnly: "Vystaviť bez odoslania e-mailu",
+      issuedNumber: "Faktúra {{number}} bola vystavená",
+      issuedWithoutEmail: "Zostáva uhradiť {{amount}}. E-mail sa neodoslal.",
+      taxHelp: "Zadaj ceny bez DPH. Celková suma už zahŕňa daň.",
       sendNow: "Vystaviť faktúru",
       customerMissing: "Vyberte, kto dostane túto faktúru.",
       closeDefaults: "Hotovo",

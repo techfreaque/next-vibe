@@ -77,6 +77,11 @@ export const translations: typeof enTranslations = {
       description: "Fattura salvata come bozza",
     },
     widget: {
+      issueOnly: "Emetti senza inviare email",
+      issuedNumber: "Fattura {{number}} emessa",
+      issuedWithoutEmail:
+        "Restano {{amount}} da pagare. Non è stata inviata alcuna email.",
+      taxHelp: "Inserisci i prezzi senza IVA. Il totale include l’imposta.",
       sendNow: "Emetti la fattura",
       customerMissing: "Scegli chi riceve questa fattura.",
       closeDefaults: "Fatto",

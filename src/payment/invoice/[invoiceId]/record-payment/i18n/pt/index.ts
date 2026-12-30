@@ -140,6 +140,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Escolha uma conta",
   },
   widget: {
+    remainingAfterPayment:
+      "Após este pagamento, ainda faltam pagar {{amount}}.",
     defaultAccount: "O pagamento será registado em {{name}} por predefinição.",
     fxSection: "Outra moeda",
     fxHint: "Só se o dinheiro entrou em uma moeda diferente da fatura.",

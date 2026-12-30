@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    cancelledSummary: "Ton client n’a plus à régler cette facture.",
     noCustomer: "Sans client",
     undoneOn: "Annulé le {{date}}",
     paymentOn: "Paiement du {{date}}",

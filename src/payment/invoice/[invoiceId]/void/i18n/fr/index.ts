@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
     placeholder: "Saisir l'ID de facture",
   },
   widget: {
+    customerAfter:
+      "Ton client ne reçoit ni e-mail ni nouveau document. Si tu as partagé le lien, il indique que la facture est annulée. Si tu as déjà envoyé une copie, préviens ton client qu’il ne doit plus la régler.",
     invoice: "Facture",
     total: "Total de la facture",
     customer: "Client",

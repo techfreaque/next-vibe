@@ -73,6 +73,8 @@ export const translations = {
     placeholder: "Enter invoice ID",
   },
   widget: {
+    customerAfter:
+      "The customer gets no email or new document. Any link you shared shows the invoice as cancelled. If you already sent a copy, tell the customer they don’t need to pay it.",
     invoice: "Invoice",
     total: "Invoice total",
     customer: "Customer",

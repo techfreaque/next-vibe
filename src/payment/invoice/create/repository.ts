@@ -24,6 +24,7 @@ import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
+import { InvoiceSendRepository } from "../[invoiceId]/send/repository";
 import { prepareInvoiceDraft } from "../shared/draft";
 import type {
   InvoiceCreateRequestOutput,
@@ -50,7 +51,7 @@ export class InvoiceCreateRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
+      const saved = await db.transaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         if (!(await getDocumentAccess(userId, scope, tx))?.canManage) {
           return fail({
@@ -122,6 +123,31 @@ export class InvoiceCreateRepository {
             updatedAt: invoice.updatedAt,
           },
         });
+      });
+      if (!data.issueNow || !saved.success) {
+        return saved;
+      }
+
+      // Keep the draft available for editing if issuing fails validation.
+      const issued = await InvoiceSendRepository.sendInvoice(
+        userId,
+        { invoiceId: saved.data.invoice.id },
+        logger,
+        locale,
+      );
+      return success({
+        ...saved.data,
+        message: issued.success ? null : issued.message,
+        invoice: issued.success
+          ? {
+              ...saved.data.invoice,
+              status: InvoiceStatus.OPEN,
+              invoiceNumber: issued.data.invoiceNumber,
+              dueDate: issued.data.dueDate,
+              notes: issued.data.notes,
+              updatedAt: issued.data.updatedAt,
+            }
+          : saved.data.invoice,
       });
     } catch (error) {
       const parsed = parseError(error);
