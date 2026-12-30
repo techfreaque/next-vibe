@@ -4,7 +4,6 @@ import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashbo
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -15,13 +14,11 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
-import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
-import { ratingVariant } from "../widget-parts";
 import definition from "./definition";
 
 const rateLabels = {
@@ -116,14 +113,27 @@ export function VendorPerformanceControls({
   const data = useWidgetValue<typeof definition.GET>();
   const action = useRulesAction();
   const { number, percent } = usePerformanceFormats();
+  const [records, showRecords] = useState(false);
   const vendorFilter = <VendorFilter />;
+  const t = useWidgetTranslation<typeof definition.GET>();
   return (
     <CollectionButtons
       allowed={data?.canEditRules}
       main={action}
       filterFields={{ vendorId: vendorFilter }}
+      toolbarLeading={
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-pressed={records}
+          onClick={() => showRecords(!records)}
+        >
+          {records ? t("performance.title") : t("fields.vendors")}
+        </Button>
+      }
       header={<PerformancePeriod />}
-      footer={<SenseDashboardWidget inline />}
+      body={records ? undefined : <SenseDashboardWidget inline />}
       renderCell={(id, value, row) => {
         if (Object.hasOwn(rateLabels, id) && typeof value === "number") {
           return percent(value);
@@ -145,21 +155,9 @@ export function VendorPerformanceControls({
 
 export function VendorPerformanceWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
   const action = useRulesAction();
-  const { number, percent } = usePerformanceFormats();
   const fields = definition.GET.fields.children;
-  const ratingBadge = (
-    rating: NonNullable<typeof data>["vendors"][number]["rating"],
-  ): JSX.Element => (
-    <StatusPill
-      label={t(rating)}
-      status={rating}
-      variant={ratingVariant(rating)}
-    />
-  );
   return (
     <>
       {interactive && (
@@ -182,40 +180,6 @@ export function VendorPerformanceWidget(): JSX.Element {
         </>
       )}
       <PerformancePeriod />
-      <CollectionResult
-        title={t("performance.title")}
-        description={t("performance.description")}
-        empty={t("performance.empty")}
-        emptyHint={t("performance.emptyMessage")}
-        rows={(data?.vendors ?? []).map((row) => ({
-          id: row.vendorId,
-          title: row.vendorName,
-          facts: [
-            ...(
-              [
-                "onTimeRate",
-                "fillRate",
-                "billAccuracyRate",
-                "responseRate",
-              ] as const
-            ).map((id) => `${t(rateLabels[id])} ${percent(row[id])}`),
-            `${t("fields.avgLeadTimeDays")} ${number(row.avgLeadTimeDays)}`,
-            `${t("fields.orders")} ${number(row.orders)} / ${number(row.deliveries)}`,
-          ],
-          badges: ratingBadge(row.rating),
-          meta: `${t("fields.score")} ${number(row.score)}`,
-          onClick: interactive
-            ? () => {
-                void import("@/purchasing/vendor/[vendorId]/get/definition").then(
-                  ({ default: endpoint }) =>
-                    push(endpoint.GET, {
-                      urlPathParams: { vendorId: row.vendorId },
-                    }),
-                );
-              }
-            : undefined,
-        }))}
-      />
       <SenseDashboardWidget inline />
     </>
   );

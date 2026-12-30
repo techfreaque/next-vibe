@@ -513,6 +513,40 @@ test("supplier performance scores deliveries, fill, billing and quote answers", 
   const beta = evaluated.data.vendors.find((row) => row.vendorId === vendorB);
   expect(beta).toMatchObject({ responseRate: 1, score: 100 });
 
+  const { PurchasingFiguresRepository } =
+    await import("../figures/repository");
+  const figures = await PurchasingFiguresRepository.read(
+    viewer,
+    {
+      companyId: company,
+      figures: ["supplierPerformanceRanking", "supplierPerformanceByMonth"],
+      range: {
+        from: new Date(day(-60)),
+        to: new Date(day(1)),
+      },
+    },
+    logger,
+    locale,
+  );
+  expect(figures.success).toBe(true);
+  if (!figures.success) {
+    return;
+  }
+  expect(figures.data.supplierPerformanceRanking?.rows).toEqual(
+    evaluated.data.vendors.map(({ vendorId, rating: _rating, ...cells }) =>
+      expect.objectContaining({
+        key: vendorId,
+        cells: expect.objectContaining(cells),
+        link: {
+          tool: "purchasing_vendor_vendorId_get_GET",
+          urlPathParams: { vendorId },
+        },
+      }),
+    ),
+  );
+  expect(figures.data.supplierPerformanceByMonth?.rows.map(({ cells }) => cells))
+    .toEqual(evaluated.data.series);
+
   const { ScoreRulesRepository } =
     await import("./vendor-performance/rules/repository");
   const rules = {

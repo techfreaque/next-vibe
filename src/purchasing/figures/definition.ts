@@ -99,6 +99,13 @@ const { GET } = createEndpoint({
         label: "get.columns.supplier",
         schema: z.uuid().optional(),
       }),
+      supplierPerformanceRanking: senseFigureField(
+        scopedTranslation,
+        "records",
+        {
+          label: "get.figures.supplierPerformanceRanking",
+        },
+      ),
       supplierPerformanceByMonth: senseFigureField(
         scopedTranslation,
         "records",

@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
       upcomingDeliveries: {
         label: "Pengiriman mendatang",
       },
+      supplierPerformanceRanking: "Peringkat pemasok",
       supplierPerformanceByMonth: "Per bulan",
       supplierReliability: {
         label: "Keandalan pemasok",

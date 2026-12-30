@@ -76,6 +76,7 @@ import { type PurchasingFiguresT, scopedTranslation } from "./i18n";
 
 const TOP_LIMIT = 8;
 const DELIVERY_LIMIT = 6;
+const RANKING_LIMIT = 1000;
 const DAY = 86_400_000;
 
 interface Scope {
@@ -153,9 +154,14 @@ export class PurchasingFiguresRepository {
         wants("activeSuppliers") ? readActiveSuppliers(scope) : undefined,
         wants("openOrderValue") ? readOpenOrderValue(scope) : undefined,
         wants("upcomingDeliveries") ? readUpcomingDeliveries(scope) : undefined,
-        wants("supplierReliability", "supplierPerformanceByMonth")
+        wants(
+          "supplierReliability",
+          "supplierPerformanceRanking",
+          "supplierPerformanceByMonth",
+        )
           ? readSupplierPerformance(scope, userId, logger, {
               reliability: wants("supplierReliability"),
+              ranking: wants("supplierPerformanceRanking"),
               byMonth: wants("supplierPerformanceByMonth"),
               vendorId: data.supplierPerformanceVendor,
               range: data.range,
@@ -514,34 +520,40 @@ async function readUpcomingDeliveries(
   };
 }
 
-/** Both supplier figures use the measurements from the performance report. */
+/** Supplier figures use the measurements from the performance report. */
 async function readSupplierPerformance(
   scope: Scope,
   userId: string,
   logger: EndpointLogger,
   options: {
     reliability: boolean;
+    ranking: boolean;
     byMonth: boolean;
     vendorId: string | undefined;
     range: Scope["range"] | undefined;
   },
 ): Promise<
   ResponseType<
-    Pick<Figures, "supplierReliability" | "supplierPerformanceByMonth">
+    Pick<
+      Figures,
+      | "supplierReliability"
+      | "supplierPerformanceRanking"
+      | "supplierPerformanceByMonth"
+    >
   >
 > {
   const { companyId, locale } = scope;
-  const { range, vendorId } = options;
+  const { range, vendorId: focusedVendorId } = options;
   const report = await VendorPerformanceRepository.evaluate(
     {
       companyId,
-      ...(options.byMonth && range
+      ...((options.byMonth || options.ranking) && range
         ? {
             from: range.from.toISOString().slice(0, 10),
             to: new Date(range.to.getTime() - 1).toISOString().slice(0, 10),
           }
         : {}),
-      vendorId,
+      vendorId: focusedVendorId,
     },
     userId,
     logger,
@@ -552,17 +564,55 @@ async function readSupplierPerformance(
   }
   const { t } = sourcingTranslation.scopedT(locale);
   const monthly = report.data.series;
+  const covered = coveredDays({
+    from: new Date(report.data.fromOut),
+    to: new Date(Date.parse(report.data.toOut) + DAY),
+  });
   return success({
     supplierReliability: options.reliability
       ? supplierReliability(scope, report.data)
       : undefined,
+    supplierPerformanceRanking: options.ranking
+      ? {
+          kind: "records",
+          range: covered,
+          columns: [
+            textColumn("vendorName", t("fields.vendor")),
+            statusColumn("rating", t("fields.rating")),
+            numberColumn("score", t("fields.score")),
+            ...(
+              [
+                "onTimeRate",
+                "fillRate",
+                "billAccuracyRate",
+                "responseRate",
+              ] as const
+            ).map((id) =>
+              numberColumn(id, t(`fields.${id}`), { kind: "ratio" }),
+            ),
+            numberColumn("avgLeadTimeDays", t("fields.avgLeadTimeDays")),
+            numberColumn("orders", scope.t("get.columns.order")),
+            numberColumn("deliveries", t("fields.deliveries")),
+          ],
+          rows: report.data.vendors
+            .slice(0, RANKING_LIMIT)
+            .map(({ vendorId, rating, ...cells }) => ({
+              key: vendorId,
+              tone: ratingTone(rating),
+              cells: { ...cells, rating: t(rating) },
+              link: {
+                tool: "purchasing_vendor_vendorId_get_GET",
+                urlPathParams: { vendorId },
+              },
+            })),
+          filteredTotal: report.data.vendors.length,
+          nextCursor: null,
+        }
+      : undefined,
     supplierPerformanceByMonth: options.byMonth
       ? {
           kind: "records",
-          range: coveredDays({
-            from: new Date(report.data.fromOut),
-            to: new Date(Date.parse(report.data.toOut) + DAY),
-          }),
+          range: covered,
           columns: [
             textColumn("month", t("fields.month")),
             numberColumn("deliveries", t("fields.deliveries")),

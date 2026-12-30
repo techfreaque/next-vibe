@@ -9,6 +9,15 @@ export const vendorPerformanceDashboard: DashboardDefault = {
   sources: [PURCHASING_FIGURES_ALIAS],
   blocks: [
     {
+      id: "supplierPerformanceRanking",
+      source: {
+        tool: PURCHASING_FIGURES_ALIAS,
+        figure: "supplierPerformanceRanking",
+      },
+      display: "table",
+      width: 12,
+    },
+    {
       id: "supplierPerformanceByMonth",
       source: {
         tool: PURCHASING_FIGURES_ALIAS,
