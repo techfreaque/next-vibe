@@ -167,8 +167,10 @@ export const OperationalOutcome = {
     "Attachment its thread does not hold opened by hand, answered with the 404 page",
   EXPIRED_ATTACHMENT_LINK_OPENED:
     "Expired file link opened as a page, answered with the expired-link page",
-  DELETED_THREAD_IMAGE_LOAD_REFUSED:
-    "App image of a deleted thread's file answered not found",
+  DELETED_THREAD_MEDIA_LOAD_REFUSED:
+    "App media of a deleted thread's file answered not found",
+  DELETED_THREAD_FILES_NOT_SIGNED:
+    "Files of a deleted thread refused a signed link, the page shows them as unavailable",
   INCOGNITO_EXPIRED_IMAGE_LOAD_REFUSED:
     "App image of an expired incognito thread's file answered not found",
   IN_PROCESS_UNKNOWN_CHAT_FILE_REFUSED:
@@ -386,7 +388,7 @@ export const OperationalOutcome = {
     "[AI Stream] Provider attempt failed and the SDK retry succeeded",
   REMOTE_WAIT_UPGRADED_TO_WAKE_UP:
     "[RouteExecute] Remote inline wait ended, the parked thread resumes on the result",
-  // Our own media whose file went with a deleted thread: the image answered
+  // Our own media whose file went with a deleted thread: the file answered
   // 404 and its component shows the "media unavailable" placeholder.
   UNAVAILABLE_MEDIA_PLACEHOLDER_SHOWN:
     "[media] Unavailable media placeholder shown for a deleted file",
@@ -444,11 +446,11 @@ export const OperationalOutcome = {
   // ("[Route failover] Provider refused our region on route") is the error.
   PROVIDER_REGION_REFUSAL:
     "Provider refused a request for our region, sent to the route failover",
-  HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
+  HEADLESS_USER_CANCELLED: "Headless run stopped before producing output",
   HEADLESS_SUPERSEDED:
     "Headless run replaced by a newer run of its thread before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
-  VENICE_IMAGE_USER_CANCELLED: "[Venice Images] Generation stopped by user",
+  MEDIA_USER_CANCELLED: "[MediaGen] Generation stopped by user",
   VENICE_BLACK_IMAGE_REFUSED:
     "[Venice Images] Black image blocked by provider policy",
   VENICE_SOUND_EFFECT_POLICY_REFUSED:

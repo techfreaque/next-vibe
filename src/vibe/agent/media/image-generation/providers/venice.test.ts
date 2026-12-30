@@ -832,7 +832,9 @@ it.each(["stop", "replacement", "watchdog"])(
         expect(init?.signal).toBe(controller.signal);
         if (source === "stop") {
           expect(
-            deliverStreamCancel(threadId, user, logger, () => undefined)
+            deliverStreamCancel(threadId, user, logger, {
+              deliver: () => undefined,
+            })
               .abortedNow,
           ).toBe(true);
         } else if (source === "replacement") {
@@ -892,8 +894,9 @@ it.each(["stop", "replacement", "watchdog"])(
         });
         expect(errors).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
-          OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+          OperationalOutcome.MEDIA_USER_CANCELLED,
           {
+            provider: "Venice",
             model: "chroma",
             cancelSource: source === "stop" ? "local-request" : "replacement",
           },
@@ -917,7 +920,7 @@ it.each(["stop", "replacement", "watchdog"])(
         expect(
           info.mock.calls.some(
             ([message]) =>
-              message === OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+              message === OperationalOutcome.MEDIA_USER_CANCELLED,
           ),
         ).toBe(false);
       }
@@ -1413,8 +1416,12 @@ it("ends a user Stop during a Venice edit as a cancellation, not a provider erro
   });
   expect(errors).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
-    OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
-    { model: "qwen-edit-uncensored", cancelSource: "cancel-request" },
+    OperationalOutcome.MEDIA_USER_CANCELLED,
+    {
+      provider: "Venice",
+      model: "qwen-edit-uncensored",
+      cancelSource: "cancel-request",
+    },
   );
 });
 
@@ -1444,8 +1451,12 @@ it("ends the tool call's own Stop (control channel) as a cancellation, not a pro
   });
   expect(errors).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
-    OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
-    { model: "qwen-edit-uncensored", cancelSource: "tool-control" },
+    OperationalOutcome.MEDIA_USER_CANCELLED,
+    {
+      provider: "Venice",
+      model: "qwen-edit-uncensored",
+      cancelSource: "tool-control",
+    },
   );
 });
 

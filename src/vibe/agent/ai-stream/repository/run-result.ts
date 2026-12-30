@@ -22,7 +22,10 @@ import { providerErrorTranslationKey } from "./errors/provider-error-key";
 import { AbortReason } from "./run-state/constants";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
-/** Return true when the parent explicitly stopped a child before it produced output. */
+/**
+ * True when a person's Stop ended the run before it produced output. A run
+ * without a parent chat counts too: deleting a chat stops its own run.
+ */
 export function logHeadlessMissingAssistant(
   logger: EndpointLogger,
   evidence: Record<string, LoggerMetadata> & {
@@ -37,7 +40,6 @@ export function logHeadlessMissingAssistant(
   const userCancelledCause: string = AbortReason.USER_CANCELLED;
   if (
     evidence.missingAssistantCause === userCancelledCause &&
-    typeof evidence.parentThreadId === "string" &&
     !evidence.providerError &&
     failure.aborted &&
     failure.abortHandled === true &&

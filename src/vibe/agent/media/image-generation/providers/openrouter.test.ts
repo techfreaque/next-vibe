@@ -1,5 +1,8 @@
 import { describe, expect, spyOn, test } from "bun:test";
 
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
@@ -375,4 +378,49 @@ describe("transient 5xx retry (prod EUzD-EvJt9_JuJto)", () => {
       agentEnv.OPENROUTER_API_KEY = previousKey;
     }
   });
+});
+
+test.each([
+  { name: "a person's Stop", reason: toolCancelledError(), stopped: true },
+  { name: "a lost connection", reason: new Error("ECONNRESET"), stopped: false },
+])("tells $name during an image request from a provider failure", async (run) => {
+  const previousKey = agentEnv.OPENROUTER_API_KEY;
+  agentEnv.OPENROUTER_API_KEY = "test-key";
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const controller = new AbortController();
+  const dispatch = (): Promise<Response> => {
+    controller.abort(toolCancelledError());
+    return Promise.reject(run.stopped ? controller.signal.reason : run.reason);
+  };
+  try {
+    const result = await generateWithOpenRouter({
+      providerModel: "qwen/qwen-image-3-pro",
+      prompt: "Offline image fixture",
+      logger,
+      locale: "en-US",
+      signal: controller.signal,
+      fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: run.stopped
+        ? ErrorResponseTypes.VALIDATION_ERROR
+        : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(errors).toHaveBeenCalledTimes(run.stopped ? 0 : 1);
+    if (run.stopped) {
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.MEDIA_USER_CANCELLED,
+        expect.objectContaining({
+          provider: "OpenRouter",
+          cancelSource: "tool-control",
+          openRequest: expect.objectContaining({ phase: "before-headers" }),
+        }),
+      );
+    }
+  } finally {
+    agentEnv.OPENROUTER_API_KEY = previousKey;
+  }
 });

@@ -22,6 +22,7 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
+import { stoppedMediaCall } from "../../shared/stopped-media-call";
 import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
@@ -564,6 +565,18 @@ export async function generateWithOpenRouter(params: {
       submittedSize: retriedWithoutAspectRatio ? undefined : aspectRatio,
     });
   } catch (error) {
+    const stopped = stoppedMediaCall({
+      error,
+      signal,
+      provider: "OpenRouter",
+      model: providerModel,
+      locale,
+      logger,
+      receipt: requests.receipt(),
+    });
+    if (stopped) {
+      return stopped;
+    }
     const errorMessage = parseError(error).message;
     logger.error("[OpenRouter Image] Request failed", {
       error: errorMessage,

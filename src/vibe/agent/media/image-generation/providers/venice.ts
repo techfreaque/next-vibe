@@ -9,20 +9,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
-import {
-  isToolCallCancelled,
-  toolCancelledResult,
-} from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import {
-  AbortReason,
-  isStreamAbort,
-} from "../../../ai-stream/repository/run-state/constants";
-import { scopedTranslation as aiStreamTranslation } from "../../../ai-stream/stream/i18n";
+import { isStreamAbort } from "../../../ai-stream/repository/run-state/constants";
 import { resolveWalletProviderApiKey } from "../../../env";
 import { compactImageForVision } from "../../shared/compact-vision-image";
 import {
@@ -40,6 +32,7 @@ import {
   isDeadLinkKind,
 } from "../../shared/remote-media-reference";
 import { parseRetryAfterMs } from "../../shared/retry-after";
+import { stoppedMediaCall } from "../../shared/stopped-media-call";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -516,15 +509,16 @@ export async function generateWithVenice(params: {
       veniceResponseEvidence: readVeniceResponseEvidence(response),
     });
   } catch (error) {
-    const cancelled = userCancelledResult(
+    const stopped = stoppedMediaCall({
       error,
-      abortSignal,
-      providerModel,
+      signal: abortSignal,
+      provider: "Venice",
+      model: providerModel,
       locale,
       logger,
-    );
-    if (cancelled) {
-      return cancelled;
+    });
+    if (stopped) {
+      return stopped;
     }
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Request failed", {
@@ -537,56 +531,6 @@ export async function generateWithVenice(params: {
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   }
-}
-
-/**
- * The localized tool cancellation for a confirmed user Stop (local or relayed)
- * or a new user message that replaced the run, when it aborted a Venice call, counted as an outcome. null for every other
- * failure, which stays visible as an error. Shared by image creation and edit:
- * the edit path lacked it and logged a Stop as an error with an empty message
- * (prod 12-08 18:33, 8lYoIQ7K + pseK1jed on one request).
- */
-function userCancelledResult(
-  // eslint-disable-next-line restricted/no-unknown -- a caught value can be anything
-  error: unknown,
-  abortSignal: AbortSignal | undefined,
-  providerModel: string,
-  locale: CountryLanguage,
-  logger: EndpointLogger,
-): ResponseType<never> | null {
-  if (
-    abortSignal?.aborted &&
-    error === abortSignal.reason &&
-    error instanceof Error &&
-    isStreamAbort(error) &&
-    ((error.reason === AbortReason.USER_CANCELLED &&
-      (error.cancelSource === "cancel-request" ||
-        error.cancelSource === "local-request")) ||
-      // The user sent a new message: its run replaced this one (prod 12-10
-      // 18:00, 7XTfLoqB logged that as a failed Venice request).
-      (error.reason === AbortReason.SUPERSEDED &&
-        error.cancelSource === "replacement"))
-  ) {
-    logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
-      model: providerModel,
-      cancelSource: error.cancelSource,
-    });
-    const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
-    return fail({
-      message: aiStreamT("errors.userDeclinedTool"),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
-  }
-  // The tool call's own Stop (control channel): prod 2026-12-14
-  // hWFTpP2-q3_zgLTm logged it as a failed Venice request.
-  if (isToolCallCancelled(error, abortSignal)) {
-    logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
-      model: providerModel,
-      cancelSource: "tool-control",
-    });
-    return toolCancelledResult(locale);
-  }
-  return null;
 }
 
 /**
@@ -1051,15 +995,16 @@ async function editWithVenice(params: {
       },
     });
   } catch (error) {
-    const cancelled = userCancelledResult(
+    const stopped = stoppedMediaCall({
       error,
-      abortSignal,
-      providerModel,
+      signal: abortSignal,
+      provider: "Venice",
+      model: providerModel,
       locale,
       logger,
-    );
-    if (cancelled) {
-      return cancelled;
+    });
+    if (stopped) {
+      return stopped;
     }
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Edit request failed", {

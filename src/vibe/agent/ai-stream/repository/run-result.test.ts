@@ -339,11 +339,13 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
       OperationalOutcome.HEADLESS_USER_CANCELLED,
       persistedLocalStop,
     );
+    // Prod 2026-12-30 vFrcjMxyLMNt-nhn: the owner deleted the chat of the run.
+    const ownChatDeleted = { ...stopped, parentThreadId: null };
+    expect(logHeadlessMissingAssistant(logger, ownChatDeleted)).toBe(true);
     expect(warn).not.toHaveBeenCalled();
 
     for (const ambiguous of [
       { ...stopped, providerError: "provider failed" },
-      { ...stopped, parentThreadId: null },
       { ...stopped, missingAssistantCause: AbortReason.LOOP_STOP },
       { ...stopped, streamFailureEvidence: { ...failure, creditsDeducted: 1 } },
       {
@@ -365,7 +367,7 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
         ambiguous,
       );
     }
-    expect(info).toHaveBeenCalledTimes(2);
+    expect(info).toHaveBeenCalledTimes(3);
   } finally {
     info.mockRestore();
     warn.mockRestore();
