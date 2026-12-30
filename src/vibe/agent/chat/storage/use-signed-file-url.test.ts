@@ -322,7 +322,7 @@ describe("signing requests", () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();
     const user = viewer();
-    const { logger, warn } = capturingLogger();
+    const { logger, info, warn } = capturingLogger();
     const context = { user, logger, locale: defaultLocale };
     const resumedPath = filePath();
     const otherPath = filePath();
@@ -349,7 +349,7 @@ describe("signing requests", () => {
     resume();
     respond.resolve();
     await waitForSigningResponse();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
     expect(currentChatFileLink(user, resumedPath)).toBeUndefined();
     expect(currentChatFileLink(user, otherPath)).toBe(`${otherPath}?via=fallback`);
 
@@ -357,7 +357,7 @@ describe("signing requests", () => {
     await waitForSigningResponse();
     expect(currentChatFileLink(user, resumedPath)).toContain("fileSig=");
     expect(requestedPaths).toEqual([[resumedPath, otherPath], [resumedPath]]);
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
   });
 
   it("replaces a cached link on a confirmed refusal and keeps a cookie link on an inconclusive lookup", async () => {
@@ -500,11 +500,11 @@ describe("signing requests", () => {
     }
   });
 
-  it("warns when the signing request fails", async () => {
+  it("leaves a failed signing request to the row of callApi", async () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();
     const user = viewer();
-    const { logger, warn } = capturingLogger();
+    const { logger, info, warn } = capturingLogger();
     const path = filePath();
     answer = { ok: false, signedPaths: [] };
     requestSignedLink(
@@ -513,7 +513,8 @@ describe("signing requests", () => {
       path,
     );
     await waitForSigningResponse();
-    expect(warn.mock.calls).toEqual([
+    expect(warn).not.toHaveBeenCalled();
+    expect(info.mock.calls).toEqual([
       [
         "Chat file links could not be signed",
         {
@@ -549,7 +550,7 @@ describe("signing requests", () => {
       pageLifecycle();
       const { chatFileLinkKey, requestSignedLink } = await hook();
       const user = viewer();
-      const { logger, warn } = capturingLogger();
+      const { logger, info, warn } = capturingLogger();
       const path = filePath();
       answer = {
         ok: false,
@@ -564,8 +565,9 @@ describe("signing requests", () => {
         path,
       );
       await waitForSigningResponse();
-      expect(warn.mock.calls).toHaveLength(1);
-      const metadata = warn.mock.calls[0]?.[1];
+      expect(warn).not.toHaveBeenCalled();
+      expect(info.mock.calls).toHaveLength(1);
+      const metadata = info.mock.calls[0]?.[1];
       expect(metadata).toMatchObject({
         signingFailure: "request-failed",
         errorKey: ErrorResponseTypes.HTTP_ERROR.errorKey,

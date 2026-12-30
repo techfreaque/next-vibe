@@ -25,6 +25,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { callApiReportsFailure } from "next-vibe/unified-ui/hooks/call-api-report-policy";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 import {
   type ReactNode,
@@ -141,6 +142,9 @@ async function flush(): Promise<void> {
       onRequestId: (id) => {
         requestId = id;
       },
+      // Signing stores nothing, so a lost request is asked again and one cut
+      // off by a closing page counts as a read.
+      options: { retryIdempotentTransport: true },
     });
     // A cookie-backed call can finish after the browser switched accounts.
     // Once we observe the switch, discard the previous session's response.
@@ -166,15 +170,20 @@ async function flush(): Promise<void> {
       const missingReasons = response.success
         ? response.data.missingReasons
         : undefined;
-      // The signer already warns for the omissions it accounts for.
-      const level =
-        missingReasons &&
-        Object.values(missingReasons).reduce(
-          (total, count) => total + count,
-          0,
-        ) === missing
-          ? "info"
-          : "warn";
+      // One failure, one row: the signer warns for the omissions it accounts
+      // for, and callApi reports a failed request or settles one that a
+      // closing page cut off.
+      const isReportedElsewhere = response.success
+        ? missingReasons !== undefined &&
+          Object.values(missingReasons).reduce(
+            (total, count) => total + count,
+            0,
+          ) === missing
+        : callApiReportsFailure(
+            response.errorType.errorKey,
+            context.user.isPublic,
+          );
+      const level = isReportedElsewhere ? "info" : "warn";
       const unsignedOrigins: Record<string, number> = {};
       for (const [, { origin }] of unsignedPaths) {
         if (origin) {
