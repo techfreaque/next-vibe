@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -25,6 +26,7 @@ export function ModelCatalogScanWidget(): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const value = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
+  const dashboard = value?.view && <SenseDashboardWidget inline />;
 
   const handleRun = (): void => {
     void (async (): Promise<void> => {
@@ -48,6 +50,7 @@ export function ModelCatalogScanWidget(): JSX.Element {
         locale={locale}
         title={t("get.title")}
         buttons={runButton}
+        dashboard={dashboard}
       />
     );
   }
@@ -70,6 +73,7 @@ export function ModelCatalogScanWidget(): JSX.Element {
           ) : undefined
         }
       />
+      {dashboard}
       {value && (
         <EmptyBlock
           title={t("widget.empty.title")}

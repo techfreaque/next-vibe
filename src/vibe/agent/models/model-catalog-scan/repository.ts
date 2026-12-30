@@ -7,7 +7,7 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -17,6 +17,9 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { countFigure, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { SenseActor } from "next-vibe/dataflow/engine/executor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -51,6 +54,7 @@ import {
 } from "./constants";
 import { type ModelCatalogScan, modelCatalogScans } from "./db";
 import type {
+  ModelCatalogScanGetRequestOutput,
   ModelCatalogScanGetResponseOutput,
   ModelCatalogScanPostRequestOutput,
   ModelCatalogScanPostResponseOutput,
@@ -71,10 +75,11 @@ import {
 } from "./diff";
 import type { ModelCatalogScanT } from "./i18n";
 import { buildModelCatalogScanMail } from "./report-email";
-import type {
-  CatalogReport,
-  CatalogScanSummary,
-  CatalogSourceStatus,
+import {
+  catalogCoverage,
+  type CatalogReport,
+  type CatalogScanSummary,
+  type CatalogSourceStatus,
 } from "./schema";
 import { fetchUpstreamListings } from "./sources";
 
@@ -265,14 +270,80 @@ function toSummary(row: ModelCatalogScan): CatalogScanSummary {
 }
 
 export class ModelCatalogScanRepository {
+  static async open(
+    data: ModelCatalogScanGetRequestOutput,
+    actor: SenseActor,
+    logger: EndpointLogger,
+    t: ModelCatalogScanT,
+  ): Promise<ResponseType<ModelCatalogScanGetResponseOutput>> {
+    const report = await this.getLatest(
+      logger,
+      t,
+      data.figures?.length ? data.range : undefined,
+    );
+    if (!report.success) {
+      return report;
+    }
+    if (data.figures?.length) {
+      const coverage =
+        report.data.report && catalogCoverage(report.data.report);
+      return success({
+        ...report.data,
+        uncensored:
+          coverage && wantsFigure(data.figures, "uncensored")
+            ? countFigure(coverage.uncensored, { range: data.range })
+            : undefined,
+        failedSources:
+          coverage && wantsFigure(data.figures, "failedSources")
+            ? countFigure(coverage.failedSources, { range: data.range })
+            : undefined,
+      });
+    }
+    const scanTime = report.data.scan && Date.parse(report.data.scan.scannedAt);
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: {
+        dashboard: "model-catalog-scan",
+        sources: ["model-catalog-scan"],
+        blocks: ["uncensored", "failedSources"].map((figure) => ({
+          id: figure,
+          source: { tool: "model-catalog-scan", figure },
+          display: "tile",
+          width: 6,
+        })),
+      },
+      title: t("get.title"),
+      actor,
+      companyId: null,
+      canShare: false,
+      period: data.period,
+      range: data.range,
+      defaultRange: scanTime
+        ? { from: new Date(scanTime), to: new Date(scanTime + 1) }
+        : undefined,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getLatest(
     logger: EndpointLogger,
     t: ModelCatalogScanT,
+    range?: ModelCatalogScanGetRequestOutput["range"],
   ): Promise<ResponseType<ModelCatalogScanGetResponseOutput>> {
     try {
       const rows = await db
         .select()
         .from(modelCatalogScans)
+        .where(
+          range &&
+            and(
+              gte(modelCatalogScans.createdAt, range.from),
+              lt(modelCatalogScans.createdAt, range.to),
+            ),
+        )
         .orderBy(desc(modelCatalogScans.createdAt))
         .limit(HISTORY_LIMIT);
       const latest = rows[0];

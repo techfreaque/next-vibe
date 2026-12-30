@@ -12,6 +12,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -149,6 +155,9 @@ const exampleReport: CatalogReport = {
 
 const exampleReportText =
   "[unbottled] Model catalog scan 2026-11-13: 1 new, 1 price changes, 1 gone";
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "widget.scannedAt",
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -167,8 +176,20 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: ModelCatalogScanWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "widget.scannedAt",
+        figures: "get.title",
+      }),
+      uncensored: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.metrics.uncensored",
+      }),
+      failedSources: senseFigureField(scopedTranslation, "scalar", {
+        label: "widget.metrics.sourceErrors",
+      }),
       scan: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -200,6 +221,7 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         scan: exampleScan,
@@ -293,6 +315,7 @@ const { POST } = createEndpoint({
 });
 
 export type ModelCatalogScanGetResponseOutput = typeof GET.types.ResponseOutput;
+export type ModelCatalogScanGetRequestOutput = typeof GET.types.RequestOutput;
 export type ModelCatalogScanPostRequestOutput = typeof POST.types.RequestOutput;
 export type ModelCatalogScanPostResponseOutput =
   typeof POST.types.ResponseOutput;

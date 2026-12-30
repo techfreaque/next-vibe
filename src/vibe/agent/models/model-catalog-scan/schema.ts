@@ -132,6 +132,16 @@ export const catalogReportSchema = z.object({
 });
 export type CatalogReport = z.infer<typeof catalogReportSchema>;
 
+export function catalogCoverage(report: CatalogReport): {
+  uncensored: number;
+  failedSources: number;
+} {
+  return {
+    uncensored: report.newModels.filter((model) => model.uncensored).length,
+    failedSources: report.sources.filter((source) => !source.ok).length,
+  };
+}
+
 export const catalogScanSummarySchema = z.object({
   id: z.string(),
   scannedAt: z.string(),

@@ -13,7 +13,13 @@ import { ModelCatalogScanRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ logger, t }) => ModelCatalogScanRepository.getLatest(logger, t),
+    handler: ({ data, user, locale, platform, logger, t }) =>
+      ModelCatalogScanRepository.open(
+        data,
+        { user, locale, platform },
+        logger,
+        t,
+      ),
   },
   [Methods.POST]: {
     email: undefined,

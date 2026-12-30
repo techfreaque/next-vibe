@@ -8,12 +8,17 @@ import {
   SENSE_TABLE_PAGE_SIZE,
   type SenseTableQuery,
 } from "next-vibe/dataflow/views/table/schema";
+import { Div } from "next-vibe/ui/components/div";
 import { CollectionWorkspace } from "next-vibe/unified-ui/templates/collection/workspace";
 import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import { scopedTranslation } from "./i18n";
 import { scanViews } from "./report-rows";
-import type { CatalogReport, CatalogScanSummary } from "./schema";
+import {
+  catalogCoverage,
+  type CatalogReport,
+  type CatalogScanSummary,
+} from "./schema";
 
 const noHistory: CatalogScanSummary[] = [];
 
@@ -24,6 +29,7 @@ export function ReportView({
   locale,
   title,
   buttons,
+  dashboard,
 }: {
   scan: CatalogScanSummary;
   report: CatalogReport;
@@ -31,6 +37,7 @@ export function ReportView({
   locale: CountryLanguage;
   title: string;
   buttons?: ReactNode;
+  dashboard?: JSX.Element;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const views = useMemo(
@@ -59,10 +66,7 @@ export function ReportView({
   const { offset } = getSenseTablePage(rows.length, query.page);
 
   const number = new Intl.NumberFormat(intlLocale);
-  const uncensoredCount = report.newModels.filter(
-    (model) => model.uncensored,
-  ).length;
-  const failedSources = report.sources.filter((source) => !source.ok).length;
+  const { uncensored, failedSources } = catalogCoverage(report);
   return (
     <CollectionWorkspace
       viewId="model-catalog-scan-results"
@@ -72,8 +76,12 @@ export function ReportView({
       summary={`${t("widget.scannedAt")} ${formatTimestamp(scan.scannedAt, locale)}`}
       scope={[
         `${t("widget.newSince")} ${formatTimestamp(report.newSince, locale)}`,
-        `${t("widget.metrics.uncensored")}: ${number.format(uncensoredCount)}`,
-        `${t("widget.metrics.sourceErrors")}: ${number.format(failedSources)}`,
+        ...(dashboard
+          ? []
+          : [
+              `${t("widget.metrics.uncensored")}: ${number.format(uncensored)}`,
+              `${t("widget.metrics.sourceErrors")}: ${number.format(failedSources)}`,
+            ]),
         scan.emailedTo.length
           ? `${t("widget.emailedTo")} ${scan.emailedTo.join(", ")}`
           : t("widget.notEmailed"),
@@ -97,6 +105,7 @@ export function ReportView({
       query={query}
       onQueryChange={setQuery}
       buttons={buttons}
+      toolbarLeading={dashboard && <Div className="w-full">{dashboard}</Div>}
     />
   );
 }
