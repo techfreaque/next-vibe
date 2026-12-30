@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "O servidor parou durante a resposta. Tenta novamente para reiniciar a resposta.",
+    lostRepeatedly:
+      "O servidor parou várias vezes seguidas durante esta resposta, por isso ela termina aqui. O texto acima fica guardado. Tenta novamente.",
+    toolNotFinished:
+      "O servidor reiniciou antes de isto terminar. Nada foi alterado, por isso a chamada pode simplesmente ser repetida.",
+    toolOutcomeUnknown:
+      "O servidor reiniciou enquanto isto decorria e não se sabe se chegou a acontecer. Confirma primeiro antes de repetir.",
+    subAgentCut:
+      "O servidor reiniciou enquanto este subagente trabalhava. O que já fez está no chat {{threadId}}: chama ai-run com appendThreadId {{threadId}} para ele continuar.",
   },
   errors: {
     failed: "Falha ao liberar conversas travadas: {{error}}",

@@ -35,6 +35,7 @@ import type { Modality } from "../../../models/enum";
 import type { ChatModelId } from "../../models";
 import * as notificationWrites from "../core/db-writer/notifications";
 import type { MessageVariant } from "../model-choice/modality-resolver";
+import type { RecordedCharge } from "../run-state/turn-record";
 import type { ProviderFailureDetail } from "../timing/turn-timing-schema";
 import * as compactingWrites from "./db-writer/compacting";
 import {
@@ -110,6 +111,9 @@ export class MessageDbWriter {
   /** Stream context of the owning stream (its threadId) - binds embedding
    *  API calls so they record/replay. Passed at construction. */
   toolExecutionContext: ToolExecutionContext;
+
+  /** The turn's one main charge, when another server may have to book it. */
+  recordedCharge: RecordedCharge | undefined;
 
   readonly deps: WriterDeps;
   readonly engine: ThrottleEngine;

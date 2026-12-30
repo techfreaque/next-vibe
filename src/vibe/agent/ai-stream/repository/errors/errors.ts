@@ -824,7 +824,10 @@ export class AbortErrorHandler {
           const stepEstimate = estimateCutOffStepCost(
             modelConfig,
             cutPrompt,
-            Math.max(ctx.currentAssistantContent.length, cutOffOutputChars),
+            Math.max(
+              ctx.currentAssistantContent.length - ctx.resumedChars,
+              cutOffOutputChars,
+            ),
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );

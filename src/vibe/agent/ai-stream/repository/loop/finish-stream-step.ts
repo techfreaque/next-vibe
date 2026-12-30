@@ -33,6 +33,9 @@ export async function onFinishStep(
       completionTokens: null,
     });
   }
+  await ctx.dbWriter.engine.closeStep(
+    ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,
+  );
 
   // Decide from the whole step, then close it. The SDK's stop predicate asks
   // the same rule (end-loop.ts) for its own next request.
@@ -160,6 +163,8 @@ export async function onFinishStep(
   // Reset currentAssistantMessageId so the next step creates a new ASSISTANT message
   ctx.currentAssistantMessageId = null;
   ctx.currentAssistantContent = "";
+  ctx.resumedPrefix = null;
+  ctx.resumedChars = 0;
 
   // Clear seen toolCallIds so next step can use any ID.
   // The duplicate guard is per-step: within one step, duplicate IDs cause DB conflicts.

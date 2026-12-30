@@ -9,6 +9,7 @@ import "server-only";
 import { encodeReasoningDelta } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import type { InlineThinkEvent } from "../context/inline-think-splitter";
 import { advanceChainTip } from "./chain-tip";
+import { joinToPrefix } from "./resume-answer";
 import type {
   AssistantPrepResult,
   StreamLoopParams,
@@ -32,10 +33,11 @@ export interface ReasoningProviderMetadata {
 
 export class AnswerText {
   /** The message at the current step's start, for an attempt that is replaced. */
-  private stepStart: { content: string; messageId: string | null } = {
-    content: "",
-    messageId: null,
-  };
+  private stepStart: {
+    content: string;
+    messageId: string | null;
+    resumedPrefix: string | null;
+  } = { content: "", messageId: null, resumedPrefix: null };
   /** The provider's text part started this step (its reasoning is closed). */
   private stepSawText = false;
 
@@ -50,6 +52,7 @@ export class AnswerText {
     this.stepStart = {
       content: ctx.currentAssistantContent,
       messageId: ctx.currentAssistantMessageId,
+      resumedPrefix: ctx.resumedPrefix,
     };
     this.stepSawText = false;
   }
@@ -139,6 +142,9 @@ export class AnswerText {
       // Already open (e.g. inline <think> inside provider reasoning): one block.
       return;
     }
+    if (this.goesOnInText()) {
+      return;
+    }
     ctx.isInReasoningBlock = true;
     // A message can carry several reasoning blocks, each with its replay data.
     ctx.currentReasoningSignature = null;
@@ -158,6 +164,9 @@ export class AnswerText {
     providerMetadata?: ReasoningProviderMetadata,
   ): void {
     const { ctx } = this.p;
+    if (this.goesOnInText()) {
+      return;
+    }
     if (providerMetadata?.anthropic?.signature) {
       ctx.currentReasoningSignature = providerMetadata.anthropic.signature;
     }
@@ -182,9 +191,23 @@ export class AnswerText {
     ctx.isInReasoningBlock = false;
   }
 
+  /** A taken-over text goes on: a new thinking block must not split it. */
+  private goesOnInText(): boolean {
+    return Boolean(this.p.ctx.resumedPrefix);
+  }
+
   /** Show the text live and save it with the next throttled write. */
   private append(messageId: string, delta: string): void {
     const { ctx } = this.p;
+    if (ctx.resumedPrefix !== null) {
+      ctx.currentAssistantContent = joinToPrefix(
+        ctx.currentAssistantContent,
+        delta,
+      );
+      ctx.resumedPrefix = null;
+      ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
+      return;
+    }
     const content = ctx.currentAssistantContent + delta;
     ctx.dbWriter.emitDeltaAndSchedule(messageId, delta, content);
     ctx.currentAssistantContent = content;
@@ -249,6 +272,10 @@ export class AnswerText {
       : base;
     ctx.isInReasoningBlock = providerReasoningOpen;
     ctx.lastEstimatedTokenEmitLength = 0;
+    ctx.resumedPrefix =
+      this.stepStart.messageId === messageId
+        ? this.stepStart.resumedPrefix
+        : null;
     ctx.dbWriter.emitContentReplaced(messageId, ctx.currentAssistantContent);
     return ctx.currentAssistantContent.length;
   }
@@ -302,6 +329,15 @@ export class AnswerText {
         messageId: currentAssistantMessageId,
         threadId,
       });
+    }
+
+    if (ctx.resumedPrefix !== null) {
+      // The answer goes on with a tool call instead of text.
+      ctx.resumedPrefix = null;
+      dbWriter.emitContentReplaced(
+        currentAssistantMessageId,
+        currentAssistantContent,
+      );
     }
 
     let newAssistantContent = currentAssistantContent;

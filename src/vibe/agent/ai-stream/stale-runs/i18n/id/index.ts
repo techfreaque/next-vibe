@@ -51,6 +51,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "Server berhenti saat menjawab. Coba lagi untuk memulai ulang jawaban.",
+    lostRepeatedly:
+      "Server berhenti beberapa kali berturut-turut saat menjawab ini, jadi jawabannya berakhir di sini. Teks di atas tetap tersimpan. Coba lagi.",
+    toolNotFinished:
+      "Server dimulai ulang sebelum ini selesai. Tidak ada yang berubah, jadi panggilan ini bisa langsung diulang.",
+    toolOutcomeUnknown:
+      "Server dimulai ulang saat ini berjalan, dan tidak diketahui apakah sudah terlaksana. Periksa dulu sebelum mengulanginya.",
+    subAgentCut:
+      "Server dimulai ulang saat sub-agen ini bekerja. Hasilnya sejauh ini ada di chat {{threadId}}: panggil ai-run dengan appendThreadId {{threadId}} agar ia melanjutkan.",
   },
   errors: {
     failed: "Gagal memulihkan percakapan yang macet: {{error}}",

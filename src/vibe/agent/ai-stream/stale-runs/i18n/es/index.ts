@@ -49,6 +49,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "El servidor se detuvo mientras respondía. Vuelve a intentarlo.",
+    lostRepeatedly:
+      "El servidor se detuvo varias veces seguidas con esta respuesta, así que termina aquí. El texto de arriba se conserva. Vuelve a intentarlo.",
+    toolNotFinished:
+      "El servidor se reinició antes de que esto terminara. No se cambió nada, así que se puede repetir sin problema.",
+    toolOutcomeUnknown:
+      "El servidor se reinició mientras esto se ejecutaba y no se sabe si llegó a hacerse. Compruébalo antes de repetirlo.",
+    subAgentCut:
+      "El servidor se reinició mientras este subagente trabajaba. Lo que ya hizo está en el chat {{threadId}}: llama a ai-run con appendThreadId {{threadId}} para que continúe.",
   },
   errors: {
     failed: "El barrido de la correa no pudo: {{error}}",

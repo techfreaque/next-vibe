@@ -9,8 +9,8 @@ export const STALE_RUN_REMOTE_THRESHOLD_MINUTES = 30;
 export const STALE_RUN_BATCH_SIZE = 50;
 
 /** A quiet answer keeps its lease by renewing it independently of model output. */
-export const CHAT_RUN_HEARTBEAT_MS = 4_000;
-export const CHAT_RUN_LEASE_MS = 4 * CHAT_RUN_HEARTBEAT_MS;
+export const CHAT_RUN_HEARTBEAT_MS = 2_000;
+export const CHAT_RUN_LEASE_MS = 5 * CHAT_RUN_HEARTBEAT_MS;
 export const CHAT_RUN_SWEEP_MS = CHAT_RUN_HEARTBEAT_MS;
 
 /** The reaper runs every 5 minutes (task.ts). */
@@ -24,5 +24,11 @@ export const STALE_RUN_SWEEP_INTERVAL_MINUTES = 5;
  */
 export const STALE_RUN_QUEUED_MAX_AGE_MS = 6 * 60 * 60_000;
 
-/** Prefix of the run id the reaper claims a stale thread with. */
-export const STALE_RUN_REAPER_RUN_PREFIX = "reaper:";
+/**
+ * An answer older than this is not finished on its own: who left it hours ago
+ * has moved on, and would pay for it unasked. The rule of queued messages.
+ */
+export const LOST_RUN_MAX_AGE_MS = STALE_RUN_QUEUED_MAX_AGE_MS;
+
+/** A turn that lost more servers than this may be what brings them down. */
+export const LOST_RUN_MAX_TAKEOVERS = 3;

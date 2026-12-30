@@ -41,6 +41,7 @@ import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messa
 import { createThreadsGetEmitter } from "../../../chat/threads/emitter";
 import { hasWaitingMessage, isBackgroundMain } from "../intake/turn-admission";
 import { registerOwnedRun, releaseOwnedRun } from "./run-heartbeat";
+import type { UnfinishedAnswer } from "./turn-record";
 
 /** A request that took a thread's streaming claim before its setup. */
 export interface ThreadRunClaim {
@@ -52,6 +53,8 @@ export interface ThreadRunClaim {
   backgroundMain: boolean;
   replacedRunId?: string;
   restoreState: ThreadStreamingState.IDLE | ThreadStreamingState.WAITING;
+  /** The run goes on with the turn of a server that is gone (revival/lost-run). */
+  takeover?: { answer?: UnfinishedAnswer };
 }
 
 /**

@@ -38,6 +38,7 @@
 
 import {
   and,
+  between,
   desc,
   eq,
   gt,
@@ -442,6 +443,13 @@ export interface AddUserCreditsResult {
   granted: boolean;
   /** Credits the referenced payment had already bought: nothing was added. */
   paymentCredits?: number;
+}
+
+/** A run's holds share the start of its id, so they form one range of the key. */
+const RUN_HOLD_PREFIX_LENGTH = 28;
+
+function runHoldId(runId: string): string {
+  return `${runId.slice(0, RUN_HOLD_PREFIX_LENGTH)}${crypto.randomUUID().slice(0, 8)}`;
 }
 
 /**
@@ -3989,6 +3997,8 @@ export class CreditRepository {
       minimumWithOtherHolds?: number;
       settle?: { holdId: string; amount: number };
       keepAlive?: readonly string[];
+      /** The chat run that asks: releaseRunHolds finds its holds by this id. */
+      runId?: string | null;
       nativeRun?: NativeWalletRunKey;
       /** An opaque native provider run already in flight is allowed to settle. */
       continuingNativeRun?: boolean;
@@ -4186,6 +4196,7 @@ export class CreditRepository {
         const [hold] = await tx
           .insert(creditHolds)
           .values({
+            ...(params.runId && { id: runHoldId(params.runId) }),
             poolKey,
             spendingUserId: identifier.userId,
             amount: granted,
@@ -4328,6 +4339,22 @@ export class CreditRepository {
         },
       );
     }
+  }
+
+  /** Free what a chat run still holds whose server is gone. */
+  static async releaseRunHolds(
+    runId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const prefix = runId.slice(0, RUN_HOLD_PREFIX_LENGTH);
+    const holds = await db
+      .select({ id: creditHolds.id })
+      .from(creditHolds)
+      .where(between(creditHolds.id, `${prefix}00000000`, `${prefix}ffffffff`));
+    await CreditRepository.releaseCreditHolds(
+      holds.map(({ id }) => id),
+      logger,
+    );
   }
 
   /** Free holds of requests that ended without a settling debit. Never throws. */

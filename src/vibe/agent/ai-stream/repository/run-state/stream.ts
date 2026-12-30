@@ -93,6 +93,10 @@ export class ToolExecutionContextImpl {
   // Current ASSISTANT message
   currentAssistantMessageId: string | null = null;
   currentAssistantContent = "";
+  /** The kept text of a taken-over answer until its first new word (loop/resume-answer). */
+  resumedPrefix: string | null = null;
+  /** How much of the current text another run wrote and settled. */
+  resumedChars = 0;
 
   // Last ASSISTANT message ID (not cleared by finish-step, used for final token reporting)
   lastAssistantMessageId: string | null = null;

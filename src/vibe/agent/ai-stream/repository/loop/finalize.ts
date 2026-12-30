@@ -433,6 +433,8 @@ export async function complete(
         : "nothing-delivered"
       : undefined;
   let charged = 0;
+  // Whoever goes on after a cut in the debit must find the answer finished.
+  await ctx.dbWriter.engine.receiptWrite;
   await ctx.dbWriter.deductAndEmitCredits({
     onSettled: (debit) => {
       charged = debit;
@@ -462,6 +464,7 @@ export async function complete(
       taskModelAdmission: state.taskModelAdmission,
     },
     settlesTurnHolds: true,
+    recordedCharge: ctx.dbWriter.recordedCharge,
     providerJob:
       wireCharge?.providerJob ??
       mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),

@@ -21,6 +21,7 @@
 import "server-only";
 
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ceilLedgerCredits } from "@/credits/precision";
 import {
@@ -136,6 +137,14 @@ export type RequestHoldOutcome =
       error: ErrorResponseType;
     };
 
+/** What a lost run reserved would count against the one that goes on. */
+export function releaseLostHolds(
+  runId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  return CreditRepository.releaseRunHolds(runId, logger);
+}
+
 /** The holds of one StreamLoop run (ids live on the turn's db writer). */
 export class TurnCreditHolds {
   /** Hold of the request in flight, and the turn's model charge before it. */
@@ -217,6 +226,7 @@ export class TurnCreditHolds {
               }
             : undefined,
         keepAlive: [...holds],
+        runId: ctx.dbWriter.engine.recordedRunId,
       },
       logger,
       ctx.dbWriter.deps.creditsT,

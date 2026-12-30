@@ -48,6 +48,14 @@ export const translations = {
   interrupted: {
     serverLost:
       "The server stopped while answering. Retry to start the answer again.",
+    lostRepeatedly:
+      "The server stopped while answering this several times in a row, so the answer ends here. The text above stays. Retry to ask again.",
+    toolNotFinished:
+      "The server restarted before this finished. Nothing was changed, so it can simply be called again.",
+    toolOutcomeUnknown:
+      "The server restarted while this was running, so nobody knows whether it took effect. Check first whether it happened before you do it again.",
+    subAgentCut:
+      "The server restarted while this sub-agent was working. Its work so far is kept in chat {{threadId}}: call ai-run with appendThreadId {{threadId}} to let it go on.",
   },
   errors: {
     failed: "Stale run sweep failed: {{error}}",

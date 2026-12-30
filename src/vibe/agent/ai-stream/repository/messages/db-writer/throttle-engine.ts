@@ -11,7 +11,7 @@
 
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import { postgresSafeText } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -25,13 +25,34 @@ import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 
 import { chatMessages, type MessageMetadata } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import type { AnswerRun } from "../../run-state/turn-record";
+import { writesAnswerRow } from "../../run-state/turn-record";
 import { type PendingWrite, THROTTLE_MS, type WriterDeps } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
+
+interface StepReceipt {
+  stepCreditCost: number;
+  answerRun: AnswerRun;
+}
 
 export class ThrottleEngine {
   private readonly pending = new Map<string, PendingWrite>();
   /** A later write of the same message takes its entry out again. */
   readonly unsaved = new Map<string, string>();
+  /** Set when another server can go on with this turn (run-state/turn-record). */
+  recordedRunId: string | null = null;
+  /** Finished steps whose receipt is not saved yet, by step number. */
+  private readonly receipts = new Map<
+    number,
+    { calledTools: boolean; saved: StepReceipt }
+  >();
+  /** The assistant row of each step the consumer has closed. */
+  private readonly stepRows = new Map<number, string>();
+  /** The step whose rows are being written. */
+  private step = 0;
+  receiptWrite: Promise<void> = Promise.resolve();
+  /** The last row whose model step is finished. */
+  lastReceiptMessageId: string | null = null;
 
   constructor(
     private readonly deps: WriterDeps,
@@ -133,6 +154,100 @@ export class ThrottleEngine {
     })();
   }
 
+  /**
+   * A model step is finished and costs this much. The SDK reports it before or
+   * after the consumer wrote the step's rows, so both count the steps.
+   */
+  async noteStepReceipt(
+    step: number,
+    params: {
+      credits: number;
+      calledTools: boolean;
+      apiProvider: AnswerRun["apiProvider"];
+    },
+  ): Promise<void> {
+    const runId = this.recordedRunId;
+    if (!runId || this.deps.isIncognito) {
+      return;
+    }
+    this.receipts.set(step, {
+      calledTools: params.calledTools,
+      saved: {
+        stepCreditCost: params.credits,
+        answerRun: { runId, apiProvider: params.apiProvider },
+      },
+    });
+    const messageId = this.stepRows.get(step);
+    if (messageId) {
+      await this.saveReceipt(step, messageId);
+    }
+  }
+
+  /** Every row of the current step is written; the next one begins. */
+  async closeStep(messageId: string | null): Promise<void> {
+    const step = this.step++;
+    if (messageId && this.recordedRunId) {
+      this.stepRows.set(step, messageId);
+      await this.saveReceipt(step, messageId);
+    }
+  }
+
+  /**
+   * The receipt of a step without tool calls goes out with its whole text, in
+   * one write. A step with tools is finished once their rows are there.
+   */
+  private takeReceipt(messageId: string): StepReceipt | undefined {
+    const receipt = this.receipts.get(this.step);
+    if (!receipt || receipt.calledTools) {
+      return undefined;
+    }
+    this.receipts.delete(this.step);
+    this.lastReceiptMessageId = messageId;
+    return receipt.saved;
+  }
+
+  private saveReceipt(step: number, messageId: string): Promise<void> {
+    const receipt = this.receipts.get(step);
+    if (receipt) {
+      this.receipts.delete(step);
+      this.lastReceiptMessageId = messageId;
+      this.receiptWrite = this.writeReceipt(messageId, receipt.saved);
+    }
+    return this.receiptWrite;
+  }
+
+  private async writeReceipt(
+    messageId: string,
+    receipt: StepReceipt,
+  ): Promise<void> {
+    try {
+      await repeatDatabaseCall(
+        "step receipt",
+        () =>
+          db
+            .update(chatMessages)
+            .set({
+              metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(receipt)}::jsonb`,
+            })
+            .where(this.ownRow(messageId)),
+        this.deps.logger,
+        { messageId },
+      );
+    } catch (err) {
+      this.deps.logger.error("[MessageDbWriter] Failed to save step receipt", {
+        messageId,
+        error: parseError(err).message,
+      });
+    }
+  }
+
+  private ownRow(messageId: string): SQL | undefined {
+    return and(
+      eq(chatMessages.id, messageId),
+      this.recordedRunId ? writesAnswerRow(this.recordedRunId) : undefined,
+    );
+  }
+
   noteUnsaved(messageId: string, reason: string): void {
     this.unsaved.set(messageId, reason);
   }
@@ -206,6 +321,7 @@ export class ThrottleEngine {
       return;
     }
     await Promise.all([...this.pending.keys()].map((id) => this.flush(id)));
+    await this.receiptWrite;
   }
 
   /**
@@ -242,7 +358,7 @@ export class ThrottleEngine {
               content: content && postgresSafeText(content),
               updatedAt: new Date(),
             })
-            .where(eq(chatMessages.id, messageId))
+            .where(this.ownRow(messageId))
             .returning({ id: chatMessages.id }),
         this.deps.logger,
         { messageId },
@@ -359,7 +475,7 @@ export class ThrottleEngine {
               metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
               updatedAt: new Date(),
             })
-            .where(eq(chatMessages.id, messageId)),
+            .where(this.ownRow(messageId)),
         this.deps.logger,
         { messageId },
       );
@@ -394,7 +510,10 @@ export class ThrottleEngine {
       return;
     }
     try {
-      const tokenMetadata = ThrottleEngine.buildTokenMetadata(tokens);
+      const tokenMetadata = {
+        ...ThrottleEngine.buildTokenMetadata(tokens),
+        ...this.takeReceipt(messageId),
+      };
 
       const saved = await repeatDatabaseCall(
         "final message content",
@@ -408,7 +527,7 @@ export class ThrottleEngine {
               }),
               updatedAt: new Date(),
             })
-            .where(eq(chatMessages.id, messageId))
+            .where(this.ownRow(messageId))
             .returning({ id: chatMessages.id }),
         this.deps.logger,
         { messageId },

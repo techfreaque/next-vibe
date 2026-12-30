@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "Il server si è fermato mentre rispondeva. Riprova per far ripartire la risposta.",
+    lostRepeatedly:
+      "Il server si è fermato più volte di seguito durante questa risposta, quindi finisce qui. Il testo sopra resta. Riprova.",
+    toolNotFinished:
+      "Il server si è riavviato prima della fine. Non è stato cambiato nulla, quindi la chiamata si può semplicemente ripetere.",
+    toolOutcomeUnknown:
+      "Il server si è riavviato durante questa azione e non si sa se sia andata a buon fine. Controllalo prima di ripeterla.",
+    subAgentCut:
+      "Il server si è riavviato mentre questo sotto-agente lavorava. Quello che ha già fatto è nella chat {{threadId}}: chiama ai-run con appendThreadId {{threadId}} per farlo continuare.",
   },
   errors: {
     failed: "Stale run spazzata fallita: {{error}}",

@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "Der Server ist beim Antworten ausgefallen. Versuche es erneut.",
+    lostRepeatedly:
+      "Der Server ist bei dieser Antwort mehrmals hintereinander ausgefallen, deshalb endet sie hier. Der Text oben bleibt erhalten. Versuche es erneut.",
+    toolNotFinished:
+      "Der Server wurde neu gestartet, bevor das fertig war. Es wurde nichts verändert, der Aufruf kann einfach wiederholt werden.",
+    toolOutcomeUnknown:
+      "Der Server wurde neu gestartet, während das lief. Ob es noch ausgeführt wurde, ist unbekannt. Prüfe das zuerst, bevor du es wiederholst.",
+    subAgentCut:
+      "Der Server wurde neu gestartet, während dieser Unteragent gearbeitet hat. Sein bisheriges Ergebnis liegt im Chat {{threadId}}: Mit ai-run und appendThreadId {{threadId}} macht er dort weiter.",
   },
   errors: {
     failed: "Aufräumen hängender Läufe fehlgeschlagen: {{error}}",

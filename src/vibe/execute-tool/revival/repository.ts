@@ -23,6 +23,7 @@ import {
   releaseRevivalSlot,
   resetStreamingToIdle as resetStreamingToIdleShared,
 } from "../../agent/ai-stream/repository/run-state/stream";
+import type { ThreadRunClaim } from "../../agent/ai-stream/repository/run-state/streaming-state";
 import type { AiStreamT } from "../../agent/ai-stream/stream/i18n";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-stream/stream/i18n";
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";
@@ -577,35 +578,92 @@ export class RevivalRepository {
 
     // The cron task acknowledges the claim. The resumed turn has its own
     // lifecycle, so the cron execution's deadline does not bound inference.
-    const rootFolderId = leaf.rootFolderId ?? DefaultFolderId.PRIVATE;
+    RevivalRepository.continueClaimedTurn({
+      cause: "Deploy drain continuation",
+      endedRunId: drainHandoff.runId,
+      claimRunId,
+      threadId,
+      rootFolderId: leaf.rootFolderId ?? DefaultFolderId.PRIVATE,
+      subFolderId: leaf.subFolderId ?? undefined,
+      leafMessageId,
+      sequenceId: leaf.sequenceId,
+      model: modelId,
+      skill: skillId,
+      favoriteId,
+      stepLimit: drainHandoff.remainingSteps,
+      creditLimit: drainHandoff.remainingCredits,
+      user,
+      locale,
+      logger,
+      staysThroughDrain,
+    });
+    return success({ resumed: true, lastAiMessageId: null });
+  }
+
+  /**
+   * Finish a turn another server started, under a claim taken for it: one that
+   * a draining server parked, or one whose server is gone. Runs detached.
+   */
+  static continueClaimedTurn(params: {
+    /** Names the reason in the log. */
+    cause: string;
+    endedRunId: string;
+    claimRunId: string;
+    claim?: ThreadRunClaim;
+    threadId: string;
+    rootFolderId: DefaultFolderId;
+    subFolderId?: string;
+    leafMessageId: string;
+    sequenceId: string | null;
+    model: ChatModelId;
+    skill: string;
+    favoriteId?: string;
+    stepLimit: number;
+    creditLimit: number;
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    staysThroughDrain?: boolean;
+  }): void {
+    const {
+      cause,
+      claimRunId,
+      threadId,
+      rootFolderId,
+      leafMessageId,
+      sequenceId,
+      skill,
+      favoriteId,
+      user,
+      locale,
+      logger,
+    } = params;
+    const userId = user.isPublic ? undefined : user.id;
     trackBackgroundWork(
       trackActiveRun(
-        {
-          id: claimRunId,
-          threadId,
-          userId: user.id,
-          kind: "headless",
-        },
+        { id: claimRunId, threadId, userId, kind: "headless" },
         async () => {
+          const evidence = { threadId, runId: params.endedRunId };
           try {
-            const favorite = favoriteId
-              ? await resolveFavoriteConfig(favoriteId, user.id)
-              : null;
+            const favorite =
+              favoriteId && userId
+                ? await resolveFavoriteConfig(favoriteId, userId)
+                : null;
             const result = await fireWakeUpRevival({
               threadId,
               rootFolderId,
-              subFolderId: leaf.subFolderId ?? undefined,
+              subFolderId: params.subFolderId,
               explicitParentMessageId: leafMessageId,
-              sequenceIdOverride: leaf.sequenceId ?? undefined,
-              model: modelId,
-              skill: skillId,
+              sequenceIdOverride: sequenceId ?? undefined,
+              model: params.model,
+              skill,
               favoriteId: favorite ? favoriteId : undefined,
               favoriteConfig:
                 favorite ??
                 (favoriteId
                   ? buildFavoriteConfig({
                       id: favoriteId,
-                      skillId,
+                      skillId: skill,
                       availableTools: [],
                       pinnedTools: [],
                     })
@@ -615,53 +673,49 @@ export class RevivalRepository {
               locale,
               logger,
               t: aiStreamScopedTranslation.scopedT(locale).t,
-              turnStepLimitOverride: drainHandoff.remainingSteps,
-              turnCreditLimitOverride: drainHandoff.remainingCredits,
+              turnStepLimitOverride: params.stepLimit,
+              turnCreditLimitOverride: params.creditLimit,
               drainRevivalRunId: claimRunId,
-              staysThroughDrain,
+              staysThroughDrain: params.staysThroughDrain,
+              turnClaim: params.claim,
             });
-            if (!result.success) {
-              if (
-                result.errorType.errorCode ===
-                ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
-              ) {
-                // AiStreamRepository.createAiStream already logged
-                // OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED (info).
-                await RevivalRepository.storeRefusedContinuation({
-                  refusal: result,
-                  threadId,
-                  rootFolderId,
-                  leafMessageId,
-                  sequenceId: leaf.sequenceId,
-                  user,
-                  logger,
-                });
-                logger.debug(
-                  "[Revival] Deploy drain continuation stopped: insufficient credits",
-                  {
-                    threadId,
-                    runId: drainHandoff.runId,
-                    errorType: result.errorType.errorKey,
-                  },
-                );
-              } else if (result.errorType.errorCode < 500) {
-                logger.warn("[Revival] Deploy drain continuation refused", {
-                  threadId,
-                  runId: drainHandoff.runId,
-                  errorType: result.errorType.errorKey,
-                });
-              } else {
-                logger.error("[Revival] Deploy drain continuation failed", {
-                  threadId,
-                  runId: drainHandoff.runId,
-                  errorType: result.errorType.errorKey,
-                });
-              }
+            if (result.success) {
+              return;
+            }
+            const errorType = result.errorType.errorKey;
+            if (
+              result.errorType.errorCode ===
+              ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+            ) {
+              // AiStreamRepository.createAiStream already logged
+              // OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED (info).
+              await RevivalRepository.storeRefusedContinuation({
+                refusal: result,
+                threadId,
+                rootFolderId,
+                leafMessageId,
+                sequenceId,
+                user,
+                logger,
+              });
+              logger.debug(`[Revival] ${cause} stopped: insufficient credits`, {
+                ...evidence,
+                errorType,
+              });
+            } else if (result.errorType.errorCode < 500) {
+              logger.warn(`[Revival] ${cause} refused`, {
+                ...evidence,
+                errorType,
+              });
+            } else {
+              logger.error(`[Revival] ${cause} failed`, {
+                ...evidence,
+                errorType,
+              });
             }
           } catch (error) {
-            logger.error("[Revival] Deploy drain continuation failed", {
-              threadId,
-              runId: drainHandoff.runId,
+            logger.error(`[Revival] ${cause} failed`, {
+              ...evidence,
               error: parseError(error).message,
             });
           } finally {
@@ -676,7 +730,6 @@ export class RevivalRepository {
         },
       ),
     );
-    return success({ resumed: true, lastAiMessageId: null });
   }
 
   /** Every way a parked call ends comes through here, so its waiter hears it. */

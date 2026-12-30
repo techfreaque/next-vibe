@@ -1130,6 +1130,7 @@ async function runSummary(
         desired: desiredHold,
         minimum: minimumHold,
         keepAlive: [...ctx.dbWriter.creditHoldIds],
+        runId: ctx.dbWriter.engine.recordedRunId,
       },
       logger,
       ctx.dbWriter.deps.creditsT,

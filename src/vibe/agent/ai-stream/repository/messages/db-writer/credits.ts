@@ -34,6 +34,7 @@ import type {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../../../vision-models";
+import { type RecordedCharge, wasTakenOver } from "../../run-state/turn-record";
 import type { DbWriterState } from "./shared";
 
 /** Params for deductAndEmitCredits - model usage or tool usage. */
@@ -73,6 +74,8 @@ export type DeductAndEmitCreditsParams = (
        * the turn's live credit holds in the same transaction as the debit.
        */
       settlesTurnHolds?: boolean;
+      /** Books this charge once, whichever server gets to it first. */
+      recordedCharge?: RecordedCharge;
       /**
        * Holds of a request outside the turn's own list (a compaction
        * summary) that this charge bills: deleted inside the same debit.
@@ -244,6 +247,23 @@ async function meterOwnerCharge(
   }
 }
 
+/** What a charge cost us by the route's list price, when nothing measured it. */
+export function listedUpstreamCost(
+  credits: number,
+  apiProvider: UsageAttribution["apiProvider"] | undefined,
+): UsageUpstreamCost {
+  return {
+    upstreamCostUsd: 0,
+    // Gab bills a flat plan, no single request.
+    fallbackCostUsd:
+      apiProvider && apiProvider !== ApiProvider.GAB_AI
+        ? (credits * CREDIT_VALUE_USD) / getProviderMarkupFactor(apiProvider)
+        : 0,
+    upstreamProvider: null,
+    billingBasis: "token_price",
+  };
+}
+
 /** The cost a waived charge books: the measured one, else the route's price. */
 function waivedCost(
   measured: UsageUpstreamCost | undefined,
@@ -251,17 +271,7 @@ function waivedCost(
   waived: ChargeWaiver,
 ): UsageUpstreamCost {
   return {
-    ...(measured ?? {
-      upstreamCostUsd: 0,
-      // Gab bills a flat plan, no single request.
-      fallbackCostUsd:
-        charge.apiProvider && charge.apiProvider !== ApiProvider.GAB_AI
-          ? (charge.amount * CREDIT_VALUE_USD) /
-            getProviderMarkupFactor(charge.apiProvider)
-          : 0,
-      upstreamProvider: null,
-      billingBasis: "token_price",
-    }),
+    ...(measured ?? listedUpstreamCost(charge.amount, charge.apiProvider)),
     waived,
   };
 }
@@ -346,7 +356,16 @@ export async function deductAndEmitCredits(
 
   // One id for both attempts: the first may have committed before it failed,
   // and a charge both could not place is settled later under the same id.
-  const chargeId = crypto.randomUUID();
+  const recordedCharge =
+    params.type === "model" ? params.recordedCharge : undefined;
+  if (
+    recordedCharge &&
+    (await wasTakenOver(recordedCharge.threadId, recordedCharge.id))
+  ) {
+    await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
+    return 0;
+  }
+  const chargeId = recordedCharge?.id ?? crypto.randomUUID();
   const firstAttemptAt = new Date();
   const deduct = (
     attemptedSince?: Date,
@@ -391,7 +410,7 @@ export async function deductAndEmitCredits(
         );
 
   // One retry absorbs transient DB failures (pool hiccup, lock timeout).
-  let deductResult = await deduct();
+  let deductResult = await deduct(recordedCharge?.attemptedSince);
   const firstDeductionError = deductResult.success
     ? null
     : deductResult.errorType.errorKey;
@@ -402,7 +421,9 @@ export async function deductAndEmitCredits(
     await new Promise<void>((resolve) => {
       setTimeout(resolve, BILLING_RETRY_DELAY_MS);
     });
-    deductResult = await deduct(firstAttemptAt);
+    deductResult = await deduct(
+      recordedCharge?.attemptedSince ?? firstAttemptAt,
+    );
   }
 
   if (deductResult.success) {

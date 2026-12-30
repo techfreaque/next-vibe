@@ -83,6 +83,8 @@ function endedByFailure(error: Error | undefined): boolean {
 export async function billCompletedSteps(
   state: StreamLoopState,
   abort?: Error,
+  /** The row that shows the charge, when the last one is still being written. */
+  chargedMessageId?: string | null,
 ): Promise<{ messageId: string | null; creditCost: number } | null> {
   const { ctx, modelConfig, model, user, logger } = state.p;
   if (!state.meter?.measured()) {
@@ -162,7 +164,10 @@ export async function billCompletedSteps(
     selfMeasured: Boolean(state.meter?.measured()),
   });
   ctx.tokensBilled = true;
-  const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
+  const messageId =
+    chargedMessageId ??
+    ctx.lastAssistantMessageId ??
+    ctx.currentAssistantMessageId;
   const assistantMessageId =
     ctx.turnHasAnswerText || ctx.dbWriter.lastGeneratedMediaUrl
       ? messageId
@@ -196,6 +201,7 @@ export async function billCompletedSteps(
       taskModelAdmission: state.taskModelAdmission,
     },
     settlesTurnHolds: true,
+    recordedCharge: ctx.dbWriter.recordedCharge,
     providerJob:
       wireCharge?.providerJob ??
       mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),

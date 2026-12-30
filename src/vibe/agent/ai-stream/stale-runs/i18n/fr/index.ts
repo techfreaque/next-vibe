@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "Le serveur s’est arrêté pendant la réponse. Réessaie pour relancer la réponse.",
+    lostRepeatedly:
+      "Le serveur s’est arrêté plusieurs fois de suite pendant cette réponse, elle se termine donc ici. Le texte ci-dessus est conservé. Réessaie.",
+    toolNotFinished:
+      "Le serveur a redémarré avant la fin. Rien n’a été modifié, tu peux simplement relancer l’appel.",
+    toolOutcomeUnknown:
+      "Le serveur a redémarré pendant cette action et on ne sait pas si elle a abouti. Vérifie-le avant de la refaire.",
+    subAgentCut:
+      "Le serveur a redémarré pendant le travail de ce sous-agent. Ce qu’il a déjà fait se trouve dans le chat {{threadId}} : appelle ai-run avec appendThreadId {{threadId}} pour qu’il continue.",
   },
   errors: {
     failed: "Échec du nettoyage des exécutions bloquées : {{error}}",

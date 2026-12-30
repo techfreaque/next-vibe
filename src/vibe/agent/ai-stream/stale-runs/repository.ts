@@ -10,12 +10,12 @@
  * a relayed turn. Only legacy rows without a heartbeat use activity as a
  * fallback while both versions can be serving during a rolling release.
  *
- * Reaping a thread: compare-and-set the claim to a reaper run id (still stale,
- * same observed claim) so concurrent reapers and a revived owner never both
- * act; clear leftover isStreaming flags (the partial answer itself is already
- * in the DB through the throttled writes); append a STREAM_OWNER_LOST message
- * after the last message (shown with Retry); clear the state
- * owner-guarded; emit to every view; start the oldest queued message.
+ * Taking a thread over: compare-and-set the claim to a new run id (still stale,
+ * same observed claim) so concurrent servers and a revived owner never both
+ * act, and clear leftover isStreaming flags. A turn that recorded itself
+ * (run-state/turn-record) then goes on under that claim, in the same message
+ * (revival/lost-run). Any other gets a STREAM_OWNER_LOST message after its last
+ * one (shown with Retry), its state cleared and its queue started.
  *
  * Two kinds of messages get no answer to interrupt and start again instead: one
  * whose own start died before its run was accepted (queued-start), and one that
@@ -55,6 +55,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { resolveTaskOwnerUser } from "next-vibe/tasks/cron/resolve-task-user";
 
 import type { DefaultFolderId } from "../../../core/execution-context";
+import { isDrainRequested } from "../../../platforms/web/drain";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
@@ -65,21 +66,24 @@ import {
   attachNativeChat,
   recoverNativeChatsAtBoot,
 } from "../providers/native-agent/chat-lifecycle/recovery";
+import { releaseLostHolds } from "../repository/billing/credit-holds";
 import { requeueDeadStart } from "../repository/intake/queued-start";
 import { conversationTip } from "../repository/intake/turn-admission";
 import { buildSseMessageRow } from "../repository/messages/db-writer/sse-row";
+import { type LostRunPlan, planLostRun } from "../repository/revival/lost-run";
+import { isDraining } from "../repository/run-state/active-loops";
 import { StreamErrorType } from "../repository/run-state/constants";
 import {
   registerOwnedRun,
   releaseOwnedRun,
 } from "../repository/run-state/run-heartbeat";
 import { clearStreamingState } from "../repository/run-state/stream";
+import { moveTurnRecord } from "../repository/run-state/turn-record";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
   CHAT_RUN_LEASE_MS,
   STALE_RUN_BATCH_SIZE,
   STALE_RUN_QUEUED_MAX_AGE_MS,
-  STALE_RUN_REAPER_RUN_PREFIX,
   STALE_RUN_SWEEP_INTERVAL_MINUTES,
 } from "./constants";
 import type {
@@ -108,7 +112,8 @@ export interface StaleRunCandidate {
   streamingHeartbeatAt?: Date | null;
 }
 
-export type ReapOutcome = "reaped" | "lost" | "failed";
+/** "continued": the answer goes on here. */
+export type ReapOutcome = "reaped" | "continued" | "lost" | "failed";
 
 /** Starts the oldest queued message of a freed thread (processNextQueuedMessage). */
 export type ProcessQueuedFn = (params: {
@@ -152,6 +157,10 @@ export class StaleRunReaperRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<void> {
+    if (isDraining() || isDrainRequested()) {
+      // A server that leaves takes no new answer on.
+      return;
+    }
     const cutoff = new Date(Date.now() - CHAT_RUN_LEASE_MS);
     const cutoffs = { local: cutoff, remote: cutoff, fastOnly: true };
     const candidates = await StaleRunReaperRepository.findCandidates(
@@ -205,7 +214,7 @@ export class StaleRunReaperRepository {
             logger,
             processQueued,
           );
-          if (result.outcome === "reaped") {
+          if (result.outcome === "reaped" || result.outcome === "continued") {
             reaped++;
             threadIds.push(candidate.id);
             if (result.queuedStarted) {
@@ -534,6 +543,47 @@ export class StaleRunReaperRepository {
     return null;
   }
 
+  /** What a recorded turn still owes; null when it left no record. */
+  private static async planTurn(params: {
+    candidate: StaleRunCandidate;
+    claimed: {
+      turn: Awaited<ReturnType<typeof moveTurnRecord>>;
+      cutMessageIds: string[];
+    };
+    identity: {
+      user: JwtPayloadType;
+      locale: CountryLanguage;
+      canRun: boolean;
+    };
+    logger: EndpointLogger;
+  }): Promise<LostRunPlan | null> {
+    const { candidate, claimed, identity, logger } = params;
+    const { turn } = claimed;
+    if (!turn || candidate.loopInstanceId !== null) {
+      return null;
+    }
+    if (candidate.streamingState === ThreadStreamingState.ABORTING) {
+      // The person stopped it: the text stays as it is.
+      return { kind: "complete" };
+    }
+    // Only the one who asked pays, and only the owner's identity is known here.
+    if (!identity.canRun || turn.record.userId !== candidate.userId) {
+      return null;
+    }
+    return await planLostRun({
+      threadId: candidate.id,
+      rootFolderId: candidate.rootFolderId,
+      startMessageId: turn.messageId,
+      record: turn.record,
+      lastHeartbeatAt: candidate.streamingHeartbeatAt ?? null,
+      cutMessageIds: claimed.cutMessageIds,
+      user: identity.user,
+      locale: identity.locale,
+      t: scopedTranslation.scopedT(identity.locale).t,
+      logger,
+    });
+  }
+
   /** Take over one stale claim and finalize it. Never throws. */
   static async reapThread(
     candidate: StaleRunCandidate,
@@ -543,7 +593,8 @@ export class StaleRunReaperRepository {
     processQueued: ProcessQueuedFn = defaultProcessQueued,
   ): Promise<{ outcome: ReapOutcome; queuedStarted: boolean }> {
     const threadId = candidate.id;
-    const reaperRunId = `${STALE_RUN_REAPER_RUN_PREFIX}${crypto.randomUUID()}`;
+    const reaperRunId = crypto.randomUUID();
+    let handedOn = false;
     try {
       if (candidate.loopInstanceId === null && candidate.streamingRunId) {
         const [current] = await db
@@ -580,12 +631,12 @@ export class StaleRunReaperRepository {
               StaleRunReaperRepository.stalePredicate(cutoffs),
             ),
           )
-          .returning({ id: chatThreads.id });
+          .returning({ folderId: chatThreads.folderId });
         if (!claim) {
           return null;
         }
         // Finalize the saved rows under the same lock as the claim.
-        await tx
+        const cut = await tx
           .update(chatMessages)
           .set({
             metadata: sql`${chatMessages.metadata} || '{"isStreaming":false}'::jsonb`,
@@ -595,8 +646,20 @@ export class StaleRunReaperRepository {
               eq(chatMessages.threadId, threadId),
               sql`${chatMessages.metadata}->>'isStreaming' = 'true'`,
             ),
-          );
-        return claim;
+          )
+          .returning({ id: chatMessages.id });
+        const turn = candidate.streamingRunId
+          ? await moveTurnRecord(tx, {
+              threadId,
+              fromRunId: candidate.streamingRunId,
+              toRunId: reaperRunId,
+            })
+          : null;
+        return {
+          folderId: claim.folderId,
+          turn,
+          cutMessageIds: cut.map(({ id }) => id),
+        };
       });
       if (!claimed) {
         logger.info("[StaleRuns] Claim lost - thread is live or reaped", {
@@ -606,6 +669,9 @@ export class StaleRunReaperRepository {
       }
 
       registerOwnedRun(reaperRunId, threadId, logger);
+      if (claimed.turn && candidate.streamingRunId) {
+        await releaseLostHolds(candidate.streamingRunId, logger);
+      }
       const identity = await StaleRunReaperRepository.resolveThreadUser(
         candidate,
         locale,
@@ -631,6 +697,58 @@ export class StaleRunReaperRepository {
       const requeuedId = candidate.streamingRunId
         ? await requeueDeadStart(threadId, candidate.streamingRunId)
         : null;
+      const plan = requeuedId
+        ? null
+        : await StaleRunReaperRepository.planTurn({
+            candidate,
+            claimed,
+            identity,
+            logger,
+          });
+      if (plan?.kind === "continue" && claimed.turn) {
+        const { record } = claimed.turn;
+        const { RevivalRepository } =
+          await import("../../../execute-tool/revival/repository");
+        handedOn = true;
+        RevivalRepository.continueClaimedTurn({
+          cause: "Lost run continuation",
+          endedRunId: candidate.streamingRunId ?? reaperRunId,
+          claimRunId: reaperRunId,
+          claim: {
+            threadId,
+            runId: reaperRunId,
+            rootFolderId: candidate.rootFolderId,
+            folderId: claimed.folderId,
+            backgroundMain: false,
+            restoreState: ThreadStreamingState.IDLE,
+            takeover: { answer: plan.answer },
+          },
+          threadId,
+          rootFolderId: candidate.rootFolderId,
+          subFolderId: claimed.folderId ?? undefined,
+          leafMessageId: plan.leafMessageId,
+          sequenceId: plan.sequenceId,
+          model: record.model,
+          skill: record.skill,
+          favoriteId: record.favoriteId,
+          stepLimit: plan.stepLimit,
+          creditLimit: plan.creditLimit,
+          user,
+          locale: identity.locale,
+          logger,
+        });
+        logger.warn("[StaleRuns] An answer goes on after its server was lost", {
+          threadId,
+          previousRunId: candidate.streamingRunId,
+          runId: reaperRunId,
+          takeovers: record.takeovers,
+          handedOver: record.handedOverAt !== undefined,
+          keptChars: plan.answer?.content.length ?? null,
+          lastHeartbeatAt:
+            candidate.streamingHeartbeatAt?.toISOString() ?? null,
+        });
+        return { outcome: "continued", queuedStarted: false };
+      }
 
       // Follow the same conversation branch as queued-turn admission, including
       // batches that committed a question and its first reply at the same time.
@@ -647,10 +765,19 @@ export class StaleRunReaperRepository {
             .where(eq(chatMessages.id, tipId))
         : [];
       let interruptionRow: ReturnType<typeof buildSseMessageRow> | null = null;
-      if (!requeuedId && leaf && leaf.role !== ChatMessageRole.ERROR) {
+      if (
+        !requeuedId &&
+        (plan === null || plan.kind === "card") &&
+        leaf &&
+        leaf.role !== ChatMessageRole.ERROR
+      ) {
         const { t } = scopedTranslation.scopedT(identity.locale);
         const errorType = StreamErrorType.STREAM_OWNER_LOST;
-        const content = t("interrupted.serverLost");
+        const content = t(
+          plan?.reason === "repeated"
+            ? "interrupted.lostRepeatedly"
+            : "interrupted.serverLost",
+        );
         const messageId = crypto.randomUUID();
         const createdAt = new Date();
         const saved = await MessagesRepository.createErrorMessage({
@@ -719,6 +846,7 @@ export class StaleRunReaperRepository {
         finalState: cleared.state,
         interrupted: interruptionRow !== null,
         startRequeued: requeuedId !== null,
+        turn: plan?.kind ?? "not-recorded",
         streamFailureEvidence: {
           lastThreadUpdateAt: candidate.updatedAt?.toISOString() ?? null,
           lastHeartbeatAt:
@@ -764,7 +892,9 @@ export class StaleRunReaperRepository {
       });
       return { outcome: "failed", queuedStarted: false };
     } finally {
-      releaseOwnedRun(reaperRunId);
+      if (!handedOn) {
+        releaseOwnedRun(reaperRunId);
+      }
     }
   }
 }

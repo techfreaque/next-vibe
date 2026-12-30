@@ -504,6 +504,26 @@ export function onStepFinish(
     },
   );
 
+  if (
+    inputTokens <= 0 &&
+    outputTokens <= 0 &&
+    typeof modelConfig.creditCost !== "number"
+  ) {
+    return undefined;
+  }
+  const stepCreditCost =
+    stepCharge ??
+    calculateCreditCost(
+      modelConfig,
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      cacheWriteTokens,
+      imageOutputTokens,
+      hourWriteTokens,
+      stepTokens.requestStartedAt,
+      stepTokens.promptCountKnown,
+    );
   // Emit real per-step token counts for the assistant message that just
   // completed. This corrects any estimated tokens emitted during streaming
   // and gives the UI a live token count after each tool-loop step rather
@@ -511,25 +531,7 @@ export function onStepFinish(
   // completion writes the cumulative total to DB.
   const stepAssistantMessageId =
     ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId;
-  if (
-    stepAssistantMessageId &&
-    (inputTokens > 0 ||
-      outputTokens > 0 ||
-      typeof modelConfig.creditCost === "number")
-  ) {
-    const stepCreditCost =
-      stepCharge ??
-      calculateCreditCost(
-        modelConfig,
-        inputTokens,
-        outputTokens,
-        cachedInputTokens,
-        cacheWriteTokens,
-        imageOutputTokens,
-        hourWriteTokens,
-        stepTokens.requestStartedAt,
-        stepTokens.promptCountKnown,
-      );
+  if (stepAssistantMessageId) {
     ctx.dbWriter.emitTokensUpdated({
       messageId: stepAssistantMessageId,
       promptTokens: inputTokens,
@@ -543,5 +545,9 @@ export function onStepFinish(
       stepCreditCost,
     });
   }
-  return undefined;
+  return ctx.dbWriter.engine.noteStepReceipt(ctx.sdkStepCount - 1, {
+    credits: stepCreditCost,
+    calledTools: stepResult.toolCallCount > 0,
+    apiProvider: modelConfig.apiProvider,
+  });
 }

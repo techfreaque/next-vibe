@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   },
   interrupted: {
     serverLost: "Server sa počas odpovede zastavil. Skús to znova.",
+    lostRepeatedly:
+      "Server sa pri tejto odpovedi zastavil viackrát po sebe, preto sa končí tu. Text vyššie zostáva. Skús to znova.",
+    toolNotFinished:
+      "Server sa reštartoval skôr, než sa to dokončilo. Nič sa nezmenilo, volanie sa dá jednoducho zopakovať.",
+    toolOutcomeUnknown:
+      "Server sa počas tejto akcie reštartoval a nevedno, či sa vykonala. Skôr než ju zopakuješ, over si to.",
+    subAgentCut:
+      "Server sa reštartoval, kým tento podagent pracoval. Čo už urobil, je v chate {{threadId}}: zavolaj ai-run s appendThreadId {{threadId}} a bude pokračovať.",
   },
   errors: {
     failed: "Obnova zaseknutých vlákien zlyhala: {{error}}",

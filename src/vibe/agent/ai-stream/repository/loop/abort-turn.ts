@@ -10,10 +10,13 @@ import { billCompletedSteps } from "../billing/early-end-charge";
 import {
   AbortReason,
   isProviderTimeoutAbort,
+  isReplaced,
   isStreamAbort,
   StreamErrorType,
 } from "../run-state/constants";
+import { wasTakenOver } from "../run-state/turn-record";
 import { cutOffPrompt } from "./cut-off-prompt";
+import { handOverTurn } from "./hand-over";
 import { endLoopNeedsAnswerStep } from "./helpers";
 import { absorbProviderCutStep } from "./provider-cut";
 import { inFlightGenerationId } from "./provider-request-ids";
@@ -55,6 +58,26 @@ export async function runAbortHandler(
   state: StreamLoopState,
   error: Error,
 ): Promise<{ wasHandled: boolean }> {
+  if (
+    isStreamAbort(error) &&
+    error.reason === AbortReason.SERVER_SHUTDOWN &&
+    !state.p.ctx.abortHandled &&
+    (await handOverTurn(state, error))
+  ) {
+    return { wasHandled: true };
+  }
+  const { recordedRunId } = state.p.ctx.dbWriter.engine;
+  if (
+    recordedRunId &&
+    isReplaced(error) &&
+    (await wasTakenOver(state.p.threadId, recordedRunId))
+  ) {
+    // This server was cut off for a while. The answer goes on elsewhere, and
+    // whatever is still here is older than what the reader sees.
+    state.p.ctx.tokensBilled = true;
+    state.p.ctx.abortHandled = true;
+    return { wasHandled: true };
+  }
   // The tracker can identify a resend before its first chunk. A tracked
   // resend with no ID clears the earlier attempt's cached SDK ID.
   state.p.ctx.activeProviderRequestId = inFlightGenerationId(
@@ -193,7 +216,7 @@ export async function runAbortHandler(
         reportedCostUsd: null,
         streamedOutputChars: Math.max(
           ctx.stepStreamedOutputChars,
-          ctx.currentAssistantContent.length,
+          ctx.currentAssistantContent.length - ctx.resumedChars,
         ),
         // The turn's first request has no finished step to size it by.
         promptTokensEstimate:

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { UsageExecutionLoad } from "next-vibe/agent/usage-meter/policy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -13,6 +14,53 @@ import {
 
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelId } from "../../models";
+import type { listedUpstreamCost } from "../messages/db-writer/credits";
+
+type UpstreamCost = ReturnType<typeof listedUpstreamCost>;
+
+/**
+ * Book a model charge that no local run books itself: the caller's share of a
+ * relayed run, the finished steps of a run whose server is gone. `id` with
+ * `attemptedSince` books a charge once that another server may have booked.
+ */
+export async function bookModelCharge(params: {
+  user: JwtPayloadType;
+  credits: number;
+  model: ChatModelId;
+  upstreamCost: UpstreamCost;
+  apiProvider: ApiProvider | undefined;
+  executionLoad?: UsageExecutionLoad;
+  assistantMessageId?: string;
+  id?: string;
+  attemptedSince?: Date;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+}): Promise<ResponseType<{ charged: number; deducted?: number }>> {
+  const { user, credits, model, logger, locale } = params;
+  const { CreditRepository } = await import("@/credits/repository");
+  const { scopedTranslation } = await import("@/credits/i18n");
+  return await CreditRepository.deductCreditsForModelUsage(
+    user,
+    credits,
+    model,
+    logger,
+    scopedTranslation.scopedT(locale).t,
+    locale,
+    params.upstreamCost,
+    params.apiProvider,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    params.executionLoad,
+    params.assistantMessageId,
+    {
+      id: params.id ?? crypto.randomUUID(),
+      attemptedSince: params.attemptedSince,
+    },
+  );
+}
 
 /** Return the caller's settled charge for all upstream steps, including its markup. */
 export async function settleInferenceRelay(params: {
@@ -64,40 +112,32 @@ export async function settleInferenceRelay(params: {
     );
   }
   try {
-    const { CreditRepository } = await import("@/credits/repository");
-    const { scopedTranslation } = await import("@/credits/i18n");
-    const result = await CreditRepository.deductCreditsForModelUsage(
+    const result = await bookModelCharge({
       user,
-      charge,
+      credits: charge,
       model,
+      upstreamCost:
+        providerCredits > 0
+          ? {
+              upstreamCostUsd: providerCredits * CREDIT_VALUE_USD,
+              fallbackCostUsd: 0,
+              upstreamProvider: instanceId,
+              billingBasis: "upstream_cost",
+            }
+          : {
+              upstreamCostUsd: 0,
+              fallbackCostUsd:
+                (listedCost / (1 + STANDARD_MARKUP_PERCENTAGE)) *
+                CREDIT_VALUE_USD,
+              upstreamProvider: instanceId,
+              billingBasis: "token_price",
+            },
+      apiProvider: ApiProvider.UNBOTTLED,
+      executionLoad: params.executionLoad,
+      assistantMessageId: params.assistantMessageId,
       logger,
-      scopedTranslation.scopedT(locale).t,
       locale,
-      providerCredits > 0
-        ? {
-            upstreamCostUsd: providerCredits * CREDIT_VALUE_USD,
-            fallbackCostUsd: 0,
-            upstreamProvider: instanceId,
-            billingBasis: "upstream_cost",
-          }
-        : {
-            upstreamCostUsd: 0,
-            fallbackCostUsd:
-              (listedCost / (1 + STANDARD_MARKUP_PERCENTAGE)) *
-              CREDIT_VALUE_USD,
-            upstreamProvider: instanceId,
-            billingBasis: "token_price",
-          },
-      ApiProvider.UNBOTTLED,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      params.executionLoad,
-      params.assistantMessageId,
-      { id: crypto.randomUUID() },
-    );
+    });
     if (result.success) {
       return result.data.deducted ?? charge;
     }

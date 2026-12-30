@@ -50,6 +50,14 @@ export const translations: typeof enTranslations = {
   interrupted: {
     serverLost:
       "Serwer przestał działać w trakcie odpowiedzi. Spróbuj ponownie.",
+    lostRepeatedly:
+      "Serwer kilka razy z rzędu przestał działać przy tej odpowiedzi, dlatego kończymy ją tutaj. Tekst powyżej zostaje. Spróbuj ponownie.",
+    toolNotFinished:
+      "Serwer uruchomił się ponownie, zanim to się skończyło. Nic się nie zmieniło, więc wywołanie można po prostu powtórzyć.",
+    toolOutcomeUnknown:
+      "Serwer uruchomił się ponownie w trakcie tego działania i nie wiadomo, czy doszło do skutku. Zanim je powtórzysz, sprawdź, czy już się wykonało.",
+    subAgentCut:
+      "Serwer uruchomił się ponownie, gdy ten podagent pracował. To, co już zrobił, jest w czacie {{threadId}}: wywołaj ai-run z appendThreadId {{threadId}}, a będzie kontynuował.",
   },
   errors: {
     failed: "Sprzątanie zawieszonych odpowiedzi nie powiodło się: {{error}}",

@@ -34,6 +34,10 @@ import { subscribeWakeUpSignal } from "../revival/revival";
 import { InitialEventsHandler } from "../setup/initial-events-handler";
 import { StreamStartHandler } from "../setup/stream-start-handler";
 import { connectTools } from "./connect-tools";
+import {
+  prepareContinuation,
+  resumeUnfinishedAnswer,
+} from "./continue-elsewhere";
 import { fitContext } from "./fit-context";
 import { measureHistory } from "./measure-history";
 import { reportMissingAnswer } from "./missing-answer";
@@ -163,6 +167,7 @@ export async function runTurn(
       confirmationParentLeafId,
     });
   ctx.turnTiming = timing;
+  prepareContinuation(turn, ctx);
   if (incognitoRun) {
     const sent = data.messageHistory ?? [];
     const sentParent = sentParentId(sent, effectiveParentMessageId);
@@ -354,6 +359,7 @@ export async function runTurn(
       streamProvider = nativeProvider(turn, nativeSession);
     }
 
+    resumeUnfinishedAnswer(turn, ctx);
     streamLoop = new StreamLoop({
       provider: streamProvider,
       nativeSession,
