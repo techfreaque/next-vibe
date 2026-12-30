@@ -31,6 +31,11 @@ import type { ticketAdminRoles, ticketOwnerRoles } from "./fields";
 import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
 
+export interface BookedTicketReward {
+  credits: number;
+  bookedAt: Date;
+}
+
 /** What both ticket mails need about the ticket and the new message. */
 export interface TicketMailInput {
   ticketNumber: number;
@@ -50,8 +55,8 @@ export interface TicketMailInput {
    * the ticket in any browser (src/contact/tickets/access-token.ts).
    */
   accessToken?: string;
-  /** Credits the ticket's feedback reward booked; the mail states them. */
-  creditsGranted?: number;
+  /** The ticket's feedback reward booked before this mail; the mail states it. */
+  bookedReward?: BookedTicketReward;
   staffStatus?: (typeof ContactStatusDB)[number];
   staffAssignee?: string;
 }

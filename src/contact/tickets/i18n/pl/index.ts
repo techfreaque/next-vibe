@@ -547,7 +547,7 @@ export const translations: typeof enTranslations = {
       greeting: "Cześć {{name}},",
       cta: "Zobacz odpowiedź supportu",
       credited:
-        "Nagroda za zgłoszenie {{ticketRef}}: +{{amount}} kredytów, dodane do Twojego konta.",
+        "Nagroda za zgłoszenie {{ticketRef}}: +{{amount}} kredytów, data dodania do konta: {{date}}.",
       answerHint:
         "Masz jeszcze pytania? Odpisz na tego maila albo na stronie zgłoszenia. Numer {{ticketRef}} zostaje w temacie, dzięki temu Twoja odpowiedź trafi do właściwego zgłoszenia.",
     },

@@ -128,6 +128,7 @@ import {
   TicketReplyKind,
 } from "./enum";
 import {
+  bookedTicketReward,
   feedbackDetails,
   listLegacyFeedbackGrants,
   settleOutstandingTicketFeedback,
@@ -1588,7 +1589,7 @@ export class SupportTicketRepository {
         });
         const parentId =
           reply?.messageId ?? `ticket:${parent?.id ?? contact.id}`;
-        const rewardDetail = (await feedbackDetails([contact]))(contact);
+        const bookedReward = await bookedTicketReward(contact);
         const replyLanguage = detectMessageLanguage(data.body);
         const body =
           replyLanguage && !requesterLocale.startsWith(`${replyLanguage}-`)
@@ -1604,7 +1605,7 @@ export class SupportTicketRepository {
             linkLocale: requesterLocale,
             leadId: contact.leadId,
             accessToken: generateTicketAccessToken(contact.id),
-            creditsGranted: rewardDetail.feedbackGrantedCredits,
+            bookedReward,
           },
           admin,
           logger,

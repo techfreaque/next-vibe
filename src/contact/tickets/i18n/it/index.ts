@@ -550,7 +550,7 @@ export const translations: typeof enTranslations = {
       greeting: "Gentile {{name}},",
       cta: "Veda la risposta dell'assistenza",
       credited:
-        "Per la Sua segnalazione nel ticket {{ticketRef}} abbiamo accreditato sul Suo conto +{{amount}} crediti.",
+        "Per la Sua segnalazione nel ticket {{ticketRef}} abbiamo accreditato sul Suo conto +{{amount}} crediti in data {{date}}.",
       answerHint:
         "Ha altre domande? Risponda a questa email o dalla pagina del ticket. Il numero {{ticketRef}} resta nell'oggetto, così la sua risposta arriva al ticket giusto.",
     },

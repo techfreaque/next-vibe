@@ -28,6 +28,7 @@ import { type Contact, contacts } from "../db";
 import { generateTicketAccessToken } from "./access-token";
 import { formatTicketRef } from "./constants";
 import { contactTicketMessages } from "./db";
+import type { BookedTicketReward } from "./email";
 import {
   TicketAuthorType,
   TicketFeedbackState,
@@ -81,6 +82,7 @@ interface FeedbackGrant {
   grantKey: string | null;
   userId: string | null;
   amount: number;
+  createdAt: Date;
 }
 
 type FeedbackState =
@@ -173,6 +175,7 @@ async function loadFeedbackGrants(
       grantKey,
       userId: creditWallets.userId,
       amount: creditTransactions.amount,
+      createdAt: creditTransactions.createdAt,
     })
     .from(creditTransactions)
     .innerJoin(creditWallets, eq(creditWallets.id, creditTransactions.walletId))
@@ -204,10 +207,15 @@ async function loadFeedbackGrants(
     );
 }
 
+interface PaidFeedback {
+  reward: FeedbackGrant | undefined;
+  legacy: FeedbackGrant | undefined;
+}
+
 function paidFeedback(
   ticket: FeedbackTicket,
   grants: FeedbackGrant[],
-): { reward: FeedbackGrant | undefined; legacy: FeedbackGrant | undefined } {
+): PaidFeedback {
   const reward = grants.find(
     (row) => row.grantKey === ticketImpactGrantKey(ticket.id),
   );
@@ -306,9 +314,21 @@ function feedbackDetail(
       .join(" · "),
     linkedTasks,
     feedbackState: state,
-    feedbackGrantedCredits:
-      (reward?.amount ?? 0) + Math.min(800, legacy?.amount ?? 0),
+    feedbackGrantedCredits: grantedCredits({ reward, legacy }),
   };
+}
+
+function grantedCredits({ reward, legacy }: PaidFeedback): number {
+  return (reward?.amount ?? 0) + Math.min(800, legacy?.amount ?? 0);
+}
+
+/** What the ticket's reward booked so far and when its last part was booked. */
+export async function bookedTicketReward(
+  ticket: FeedbackTicket,
+): Promise<BookedTicketReward | undefined> {
+  const paid = paidFeedback(ticket, await loadFeedbackGrants(db, [ticket]));
+  const bookedAt = (paid.reward ?? paid.legacy)?.createdAt;
+  return bookedAt && { credits: grantedCredits(paid), bookedAt };
 }
 
 export async function settleTicketFeedback(
@@ -447,7 +467,6 @@ export async function settleTicketFeedback(
         linkLocale: grant.locale,
         leadId: grant.ticket.leadId,
         accessToken: generateTicketAccessToken(grant.ticket.id),
-        creditsGranted: grant.amount,
       },
       call.user,
       logger,

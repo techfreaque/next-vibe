@@ -48,20 +48,20 @@ import { scopedTranslation, type SupportTicketsT } from "./i18n";
 import { readTicketStaffMailFacts } from "./staff-mail-facts";
 
 /**
- * Every mail of a rewarded ticket states the booked credits and the ticket
- * number, unless the message already carries that amount.
+ * Every mail of a rewarded ticket states the booked credits, the booking date
+ * and the ticket number, unless the message already carries that amount. The
+ * date keeps an earlier reward from reading like a new one.
  */
 function withCreditsLine(
   input: TicketMailInput,
   t: SupportTicketsT,
 ): TicketMailInput {
-  const credits = input.creditsGranted ?? 0;
-  if (credits <= 0) {
+  const reward = input.bookedReward;
+  if (!reward) {
     return input;
   }
-  const amount = new Intl.NumberFormat(
-    stableIntlLocale(input.linkLocale),
-  ).format(credits);
+  const intlLocale = stableIntlLocale(input.linkLocale);
+  const amount = new Intl.NumberFormat(intlLocale).format(reward.credits);
   if (input.body.includes(`+${amount}`)) {
     return input;
   }
@@ -70,6 +70,10 @@ function withCreditsLine(
     body: `${input.body}\n\n${t("email.reply.credited", {
       ticketRef: formatTicketRef(input.ticketNumber),
       amount,
+      date: new Intl.DateTimeFormat(intlLocale, {
+        dateStyle: "long",
+        timeZone: "UTC",
+      }).format(reward.bookedAt),
     })}`,
   };
 }

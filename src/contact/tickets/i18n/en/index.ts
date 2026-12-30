@@ -537,7 +537,7 @@ export const translations = {
       greeting: "Hi {{name}},",
       cta: "View the support answer",
       credited:
-        "Feedback reward for {{ticketRef}}: +{{amount}} credits, booked to your account.",
+        "Feedback reward for {{ticketRef}}: +{{amount}} credits, booked to your account on {{date}}.",
       answerHint:
         "Any questions left? Reply to this mail or on the ticket page. Ticket number {{ticketRef}} stays in the subject, so your reply lands in the right ticket.",
     },

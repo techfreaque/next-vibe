@@ -543,7 +543,7 @@ export const translations: typeof enTranslations = {
       greeting: "Dobrý deň, {{name}},",
       cta: "Zobraziť odpoveď podpory",
       credited:
-        "Odmena za spätnú väzbu k {{ticketRef}}: +{{amount}} kreditov, pripísané na váš účet.",
+        "Odmena za spätnú väzbu k {{ticketRef}}: +{{amount}} kreditov, pripísané na váš účet {{date}}.",
       answerHint:
         "Máte ďalšie otázky? Odpovedzte na tento e-mail alebo na stránke tiketu. Číslo {{ticketRef}} zostáva v predmete, vaša odpoveď tak príde do správneho tiketu.",
     },

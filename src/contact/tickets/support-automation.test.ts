@@ -919,6 +919,18 @@ describe("support ticket automation", () => {
     ).toContain(
       "Der Chat lädt jetzt wieder vollständig.\n\n+800 Credits für dein Feedback. Danke!",
     );
+
+    await db
+      .update(creditTransactions)
+      .set({ createdAt: new Date("2026-11-27T12:00:00Z") })
+      .where(
+        sql`${creditTransactions.metadata}->>'supportTicketId' = ${ticket.id}`,
+      );
+    await reply(ticket.ref, "Die Vorschau funktioniert jetzt auch dort.");
+    expect(mail.mock.calls.at(-1)?.[0].body).toContain(
+      `Prämie für dein Feedback zu ${ticket.ref}: +800 Credits, gebucht am 27. November 2026.`,
+    );
+    expect(await ledger(ticket.id)).toHaveLength(1);
   });
 
   it("preserves resolved and closed tickets when feedback ships", async () => {

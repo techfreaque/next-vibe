@@ -550,7 +550,7 @@ export const translations: typeof enTranslations = {
       greeting: "Halo {{name}},",
       cta: "Lihat jawaban dukungan",
       credited:
-        "Hadiah masukan Anda untuk {{ticketRef}}: +{{amount}} kredit, sudah masuk ke akun Anda.",
+        "Hadiah masukan Anda untuk {{ticketRef}}: +{{amount}} kredit, masuk ke akun Anda pada {{date}}.",
       answerHint:
         "Masih ada pertanyaan? Balas email ini atau tulis di halaman tiket. Nomor tiket {{ticketRef}} tetap ada di subjek, sehingga balasan Anda masuk ke tiket yang benar.",
     },
