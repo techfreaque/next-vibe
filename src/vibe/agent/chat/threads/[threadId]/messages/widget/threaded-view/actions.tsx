@@ -7,6 +7,7 @@ import { ArrowBigDown } from "next-vibe/ui/components/icons/ArrowBigDown";
 import { ArrowBigUp } from "next-vibe/ui/components/icons/ArrowBigUp";
 import { CornerDownRight } from "next-vibe/ui/components/icons/CornerDownRight";
 import { GitBranch } from "next-vibe/ui/components/icons/GitBranch";
+import { ImageUp } from "next-vibe/ui/components/icons/ImageUp";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Share2 } from "next-vibe/ui/components/icons/Share2";
 import { Square } from "next-vibe/ui/components/icons/Square";
@@ -46,6 +47,7 @@ import { scopedTranslation } from "../../i18n";
 import { RemoveAttachmentAction } from "../attachment-moderation";
 import { useMessageGroupName } from "../embedded-context";
 import { useCanDeleteMessage } from "../message-delete-permission";
+import { SharePictureAction } from "../share-picture/action";
 
 interface ThreadedMessageActionsProps {
   message: ChatMessage;
@@ -448,6 +450,27 @@ export function ThreadedMessageActions({
             ? t("widget.threadedView.reply")
             : t("widget.threadedView.replies")}
         </Button>
+      )}
+      {message.role === ChatMessageRole.ASSISTANT && (
+        <SharePictureAction
+          messageId={message.id}
+          threadId={message.threadId}
+          rootFolderId={rootFolderId}
+          locale={locale}
+        >
+          {({ label, open }) => (
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={open}
+              className="flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all"
+              title={label}
+            >
+              <ImageUp className="h-3.5 w-3.5" />
+              <Span>{label}</Span>
+            </Button>
+          )}
+        </SharePictureAction>
       )}
     </Div>
   );

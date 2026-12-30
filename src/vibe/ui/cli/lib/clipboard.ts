@@ -34,6 +34,11 @@ export const copyImageToClipboard: (
   logger: EndpointLogger,
 ) => Promise<boolean> = (): Promise<boolean> => Promise.resolve(false);
 
+export const copyPngToClipboard: (
+  png: Blob,
+  logger: EndpointLogger,
+) => Promise<boolean> = () => Promise.resolve(false);
+
 export function hasClipboardAccess(): boolean {
   return (
     process.platform === "darwin" ||

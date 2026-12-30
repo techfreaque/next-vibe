@@ -13,6 +13,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ArrowBigDown } from "next-vibe/ui/components/icons/ArrowBigDown";
 import { ArrowBigUp } from "next-vibe/ui/components/icons/ArrowBigUp";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
+import { ImageUp } from "next-vibe/ui/components/icons/ImageUp";
 import { Square } from "next-vibe/ui/components/icons/Square";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Volume2 } from "next-vibe/ui/components/icons/Volume2";
@@ -57,6 +58,7 @@ import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
 import { useCanDeleteMessage } from "./message-delete-permission";
+import { SharePictureAction } from "./share-picture/action";
 
 interface AssistantMessageActionsProps {
   messageId: string;
@@ -344,6 +346,18 @@ export function AssistantMessageActions({
           title={t("widget.common.assistantMessageActions.deleteMessage")}
           variant="destructive"
         />
+      )}
+      {!readOnly && (
+        <SharePictureAction
+          messageId={messageId}
+          threadId={threadId}
+          rootFolderId={rootFolderId}
+          locale={locale}
+        >
+          {({ label, open }) => (
+            <MessageActionButton icon={ImageUp} onClick={open} title={label} />
+          )}
+        </SharePictureAction>
       )}
 
       {/* Stats - right-aligned: credits + tokens inline, details in hover popovers */}

@@ -567,6 +567,10 @@ import type * as webImage from "../../../web/components/icons/Image";
 import type * as Image from "./Image";
 export type TestImage = AssertAssignable<typeof webImage, typeof Image>;
 
+import type * as webImageUp from "../../../web/components/icons/ImageUp";
+import type * as ImageUp from "./ImageUp";
+export type TestImageUp = AssertAssignable<typeof webImageUp, typeof ImageUp>;
+
 import type * as webInbox from "../../../web/components/icons/Inbox";
 import type * as Inbox from "./Inbox";
 export type TestInbox = AssertAssignable<typeof webInbox, typeof Inbox>;

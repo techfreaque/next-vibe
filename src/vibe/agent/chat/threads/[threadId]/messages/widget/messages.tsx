@@ -38,8 +38,6 @@ import {
   useState,
 } from "react";
 
-import { Logo } from "@/vibe/ui/branding/logo";
-
 import {
   chatModelDefinitions,
   isRetiredChatModel,
@@ -82,6 +80,7 @@ import { useMessageOperations } from "../hooks/use-operations";
 import { useStartRetry } from "../hooks/use-start-retry";
 import { scopedTranslation } from "../i18n";
 import pathDefinitions from "../path/definition";
+import { ChatLogo } from "./chat-logo";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
@@ -1081,9 +1080,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
               {showLinearBranding && (
                 <Div className="relative z-1 h-0 overflow-visible pointer-events-none">
                   <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 pt-15">
-                    <Div className="pointer-events-auto flex bg-background/20 backdrop-blur rounded-lg p-2 shadow-sm border border-border/20 w-fit">
-                      <Logo locale={locale} disabled size="h-10" />
-                    </Div>
+                    <ChatLogo locale={locale} />
                   </Div>
                 </Div>
               )}

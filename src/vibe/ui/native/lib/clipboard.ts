@@ -16,6 +16,11 @@ export async function copyImageToClipboard(
   return copyToClipboard(url, _logger);
 }
 
+export const copyPngToClipboard: (
+  png: Blob,
+  logger: EndpointLogger,
+) => Promise<boolean> = () => Promise.resolve(false);
+
 export function hasClipboardAccess(): boolean {
   return true;
 }

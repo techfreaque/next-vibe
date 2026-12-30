@@ -56,6 +56,7 @@ import { MessageEditor } from "../message-editor";
 import type { groupMessagesBySequence } from "../message-grouping";
 import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { ReplyInput } from "../reply-input";
+import { SharePictureAction } from "../share-picture/action";
 import { ToolDisplay } from "../tool-display";
 import { countPostsByUserId, countReplies, getDirectReplies } from "./helpers";
 
@@ -977,6 +978,26 @@ export const FlatMessage = memo(function FlatMessage({
               >
                 [{t("widget.flatView.actions.delete")}]
               </Button>
+            )}
+            {message.role === ChatMessageRole.ASSISTANT && (
+              <SharePictureAction
+                messageId={message.id}
+                threadId={message.threadId}
+                rootFolderId={rootFolderId}
+                locale={locale}
+              >
+                {({ label, open }) => (
+                  <Button
+                    variant="ghost"
+                    size="unset"
+                    onClick={open}
+                    className="text-muted-foreground hover:text-foreground hover:underline transition-colors"
+                    title={label}
+                  >
+                    [{label}]
+                  </Button>
+                )}
+              </SharePictureAction>
             )}
           </Div>
         )}

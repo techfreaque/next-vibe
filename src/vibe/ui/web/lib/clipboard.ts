@@ -270,6 +270,24 @@ export async function copyImageToClipboard(
   }
 }
 
+/** Copy a PNG the page made itself. False when the browser refuses. */
+export async function copyPngToClipboard(
+  png: Blob,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    return true;
+  } catch (error) {
+    logger.warn("Clipboard image write failed", {
+      operation: "copyPngToClipboard",
+      error: error instanceof Error ? error.message : String(error),
+      errorName: error instanceof Error ? error.name : undefined,
+    });
+    return false;
+  }
+}
+
 export function hasClipboardAccess(): boolean {
   return "clipboard" in navigator;
 }

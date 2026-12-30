@@ -1,0 +1,20 @@
+export const translations = {
+  title: "Share as picture",
+  privacy: "Made on your device, nothing is uploaded.",
+  preview: "Preview of the picture",
+  choosePart: "Scroll in the picture to choose what it shows.",
+  dark: "Dark picture",
+  attachments: "Show what you attached",
+  referral: "Show your referral link",
+  thread: "Show the link to this chat",
+  share: "Share",
+  save: "Save",
+  copy: "Copy",
+  copied: "Copied",
+  retry: "Try again",
+  failed: {
+    make: "The picture could not be made.",
+    copy: "Your browser did not allow copying. Save the picture instead.",
+    share: "The share menu did not open. Save the picture instead.",
+  },
+};

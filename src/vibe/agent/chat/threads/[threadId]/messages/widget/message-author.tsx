@@ -51,7 +51,8 @@ interface MessageAuthorProps {
   currentUserId: string | undefined;
   isAI: boolean;
   model: ChatModelId | null;
-  timestamp: Date;
+  /** Null leaves the time out. */
+  timestamp: Date | null;
   edited?: boolean;
   compact?: boolean;
   className?: string;
@@ -138,7 +139,9 @@ export function MessageAuthorInfo({
           </Span>
         )}
 
-        <RelativeTimestamp timestamp={timestamp} locale={locale} />
+        {timestamp && (
+          <RelativeTimestamp timestamp={timestamp} locale={locale} />
+        )}
 
         {edited && (
           <Span className="text-xs text-muted-foreground italic shrink-0">

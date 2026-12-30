@@ -8,6 +8,8 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Dialog,
@@ -39,6 +41,26 @@ import { scopedTranslation } from "./i18n";
 interface ReferralCode {
   code: string;
   label: string | null;
+  isActive: boolean;
+}
+
+/** The person's own referral codes; none when they cannot be read. */
+export async function loadReferralCodes(
+  logger: EndpointLogger,
+  user: JwtPayloadType,
+  locale: CountryLanguage,
+): Promise<ReferralCode[]> {
+  const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+  const definition = await import("@/referral/codes/list/definition");
+  const result = await apiClient.fetch(
+    definition.default.GET,
+    logger,
+    user,
+    {},
+    undefined,
+    locale,
+  );
+  return result.success ? result.data.codes : [];
 }
 
 interface ShareSkillDialogProps {
@@ -110,22 +132,10 @@ function SharePanel({
     }
     let cancelled = false;
     void (async (): Promise<void> => {
-      const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-      const codesListDef = await import("@/referral/codes/list/definition");
-      const result = await apiClient.fetch(
-        codesListDef.default.GET,
-        logger,
-        user,
-        {},
-        undefined,
-        locale,
-      );
+      const fetched = await loadReferralCodes(logger, user, locale);
       if (cancelled) {
         return;
       }
-      const fetched = result.success
-        ? result.data.codes.map((c) => ({ code: c.code, label: c.label }))
-        : [];
       setCodes(fetched);
       setSelectedCode(fetched[0]?.code ?? null);
     })();
@@ -164,7 +174,10 @@ function SharePanel({
         locale,
       );
       if (result.success) {
-        setCodes((prev) => [{ code, label: null }, ...(prev ?? [])]);
+        setCodes((prev) => [
+          { code, label: null, isActive: true },
+          ...(prev ?? []),
+        ]);
         setSelectedCode(code);
         setNewCode("");
       } else {
@@ -184,7 +197,7 @@ function SharePanel({
   };
 
   const shareUrl = selectedCode
-    ? `${getCurrentOrigin()}/track?ref=${encodeURIComponent(selectedCode)}&url=${encodeURIComponent(`/${locale}/skill/${skillId}`)}`
+    ? `${getCurrentOrigin()}/track?ref=${encodeURIComponent(selectedCode)}&url=${encodeURIComponent(`/skill/${skillId}`)}`
     : null;
 
   const handleCopy = async (): Promise<void> => {
