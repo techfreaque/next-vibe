@@ -72,11 +72,8 @@ export function PayrollPostWidget({
     user: useWidgetUser(),
   }).data;
 
-  const openList = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../../list/definition");
-      push(def.default.GET);
-    })();
+  const openStatement = (id: string): void => {
+    push(batchDefinition.GET, { urlPathParams: { batchId: id } });
   };
 
   const backButton = canGoBack ? (
@@ -99,8 +96,11 @@ export function PayrollPostWidget({
 
   return (
     <AdminForm
-      title={t("post.title")}
-      description={t("post.description")}
+      title={t(
+        action === "REVERSE" ? "post.widget.submitReverse" : "post.title",
+      )}
+      description={data?.id ? undefined : t("post.description")}
+      stickyPrimaryAction
       backButton={backButton}
       primaryAction={
         data?.id || !interactive ? null : (
@@ -114,26 +114,21 @@ export function PayrollPostWidget({
         <Div className="flex flex-col gap-3">
           <ResultBanner
             variant="success"
-            title={t("post.success.title")}
-            message={t("post.widget.postedSummary", {
-              batchNumber: data.batchNumber,
-              status: t(payrollBatchStatusLabelKey(data.status)),
-              gross: formatMoney(
-                formatCentsDecimal(data.totalGrossCents),
-                data.currency,
-                locale,
-              ),
-            })}
+            title={t(payrollBatchStatusLabelKey(data.status))}
+            message={t(
+              data.status === "REVERSED"
+                ? "statement.reversedNext"
+                : "statement.postedNext",
+            )}
           >
             {interactive && (
               <Div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  onClick={openList}
+                  onClick={() => openStatement(data.id)}
                 >
-                  {t("post.widget.viewList")}
+                  {t("statement.viewStatement")}
                 </Button>
               </Div>
             )}
@@ -150,7 +145,7 @@ export function PayrollPostWidget({
                   className="flex items-center justify-between gap-3 rounded-md border px-2.5 py-1.5 text-xs"
                 >
                   <Span>
-                    {`${line.side === "DEBIT" ? t("list.widget.sideDebit") : t("list.widget.sideCredit")} · ${line.accountCode} ${line.accountName}${line.legKey ? ` · ${t(payrollLegLabelKey(line.legKey))}` : ""}`}
+                    {`${line.side === "DEBIT" ? t("list.widget.sideDebit") : t("list.widget.sideCredit")} · ${line.legKey ? t(payrollLegLabelKey(line.legKey)) : line.accountName}`}
                   </Span>
                   <Span className="font-medium">
                     {formatMoney(
@@ -183,7 +178,7 @@ export function PayrollPostWidget({
           {batch && (
             <DetailGrid>
               <DetailField
-                label={batch.batchNumber}
+                label={t("list.response.payrollPeriod")}
                 value={formatDocMonth(batch.payrollPeriod, locale)}
               />
               <DetailField
@@ -234,7 +229,7 @@ export function PayrollPostWidget({
                 return {
                   id: leg.legKey,
                   cells: {
-                    account: `${leg.accountCode ?? "?"} ${leg.accountName ?? ""} · ${t(payrollLegLabelKey(leg.legKey))}`,
+                    account: t(payrollLegLabelKey(leg.legKey)),
                     debit: leg.side === "DEBIT" ? amount : "",
                     credit: leg.side === "CREDIT" ? amount : "",
                   },

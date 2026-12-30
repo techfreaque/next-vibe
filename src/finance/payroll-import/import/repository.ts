@@ -40,8 +40,9 @@ import {
   canonicalizePayrollLines,
   parseIsoCalendarDate,
   parsePayrollImportPayload,
+  translateParseFailure,
 } from "../parser";
-import { nextBatchNumber, sha256Hex, translateParseFailure } from "../shared";
+import { nextBatchNumber, sha256Hex } from "../shared";
 import type {
   PayrollImportRequestOutput,
   PayrollImportResponseOutput,

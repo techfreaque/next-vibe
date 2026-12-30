@@ -16,7 +16,11 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { payrollImportBatches, payrollImportLines } from "../db";
 import { scopedTranslation } from "../i18n";
-import { buildPayrollGlPreview, type PayrollBatchTotals } from "../parser";
+import {
+  buildPayrollGlPreview,
+  type PayrollBatchTotals,
+  payrollEmployerCostCents,
+} from "../parser";
 import {
   loadCompanyAccounts,
   loadPayrollMapping,
@@ -64,6 +68,40 @@ export class PayrollBatchRepository {
             )
             .orderBy(payrollImportLines.employeeRef)
             .limit(20);
+      const personLines = access.canManage
+        ? await db
+            .select({
+              employeeRef: payrollImportLines.employeeRef,
+              grossCents: payrollImportLines.grossCents,
+              employerSocialCents: payrollImportLines.employerSocialCents,
+              employerHealthCents: payrollImportLines.employerHealthCents,
+              netPayableCents: payrollImportLines.netPayableCents,
+            })
+            .from(payrollImportLines)
+            .where(
+              and(
+                eq(payrollImportLines.batchId, batchId),
+                eq(payrollImportLines.companyId, row.companyId),
+              ),
+            )
+            .orderBy(payrollImportLines.employeeRef)
+        : [];
+      const people = new Map<string, PayrollBatchRecord["people"][number]>();
+      for (const line of personLines) {
+        const previous = people.get(line.employeeRef);
+        people.set(line.employeeRef, {
+          employeeRef: line.employeeRef,
+          employerCostCents:
+            (previous?.employerCostCents ?? 0) + payrollEmployerCostCents(line),
+          netPayableCents:
+            (previous?.netPayableCents ?? 0) + line.netPayableCents,
+        });
+      }
+      const employerCostCents = payrollEmployerCostCents({
+        grossCents: row.totalGrossCents,
+        employerSocialCents: row.totalEmployerSocialCents,
+        employerHealthCents: row.totalEmployerHealthCents,
+      });
       const totals: PayrollBatchTotals = {
         employeeCount: row.employeeCount,
         totalGrossCents: row.totalGrossCents,
@@ -74,14 +112,8 @@ export class PayrollBatchRepository {
         totalIncomeTaxCents: row.totalIncomeTaxCents,
         totalOtherDeductionsCents: row.totalOtherDeductionsCents,
         totalNetPayableCents: row.totalNetPayableCents,
-        totalEmployerCostCents:
-          row.totalGrossCents +
-          row.totalEmployerSocialCents +
-          row.totalEmployerHealthCents,
-        totalDebitsCents:
-          row.totalGrossCents +
-          row.totalEmployerSocialCents +
-          row.totalEmployerHealthCents,
+        totalEmployerCostCents: employerCostCents,
+        totalDebitsCents: employerCostCents,
         totalCreditsCents:
           row.totalNetPayableCents +
           row.totalIncomeTaxCents +
@@ -111,6 +143,7 @@ export class PayrollBatchRepository {
         companyName: access.companyName,
         canManage: access.canManage,
         mappingConfigured: mapping !== null,
+        people: [...people.values()],
         discrepantLines,
         glPreview: legs.map((leg) => {
           const account = accountById.get(leg.accountId);

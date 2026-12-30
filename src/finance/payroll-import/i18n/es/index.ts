@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Coste por persona",
+    employerCost: "Coste para tu empresa",
+    staffPayment: "A pagar al personal",
+    payments: "Pagos según la nómina",
+    paymentExplanation:
+      "Estos importes aparecen en la nómina. Consulta tu banco para ver qué transferencias quedan pendientes.",
+    viewStatement: "Ver nómina",
+    savedSummary:
+      "Se ha guardado la nómina de {{month}} con {{employees}} registros. Revisa los importes antes de llevarla a tu contabilidad.",
+    otherInput: "Otras formas de añadir la nómina",
+    otherDetails: "Otros datos",
+    unreadableFile: "No se ha podido leer el archivo. Vuelve a seleccionarlo.",
+    viewBank: "Ver movimientos bancarios",
+    setupAccounts: "Elige dónde se registra la nómina en tus cuentas",
+    postedNext:
+      "La nómina ya figura en tus cuentas. Comprueba en tu banco qué pagos se han hecho.",
+    reversedNext:
+      "Se ha anulado el asiento en tus cuentas. Comprueba las transferencias que ya hiciste.",
+  },
   tags: {
     finance: "finanzas",
     payroll: "nóminas",

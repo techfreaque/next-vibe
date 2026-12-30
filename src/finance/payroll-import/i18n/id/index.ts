@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Biaya per orang",
+    employerCost: "Biaya untuk perusahaanmu",
+    staffPayment: "Dibayarkan kepada karyawan",
+    payments: "Pembayaran menurut daftar gaji",
+    paymentExplanation:
+      "Jumlah ini berasal dari daftar gaji. Periksa di bank mana yang masih perlu ditransfer.",
+    viewStatement: "Lihat daftar gaji",
+    savedSummary:
+      "Daftar gaji {{month}} tersimpan dengan {{employees}} baris. Periksa jumlahnya sebelum mencatatnya ke pembukuan.",
+    otherInput: "Cara lain mengisi daftar gaji",
+    otherDetails: "Rincian lainnya",
+    unreadableFile: "Berkas tidak dapat dibaca. Pilih lagi.",
+    viewBank: "Lihat transaksi bank",
+    setupAccounts: "Pilih tempat mencatat gaji di pembukuan",
+    postedNext:
+      "Gaji sudah masuk pembukuan. Periksa di bank pembayaran mana yang sudah dikirim.",
+    reversedNext:
+      "Pencatatan di pembukuan telah dibatalkan. Periksa transfer yang sudah kamu kirim.",
+  },
   tags: {
     finance: "keuangan",
     payroll: "penggajian",

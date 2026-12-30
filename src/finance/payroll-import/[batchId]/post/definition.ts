@@ -55,8 +55,7 @@ const { POST } = createEndpoint({
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
-  category: "finance",
-  subCategory: "Monitoring" as const,
+  category: "payroll",
   icon: "check-circle" as const,
   tags: [
     "tags.finance" as const,

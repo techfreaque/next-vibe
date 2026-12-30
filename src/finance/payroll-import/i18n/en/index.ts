@@ -1,4 +1,24 @@
 export const translations = {
+  statement: {
+    people: "Costs per person",
+    employerCost: "Cost to your company",
+    staffPayment: "Pay directly to the team",
+    payments: "Payments from this payroll",
+    paymentExplanation:
+      "These are the amounts on the payroll statement. Check your bank to see which transfers are still due.",
+    viewStatement: "See payroll statement",
+    savedSummary:
+      "Saved payroll for {{month}} with {{employees}} employee records. The next step is to review the amounts before adding them to your books.",
+    otherInput: "More ways to enter payroll",
+    otherDetails: "Other details",
+    unreadableFile: "The file could not be read. Choose it again.",
+    viewBank: "View in banking",
+    setupAccounts: "Set up where payroll goes in your books",
+    postedNext:
+      "Payroll is in your books. Check which payments have been made in banking.",
+    reversedNext:
+      "The entry has been undone in your books. Check any transfers you already made.",
+  },
   tags: {
     finance: "finance",
     payroll: "payroll",

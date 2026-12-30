@@ -23,6 +23,7 @@ export const erpCategories: ReadonlySet<string> = new Set([
   "hr",
   "inventory",
   "payments",
+  "payroll",
   "pos",
   "products",
   "projects",

@@ -59,7 +59,7 @@ export function FileDropArea({
       {fileName && <P className="break-all text-sm font-medium">{fileName}</P>}
       <Button
         type="button"
-        variant={fileName ? "outline" : "default"}
+        variant={fileName && !error ? "outline" : "default"}
         disabled={disabled}
         onClick={() => input.current?.click?.()}
       >

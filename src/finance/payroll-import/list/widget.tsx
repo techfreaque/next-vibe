@@ -1,12 +1,9 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
 import {
   formatDocDate,
   formatDocMonth,
@@ -65,13 +62,20 @@ export function PayrollListControls({
   const openImport = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../import/definition");
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth();
       push(def.default.POST, {
         data: data?.selectedCompanyId
           ? {
               companyId: data.selectedCompanyId,
               currency: data.selectedCompanyCurrency ?? undefined,
-              payDate: new Date().toISOString().slice(0, 10),
-              payrollPeriod: new Date().toISOString().slice(0, 7),
+              payDate: new Date(Date.UTC(year, month, today.getDate()))
+                .toISOString()
+                .slice(0, 10),
+              payrollPeriod: new Date(Date.UTC(year, month - 1, 1))
+                .toISOString()
+                .slice(0, 7),
             }
           : undefined,
       });
@@ -111,45 +115,6 @@ export function PayrollListControls({
     })();
   };
 
-  const header = data && (
-    <Div className="flex flex-col gap-3">
-      {data.selectedCompanyId && !data.mappingConfigured && (
-        <ResultBanner
-          variant="info"
-          title={t("list.widget.mappingEmptyTitle")}
-          message={t("list.widget.mappingEmptyMessage")}
-        >
-          {interactive && data.canManage && (
-            <Button
-              type="button"
-              size="sm"
-              className="self-start"
-              onClick={openMapping}
-            >
-              {t("list.widget.chooseAccounts")}
-            </Button>
-          )}
-        </ResultBanner>
-      )}
-
-      {data.selectedCompanyId &&
-        (data.profileStatus === "NOT_CONFIGURED" ? (
-          <ResultBanner
-            variant="warning"
-            title={t("list.widget.profileNotConfiguredTitle")}
-            message={t("list.widget.profileNotConfiguredMessage")}
-          />
-        ) : (
-          <ResultBanner
-            variant="warning"
-            title={t("list.widget.profileDraftTitle")}
-            message={t("list.widget.profileDraftMessage")}
-          />
-        ))}
-
-      <P className="text-xs text-muted-foreground">{data.disclaimer}</P>
-    </Div>
-  );
   const mapping = data &&
     data.mappingLegs.some(
       (leg) => leg.accountCode ?? leg.suggestedAccountCode,
@@ -157,6 +122,8 @@ export function PayrollListControls({
       <SectionGroup
         title={t("list.widget.mappingHeading")}
         subtitle={t("list.widget.mappingSubtitle")}
+        collapsible
+        defaultOpen={false}
       >
         <Div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {data.mappingLegs.map((leg) => (
@@ -168,13 +135,7 @@ export function PayrollListControls({
                 {t(payrollLegLabelKey(leg.legKey))}
               </Span>
               <Span className="text-muted-foreground">
-                {leg.accountCode
-                  ? `${leg.accountCode} ${leg.accountName ?? ""}`
-                  : leg.suggestedAccountCode
-                    ? t("list.widget.suggestedLabel", {
-                        code: leg.suggestedAccountCode,
-                      })
-                    : t("list.widget.notMapped")}
+                {leg.accountName ?? t("list.widget.notMapped")}
               </Span>
             </Div>
           ))}
@@ -193,8 +154,11 @@ export function PayrollListControls({
       more={[
         { label: t("list.widget.configureAccounts"), onClick: openMapping },
       ]}
-      header={header}
       footer={mapping}
+      rowTitle={({ id }) => {
+        const batch = typeof id === "string" ? rows.get(id) : undefined;
+        return batch ? formatDocMonth(batch.payrollPeriod, locale) : undefined;
+      }}
       renderCell={(...[column, , { id }]) => {
         const row = typeof id === "string" ? rows.get(id) : undefined;
         if (row && column === "status") {
@@ -223,9 +187,9 @@ export function PayrollImportListWidget(): JSX.Element {
       emptyHint={t("list.widget.emptyMessage")}
       rows={(data?.batches ?? []).map((row) => ({
         id: row.id,
-        title: row.batchNumber,
+        title: formatDocMonth(row.payrollPeriod, locale),
         facts: [
-          formatDocMonth(row.payrollPeriod, locale),
+          row.sourceFileName ?? row.batchNumber,
           formatDocDate(row.payDate, locale),
           formatMoney(row.totalNetPayable, row.currency, locale),
         ],

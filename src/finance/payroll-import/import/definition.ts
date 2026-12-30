@@ -27,7 +27,6 @@ import { z } from "zod";
 
 import {
   CURRENCY_CODE_REGEX,
-  ISO_DATE_REGEX,
   PAYROLL_BATCH_STATUSES,
   PAYROLL_IMPORT_FORMATS,
   PAYROLL_PERIOD_REGEX,
@@ -55,8 +54,7 @@ const { POST } = createEndpoint({
   title: "import.title" as const,
   titleShort: "import.titleShort" as const,
   description: "import.description" as const,
-  category: "finance",
-  subCategory: "Monitoring" as const,
+  category: "payroll",
   icon: "upload" as const,
   tags: [
     "tags.finance" as const,
@@ -108,7 +106,7 @@ const { POST } = createEndpoint({
         label: "import.fields.payDate.label" as const,
         description: "import.fields.payDate.description" as const,
         placeholder: "import.fields.payDate.placeholder" as const,
-        schema: z.string().trim().regex(ISO_DATE_REGEX),
+        schema: z.string().trim().pipe(z.iso.date()),
       }),
       currency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

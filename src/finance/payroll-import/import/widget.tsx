@@ -6,13 +6,17 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import {
   downloadFile,
   supportsTextFileDownload,
 } from "next-vibe/ui/lib/download";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocMonth,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -30,17 +34,17 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, useMemo, useState } from "react";
 
 import { FileDropArea } from "@/finance/file-drop-area";
 
 import { payrollCsvLabels } from "../csv-columns";
-import { payrollBatchStatusLabelKey } from "../enum";
 import {
   formatCentsDecimal,
   inspectPayrollCsv,
   parsePayrollImportPayload,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
+  translateParseFailure,
 } from "../parser";
 import { PayrollCsvMapping } from "./csv-mapping";
 import type definition from "./definition";
@@ -64,6 +68,7 @@ export function PayrollImportWidget({
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
+  const [unreadableFile, setUnreadableFile] = useState(false);
   const companyId = form.watch("companyId");
   const sourceFormat = form.watch("sourceFormat") ?? "CSV_STANDARD";
   const rawPayload = form.watch("rawPayload");
@@ -113,7 +118,14 @@ export function PayrollImportWidget({
     if (!file) {
       return;
     }
-    const text = await file.text();
+    setUnreadableFile(false);
+    const text = await file.text().catch(() => undefined);
+    if (text === undefined) {
+      setUnreadableFile(true);
+      form.setValue("rawPayload", undefined, { shouldDirty: true });
+      form.setValue("sourceFileName", undefined);
+      return;
+    }
     form.setValue(
       "sourceFormat",
       /^\s*[[{]/.test(text) ? "JSON_V1" : "CSV_STANDARD",
@@ -134,13 +146,10 @@ export function PayrollImportWidget({
     })();
   };
 
-  const openPost = (batchId: string): void => {
+  const openStatement = (batchId: string): void => {
     void (async (): Promise<void> => {
-      const def = await import("../[batchId]/post/definition");
-      push(def.default.POST, {
-        urlPathParams: { batchId },
-        data: { action: "POST" },
-      });
+      const def = await import("../[batchId]/definition");
+      push(def.default.GET, { urlPathParams: { batchId } });
     })();
   };
 
@@ -160,10 +169,14 @@ export function PayrollImportWidget({
   return (
     <AdminForm
       title={t("import.title")}
-      description={t("import.description")}
+      description={data?.id ? undefined : t("import.description")}
+      stickyPrimaryAction
       backButton={backButton}
       primaryAction={
-        data?.id || !interactive ? null : (
+        data?.id ||
+        !interactive ||
+        livePreview?.ok === false ||
+        (web && sourceFormat !== "MANUAL_SUMMARY" && !rawPayload) ? null : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "import.widget.submit" as const }}
           />
@@ -179,13 +192,14 @@ export function PayrollImportWidget({
                 ? t("import.widget.reconciledTitle")
                 : t("import.widget.draftTitle")
             }
-            message={t("import.widget.resultSummary", {
-              batchNumber: data.batchNumber,
-              status: t(payrollBatchStatusLabelKey(data.status)),
-              employees: data.employeeCount,
-              gross: money(data.totalGrossCents, data.currencyResponse),
-              net: money(data.totalNetPayableCents, data.currencyResponse),
-            })}
+            message={
+              data.isBalanced
+                ? t("statement.savedSummary", {
+                    month: formatDocMonth(data.payrollPeriodResponse, locale),
+                    employees: data.employeeCount,
+                  })
+                : formatDocMonth(data.payrollPeriodResponse, locale)
+            }
           >
             {!data.isBalanced && (
               <Div className="flex flex-col gap-1 text-xs">
@@ -206,15 +220,13 @@ export function PayrollImportWidget({
             )}
             {interactive && (
               <Div className="flex flex-wrap gap-2">
-                {data.isBalanced && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => openPost(data.id)}
-                  >
-                    {t("import.widget.reviewAndPost")}
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openStatement(data.id)}
+                >
+                  {t("statement.viewStatement")}
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -230,16 +242,44 @@ export function PayrollImportWidget({
         </Div>
       ) : (
         <Div className="flex flex-col gap-4">
-          <ResultBanner
-            variant="info"
-            title={t("list.widget.disclaimerTitle")}
-            message={t("disclaimer")}
-          />
-          <Div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <EntityPickerFieldWidget
-              fieldName="companyId"
-              field={field.children.companyId}
+          {interactive && web && sourceFormat !== "MANUAL_SUMMARY" && (
+            <FileDropArea
+              accept=".csv,.json,.txt,text/csv,text/plain,application/json"
+              chooseLabel={t("import.widget.chooseFile")}
+              replaceLabel={t("import.widget.otherFile")}
+              hint={t("import.widget.dropHint")}
+              fileName={form.watch("sourceFileName") || undefined}
+              error={
+                unreadableFile
+                  ? t("statement.unreadableFile")
+                  : livePreview?.ok === false && !csvForMapping
+                    ? translateParseFailure(
+                        t,
+                        livePreview.code,
+                        livePreview.lineNumber,
+                      )
+                    : form.formState.errors.rawPayload?.message
+              }
+              onFile={(file) => void readFile(file)}
             />
+          )}
+          {csvForMapping && (
+            <PayrollCsvMapping
+              key={JSON.stringify(csvForMapping.headers)}
+              csv={csvForMapping}
+              onApply={(value) =>
+                form.setValue("rawPayload", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+          )}
+          <EntityPickerFieldWidget
+            fieldName="companyId"
+            field={field.children.companyId}
+          />
+          <Div className="grid gap-3 @lg:grid-cols-2">
             <TextFieldWidget
               fieldName="payrollPeriod"
               field={field.children.payrollPeriod}
@@ -248,94 +288,68 @@ export function PayrollImportWidget({
               fieldName="payDate"
               field={field.children.payDate}
             />
+          </Div>
+          <SectionGroup
+            title={t("statement.otherInput")}
+            collapsible
+            defaultOpen={!web || sourceFormat === "MANUAL_SUMMARY"}
+          >
             <SelectFieldWidget
               fieldName="sourceFormat"
               field={field.children.sourceFormat}
             />
-            <CurrencySelectFieldWidget
-              emptyIsCompanyCurrency
-              fieldName="currency"
-              field={field.children.currency}
-            />
-          </Div>
-
-          {sourceFormat === "MANUAL_SUMMARY" ? (
-            <ManualPayrollLines
-              locale={locale}
-              currency={currency}
-              onChange={(text) => {
-                form.setValue("manualLines", text, { shouldDirty: true });
-                form.setValue("sourceFileName", undefined);
-              }}
-            />
-          ) : (
-            <Div className="flex flex-col gap-3">
-              {interactive && web && (
-                <FileDropArea
-                  accept=".csv,.json,.txt,text/csv,text/plain,application/json"
-                  chooseLabel={t("import.widget.chooseFile")}
-                  replaceLabel={t("import.widget.otherFile")}
-                  hint={t("import.widget.dropHint")}
-                  fileName={form.watch("sourceFileName") || undefined}
-                  onFile={(file) => void readFile(file)}
+            {sourceFormat !== "MANUAL_SUMMARY" && (
+              <>
+                <TextareaFieldWidget
+                  fieldName="rawPayload"
+                  field={field.children.rawPayload}
                 />
-              )}
-              <TextareaFieldWidget
-                fieldName="rawPayload"
-                field={field.children.rawPayload}
-              />
-              {interactive && sourceFormat === "CSV_STANDARD" && (
-                <Div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={insertSample}
-                  >
-                    {t("import.widget.insertSample")}
-                  </Button>
-                  {supportsTextFileDownload && (
+                {interactive && sourceFormat === "CSV_STANDARD" && (
+                  <Div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() =>
-                        downloadFile(
-                          "payroll-example.csv",
-                          `﻿${sample()}`,
-                          "text/csv;charset=utf-8",
-                        )
-                      }
+                      onClick={insertSample}
                     >
-                      {t("import.widget.downloadSample")}
+                      {t("import.widget.insertSample")}
                     </Button>
-                  )}
-                  <P className="min-w-0 basis-full text-xs text-muted-foreground">
-                    {t("import.widget.csvHeaderHint")}
-                  </P>
-                </Div>
-              )}
-              {csvForMapping && (
-                <PayrollCsvMapping
-                  key={JSON.stringify(csvForMapping.headers)}
-                  csv={csvForMapping}
-                  onApply={(value) =>
-                    form.setValue("rawPayload", value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                />
-              )}
-              <TextFieldWidget
-                fieldName="sourceFileName"
-                field={field.children.sourceFileName}
-              />
-            </Div>
+                    {supportsTextFileDownload && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          downloadFile(
+                            "payroll-example.csv",
+                            `﻿${sample()}`,
+                            "text/csv;charset=utf-8",
+                          )
+                        }
+                      >
+                        {t("import.widget.downloadSample")}
+                      </Button>
+                    )}
+                    <P className="min-w-0 basis-full text-xs text-muted-foreground">
+                      {t("import.widget.csvHeaderHint")}
+                    </P>
+                  </Div>
+                )}
+              </>
+            )}
+          </SectionGroup>
+          {sourceFormat === "MANUAL_SUMMARY" && (
+            <ManualPayrollLines
+              locale={locale}
+              currency={currency}
+              onChange={(value) => {
+                form.setValue("manualLines", value, { shouldDirty: true });
+                form.setValue("sourceFileName", undefined);
+              }}
+            />
           )}
-
           {livePreview &&
-            !csvForMapping &&
+            (livePreview.ok || sourceFormat === "MANUAL_SUMMARY") &&
             (livePreview.ok ? (
               <ResultBanner
                 variant={
@@ -372,12 +386,25 @@ export function PayrollImportWidget({
               />
             ))}
 
-          <Div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <SectionGroup
+            title={t("statement.otherDetails")}
+            collapsible
+            defaultOpen={false}
+          >
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
+              fieldName="currency"
+              field={field.children.currency}
+            />
+            <TextFieldWidget
+              fieldName="sourceFileName"
+              field={field.children.sourceFileName}
+            />
             <TextareaFieldWidget
               fieldName="notes"
               field={field.children.notes}
             />
-          </Div>
+          </SectionGroup>
         </Div>
       )}
     </AdminForm>

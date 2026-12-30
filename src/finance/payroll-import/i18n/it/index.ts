@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Costi per persona",
+    employerCost: "Costo per la tua impresa",
+    staffPayment: "Da versare al personale",
+    payments: "Pagamenti da prospetto paga",
+    paymentExplanation:
+      "Gli importi provengono dal prospetto paga. Controlla in banca quali bonifici restano da fare.",
+    viewStatement: "Vedi il prospetto paga",
+    savedSummary:
+      "Il prospetto per {{month}} è stato salvato con {{employees}} voci. Verifica gli importi prima di registrarli in contabilità.",
+    otherInput: "Altri modi di inserire le paghe",
+    otherDetails: "Altri dati",
+    unreadableFile: "Impossibile leggere il file. Selezionalo di nuovo.",
+    viewBank: "Vedi i movimenti bancari",
+    setupAccounts: "Scegli dove registrare le paghe nei tuoi conti",
+    postedNext:
+      "Le paghe sono state registrate. Controlla in banca quali bonifici sono già partiti.",
+    reversedNext:
+      "La registrazione è stata annullata. Controlla i bonifici che hai già fatto.",
+  },
   tags: {
     finance: "finanza",
     payroll: "paghe",

@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Kosten pro Person",
+    employerCost: "Kosten für deine Firma",
+    staffPayment: "An Mitarbeiter auszahlen",
+    payments: "Zahlungen laut Abrechnung",
+    paymentExplanation:
+      "Hier stehen die Beträge aus der Abrechnung. Prüfe bei deiner Bank, welche Überweisungen noch offen sind.",
+    viewStatement: "Abrechnung ansehen",
+    savedSummary:
+      "Deine Abrechnung für {{month}} ist gespeichert. Sie enthält {{employees}} Lohnzeilen. Prüfe die Beträge und übernimm sie dann in die Buchhaltung.",
+    otherInput: "Lohn anders eingeben",
+    otherDetails: "Weitere Angaben",
+    unreadableFile: "Die Datei ließ sich nicht lesen. Wähle sie erneut aus.",
+    viewBank: "Bankumsätze ansehen",
+    setupAccounts: "Festlegen, wo der Lohn in deinen Büchern steht",
+    postedNext:
+      "Der Lohn steht in deinen Büchern. Prüfe bei deiner Bank, was schon überwiesen wurde.",
+    reversedNext:
+      "Der Eintrag wurde in deinen Büchern aufgehoben. Prüfe Überweisungen, die du schon gemacht hast.",
+  },
   tags: {
     finance: "finanzen",
     payroll: "lohnbuchhaltung",
@@ -8,32 +28,32 @@ export const translations: typeof enTranslations = {
     reconciliation: "abstimmung",
   },
   disclaimer:
-    "Lass die Beträge und Konten vor dem Buchen von deiner Lohnverrechnung prüfen.",
+    "Lass die Beträge und die Zuordnung zu deinen Büchern vor der Übernahme von deiner Steuerberatung prüfen.",
   enums: {
     batchStatus: {
       DRAFT: "Geht nicht auf",
-      RECONCILED: "Bereit zum Buchen",
-      POSTED: "Gebucht",
-      REVERSED: "Buchung aufgehoben",
+      RECONCILED: "Geprüft, noch nicht in der Buchhaltung",
+      POSTED: "In der Buchhaltung",
+      REVERSED: "Eintrag in der Buchhaltung aufgehoben",
     },
     importFormat: {
-      CSV_STANDARD: "Datei (CSV)",
-      JSON_V1: "Datei (JSON)",
+      CSV_STANDARD: "Tabellendatei",
+      JSON_V1: "Datendatei",
       MANUAL_SUMMARY: "Von Hand eintippen",
     },
     postAction: {
       POST: "Lohn buchen",
-      REVERSE: "Buchung aufheben",
+      REVERSE: "Eintrag in den Büchern aufheben",
     },
     legKey: {
-      GROSS_WAGE_EXPENSE: "Bruttolohnaufwand",
-      EMPLOYER_SOCIAL_EXPENSE: "Arbeitgeberanteil Sozialversicherung",
-      EMPLOYER_HEALTH_EXPENSE: "Arbeitgeberanteil Krankenversicherung",
-      NET_WAGES_PAYABLE: "Verbindlichkeiten Nettolöhne",
-      INCOME_TAX_PAYABLE: "Verbindlichkeiten Lohnsteuer",
-      SOCIAL_FUND_PAYABLE: "Verbindlichkeiten Sozialversicherung",
-      HEALTH_FUND_PAYABLE: "Verbindlichkeiten Krankenversicherung",
-      OTHER_DEDUCTIONS_PAYABLE: "Verbindlichkeiten sonstige Abzüge",
+      GROSS_WAGE_EXPENSE: "Lohn vor Abzügen",
+      EMPLOYER_SOCIAL_EXPENSE: "Sozialversicherung, Anteil deiner Firma",
+      EMPLOYER_HEALTH_EXPENSE: "Krankenversicherung, Anteil deiner Firma",
+      NET_WAGES_PAYABLE: "An Mitarbeiter auszahlen",
+      INCOME_TAX_PAYABLE: "Lohnsteuer ans Finanzamt",
+      SOCIAL_FUND_PAYABLE: "An die Sozialversicherung",
+      HEALTH_FUND_PAYABLE: "An die Krankenversicherung",
+      OTHER_DEDUCTIONS_PAYABLE: "Andere Empfänger laut Abrechnung",
     },
   },
   errors: {
@@ -87,14 +107,14 @@ export const translations: typeof enTranslations = {
       "Jedes Lohnkonto muss ein aktives, bebuchbares Konto dieser Firma sein.",
     mappingAccountTypeMismatch:
       "Konto {{account}} hat die falsche Kontoart für diese Lohnposition (Aufwandskonten für Lohnkosten, Verbindlichkeitskonten für Abführungen).",
-    mappingMissing: "Wähle zuerst die Lohnkonten.",
+    mappingMissing: "Wähle zuerst die Zuordnung zur Buchhaltung.",
     mappingOtherDeductionsMissing:
       "Der Stapel enthält sonstige Abzüge, daher muss ein Verbindlichkeitskonto für sonstige Abzüge zugeordnet sein.",
     alreadyPosted: "Diese Lohnabrechnung ist schon gebucht.",
     alreadyReversed: "Dieser Lohnstapel ist bereits storniert.",
     notPosted: "Nur gebuchte Lohnstapel können storniert werden.",
     unbalancedBatch:
-      "Die Beträge gehen nicht auf: Netto ist Brutto minus Steuer, Versicherung und andere Abzüge.",
+      "Die Beträge gehen nicht auf: Der Lohn nach Abzügen muss der Auszahlung entsprechen.",
     periodClosed: "Der Monat dieses Datums ist in den Büchern geschlossen.",
     exchangeRateMissing:
       "Für den Auszahlungstag gibt es keinen Wechselkurs von {{from}} nach {{to}}.",
@@ -108,7 +128,7 @@ export const translations: typeof enTranslations = {
       invalidHeader:
         "Ordne jedem Lohnfeld die passende Spalte zu. Die Kostenstelle kann leer bleiben.",
       invalidJson:
-        "Die JSON-Daten sind fehlerhaft oder entsprechen nicht dem Lohnformat JSON v1.",
+        "Die Datendatei ist nicht lesbar. Wähle eine neue Datei oder verwende die Beispieltabelle.",
       invalidRowColumnCount:
         "Zeile {{line}} hat eine andere Spaltenanzahl als die Kopfzeile.",
       invalidEmployeeRef:
@@ -126,7 +146,7 @@ export const translations: typeof enTranslations = {
     title: "Lohnabrechnungen",
     titleShort: "Lohn",
     description:
-      "Monatliche Lohnabrechnung übernehmen und in einer Buchung verbuchen.",
+      "Hier übernimmst du die Datei deiner Steuerberatung, prüfst die Kosten pro Person und siehst die Beträge für deine Überweisungen.",
     success: {
       title: "Lohnstapel geladen",
       description: "Lohnstapel und Kontenzuordnung wurden geladen.",
@@ -163,22 +183,22 @@ export const translations: typeof enTranslations = {
       accountCode: "Kontonummer",
       accountName: "Kontobezeichnung",
       suggestedAccountCode: "Vorgeschlagenes Konto",
-      batchNumber: "Stapelnummer",
+      batchNumber: "Nummer der Abrechnung",
       payrollPeriod: "Abrechnungsmonat",
       payDate: "Auszahlungstag",
       sourceFormat: "Quellformat",
-      sourceFileName: "Quelldatei",
-      sourceSha256: "SHA-256 der Quelle",
+      sourceFileName: "Datei",
+      sourceSha256: "Prüfsumme der Datei",
       currency: "Währung",
       employeeCount: "Mitarbeiter",
-      totalGross: "Brutto",
-      totalEmployerSocial: "Arbeitgeberanteil Sozialversicherung",
-      totalEmployerHealth: "Arbeitgeberanteil Krankenversicherung",
+      totalGross: "Lohn vor Abzügen",
+      totalEmployerSocial: "Sozialversicherung, Anteil deiner Firma",
+      totalEmployerHealth: "Krankenversicherung, Anteil deiner Firma",
       totalEmployeeSocial: "Arbeitnehmeranteil Sozialversicherung",
       totalEmployeeHealth: "Arbeitnehmeranteil Krankenversicherung",
       totalIncomeTax: "Einbehaltene Lohnsteuer",
       totalOtherDeductions: "Sonstige Abzüge",
-      totalNetPayable: "Netto",
+      totalNetPayable: "Auszahlung an Mitarbeiter",
       isBalanced: "Ausgeglichen",
       discrepancy: "Differenz",
       status: "Status",
@@ -186,13 +206,13 @@ export const translations: typeof enTranslations = {
       createdAt: "Importiert am",
       postedAt: "Gebucht am",
       reversedAt: "Storniert am",
-      employeeRef: "Mitarbeiterkennung",
+      employeeRef: "Person",
       side: "Seite",
       amount: "Betrag",
     },
     widget: {
-      configureAccounts: "Lohnkonten",
-      importPayroll: "Lohn übernehmen",
+      configureAccounts: "Zuordnung zur Buchhaltung",
+      importPayroll: "Lohndatei übernehmen",
       disclaimerTitle: "Prüfen lassen",
       profileNotConfiguredTitle:
         "Für dieses Land gibt es keine Kontovorschläge",
@@ -201,38 +221,39 @@ export const translations: typeof enTranslations = {
       profileDraftTitle: "Die Kontovorschläge sind noch nicht geprüft",
       profileDraftMessage:
         "Lass die Angaben vor dem Buchen von deiner Lohnverrechnung bestätigen.",
-      mappingHeading: "Lohnkonten",
-      mappingSubtitle: "Gelten für jede Lohnbuchung.",
-      mappingEmptyTitle: "Wähle die Lohnkonten",
+      mappingHeading: "Zuordnung zur Buchhaltung",
+      mappingSubtitle:
+        "Hier steht, wo die Beträge jeder Abrechnung in deinen Büchern landen.",
+      mappingEmptyTitle: "Wähle die Zuordnung zur Buchhaltung",
       mappingEmptyMessage:
         "Die Konten werden beim nächsten Lohnimport wieder vorgeschlagen.",
       suggestedLabel: "Vorschlag: {{code}}",
       notMapped: "Nicht gewählt",
       emptyTitle: "Noch keine Lohnabrechnung",
       emptyMessage:
-        "Lade die Datei aus der Lohnsoftware hoch oder tippe die Lohnzettel ab.",
+        "Lade die Datei deiner Steuerberatung hoch oder tippe die Lohnzettel ab.",
       balancedYes: "Ausgeglichen",
       balancedNo: "Nicht ausgeglichen",
       details: "Details",
-      postAction: "Prüfen und buchen",
-      reverseAction: "Buchung aufheben",
+      postAction: "In die Buchhaltung übernehmen",
+      reverseAction: "Eintrag in den Büchern aufheben",
       discrepancyHeading: "Die Beträge gehen nicht auf",
       discrepancyMessage:
-        "{{amount}} Differenz. Korrigiere die Datei und importiere sie erneut.",
-      previewHeading: "Das wird gebucht",
-      sideDebit: "Soll",
-      sideCredit: "Haben",
+        "{{amount}} Differenz. Korrigiere die Datei und lies sie erneut ein.",
+      previewHeading: "So stehen die Beträge in deinen Büchern",
+      sideDebit: "Soll (linke Buchungsseite)",
+      sideCredit: "Haben (rechte Buchungsseite)",
       chooseAccounts: "Konten wählen",
     },
   },
   mapping: {
-    title: "Lohnkonten",
-    titleShort: "Lohnkonten",
+    title: "Zuordnung zur Buchhaltung",
+    titleShort: "Zuordnung zur Buchhaltung",
     description:
-      "Lege fest, auf welches Konto jeder Teil der Lohnabrechnung gebucht wird.",
+      "Wähle für jeden Betrag aus, wo er in deinen Büchern stehen soll.",
     success: {
       title: "Konten gespeichert",
-      description: "Die Lohnkonten-Zuordnung wurde gespeichert.",
+      description: "Die Zuordnung zur Buchhaltung-Zuordnung wurde gespeichert.",
     },
     fields: {
       companyId: {
@@ -240,14 +261,14 @@ export const translations: typeof enTranslations = {
         description: "Firma, für die diese Zuordnung gilt.",
       },
       expenseAccount: {
-        description: "Aufwandskonto dieser Firma.",
+        description: "Hier erfasst du die Kosten deiner Firma.",
       },
       liabilityAccount: {
-        description: "Verbindlichkeitskonto dieser Firma.",
+        description: "Hier steht, was deine Firma anderen noch schuldet.",
       },
       otherDeductionsAccount: {
         description:
-          "Optionales Verbindlichkeitskonto, nur nötig, wenn Stapel sonstige Abzüge enthalten.",
+          "Wähle dieses Konto, wenn es in deiner Abrechnung Zahlungen an andere Empfänger gibt.",
       },
     },
     response: {
@@ -259,7 +280,7 @@ export const translations: typeof enTranslations = {
       back: "Zurück",
       submit: "Speichern",
       savedMessage:
-        "Ab jetzt wird jede Lohnabrechnung auf diese Konten gebucht.",
+        "Die Zuordnung ist gespeichert. Öffne deine Abrechnung und übernimm sie in die Buchhaltung.",
       backToList: "Alle Lohnabrechnungen",
       hint: "Arbeitnehmer- und Arbeitgeberanteil der Sozial- und Krankenversicherung kommen auf dasselbe Konto.",
     },
@@ -268,21 +289,21 @@ export const translations: typeof enTranslations = {
     manual: {
       person: "Person (Name oder Nummer)",
       costCentre: "Kostenstelle (optional)",
-      gross: "Brutto",
+      gross: "Lohn vor Abzügen",
       incomeTax: "Lohnsteuer",
       employeeSocial: "Sozialvers., Mitarbeiter",
       employeeHealth: "Krankenvers., Mitarbeiter",
       otherDeductions: "Andere Abzüge",
-      netPayable: "Auszahlung netto",
+      netPayable: "Auszahlung nach Abzügen",
       employerSocial: "Sozialvers., Firma",
       employerHealth: "Krankenvers., Firma",
       add: "Person hinzufügen",
       remove: "Person {{number}} entfernen",
     },
     title: "Lohnabrechnung übernehmen",
-    titleShort: "Lohn übernehmen",
+    titleShort: "Lohndatei übernehmen",
     description:
-      "Lade die Datei aus deiner Lohnsoftware hoch oder übertrage die Beträge von den Lohnzetteln. Gebucht wird noch nichts.",
+      "Wähle die Datei deiner Steuerberatung. Prüfe den Monat und den Auszahlungstag und speichere die Abrechnung.",
     success: {
       title: "Lohnstapel importiert",
       description:
@@ -305,12 +326,13 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Auszahlungstag",
-        description: "An diesem Tag wird der Lohn gebucht.",
+        description: "An diesem Tag zahlst du den Lohn aus.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Währung",
-        description: "Nur, wenn es nicht die Firmenwährung ist.",
+        description:
+          "Lass das Feld frei, wenn du in der Währung deiner Firma zahlst.",
         placeholder: "EUR",
       },
       sourceFileName: {
@@ -346,12 +368,12 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      submit: "Prüfen und speichern",
+      submit: "Abrechnung speichern",
       reconciledTitle: "Gespeichert. Die Beträge gehen auf.",
       draftTitle: "Gespeichert, aber die Beträge gehen nicht auf",
       resultSummary:
         "{{batchNumber}} · {{status}} · Mitarbeiter: {{employees}} · brutto {{gross}} · netto {{net}}",
-      reviewAndPost: "Prüfen und buchen",
+      reviewAndPost: "In die Buchhaltung übernehmen",
       backToList: "Alle Lohnabrechnungen",
       insertSample: "Beispiel einsetzen",
       csvHeaderHint:
@@ -360,16 +382,16 @@ export const translations: typeof enTranslations = {
       noColumn: "Keine Spalte ausgewählt",
       sourceColumn: "Spalte {{index}}: {{header}}",
       useColumns: "Spalten übernehmen",
-      downloadSample: "Beispiel-CSV herunterladen",
+      downloadSample: "Beispieltabelle herunterladen",
       liveBalanced: "Die Beträge gehen auf",
       liveUnbalanced: "Die Beträge gehen nicht auf",
       liveSummary:
-        "Mitarbeiter: {{employees}} · brutto {{gross}} · netto {{net}} · Differenz {{discrepancy}}",
+        "{{employees}} Lohnzeilen · Vor Abzügen {{gross}} · Auszahlung {{net}} · Unterschied {{discrepancy}}",
       liveInvalid: "Noch nicht vollständig oder nicht lesbar",
       liveInvalidMessage: "Prüfe Zeile {{line}}.",
       chooseFile: "Datei wählen",
       otherFile: "Andere Datei wählen",
-      dropHint: "CSV- oder JSON-Datei hier ablegen.",
+      dropHint: "Wähle die Datei deiner Steuerberatung oder zieh sie hierher.",
     },
   },
   post: {
@@ -388,7 +410,8 @@ export const translations: typeof enTranslations = {
       },
       action: {
         label: "Was möchtest du tun?",
-        description: "Stapel ins Hauptbuch buchen oder stornieren.",
+        description:
+          "Übernimm den Lohn in deine Bücher oder hebe den Eintrag wieder auf.",
       },
       idempotencyKey: {
         label: "Idempotenzschlüssel",
@@ -414,12 +437,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       back: "Zurück",
-      submitPost: "Jetzt buchen",
-      submitReverse: "Buchung aufheben",
+      submitPost: "In die Bücher übernehmen",
+      submitReverse: "Eintrag in den Büchern aufheben",
       postedSummary: "{{batchNumber}} · {{status}} · brutto {{gross}}",
       viewList: "Alle Lohnabrechnungen",
       journalHeading: "In den Büchern",
-      glNotice: "Der Monat des Auszahlungstags muss noch offen sein.",
+      glNotice:
+        "Du kannst den Lohn übernehmen, solange du den Auszahlungsmonat in deinen Büchern noch bearbeiten kannst.",
     },
   },
 };

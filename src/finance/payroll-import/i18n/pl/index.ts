@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Koszty według osób",
+    employerCost: "Koszt dla Twojej firmy",
+    staffPayment: "Do wypłaty pracownikom",
+    payments: "Płatności z listy płac",
+    paymentExplanation:
+      "To kwoty z listy płac. Sprawdź w banku, które przelewy zostały do zrobienia.",
+    viewStatement: "Zobacz listę płac",
+    savedSummary:
+      "Zapisano listę płac za {{month}} (liczba pozycji: {{employees}}). Sprawdź kwoty przed wpisaniem ich do ksiąg.",
+    otherInput: "Inne sposoby wprowadzania listy płac",
+    otherDetails: "Pozostałe dane",
+    unreadableFile: "Nie udało się odczytać pliku. Wybierz go ponownie.",
+    viewBank: "Zobacz operacje bankowe",
+    setupAccounts: "Wybierz, gdzie płace mają trafić w księgach",
+    postedNext:
+      "Płace są w księgach. Sprawdź w banku, które przelewy już wyszły.",
+    reversedNext:
+      "Cofnięto wpis w księgach. Sprawdź przelewy, które już wyszły.",
+  },
   tags: {
     finance: "finanse",
     payroll: "płace",

@@ -36,6 +36,7 @@ import {
   parseMajorToCents,
   parsePayrollCsv,
   parsePayrollJson,
+  payrollPaymentAmounts,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
 } from "./parser";
 
@@ -43,6 +44,7 @@ const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
+let PayrollBatchRepository: (typeof import("./[batchId]/repository"))["PayrollBatchRepository"];
 let PayrollImportRepository: (typeof import("./import/repository"))["PayrollImportRepository"];
 let PayrollImportListRepository: (typeof import("./list/repository"))["PayrollImportListRepository"];
 let PayrollPostRepository: (typeof import("./[batchId]/post/repository"))["PayrollPostRepository"];
@@ -237,6 +239,7 @@ beforeAll(async () => {
     ],
   );
 
+  ({ PayrollBatchRepository } = await import("./[batchId]/repository"));
   ({ PayrollImportRepository } = await import("./import/repository"));
   ({ PayrollImportListRepository } = await import("./list/repository"));
   ({ PayrollPostRepository } = await import("./[batchId]/post/repository"));
@@ -428,6 +431,30 @@ describe("payroll import, posting and reversal (PGlite)", () => {
       .from(payrollImportLines)
       .where(eq(payrollImportLines.batchId, batchId));
     expect(lines).toHaveLength(2);
+  });
+
+  it("shows staff costs and amounts to transfer only within the right access scope", async () => {
+    const statement = await PayrollBatchRepository.get(batchId, accountantA, logger, defaultLocale);
+    expect(statement.success).toBe(true);
+    if (!statement.success) {
+      return;
+    }
+    const { people } = statement.data;
+    expect(people).toEqual([
+      { employeeRef: "EMP-001", employerCostCents: 405_600, netPayableCents: 218_000 },
+      { employeeRef: "EMP-002", employerCostCents: 338_000, netPayableCents: 180_000 },
+    ]);
+    expect(payrollPaymentAmounts(statement.data)).toEqual({
+      NET_WAGES_PAYABLE: 398_000,
+      INCOME_TAX_PAYABLE: 73_300,
+      SOCIAL_FUND_PAYABLE: 190_300,
+      HEALTH_FUND_PAYABLE: 77_000,
+      OTHER_DEDUCTIONS_PAYABLE: 5_000,
+    });
+    const viewer = await PayrollBatchRepository.get(batchId, viewerA, logger, defaultLocale);
+    expect(viewer.success && viewer.data.people).toEqual([]);
+    const outside = await PayrollBatchRepository.get(batchId, accountantB, logger, defaultLocale);
+    expect(outside.success).toBe(false);
   });
 
   it("refuses the same payload under a new key as a duplicate", async () => {

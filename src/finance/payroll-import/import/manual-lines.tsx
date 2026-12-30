@@ -101,7 +101,6 @@ export function ManualPayrollLines({
                   locale={locale}
                   presentation="money"
                   currency={currency}
-                  suffix={currency}
                   onChange={(next) => patch(row.id, { [key]: next })}
                   onClear={() => patch(row.id, { [key]: undefined })}
                 />

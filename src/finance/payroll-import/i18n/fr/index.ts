@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Coût par personne",
+    employerCost: "Coût pour ton entreprise",
+    staffPayment: "À verser au personnel",
+    payments: "Paiements selon la paie",
+    paymentExplanation:
+      "Ces montants viennent du relevé de paie. Consulte ta banque pour savoir quels virements restent à faire.",
+    viewStatement: "Voir le relevé de paie",
+    savedSummary:
+      "Le relevé de {{month}} a été enregistré avec {{employees}} lignes de paie. Vérifie les montants avant de les reporter dans tes comptes.",
+    otherInput: "Autres façons de saisir la paie",
+    otherDetails: "Autres renseignements",
+    unreadableFile: "Impossible de lire le fichier. Sélectionne-le à nouveau.",
+    viewBank: "Voir les opérations bancaires",
+    setupAccounts: "Choisir où inscrire la paie dans tes comptes",
+    postedNext:
+      "La paie figure dans tes comptes. Vérifie auprès de ta banque quels paiements sont partis.",
+    reversedNext:
+      "L’écriture a été annulée dans tes comptes. Vérifie les virements que tu as déjà faits.",
+  },
   tags: {
     finance: "finance",
     payroll: "paie",

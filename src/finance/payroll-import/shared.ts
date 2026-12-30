@@ -21,8 +21,7 @@ import {
   payrollImportBatches,
 } from "./db";
 import type { PayrollLegKey } from "./enum";
-import type { PayrollImportT } from "./i18n";
-import type { ParsePayrollFailureCode, PayrollMappingAccounts } from "./parser";
+import type { PayrollMappingAccounts } from "./parser";
 import type { PayrollSuggestedCodes } from "./profile";
 
 export type PayrollReader = Pick<typeof db, "select">;
@@ -194,32 +193,4 @@ export async function nextBatchNumber(
     );
   const next = BigInt(result?.sequence ?? "0") + BigInt(1);
   return `${prefix}${next.toString().padStart(3, "0")}`;
-}
-
-export function translateParseFailure(
-  t: PayrollImportT,
-  code: ParsePayrollFailureCode,
-  lineNumber: number | undefined,
-): ReturnType<PayrollImportT> {
-  const line = lineNumber ?? 0;
-  switch (code) {
-    case "EMPTY_PAYLOAD":
-      return t("errors.parse.emptyPayload");
-    case "INVALID_HEADER":
-      return t("errors.parse.invalidHeader");
-    case "INVALID_JSON":
-      return t("errors.parse.invalidJson");
-    case "INVALID_ROW_COLUMN_COUNT":
-      return t("errors.parse.invalidRowColumnCount", { line });
-    case "INVALID_EMPLOYEE_REF":
-      return t("errors.parse.invalidEmployeeRef", { line });
-    case "INVALID_AMOUNT":
-      return t("errors.parse.invalidAmount", { line });
-    case "NO_LINES":
-      return t("errors.parse.noLines");
-    case "TOO_MANY_LINES":
-      return t("errors.parse.tooManyLines");
-    default:
-      return t("errors.parse.totalTooLarge");
-  }
 }

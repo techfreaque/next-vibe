@@ -93,7 +93,6 @@ export function PayrollCsvMapping({
       </Div>
       <Button
         type="button"
-        variant="outline"
         className="self-start"
         disabled={!hasPayrollCsvFields(assignments)}
         onClick={() =>

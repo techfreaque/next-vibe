@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Náklady na jednotlivých ľudí",
+    employerCost: "Náklad pre tvoju firmu",
+    staffPayment: "Na výplatu zamestnancom",
+    payments: "Platby podľa mzdového výkazu",
+    paymentExplanation:
+      "Sumy sú z mzdového výkazu. V banke si over, ktoré prevody ešte treba poslať.",
+    viewStatement: "Zobraziť mzdový výkaz",
+    savedSummary:
+      "Mzdový výkaz za {{month}} je uložený. Počet riadkov: {{employees}}. Pred zápisom do účtovníctva skontroluj sumy.",
+    otherInput: "Iné spôsoby zadania miezd",
+    otherDetails: "Ďalšie údaje",
+    unreadableFile: "Súbor sa nepodarilo prečítať. Vyber ho znova.",
+    viewBank: "Zobraziť pohyby na účte",
+    setupAccounts: "Vyber, kam v účtovníctve zapísať mzdy",
+    postedNext:
+      "Mzdy sú v účtovníctve. V banke si over, ktoré platby už odišli.",
+    reversedNext:
+      "Zápis v účtovníctve bol zrušený. Skontroluj prevody, ktoré si už poslal.",
+  },
   tags: {
     finance: "financie",
     payroll: "mzdy",

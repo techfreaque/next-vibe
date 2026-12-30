@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "हर व्यक्ति पर खर्च",
+    employerCost: "आपकी कंपनी का खर्च",
+    staffPayment: "कर्मचारियों को देने की रकम",
+    payments: "वेतन विवरण के अनुसार भुगतान",
+    paymentExplanation:
+      "ये रकमें वेतन विवरण से ली गई हैं। कौन से भुगतान बाकी हैं, यह अपने बैंक में देखें।",
+    viewStatement: "वेतन विवरण देखें",
+    savedSummary:
+      "{{month}} का वेतन विवरण सहेज दिया गया है। इसमें {{employees}} वेतन प्रविष्टियाँ हैं। हिसाब में दर्ज करने से पहले रकमें जाँचें।",
+    otherInput: "वेतन दर्ज करने के दूसरे तरीके",
+    otherDetails: "अन्य जानकारी",
+    unreadableFile: "फ़ाइल पढ़ी नहीं जा सकी। उसे फिर से चुनें।",
+    viewBank: "बैंक लेनदेन देखें",
+    setupAccounts: "चुनें कि हिसाब में वेतन कहाँ दर्ज होगा",
+    postedNext: "वेतन हिसाब में दर्ज है। कौन से भुगतान हो चुके हैं, यह अपने बैंक में देखें।",
+    reversedNext:
+      "हिसाब की प्रविष्टि वापस ले ली गई है। जो रकम आप पहले भेज चुके हैं, उसे जाँचें।",
+  },
   tags: {
     finance: "फ़ाइनेंस",
     payroll: "पेरोल",

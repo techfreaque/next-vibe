@@ -93,8 +93,7 @@ const { GET } = createEndpoint({
   title: "list.widget.details",
   titleShort: "list.widget.details",
   description: "list.description",
-  category: "finance",
-  subCategory: "Monitoring",
+  category: "payroll",
   icon: "users",
   tags,
   allowedRoles,
@@ -261,6 +260,31 @@ const { GET } = createEndpoint({
         label: "list.response.reversedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
+      people: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          layoutType: LayoutType.GRID_2_COLUMNS,
+          usage: { response: true },
+          children: {
+            employeeRef: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "list.response.employeeRef",
+              schema: z.string(),
+            }),
+            employerCostCents: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "statement.employerCost",
+              schema: z.number().int().nonnegative(),
+            }),
+            netPayableCents: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "statement.staffPayment",
+              schema: z.number().int().nonnegative(),
+            }),
+          },
+        }),
+      }),
       discrepantLines: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -358,6 +382,18 @@ const { GET } = createEndpoint({
         createdAt: new Date("2026-02-01T09:00:00.000Z"),
         postedAt: null,
         reversedAt: null,
+        people: [
+          {
+            employeeRef: "Alex Meyer",
+            employerCostCents: 400_000,
+            netPayableCents: 210_000,
+          },
+          {
+            employeeRef: "Robin Weber",
+            employerCostCents: 343_600,
+            netPayableCents: 188_000,
+          },
+        ],
         discrepantLines: [],
         glPreview: [
           {

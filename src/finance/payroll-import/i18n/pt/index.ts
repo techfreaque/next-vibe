@@ -1,6 +1,26 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  statement: {
+    people: "Custo por pessoa",
+    employerCost: "Custo para sua empresa",
+    staffPayment: "A pagar à equipe",
+    payments: "Pagamentos da folha salarial",
+    paymentExplanation:
+      "Os valores vêm da folha salarial. Confira no banco quais transferências ainda faltam.",
+    viewStatement: "Ver folha salarial",
+    savedSummary:
+      "A folha de {{month}} foi salva com {{employees}} registros. Confira os valores antes de registrá-los na contabilidade.",
+    otherInput: "Outras formas de preencher a folha",
+    otherDetails: "Outros dados",
+    unreadableFile: "Não foi possível ler o arquivo. Selecione-o novamente.",
+    viewBank: "Ver movimentações bancárias",
+    setupAccounts: "Escolha onde registrar a folha na contabilidade",
+    postedNext:
+      "A folha foi registrada na contabilidade. Confira no banco quais pagamentos já saíram.",
+    reversedNext:
+      "O registro na contabilidade foi desfeito. Confira as transferências que já foram feitas.",
+  },
   tags: {
     finance: "finanças",
     payroll: "folha de pagamento",

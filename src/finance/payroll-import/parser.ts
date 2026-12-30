@@ -12,7 +12,6 @@
  *   Credits (netPayable + incomeTax + (employeeSocial + employerSocial)
  *             + (employeeHealth + employerHealth) + otherDeductions)
  */
-
 import { z } from "zod";
 
 import {
@@ -28,6 +27,7 @@ import {
   type PayrollImportFormat,
   type PayrollLegKey,
 } from "./enum";
+import type { PayrollImportT } from "./i18n";
 
 export { PAYROLL_CSV_FIELDS as EXPECTED_CSV_HEADERS } from "./csv-columns";
 
@@ -74,6 +74,44 @@ export interface PayrollBatchTotals {
    */
   discrepancyCents: number;
   unbalancedLineCount: number;
+}
+
+export function payrollEmployerCostCents(line: {
+  grossCents: number;
+  employerSocialCents: number;
+  employerHealthCents: number;
+}): number {
+  return line.grossCents + line.employerSocialCents + line.employerHealthCents;
+}
+
+export function payrollPaymentAmounts(
+  totals: Pick<
+    PayrollBatchTotals,
+    | "totalNetPayableCents"
+    | "totalIncomeTaxCents"
+    | "totalEmployeeSocialCents"
+    | "totalEmployerSocialCents"
+    | "totalEmployeeHealthCents"
+    | "totalEmployerHealthCents"
+    | "totalOtherDeductionsCents"
+  >,
+): Record<
+  | "NET_WAGES_PAYABLE"
+  | "INCOME_TAX_PAYABLE"
+  | "SOCIAL_FUND_PAYABLE"
+  | "HEALTH_FUND_PAYABLE"
+  | "OTHER_DEDUCTIONS_PAYABLE",
+  number
+> {
+  return {
+    NET_WAGES_PAYABLE: totals.totalNetPayableCents,
+    INCOME_TAX_PAYABLE: totals.totalIncomeTaxCents,
+    SOCIAL_FUND_PAYABLE:
+      totals.totalEmployeeSocialCents + totals.totalEmployerSocialCents,
+    HEALTH_FUND_PAYABLE:
+      totals.totalEmployeeHealthCents + totals.totalEmployerHealthCents,
+    OTHER_DEDUCTIONS_PAYABLE: totals.totalOtherDeductionsCents,
+  };
 }
 
 export interface ParsedPayrollResult {
@@ -276,8 +314,11 @@ export function summarizePayrollLines(
     }
   }
 
-  const totalEmployerCostCents =
-    totalGrossCents + totalEmployerSocialCents + totalEmployerHealthCents;
+  const totalEmployerCostCents = payrollEmployerCostCents({
+    grossCents: totalGrossCents,
+    employerSocialCents: totalEmployerSocialCents,
+    employerHealthCents: totalEmployerHealthCents,
+  });
   const totalDebitsCents = totalEmployerCostCents;
   const totalCreditsCents =
     totalNetPayableCents +
@@ -805,10 +846,7 @@ export function buildPayrollGlPreview(input: {
 }): PayrollGlPreview {
   const { totals, mapping } = input;
 
-  const socialPayable =
-    totals.totalEmployeeSocialCents + totals.totalEmployerSocialCents;
-  const healthPayable =
-    totals.totalEmployeeHealthCents + totals.totalEmployerHealthCents;
+  const payments = payrollPaymentAmounts(totals);
 
   const missingOtherDeductionsAccount =
     totals.totalOtherDeductionsCents > 0 &&
@@ -842,31 +880,31 @@ export function buildPayrollGlPreview(input: {
       legKey: "NET_WAGES_PAYABLE",
       side: "CREDIT",
       accountId: mapping.netWagesPayableAccountId,
-      amountCents: totals.totalNetPayableCents,
+      amountCents: payments.NET_WAGES_PAYABLE,
     },
     {
       legKey: "INCOME_TAX_PAYABLE",
       side: "CREDIT",
       accountId: mapping.incomeTaxPayableAccountId,
-      amountCents: totals.totalIncomeTaxCents,
+      amountCents: payments.INCOME_TAX_PAYABLE,
     },
     {
       legKey: "SOCIAL_FUND_PAYABLE",
       side: "CREDIT",
       accountId: mapping.socialFundPayableAccountId,
-      amountCents: socialPayable,
+      amountCents: payments.SOCIAL_FUND_PAYABLE,
     },
     {
       legKey: "HEALTH_FUND_PAYABLE",
       side: "CREDIT",
       accountId: mapping.healthFundPayableAccountId,
-      amountCents: healthPayable,
+      amountCents: payments.HEALTH_FUND_PAYABLE,
     },
     {
       legKey: "OTHER_DEDUCTIONS_PAYABLE",
       side: "CREDIT",
       accountId: mapping.otherDeductionsPayableAccountId,
-      amountCents: totals.totalOtherDeductionsCents,
+      amountCents: payments.OTHER_DEDUCTIONS_PAYABLE,
     },
   ];
 
@@ -954,3 +992,31 @@ export const SAMPLE_SYNTHETIC_PAYROLL_CSV = [
   "EMP-001,CC-ENG,3000.00,756.00,300.00,282.00,120.00,418.00,0.00,2180.00",
   "EMP-002,CC-OPS,2500.00,630.00,250.00,235.00,100.00,315.00,50.00,1800.00",
 ].join("\n");
+
+export function translateParseFailure(
+  t: PayrollImportT,
+  code: ParsePayrollFailureCode,
+  lineNumber: number | undefined,
+): ReturnType<PayrollImportT> {
+  const line = lineNumber ?? 0;
+  switch (code) {
+    case "EMPTY_PAYLOAD":
+      return t("errors.parse.emptyPayload");
+    case "INVALID_HEADER":
+      return t("errors.parse.invalidHeader");
+    case "INVALID_JSON":
+      return t("errors.parse.invalidJson");
+    case "INVALID_ROW_COLUMN_COUNT":
+      return t("errors.parse.invalidRowColumnCount", { line });
+    case "INVALID_EMPLOYEE_REF":
+      return t("errors.parse.invalidEmployeeRef", { line });
+    case "INVALID_AMOUNT":
+      return t("errors.parse.invalidAmount", { line });
+    case "NO_LINES":
+      return t("errors.parse.noLines");
+    case "TOO_MANY_LINES":
+      return t("errors.parse.tooManyLines");
+    default:
+      return t("errors.parse.totalTooLarge");
+  }
+}

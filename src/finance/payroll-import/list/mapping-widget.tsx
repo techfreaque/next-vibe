@@ -36,6 +36,10 @@ export function PayrollMappingWidget({
   const companyId = form.watch("companyId");
 
   const openList = (): void => {
+    if (canGoBack) {
+      pop();
+      return;
+    }
     void (async (): Promise<void> => {
       const def = await import("./definition");
       push(def.default.GET, {
@@ -104,41 +108,49 @@ export function PayrollMappingWidget({
             <AccountFieldWidget
               fieldName="grossWageExpenseAccountId"
               field={field.children.grossWageExpenseAccountId}
+              presentation="cost"
               types={["EXPENSE"]}
             />
             <AccountFieldWidget
               fieldName="employerSocialExpenseAccountId"
               field={field.children.employerSocialExpenseAccountId}
+              presentation="cost"
               types={["EXPENSE"]}
             />
             <AccountFieldWidget
               fieldName="employerHealthExpenseAccountId"
               field={field.children.employerHealthExpenseAccountId}
+              presentation="cost"
               types={["EXPENSE"]}
             />
             <AccountFieldWidget
               fieldName="netWagesPayableAccountId"
               field={field.children.netWagesPayableAccountId}
+              presentation="cost"
               types={["LIABILITY"]}
             />
             <AccountFieldWidget
               fieldName="incomeTaxPayableAccountId"
               field={field.children.incomeTaxPayableAccountId}
+              presentation="cost"
               types={["LIABILITY"]}
             />
             <AccountFieldWidget
               fieldName="socialFundPayableAccountId"
               field={field.children.socialFundPayableAccountId}
+              presentation="cost"
               types={["LIABILITY"]}
             />
             <AccountFieldWidget
               fieldName="healthFundPayableAccountId"
               field={field.children.healthFundPayableAccountId}
+              presentation="cost"
               types={["LIABILITY"]}
             />
             <AccountFieldWidget
               fieldName="otherDeductionsPayableAccountId"
               field={field.children.otherDeductionsPayableAccountId}
+              presentation="cost"
               types={["LIABILITY"]}
             />
           </Div>
