@@ -19,7 +19,7 @@ import type {
   LeadFiguresRequestOutput,
   LeadFiguresResponseOutput,
 } from "./definition";
-import { funnelFigures } from "./funnels";
+import { FUNNEL_FIGURES, funnelFigures } from "./funnels";
 import { landingPageFigures } from "./landing-pages";
 
 export class LeadFiguresRepository {
@@ -50,7 +50,7 @@ export class LeadFiguresRepository {
       wantsFigure(data.figures, ...ACQUISITION_FIGURES)
         ? acquisitionFigures(data, logger, locale, actor)
         : success({}),
-      wantsFigure(data.figures, "leadFunnel", "signupFunnel")
+      wantsFigure(data.figures, ...FUNNEL_FIGURES)
         ? funnelFigures(data, logger, locale)
         : success({}),
       wantsFigure(

@@ -5,6 +5,7 @@ import "server-only";
  * overall and per segment (source, ref code, ...).
  */
 import { type SQL, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -13,9 +14,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { leadEngagements } from "next-vibe/identity/lead/db";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import type {
   BreakdownRow,
   TimeSeries,
@@ -23,6 +28,7 @@ import type {
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import {
   fillBuckets,
+  nextBucket,
   serializeWindow,
   toDayKey,
 } from "next-vibe/unified-ui/analytics/window";
@@ -42,7 +48,7 @@ import { expiryDedupeKeySql } from "@/user/public/signup/events";
 import { resolveLeadWindow } from "../acquisition/repository";
 import { notBotFamilySql } from "../bot-sql";
 import { LeadDimension } from "../enum";
-import type { LeadSegmentFilters } from "../filters";
+import { type LeadSegmentFilters, pickSegmentFilters } from "../filters";
 import {
   andAll,
   dimensionColumn,
@@ -60,6 +66,7 @@ import type {
   FunnelReportResponseOutput,
 } from "./definition";
 import type { FunnelReportT } from "./i18n";
+import { funnelDashboard } from "./layout";
 
 /** Step keys in funnel order. */
 export const FUNNEL_STEPS = [
@@ -280,6 +287,53 @@ function withRates(row: StepRow): Record<string, number> {
 }
 
 export class FunnelReportRepository {
+  static async openDashboard(
+    data: FunnelReportRequestOutput,
+    t: FunnelReportT,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<FunnelReportResponseOutput>> {
+    const preset = data.period ? sensePeriodRange(data.period) : null;
+    const request = preset
+      ? {
+          ...data,
+          range: AnalyticsRange.CUSTOM,
+          from: toDayKey(preset.from),
+          to: toDayKey(new Date(preset.to.getTime() - 1)),
+        }
+      : data;
+    const report = await this.getReport(request, t, logger);
+    if (!report.success) {
+      return report;
+    }
+    const { window: period } = report.data;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: funnelDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: true,
+      period: data.period,
+      editing: data.editing,
+      defaultRange: {
+        from: new Date(period.from),
+        to: nextBucket(new Date(period.to), "day"),
+      },
+      defaultSourceParams: period.previousFrom ? undefined : { compare: false },
+      sourceParams: {
+        ...pickSegmentFilters(request),
+        funnelDimension: report.data.dimensionUsed,
+        funnelInReport: true,
+        ...(request.granularity ? { granularity: request.granularity } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getReport(
     data: FunnelReportRequestOutput,
     t: FunnelReportT,

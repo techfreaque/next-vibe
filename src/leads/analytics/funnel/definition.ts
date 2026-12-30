@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -106,6 +107,11 @@ const exampleResponse = {
   ],
 };
 
+const { view: dashboardView, ...dashboardControls } = dashboardFields(
+  scopedTranslation,
+  { period: "get.response.window" },
+);
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -132,6 +138,8 @@ const { GET } = createEndpoint({
     render: FunnelReportWidget,
     children: {
       ...analyticsWindowFields,
+      ...dashboardControls,
+      view: { ...dashboardView, schema: dashboardView.schema.optional() },
       ...leadSegmentFields,
       dimension: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -23,6 +23,7 @@ import { z } from "zod";
 import abuseDefinition from "../abuse/definition";
 import acquisitionDefinition from "../acquisition/definition";
 import { leadSegmentFields } from "../filters";
+import funnelDefinition from "../funnel/definition";
 import { landingPageFilters } from "../landing-pages/definition";
 import { FUNNEL_FIGURES_ALIAS } from "./constants";
 import { scopedTranslation } from "./translations";
@@ -112,6 +113,50 @@ const { GET } = createEndpoint({
       }),
       landingCoverage: senseFigureField(scopedTranslation, "scalar", {
         label: "landing.coverage",
+      }),
+      funnelDimension: funnelDefinition.GET.fields.children.dimension,
+      funnelInReport: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "figures.leadFunnel",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
+      funnelHumanLeads: senseFigureField(scopedTranslation, "scalar", {
+        label: "leadAnalytics.metrics.notBotLeads",
+      }),
+      funnelSignupRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.signupRate",
+      }),
+      funnelPayRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.payRate",
+      }),
+      funnelOverallRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.overallRate",
+      }),
+      funnelTrend: senseFigureField(scopedTranslation, "series", {
+        label: "funnel.trendTitle",
+      }),
+      funnelSignupStarted: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.started",
+      }),
+      funnelConfirmRate: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.confirmRate",
+      }),
+      funnelSignupBounced: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.bounced",
+      }),
+      funnelSignupExpired: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.expired",
+      }),
+      funnelCreditWallGuests: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.creditWallGuests",
+      }),
+      funnelCreditWallAccounts: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.creditWallAccounts",
+      }),
+      funnelConsentDeclined: senseFigureField(scopedTranslation, "scalar", {
+        label: "funnel.consentDeclined",
       }),
       leadFunnel: senseFigureField(scopedTranslation, "funnel", {
         label: "figures.leadFunnel",
