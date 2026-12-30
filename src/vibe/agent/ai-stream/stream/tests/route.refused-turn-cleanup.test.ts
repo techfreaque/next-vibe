@@ -13,6 +13,7 @@ import { KeyedRemoteSignal } from "next-vibe/realtime/server/keyed-signal";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
+import { agentEnv } from "../../../env";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { ChatModelId } from "../../models";
 import { AiStreamRepository } from "../../repository";
@@ -31,6 +32,12 @@ afterEach(async () => {
 it("stops listening for Stop and for background results after a refusal", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
+  // Setup asks for a key. The model is never called.
+  const originalKey = agentEnv.UNCENSORED_AI_API_KEY;
+  agentEnv.UNCENSORED_AI_API_KEY = "never-called";
+  cleanups.push(() => {
+    agentEnv.UNCENSORED_AI_API_KEY = originalKey;
+  });
   const buyer = await createE2ECreditUser("refused-turn-cleanup", 50);
   cleanups.push(buyer.remove);
 
