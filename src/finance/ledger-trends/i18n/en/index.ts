@@ -51,6 +51,7 @@ export const translations = {
     monthsTitle: "Forecast by month",
   },
   fields: {
+    method: "Method",
     currencyPlaceholder: "Company currency",
     moreOptions: "More options",
     companyId: "Company",

@@ -144,6 +144,18 @@ export const translations: typeof enTranslations = {
         description: "कैश बुक के अनुसार अभी हर गल्ले में कितना है",
         desk: "गल्ला",
       },
+      ledgerForecast: {
+        historyMonths: "हिस्ट्री के महीने",
+        horizonMonths: "आगे के महीने",
+        currency: "मुद्रा",
+        dimension: "कॉस्ट सेंटर या प्रोजेक्ट",
+        revenue: "अनुमानित आय",
+        expenses: "अनुमानित खर्च",
+        result: "अनुमानित मुनाफ़ा",
+        months: "महीने के हिसाब से अनुमान",
+        history: "हिस्ट्री कब से",
+        notes: "आय और खर्च का अनुमान",
+      },
       resultForecast: {
         label: "हर महीने का अनुमानित लाभ",
         description: "अगले छह महीनों की आय, खर्च और लाभ, दर्ज महीनों के आधार पर",

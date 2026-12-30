@@ -150,6 +150,18 @@ export const translations: typeof enTranslations = {
         description: "Lo que hay ahora en cada caja según el libro de caja",
         desk: "Caja",
       },
+      ledgerForecast: {
+        historyMonths: "Meses de historial",
+        horizonMonths: "Meses hacia delante",
+        currency: "Moneda",
+        dimension: "Centro de coste o proyecto",
+        revenue: "Ingresos previstos",
+        expenses: "Gastos previstos",
+        result: "Beneficio previsto",
+        months: "Previsión por mes",
+        history: "Historial desde",
+        notes: "Previsión de ingresos y gastos",
+      },
       resultForecast: {
         label: "Beneficio previsto por mes",
         description:

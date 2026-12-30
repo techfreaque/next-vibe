@@ -28,6 +28,8 @@ import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import { companies } from "@/companies/db";
 import { scopedTranslation as budgetTranslation } from "@/finance/budgets/i18n";
 import { BudgetVarianceRepository } from "@/finance/budgets/variance/repository";
+import { ledgerForecastFigures } from "@/finance/ledger-trends/forecast/figures";
+import { LEDGER_FORECAST_ALIAS } from "@/finance/ledger-trends/forecast/layout";
 import { LedgerForecastRepository } from "@/finance/ledger-trends/forecast/repository";
 import { scopedTranslation as trendsTranslation } from "@/finance/ledger-trends/i18n";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
@@ -67,7 +69,18 @@ export const bookedResultReaders: readonly FigureReader[] = [
 export const resultReaders: readonly FigureReader[] = [
   ...bookedResultReaders,
   { figures: ["planAndActual"], read: readPlan },
-  { figures: ["resultForecast"], read: readResultForecast },
+  {
+    figures: [
+      "resultForecast",
+      "ledgerForecastRevenue",
+      "ledgerForecastExpenses",
+      "ledgerForecastResult",
+      "ledgerForecastMonths",
+      "ledgerForecastHistory",
+      "ledgerForecastNotes",
+    ],
+    read: readResultForecast,
+  },
   { figures: ["breakEven", "safetyMargin"], read: readBreakEven },
   { figures: ["resultByDimension"], read: readDimensions },
   { figures: ["equity"], read: readEquity },
@@ -316,17 +329,33 @@ async function readPlan({
 async function readResultForecast({
   companyId,
   now,
+  asked,
+  ledgerForecast,
   user,
   logger,
   locale,
   t,
 }: Scope): Promise<ResponseType<Figures>> {
+  const asOf = asked ? reportDays(asked, now).to : now;
+  const request = {
+    companyId,
+    ...(ledgerForecast?.historyMonths
+      ? { historyMonths: ledgerForecast.historyMonths }
+      : {}),
+    ...(ledgerForecast?.horizonMonths
+      ? { horizonMonths: ledgerForecast.horizonMonths }
+      : {}),
+    ...(ledgerForecast?.currency ? { currency: ledgerForecast.currency } : {}),
+    ...(ledgerForecast?.dimensionId
+      ? { dimensionId: ledgerForecast.dimensionId }
+      : {}),
+  };
   const report = await LedgerForecastRepository.calculate(
-    { companyId },
+    request,
     user.id,
     logger,
     locale,
-    now,
+    asOf,
   );
   if (!report.success) {
     return report;
@@ -340,13 +369,14 @@ async function readResultForecast({
     profit: "result",
   } as const;
   return success({
+    ...ledgerForecastFigures(report.data, locale),
     resultForecast: {
       kind: "series",
       granularity: "month",
       link: {
-        tool: "finance-forecast",
+        tool: LEDGER_FORECAST_ALIAS,
         label: trendsTranslation.scopedT(locale).t("forecast.title"),
-        data: { companyId },
+        data: request,
       },
       lines: RESULT.map((key) => ({
         key,

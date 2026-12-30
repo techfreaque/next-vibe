@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
     monthsTitle: "Proyeksi per bulan",
   },
   fields: {
+    method: "Metode",
     currencyPlaceholder: "Mata uang perusahaan",
     moreOptions: "Opsi lainnya",
     companyId: "Perusahaan",

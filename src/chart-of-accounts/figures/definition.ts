@@ -86,6 +86,33 @@ const { GET } = createEndpoint({
         label: "get.figures.cashForecast.label",
         schema: z.boolean().optional(),
       }),
+      ledgerForecastHistoryMonths: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.figures.ledgerForecast.historyMonths",
+        schema: z.coerce.number().int().min(6).max(60).optional(),
+      }),
+      ledgerForecastHorizonMonths: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.figures.ledgerForecast.horizonMonths",
+        schema: z.coerce.number().int().min(1).max(24).optional(),
+      }),
+      ledgerForecastCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.ledgerForecast.currency",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      ledgerForecastDimension: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.figures.ledgerForecast.dimension",
+        schema: z.uuid().optional(),
+      }),
       cashBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashBalance.label",
         description: "get.figures.cashBalance.description",
@@ -125,6 +152,24 @@ const { GET } = createEndpoint({
       resultForecast: senseFigureField(scopedTranslation, "series", {
         label: "get.figures.resultForecast.label",
         description: "get.figures.resultForecast.description",
+      }),
+      ledgerForecastRevenue: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerForecast.revenue",
+      }),
+      ledgerForecastExpenses: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerForecast.expenses",
+      }),
+      ledgerForecastResult: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.ledgerForecast.result",
+      }),
+      ledgerForecastMonths: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerForecast.months",
+      }),
+      ledgerForecastHistory: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerForecast.history",
+      }),
+      ledgerForecastNotes: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.ledgerForecast.notes",
       }),
       breakEven: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.breakEven.label",

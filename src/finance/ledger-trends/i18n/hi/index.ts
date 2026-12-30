@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
     monthsTitle: "महीने के हिसाब से अनुमान",
   },
   fields: {
+    method: "तरीका",
     currencyPlaceholder: "कंपनी की मुद्रा",
     moreOptions: "और विकल्प",
     companyId: "कंपनी",

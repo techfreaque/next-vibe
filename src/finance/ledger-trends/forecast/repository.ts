@@ -16,11 +16,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { findLedgerReportCompany } from "@/chart-of-accounts/shared/report-currency";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 import { recurringInvoiceSchedules } from "@/payment/db";
 
 import { scopedTranslation } from "../i18n";
@@ -35,14 +38,56 @@ import {
 } from "../model";
 import { lastCompleteMonth, loadLedgerMonthSeries } from "../series";
 import type {
+  LedgerForecastDashboardResponse,
   LedgerForecastRequest,
   LedgerForecastResponse,
 } from "./definition";
+import { ledgerForecastDashboard } from "./layout";
 
 const DEFAULT_HISTORY = 24;
 const DEFAULT_HORIZON = 6;
 
 export class LedgerForecastRepository {
+  static async openDashboard(
+    data: LedgerForecastRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<LedgerForecastDashboardResponse>> {
+    const report = await this.calculate(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const access = await getDocumentAccess(user.id, {
+      companyId: data.companyId,
+    });
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: ledgerForecastDashboard,
+      title: scopedTranslation.scopedT(locale).t("forecast.title"),
+      companyId: data.companyId,
+      canShare: access?.canManage === true,
+      sourceParams: {
+        ...(data.historyMonths
+          ? { ledgerForecastHistoryMonths: data.historyMonths }
+          : {}),
+        ...(data.horizonMonths
+          ? { ledgerForecastHorizonMonths: data.horizonMonths }
+          : {}),
+        ...(data.currency ? { ledgerForecastCurrency: data.currency } : {}),
+        ...(data.dimensionId
+          ? { ledgerForecastDimension: data.dimensionId }
+          : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async calculate(
     data: LedgerForecastRequest,
     userId: string,

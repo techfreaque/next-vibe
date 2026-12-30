@@ -151,6 +151,18 @@ export const translations: typeof enTranslations = {
         description: "Isi setiap kas saat ini menurut buku kas",
         desk: "Kas",
       },
+      ledgerForecast: {
+        historyMonths: "Bulan riwayat",
+        horizonMonths: "Bulan ke depan",
+        currency: "Mata uang",
+        dimension: "Pusat biaya atau proyek",
+        revenue: "Proyeksi pendapatan",
+        expenses: "Proyeksi beban",
+        result: "Proyeksi laba",
+        months: "Proyeksi per bulan",
+        history: "Riwayat dari",
+        notes: "Proyeksi pendapatan dan beban",
+      },
       resultForecast: {
         label: "Perkiraan laba per bulan",
         description:

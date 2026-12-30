@@ -150,6 +150,18 @@ export const translations: typeof enTranslations = {
           "Koľko je podľa pokladničnej knihy teraz v každej pokladni",
         desk: "Pokladňa",
       },
+      ledgerForecast: {
+        historyMonths: "Mesiace histórie",
+        horizonMonths: "Mesiace dopredu",
+        currency: "Mena",
+        dimension: "Nákladové stredisko alebo projekt",
+        revenue: "Predpokladané výnosy",
+        expenses: "Predpokladané náklady",
+        result: "Predpokladaný zisk",
+        months: "Prognóza po mesiacoch",
+        history: "História od",
+        notes: "Prognóza výnosov a nákladov",
+      },
       resultForecast: {
         label: "Očakávaný zisk podľa mesiacov",
         description:

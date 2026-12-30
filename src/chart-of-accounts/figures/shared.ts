@@ -39,6 +39,12 @@ export interface Scope {
   forecastAsOfDate?: string;
   forecastCurrency?: string;
   forecastAdjustDelay?: boolean;
+  ledgerForecast?: {
+    historyMonths?: number;
+    horizonMonths?: number;
+    currency?: string;
+    dimensionId?: string;
+  };
   now: Date;
   /** Entries dated later are planned, not earned. */
   tomorrow: Date;

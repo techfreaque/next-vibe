@@ -147,6 +147,18 @@ export const translations = {
         description: "What the cash book says is in each till now",
         desk: "Till",
       },
+      ledgerForecast: {
+        historyMonths: "Months of history",
+        horizonMonths: "Months ahead",
+        currency: "Currency",
+        dimension: "Cost centre or project",
+        revenue: "Forecast revenue",
+        expenses: "Forecast expenses",
+        result: "Forecast profit",
+        months: "Forecast by month",
+        history: "History from",
+        notes: "Revenue and expense forecast",
+      },
       resultForecast: {
         label: "Expected profit by month",
         description:

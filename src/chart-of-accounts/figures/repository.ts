@@ -78,6 +78,12 @@ export class AccountingFiguresRepository {
         forecastAsOfDate: data.forecastAsOfDate,
         forecastCurrency: data.forecastCurrency,
         forecastAdjustDelay: data.forecastAdjustDelay,
+        ledgerForecast: {
+          historyMonths: data.ledgerForecastHistoryMonths,
+          horizonMonths: data.ledgerForecastHorizonMonths,
+          currency: data.ledgerForecastCurrency,
+          dimensionId: data.ledgerForecastDimension,
+        },
         now,
         tomorrow: nextAccountingDay(now),
         user,

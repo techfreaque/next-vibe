@@ -155,6 +155,18 @@ export const translations: typeof enTranslations = {
         description: "Ce que contient chaque caisse selon le livre de caisse",
         desk: "Caisse",
       },
+      ledgerForecast: {
+        historyMonths: "Mois d'historique",
+        horizonMonths: "Mois à venir",
+        currency: "Devise",
+        dimension: "Centre de coûts ou projet",
+        revenue: "Chiffre d'affaires prévu",
+        expenses: "Charges prévues",
+        result: "Résultat prévu",
+        months: "Prévision par mois",
+        history: "Historique du",
+        notes: "Prévision du chiffre d'affaires et des charges",
+      },
       resultForecast: {
         label: "Bénéfice prévu par mois",
         description:

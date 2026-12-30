@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../definition-shared";
 import { ForecastMethodDB, ForecastMethodOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { LEDGER_FORECAST_ALIAS } from "./layout";
 
 const LedgerForecastWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LedgerForecastWidget })),
@@ -47,7 +49,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["finance", "ledger-trends", "forecast"],
-  aliases: ["finance-forecast", "revenue-expense-forecast"],
+  aliases: [LEDGER_FORECAST_ALIAS, "revenue-expense-forecast"],
   allowedRoles: accountingAllowedRoles,
   title: "forecast.title" as const,
   titleShort: "forecast.titleShort" as const,
@@ -66,6 +68,7 @@ const { POST } = createEndpoint({
     render: LedgerForecastWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "fields.historyTo" }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -218,6 +221,18 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: LEDGER_FORECAST_ALIAS,
+          title: "Revenue and expense forecast",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         reportCompanyName: "Example s.r.o.",
         reportCurrency: "EUR",
         historyFrom: "2024-12",
@@ -253,6 +268,10 @@ const { POST } = createEndpoint({
 });
 
 export type LedgerForecastRequest = typeof POST.types.RequestOutput;
-export type LedgerForecastResponse = typeof POST.types.ResponseOutput;
+export type LedgerForecastResponse = Omit<
+  typeof POST.types.ResponseOutput,
+  "view"
+>;
+export type LedgerForecastDashboardResponse = typeof POST.types.ResponseOutput;
 
 export default { POST };

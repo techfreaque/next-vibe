@@ -149,6 +149,18 @@ export const translations: typeof enTranslations = {
         description: "Was laut Kassenbuch gerade in jeder Kasse liegt",
         desk: "Kasse",
       },
+      ledgerForecast: {
+        historyMonths: "Monate Vergangenheit",
+        horizonMonths: "Monate voraus",
+        currency: "Währung",
+        dimension: "Kostenstelle oder Projekt",
+        revenue: "Prognostizierter Umsatz",
+        expenses: "Prognostizierter Aufwand",
+        result: "Prognostiziertes Ergebnis",
+        months: "Prognose nach Monaten",
+        history: "Vergangenheit ab",
+        notes: "Umsatz- und Aufwandsprognose",
+      },
       resultForecast: {
         label: "Erwarteter Gewinn je Monat",
         description:

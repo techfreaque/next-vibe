@@ -147,6 +147,18 @@ export const translations: typeof enTranslations = {
         description: "Ile według księgi kasowej jest teraz w każdej kasie",
         desk: "Kasa",
       },
+      ledgerForecast: {
+        historyMonths: "Miesiące historii",
+        horizonMonths: "Miesiące naprzód",
+        currency: "Waluta",
+        dimension: "MPK lub projekt",
+        revenue: "Prognozowane przychody",
+        expenses: "Prognozowane koszty",
+        result: "Prognozowany zysk",
+        months: "Prognoza według miesięcy",
+        history: "Historia od",
+        notes: "Prognoza przychodów i kosztów",
+      },
       resultForecast: {
         label: "Przewidywany zysk według miesięcy",
         description:
