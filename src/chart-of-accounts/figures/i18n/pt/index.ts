@@ -142,6 +142,19 @@ export const translations: typeof enTranslations = {
         loan: "Empréstimo",
         due: "Vencimento",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Ciclo de conversão de caixa (CCC)",
+        financialLiquidity: "Liquidez e capital de giro",
+        financialProfitability: "Rentabilidade e margens",
+        financialDebt: "Dívida e cobertura",
+        financialEfficiency: "Eficiência e ciclo de conversão de caixa",
+        financialDupont: "Decomposição DuPont ROE de 3 fatores",
+        financialVerticalPnl: "Análise vertical — DRE (% da receita)",
+        financialVerticalBalance:
+          "Análise vertical — Balanço (% do ativo total)",
+        financialRisk: "Pontuações preliminares de saúde e risco",
+      },
       quickRatio: {
         label: "Liquidez seca",
         description:

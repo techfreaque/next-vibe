@@ -119,6 +119,33 @@ const { GET } = createEndpoint({
         label: "get.fields.range",
         schema: z.boolean().optional(),
       }),
+      financialAnalysisCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.financialAnalysis.financialProfitability",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      financialAnalysisCompareFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.fields.range",
+        schema: z.iso.date().optional(),
+      }),
+      financialAnalysisCompareTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.fields.range",
+        schema: z.iso.date().optional(),
+      }),
+      financialAnalysisExactRange: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
+        schema: z.boolean().optional(),
+      }),
       recordsPage: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,
@@ -451,6 +478,36 @@ const { GET } = createEndpoint({
       nextInstalments: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.nextInstalments.label",
         description: "get.figures.nextInstalments.description",
+      }),
+      ebitda: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.financialAnalysis.ebitda",
+      }),
+      cashConversionCycle: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.financialAnalysis.cashConversionCycle",
+      }),
+      financialLiquidity: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialLiquidity",
+      }),
+      financialProfitability: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialProfitability",
+      }),
+      financialDebt: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialDebt",
+      }),
+      financialEfficiency: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialEfficiency",
+      }),
+      financialDupont: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialDupont",
+      }),
+      financialVerticalPnl: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialVerticalPnl",
+      }),
+      financialVerticalBalance: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialVerticalBalance",
+      }),
+      financialRisk: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.financialAnalysis.financialRisk",
       }),
       quickRatio: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.quickRatio.label",

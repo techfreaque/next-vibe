@@ -6,15 +6,21 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import type { SenseResult } from "next-vibe/dataflow/views/contracts/schema";
+import { moneyUnit, wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import type {
+  SenseResult,
+  SenseUnit,
+} from "next-vibe/dataflow/views/contracts/schema";
 import { formatBucketLabel } from "next-vibe/unified-ui/analytics/format";
 
+import { financialAnalysisTables } from "../reports/financial-analysis/figures";
 import { scopedTranslation as analysisTranslation } from "../reports/financial-analysis/i18n";
 import { FinancialAnalysisRepository } from "../reports/financial-analysis/repository";
 import { RATIO_HISTORY_ALIAS } from "../reports/ratio-history/definition";
 import { RatioPeriodKind } from "../reports/ratio-history/enum";
 import { scopedTranslation as historyTranslation } from "../reports/ratio-history/i18n";
 import { RatioHistoryRepository } from "../reports/ratio-history/repository";
+import { nextAccountingDay } from "../shared/journal-validation";
 import {
   type FigureReader,
   type Figures,
@@ -29,11 +35,24 @@ import {
 /** Shares of a whole that can be compared month by month. */
 const MARGINS = ["grossMargin", "netMargin", "equityRatio"] as const;
 const MONTHS = 12;
+const ANALYSIS_TABLES = [
+  "financialLiquidity",
+  "financialProfitability",
+  "financialDebt",
+  "financialEfficiency",
+  "financialDupont",
+  "financialVerticalPnl",
+  "financialVerticalBalance",
+  "financialRisk",
+] as const;
 
 export const ratioReaders: readonly FigureReader[] = [
   {
     figures: [
       ...MARGINS,
+      ...ANALYSIS_TABLES,
+      "ebitda",
+      "cashConversionCycle",
       "quickRatio",
       "currentRatio",
       "debtToEquity",
@@ -59,15 +78,30 @@ type AnalysisRatio =
   | "currentRatio"
   | "debtToEquity"
   | "daysToCollect"
-  | "returnOnEquity";
+  | "returnOnEquity"
+  | "ebitda"
+  | "cashConversionCycle";
 
 /** Ratios of the financial analysis against the same dates a year earlier. */
-async function readRatios(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, now, user, logger, locale } = scope;
+async function readRatios(
+  scope: Scope,
+  asked?: readonly string[],
+): Promise<ResponseType<Figures>> {
+  const { companyId, now, user, logger, locale, analysis } = scope;
   const range = rangeOr(scope, "this-year");
-  const days = reportDays(range, now);
+  const days = analysis?.exactRange
+    ? { from: range.from, to: new Date(range.to.getTime() - 1) }
+    : reportDays(range, now);
   const report = await FinancialAnalysisRepository.getFinancialAnalysis(
-    { companyId, ...days },
+    {
+      companyId,
+      ...days,
+      currency: analysis?.currency,
+      compareFrom: analysis?.compareFrom
+        ? new Date(analysis.compareFrom)
+        : undefined,
+      compareTo: analysis?.compareTo ? new Date(analysis.compareTo) : undefined,
+    },
     logger,
     user,
     locale,
@@ -76,9 +110,13 @@ async function readRatios(scope: Scope): Promise<ResponseType<Figures>> {
     return report;
   }
   const { liquidity, profitability, debt, efficiency } = report.data;
+  const from = new Date(report.data.fromResponse);
+  const to = new Date(report.data.toResponse);
+  const effective = { from, to: nextAccountingDay(to) };
+  const effectiveDays = linkDays({ from, to });
   const ratio = (
     { current, prior }: { current: number | null; prior: number | null },
-    unit?: { kind: "ratio" },
+    unit?: SenseUnit,
     better: "higher" | "lower" = "higher",
   ): Figures[AnalysisRatio] => ({
     kind: "scalar",
@@ -86,15 +124,21 @@ async function readRatios(scope: Scope): Promise<ResponseType<Figures>> {
     current: measured(current),
     baseline: prior === null ? null : measured(prior),
     better,
-    range: interval(range),
+    range: interval(effective),
     link: {
       tool: "coa-financial-analysis",
       label: analysisTranslation.scopedT(locale).t("title"),
-      data: { companyId, ...linkDays(days) },
+      data: {
+        companyId,
+        ...effectiveDays,
+        ...(analysis?.currency ? { currency: analysis.currency } : {}),
+        ...(analysis?.compareFrom ? { compareFrom: analysis.compareFrom } : {}),
+        ...(analysis?.compareTo ? { compareTo: analysis.compareTo } : {}),
+      },
     },
   });
   const share = { kind: "ratio" } as const;
-  return success({
+  const ratios = {
     quickRatio: ratio(liquidity.quickRatio),
     currentRatio: ratio(liquidity.currentRatio),
     grossMargin: ratio(profitability.grossMargin, share),
@@ -103,7 +147,24 @@ async function readRatios(scope: Scope): Promise<ResponseType<Figures>> {
     equityRatio: ratio(debt.equityRatio, share),
     debtToEquity: ratio(debt.debtToEquity, undefined, "lower"),
     daysToCollect: ratio(efficiency.dso, undefined, "lower"),
-  } satisfies Record<AnalysisRatio, Figures[AnalysisRatio]>);
+    ebitda: ratio(profitability.ebitda, moneyUnit(report.data.reportCurrency)),
+    cashConversionCycle: ratio(
+      efficiency.cashConversionCycle,
+      undefined,
+      "lower",
+    ),
+  } satisfies Record<AnalysisRatio, Figures[AnalysisRatio]>;
+  return success({
+    ...ratios,
+    ...(wantsFigure(asked, ...ANALYSIS_TABLES)
+      ? financialAnalysisTables(
+          report.data,
+          locale,
+          effective,
+          scope.recordsPage ?? 1,
+        )
+      : {}),
+  });
 }
 
 /** Rows, because a month without sales has no margin and a line would say 0. */

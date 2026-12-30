@@ -144,6 +144,19 @@ export const translations: typeof enTranslations = {
         loan: "Préstamo",
         due: "Vence",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Ciclo de conversión de efectivo (CCC)",
+        financialLiquidity: "Liquidez y capital circulante",
+        financialProfitability: "Rentabilidad y márgenes",
+        financialDebt: "Deuda y cobertura",
+        financialEfficiency: "Eficiencia y ciclo de conversión de efectivo",
+        financialDupont: "Descomposición DuPont ROE de 3 factores",
+        financialVerticalPnl: "Análisis vertical: PyG (% de ingresos)",
+        financialVerticalBalance:
+          "Análisis vertical: Balance (% de activos totales)",
+        financialRisk: "Puntuaciones preliminares de riesgo financiero",
+      },
       quickRatio: {
         label: "Liquidez inmediata",
         description:

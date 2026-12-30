@@ -10,11 +10,6 @@ export const { GET, tools } = endpointsHandler({
     email: undefined,
     dbPool: "long-running",
     handler: async ({ data, logger, user, locale }) =>
-      FinancialAnalysisRepository.getFinancialAnalysis(
-        data,
-        logger,
-        user,
-        locale,
-      ),
+      FinancialAnalysisRepository.openDashboard(data, logger, user, locale),
   },
 });

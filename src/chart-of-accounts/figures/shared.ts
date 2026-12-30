@@ -53,6 +53,12 @@ export interface Scope {
     detail?: boolean;
     exactRange?: boolean;
   };
+  analysis?: {
+    currency?: string;
+    compareFrom?: string;
+    compareTo?: string;
+    exactRange?: boolean;
+  };
   recordsPage?: number;
   cashDeskId?: string;
   forecastAsOfDate?: string;

@@ -142,6 +142,19 @@ export const translations: typeof enTranslations = {
         loan: "Kredit",
         due: "Fällig",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Geldumschlagsdauer (CCC)",
+        financialLiquidity: "Liquidität & Working Capital",
+        financialProfitability: "Rentabilität & Margen",
+        financialDebt: "Verschuldung & Zinsdeckung",
+        financialEfficiency: "Effizienz & Geldumschlagsdauer",
+        financialDupont: "DuPont-3-Faktor-ROE-Zerlegung",
+        financialVerticalPnl: "Vertikale Analyse der GuV (% vom Umsatz)",
+        financialVerticalBalance:
+          "Vertikale Analyse der Bilanz (% der Bilanzsumme)",
+        financialRisk: "Vorläufige Bonitäts- und Risikobewertungen",
+      },
       quickRatio: {
         label: "Liquidität 2. Grades",
         description:

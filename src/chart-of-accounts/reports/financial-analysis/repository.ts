@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -47,6 +48,7 @@ import type {
   FinancialAnalysisResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { financialAnalysisDashboard } from "./layout";
 import {
   computeFinancialAnalysis,
   inclusivePeriodDays,
@@ -147,6 +149,54 @@ function resolveComparisonDates(
 }
 
 export class FinancialAnalysisRepository {
+  static async openDashboard(
+    data: FinancialAnalysisRequestOutput,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<FinancialAnalysisResponseOutput>> {
+    const report = await this.getFinancialAnalysis(data, logger, user, locale);
+    if (!report.success) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: financialAnalysisDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      actor: { user, locale },
+      companyId: report.data.reportCompanyId,
+      canShare: false,
+      defaultRange: {
+        from: new Date(report.data.fromResponse),
+        to: nextAccountingDay(new Date(report.data.toResponse)),
+      },
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        financialAnalysisCurrency: report.data.reportCurrency,
+        ...(data.recordsPage ? { recordsPage: data.recordsPage } : {}),
+        ...(data.compareFrom
+          ? {
+              financialAnalysisCompareFrom: new Date(data.compareFrom)
+                .toISOString()
+                .slice(0, 10),
+            }
+          : {}),
+        ...(data.compareTo
+          ? {
+              financialAnalysisCompareTo: new Date(data.compareTo)
+                .toISOString()
+                .slice(0, 10),
+            }
+          : {}),
+      },
+      defaultSourceParams: { financialAnalysisExactRange: true },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getFinancialAnalysis(
     data: FinancialAnalysisRequestOutput,
     logger: EndpointLogger,

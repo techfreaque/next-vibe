@@ -95,6 +95,12 @@ export class AccountingFiguresRepository {
           detail: data.dimensionReportDetail,
           exactRange: data.dimensionReportExactRange,
         },
+        analysis: {
+          currency: data.financialAnalysisCurrency,
+          compareFrom: data.financialAnalysisCompareFrom,
+          compareTo: data.financialAnalysisCompareTo,
+          exactRange: data.financialAnalysisExactRange,
+        },
         recordsPage: data.recordsPage,
         cashDeskId: data.cashDeskId,
         forecastAsOfDate: data.forecastAsOfDate,

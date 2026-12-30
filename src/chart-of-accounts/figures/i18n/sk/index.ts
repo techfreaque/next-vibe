@@ -142,6 +142,18 @@ export const translations: typeof enTranslations = {
         loan: "Úver",
         due: "Splatnosť",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Cyklus obratu peňazí (CCC)",
+        financialLiquidity: "Likvidita a pracovný kapitál",
+        financialProfitability: "Rentabilita a marže",
+        financialDebt: "Zadlženosť a úrokové krytie",
+        financialEfficiency: "Aktivita a cyklus obratu peňazí",
+        financialDupont: "DuPont 3-faktorový rozklad ROE",
+        financialVerticalPnl: "Vertikálna analýza — Výsledovka (% z výnosov)",
+        financialVerticalBalance: "Vertikálna analýza — Súvaha (% z aktív)",
+        financialRisk: "Predbežné modely finančného zdravia a rizika",
+      },
       quickRatio: {
         label: "Bežná likvidita",
         description:

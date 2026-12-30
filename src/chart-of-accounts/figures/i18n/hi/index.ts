@@ -138,6 +138,18 @@ export const translations: typeof enTranslations = {
         loan: "लोन",
         due: "देय तारीख",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "नकद रूपांतरण चक्र (CCC)",
+        financialLiquidity: "तरलता और कार्यशील पूंजी",
+        financialProfitability: "लाभप्रदता और मार्जिन",
+        financialDebt: "ऋण और कवरेज",
+        financialEfficiency: "दक्षता और नकद रूपांतरण चक्र",
+        financialDupont: "ड्यूपॉन्ट 3-कारक ROE विश्लेषण",
+        financialVerticalPnl: "ऊर्ध्वाधर विश्लेषण — लाभ-हानि (राजस्व का %)",
+        financialVerticalBalance: "ऊर्ध्वाधर विश्लेषण — बैलेंस शीट (कुल संपत्ति का %)",
+        financialRisk: "ड्राफ्ट वित्तीय स्वास्थ्य और जोखिम स्कोर",
+      },
       quickRatio: {
         label: "क्विक रेशियो",
         description:

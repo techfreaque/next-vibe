@@ -139,6 +139,19 @@ export const translations: typeof enTranslations = {
         loan: "Kredyt",
         due: "Termin",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Cykl konwersji gotówki (CCC)",
+        financialLiquidity: "Płynność i kapitał obrotowy",
+        financialProfitability: "Rentowność i marże",
+        financialDebt: "Zadłużenie i pokrycie",
+        financialEfficiency: "Sprawność i cykl konwersji gotówki",
+        financialDupont: "3-czynnikowy model DuPont ROE",
+        financialVerticalPnl: "Analiza pionowa — RZiS (% przychodów)",
+        financialVerticalBalance:
+          "Analiza pionowa — Bilans (% sumy bilansowej)",
+        financialRisk: "Robocze modele kondycji i ryzyka",
+      },
       quickRatio: {
         label: "Wskaźnik szybkiej płynności",
         description:

@@ -145,6 +145,18 @@ export const translations: typeof enTranslations = {
         loan: "Pinjaman",
         due: "Jatuh tempo",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Siklus konversi kas (CCC)",
+        financialLiquidity: "Likuiditas & modal kerja",
+        financialProfitability: "Profitabilitas & margin",
+        financialDebt: "Utang & cakupan",
+        financialEfficiency: "Efisiensi & siklus konversi kas",
+        financialDupont: "Dekomposisi DuPont ROE 3 faktor",
+        financialVerticalPnl: "Analisis vertikal — Laba Rugi (% pendapatan)",
+        financialVerticalBalance: "Analisis vertikal — Neraca (% total aset)",
+        financialRisk: "Skor draf kesehatan & risiko keuangan",
+      },
       quickRatio: {
         label: "Rasio cepat",
         description:

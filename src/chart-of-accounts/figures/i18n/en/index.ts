@@ -139,6 +139,20 @@ export const translations = {
         loan: "Loan",
         due: "Due",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Cash conversion cycle (CCC)",
+        financialLiquidity: "Liquidity & working capital",
+        financialProfitability: "Profitability & margins",
+        financialDebt: "Debt & coverage",
+        financialEfficiency: "Efficiency & cash conversion cycle",
+        financialDupont: "DuPont 3-factor ROE decomposition",
+        financialVerticalPnl:
+          "Vertical analysis — Profit & Loss (% of revenue)",
+        financialVerticalBalance:
+          "Vertical analysis — Balance Sheet (% of total assets)",
+        financialRisk: "Draft financial health & risk scores",
+      },
       quickRatio: {
         label: "Quick ratio",
         description:

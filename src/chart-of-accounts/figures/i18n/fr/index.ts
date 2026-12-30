@@ -148,6 +148,20 @@ export const translations: typeof enTranslations = {
         loan: "Emprunt",
         due: "Échéance",
       },
+      financialAnalysis: {
+        ebitda: "EBITDA",
+        cashConversionCycle: "Cycle de conversion de trésorerie (CCC)",
+        financialLiquidity: "Liquidité & fonds de roulement",
+        financialProfitability: "Rentabilité & marges",
+        financialDebt: "Endettement & couverture",
+        financialEfficiency: "Efficacité & cycle de conversion de trésorerie",
+        financialDupont: "Décomposition DuPont ROE à 3 facteurs",
+        financialVerticalPnl:
+          "Analyse verticale — Compte de résultat (% du CA)",
+        financialVerticalBalance:
+          "Analyse verticale — Bilan (% du total actif)",
+        financialRisk: "Scores préliminaires de santé et de risque",
+      },
       quickRatio: {
         label: "Liquidité réduite",
         description:

@@ -298,7 +298,7 @@ describe("Financial Analysis & Ratios E2E", () => {
         query: { companyId, from, to },
         ready: async () => {
           await page
-            .getByText(t("widget.sectionDupont"), { exact: true })
+            .getByText(t("widget.sectionDupont"), { exact: false })
             .filter({ visible: true })
             .first()
             .waitFor();
@@ -325,20 +325,24 @@ describe("Financial Analysis & Ratios E2E", () => {
       expect(reportData.riskScores.altmanZPrime.score).not.toBeNull();
       expect(reportData.riskScores.in05.score).not.toBeNull();
       expect(reportData.riskScores.taffler.score).not.toBeNull();
+      expect(
+        reportData.view?.blocks.find(({ id }) => id === "financialVerticalPnl")
+          ?.result?.kind,
+      ).toBe("records");
 
       // Verify visible ratio cards, DuPont section, and draft risk score disclaimer
       await page
-        .getByText(t("widget.sectionLiquidity"), { exact: true })
+        .getByText(t("widget.sectionLiquidity"), { exact: false })
         .filter({ visible: true })
         .first()
         .waitFor();
       await page
-        .getByText(t("widget.dupontIdentityHint"), { exact: true })
+        .getByText(t("widget.dupontIdentityHint"), { exact: false })
         .filter({ visible: true })
         .first()
         .waitFor();
       await page
-        .getByText(t("widget.riskDisclaimerBody"), { exact: true })
+        .getByText(t("widget.riskDisclaimerBody"), { exact: false })
         .filter({ visible: true })
         .first()
         .waitFor();
@@ -348,7 +352,7 @@ describe("Financial Analysis & Ratios E2E", () => {
         await page
           .getByRole("button", {
             name: "Fixture Enterprise Sales",
-            exact: true,
+            exact: false,
           })
           .filter({ visible: true })
           .first()

@@ -13,6 +13,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -26,6 +27,7 @@ import { z } from "zod";
 
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { scopedTranslation } from "./i18n";
+import { FINANCIAL_ANALYSIS_ALIAS } from "./layout";
 
 const FinancialAnalysisWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FinancialAnalysisWidget })),
@@ -424,11 +426,15 @@ const unavailableRiskScore = {
   components: [],
 };
 
+const { view, ...dashboard } = dashboardFields(scopedTranslation, {
+  period: "from.label",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "financial-analysis"],
-  aliases: ["coa-financial-analysis"],
+  aliases: [FINANCIAL_ANALYSIS_ALIAS],
   ui: { kind: "report", scope: "company", job: "close-month" },
   allowedRoles: [
     UserRole.ADMIN,
@@ -450,6 +456,16 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: FinancialAnalysisWidget,
     children: {
+      ...dashboard,
+      recordsPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "title",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
+      view: { ...view, schema: view.schema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
