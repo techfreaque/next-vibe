@@ -43,6 +43,9 @@ export const translations: typeof enTranslations = {
   description:
     "Sprawdź nowe konta klientów i potwierdzenia adresów e-mail. Zestawienie pomija konta pracowników i konta testowe.",
   accounts: "Konta klientów",
+  signupsInPeriod: "Nowe konta",
+  reviewAccounts: "Sprawdź konta",
+  pendingVerification: "Nowe konta oczekujące na weryfikację",
   signups: "Nowe w ciągu 7 dni",
   verified: "E-mail potwierdzony",
   unverified: "E-mail niepotwierdzony",

@@ -43,6 +43,9 @@ export const translations: typeof enTranslations = {
   description:
     "Pantau pendaftaran pelanggan dan verifikasi email. Ringkasan ini tidak mencakup akun staf dan akun uji coba.",
   accounts: "Akun pelanggan",
+  signupsInPeriod: "Akun baru",
+  reviewAccounts: "Tinjau akun",
+  pendingVerification: "Akun baru yang menunggu verifikasi",
   signups: "Akun baru dalam 7 hari",
   verified: "Email terverifikasi",
   unverified: "Email belum terverifikasi",

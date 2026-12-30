@@ -9,6 +9,7 @@ import { UsersSummaryRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definition,
   [Methods.GET]: {
-    handler: async ({ t }) => await UsersSummaryRepository.get(t),
+    handler: ({ data, user, logger, locale }) =>
+      UsersSummaryRepository.openDashboard(data, user, logger, locale),
   },
 });

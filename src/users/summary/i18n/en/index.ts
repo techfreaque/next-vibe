@@ -41,6 +41,9 @@ export const translations = {
   description:
     "Review customer signups and email verification. Staff and test accounts are excluded.",
   accounts: "Customer accounts",
+  signupsInPeriod: "New accounts",
+  reviewAccounts: "Review accounts",
+  pendingVerification: "New accounts awaiting verification",
   signups: "New in 7 days",
   verified: "Verified email",
   unverified: "Unverified email",

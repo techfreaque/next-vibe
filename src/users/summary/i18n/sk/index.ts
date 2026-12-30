@@ -43,6 +43,9 @@ export const translations: typeof enTranslations = {
   description:
     "Skontrolujte nové zákaznícke účty a overenie e-mailových adries. Prehľad nezahŕňa účty zamestnancov ani testovacie účty.",
   accounts: "Zákaznícke účty",
+  signupsInPeriod: "Nové účty",
+  reviewAccounts: "Skontrolovať účty",
+  pendingVerification: "Nové účty čakajúce na overenie",
   signups: "Nové za 7 dní",
   verified: "Overený e-mail",
   unverified: "Neoverený e-mail",

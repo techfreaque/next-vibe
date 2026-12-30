@@ -44,6 +44,9 @@ export const translations: typeof enTranslations = {
   description:
     "Consultez les inscriptions et la vérification des adresses e-mail des clients. Les comptes du personnel et de test sont exclus.",
   accounts: "Comptes clients",
+  signupsInPeriod: "Nouveaux comptes",
+  reviewAccounts: "Examiner les comptes",
+  pendingVerification: "Nouveaux comptes en attente de vérification",
   signups: "Créés en 7 jours",
   verified: "Adresse vérifiée",
   unverified: "Adresse non vérifiée",

@@ -43,6 +43,9 @@ export const translations: typeof enTranslations = {
   description:
     "Prüfe, welche neuen Kunden ihre E-Mail-Adresse bestätigt haben. Personal- und Testkonten sind ausgenommen.",
   accounts: "Kundenkonten",
+  signupsInPeriod: "Neue Konten",
+  reviewAccounts: "Konten prüfen",
+  pendingVerification: "Neue Konten ohne bestätigte E-Mail",
   signups: "Neu in 7 Tagen",
   verified: "E-Mail bestätigt",
   unverified: "E-Mail unbestätigt",

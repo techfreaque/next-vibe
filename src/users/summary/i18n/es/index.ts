@@ -44,6 +44,9 @@ export const translations: typeof enTranslations = {
   description:
     "Consulta las altas de clientes y comprueba quién ha verificado su correo. Se excluyen las cuentas del personal y de prueba.",
   accounts: "Cuentas de clientes",
+  signupsInPeriod: "Cuentas nuevas",
+  reviewAccounts: "Revisar cuentas",
+  pendingVerification: "Cuentas nuevas pendientes de verificación",
   signups: "Altas en 7 días",
   verified: "Correo verificado",
   unverified: "Correo sin verificar",

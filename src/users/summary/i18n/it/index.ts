@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
   description:
     "Controlla quali nuovi clienti hanno verificato l’indirizzo email. Gli account del personale e quelli di prova sono esclusi.",
   accounts: "Account clienti",
+  signupsInPeriod: "Nuovi account",
+  reviewAccounts: "Controlla gli account",
+  pendingVerification: "Nuovi account in attesa di verifica",
   signups: "Nuovi in 7 giorni",
   verified: "Email verificata",
   unverified: "Email da verificare",

@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
   description:
     "Acompanhe os cadastros de clientes e a confirmação de e-mail. As estatísticas excluem contas de funcionários e de teste.",
   accounts: "Contas de clientes",
+  signupsInPeriod: "Novas contas",
+  reviewAccounts: "Rever contas",
+  pendingVerification: "Novas contas a aguardar verificação",
   signups: "Cadastros nos últimos 7 dias",
   verified: "E-mail confirmado",
   unverified: "E-mail pendente de confirmação",

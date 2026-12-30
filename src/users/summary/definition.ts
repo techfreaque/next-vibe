@@ -4,6 +4,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { categorySummarySchema } from "next-vibe/unified-ui/_shared/category-summary";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
@@ -13,14 +19,19 @@ import { z } from "zod";
 
 import { AccountStateFilter, UsersAudience } from "../list/enum";
 import { scopedTranslation } from "./i18n";
+import { USERS_SUMMARY_ALIAS } from "./layout";
 
 const render = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.UsersSummaryWidget })),
 );
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "signupsInPeriod",
+});
+
 const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["users", "summary"],
-  aliases: ["users-admin-summary"],
+  aliases: [USERS_SUMMARY_ALIAS],
   title: "title",
   titleShort: "title",
   description: "description",
@@ -31,8 +42,29 @@ const { GET } = createEndpoint({
   tags: ["title"],
   fields: customWidgetObject({
     render,
-    usage: { response: true },
+    usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "signupsInPeriod",
+        figures: "title",
+      }),
+      accounts: senseFigureField(scopedTranslation, "scalar", {
+        label: "accounts",
+      }),
+      signups: senseFigureField(scopedTranslation, "scalar", {
+        label: "signupsInPeriod",
+      }),
+      verified: senseFigureField(scopedTranslation, "scalar", {
+        label: "verified",
+      }),
+      unverified: senseFigureField(scopedTranslation, "scalar", {
+        label: "unverified",
+      }),
+      pendingVerification: senseFigureField(scopedTranslation, "scalar", {
+        label: "pendingVerification",
+      }),
       summary: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -89,6 +121,7 @@ const { GET } = createEndpoint({
 
   successTypes: { title: "title", description: "description" },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         summary: {
@@ -159,5 +192,6 @@ const { GET } = createEndpoint({
     },
   },
 });
+export type UsersSummaryRequest = typeof GET.types.RequestOutput;
 export type UsersSummaryOutput = typeof GET.types.ResponseOutput;
 export default { GET };
