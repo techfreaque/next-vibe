@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
 import { cn } from "../../../_shared/cn";
-import { moneyNumberFormat } from "../../../_shared/format-money";
+import { moneyCurrencyUnit } from "../../../_shared/format-money";
 import type { ReactFormFieldProps } from "../../../_shared/react-types";
 import type { NumberWidgetSchema } from "../../../_shared/schema-constraints";
 import type { FieldUsageConfig } from "../../../_shared/types";
@@ -106,12 +106,7 @@ export function NumberFieldWidget<
     field.presentation ??
     (inAdminForm ? "quantity" : undefined);
   const percent = isPercentPresentation(presentation);
-  const unit =
-    currency && /^[a-z]{3}$/iu.test(currency)
-      ? moneyNumberFormat(currency, locale)
-          .formatToParts(0)
-          .find(({ type }) => type === "currency")?.value
-      : (currency ?? undefined);
+  const unit = moneyCurrencyUnit(currency, locale);
   const theme = getTheme(field.theme);
 
   const label = field.label ? tField(field.label) : undefined;

@@ -5,8 +5,22 @@ import { ChevronLeftIcon } from "next-vibe/ui/components/icons/ChevronLeftIcon";
 import { ChevronRightIcon } from "next-vibe/ui/components/icons/ChevronRightIcon";
 import type { ComponentProps, JSX, ReactNode } from "react";
 import { DayPicker, type DayPickerProps } from "react-day-picker";
+import {
+  de,
+  enUS,
+  es,
+  fr,
+  hi,
+  id,
+  it,
+  pl,
+  pt,
+  ptBR,
+  sk,
+} from "react-day-picker/locale";
 
 import { useTranslation } from "../../../core/i18n/core/client";
+import { getLanguageFromLocale } from "../../../core/i18n/core/language-utils";
 import { getDateFnsLocale } from "../../../core/i18n/core/localization-utils";
 import { cn } from "../../../unified-ui/_shared/cn";
 import type { StyleType } from "../utils/style-type";
@@ -122,6 +136,8 @@ const getComponents = (
   ...components,
 });
 
+const pickerLocales = { de, en: enUS, es, fr, hi, id, it, pl, pt: ptBR, sk };
+
 // Function overloads to properly type each mode
 function Calendar(props: CalendarPropsSingle): JSX.Element;
 function Calendar(props: CalendarPropsRange): JSX.Element;
@@ -138,9 +154,14 @@ function Calendar(props: CalendarProps): JSX.Element {
   } = props;
   const { locale } = useTranslation();
 
+  const pickerLocale =
+    locale === "pt-PT" ? pt : pickerLocales[getLanguageFromLocale(locale)];
   const sharedProps = {
-    locale: getDateFnsLocale(locale),
     ...monthOptions,
+    locale: monthOptions?.locale ?? {
+      ...getDateFnsLocale(locale),
+      labels: pickerLocale.labels,
+    },
     disabled,
     showOutsideDays,
     className: cn("p-3", className),

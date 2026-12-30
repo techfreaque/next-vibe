@@ -36,6 +36,17 @@ export function moneyNumberFormat(
   });
 }
 
+export function moneyCurrencyUnit(
+  currency: string | null | undefined,
+  locale: string,
+): string | undefined {
+  return currency && /^[a-z]{3}$/iu.test(currency)
+    ? moneyNumberFormat(currency, locale)
+        .formatToParts(0)
+        .find(({ type }) => type === "currency")?.value
+    : (currency ?? undefined);
+}
+
 export function formatMoneyAmount(amount: number, locale: string): string {
   return Number.isFinite(amount)
     ? new Intl.NumberFormat(stableIntlLocale(locale), {
