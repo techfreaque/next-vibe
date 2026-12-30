@@ -12,6 +12,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, locale, t, logger }) =>
-      CronStatsRepository.getStats(data, user, locale, t, logger),
+      CronStatsRepository.open(data, user, locale, t, logger),
   },
 });

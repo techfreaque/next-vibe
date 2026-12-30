@@ -14,6 +14,12 @@ import {
   Methods,
   WidgetType,
 } from "../../../core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "../../../dataflow/dashboard/fields";
+import { dashboardViewSchema } from "../../../dataflow/dashboard/schema";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -42,6 +48,57 @@ import {
   TaskHealthFilterOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+
+const dashboard = dashboardFields(scopedTranslation, { period: "get.title" });
+const source = senseSourceRequestFields(scopedTranslation, {
+  range: "analytics.range.label",
+  figures: "analytics.source.figures",
+});
+
+export const cronStatsFigureFields = {
+  attentionCount: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.attention.title",
+  }),
+  healthyCount: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.healthy",
+  }),
+  runs: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.runs",
+  }),
+  failedRuns: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.failedRuns",
+  }),
+  successRate: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.successRate",
+  }),
+  tasksFailed: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.tasksWithFailures",
+  }),
+  medianDuration: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.p50Duration",
+  }),
+  slowRuns: senseFigureField(scopedTranslation, "scalar", {
+    label: "widget.tile.p95Duration",
+  }),
+  timedOut: senseFigureField(scopedTranslation, "scalar", {
+    label: "figures.timedOut",
+  }),
+  runsOverTime: senseFigureField(scopedTranslation, "series", {
+    label: "widget.chart.runs",
+  }),
+  failuresOverTime: senseFigureField(scopedTranslation, "series", {
+    label: "widget.chart.byTask",
+  }),
+  successOverTime: senseFigureField(scopedTranslation, "series", {
+    label: "widget.chart.successRate",
+  }),
+  medianOverTime: senseFigureField(scopedTranslation, "series", {
+    label: "widget.tile.p50Duration",
+  }),
+  slowOverTime: senseFigureField(scopedTranslation, "series", {
+    label: "widget.tile.p95Duration",
+  }),
+} as const;
 
 const CronStatsContainer = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -139,6 +196,16 @@ const { GET } = createEndpoint({
 
       // === REQUEST FIELDS ===
       ...analyticsWindowFields,
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      figures: source.figures,
+      ...cronStatsFigureFields,
+      range: {
+        ...analyticsWindowFields.range,
+        schema: z
+          .union([analyticsWindowFields.range.schema, source.range.schema])
+          .default(AnalyticsRange.LAST_30_DAYS),
+      },
 
       taskId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

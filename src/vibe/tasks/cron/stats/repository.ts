@@ -26,6 +26,8 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import { analyticsSourceWindow } from "../../../dataflow/dashboard/analytics";
+import { SenseDashboardRepository } from "../../../dataflow/dashboard/repository";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
@@ -74,7 +76,9 @@ import {
   type TaskHealthFilterValue,
   type TaskHealthValue,
 } from "./enum";
+import { cronStatsFigures } from "./figures";
 import type { CronStatsT } from "./i18n";
+import { cronStatsDashboard } from "./layout";
 
 const dur = cronTaskExecutions.durationMs;
 const RECENT_RUNS = 5;
@@ -149,6 +153,59 @@ function matchesFilter(
 }
 
 export class CronStatsRepository {
+  static async open(
+    data: CronStatsGetRequestOutput,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    t: CronStatsT,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<CronStatsGetResponseOutput>> {
+    const result = await CronStatsRepository.getStats(
+      data,
+      user,
+      locale,
+      t,
+      logger,
+    );
+    if (!result.success) {
+      return result;
+    }
+    if (data.figures?.length) {
+      const figures = cronStatsFigures(result.data, data.figures, t, {
+        ...(data.taskId ? { taskId: data.taskId } : {}),
+      });
+      return success({ ...result.data, ...figures });
+    }
+    const { from, to } = result.data.window;
+    const dashboard = await SenseDashboardRepository.open({
+      shipped: cronStatsDashboard,
+      title: t("get.title"),
+      actor: { user, locale },
+      companyId: null,
+      canShare: false,
+      editing: data.editing,
+      period: data.period,
+      defaultRange: {
+        from: new Date(`${from}T00:00:00.000Z`),
+        to: new Date(Date.parse(`${to}T23:59:59.999Z`) + 1),
+      },
+      sourceParams: {
+        ...(data.taskId ? { taskId: data.taskId } : {}),
+        granularity: data.granularity,
+        includeDisabled: data.includeDisabled ?? false,
+      },
+      defaultSourceParams: {
+        ...(typeof data.range === "string" ? { range: data.range } : {}),
+        ...(data.from ? { from: data.from } : {}),
+        ...(data.to ? { to: data.to } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...result.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getStats(
     data: CronStatsGetRequestOutput,
     user: JwtPayloadType,
@@ -229,7 +286,17 @@ export class CronStatsRepository {
         .select({ first: min(cronTaskExecutions.startedAt) })
         .from(cronTaskExecutions)
         .where(kpiScope);
-      const period = resolveAnalyticsWindow(data, now, floorRow?.first ?? null);
+      const period =
+        typeof data.range === "object"
+          ? analyticsSourceWindow({
+              range: data.range,
+              granularity: data.granularity,
+            })
+          : resolveAnalyticsWindow(
+              { ...data, range: data.range },
+              now,
+              floorRow?.first ?? null,
+            );
       const cur = inWindowSql(cronTaskExecutions.startedAt, period);
       const prev = inPreviousWindowSql(cronTaskExecutions.startedAt, period);
 

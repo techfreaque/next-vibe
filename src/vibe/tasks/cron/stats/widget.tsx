@@ -45,6 +45,7 @@ import type { JSX } from "react";
 import { useRef, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { SenseDashboardWidget } from "../../../dataflow/dashboard/widget/dashboard";
 import { isAgentPlatform, isCliPlatform } from "../../../platforms/platforms";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
@@ -68,7 +69,9 @@ import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-al
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { CronTaskStatus, type CronTaskStatusValue } from "../../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
+import { CRON_HISTORY_ALIAS } from "../history/constants";
 import { TaskHistoryScope } from "../history/enum";
+import { CRON_STATS_ALIAS } from "./constants";
 import type statsEndpoints from "./definition";
 import type {
   CronHealthAttentionTask,
@@ -84,6 +87,7 @@ import {
   type TaskHealthValue,
 } from "./enum";
 import type { CronStatsT } from "./i18n";
+import { TREND_FIGURES } from "./layout";
 
 interface WidgetProps {
   field: (typeof statsEndpoints.GET)["fields"];
@@ -1308,6 +1312,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
   const textMode = isCliPlatform(platform) || isAgentPlatform(platform);
 
   const taskId = form?.watch("taskId") ?? "";
+  const reportRange = form?.watch("range");
   const health = form?.watch("health") ?? TaskHealthFilter.ALL;
   const includeParked = form?.watch("includeParked") ?? false;
   const includeDisabled = form?.watch("includeDisabled") ?? false;
@@ -1385,7 +1390,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
       locale={locale}
       period={data.window}
       value={{
-        range: form?.watch("range"),
+        range: typeof reportRange === "string" ? reportRange : undefined,
         granularity: form?.watch("granularity"),
         from: form?.watch("from"),
         to: form?.watch("to"),
@@ -1547,54 +1552,6 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
     />
   );
 
-  const successChart = (
-    <TimeSeriesChart
-      title={t("widget.chart.successRate")}
-      subtitle={t("widget.chart.successRateSubtitle")}
-      buckets={data.successTrend.buckets}
-      bucket={data.window.bucket}
-      series={data.successTrend.series.map((s) => ({
-        key: s.key,
-        label: seriesLabel[s.key] ?? s.key,
-        values: s.values,
-        color: seriesColor(s.key),
-        total: k.successRate.value,
-      }))}
-      variant="bar"
-      format="percent"
-      locale={locale}
-      height={160}
-    />
-  );
-
-  const durationSeries = (key: "p50" | "p95"): readonly number[] =>
-    data.durationTrend.series.find((x) => x.key === key)?.values ?? [];
-  const durationChart = (key: "p50" | "p95"): JSX.Element => (
-    <TimeSeriesChart
-      title={
-        key === "p50"
-          ? t("widget.tile.p50Duration")
-          : t("widget.tile.p95Duration")
-      }
-      subtitle={t("widget.chart.durationSplitSubtitle")}
-      buckets={data.durationTrend.buckets}
-      bucket={data.window.bucket}
-      series={[
-        {
-          key,
-          label: seriesLabel[key] ?? key,
-          values: durationSeries(key),
-          color: key === "p50" ? 1 : 4,
-          total: key === "p95" ? k.p95DurationMs.value : k.p50DurationMs.value,
-        },
-      ]}
-      variant="bar"
-      format="duration"
-      locale={locale}
-      height={150}
-    />
-  );
-
   const nameById = new Map(data.taskOptions.map((o) => [o.id, o.name]));
   const byTaskChart =
     data.failuresByTask.series.length > 0 ? (
@@ -1622,7 +1579,7 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
         <TextReport data={data} t={t} locale={locale} now={now} />
         <Span>{""}</Span>
         <Span>{t("widget.inPeriod")}</Span>
-        {periodTiles}
+        {data.view ? <SenseDashboardWidget inline /> : periodTiles}
         <Span>{""}</Span>
         {showDays ? (
           <>
@@ -1700,27 +1657,6 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
             {t("widget.stabilityPeriod")}
           </Span>
         </Div>
-        <KpiGrid columns={2}>
-          <KpiTile
-            label={t("widget.attention.title")}
-            value={data.attention.length}
-            tone={
-              s.stuck + s.failing > 0
-                ? "negative"
-                : data.attention.length > 0
-                  ? "warning"
-                  : "default"
-            }
-            locale={locale}
-          />
-          <KpiTile
-            label={t("widget.tile.healthy")}
-            value={s.healthy}
-            hint={t("widget.tile.healthyHint", { total: s.enabled })}
-            tone="positive"
-            locale={locale}
-          />
-        </KpiGrid>
         <Div className="flex flex-wrap gap-x-3 gap-y-1">
           {(
             [
@@ -1765,7 +1701,57 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
           ) : null}
         </Div>
         {toolbar}
-        {periodTiles}
+        {data.view ? (
+          <SenseDashboardWidget
+            inline
+            visibleBlock={({ source }) =>
+              !TREND_FIGURES.has(source.figure) || showTrends
+            }
+            onOpenLink={(link) => {
+              if (
+                link.tool === CRON_STATS_ALIAS &&
+                link.data?.health === TaskHealthFilter.WITH_FAILURES
+              ) {
+                setHealth(TaskHealthFilter.WITH_FAILURES);
+                taskTable.current?.scrollIntoView({ block: "start" });
+                taskTable.current?.focus?.();
+                return true;
+              }
+              if (link.tool === CRON_HISTORY_ALIAS) {
+                const {
+                  from,
+                  to,
+                  startDate,
+                  endDate,
+                  taskId: linkedTaskId,
+                  status,
+                } = link.data ?? {};
+                openHistory({
+                  from:
+                    typeof from === "string"
+                      ? from
+                      : typeof startDate === "string"
+                        ? startDate.slice(0, 10)
+                        : undefined,
+                  to:
+                    typeof to === "string"
+                      ? to
+                      : typeof endDate === "string"
+                        ? endDate.slice(0, 10)
+                        : undefined,
+                  taskId:
+                    typeof linkedTaskId === "string" ? linkedTaskId : undefined,
+                  status: typeof status === "string" ? status : undefined,
+                  useReportWindow: false,
+                });
+                return true;
+              }
+              return false;
+            }}
+          />
+        ) : (
+          periodTiles
+        )}
         <Button
           type="button"
           size="sm"
@@ -1778,15 +1764,10 @@ export function CronStatsContainer({ field }: WidgetProps): JSX.Element {
             showTrends ? "widget.chart.hideTrends" : "widget.chart.showTrends",
           )}
         </Button>
-        {showTrends && (
+        {!data.view && showTrends && (
           <>
             {runsChart}
             {byTaskChart}
-            <Div className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-3">
-              {successChart}
-              {durationChart("p50")}
-              {durationChart("p95")}
-            </Div>
           </>
         )}
         {taskId && (
