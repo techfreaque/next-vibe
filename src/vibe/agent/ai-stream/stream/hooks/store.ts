@@ -15,7 +15,8 @@ import { create } from "zustand";
 
 import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 
-import type { ChatMessage } from "../../../chat/db";
+import type { ChatMessage, MessageMetadata } from "../../../chat/db";
+import type { ChatModelId } from "../../models-definitions";
 
 /** A message on its way: the server has not answered its request yet. */
 export interface UnconfirmedSend {
@@ -31,17 +32,26 @@ export interface UnconfirmedSend {
   sawFinish: boolean;
 }
 
+type SentRow = Pick<ChatMessage, "id" | "sequenceId"> & {
+  metadata?: Pick<MessageMetadata, "isQueued"> | null;
+};
+
 /**
- * Whether the server is still without this message. Its row carries a
- * sequence id as soon as the server's copy reached this page.
+ * Whether this user message is the server's copy: a started one carries a
+ * sequence id, a queued one has none yet and says whether it waits.
  */
+export function isServerCopy({ sequenceId, metadata }: SentRow): boolean {
+  return !!sequenceId || typeof metadata?.isQueued === "boolean";
+}
+
+/** Whether the server is still without this message. */
 export function isUnconfirmed(
   send: UnconfirmedSend | undefined,
-  messages: readonly { id: string; sequenceId: string | null }[],
+  messages: readonly SentRow[],
 ): boolean {
   return (
     !!send?.messageId &&
-    !messages.some(({ id, sequenceId }) => id === send.messageId && sequenceId)
+    !messages.some((row) => row.id === send.messageId && isServerCopy(row))
   );
 }
 
@@ -49,8 +59,9 @@ export function isUnconfirmed(
  * AI Stream Lifecycle State - aborting + active incognito streams
  */
 interface AIStreamState {
-  /** Thread IDs where cancel request was sent but stream-finished hasn't arrived */
-  abortingThreads: Set<string>;
+  /** Cancel requests awaiting stream-finished, keyed by thread ID. The value
+   * records whether the incognito keeper needs to retain its subscription. */
+  abortingThreads: Map<string, boolean>;
 
   /**
    * Thread IDs where the POST was fired but the first WS event hasn't arrived.
@@ -78,10 +89,13 @@ interface AIStreamState {
   creditRefusalMessage?: string;
   /** Set when a daily allowance (not the wallet) refused the send. */
   creditRefusalAllowance?: AllowanceRefusal;
+  /** The model the refused message was for. */
+  creditRefusalModel?: ChatModelId;
   setCreditRefusal: (
     value: boolean | CreditPolicyReason,
     message?: string,
     allowance?: AllowanceRefusal,
+    model?: ChatModelId,
   ) => void;
 
   isAborting: (threadId: string) => boolean;
@@ -116,16 +130,17 @@ interface AIStreamState {
  * AI Stream Lifecycle Store
  */
 export const useAIStreamStore = create<AIStreamState>((set, get) => ({
-  abortingThreads: new Set<string>(),
+  abortingThreads: new Map<string, boolean>(),
   pendingThreads: new Set<string>(),
   unconfirmedSends: new Map<string, UnconfirmedSend>(),
   incognitoStreams: new Set<string>(),
   creditRefusal: false,
-  setCreditRefusal: (value, message, allowance): void =>
+  setCreditRefusal: (value, message, allowance, model): void =>
     set({
       creditRefusal: value,
       creditRefusalMessage: value ? message : undefined,
       creditRefusalAllowance: value ? allowance : undefined,
+      creditRefusalModel: value ? model : undefined,
     }),
 
   isAborting: (threadId: string): boolean =>
@@ -133,9 +148,11 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
 
   setAborting: (threadId: string, value: boolean): void =>
     set((state) => {
-      const next = new Set(state.abortingThreads);
+      const next = new Map(state.abortingThreads);
       if (value) {
-        next.add(threadId);
+        const keepIncognito =
+          next.get(threadId) === true || state.incognitoStreams.has(threadId);
+        next.set(threadId, keepIncognito);
       } else {
         next.delete(threadId);
       }
@@ -144,7 +161,7 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
 
   clearThread: (threadId: string): void =>
     set((state) => {
-      const aborting = new Set(state.abortingThreads);
+      const aborting = new Map(state.abortingThreads);
       aborting.delete(threadId);
       const pending = new Set(state.pendingThreads);
       pending.delete(threadId);
@@ -163,7 +180,7 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
         // cancel followed by a new turn kept aborting set until the 15 s
         // safety timeout fired mid-turn).
         if (state.abortingThreads.has(threadId)) {
-          const aborting = new Set(state.abortingThreads);
+          const aborting = new Map(state.abortingThreads);
           aborting.delete(threadId);
           return { pendingThreads: next, abortingThreads: aborting };
         }
@@ -219,7 +236,7 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
       const next = new Set(state.incognitoStreams);
       next.add(threadId);
       if (clearAborting) {
-        const aborting = new Set(state.abortingThreads);
+        const aborting = new Map(state.abortingThreads);
         aborting.delete(threadId);
         return { incognitoStreams: next, abortingThreads: aborting };
       }
@@ -238,12 +255,13 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
 
   reset: (): void =>
     set({
-      abortingThreads: new Set<string>(),
+      abortingThreads: new Map<string, boolean>(),
       pendingThreads: new Set<string>(),
       unconfirmedSends: new Map<string, UnconfirmedSend>(),
       incognitoStreams: new Set<string>(),
       creditRefusal: false,
       creditRefusalMessage: undefined,
       creditRefusalAllowance: undefined,
+      creditRefusalModel: undefined,
     }),
 }));

@@ -46,6 +46,7 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import { scopedTranslation } from "../i18n";
 import { readAttachmentsForResend } from "./attachment-full-read";
 import { isBackingFileGone } from "./attachment-readability";
+import { isServerCopy } from "./store";
 
 /** One chat message (new, regenerated or edited): lost first try and resend. */
 export interface SendAttempt {
@@ -164,12 +165,13 @@ export function hasCachedAdmission(
     !!data.userMessageId &&
     getCachedMessages(data.threadId, data.rootFolderId, logger).some(
       (message) =>
-        !!message.sequenceId &&
         !message.metadata?.isLocalOnly &&
         !message.metadata?.isOptimistic &&
         ((message.id === data.userMessageId &&
-          message.role === ChatMessageRole.USER) ||
-          (message.parentId === data.userMessageId &&
+          message.role === ChatMessageRole.USER &&
+          isServerCopy(message)) ||
+          (!!message.sequenceId &&
+            message.parentId === data.userMessageId &&
             (message.role === ChatMessageRole.ASSISTANT ||
               message.role === ChatMessageRole.TOOL ||
               message.role === ChatMessageRole.ERROR))),

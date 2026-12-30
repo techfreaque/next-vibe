@@ -267,6 +267,12 @@ describe("a message without an answer", () => {
     expect(isUnconfirmed(send(), [{ id: "m1", sequenceId: "s1" }])).toBe(true);
     expect(isUnconfirmed(send(), [{ id: "m2", sequenceId: null }])).toBe(true);
     expect(isUnconfirmed(send(), [{ id: "m2", sequenceId: "s2" }])).toBe(false);
+    // A queued message has no sequence yet. Taken for undelivered, the page put
+    // its "Thinking" placeholder back beside the running answer (T-279).
+    for (const isQueued of [true, false]) {
+      const queued = { id: "m2", sequenceId: null, metadata: { isQueued } };
+      expect(isUnconfirmed(send(), [queued])).toBe(false);
+    }
     // A later send of the thread is not ended by the earlier one.
     store.beginSend("t1", "m3", []);
     expect(store.endSend("t1", "m2")).toBeNull();
