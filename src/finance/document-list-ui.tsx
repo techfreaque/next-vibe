@@ -321,6 +321,7 @@ export function DocumentList({
   filtered,
   activeFilters,
   scopeSummary,
+  summary,
   selecting,
   columns,
   items,
@@ -342,6 +343,7 @@ export function DocumentList({
   filtered: boolean;
   activeFilters?: boolean;
   scopeSummary?: string | null;
+  summary?: ReactNode;
   selecting?: boolean;
   columns: RecordTableProps["columns"];
   items: (RelatedEntityItem & { cells: Readonly<Record<string, ReactNode>> })[];
@@ -457,6 +459,7 @@ export function DocumentList({
           {filters}
         </Div>
       )}
+      {!hasError && summary}
       {hasError && (
         <Div role="alert">
           <ResultBanner

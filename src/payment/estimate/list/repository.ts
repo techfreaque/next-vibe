@@ -5,7 +5,21 @@
 
 import "server-only";
 
-import { and, count, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  max,
+  min,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -16,7 +30,18 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  coveredDays,
+  currencyTable,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { nextBucket, utcDay } from "next-vibe/unified-ui/analytics/window";
+import {
+  sumResourceColumn,
+  toResourceDecimal,
+} from "next-vibe/unified-ui/templates/collection/list-totals";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -37,8 +62,76 @@ import type {
   EstimateListResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { estimateListDashboard } from "./layout";
 
 export class EstimateListRepository {
+  static async openDashboard(
+    data: EstimateListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<EstimateListResponseOutput>> {
+    const report = await this.listEstimates(user.id, data, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const {
+      figures,
+      range,
+      status,
+      customerId,
+      partnerId,
+      search,
+      page,
+      pageSize,
+    } = data;
+    if (figures?.length) {
+      const totals = sumResourceColumn(
+        report.data.estimates.map((estimate) => {
+          const amount = toResourceDecimal(estimate.total);
+          return amount === undefined
+            ? undefined
+            : { amount, currency: estimate.currency };
+        }),
+      );
+      return success({
+        ...report.data,
+        estimatePageTotal: {
+          ...currencyTable(totals, {
+            currency: t("get.response.currency"),
+            value: t("get.response.total"),
+          }),
+          range: range && coveredDays(range),
+          note: `${t("page.label")} ${report.data.currentPage}`,
+        },
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: estimateListDashboard,
+      title: t("widget.title"),
+      companyId: report.data.selectedCompanyId ?? null,
+      canShare: false,
+      range,
+      defaultRange: report.data.estimateWindow,
+      sourceParams: {
+        page,
+        pageSize,
+        ...(status ? { status } : {}),
+        ...(customerId ? { customerId } : {}),
+        ...(partnerId ? { partnerId } : {}),
+        ...(search ? { search } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listEstimates(
     userId: string,
     data: EstimateListRequestOutput,
@@ -98,6 +191,10 @@ export class EstimateListRepository {
         : undefined;
       const where = and(
         inArray(paymentEstimates.companyId, [...companyNames.keys()]),
+        data.range
+          ? gte(paymentEstimates.createdAt, data.range.from)
+          : undefined,
+        data.range ? lt(paymentEstimates.createdAt, data.range.to) : undefined,
         data.status ? eq(paymentEstimates.status, data.status) : undefined,
         data.customerId
           ? eq(paymentEstimates.customerId, data.customerId)
@@ -121,8 +218,12 @@ export class EstimateListRepository {
             )
           : undefined,
       );
-      const [{ value: total }] = await db
-        .select({ value: count() })
+      const [{ value: total, first, last }] = await db
+        .select({
+          value: count(),
+          first: min(paymentEstimates.createdAt),
+          last: max(paymentEstimates.createdAt),
+        })
         .from(paymentEstimates)
         .where(where);
       const pagination = documentPage(total, data.page, pageSize);
@@ -210,6 +311,10 @@ export class EstimateListRepository {
       return success({
         total,
         ...pagination,
+        estimateWindow:
+          first && last
+            ? { from: utcDay(first), to: nextBucket(utcDay(last), "day") }
+            : undefined,
         hasFilters,
         selectedCompanyId: selectedCompanyId ?? null,
         selectedCompanyName: selectedCompanyId

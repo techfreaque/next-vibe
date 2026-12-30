@@ -15,6 +15,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      EstimateListRepository.listEstimates(user.id, data, logger, locale),
+      EstimateListRepository.openDashboard(data, user, logger, locale),
   },
 });

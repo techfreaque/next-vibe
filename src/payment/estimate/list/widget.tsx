@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
@@ -21,7 +22,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 import { useController } from "react-hook-form";
 
 import {
@@ -41,6 +43,19 @@ import { EstimateStatusDB } from "../../enum";
 import type definition from "./definition";
 
 type Row = (typeof definition.GET.types.ResponseOutput)["estimates"][number];
+
+export function EstimateListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definition.GET>()?.view;
+  return (
+    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function EstimateListWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -143,6 +158,7 @@ export function EstimateListWidget(): JSX.Element {
       )}
       scopeSummary={data?.selectedCompanyName}
       selecting={Boolean(onPick)}
+      summary={!onPick && data?.view && <SenseDashboardWidget inline />}
       statusTabs={
         isInteractive && onSubmit ? (
           <DocumentStatusTabs
@@ -298,16 +314,20 @@ export function EstimateListWidget(): JSX.Element {
             : undefined,
         };
       })}
-      pageAmounts={[
-        {
-          column: "total",
-          label: t("get.response.total"),
-          values: (data?.estimates ?? []).map((row) => ({
-            currency: row.currency,
-            amount: row.total,
-          })),
-        },
-      ]}
+      pageAmounts={
+        onPick
+          ? [
+              {
+                column: "total",
+                label: t("get.response.total"),
+                values: (data?.estimates ?? []).map((row) => ({
+                  currency: row.currency,
+                  amount: row.total,
+                })),
+              },
+            ]
+          : undefined
+      }
       pagination={
         data
           ? {

@@ -16,6 +16,12 @@ import {
   type ResourceViewConfig,
   resourceViewRef,
 } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -41,15 +47,40 @@ import estimateDuplicate from "../[estimateId]/duplicate/definition";
 import estimateDetail from "../[estimateId]/get/definition";
 import estimateSend from "../[estimateId]/send/definition";
 import { type EstimateListTranslationKey, scopedTranslation } from "./i18n";
+import { PAYMENT_ESTIMATE_LIST_ALIAS } from "./layout";
 
 const EstimateListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.EstimateListWidget })),
 );
 
+const EstimateListControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.EstimateListControls })),
+);
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "get.response.createdAt",
+});
+
 const fields = customWidgetObject({
   render: EstimateListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "get.response.createdAt",
+      figures: "get.response.total",
+    }),
+    estimatePageTotal: senseFigureField(scopedTranslation, "records", {
+      label: "get.response.total",
+    }),
+    estimateWindow: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z
+        .object({ from: z.coerce.date(), to: z.coerce.date() })
+        .optional(),
+    }),
     // REQUEST FIELDS
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -279,7 +310,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["payment", "estimate", "list"],
-  aliases: ["payment-estimate-list"],
+  aliases: [PAYMENT_ESTIMATE_LIST_ALIAS],
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,
   description: "get.description" as const,
@@ -306,6 +337,7 @@ const { GET } = createEndpoint({
     recordOf: "estimate",
     scope: "company",
     view: {
+      controls: EstimateListControlsLazy,
       rows: "estimates",
       identity: "id",
       title: "estimateNumber",
@@ -336,7 +368,7 @@ const { GET } = createEndpoint({
       calendar: { field: "validUntil", basis: "date" },
       savable: ["status"],
       presets,
-      sums: [{ field: "total", currency: "currency" }],
+      sums: [{ field: "total", currency: "currency", selectionOnly: true }],
       empty: { title: "widget.empty.title", hint: "widget.empty.hint" },
       open: resourceViewRef(fields, "estimates", estimateDetail.GET, {
         urlPathParams: { estimateId: "id" },
