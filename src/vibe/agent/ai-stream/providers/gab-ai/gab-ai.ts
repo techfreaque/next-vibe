@@ -46,6 +46,7 @@ import {
 } from "../routing/route-stall-breaker";
 import { logProviderRequest } from "../wire/debug-file-logger";
 import { createPromptEngineeredProvider } from "../wire/openai-compatible-provider";
+import { markResponseFailureLogged } from "../wire/provider-failure-receipt";
 import {
   surfaceRefusalField,
   surfaceStreamRefusal,
@@ -273,9 +274,18 @@ export function createGabAI(
             model: requestModel,
           },
         );
-        return Response.json(
-          { error: { message: "Gab plan credits are reserved for Arya." } },
-          { status: 503 },
+        // Our own decision, not an outage at Gab: a 402 sends the request to
+        // the model's next route at once, where a 503 was retried three times.
+        return markResponseFailureLogged(
+          Response.json(
+            {
+              error: {
+                message:
+                  "Insufficient balance: the remaining Gab plan credits are reserved for Arya.",
+              },
+            },
+            { status: 402 },
+          ),
         );
       }
       // A model's `refusal` field (dropped by the SDK) ends as the

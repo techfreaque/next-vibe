@@ -1,4 +1,4 @@
-import { jsonSchema, streamText, tool } from "ai";
+import { APICallError, jsonSchema, streamText, tool } from "ai";
 import { expect, afterEach, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -8,6 +8,7 @@ import { ProviderCapAlertRepository } from "@/analytics/api-reliability/provider
 import { ApiProvider } from "../../../models/models";
 import { AbortReason, StreamAbortError } from "../../repository/run-state/constants";
 import { classifyRouteRefusal } from "../routing/content-refusal-failover";
+import { isProviderFailureLogged } from "../wire/provider-failure-receipt";
 import { createGabAI } from "./gab-ai";
 import { clearQuotaReadings, quotaReading, recordQuotaReading } from "../routing/quota-routes";
 import {
@@ -610,7 +611,27 @@ it("reserves the remaining account credits for Arya at dispatch", async () => {
   recordQuotaReading(ApiProvider.GAB_AI, 30, Date.now(), 480);
   const frontier = await provider.chatCompletionRequest("claude-sonnet-5-5", "{}", undefined);
   const arya = await provider.chatCompletionRequest("arya", "{}", undefined);
-  expect(frontier.status).toBe(503);
+  expect(frontier.status).toBe(402);
   expect(arya.status).toBe(200);
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("ends a reserve refusal after one attempt and marks it as recorded", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const send = mock(async () => new Response("ok"));
+  const provider = createGabAI(logger, Object.assign(send, { preconnect: fetch.preconnect }));
+  recordQuotaReading(ApiProvider.GAB_AI, 30, Date.now(), 480);
+  let failure: Error | undefined;
+  const result = streamText({
+    model: provider.chat("gpt-6-1-terra"),
+    prompt: "Fixture",
+    onError: ({ error }) => {
+      failure = error instanceof Error ? error : undefined;
+    },
+  });
+  await result.consumeStream();
+  expect(APICallError.isInstance(failure) && failure.statusCode).toBe(402);
+  expect(failure && isProviderFailureLogged(failure)).toBe(true);
+  expect(failure && classifyRouteRefusal(failure)).toBe("insufficient-balance");
+  expect(send).not.toHaveBeenCalled();
 });
