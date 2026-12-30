@@ -344,6 +344,44 @@ class Evidence(unittest.TestCase):
         self.assertEqual((metadata["occurrences"], metadata["upstreamReadiness"]), (1, "v1-admission-unnamed"))
         self.assertEqual(metadata["hostRuntimeReceipt"]["upstreamReadinessDetail"], "foreign-listener-status-503")
 
+    def test_relay_refusals_and_terminal_failures_have_separate_error_groups(self):
+        response = {
+            "logger": edge.FAILURE_LOGGER,
+            "ts": 1765639800,
+            "edge": "s2",
+            "edge_phase": "peer-relay",
+            "status": 503,
+            "upstream_readiness": "v1-admission-unnamed",
+            "upstream_readiness_detail": "foreign-listener-status-308",
+        }
+        refusal = {**response, "edge_request_outcome": "pre-dispatch"}
+        events = [
+            {**refusal, "surface": "api", "edge_method": "POST"},
+            {**refusal, "automation": "search-crawler", "edge_method": "GET"},
+            {**refusal, "upstream_readiness_detail": "foreign-listener-status-503"},
+            response,
+            {**refusal, "edge_phase": "local-first-selection"},
+        ]
+        proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, archived, _ = edge.collect(
+                {"node": "s2", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        self.assertEqual(len(archived), len(events))
+        self.assertEqual([
+            (report["level"], report["message"], report["metadata"][0]["occurrences"])
+            for report in reports
+        ], [
+            ("error", "Peer origin refused a relayed request before dispatch", 2),
+            ("error", "Peer origin refused a relayed request before dispatch", 1),
+            ("error", edge.MESSAGE, 1),
+            ("error", edge.MESSAGE, 1),
+        ])
+        refusal_record = reports[0]["metadata"][0]
+        self.assertEqual(refusal_record["edgeAdmissionRefusalKind"], "foreign-listener-status-308")
+        self.assertEqual(refusal_record["hostRuntimeReceipt"]["edgeRequestOutcome"], "pre-dispatch")
+
     def test_rollout_503_reports_capture_bounded_lead_failures_without_new_groups(self):
         response = {
             "logger": edge.FAILURE_LOGGER,

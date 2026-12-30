@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report user-facing edge 5xx answers to the app's error log.
+"""Report terminal edge 5xx answers and origin refusals to the app's error log.
 
 A 503 written by Caddy itself (drained peer, replay to a closed origin,
 admission refusal) never reaches an application process, so before this
@@ -46,6 +46,7 @@ from pathlib import Path
 
 MESSAGE = "Edge answered 503 to user requests"
 ADMISSION_MESSAGE = "Edge admission check failed"
+RELAY_REFUSAL_MESSAGE = "Peer origin refused a relayed request before dispatch"
 # The other origin served these writes, so no user saw a 503. The refusal is
 # still a fault of the origin that was asked first (attempt.caddy).
 MOVED_WRITE_MESSAGE = "Origin refused writes, the other origin served them"
@@ -282,6 +283,17 @@ def group_key(event: dict) -> tuple[str, ...]:
     surface = event.get("surface")
     if event.get("edge_phase") == "peer-relay" and event.get("edge_path") in ("/_ha/admit", "/_ha/dispatch"):
         surface = "peer-admission"
+    elif event.get("edge_phase") == "peer-relay" and event.get("edge_request_outcome") == "pre-dispatch":
+        # The ingress peer owns the visitor's terminal status. Report this
+        # failed hop once by cause even when it refused several surfaces.
+        detail = readiness_detail(event)
+        refusal_kind = detail if detail and detail.startswith(("origin-status-", "foreign-listener-status-")) else ""
+        return (
+            text(event.get("edge")), "peer-relay", text(event.get("status")),
+            text(event.get("upstream_readiness")), "", "", "", "",
+            text(event.get("edge_error_class") or event.get("upstream_error_class")),
+            "peer-relay-refusal", "", refusal_kind,
+        )
     moved = is_moved_write(event)
     if moved:
         surface = "moved-write"
@@ -308,7 +320,7 @@ LOG_TAIL_STEPS = (20_000, 160_000, 1_280_000, 0)
 KEY_NAMES = (
     "edge", "edgePhase", "status", "upstreamReadiness", "edgeFirstFailureStatus",
     "edgeReplayed", "edgeReplayClosed", "edgeErrorStatus", "edgeErrorClass", "surface",
-    "automation",
+    "automation", "edgeAdmissionRefusalKind",
 )
 
 
@@ -469,6 +481,7 @@ def collect(
             record["hostRuntimeReceipt"] = receipt
         message = {
             "peer-admission": ADMISSION_MESSAGE,
+            "peer-relay-refusal": RELAY_REFUSAL_MESSAGE,
             "moved-write": MOVED_WRITE_MESSAGE,
         }.get(str(record.get("surface")), MESSAGE)
         level = "error"
