@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -23,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { CASH_FLOW_FORECAST_ALIAS } from "./layout";
 import {
   CASH_FORECAST_BUCKETS,
   CASH_FORECAST_CONFIDENCES,
@@ -34,7 +36,11 @@ const CashForecastWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CashForecastWidget })),
 );
 
-export const CASH_FLOW_FORECAST_ALIAS = "cash-flow-forecast" as const;
+export { CASH_FLOW_FORECAST_ALIAS } from "./layout";
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "asOfDate.label",
+});
 
 const horizonSummaryField = objectField(scopedTranslation, {
   type: WidgetType.CONTAINER,
@@ -250,6 +256,8 @@ const { GET } = createEndpoint({
     render: CashForecastWidget,
     usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboard.view.schema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

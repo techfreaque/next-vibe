@@ -23,6 +23,7 @@ import { openBankLine } from "@/finance/bank/shared/open-line";
 import { scopedTranslation as cashBookTranslation } from "@/finance/cash-book/i18n";
 import { CashBookRepository } from "@/finance/cash-book/repository";
 import { CASH_FLOW_FORECAST_ALIAS } from "@/finance/cash-forecast/definition";
+import { cashForecastFigures } from "@/finance/cash-forecast/figures";
 import { CashForecastRepository } from "@/finance/cash-forecast/repository";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { scopedTranslation as debtTranslation } from "@/finance/treasury/debt/i18n";
@@ -50,7 +51,17 @@ export const cashReaders: readonly FigureReader[] = [
   { figures: ["cashBalance"], read: readCashBalance },
   { figures: ["openBankLines"], read: readOpenBankLines },
   { figures: ["cashDesks", "cashDeskBalance"], read: readCashDesks },
-  { figures: ["cashIn30Days", "cashForecast"], read: readForecast },
+  {
+    figures: [
+      "cashIn30Days",
+      "cashForecast",
+      "forecastStartingCash",
+      "forecastHorizons",
+      "forecastBuckets",
+      "forecastWarnings",
+    ],
+    read: readForecast,
+  },
   { figures: ["cashFlow"], read: readCashFlow },
   { figures: ["debtLeft", "nextInstalments"], read: readDebt },
 ];
@@ -99,14 +110,28 @@ async function readCashBalance(scope: Scope): Promise<ResponseType<Figures>> {
 async function readForecast({
   companyId,
   currency,
+  forecastAsOfDate,
+  forecastCurrency,
+  forecastAdjustDelay,
+  asked,
   now,
   user,
   logger,
   locale,
   t,
 }: Scope): Promise<ResponseType<Figures>> {
+  const asOfDate =
+    forecastAsOfDate ??
+    (forecastCurrency && asked
+      ? isoDay(new Date(asked.to.getTime() - 86_400_000))
+      : isoDay(now));
   const report = await CashForecastRepository.getForecast(
-    { companyId, asOfDate: isoDay(now) },
+    {
+      companyId,
+      asOfDate,
+      currency: forecastCurrency,
+      usePaymentDelayAdjustment: forecastAdjustDelay,
+    },
     logger,
     user,
     locale,
@@ -119,16 +144,21 @@ async function readForecast({
   const link = {
     tool: CASH_FLOW_FORECAST_ALIAS,
     label: t("get.figures.cashForecast.label"),
-    data: { companyId },
+    data: {
+      companyId,
+      asOfDate,
+      ...(forecastCurrency ? { currency: forecastCurrency } : {}),
+    },
   };
   const days = [
-    { date: isoDay(now), cash: startingCash },
+    { date: asOfDate, cash: startingCash },
     ...[horizon30, horizon60, horizon90].map((horizon) => ({
       date: horizon.endDate,
       cash: horizon.projectedClosingCash,
     })),
   ];
   return success({
+    ...cashForecastFigures(report.data, locale),
     cashIn30Days: moneyFigure(
       [{ currency: reportCurrency, amount: horizon30.projectedClosingCash }],
       reportCurrency ?? currency,

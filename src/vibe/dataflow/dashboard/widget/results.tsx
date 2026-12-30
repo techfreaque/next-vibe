@@ -565,15 +565,12 @@ function StatusList({
   heading,
   locale,
   onOpen,
-}: DisplayProps<"status"> & { display: SenseDisplay }): JSX.Element | null {
+}: DisplayProps<"status"> & { display: SenseDisplay }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   // As a notice only what needs somebody is worth the space.
   const items = result.items.filter(
     ({ state }) => display !== "alert" || state !== "ok",
   );
-  if (display === "alert" && items.length === 0) {
-    return null;
-  }
   return (
     <Section
       heading={heading}

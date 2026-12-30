@@ -83,9 +83,14 @@ function pairedOnPhone(blocks: readonly ShownBlock[]): Set<string> {
   return paired;
 }
 
-/** A notice shows itself only while its limit is crossed. */
+/** Alerts take up space only when they have something to show. */
 function isSilent({ display, result, alert }: ShownBlock): boolean {
-  return display === "alert" && result?.kind === "scalar" && !alert;
+  return (
+    display === "alert" &&
+    ((result?.kind === "scalar" && !alert) ||
+      (result?.kind === "status" &&
+        result.items.every(({ state }) => state === "ok")))
+  );
 }
 
 /** Only what is stored: results and headings come back from the server. */

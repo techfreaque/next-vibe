@@ -58,6 +58,12 @@ export const translations: typeof enTranslations = {
         label: "Gotówka za 30 dni",
         description: "Kasa i bank dziś oraz oczekiwane wpływy i wydatki",
       },
+      forecastDetails: {
+        startingCash: "Początkowy stan środków",
+        horizons: "Prognoza gotówki według horyzontu",
+        buckets: "Przepływy pieniężne według przedziału",
+        warnings: "Ostrzeżenia prognozy gotówki",
+      },
       cashForecast: {
         label: "Oczekiwana gotówka",
         description: "Kasa i bank dziś oraz za 30, 60 i 90 dni",

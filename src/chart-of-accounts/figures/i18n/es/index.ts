@@ -61,6 +61,12 @@ export const translations: typeof enTranslations = {
         label: "Efectivo en 30 días",
         description: "Caja y banco hoy más los cobros y pagos previstos",
       },
+      forecastDetails: {
+        startingCash: "Saldo de tesorería inicial",
+        horizons: "Previsión de tesorería por horizonte",
+        buckets: "Flujos de efectivo por tramo",
+        warnings: "Avisos de la previsión de tesorería",
+      },
       cashForecast: {
         label: "Efectivo previsto",
         description: "Caja y banco hoy y en 30, 60 y 90 días",

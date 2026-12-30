@@ -9,6 +9,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, logger, user, locale }) =>
-      CashForecastRepository.getForecast(data, logger, user, locale),
+      CashForecastRepository.openDashboard(data, logger, user, locale),
   },
 });

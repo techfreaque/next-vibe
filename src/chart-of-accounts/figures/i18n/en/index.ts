@@ -56,6 +56,12 @@ export const translations = {
         label: "Cash in 30 days",
         description: "Cash and bank today plus what is due in and out",
       },
+      forecastDetails: {
+        startingCash: "Starting cash",
+        horizons: "Cash forecast by horizon",
+        buckets: "Cash flows by time bucket",
+        warnings: "Cash forecast warnings",
+      },
       cashForecast: {
         label: "Expected cash",
         description: "Cash and bank today and in 30, 60 and 90 days",

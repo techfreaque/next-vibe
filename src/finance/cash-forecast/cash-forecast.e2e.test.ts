@@ -50,7 +50,6 @@ import { companyTaxRegimes } from "@/tax/regime/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 
 import cashForecastDefinition from "./definition";
-import { scopedTranslation as cashForecastTranslation } from "./i18n";
 
 const asOfDate = "2026-04-15";
 
@@ -321,7 +320,6 @@ describe("Tax Obligation Calendar & 30/60/90-Day Cash Flow Forecast E2E", () => 
 
       const { page } = fixtures;
       const { t: tCal } = taxCalendarTranslation.scopedT(E2E_LOCALE);
-      const { t: tFc } = cashForecastTranslation.scopedT(E2E_LOCALE);
 
       await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -368,7 +366,7 @@ describe("Tax Obligation Calendar & 30/60/90-Day Cash Flow Forecast E2E", () => 
         query: { companyId, asOfDate },
         ready: async () => {
           await page
-            .getByText(tFc("widget.bucketTableTitle"), { exact: true })
+            .locator('[data-sense-block="forecastBuckets"]')
             .filter({ visible: true })
             .first()
             .waitFor();
@@ -398,6 +396,14 @@ describe("Tax Obligation Calendar & 30/60/90-Day Cash Flow Forecast E2E", () => 
       expect(fcData.horizon60.projectedClosingCash).toBe(8800);
       expect(fcData.horizon90.projectedClosingCash).toBe(9800);
       expect(fcData.horizon90.lowCashWarning).toBe(false);
+      const forecastHorizons = fcData.view?.blocks.find(
+        ({ id }) => id === "forecastHorizons",
+      )?.result;
+      expect(
+        forecastHorizons?.kind === "records"
+          ? forecastHorizons.rows.map(({ cells }) => cells.closing)
+          : undefined,
+      ).toEqual([10_000, 8800, 9800]);
 
       // Verify visible forecast numbers & source items in DOM
       await page

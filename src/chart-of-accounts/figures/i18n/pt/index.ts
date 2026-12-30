@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
         label: "Caixa em 30 dias",
         description: "Caixa e banco hoje, mais entradas e saídas previstas",
       },
+      forecastDetails: {
+        startingCash: "Saldo inicial de caixa",
+        horizons: "Previsão de caixa por horizonte",
+        buckets: "Fluxos de caixa por intervalo",
+        warnings: "Alertas da previsão de caixa",
+      },
       cashForecast: {
         label: "Caixa previsto",
         description: "Caixa e banco hoje e em 30, 60 e 90 dias",

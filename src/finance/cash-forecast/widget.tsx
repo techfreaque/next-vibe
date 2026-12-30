@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "next-vibe/ui/components/alert";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -50,7 +46,6 @@ import {
   ReportCompanyPicker,
   ReportReadState,
 } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
-import { reportAmountClass } from "@/chart-of-accounts/reports/report-amount-class";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 
 import type definition from "./definition";
@@ -59,7 +54,6 @@ import {
   type CashForecastBucket,
   type CashForecastConfidence,
   type CashForecastDirection,
-  type CashForecastHorizonSummary,
   type CashForecastItem,
   type CashForecastItemKind,
 } from "./model";
@@ -89,60 +83,6 @@ function confidenceVariant(
     return "info";
   }
   return "warning";
-}
-
-function HorizonCard({
-  title,
-  horizon,
-  formatAmount,
-  minLabel,
-  netLabel,
-  warningLabel,
-}: {
-  title: string;
-  horizon: CashForecastHorizonSummary;
-  formatAmount: (value: number) => string;
-  minLabel: string;
-  netLabel: string;
-  warningLabel: string;
-}): JSX.Element {
-  return (
-    <Div
-      className={`rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1 ${
-        horizon.lowCashWarning ? "border-destructive/60" : ""
-      }`}
-    >
-      <Div className="flex items-center justify-between gap-2">
-        <Span className="text-xs font-medium text-muted-foreground">
-          {title}
-        </Span>
-        {horizon.lowCashWarning && (
-          <StatusPill status="warning" variant="danger" label={warningLabel} />
-        )}
-      </Div>
-      <Span
-        className={`text-base font-semibold tabular-nums ${
-          horizon.projectedClosingCash < 0
-            ? "text-destructive"
-            : "text-foreground"
-        }`}
-      >
-        {formatAmount(horizon.projectedClosingCash)}
-      </Span>
-      <Div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground tabular-nums">
-        <Span>{netLabel}</Span>
-        <Span
-          className={
-            horizon.minimumProjectedCash < 0
-              ? "text-destructive font-medium"
-              : ""
-          }
-        >
-          {minLabel}
-        </Span>
-      </Div>
-    </Div>
-  );
 }
 
 export function CashForecastWidget({
@@ -313,20 +253,6 @@ export function CashForecastWidget({
     t,
   ]);
 
-  const anyLowCash =
-    data !== undefined &&
-    (data.horizon30.lowCashWarning ||
-      data.horizon60.lowCashWarning ||
-      data.horizon90.lowCashWarning);
-
-  const lowestCash90 = data
-    ? Math.min(
-        data.horizon30.minimumProjectedCash,
-        data.horizon60.minimumProjectedCash,
-        data.horizon90.minimumProjectedCash,
-      )
-    : 0;
-
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -457,150 +383,7 @@ export function CashForecastWidget({
             </Span>
           </Div>
 
-          {/* Negative cash warning banner */}
-          {anyLowCash && (
-            <Alert variant="destructive">
-              <AlertTitle>{t("widget.lowCashAlertTitle")}</AlertTitle>
-              <AlertDescription>
-                {t("widget.lowCashAlertBody", {
-                  amount: formatAmount(lowestCash90),
-                })}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* Multi-currency isolation transparency banner */}
-          {data.excludedOtherCurrencies.length > 0 && (
-            <Alert>
-              <AlertTitle>{t("widget.excludedCurrencyTitle")}</AlertTitle>
-              <AlertDescription>
-                {t("widget.excludedCurrencyBody", {
-                  currency: data.reportCurrency,
-                  details: data.excludedOtherCurrencies
-                    .map((entry) =>
-                      t("widget.excludedCurrencyItem", {
-                        currency: entry.currency,
-                        invoices: entry.openInvoicesCount,
-                        bills: entry.openBillsCount,
-                        schedules: entry.recurringSchedulesCount,
-                        glLines: entry.glLinesCount,
-                      }),
-                    )
-                    .join("; "),
-                })}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* Starting Cash + 30 / 60 / 90-Day Summary Cards */}
-          <Div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @2xl:grid-cols-4">
-            <Div className="rounded-md border bg-card px-3.5 py-2.5 flex flex-col gap-1">
-              <Span className="text-xs font-medium text-muted-foreground">
-                {t("response.startingCash")}
-              </Span>
-              <Span
-                className={`text-base font-semibold ${reportAmountClass(data.startingCash)}`}
-              >
-                {formatAmount(data.startingCash)}
-              </Span>
-              {data.estimatedNetVatPayable > 0 && (
-                <Span className="text-xs text-muted-foreground tabular-nums">
-                  {t("response.estimatedNetVatPayable")}:{" "}
-                  {formatAmount(data.estimatedNetVatPayable)}
-                </Span>
-              )}
-            </Div>
-
-            <HorizonCard
-              title={t("widget.horizonCardTitle", { days: 30 })}
-              horizon={data.horizon30}
-              formatAmount={formatAmount}
-              netLabel={t("widget.horizonNetLabel", {
-                amount: formatAmount(data.horizon30.netFlow),
-              })}
-              minLabel={t("widget.horizonMinLabel", {
-                amount: formatAmount(data.horizon30.minimumProjectedCash),
-              })}
-              warningLabel={t("response.lowCashWarning")}
-            />
-
-            <HorizonCard
-              title={t("widget.horizonCardTitle", { days: 60 })}
-              horizon={data.horizon60}
-              formatAmount={formatAmount}
-              netLabel={t("widget.horizonNetLabel", {
-                amount: formatAmount(data.horizon60.netFlow),
-              })}
-              minLabel={t("widget.horizonMinLabel", {
-                amount: formatAmount(data.horizon60.minimumProjectedCash),
-              })}
-              warningLabel={t("response.lowCashWarning")}
-            />
-
-            <HorizonCard
-              title={t("widget.horizonCardTitle", { days: 90 })}
-              horizon={data.horizon90}
-              formatAmount={formatAmount}
-              netLabel={t("widget.horizonNetLabel", {
-                amount: formatAmount(data.horizon90.netFlow),
-              })}
-              minLabel={t("widget.horizonMinLabel", {
-                amount: formatAmount(data.horizon90.minimumProjectedCash),
-              })}
-              warningLabel={t("response.lowCashWarning")}
-            />
-          </Div>
-
-          {/* Bucket Table */}
-          <Div className="rounded-md border overflow-hidden">
-            <Div className="px-4 py-2.5 bg-muted/50 border-b">
-              <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("widget.bucketTableTitle")}
-              </Span>
-            </Div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("widget.colBucket")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colInflows")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colOutflows")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colNetFlow")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("widget.colCount")}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.buckets.map((row) => (
-                  <TableRow key={row.bucket} className="hover:bg-muted/20">
-                    <TableCell className="py-2 font-medium">
-                      {bucketLabels[row.bucket]}
-                    </TableCell>
-                    <TableCell className="py-2 text-right tabular-nums text-success">
-                      {formatAmount(row.inflows)}
-                    </TableCell>
-                    <TableCell className="py-2 text-right tabular-nums text-destructive">
-                      {formatAmount(row.outflows)}
-                    </TableCell>
-                    <TableCell
-                      className={`py-2 text-right font-medium ${signedClass(row.netFlow)}`}
-                    >
-                      {formatAmount(row.netFlow)}
-                    </TableCell>
-                    <TableCell className="py-2 text-right tabular-nums text-muted-foreground">
-                      {row.itemCount}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Div>
+          {data.view && <SenseDashboardWidget inline />}
 
           {/* Itemized Cash Events */}
           <Div className="flex flex-col gap-2">

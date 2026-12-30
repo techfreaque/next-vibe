@@ -27,6 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -56,7 +57,10 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
-import { getDocumentCompanies } from "@/finance/document-company-scope";
+import {
+  getDocumentAccess,
+  getDocumentCompanies,
+} from "@/finance/document-company-scope";
 import {
   paymentBills,
   paymentInvoices,
@@ -74,6 +78,7 @@ import type {
   CashForecastResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+import { cashForecastDashboard } from "./layout";
 import {
   computeCashForecast,
   type ExcludedCurrencySummary,
@@ -136,6 +141,47 @@ const netDebitUnitsExpr = sql<string>`coalesce((
 )::numeric(30, 0), 0)`;
 
 export class CashForecastRepository {
+  static async openDashboard(
+    data: CashForecastRequestOutput,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CashForecastResponseOutput>> {
+    const report = await this.getForecast(data, logger, user, locale);
+    if (!report.success) {
+      return report;
+    }
+    const {
+      reportCompanyId,
+      reportCurrency,
+      asOfDateResponse,
+      usePaymentDelayAdjustmentResponse,
+    } = report.data;
+    const access = await getDocumentAccess(user.id, {
+      companyId: reportCompanyId,
+    });
+    const from = new Date(asOfDateResponse);
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: cashForecastDashboard,
+      title: scopedTranslation.scopedT(locale).t("title"),
+      companyId: reportCompanyId,
+      canShare: access?.canManage === true,
+      sourceParams: {
+        forecastCurrency: reportCurrency,
+        forecastAdjustDelay: usePaymentDelayAdjustmentResponse,
+      },
+      defaultSourceParams: { forecastAsOfDate: asOfDateResponse },
+      defaultRange: { from, to: nextAccountingDay(from) },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async getForecast(
     data: CashForecastRequestOutput,
     logger: EndpointLogger,

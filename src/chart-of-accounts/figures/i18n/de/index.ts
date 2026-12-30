@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
         description:
           "Kasse und Bank heute, plus erwartete Eingänge, minus Ausgänge",
       },
+      forecastDetails: {
+        startingCash: "Kassen- und Bankbestand zum Stichtag",
+        horizons: "Liquiditätsvorschau nach Zeitraum",
+        buckets: "Zahlungsströme nach Zeitraum",
+        warnings: "Hinweise zur Liquiditätsvorschau",
+      },
       cashForecast: {
         label: "Erwarteter Geldbestand",
         description: "Kasse und Bank heute und in 30, 60 und 90 Tagen",

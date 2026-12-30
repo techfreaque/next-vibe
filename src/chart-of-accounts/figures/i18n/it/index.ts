@@ -58,6 +58,12 @@ export const translations: typeof enTranslations = {
         label: "Liquidità tra 30 giorni",
         description: "Cassa e banca oggi, più incassi e pagamenti previsti",
       },
+      forecastDetails: {
+        startingCash: "Liquidità iniziale",
+        horizons: "Previsione di cassa per orizzonte",
+        buckets: "Flussi di cassa per fascia temporale",
+        warnings: "Avvisi sulla previsione di cassa",
+      },
       cashForecast: {
         label: "Liquidità prevista",
         description: "Cassa e banca oggi e tra 30, 60 e 90 giorni",

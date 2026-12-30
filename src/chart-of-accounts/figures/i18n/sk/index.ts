@@ -60,6 +60,12 @@ export const translations: typeof enTranslations = {
         label: "Peniaze o 30 dní",
         description: "Pokladnica a banka dnes a očakávané príjmy a výdavky",
       },
+      forecastDetails: {
+        startingCash: "Počiatočný stav peňazí",
+        horizons: "Výhľad hotovosti podľa obdobia",
+        buckets: "Peňažné toky podľa časového pásma",
+        warnings: "Upozornenia výhľadu hotovosti",
+      },
       cashForecast: {
         label: "Očakávané peniaze",
         description: "Pokladnica a banka dnes a o 30, 60 a 90 dní",

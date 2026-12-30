@@ -58,6 +58,12 @@ export const translations: typeof enTranslations = {
         label: "30 दिन बाद नकद",
         description: "आज का कैश और बैंक, साथ में आने और जाने वाली रकम",
       },
+      forecastDetails: {
+        startingCash: "शुरुआती नकद शेष",
+        horizons: "अवधि के अनुसार नकदी का अनुमान",
+        buckets: "अवधि के अनुसार नकदी प्रवाह",
+        warnings: "नकदी के अनुमान की चेतावनियाँ",
+      },
       cashForecast: {
         label: "अनुमानित नकद",
         description: "आज और 30, 60, 90 दिन बाद कैश और बैंक",

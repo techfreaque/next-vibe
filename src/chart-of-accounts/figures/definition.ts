@@ -65,6 +65,27 @@ const { GET } = createEndpoint({
         label: "get.figures.cashDesks.desk",
         schema: z.uuid().optional(),
       }),
+      forecastAsOfDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "get.figures.cashForecast.date",
+        schema: z.iso.date().optional(),
+      }),
+      forecastCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.cashForecast.cash",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      forecastAdjustDelay: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.figures.cashForecast.label",
+        schema: z.boolean().optional(),
+      }),
       cashBalance: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.cashBalance.label",
         description: "get.figures.cashBalance.description",
@@ -136,6 +157,18 @@ const { GET } = createEndpoint({
       cashForecast: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.cashForecast.label",
         description: "get.figures.cashForecast.description",
+      }),
+      forecastStartingCash: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.forecastDetails.startingCash",
+      }),
+      forecastHorizons: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.forecastDetails.horizons",
+      }),
+      forecastBuckets: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.forecastDetails.buckets",
+      }),
+      forecastWarnings: senseFigureField(scopedTranslation, "status", {
+        label: "get.figures.forecastDetails.warnings",
       }),
       planAndActual: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.planAndActual.label",

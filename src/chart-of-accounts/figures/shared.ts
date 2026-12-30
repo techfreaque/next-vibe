@@ -36,6 +36,9 @@ export interface Scope {
   /** Period of the dashboard. Each figure has its own when none is asked. */
   asked: Range | undefined;
   cashDeskId?: string;
+  forecastAsOfDate?: string;
+  forecastCurrency?: string;
+  forecastAdjustDelay?: boolean;
   now: Date;
   /** Entries dated later are planned, not earned. */
   tomorrow: Date;

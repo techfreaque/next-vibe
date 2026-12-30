@@ -62,6 +62,12 @@ export const translations: typeof enTranslations = {
         description:
           "Kas dan bank hari ini ditambah uang masuk dan keluar yang jatuh tempo",
       },
+      forecastDetails: {
+        startingCash: "Saldo kas awal",
+        horizons: "Proyeksi kas menurut jangka waktu",
+        buckets: "Arus kas menurut rentang waktu",
+        warnings: "Peringatan proyeksi kas",
+      },
       cashForecast: {
         label: "Perkiraan kas",
         description: "Kas dan bank hari ini serta 30, 60, dan 90 hari lagi",

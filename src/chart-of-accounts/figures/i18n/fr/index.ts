@@ -63,6 +63,12 @@ export const translations: typeof enTranslations = {
         description:
           "Caisse et banque aujourd’hui, plus les encaissements et paiements prévus",
       },
+      forecastDetails: {
+        startingCash: "Trésorerie de départ",
+        horizons: "Prévisions de trésorerie par horizon",
+        buckets: "Flux de trésorerie par échéance",
+        warnings: "Alertes de trésorerie",
+      },
       cashForecast: {
         label: "Trésorerie prévue",
         description: "Caisse et banque aujourd’hui, dans 30, 60 et 90 jours",
