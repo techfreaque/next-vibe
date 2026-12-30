@@ -92,7 +92,10 @@ it("pauses the subscription ack window while the page is hidden and resends on r
   };
   jest.useFakeTimers();
   const baseDateNow = Date.now;
-  const dateNowSpy = spyOn(Date, "now").mockImplementation(() => baseDateNow());
+  let clockJump = 0;
+  const dateNowSpy = spyOn(Date, "now").mockImplementation(
+    () => baseDateNow() + clockJump,
+  );
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: fakeWindow,
@@ -308,6 +311,28 @@ it("pauses the subscription ack window while the page is hidden and resends on r
     expect(extraChannels.every((channel) => describeChannelDelivery(channel).channelAcked)).toBe(true);
     expect(replayed).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     stopExtra.forEach((stop) => stop());
+
+    replacement?.drop(1006, "");
+    jest.advanceTimersByTime(1_500);
+    const beforeSleep = FakeSocket.sockets.at(-1);
+    expect(beforeSleep).not.toBe(replacement);
+    beforeSleep?.open();
+    beforeSleep?.frame(WS_BROWSER_HEARTBEAT_FRAME);
+    const errorsBeforeSleep = errors.length;
+    jest.advanceTimersByTime(19_990);
+    expect(errors).toHaveLength(errorsBeforeSleep);
+    // The device suspends rather than running the browser's clock and timers.
+    clockJump += 13_000_000;
+    jest.advanceTimersByTime(10);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Reconnected socket did not restore subscriptions",
+      context: {
+        unacknowledgedChannels: 1,
+        subscriptionVisibleWaitMs: 20_000,
+        subscriptionHiddenWaitMs: 0,
+        subscriptionLastWakeDetection: "clock-jump",
+      },
+    });
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

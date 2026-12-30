@@ -2106,6 +2106,7 @@ interface SubscriptionRecovery {
   /** Hidden time inside the window: a suspended page cannot get acks. */
   hiddenWaitMs: number;
   hiddenSince: number | null;
+  lastWakeDetection: DeviceSleep["detectedBy"] | null;
 }
 
 let subscriptionRecovery: SubscriptionRecovery | null = null;
@@ -2191,6 +2192,7 @@ function armSubscriptionRetry(recovery: SubscriptionRecovery): void {
   recovery.retryTimer = setTimeout(
     () => {
       recovery.retryTimer = null;
+      pageLifecycle().checkDeviceSleep();
       const visibleWait = subscriptionVisibleWait(recovery);
       resendPendingSubscriptions(recovery, visibleWait);
       if (
@@ -2219,6 +2221,11 @@ function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
         return;
       }
       recovery.timer = null;
+      pageLifecycle().checkDeviceSleep();
+      if (subscriptionVisibleWait(recovery) < deadline) {
+        armSubscriptionDeadline(recovery);
+        return;
+      }
       reportUnrestoredSubscriptions(recovery);
     },
     Math.max(0, deadline - subscriptionVisibleWait(recovery)),
@@ -2227,7 +2234,6 @@ function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
 
 function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
   const now = Date.now();
-  pageLifecycle().checkDeviceSleep();
   const wokeAt = pageLifecycle().lastWakeAt();
   const http = browserHttpPathSince(recovery.startedAt);
   const streamSend = sharedWs?.sendEvidence?.();
@@ -2248,6 +2254,7 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
       onlineAtDeadline: isOnline(),
       subscriptionVisibleWaitMs: subscriptionVisibleWait(recovery),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
+      subscriptionLastWakeDetection: recovery.lastWakeDetection,
       streamSend: streamSend ?? null,
       // The drop evidence above describes the old socket; these the new one.
       newSocketLastFrameAgeMs: lastFrameAt === null ? null : now - lastFrameAt,
@@ -2349,6 +2356,7 @@ function trackReconnectedSubscription(
     visibleSince: visible ? now : null,
     hiddenWaitMs: 0,
     hiddenSince: visible ? null : now,
+    lastWakeDetection: null,
   });
   if (recovery.pending.has(channel)) {
     return;
@@ -4793,8 +4801,24 @@ function resumeReconnect(): void {
 // doesn't exist. Only register the listener in a real browser context.
 if (typeof document !== "undefined") {
   pageLifecycle().onPageLifecycle("device-wake", (event) => {
-    if (event.sleep) {
-      absorbDeviceSleep(event.sleep);
+    const sleep = event.sleep;
+    if (sleep) {
+      const recovery = subscriptionRecovery;
+      if (recovery) {
+        recovery.lastWakeDetection = sleep.detectedBy;
+      }
+      if (
+        sleep.detectedBy === "clock-jump" &&
+        recovery &&
+        recovery.visibleSince !== null
+      ) {
+        // Exclude OS suspension confirmed by the monotonic clock.
+        recovery.visibleSince += Math.max(
+          0,
+          sleep.endedAt - Math.max(sleep.startedAt, recovery.visibleSince),
+        );
+      }
+      absorbDeviceSleep(sleep);
     }
   });
   onBrowserEdgeResponse((response) => {
