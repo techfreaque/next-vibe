@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       description: "Liste des entreprises récupérée",
     },
     widget: {
-      noMembership: "Aucune adhésion",
+      noMembership: "Aucun accès à l’entreprise",
       title: "Entreprises",
       create: "Nouvelle entreprise",
       previous: "Précédent",

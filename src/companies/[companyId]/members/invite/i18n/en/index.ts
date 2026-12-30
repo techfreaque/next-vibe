@@ -27,6 +27,10 @@ export const translations = {
     role: {
       label: "Role",
       description: "The role to assign to the new member",
+      booksViewer:
+        "Read the ledger and accounting reports, including profit and loss and the balance sheet. This role cannot open the company profile.",
+      viewer:
+        "Read the books and also view purchasing, stock and sales opportunities. This role can open the company profile.",
       placeholder: "Select role",
     },
     errors: {

@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       description: "Daftar perusahaan tersedia",
     },
     widget: {
-      noMembership: "Tanpa keanggotaan",
+      noMembership: "Tidak punya akses perusahaan",
       title: "Perusahaan",
       create: "Buat perusahaan",
       previous: "Sebelumnya",

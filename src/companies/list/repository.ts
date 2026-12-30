@@ -120,6 +120,10 @@ export class CompaniesListRepository {
       const rows = await db
         .select({
           id: companies.id,
+          profileCompanyId: sql<string | null>`case
+            when ${companies.isActive} and (${activeCompanyOperationsMembership()})
+            then ${companies.id}
+          end`,
           name: companies.name,
           type: companies.type,
           role: companyMembers.role,

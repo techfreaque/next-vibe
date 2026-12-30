@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
       description: "Získaný zoznam spoločnosti",
     },
     widget: {
-      noMembership: "Bez členstva",
+      noMembership: "Bez prístupu do firmy",
       title: "Firmy",
       create: "Nová firma",
       previous: "Predchádzajúca",

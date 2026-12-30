@@ -70,7 +70,7 @@ export const translations = {
       description: "Company list retrieved",
     },
     widget: {
-      noMembership: "No membership",
+      noMembership: "No company access",
       title: "Companies",
       create: "New company",
       previous: "Previous",

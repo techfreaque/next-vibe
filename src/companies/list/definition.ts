@@ -101,6 +101,11 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.uuid(),
           }),
+          profileCompanyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
           name: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.name",
@@ -180,7 +185,7 @@ const { GET } = createEndpoint({
       create: false,
       empty: { title: "get.widget.empty.title", hint: "get.widget.empty.hint" },
       open: resourceViewRef(fields, "companies", companyDetail.GET, {
-        urlPathParams: { companyId: "id" },
+        urlPathParams: { companyId: { row: "profileCompanyId" } },
       }),
       controls: CompanyListControlsLazy,
     },
@@ -246,6 +251,7 @@ const { GET } = createEndpoint({
         companies: [
           {
             id: "123e4567-e89b-12d3-a456-426614174000",
+            profileCompanyId: "123e4567-e89b-12d3-a456-426614174000",
             name: "Acme GmbH",
             type: CompanyType.B2B,
             role: CompanyMemberRole.OWNER,

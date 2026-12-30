@@ -3,6 +3,7 @@
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Box } from "next-vibe/ui/components/icons/Box";
@@ -252,11 +253,6 @@ export function CompanyGetWidget(_props: {
   const facts = data?.id
     ? [
         {
-          key: "address",
-          label: t("get.widget.address"),
-          value: data.address?.trim() || t("get.widget.addressMissing"),
-        },
-        {
           key: "members",
           label: t("get.widget.activeMembers"),
           value: data.memberCount?.toLocaleString(stableIntlLocale(locale)),
@@ -351,6 +347,16 @@ export function CompanyGetWidget(_props: {
                 : []),
             ]
           : undefined
+      }
+      overview={
+        data?.id && (
+          <Div className="rounded-lg border bg-card p-4">
+            <DetailField
+              label={t("get.widget.address")}
+              value={data.address?.trim() || t("get.widget.addressMissing")}
+            />
+          </Div>
+        )
       }
       facts={facts}
       technicalDetails={

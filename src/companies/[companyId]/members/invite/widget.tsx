@@ -4,11 +4,9 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
-  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponse,
@@ -23,7 +21,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
 
-import { scopedTranslation as companyText } from "../../../i18n";
+import { CompanyMemberRole } from "../../../enum";
 import memberList from "../list/definition";
 import type definition from "./definition";
 
@@ -37,8 +35,13 @@ export function MemberInviteWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const response = useWidgetResponse();
-  const locale = useWidgetLocale();
-  const tCompany = companyText.scopedT(locale).t;
+  const role = form.watch("role");
+  const roleDescription =
+    role === CompanyMemberRole.BOOKS_VIEWER
+      ? "post.role.booksViewer"
+      : role === CompanyMemberRole.VIEWER
+        ? "post.role.viewer"
+        : field.children.role.description;
   const companyId = form.watch("companyId");
   const email = data?.result?.email;
   const conflict =
@@ -88,11 +91,16 @@ export function MemberInviteWidget({
       />
       <SelectFieldWidget
         fieldName="role"
-        field={withValue(field.children.role, undefined, null)}
+        field={withValue(
+          {
+            ...field.children.role,
+            description: roleDescription,
+            theme: { descriptionStyle: "inline" },
+          },
+          undefined,
+          null,
+        )}
       />
-      <P className="text-sm text-muted-foreground">
-        {tCompany("accountantAccess")}
-      </P>
     </AdminForm>
   );
 }

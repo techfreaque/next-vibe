@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rola",
       description: "Rola, ktorú chcete prideliť novému členovi",
+      booksViewer:
+        "Osoba môže prezerať hlavnú knihu a účtovné výkazy, napríklad výkaz ziskov a strát a súvahu. Profil firmy sa jej nesprístupní.",
+      viewer:
+        "Okrem účtovníctva si osoba môže prezerať nákup, zásoby a obchodné príležitosti a otvoriť profil firmy.",
       placeholder: "Vyberte rolu",
     },
     errors: {

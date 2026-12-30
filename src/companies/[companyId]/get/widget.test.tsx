@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { RecordPageContext } from "next-vibe/unified-ui/templates/record/page-context";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import definition from "./definition";
@@ -25,7 +26,7 @@ async function renderProfile(address: string | null): Promise<string> {
     useWidgetLocale: () => "de-DE",
     useWidgetLogger: () => ({}),
     useWidgetUser: () => ({ roles: [], isPublic: false }),
-    useWidgetIsInteractive: () => false,
+    useWidgetIsInteractive: () => true,
     useWidgetResponse: () => undefined,
     useWidgetEndpointMutations: () => undefined,
   }));
@@ -38,7 +39,9 @@ async function renderProfile(address: string | null): Promise<string> {
 
   const { CompanyGetWidget } = await import("./widget");
   return renderToStaticMarkup(
-    <CompanyGetWidget field={definition.GET.fields} />,
+    <RecordPageContext.Provider value={true}>
+      <CompanyGetWidget field={definition.GET.fields} />
+    </RecordPageContext.Provider>,
   );
 }
 
@@ -52,4 +55,12 @@ test("company profile shows the stored business address when present", async () 
   const profile = await renderProfile("Hauptstraße 15, 10115 Berlin");
   expect(profile).toContain("Hauptstraße 15, 10115 Berlin");
   expect(profile).not.toContain("Keine Geschäftsadresse hinterlegt");
+});
+
+test("the business address precedes work shortcuts in the profile reading order", async () => {
+  const profile = await renderProfile(null);
+  const address = profile.indexOf("Keine Geschäftsadresse hinterlegt");
+  const shortcuts = profile.indexOf("In dieser Firma arbeiten");
+  expect(address).toBeGreaterThanOrEqual(0);
+  expect(shortcuts).toBeGreaterThan(address);
 });

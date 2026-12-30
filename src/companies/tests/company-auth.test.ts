@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
+import { bindResourceViewRef } from "next-vibe/core/definition/resource-view-resolver";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -14,6 +15,7 @@ import { getDocumentAccess, getDocumentCompanies } from "@/finance/document-comp
 import { readCompanyOwnerBilling } from "@/subscription/company/[companyId]/owner-billing";
 import { subscriptions } from "@/subscription/db";
 
+import companyDetail from "../[companyId]/get/definition";
 import { RemoveMemberRepository } from "../[companyId]/members/[memberId]/remove/repository";
 import { UpdateRoleRepository } from "../[companyId]/members/[memberId]/update-role/repository";
 import invite from "../[companyId]/members/invite/definition";
@@ -21,7 +23,9 @@ import { MemberInviteRepository } from "../[companyId]/members/invite/repository
 import { MembersListRepository } from "../[companyId]/members/list/repository";
 import { companies, type CompanyMember, companyMembers } from "../db";
 import { CompanyMemberRole, CompanyType } from "../enum";
-import { CompanyAuthRepository } from "../repository";
+import companyList from "../list/definition";
+import { CompaniesListRepository } from "../list/repository";
+import { CompaniesRepository, CompanyAuthRepository } from "../repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -225,6 +229,55 @@ test("grants and revokes books read access while company operations remain close
     companyId, reader.data.id, owner.userId, logger, defaultLocale, role,
   )).toMatchObject({ success: true });
   expect(await CompanyAuthRepository.requireBooksReader(colleague.id, companyId, logger)).toMatchObject(forbidden);
+});
+
+test("the admin directory opens only profiles the caller can read", async () => {
+  const { companyId, owner } = await createCompany();
+  const outsider = await createCompany();
+  const inactiveCompany = await createCompany();
+  const inactiveMembership = await createCompany();
+  const booksOnly = await createCompany();
+  await db.update(companies).set({ isActive: false })
+    .where(eq(companies.id, inactiveCompany.companyId));
+  await addMember(inactiveCompany.companyId, CompanyMemberRole.ADMIN, owner.userId);
+  await addMember(inactiveMembership.companyId, CompanyMemberRole.ADMIN, owner.userId, false);
+  await addMember(booksOnly.companyId, CompanyMemberRole.BOOKS_VIEWER, owner.userId);
+
+  const adminUser: JwtPrivatePayloadType = {
+    id: owner.userId,
+    leadId: crypto.randomUUID(),
+    roles: [UserRole.ADMIN],
+    isPublic: false,
+  };
+  const query = { search: "Company access test", pageSize: 100 };
+  const own = await CompaniesListRepository.listUserCompanies(adminUser, query, logger);
+  const all = await CompaniesListRepository.listUserCompanies(adminUser, { ...query, includeAll: true }, logger);
+  const open = companyList.GET.ui?.kind === "collection"
+    ? companyList.GET.ui.view?.open
+    : undefined;
+
+  expect(own.success).toBe(true);
+  expect(all.success).toBe(true);
+  expect(open).toBeDefined();
+  if (!own.success || !all.success || !open) {
+    return;
+  }
+  expect(own.data.companies.map(({ id }) => id)).not.toContain(outsider.companyId);
+  const inaccessible = [outsider, inactiveCompany, inactiveMembership, booksOnly];
+  const ids = [companyId, ...inaccessible.map((entry) => entry.companyId)];
+  const rows = all.data.companies.filter(({ id }) => ids.includes(id));
+  expect(rows).toHaveLength(ids.length);
+
+  for (const row of rows) {
+    const canRead = row.id === companyId;
+    expect(row.profileCompanyId).toBe(canRead ? row.id : null);
+    expect(bindResourceViewRef(open, companyDetail.GET, row, {}).ok).toBe(canRead);
+    const profile = await CompaniesRepository.getCompanyById(row.id, owner.userId, logger);
+    expect(profile.success).toBe(canRead);
+  }
+  const customer = { ...adminUser, roles: [UserRole.CUSTOMER] };
+  expect(await CompaniesListRepository.listUserCompanies(customer, { ...query, includeAll: true }, logger))
+    .toMatchObject(forbidden);
 });
 
 test("denies inactive, unknown-role, and missing memberships", async () => {

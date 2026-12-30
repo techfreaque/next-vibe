@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       description: "कंपनी की सूची मिल गई",
     },
     widget: {
-      noMembership: "कोई सदस्यता नहीं",
+      noMembership: "कंपनी का ऐक्सेस नहीं है",
       title: "कंपनियाँ",
       create: "नई कंपनी",
       previous: "पिछला",

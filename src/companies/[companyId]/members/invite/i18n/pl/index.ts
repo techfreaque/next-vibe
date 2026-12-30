@@ -29,6 +29,10 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rola",
       description: "Rola przypisana nowemu członkowi",
+      booksViewer:
+        "Osoba może przeglądać księgę główną i raporty księgowe, w tym rachunek zysków i strat oraz bilans. Profil firmy pozostaje niedostępny.",
+      viewer:
+        "Poza księgami osoba może przeglądać zakupy, stany magazynowe i szanse sprzedaży oraz otworzyć profil firmy.",
       placeholder: "Wybierz rolę",
     },
     errors: {

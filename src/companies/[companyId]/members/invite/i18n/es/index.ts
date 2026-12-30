@@ -30,6 +30,10 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rol",
       description: "Permisos que tendrá el nuevo miembro en la empresa.",
+      booksViewer:
+        "Puede consultar el libro mayor y los informes contables, como la cuenta de resultados y el balance. No tiene acceso a la ficha de la empresa.",
+      viewer:
+        "Además de la contabilidad, puede consultar las compras, el inventario y las oportunidades de venta, y abrir la ficha de la empresa.",
       placeholder: "Elige un rol",
     },
     errors: {
