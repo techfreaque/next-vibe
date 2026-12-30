@@ -208,6 +208,42 @@ const { GET } = createEndpoint({
       ledgerForecastNotes: senseFigureField(scopedTranslation, "records", {
         label: "get.figures.ledgerForecast.notes",
       }),
+      breakEvenCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.figures.ledgerTrend.currency",
+        schema: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+      breakEvenDimension: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "get.figures.ledgerTrend.dimension",
+        schema: z.uuid().optional(),
+      }),
+      breakEvenUnitsSold: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.figures.breakEven.unitsSold",
+        schema: z.coerce.number().positive().max(1_000_000_000).optional(),
+      }),
+      breakEvenReportRange: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.range",
+        schema: z.boolean().optional(),
+      }),
+      breakEvenStatus: senseFigureField(scopedTranslation, "status", {
+        label: "get.figures.breakEven.status",
+      }),
+      breakEvenSummary: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.breakEven.summary",
+      }),
+      breakEvenAccounts: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.breakEven.accounts",
+      }),
       breakEven: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.breakEven.label",
         description: "get.figures.breakEven.description",

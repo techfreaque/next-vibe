@@ -1,5 +1,6 @@
 import { translations as creditLiabilities } from "@/finance/credit-liabilities/i18n/en";
 
+
 export const translations = {
   tags: {
     accounting: "Accounting",
@@ -184,6 +185,10 @@ export const translations = {
           "Income, costs and profit of the next six months, from the booked months before",
       },
       breakEven: {
+        status: "Status",
+        summary: "Break-even and contribution margin",
+        accounts: "Accounts in this period",
+        unitsSold: "Units sold",
         label: "Sales to break even",
         description:
           "What has to be sold in the period before a profit is left",

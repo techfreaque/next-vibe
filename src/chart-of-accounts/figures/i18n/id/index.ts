@@ -189,6 +189,10 @@ export const translations: typeof enTranslations = {
           "Pendapatan, biaya, dan laba enam bulan ke depan, dari bulan yang sudah dibukukan",
       },
       breakEven: {
+        status: "Status",
+        summary: "Titik impas dan margin kontribusi",
+        accounts: "Akun pada periode ini",
+        unitsSold: "Unit terjual",
         label: "Penjualan untuk impas",
         description: "Yang harus terjual dalam periode ini sebelum ada laba",
       },

@@ -8,6 +8,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -30,6 +31,7 @@ import {
   CostClassDB,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { BREAK_EVEN_DASHBOARD_ALIAS } from "./layout";
 
 const BreakEvenReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.BreakEvenReportWidget })),
@@ -60,7 +62,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["chart-of-accounts", "cost-behavior", "report"],
-  aliases: ["coa-break-even", "break-even"],
+  aliases: [BREAK_EVEN_DASHBOARD_ALIAS, "break-even"],
   allowedRoles: accountingAllowedRoles,
   title: "report.title" as const,
   titleShort: "report.titleShort" as const,
@@ -131,6 +133,7 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().positive().max(1_000_000_000).optional(),
       }),
 
+      ...dashboardFields(scopedTranslation, { period: "fields.from" }),
       reportCompanyName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.reportCompanyName" as const,
@@ -250,6 +253,18 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: BREAK_EVEN_DASHBOARD_ALIAS,
+          title: "Break-even",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          blocks: [],
+          actions: [],
+          links: [],
+        },
         reportCompanyName: "Example s.r.o.",
         reportCurrency: "EUR",
         fromResponse: "2026-01-01",
@@ -293,6 +308,7 @@ const { POST } = createEndpoint({
 });
 
 export type BreakEvenReportRequest = typeof POST.types.RequestOutput;
-export type BreakEvenReportResponse = typeof POST.types.ResponseOutput;
+export type BreakEvenDashboardResponse = typeof POST.types.ResponseOutput;
+export type BreakEvenReportResponse = Omit<BreakEvenDashboardResponse, "view">;
 
 export default { POST };

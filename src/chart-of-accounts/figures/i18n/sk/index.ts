@@ -187,6 +187,10 @@ export const translations: typeof enTranslations = {
           "Príjmy, náklady a zisk ďalších šiestich mesiacov podľa zaúčtovaných mesiacov",
       },
       breakEven: {
+        status: "Stav",
+        summary: "Bod zvratu a príspevok na úhradu",
+        accounts: "Účty v tomto období",
+        unitsSold: "Predané kusy",
         label: "Tržby do bodu zvratu",
         description: "Koľko treba v období predať, kým zostane zisk",
       },

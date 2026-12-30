@@ -186,6 +186,10 @@ export const translations: typeof enTranslations = {
           "Einnahmen, Kosten und Gewinn der nächsten sechs Monate, berechnet aus den gebuchten Monaten",
       },
       breakEven: {
+        status: "Status",
+        summary: "Gewinnschwelle und Deckungsbeitrag",
+        accounts: "Konten in diesem Zeitraum",
+        unitsSold: "Verkaufte Einheiten",
         label: "Umsatz bis zur Gewinnschwelle",
         description:
           "So viel Umsatz braucht der Zeitraum, bevor Gewinn übrig bleibt",

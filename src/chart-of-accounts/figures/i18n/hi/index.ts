@@ -180,6 +180,10 @@ export const translations: typeof enTranslations = {
         description: "अगले छह महीनों की आय, खर्च और लाभ, दर्ज महीनों के आधार पर",
       },
       breakEven: {
+        status: "स्थिति",
+        summary: "ब्रेक-ईवन और योगदान मार्जिन",
+        accounts: "इस अवधि के खाते",
+        unitsSold: "बेची गई इकाइयां",
         label: "लागत निकालने लायक बिक्री",
         description: "लाभ शुरू होने से पहले इस अवधि में कितना बेचना है",
       },

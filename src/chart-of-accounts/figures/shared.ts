@@ -46,6 +46,12 @@ export interface Scope {
     dimensionId?: string;
   };
   budgetVarianceId?: string;
+  breakEven?: {
+    currency?: string;
+    dimensionId?: string;
+    unitsSold?: number;
+    reportRange?: boolean;
+  };
   ledgerTrend?: {
     currency?: string;
     dimensionId?: string;
@@ -62,7 +68,10 @@ export interface Scope {
 /** Reads figures that come from one query or report. */
 export interface FigureReader {
   figures: readonly FigureName[];
-  read: (scope: Scope) => Promise<ResponseType<Figures>>;
+  read: (
+    scope: Scope,
+    figures?: readonly string[],
+  ) => Promise<ResponseType<Figures>>;
 }
 
 export function rangeOr({ asked, now }: Scope, period: SensePeriod): Range {

@@ -24,6 +24,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { nextAccountingDay } from "../shared/journal-validation";
+import { breakEvenReader } from "./break-even";
 import { cashReaders } from "./cash";
 import { creditLiabilityReader } from "./credit-liabilities";
 import type { AccountingFiguresRequestOutput } from "./definition";
@@ -39,6 +40,7 @@ const READERS: readonly FigureReader[] = [
   ...cashReaders,
   creditLiabilityReader,
   ...resultReaders,
+  breakEvenReader,
   ledgerTrendReader,
   ...openItemReaders,
   ...ratioReaders,
@@ -89,6 +91,12 @@ export class AccountingFiguresRepository {
           dimensionId: data.ledgerForecastDimension,
         },
         budgetVarianceId: data.budgetVarianceId,
+        breakEven: {
+          currency: data.breakEvenCurrency,
+          dimensionId: data.breakEvenDimension,
+          unitsSold: data.breakEvenUnitsSold,
+          reportRange: data.breakEvenReportRange,
+        },
         ledgerTrend: {
           currency: data.ledgerTrendCurrency,
           dimensionId: data.ledgerTrendDimension,
@@ -105,7 +113,7 @@ export class AccountingFiguresRepository {
       const answers = await Promise.all(
         readers
           .filter(({ figures }) => wantsFigure(data.figures, ...figures))
-          .map(({ read }) => read(scope)),
+          .map(({ read }) => read(scope, data.figures)),
       );
       let found: Figures = {};
       for (const answer of answers) {

@@ -17,11 +17,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { labelTemplateAccounts } from "@/chart-of-accounts/templates/labels";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import {
@@ -47,11 +50,53 @@ import { accountCostProfiles } from "../db";
 import { scopedTranslation } from "../i18n";
 import { computeBreakEven } from "../model";
 import type {
+  BreakEvenDashboardResponse,
   BreakEvenReportRequest,
   BreakEvenReportResponse,
 } from "./definition";
+import { breakEvenDashboard } from "./layout";
 
 export class BreakEvenReportRepository {
+  static async openDashboard(
+    data: BreakEvenReportRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<BreakEvenDashboardResponse>> {
+    const report = await this.calculate(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const access = await getDocumentAccess(user.id, {
+      companyId: data.companyId,
+    });
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: breakEvenDashboard,
+      title: scopedTranslation.scopedT(locale).t("report.title"),
+      companyId: data.companyId,
+      canShare: access?.canManage === true,
+      defaultRange: {
+        from: new Date(report.data.fromResponse),
+        to: nextAccountingDay(new Date(report.data.toResponse)),
+      },
+      sourceParams: {
+        ...(data.currency ? { breakEvenCurrency: data.currency } : {}),
+        ...(data.dimensionId ? { breakEvenDimension: data.dimensionId } : {}),
+      },
+      defaultSourceParams: {
+        breakEvenReportRange: true,
+        ...(data.unitsSold ? { breakEvenUnitsSold: data.unitsSold } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async calculate(
     data: BreakEvenReportRequest,
     userId: string,

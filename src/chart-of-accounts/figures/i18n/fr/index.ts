@@ -193,6 +193,10 @@ export const translations: typeof enTranslations = {
           "Produits, charges et bénéfice des six prochains mois, d'après les mois comptabilisés",
       },
       breakEven: {
+        status: "Statut",
+        summary: "Seuil de rentabilité et marge sur coûts variables",
+        accounts: "Comptes de la période",
+        unitsSold: "Unités vendues",
         label: "Ventes au point mort",
         description:
           "Ce qu'il faut vendre sur la période avant de gagner de l'argent",

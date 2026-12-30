@@ -184,6 +184,10 @@ export const translations: typeof enTranslations = {
           "Przychody, koszty i zysk w kolejnych sześciu miesiącach, liczone z zaksięgowanych miesięcy",
       },
       breakEven: {
+        status: "Status",
+        summary: "Próg rentowności i marża brutto",
+        accounts: "Konta w tym okresie",
+        unitsSold: "Sprzedane sztuki",
         label: "Sprzedaż do progu rentowności",
         description: "Tyle trzeba sprzedać w okresie, zanim pojawi się zysk",
       },

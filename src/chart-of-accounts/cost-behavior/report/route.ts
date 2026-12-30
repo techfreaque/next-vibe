@@ -11,6 +11,6 @@ export const { POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      BreakEvenReportRepository.calculate(data, user.id, logger, locale),
+      BreakEvenReportRepository.openDashboard(data, user, logger, locale),
   },
 });

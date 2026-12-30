@@ -187,6 +187,10 @@ export const translations: typeof enTranslations = {
           "Ingresos, costes y beneficio de los próximos seis meses, según los meses contabilizados",
       },
       breakEven: {
+        status: "Estado",
+        summary: "Punto de equilibrio y margen de contribución",
+        accounts: "Cuentas del periodo",
+        unitsSold: "Unidades vendidas",
         label: "Ventas para cubrir costes",
         description: "Lo que hay que vender en el periodo antes de ganar",
       },

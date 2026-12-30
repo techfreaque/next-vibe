@@ -186,6 +186,10 @@ export const translations: typeof enTranslations = {
           "Receitas, custos e lucro dos próximos seis meses, com base nos meses lançados",
       },
       breakEven: {
+        status: "Estado",
+        summary: "Ponto de equilíbrio e margem de contribuição",
+        accounts: "Contas do período",
+        unitsSold: "Unidades vendidas",
         label: "Vendas para cobrir os custos",
         description: "O que é preciso vender no período antes de haver lucro",
       },

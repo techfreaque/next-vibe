@@ -34,8 +34,6 @@ import { LedgerForecastRepository } from "@/finance/ledger-trends/forecast/repos
 import { scopedTranslation as trendsTranslation } from "@/finance/ledger-trends/i18n";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 
-import { scopedTranslation as breakEvenTranslation } from "../cost-behavior/i18n";
-import { BreakEvenReportRepository } from "../cost-behavior/report/repository";
 import { accountNodes, journalEntries, journalEntryLines } from "../db";
 import { scopedTranslation as dimensionsTranslation } from "../dimensions/i18n";
 import { DimensionReportRepository } from "../dimensions/report/repository";
@@ -89,7 +87,6 @@ export const resultReaders: readonly FigureReader[] = [
     ],
     read: readResultForecast,
   },
-  { figures: ["breakEven", "safetyMargin"], read: readBreakEven },
   { figures: ["resultByDimension"], read: readDimensions },
   { figures: ["equity"], read: readEquity },
 ];
@@ -339,51 +336,6 @@ async function readResultForecast({
         points: months.map((row) => monthPoint(row.month, row[line[key]])),
       })),
     },
-  });
-}
-
-async function readBreakEven(scope: Scope): Promise<ResponseType<Figures>> {
-  const { companyId, currency, now, user, logger, locale } = scope;
-  const range = rangeOr(scope, "this-year");
-  const days = reportDates(range, now);
-  const report = await BreakEvenReportRepository.calculate(
-    { companyId, ...days },
-    user.id,
-    logger,
-    locale,
-  );
-  if (!report.success) {
-    return report;
-  }
-  const { breakEvenRevenue, marginOfSafetyPercent, reportCurrency } =
-    report.data;
-  const link = {
-    tool: "coa-break-even",
-    label: breakEvenTranslation.scopedT(locale).t("report.title"),
-    data: { companyId, ...linkDays(days) },
-  };
-  return success({
-    // Costs that are never covered have no such point: nothing, not zero.
-    breakEven:
-      breakEvenRevenue === null
-        ? undefined
-        : moneyFigure(
-            [{ currency: reportCurrency, amount: breakEvenRevenue }],
-            reportCurrency ?? currency,
-            { range, link, better: "lower" },
-          ),
-    safetyMargin:
-      marginOfSafetyPercent === null
-        ? undefined
-        : {
-            kind: "scalar",
-            unit: { kind: "ratio" },
-            current: { value: marginOfSafetyPercent / 100, state: "ready" },
-            baseline: null,
-            better: "higher",
-            range: interval(range),
-            link,
-          },
   });
 }
 

@@ -187,6 +187,10 @@ export const translations: typeof enTranslations = {
           "Ricavi, costi e utile dei prossimi sei mesi, in base ai mesi registrati",
       },
       breakEven: {
+        status: "Stato",
+        summary: "Punto di pareggio e margine di contribuzione",
+        accounts: "Conti del periodo",
+        unitsSold: "Unità vendute",
         label: "Ricavi per il pareggio",
         description: "Quanto bisogna vendere nel periodo prima di guadagnare",
       },
