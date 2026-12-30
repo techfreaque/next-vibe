@@ -85,6 +85,19 @@ setup $S1; sweeps 1
 resp $S2 200 192.0.2.1:3000 "$good"
 sweeps 2; expect "S1 drops S2 on header alone" "$S1 "
 
+echo "== C1: the app is down on purpose while its rollout has withdrawn the node"
+setup "$S1"; sweeps 1
+printf 'rollout a7b2c1\n' > "$W/run/zones/drain.s2"
+resp $S2 503 next-vibe-app-ha:3000 ""
+sweeps 3; expect "rolling node is out of the zone" "$S1 "
+grep -q 'probe failing' "$W/run/log" && bad "rollout reported as a failure" || ok "rollout is no failure"
+[ "$(grep -c 'node s2 down while its rollout replaces the app' "$W/run/log")" = 1 ] &&
+  ok "rollout logged once" || bad "rollout not logged once"
+rm "$W/run/zones/drain.s2"
+sweeps 2; expect "still down after the rollout" "$S1 "
+[ "$(grep -c 'node s2 probe failing' "$W/run/log")" = 1 ] &&
+  ok "failure after the rollout is reported" || bad "failure after the rollout is hidden"
+
 echo "== C2: a refused readiness probe retains the edge reason"
 setup "$S1"
 readiness_refusal(){

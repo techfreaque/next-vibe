@@ -250,8 +250,16 @@ join(){ : > "$STATE_DIR/$1.in"; }
 leave(){ rm -f "$STATE_DIR/$1.in"; }
 
 # Log a failing probe's reason once per change (not every sweep).
+# A rollout withdraws its node before it replaces the app, so the node has to be
+# down then. The first failure after the rollout drain ends is a new reason.
 note_fail(){
   previous_reason="$(cat "$STATE_DIR/$1.why" 2>/dev/null)"
+  if rollout_drain "$1"; then
+    [ "$previous_reason" = rollout ] && return 0
+    printf rollout > "$STATE_DIR/$1.why"
+    log "node $1 down while its rollout replaces the app: $2"
+    return 0
+  fi
   [ "$previous_reason" = "$2" ] && return 0
   printf '%s' "$2" > "$STATE_DIR/$1.why"
   # A newer sample may confirm the same failure. Retain the deciding sample
