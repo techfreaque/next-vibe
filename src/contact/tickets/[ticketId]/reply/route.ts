@@ -9,7 +9,15 @@ import definitions from "./definition";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, urlPathParams, user, locale, logger, t }) =>
+    handler: ({
+      data,
+      urlPathParams,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+    }) =>
       SupportTicketRepository.replyOwn(
         data,
         urlPathParams,
@@ -17,6 +25,7 @@ export const { POST, tools } = endpointsHandler({
         locale,
         logger,
         t,
+        toolExecutionContext,
       ),
   },
 });

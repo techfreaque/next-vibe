@@ -14,6 +14,8 @@ import { scopedTranslation } from "./i18n";
 
 const endpoint = contactEndpoints.POST;
 const CONTACT_PAGE = "/help";
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 describe("E2E: contact form", () => {
   const e2e = useE2E("contact");
@@ -46,6 +48,36 @@ describe("E2E: contact form", () => {
     });
 
     // submit() also asserts the request body carries both enum values
+    const result = await form.submit();
+    expect(result.sent).toBe(true);
+    if (!result.sent) return;
+    expect(result.response.success, JSON.stringify(result.response)).toBe(true);
+  });
+
+  e2e.it("sends a picture with the message and holds back a file it cannot send", async ({ open, page, uniqueEmail }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const form = await open(endpoint, { path: CONTACT_PAGE });
+    await form.fill({
+      name: "E2E Contact",
+      email: uniqueEmail("contact-file"),
+      message: "End-to-end test message with a picture. Please ignore.",
+    });
+    const picker = page.locator('input[type="file"]').first();
+    const send = page.getByRole("button", {
+      name: scopedTranslation.scopedT(defaultLocale).t("form.submitButton.label"),
+      exact: true,
+    });
+    await picker.setInputFiles({ name: "tool.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+    await page.getByRole("alert").first().waitFor();
+    expect(await send.isDisabled()).toBe(true);
+    await picker.setInputFiles({ name: "screenshot.png", mimeType: "image/png", buffer: Buffer.from(PNG, "base64") });
+    await page.getByText("screenshot.png").waitFor();
+    const shots = process.env["CONTACT_SCREENSHOTS"];
+    if (shots) {
+      await send.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/form-phone.png` });
+    }
+
     const result = await form.submit();
     expect(result.sent).toBe(true);
     if (!result.sent) return;

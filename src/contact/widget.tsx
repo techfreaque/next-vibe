@@ -32,6 +32,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
+
 import type definition from "./definition";
 
 interface ContactFormWidgetProps {
@@ -53,6 +55,7 @@ export function ContactFormWidget({
   const onSubmit = useWidgetOnSubmit();
   const platform = useWidgetPlatform();
   const isGuest = useWidgetUser().isPublic;
+  const attachments = useMailAttachmentForm();
   const isCli = platform === Platform.CLI || platform === Platform.MCP;
   const [showNoEmailWarning, setShowNoEmailWarning] = useState(false);
   const emailFieldRef = useRef<HTMLDivElement>(null);
@@ -187,6 +190,7 @@ export function ContactFormWidget({
       <SelectFieldWidget fieldName="subject" field={children.subject} />
       <SelectFieldWidget fieldName="priority" field={children.priority} />
       <TextareaFieldWidget fieldName="message" field={children.message} />
+      {attachments.picker}
 
       {threadId && (
         <Div className="rounded-lg border bg-muted/30 p-3 flex flex-col gap-2">
@@ -227,6 +231,7 @@ export function ContactFormWidget({
               variant="default"
               size="sm"
               onClick={handleSendAnyway}
+              disabled={attachments.blocked}
               className="gap-2"
             >
               <Send className="h-3.5 w-3.5" />
@@ -237,6 +242,7 @@ export function ContactFormWidget({
       ) : (
         <Div role="none" onClick={handleSubmitClick}>
           <SubmitButtonWidget<typeof definition.POST>
+            disabled={attachments.blocked}
             field={{
               text: "form.submitButton.label",
               loadingText: "form.submitButton.loadingText",

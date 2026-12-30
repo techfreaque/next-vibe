@@ -31,6 +31,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { fileDisposition } from "next-vibe/agent/chat/storage/download-name";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -737,6 +738,7 @@ export class SupportTicketRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: SupportTicketsT,
+    chat?: ToolExecutionContext,
   ): Promise<ResponseType<SupportTicketReplyResponseOutput>> {
     try {
       const access = await findAccessibleTicket(
@@ -752,6 +754,7 @@ export class SupportTicketRepository {
         user,
         locale,
         logger,
+        chat,
       });
       if (!files.success) {
         return files;

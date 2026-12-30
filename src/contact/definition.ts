@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { mailAttachmentsField } from "@/messenger/system-mailbox/attachment-fields";
+
 import { CONTACT_FORM_ALIAS } from "./constants";
 import {
   ContactPriority,
@@ -145,6 +147,8 @@ const { POST: contactPost } = createEndpoint({
         options: ContactPriorityOptions,
         columns: 12,
       }),
+
+      attachments: requestField(scopedTranslation, mailAttachmentsField),
 
       // === ATTACHED THREAD ("Send to support", error reports) ===
       threadId: requestField(scopedTranslation, {

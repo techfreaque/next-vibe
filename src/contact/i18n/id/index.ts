@@ -5,6 +5,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachments: {
+    label: "Lampiran",
+    description:
+      "Di alat, masukkan jalur atau referensi file yang tersimpan (@path).",
+  },
   title: "Bicara langsung dengan tim bantuan",
   titleShort: "Hubungi kami",
   description:

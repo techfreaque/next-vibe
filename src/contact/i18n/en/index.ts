@@ -3,6 +3,11 @@
  */
 
 export const translations = {
+  attachments: {
+    label: "Attachments",
+    description:
+      "In tools, enter file paths or stored file references (@path).",
+  },
   title: "Talk to a Human",
   titleShort: "Contact Us",
   description:

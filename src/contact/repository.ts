@@ -26,6 +26,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { resolveMailAttachments } from "@/messenger/system-mailbox/attachments";
+
 import { contacts, type NewContact } from "./db";
 import type {
   ContactRequest,
@@ -44,6 +46,7 @@ import {
   ContactThreadAttachmentRepository,
   type ContactThreadAttachmentSummary,
 } from "./thread-attachment/repository";
+import { insertTicketAttachments } from "./tickets/attachments";
 import { formatTicketRef } from "./tickets/constants";
 import { contactTicketMessages } from "./tickets/db";
 import { publishSupportTicketChanges } from "./tickets/list-invalidation";
@@ -135,7 +138,7 @@ export class ContactRepository {
     t: ContactT,
     request?: Pick<NextRequest, "headers" | "nextUrl">,
     /** The chat the call runs in (AI tool calls): "share this chat" target. */
-    currentChat?: Pick<ToolExecutionContext, "threadId" | "rootFolderId">,
+    currentChat?: ToolExecutionContext,
   ): Promise<ResponseType<ContactResponse>> {
     const data = currentChat
       ? withCurrentChatThread(input, currentChat)
@@ -227,6 +230,15 @@ export class ContactRepository {
         return prepared;
       }
       const attachment = prepared?.data;
+      const files = await resolveMailAttachments(data.attachments, {
+        user,
+        locale,
+        logger,
+        chat: currentChat,
+      });
+      if (!files.success) {
+        return files;
+      }
 
       // The ticket, opening message and consented snapshot commit together.
       const attachmentId = attachment ? crypto.randomUUID() : undefined;
@@ -256,11 +268,15 @@ export class ContactRepository {
           })
           .returning();
         if (created) {
-          await tx
+          const [opening] = await tx
             .insert(contactTicketMessages)
             .values(
               SupportTicketRepository.openingMessage(created, userId ?? null),
-            );
+            )
+            .returning({ id: contactTicketMessages.id });
+          if (opening) {
+            await insertTicketAttachments(tx, opening.id, files.data);
+          }
           if (attachment && attachmentId) {
             await tx.insert(contactThreadAttachments).values({
               ...attachment,

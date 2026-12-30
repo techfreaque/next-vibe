@@ -26,6 +26,7 @@ import {
 import {
   MAIL_ATTACHMENT_BYTES,
   MAIL_ATTACHMENT_COUNT,
+  mailAttachmentsField,
   type UploadedMailAttachment,
 } from "./attachment-fields";
 import { scopedTranslation } from "./i18n";
@@ -35,6 +36,8 @@ type PickerProblem = "tooLarge" | "tooMany" | "invalid" | "unreadable";
 /** One picker for ticket composers and mailbox forms. */
 export function useMailAttachmentPicker(
   onChange?: (files: UploadedMailAttachment[]) => void,
+  /** Names of files already in the form, such as those the AI put there. */
+  prefilled: readonly string[] = [],
 ): {
   picker: JSX.Element | null;
   blocked: boolean;
@@ -117,6 +120,9 @@ export function useMailAttachmentPicker(
   };
 
   const fieldDisabled = disabled || Boolean(submitting);
+  const names = files.length
+    ? files.map(({ filename }) => filename)
+    : prefilled;
   const picker =
     platform === Platform.CLI || platform === Platform.MCP ? null : (
       <Div className="flex min-w-0 flex-col gap-1">
@@ -133,9 +139,9 @@ export function useMailAttachmentPicker(
           empty
           onFiles={(choice) => void pick(choice)}
         />
-        {files.length > 0 && (
+        {names.length > 0 && (
           <Span className="text-sm [overflow-wrap:anywhere]">
-            {files.map(({ filename }) => filename).join(", ")}
+            {names.join(", ")}
           </Span>
         )}
         <Span id={`${inputId}-hint`} className="text-xs text-muted-foreground">
@@ -153,7 +159,7 @@ export function useMailAttachmentPicker(
             })}
           </Span>
         )}
-        {(files.length > 0 || problem || pending) && (
+        {(names.length > 0 || problem || pending) && (
           <Button
             type="button"
             className="w-fit"
@@ -175,10 +181,18 @@ export function useMailAttachmentForm(): {
   blocked: boolean;
 } {
   const form = useWidgetForm();
+  const value = mailAttachmentsField.schema.safeParse(
+    form.watch("attachments"),
+  ).data;
+  const names = value?.map((file) =>
+    typeof file === "string"
+      ? (file.split("?")[0]?.split("/").at(-1) ?? file)
+      : file.filename,
+  );
   return useMailAttachmentPicker((files) => {
     form.setValue("attachments", files.length ? files : undefined, {
       shouldDirty: true,
       shouldValidate: true,
     });
-  });
+  }, names);
 }

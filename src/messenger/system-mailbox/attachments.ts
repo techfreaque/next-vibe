@@ -4,12 +4,19 @@ import { basename } from "node:path";
 
 import type { Attachment } from "mailparser";
 import {
+  chatMediaNameFromReference,
+  chatMediaNames,
+  isMediaNameOfPath,
+} from "next-vibe/agent/chat/storage/chat-media-names";
+import {
   isCortexDocumentPath,
   parseStorageFileRef,
 } from "next-vibe/agent/chat/storage/storage-url";
+import { ChatFileRepository } from "next-vibe/agent/chat/threads/files/[threadId]/[filename]/repository";
 import { cortexReadUrlPath } from "next-vibe/agent/cortex/_shared/document-download";
 import { resolveMediaSource } from "next-vibe/agent/media/shared/media-generation";
 import { coreEnv } from "next-vibe/core/env";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -72,13 +79,39 @@ export function parsedMailAttachments(
   return result;
 }
 
+interface AttachmentCaller {
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  /** The chat an AI call runs in: its files go by their short names. */
+  chat?: ToolExecutionContext | undefined;
+}
+
+/** The stored file behind a short name the model read in its chat. */
+async function chatFilePath(
+  input: string,
+  { user, logger, chat }: AttachmentCaller,
+): Promise<string> {
+  const name = chatMediaNameFromReference(input);
+  if (!chat || !name || parseStorageFileRef(input)) {
+    return input;
+  }
+  const known = chatMediaNames(chat)?.pathOf(name);
+  if (known || !chat.threadId) {
+    return known ?? input;
+  }
+  // A call the user confirms can run before the turn has named its files.
+  const files = await ChatFileRepository.ownFilesIn(
+    chat.threadId,
+    user,
+    logger,
+  );
+  return files.find(({ path }) => isMediaNameOfPath(name, path))?.path ?? input;
+}
+
 export async function resolveMailAttachments(
   inputs: MailAttachmentInputs,
-  opts: {
-    user: JwtPayloadType;
-    locale: CountryLanguage;
-    logger: EndpointLogger;
-  },
+  opts: AttachmentCaller,
 ): Promise<ResponseType<MailAttachment[]>> {
   const { t } = scopedTranslation.scopedT(opts.locale);
   const invalid = (
@@ -95,7 +128,9 @@ export async function resolveMailAttachments(
     });
   const result: MailAttachment[] = [];
   let remaining = MAIL_ATTACHMENT_BYTES;
-  for (const input of inputs ?? []) {
+  for (const given of inputs ?? []) {
+    const input =
+      typeof given === "string" ? await chatFilePath(given, opts) : given;
     let filename: string;
     let content: Buffer | undefined;
     if (typeof input === "string") {

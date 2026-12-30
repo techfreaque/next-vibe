@@ -41,6 +41,7 @@ import {
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
+  makeHeadlessContext,
 } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -1382,6 +1383,63 @@ describe("support tickets", () => {
     expect(web.success).toBe(true);
     const view = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
     expect(view.success && view.data.messages.at(-1)?.attachments).toMatchObject([{ filename: "ok.txt" }]);
+  });
+
+  it("keeps the files sent with a new ticket and refuses unreadable ones before opening it", async () => {
+    const message = `The code box is missing, see the screenshot. ${stamp}`;
+    const submit = (attachments: { filename: string; contentBase64: string }[]) =>
+      ContactRepository.submitContactForm(
+        { name: "Ticket Tester", subject: ContactSubject.BUG_REPORT, message, attachments },
+        owner.user,
+        defaultLocale,
+        logger,
+        contactT,
+      );
+    const refused = await submit([{ filename: "screen.png", contentBase64: "bm90IGEgcGljdHVyZQ==" }]);
+    expect(refused).toMatchObject({ success: false, errorType: { errorCode: 400 } });
+    expect(await db.select({ id: contacts.id }).from(contacts).where(eq(contacts.message, message))).toEqual([]);
+
+    const sent = await submit([{ filename: "log.txt", contentBase64: "aGVsbG8=" }]);
+    expect(sent.success, JSON.stringify(sent)).toBe(true);
+    const [row] = await db.select({ id: contacts.id, ticketNumber: contacts.ticketNumber }).from(contacts).where(eq(contacts.message, message));
+    createdContactIds.push(row?.id ?? "");
+    const view = await SupportTicketRepository.getAdmin({ ticketId: formatTicketRef(row?.ticketNumber ?? 0) }, logger, t);
+    expect(view.success && view.data.messages[0]?.attachments).toMatchObject([{ filename: "log.txt" }]);
+  });
+
+  it("sends a chat picture the AI names by its short name, also in a call the user confirmed", async () => {
+    const { getStorageAdapter } = await import("next-vibe/agent/chat/storage");
+    const { chatMediaNames, startChatMediaNames } = await import("next-vibe/agent/chat/storage/chat-media-names");
+    const threadId = crypto.randomUUID();
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const stored = await getStorageAdapter().uploadFile(png, {
+      threadId,
+      filename: "screenshot.png",
+      mimeType: "image/png",
+      userId: owner.user.id,
+      leadId: owner.user.leadId,
+    });
+    try {
+      const named = makeHeadlessContext(undefined, threadId, "UTC");
+      startChatMediaNames(named, owner.user, defaultLocale, logger);
+      const file = await chatMediaNames(named)?.attachment({ url: stored.url, filename: "screenshot.png", mimeType: "image/png" });
+      const name = file?.name ?? "";
+      expect(name.endsWith(".png")).toBe(true);
+      for (const chat of [named, makeHeadlessContext(undefined, threadId, "UTC")]) {
+        const message = `See the picture. ${crypto.randomUUID()}`;
+        const sent = await ContactRepository.submitContactForm(
+          { name: "Ticket Tester", subject: ContactSubject.BUG_REPORT, message, attachments: [name] },
+          owner.user, defaultLocale, logger, contactT, undefined, chat,
+        );
+        expect(sent.success, JSON.stringify(sent)).toBe(true);
+        const [row] = await db.select({ id: contacts.id, ticketNumber: contacts.ticketNumber }).from(contacts).where(eq(contacts.message, message));
+        createdContactIds.push(row?.id ?? "");
+        const view = await SupportTicketRepository.getAdmin({ ticketId: formatTicketRef(row?.ticketNumber ?? 0) }, logger, t);
+        expect(view.success && view.data.messages[0]?.attachments).toHaveLength(1);
+      }
+    } finally {
+      await getStorageAdapter().deleteFile(stored.fileId, threadId);
+    }
   });
 
   it("saves an in-app answer and its file and resolves the ticket in one reply", async () => {
