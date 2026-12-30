@@ -646,7 +646,7 @@ export const translations: typeof enTranslations = {
       trialBalance: "Saldenliste",
       statutoryStatements: "Jahresabschluss (Entwurf)",
       postingReview: "Buchungsprüfung",
-      vatReturn: "UStVA-Entwurf",
+      vatReturn: "Umsatzsteuer",
       taxReport: "Steuersatz-Übersicht",
       receivablesAging: "Offene Forderungen nach Fälligkeit",
       journalExport: "Journal-CSV-Export",
