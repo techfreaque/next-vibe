@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "Cada recurso precisava de um formulário web, um comando CLI, uma ferramenta MCP para agentes de IA e às vezes uma tela mobile. A mesma validação Zod, o mesmo i18n, o mesmo tratamento de erros: só com outra roupa. Então criei o next-vibe: um framework em que você escreve um definition.ts por recurso e ele vira tudo isso ao mesmo tempo.",
     paragraph2:
-      "Ele também roda o {{appName}}: {{modelCount}} modelos de IA, com a censura controlada por quem usa. A mesma base de código roda como app web Next.js, servidor de dev TanStack/Vite, app mobile React Native, CLI, servidor MCP, sistema de cron e barramento de eventos WebSocket. Uma definição de endpoint. Sem duplicação.",
+      "Ele também roda o {{appName}}: {{modelCount}} modelos de IA, com a censura controlada por quem usa. A mesma base de código roda como app web Next.js, servidor de dev TanStack/Vite, versão para dispositivos móveis em React Native (beta), CLI, servidor MCP, sistema de cron e barramento de eventos WebSocket. Uma definição de endpoint. Sem duplicação.",
   },
   typeRules: {
     title: "Os tipos precisam bater. Sem exceções.",

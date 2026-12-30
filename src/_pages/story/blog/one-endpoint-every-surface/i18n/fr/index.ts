@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "Chaque fonctionnalité demandait un formulaire web, une commande CLI, un outil MCP pour les agents IA, parfois un écran mobile. Même validation Zod, même i18n, même gestion d'erreurs, juste un habillage différent. J'ai donc construit next-vibe : un framework où vous écrivez un seul definition.ts par fonctionnalité, et il s'affiche sur toutes ces surfaces à la fois.",
     paragraph2:
-      "C'est aussi le moteur de {{appName}} : {{modelCount}} modèles d'IA, une censure que l'utilisateur contrôle. Le même code tourne comme application web Next.js, serveur de dev TanStack/Vite, application mobile React Native, CLI, serveur MCP, système cron et bus d'événements WebSocket. Une seule définition d'endpoint. Zéro duplication.",
+      "C'est aussi le moteur de {{appName}} : {{modelCount}} modèles d'IA, une censure que l'utilisateur contrôle. Le même code tourne comme application web Next.js, serveur de dev TanStack/Vite, version mobile React Native (bêta), CLI, serveur MCP, système cron et bus d'événements WebSocket. Une seule définition d'endpoint. Zéro duplication.",
   },
   typeRules: {
     title: "Les types doivent s'aligner. Sans exception.",

@@ -196,15 +196,16 @@ export const translations = {
     maturity: {
       stable: {
         title: "In production",
-        body: "{{appName}} runs on this codebase: web, CLI, MCP, AI tools, cron, realtime, payments.",
+        body: "{{appName}} uses TanStack Start for local development and Next.js for production. Web, CLI commands, MCP, AI tools, scheduled jobs, realtime and payments share one codebase.",
       },
       beta: {
         title: "Beta",
-        body: "React Native screens, instance-to-instance sync and remote skills work, with rough edges.",
+        body: "React Native screens, instance sync and remote skills are in beta.",
       },
-      churn: {
-        title: "Expect churn",
-        body: "One team, moving fast. No semver yet, and the docs trail the code. Pin a commit or fork it.",
+      fork: {
+        title: "Make the code yours",
+        body: "Fork next-vibe and change any part of it. Framework updates come as Git commits, so you choose what to bring into your fork.",
+        link: "Update your fork",
       },
       title: "What is stable, what is not",
     },

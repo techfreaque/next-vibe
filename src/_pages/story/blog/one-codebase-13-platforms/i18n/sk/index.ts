@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
           "Pripoj Claude Desktop, Cursor alebo ľubovoľného klienta MCP.",
       },
       reactNative: {
-        label: "React Native",
+        label: "React Native (beta)",
         description: "Obrazovky pre iOS a Android z tej istej definície",
       },
       cron: {
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
         actor: "Výsledok",
         label: "Funguje všade",
         description:
-          "Webový formulár, príkaz CLI, nástroj MCP a obrazovka React Native. Všetko funguje hneď. Z piatich súborov.",
+          "Z piatich súborov vznikne webový formulár, príkaz CLI a nástroj MCP. Tá istá definícia môže vytvoriť obrazovku v beta verzii React Native.",
       },
     },
 

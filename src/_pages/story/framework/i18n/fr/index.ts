@@ -200,15 +200,16 @@ export const translations: typeof enTranslations = {
     maturity: {
       stable: {
         title: "En production",
-        body: "{{appName}} tourne sur ce code : web, CLI, MCP, outils IA, cron, temps réel, paiements.",
+        body: "{{appName}} utilise TanStack Start en développement local et Next.js en production. Le web, les commandes CLI, MCP, les outils IA, les tâches planifiées, le temps réel et les paiements partagent le même code.",
       },
       beta: {
         title: "Bêta",
-        body: "Écrans React Native, synchronisation entre instances et skills distants fonctionnent, avec quelques aspérités.",
+        body: "Les écrans React Native, la synchronisation entre instances et les skills distantes sont en bêta.",
       },
-      churn: {
-        title: "Ça bouge vite",
-        body: "Une seule équipe, qui avance vite. Pas encore de semver, et la doc a du retard sur le code. Épinglez un commit ou forkez.",
+      fork: {
+        title: "Faites du code le vôtre",
+        body: "Créez un fork de next-vibe et modifiez le code à votre guise. Le framework évolue par commits Git. Vous choisissez ceux à intégrer à votre fork.",
+        link: "Mettre à jour votre fork",
       },
       title: "Ce qui est stable, ce qui ne l'est pas encore",
     },

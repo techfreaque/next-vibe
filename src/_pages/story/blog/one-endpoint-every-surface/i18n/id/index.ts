@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "Setiap fitur butuh form web, perintah CLI, tool MCP untuk agen AI, kadang layar mobile. Validasi Zod yang sama, i18n yang sama, penanganan error yang sama: hanya bajunya yang beda. Jadi saya membangun next-vibe: framework tempat Anda menulis satu definition.ts per fitur, lalu semuanya dirender sekaligus.",
     paragraph2:
-      "Framework ini juga menjalankan {{appName}}: {{modelCount}} model AI, sensor diatur pengguna. Kode yang sama berjalan sebagai web app Next.js, dev server TanStack/Vite, aplikasi mobile React Native, CLI, server MCP, sistem cron, dan event bus WebSocket. Satu definisi endpoint. Tanpa duplikasi.",
+      "Framework ini juga menjalankan {{appName}}: {{modelCount}} model AI, sensor diatur pengguna. Kode yang sama berjalan sebagai web app Next.js, dev server TanStack/Vite, target seluler React Native (beta), CLI, server MCP, sistem cron, dan event bus WebSocket. Satu definisi endpoint. Tanpa duplikasi.",
   },
   typeRules: {
     title: "Tipe harus cocok. Tanpa pengecualian.",

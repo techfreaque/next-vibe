@@ -198,15 +198,16 @@ export const translations: typeof enTranslations = {
     maturity: {
       stable: {
         title: "Di produksi",
-        body: "{{appName}} berjalan di codebase ini: web, CLI, MCP, tool AI, cron, realtime, pembayaran.",
+        body: "{{appName}} memakai TanStack Start untuk pengembangan lokal dan Next.js untuk produksi. Web, perintah CLI, MCP, alat AI, tugas terjadwal, fitur real-time, dan pembayaran memakai basis kode yang sama.",
       },
       beta: {
         title: "Beta",
-        body: "Layar React Native, sinkronisasi antar-instance, dan remote skill sudah berfungsi, tapi belum mulus.",
+        body: "Layar React Native, sinkronisasi antarinstans, dan skill jarak jauh masih dalam versi beta.",
       },
-      churn: {
-        title: "Masih sering berubah",
-        body: "Satu tim, bergerak cepat. Belum ada semver, dan dokumentasi tertinggal dari kode. Pin satu commit atau fork.",
+      fork: {
+        title: "Jadikan kode ini milikmu",
+        body: "Buat fork next-vibe dan ubah kode sesuai kebutuhanmu. Pembaruan framework datang sebagai commit Git. Kamu yang memilih commit mana yang masuk ke fork-mu.",
+        link: "Perbarui fork-mu",
       },
       title: "Mana yang stabil, mana yang belum",
     },

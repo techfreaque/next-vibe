@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "Ogni funzione aveva bisogno di un modulo web, di un comando CLI, di uno strumento MCP per gli agenti IA e a volte di una schermata mobile. Stessa validazione Zod, stessa i18n, stessa gestione degli errori: cambiava solo il vestito. Così ho costruito next-vibe, un framework in cui scrivi una definition.ts per ogni funzione e lei diventa tutte queste cose insieme.",
     paragraph2:
-      "È anche alla base di {{appName}}, con {{modelCount}} modelli IA e filtri scelti dall’utente. Lo stesso codice gira come app web in Next.js, server di sviluppo TanStack/Vite, app mobile in React Native, CLI, server MCP, sistema cron e bus di eventi WebSocket. Una definizione di endpoint. Nessuna duplicazione.",
+      "È anche alla base di {{appName}}, con {{modelCount}} modelli IA e filtri scelti dall’utente. Lo stesso codice gira come app web in Next.js, server di sviluppo TanStack/Vite, versione mobile in React Native (beta), CLI, server MCP, sistema cron e bus di eventi WebSocket. Una definizione di endpoint. Nessuna duplicazione.",
   },
   typeRules: {
     title: "I tipi devono combaciare. Senza eccezioni.",

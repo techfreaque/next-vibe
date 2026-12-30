@@ -74,7 +74,7 @@ export const translations = {
         description: "Plug into Claude Desktop, Cursor, or any MCP client",
       },
       reactNative: {
-        label: "React Native",
+        label: "React Native (beta)",
         description: "iOS and Android screens from the same definition",
       },
       cron: {
@@ -177,7 +177,7 @@ export const translations = {
         actor: "Result",
         label: "Exists everywhere",
         description:
-          "Web form. CLI command. MCP tool. React Native screen. All live. From five files.",
+          "Web form, CLI command and MCP tool from five files. The same definition can render a React Native screen in the beta target.",
       },
     },
 

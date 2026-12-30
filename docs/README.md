@@ -67,7 +67,7 @@ Definitions auto-render as forms and data displays via `EndpointsPage`. Field ty
 
 See [Widget (Web)](patterns/widget.md) for widget patterns.
 
-### 3. React Native
+### 3. React Native (beta)
 
 `.native.ts` override files (e.g. `repository.native.ts`) provide platform-specific implementations while sharing Zod schemas and type contracts. NativeWind 5 + Expo Router.
 
@@ -80,8 +80,9 @@ Every endpoint becomes a CLI command. Flags are auto-generated from the request 
 ```bash
 vibe web-search "quantum computing"
 vibe contact --name="Jane" --message="Hello"
-vibe threads --interactive   # Prompt mode
 ```
+
+For interactive mode status, see [CLI and MCP in the README](../README.md#cli-and-mcp).
 
 **Reserved flags:** `--output`, `--verbose`, `--debug`, `--hermes`, `--locale`, `--thea`, `--interactive`, `--dry-run`, `--user-type`
 
@@ -121,7 +122,7 @@ Run `vibe setup` to generate project MCP configs, including `.mcp.json` for Clau
 
 **Opt-in to tool discovery:** `UserRole.MCP_VISIBLE` | **Disable:** `UserRole.MCP_OFF`
 
-### 9. Remote Skills (AGENT.md)
+### 9. Remote Skills (AGENT.md, beta)
 
 Endpoints marked `REMOTE_SKILL` appear in AI-readable skill markdown files auto-generated from definitions:
 

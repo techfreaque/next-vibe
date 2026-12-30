@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
         description: "Claude Desktop, Cursor या किसी भी MCP क्लाइंट में जोड़ें",
       },
       reactNative: {
-        label: "React Native",
+        label: "React Native (बीटा)",
         description: "उसी definition से iOS और Android स्क्रीन",
       },
       cron: {
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
         actor: "नतीजा",
         label: "हर जगह मौजूद",
         description:
-          "वेब फ़ॉर्म। CLI कमांड। MCP टूल। React Native स्क्रीन। सब लाइव। पाँच फ़ाइलों से।",
+          "पाँच फ़ाइलों से वेब फ़ॉर्म, CLI कमांड और MCP टूल बनते हैं। यही डेफ़िनिशन बीटा टारगेट में React Native स्क्रीन भी बना सकती है।",
       },
     },
 

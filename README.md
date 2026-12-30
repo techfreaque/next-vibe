@@ -14,6 +14,8 @@ next-vibe is an open-source SaaS framework that turns one TypeScript endpoint de
 
 ## Quickstart
 
+Fork next-vibe to make it your own. The [quickstart guide](docs/guides/quickstart.md#bring-upstream-changes-into-your-fork) explains how to bring upstream changes into your fork.
+
 Install Git, Node.js, and [Bun](https://bun.sh/).
 
 ```bash
@@ -24,6 +26,7 @@ vibe dev
 ```
 
 The dev server uses embedded PostgreSQL (PGlite) by default and applies migrations and dev seeds on startup.
+Use TanStack Start for local development and build the same application with Next.js for production. See [production commands](docs/guides/quickstart.md#production).
 
 1. Open [http://localhost:3000](http://localhost:3000) and click **Start setup**.
 2. Create your admin login with your own email and password.
@@ -47,7 +50,7 @@ See the [documentation](docs/) and the [repo guide for coding agents](AGENTS.md)
 
 ## CLI and MCP
 
-From the repo, run `vibe <alias>` to call an endpoint or `vibe -i` to browse interactively. Find commands and their arguments with `vibe tool-help`.
+From the repo, run `vibe <alias>` to call an endpoint. Find commands and their arguments with `vibe tool-help`. `vibe -i` opens the interactive browser, but its endpoint view currently fails with `window is not defined`.
 
 `bun install` writes project MCP configs for Claude Code, Cursor, VS Code, OpenCode, and Codex. Open the repo in your client and enable its project server. For manual setup, run `vibe mcp` over stdio with the repo as the working directory. Use `tool-help` to find endpoints and `execute-tool` to call them.
 
@@ -59,4 +62,4 @@ next-vibe is open source (MIT + GPL-3.0 for the framework core). See the [licens
 
 Read the [contribution guide](CONTRIBUTING.md), run `vibe check` on the files you changed, and open a pull request. File bugs in [GitHub Issues](https://github.com/techfreaque/next-vibe/issues).
 
-**Creator:** Marcus Brandstatter ([max@a42.ch](mailto:max@a42.ch)) · **AI Contributors:** Claude Code, Augment, Cursor
+**Creator and primary maintainer:** Marcus Brandstatter ([max@a42.ch](mailto:max@a42.ch)) · **AI Contributors:** Claude Code, Augment, Cursor

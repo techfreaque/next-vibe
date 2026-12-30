@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
           "Sambungkan ke Claude Desktop, Cursor, atau klien MCP apa pun",
       },
       reactNative: {
-        label: "React Native",
+        label: "React Native (beta)",
         description: "Layar iOS dan Android dari definisi yang sama",
       },
       cron: {
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
         actor: "Hasil",
         label: "Ada di mana-mana",
         description:
-          "Formulir web. Perintah CLI. Alat MCP. Layar React Native. Semua aktif. Dari lima file.",
+          "Lima file menghasilkan formulir web, perintah CLI, dan alat MCP. Definisi yang sama bisa menghasilkan layar di target beta React Native.",
       },
     },
 

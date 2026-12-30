@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
     paragraph1:
       "हर फ़ीचर को एक वेब फ़ॉर्म चाहिए था, एक CLI कमांड, AI एजेंट्स के लिए एक MCP टूल, कभी-कभी एक मोबाइल स्क्रीन। वही Zod वैलिडेशन, वही i18n, वही एरर हैंडलिंग: बस अलग कपड़ों में। इसलिए मैंने next-vibe बनाया: एक फ़्रेमवर्क जहाँ आप हर फ़ीचर के लिए एक definition.ts लिखते हैं और वो एक साथ इन सबके रूप में रेंडर होता है।",
     paragraph2:
-      "यही {{appName}} को भी चलाता है: {{modelCount}} AI मॉडल, यूज़र के हाथ में सेंसरशिप का कंट्रोल। वही कोडबेस Next.js वेब ऐप, TanStack/Vite डेव सर्वर, React Native मोबाइल ऐप, CLI, MCP सर्वर, cron सिस्टम और WebSocket इवेंट बस के रूप में चलता है। एक endpoint definition। कोई दोहराव नहीं।",
+      "यही {{appName}} को भी चलाता है: {{modelCount}} AI मॉडल, यूज़र के हाथ में सेंसरशिप का कंट्रोल। वही कोडबेस Next.js वेब ऐप, TanStack/Vite डेव सर्वर, React Native मोबाइल टारगेट (बीटा), CLI, MCP सर्वर, cron सिस्टम और WebSocket इवेंट बस के रूप में चलता है। एक endpoint definition। कोई दोहराव नहीं।",
   },
   typeRules: {
     title: "टाइप्स मेल खाने चाहिए। कोई अपवाद नहीं।",

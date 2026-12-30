@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
           "Conecte ao Claude Desktop, Cursor ou qualquer cliente MCP",
       },
       reactNative: {
-        label: "React Native",
+        label: "React Native (beta)",
         description: "Telas iOS e Android a partir da mesma definição",
       },
       cron: {
@@ -183,7 +183,7 @@ export const translations: typeof enTranslations = {
         actor: "Resultado",
         label: "Existe em todo lugar",
         description:
-          "Formulário web. Comando de CLI. Ferramenta MCP. Tela React Native. Tudo no ar. A partir de cinco arquivos.",
+          "Cinco arquivos geram um formulário web, um comando de CLI e uma ferramenta MCP. A mesma definição pode gerar uma tela na versão beta em React Native.",
       },
     },
 

@@ -335,7 +335,7 @@ const MORE_SURFACES = [
 const MATURITY = [
   { key: "stable", dot: "bg-success" },
   { key: "beta", dot: "bg-warning" },
-  { key: "churn", dot: "bg-slate-400" },
+  { key: "fork", dot: "bg-slate-400" },
 ] as const;
 
 const MCP_POINTS = ["stdio", "roles", "connect", "help"] as const;
@@ -1041,6 +1041,14 @@ export function TanstackPage({
                 <P className="mt-1 text-sm leading-relaxed text-muted-foreground md:mt-1.5">
                   {t(`framework.maturity.${key}.body`, { appName })}
                 </P>
+                {key === "fork" && (
+                  <ExternalLink
+                    href={`${GITHUB_REPO_URL}/blob/main/docs/guides/quickstart.md#bring-upstream-changes-into-your-fork`}
+                    className="mt-1 inline-block text-sm text-primary underline"
+                  >
+                    {t("framework.maturity.fork.link")}
+                  </ExternalLink>
+                )}
               </Div>
             ))}
           </Div>

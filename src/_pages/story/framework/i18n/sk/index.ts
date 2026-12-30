@@ -199,15 +199,16 @@ export const translations: typeof enTranslations = {
     maturity: {
       stable: {
         title: "V produkcii",
-        body: "Na tomto kóde beží {{appName}} vrátane webu, CLI, MCP, nástrojov AI, úloh cron, aktualizácií v reálnom čase a platieb.",
+        body: "{{appName}} používa pri lokálnom vývoji TanStack Start a v produkcii Next.js. Web, príkazy CLI, MCP, nástroje AI, plánované úlohy, funkcie v reálnom čase a platby zdieľajú jeden kód.",
       },
       beta: {
         title: "Beta",
-        body: "Obrazovky React Native, synchronizácia medzi inštanciami a vzdialené zručnosti fungujú, hoci ešte majú nedostatky.",
+        body: "Obrazovky React Native, synchronizácia medzi inštanciami a vzdialené zručnosti sú v beta verzii.",
       },
-      churn: {
-        title: "Počítaj so zmenami",
-        body: "Jeden tím a rýchly vývoj. Sémantické verziovanie zatiaľ nepoužívame a dokumentácia za kódom zaostáva. Pripni si konkrétny commit alebo si vytvor vlastnú vetvu repozitára.",
+      fork: {
+        title: "Prispôsob si kód",
+        body: "Vytvor si fork next-vibe a uprav kód podľa seba. Aktualizácie frameworku prichádzajú ako commity Gitu. Sám si vyber, ktoré prevezmeš do svojho forku.",
+        link: "Aktualizuj svoj fork",
       },
       title: "Čo je stabilné a čo ešte nie",
     },

@@ -59,6 +59,21 @@ bun install
 npm install
 ```
 
+#### Bring upstream changes into your fork
+
+Own the code and adopt changes on your schedule. next-vibe ships framework updates as Git commits, with no semantic-versioned upgrade track. Desktop installer releases have their own version numbers.
+
+From your fork, add the upstream remote once. Then fetch it and review the incoming commits. Replace `<commit>` below with the hash of a change you want to bring over.
+
+```bash
+git remote add upstream https://github.com/techfreaque/next-vibe.git
+git fetch upstream main
+git log --oneline HEAD..upstream/main
+git cherry-pick <commit>
+```
+
+Apply prerequisite commits in order, resolve conflicts in your fork, and run your checks before deploying. Review lockfile and database migration changes as part of the update.
+
 ### 3. First-Run Setup
 
 **Option A - Web UI (recommended for new users):**
@@ -149,7 +164,7 @@ vibe dev                        # Start dev server - TanStack/Vite (default)
 vibe dev --framework=next       # Start dev server - Next.js
 vibe check                      # Run lint + typecheck (AI's best friend)
 vibe check src/path             # Check specific folder
-bun run dev                     # Alternative: Start Next.js only (manual DB)
+bun run dev                     # Runs the default vibe dev command
 ```
 
 ### Database
@@ -183,6 +198,8 @@ vibe system-settings        # View all settings with health indicators (read-onl
 
 ### Production
 
+Develop locally with TanStack Start and build the same pages and endpoint definitions for production with Next.js. The [web platform reference](../README.md#1-web-api-rest--nextjs-or-tanstackvite) lists the available targets.
+
 ```bash
 vibe build                          # Build Next.js for production
 vibe build --framework=tanstack     # Build TanStack/Vite (→ .dist-tanstack/)
@@ -193,7 +210,7 @@ vibe rebuild                        # Rebuild & hot-restart (zero-downtime, Next
 
 `vibe rebuild` regenerates code, builds Next.js, runs migrations, and hot-restarts the running `vibe start` process - zero downtime.
 
-### React Native (Milestone 3 - In Progress)
+### React Native (beta)
 
 ```bash
 bun native                  # Start Expo dev server
