@@ -21,11 +21,7 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getCreditUnitPrice } from "@/products/credit-money";
 
 import { scopedTranslation } from "./i18n";
-import {
-  canonicalComparisonPath,
-  type ModelFacts,
-  type ModelRef,
-} from "./model-facts";
+import { canonicalComparisonPath, type ModelFacts } from "./model-facts";
 import type { MediaPrice } from "./model-media-facts";
 
 type ModelsT = ReturnType<typeof scopedTranslation.scopedT>["t"];
@@ -590,6 +586,12 @@ export function compareHref(
   return `/${locale}${canonicalComparisonPath(a, b)}`;
 }
 
+/** New private chat with the question filled in. The reader presses send. */
+export function askHref(locale: CountryLanguage, question: string): string {
+  const query = new URLSearchParams({ [PREFILL_PARAM]: question });
+  return `/${locale}/threads/private/new?${query.toString()}`;
+}
+
 /**
  * New private chat with the model selected and the composer pre-filled.
  * Public visitors get redirected to incognito by the threads page, which
@@ -597,7 +599,7 @@ export function compareHref(
  */
 export function chatHref(
   locale: CountryLanguage,
-  facts: ModelRef,
+  facts: { readonly id: string },
   prompt?: string,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);

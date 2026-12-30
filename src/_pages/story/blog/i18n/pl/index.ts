@@ -16,6 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 AI przewiduje rok 2027. Potem to sprawdzimy.",
+      excerpt:
+        "Dwadzieścia modeli AI, te same dziesięć pytań, po jednej odpowiedzi. Gdzie są zgodne, gdzie się kłócą i które typy już przegrały.",
+      readTime: "6 min czytania",
+    },
     whatOneUsersBugReportsChanged: {
       title: "Ponad 50 zgłoszeń od jednej osoby. Wyszło nam to na dobre.",
       excerpt:

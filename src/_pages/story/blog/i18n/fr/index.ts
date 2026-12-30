@@ -16,6 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 IA prédisent 2027. Ensuite, on vérifie.",
+      excerpt:
+        "Vingt modèles d'IA, les mêmes dix questions, une seule réponse chacun. Où ils s'accordent, où ils s'opposent et quels paris sont déjà perdus.",
+      readTime: "6 min de lecture",
+    },
     whatOneUsersBugReportsChanged: {
       title:
         "Plus de 50 tickets d'un seul utilisateur. Et nous l'en remercions.",

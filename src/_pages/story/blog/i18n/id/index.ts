@@ -20,6 +20,12 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 AI menebak 2027. Lalu kami periksa.",
+      excerpt:
+        "Dua puluh model AI, sepuluh pertanyaan yang sama, satu jawaban masing-masing. Di mana mereka sepakat, berselisih, dan tebakan mana yang sudah kalah.",
+      readTime: "Baca 6 menit",
+    },
     aiWithNoRestrictions: {
       title: "AI tanpa batasan: mana yang benar-benar menjawab",
       excerpt:

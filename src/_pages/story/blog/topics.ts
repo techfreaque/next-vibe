@@ -581,6 +581,14 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "openai-anthropic-compatible-api",
     ],
   },
+  "ai-predictions-2027": {
+    hub: null,
+    related: [
+      "uncensored-models-what-each-is-good-at",
+      "uncensored-llm-leaderboard",
+      "gemini-4-vs-gpt-6-2",
+    ],
+  },
   "what-one-users-bug-reports-changed": {
     hub: null,
     related: [
@@ -1144,6 +1152,7 @@ export const CURATED_SKILLS: Partial<
   "grok-alternative": ["devils-advocate", "uncensored-agent"],
   "freedomgpt-alternatives": ["devils-advocate", "uncensored-agent"],
   "nofiltergpt-alternatives": ["devils-advocate", "uncensored-agent"],
+  "ai-predictions-2027": ["devils-advocate", "uncensored-agent"],
   "what-one-users-bug-reports-changed": ["coder", "uncensored-coder"],
   "payment-censorship": ["legal-assistant", "financial-advisor"],
   "ai-agent-runs-a-startup": [

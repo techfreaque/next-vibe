@@ -20,6 +20,12 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 IAs preveem 2027. Depois a gente confere.",
+      excerpt:
+        "Vinte modelos de IA, as mesmas dez perguntas, uma resposta cada um. Onde concordam, onde brigam e quais apostas já estão perdidas.",
+      readTime: "6 min de leitura",
+    },
     aiWithNoRestrictions: {
       title: "IA sem restrições: quais respondem de verdade",
       excerpt:

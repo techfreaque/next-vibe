@@ -7,6 +7,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { formatPublicationDate } from "@/seo/publication-date";
 
 import { scopedTranslation as createT } from "next-vibe/agent/media/media-studio/i18n";
 import { scopedTranslation as docsApiT } from "@/v1/reference/i18n";
@@ -31,6 +32,12 @@ import { scopedTranslation as seedreamUncensoredGuideT } from "./blog/seedream-u
 import { scopedTranslation as abliteratedModelGgufGuideT } from "./blog/abliterated-model-gguf-guide/i18n";
 import { scopedTranslation as abliteratedVsT } from "./blog/abliterated-vs-uncensored-models/i18n";
 import { scopedTranslation as agentStartupT } from "./blog/ai-agent-runs-a-startup/i18n";
+import { MODEL_ANSWERS } from "./blog/ai-predictions-2027/answers";
+import { scopedTranslation as predictionsT } from "./blog/ai-predictions-2027/i18n";
+import {
+  CHECK_DATE,
+  QUESTION_IDS,
+} from "./blog/ai-predictions-2027/questions";
 import { scopedTranslation as noSignUpT } from "./blog/ai-chat-no-sign-up/i18n";
 import { scopedTranslation as aiFanfictionWritingWorkflowT } from "./blog/ai-fanfiction-writing-workflow/i18n";
 import { scopedTranslation as musicVoiceT } from "./blog/ai-music-and-voice-generators/i18n";
@@ -522,6 +529,14 @@ function pageMetaSamples(
       description: uncensoredAiAltT
         .scopedT(locale)
         .t("meta.description", stats),
+    },
+    "blog.ai-predictions-2027": {
+      title: predictionsT.scopedT(locale).t("meta.title"),
+      description: predictionsT.scopedT(locale).t("meta.description", {
+        models: MODEL_ANSWERS.length,
+        questions: QUESTION_IDS.length,
+        checkDate: formatPublicationDate(CHECK_DATE, locale),
+      }),
     },
     "blog.what-one-users-bug-reports-changed": {
       title: bugReportsT.scopedT(locale).t("meta.title"),

@@ -8,6 +8,8 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 
+import { formatPublicationDate } from "./publication-date";
+
 /** Categories of the blog, in the order of the filter on the blog index. */
 export const BLOG_CATEGORIES = [
   "chat",
@@ -30,6 +32,10 @@ interface BlogPostFields {
 }
 
 export const BLOG_POSTS = {
+  "ai-predictions-2027": {
+    date: "2026-12-31",
+    category: "models",
+  },
   "what-one-users-bug-reports-changed": {
     date: "2026-12-26",
     category: "company",
@@ -486,28 +492,12 @@ export function blogPostSeoLocales(slug: string): CountryLanguage[] {
   return SEO_LOCALES.filter((locale) => hasBlogPostTranslation(slug, locale));
 }
 
-const postDateFormatters = new Map<
-  ReturnType<typeof getLanguageFromLocale>,
-  Intl.DateTimeFormat
->();
-
-/** "4 May 2026" / "4. Mai 2026" / "4 maja 2026" - UTC so SSR and client agree. */
+/** The publication date of a post, written out in the reader's language. */
 export function formatPostDate(
   slug: BlogPostSlug,
   locale: CountryLanguage,
 ): string {
-  const language = getLanguageFromLocale(locale);
-  let formatter = postDateFormatters.get(language);
-  if (formatter === undefined) {
-    formatter = new Intl.DateTimeFormat(language, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-    postDateFormatters.set(language, formatter);
-  }
-  return formatter.format(new Date(`${BLOG_POSTS[slug].date}T00:00:00Z`));
+  return formatPublicationDate(BLOG_POSTS[slug].date, locale);
 }
 
 /** The posts with a pin, and nothing else, stand above the newer ones. */

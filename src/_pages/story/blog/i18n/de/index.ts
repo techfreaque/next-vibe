@@ -16,6 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 KIs sagen 2027 voraus. Dann prüfen wir nach.",
+      excerpt:
+        "Zwanzig KI-Modelle, dieselben zehn Fragen, je eine Antwort. Wo sie sich einig sind, wo sie streiten und welche Tipps schon verloren sind.",
+      readTime: "6 Min. Lesezeit",
+    },
     whatOneUsersBugReportsChanged: {
       title: "Über 50 Tickets von einem einzigen Nutzer. Zum Glück.",
       excerpt:

@@ -16,6 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 AI ने 2027 का अंदाज़ा लगाया। फिर हम जाँचेंगे।",
+      excerpt:
+        "बीस AI मॉडल, वही दस सवाल, हर एक का एक जवाब। देखें वे कहाँ सहमत हैं, कहाँ भिड़ते हैं और कौन से अंदाज़े अभी से हार चुके हैं।",
+      readTime: "6 मिनट का लेख",
+    },
     whatOneUsersBugReportsChanged: {
       title: "एक ही यूज़र के 50 से ज़्यादा टिकट। और हमारा ही भला हुआ।",
       excerpt:

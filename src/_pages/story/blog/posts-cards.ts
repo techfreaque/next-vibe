@@ -28,6 +28,7 @@ import { PAYMENT_CENSORSHIP_INCIDENT } from "./payment-censorship/incident";
 
 /** i18n key under `posts.*` for each post. */
 const POST_CARD_KEYS = [
+  ["ai-predictions-2027", "aiPredictions2027"],
   ["what-one-users-bug-reports-changed", "whatOneUsersBugReportsChanged"],
   ["ai-with-no-restrictions", "aiWithNoRestrictions"],
   ["best-uncensored-ai", "bestUncensoredAi"],

@@ -16,6 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 AI predpovedá rok 2027. Potom to overíme.",
+      excerpt:
+        "Dvadsať modelov AI, rovnakých desať otázok, po jednej odpovedi. V čom sa zhodnú, v čom sa hádajú a ktoré tipy už prehrali.",
+      readTime: "6 min čítania",
+    },
     whatOneUsersBugReportsChanged: {
       title: "Vyše 50 hlásení od jedného človeka. A vďaka za ne.",
       excerpt:

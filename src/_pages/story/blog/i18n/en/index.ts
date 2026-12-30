@@ -14,6 +14,12 @@ export const translations = {
     },
   },
   posts: {
+    aiPredictions2027: {
+      title: "20 AIs predict 2027. Then we check.",
+      excerpt:
+        "Twenty AI models, the same ten questions, one answer each. See where they agree, where they fight and which bets are already lost.",
+      readTime: "6 min read",
+    },
     whatOneUsersBugReportsChanged: {
       title:
         "One user sent us more than 50 tickets. The product is better for it.",
