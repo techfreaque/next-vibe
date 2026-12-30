@@ -73,14 +73,15 @@ describe("NanoGPT input modalities", () => {
     const transport = spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({data: [
       { id: "TheDrummer/Artemis-v1.1", pricing, architecture },
       { id: "deepseek/deepseek-v4.1-flash-uncensored", pricing, architecture },
+      { id: "qwen/qwen3.8-27b-uncensored", pricing, architecture },
     ]})).mockResolvedValueOnce(Response.json({data: []}));
     try {
       const result = await new NanoGptPriceFetcher().fetch(createEndpointLogger(false, defaultLocale));
       const inputsOf = (enumKey: string): string | undefined =>
         result.modalityUpdates?.find((update) => update.enumKey === enumKey)?.inputs.join(",");
       expect(inputsOf("DRUMMER_ARTEMIS_31B") ?? "text").toBe("text");
-      // Other listed vision models keep their image input.
-      expect(inputsOf("VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED")).toBe("text,image");
+      expect(inputsOf("QWEN_3_8_27B_UNCENSORED")).toBe("text,image");
+      expect(inputsOf("VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED")).toBeUndefined();
     } finally {
       transport.mockRestore();
     }
