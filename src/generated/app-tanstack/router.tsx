@@ -1,4 +1,8 @@
-import { createRouter, ErrorComponent } from "@tanstack/react-router";
+import {
+  createRouter,
+  ErrorComponent,
+  RootRoute,
+} from "@tanstack/react-router";
 import {
   type CountryLanguage,
   CountryLanguageValues,
@@ -14,9 +18,70 @@ import NotFound from "@/_pages/not-found";
 // Run `vibe dev --tanstack` once to generate it.
 import { routeTree } from "./routeTree.gen";
 
+type AppRouter = ReturnType<typeof createRouter>;
+type RouteTreeUpdate = {
+  [Symbol.toStringTag]: "Module";
+  routeTree?: AppRouter["routeTree"];
+};
+
+const hotRouters =
+  typeof window !== "undefined" && import.meta.hot
+    ? new Set<AppRouter>()
+    : undefined;
+let currentRouteTree: AppRouter["routeTree"] = routeTree;
+
+if (hotRouters && import.meta.hot) {
+  import.meta.hot.accept(
+    "./routeTree.gen",
+    (updated: RouteTreeUpdate | undefined): void => {
+      if (!(updated?.routeTree instanceof RootRoute)) {
+        return;
+      }
+      const nextRouteTree = updated.routeTree;
+      currentRouteTree = nextRouteTree;
+      for (const router of hotRouters) {
+        void replaceRouteTree(router, nextRouteTree).catch((error: Error) => {
+          createClientLogger(false, defaultLocale).error(
+            "Could not refresh the TanStack route tree",
+            { error },
+          );
+        });
+      }
+    },
+  );
+}
+
+async function replaceRouteTree(
+  router: AppRouter,
+  nextRouteTree: AppRouter["routeTree"],
+): Promise<void> {
+  const previousRoutes = router.routesById;
+  if (router.routeTree === nextRouteTree) {
+    // The generator replaces children on the existing root route object.
+    router.setRoutes(router.buildRouteTree());
+  } else {
+    router.update({ routeTree: nextRouteTree });
+  }
+  const routes = router.routesById;
+  const removedRoutes = Object.entries(previousRoutes).filter(
+    ([id]) => !Object.hasOwn(routes, id),
+  );
+  // The old matches need their route objects through rendering and onLeave.
+  for (const [id, route] of removedRoutes) {
+    routes[id] = route;
+  }
+  try {
+    await router._refreshRoute?.();
+  } finally {
+    for (const [id] of removedRoutes) {
+      delete routes[id];
+    }
+  }
+}
+
 export function getRouter(): ReturnType<typeof createRouter> {
   const router: ReturnType<typeof createRouter> = createRouter({
-    routeTree,
+    routeTree: currentRouteTree,
     defaultPreload: false,
     scrollRestoration: true,
     defaultNotFoundComponent: NotFound,
@@ -56,6 +121,7 @@ export function getRouter(): ReturnType<typeof createRouter> {
     },
   });
 
+  hotRouters?.add(router);
   return router;
 }
 
