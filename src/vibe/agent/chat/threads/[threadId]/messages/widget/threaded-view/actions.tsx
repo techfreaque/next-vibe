@@ -377,18 +377,8 @@ export function ThreadedMessageActions({
           void copyToClipboard(
             `${getCurrentUrl()}#thread-msg-${message.id}`,
             logger,
-          ).then((copiedOk) => {
-            if (!copiedOk) {
-              logger.warn("Clipboard write failed", {
-                component: "ThreadedMessageActions",
-                operation: "copyPermalink",
-                messageId: message.id,
-                threadId: message.threadId,
-                isSecureContext: globalThis.isSecureContext,
-              });
-            }
-            return undefined;
-          });
+            { component: "ThreadedMessageActions", operation: "copyPermalink" },
+          );
         }}
         className="flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-all"
         title={t("widget.threadedView.actions.copyPermalink")}
