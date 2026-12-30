@@ -23,7 +23,10 @@ import {
   forgetStoredFileOwner,
   recordStoredFileOwner,
 } from "../../../../storage/owner-index/index-store";
-import { buildStorageFilePath } from "../../../../storage/storage-url";
+import {
+  buildStorageFilePath,
+  parseStorageFileRef,
+} from "../../../../storage/storage-url";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -35,6 +38,7 @@ import {
 } from "../../../../testing/e2e-seed";
 import { ChatFileRepository } from "./repository";
 import { SignedChatFileUrlsRepository } from "../../signed-urls/repository";
+import { scopedTranslation } from "./i18n";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -120,6 +124,49 @@ describe("own file named under another thread id", () => {
           defaultLocale,
         ),
       ).toMatchObject({ threadId: fileThreadId, filename: file.filename });
+    }
+  });
+
+  it("serves a signed download for a file found under its actual thread id", async () => {
+    const path = buildStorageFilePath(otherThreadId, file.filename);
+    const signed = await SignedChatFileUrlsRepository.sign(
+      { paths: [path] },
+      owner.user,
+      logger,
+      defaultLocale,
+      undefined,
+    );
+    expect(signed.success).toBe(true);
+    const link = signed.success ? signed.data.urls[0] : undefined;
+    expect(link?.path).toBe(path);
+    const ref = link && parseStorageFileRef(link.url);
+    expect(ref).toEqual({ threadId: fileThreadId, filename: file.filename });
+    if (!link || !ref) {
+      return;
+    }
+
+    // The lookup emulates object storage, while the seed wrote real local bytes.
+    Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", {
+      ...storageType,
+      value: "filesystem",
+    });
+    const response = await ChatFileRepository.getFileResponse(
+      ref,
+      undefined,
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      new Request(new URL(link.url, "http://localhost:3000")),
+    ).finally(() => {
+      Object.defineProperty(agentEnv, "CHAT_STORAGE_TYPE", {
+        ...storageType,
+        value: "s3",
+      });
+    });
+    expect("isStreamingResponse" in response).toBe(true);
+    if ("isStreamingResponse" in response) {
+      expect(response.response.status).toBe(200);
+      expect(await response.response.bytes()).toEqual(new Uint8Array(TINY_PNG));
     }
   });
 

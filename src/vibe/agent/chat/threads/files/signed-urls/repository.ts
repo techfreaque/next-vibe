@@ -142,7 +142,10 @@ export class SignedChatFileUrlsRepository {
         );
         continue;
       }
-      const signed = signChatFileUrl(path);
+      // The ownership lookup can find the file under a different thread ID.
+      const signed = signChatFileUrl(
+        buildStorageFilePath(lookup.source.threadId, lookup.source.filename),
+      );
       if (signed) {
         urls.push({ path, url: signed.url, expiresAt: signed.expiresAt });
       } else {
