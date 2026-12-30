@@ -14944,8 +14944,10 @@ const chunk1: EndpointMeta[] = [
           appliedPageSize: "pageSizeApplied",
         },
         group: { field: "status", filter: "status" },
-        sums: [{ field: "openAmount", currency: "currency" }],
-        money: [{ field: "total", currency: "currency" }],
+        money: [
+          { field: "openAmount", currency: "currency" },
+          { field: "total", currency: "currency" },
+        ],
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["scope", "status", "employeeId"],
         presets: [
@@ -14958,16 +14960,6 @@ const chunk1: EndpointMeta[] = [
             id: "open-repayments",
             title: "enums.reportScope.openRepayments",
             request: { scope: "enums.reportScope.openRepayments" },
-          },
-          {
-            id: "to-post",
-            title: "enums.reportScope.toPost",
-            request: { scope: "enums.reportScope.toPost" },
-          },
-          {
-            id: "to-reimburse",
-            title: "enums.reportScope.toReimburse",
-            request: { scope: "enums.reportScope.toReimburse" },
           },
           {
             id: "mine",
