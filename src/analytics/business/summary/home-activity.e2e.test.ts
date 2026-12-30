@@ -1,3 +1,4 @@
+import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -18,11 +19,11 @@ const responseSchema = z.object({
   data: definition.GET.responseSchema,
 });
 
-describe("Admin home usage and recent activity", () => {
+describe("Analytics usage and recent activity", () => {
   const e2e = useE2E("analytics/admin-home-activity");
   for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
     e2e.it(
-      "opens the costed usage report from the home in " + locale,
+      "opens Analytics from Apps and drills into estimated AI cost in " + locale,
       async (fixture) => {
         const headers = await authAtlas(fixture, await resolveTestAdminUser());
         const http = atlasRequest(
@@ -78,13 +79,22 @@ describe("Admin home usage and recent activity", () => {
         const t = scopedTranslation.scopedT(locale).t;
         const { page } = fixture;
         await fixture.goto("/tools", locale);
+        const analytics = page.locator('[data-tools-app="analytics"]');
+        await analytics.waitFor();
+        await analytics.click();
+        await page.waitForURL((url) => url.searchParams.get("app") === "analytics");
+        await fixture.goto(`/tools/${endpointToUrlSegment(definition.GET)}?app=analytics&arg.profile=home`, locale);
         const recent = page.getByRole("heading", {
           name: t("platformSummary.recent"),
           exact: true,
         });
         await recent.waitFor({ timeout: 55000 });
         await page
-          .getByText(t("platformSummary.valuationBasis"), { exact: true })
+          .getByRole("button", {
+            name: new RegExp(t("platformSummary.valuationMargin") + ".*USD"),
+          })
+          .filter({ visible: true })
+          .first()
           .waitFor();
         const cost = page
           .getByRole("button", {
