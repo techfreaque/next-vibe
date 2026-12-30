@@ -9,11 +9,11 @@
 
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { AbortReason } from "../../agent/ai-stream/repository/run-state/constants";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
@@ -393,6 +393,45 @@ describe("boot recovery of runs whose process ended", () => {
   // real RUNNING rows of the dev server on this host are never judged dead.
   const deadIdentity = `dead-boot:${String(stamp)}:1`;
   const probe = (identity: string): boolean => identity !== deadIdentity;
+
+  it("recovers a dead owner on the scheduled sweep after boot discovery fails", async () => {
+    const id = await insertRunningTask("orphan-discovery-failed", {
+      startedMinutesAgo: 0,
+      runOwner: `${TASK_RUN_NODE_PREFIX}${deadIdentity}`,
+    });
+    const error = vi.fn<typeof logger.error>();
+    const info = vi.fn<typeof logger.info>();
+    const recoveryLogger = { ...logger, error, info };
+    await db.execute(sql`ALTER TABLE cron_tasks RENAME TO unavailable_cron_tasks`);
+    try {
+      expect(
+        await TaskWatchdogRepository.recoverOrphanedRuns(user, recoveryLogger),
+      ).toBe(0);
+    } finally {
+      await db.execute(sql`ALTER TABLE unavailable_cron_tasks RENAME TO cron_tasks`);
+    }
+    expect(await statusOf(id)).toBe(CronTaskStatus.RUNNING);
+    expect(error).toHaveBeenCalledWith(
+      "[TaskWatchdog] Boot recovery of orphaned runs failed",
+      expect.objectContaining({ databaseCode: "42P01", retrying: false }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain("cron_tasks");
+    expect((await TaskWatchdogRepository.sweep(user, recoveryLogger)).success).toBe(true);
+    expect(await statusOf(id)).toBe(CronTaskStatus.FAILED);
+    expect(info).toHaveBeenCalledWith(
+      "[TaskWatchdog] Boot recovery completed on retry",
+      { recovered: 1 },
+    );
+    expect((await TaskWatchdogRepository.sweep(user, recoveryLogger)).success).toBe(true);
+    expect(
+      info.mock.calls.filter(([message]) =>
+        message === "[TaskWatchdog] Boot recovery completed on retry"
+      ),
+    ).toHaveLength(1);
+    expect((await incidentsFor(id)).map(({ type }) => type)).toEqual([
+      TaskIncidentType.WATCHDOG_CANCEL,
+    ]);
+  });
 
   it("stops this node's run whose process is gone, at once", async () => {
     const id = await insertRunningTask("orphan-own-node", {

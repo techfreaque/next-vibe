@@ -31,6 +31,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -84,6 +85,8 @@ const HEALTH_LIST_LIMIT = 25;
 const SWEEP_ACTION_SAMPLE_LIMIT = 8;
 
 export class TaskWatchdogRepository {
+  private static orphanRecoveryPending = false;
+
   // ─── Stop one task ────────────────────────────────────────────────────────
 
   /**
@@ -239,6 +242,8 @@ export class TaskWatchdogRepository {
     now: Date = new Date(),
     probe?: (identity: string) => boolean,
   ): Promise<number> {
+    const retrying = TaskWatchdogRepository.orphanRecoveryPending;
+    TaskWatchdogRepository.orphanRecoveryPending = false;
     try {
       const candidates = await db
         .select()
@@ -280,12 +285,20 @@ export class TaskWatchdogRepository {
           recovered++;
         }
       }
+      if (retrying) {
+        logger.info("[TaskWatchdog] Boot recovery completed on retry", {
+          recovered,
+        });
+      }
       return recovered;
     } catch (error) {
-      logger.error(
-        "[TaskWatchdog] Boot recovery of orphaned runs failed",
-        parseError(error),
-      );
+      TaskWatchdogRepository.orphanRecoveryPending = true;
+      logger.error("[TaskWatchdog] Boot recovery of orphaned runs failed", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
+        retrying,
+      });
       return 0;
     }
   }
@@ -314,6 +327,9 @@ export class TaskWatchdogRepository {
     }[] = [];
     const disabledRoutes: string[] = [];
     try {
+      if (TaskWatchdogRepository.orphanRecoveryPending) {
+        await TaskWatchdogRepository.recoverOrphanedRuns(user, logger, now);
+      }
       const running = await db
         .select()
         .from(cronTasks)
