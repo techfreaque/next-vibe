@@ -8,8 +8,8 @@
  * - Only the credits granted BY THAT PAYMENT are revoked (its own pack), never
  *   other packs, and a wallet never goes below zero.
  * - Credits already spent cannot be taken back: the shortfall is recorded as
- *   `unrecoveredCredits` on the REFUND credit transaction and logged at error
- *   level so an admin can review it (flag, not debt).
+ *   `unrecoveredCredits` on the REFUND credit transaction. A full refund
+ *   whose shortfall reconciles to pack usage logs that usage as absorbed.
  * - Cumulative + idempotent: the target is `granted × reversedFraction`; what
  *   was already revoked for the same payment is subtracted, so webhook retries,
  *   partial refunds and the admin path never double-revoke.
@@ -137,6 +137,15 @@ export class PaymentClawbackRepository {
       }
 
       const { walletId } = target;
+      const noRevocation = {
+        revoked: 0,
+        recovered: 0,
+        unrecovered: 0,
+        priorAdminRevoked: 0,
+        packTakeCount: 0,
+        receiptId: null,
+        spentCredits: null,
+      };
       const credit = walletId
         ? await withTransaction(logger, async (tx) => {
             // Wallet lock serializes every revoke for this user: the "already
@@ -148,19 +157,13 @@ export class PaymentClawbackRepository {
               .for("no key update")
               .limit(1);
             if (!wallet) {
-              return {
-                revoked: 0,
-                recovered: 0,
-                unrecovered: 0,
-                priorAdminRevoked: 0,
-                packTakeCount: 0,
-                receiptId: null,
-              };
+              return noRevocation;
             }
 
             const [already] = await tx
               .select({
                 total: sql<string>`COALESCE(SUM((${creditTransactions.metadata}->>'revokedCredits')::numeric), 0)`,
+                unrecovered: sql<string>`COALESCE(SUM((${creditTransactions.metadata}->>'unrecoveredCredits')::numeric), 0)`,
               })
               .from(creditTransactions)
               .where(
@@ -201,14 +204,7 @@ export class PaymentClawbackRepository {
               target.grantedCredits * fraction - alreadyRevoked,
             );
             if (revoke <= 0) {
-              return {
-                revoked: 0,
-                recovered: 0,
-                unrecovered: 0,
-                priorAdminRevoked,
-                packTakeCount: 0,
-                receiptId: null,
-              };
+              return { ...noRevocation, priorAdminRevoked };
             }
 
             const revocation = await revokeFromPacksInTx(
@@ -218,6 +214,53 @@ export class PaymentClawbackRepository {
               revoke,
             );
             const { recovered, unrecovered: toRecover } = revocation;
+
+            let spentCredits: number | null = null;
+            if (
+              toRecover > 0 &&
+              reversal.kind === "refund" &&
+              fraction === 1 &&
+              target.transactionId !== null &&
+              target.packIds.length > 0
+            ) {
+              const [grant] = await tx
+                .select({
+                  total: sql<string>`sum(${creditPacks.originalAmount})`,
+                  packCount: sql<number>`count(${creditPacks.id})`.mapWith(
+                    Number,
+                  ),
+                })
+                .from(creditPacks)
+                .where(
+                  and(
+                    eq(creditPacks.walletId, wallet.id),
+                    inArray(creditPacks.id, target.packIds),
+                  ),
+                );
+              const [usage] = await tx
+                .select({
+                  total: sql<string>`coalesce(-sum(${creditTransactions.amount}), 0)`,
+                })
+                .from(creditTransactions)
+                .where(
+                  and(
+                    eq(creditTransactions.walletId, wallet.id),
+                    eq(creditTransactions.type, CreditTransactionType.USAGE),
+                    inArray(creditTransactions.packId, target.packIds),
+                  ),
+                );
+              // Earlier partial refunds can already account for some of this spend.
+              const lifetimeShortfall = Number(
+                (Number(already?.unrecovered ?? 0) + toRecover).toFixed(6),
+              );
+              if (
+                grant?.packCount === target.packIds.length &&
+                Number(grant.total) === target.grantedCredits &&
+                Number(usage?.total) === lifetimeShortfall
+              ) {
+                spentCredits = lifetimeShortfall;
+              }
+            }
 
             const [receipt] = await tx
               .insert(creditTransactions)
@@ -246,48 +289,52 @@ export class PaymentClawbackRepository {
               priorAdminRevoked,
               packTakeCount: revocation.takes.length,
               receiptId: receipt?.id ?? null,
+              spentCredits,
             };
           })
-        : {
-            revoked: 0,
-            recovered: 0,
-            unrecovered: 0,
-            priorAdminRevoked: 0,
-            packTakeCount: 0,
-            receiptId: null,
-          };
+        : noRevocation;
 
       // The matching ledger debit has committed. Emit its shortfall before
       // ancillary updates can fail and a replay sees the debit as applied.
       const { unrecovered } = credit;
       if (unrecovered > 0) {
-        logger.error(
-          "Payment reversal left credits unrecovered and needs manual review",
-          {
-            kind: reversal.kind,
-            sourceRef: reversal.sourceRef,
-            userId: target.userId,
-            transactionId: target.transactionId,
-            revokedCredits: credit.revoked,
-            unrecoveredCredits: unrecovered,
-            refusalDetail: {
-              ledgerReceiptId: credit.receiptId,
-              recoveredCredits: credit.recovered,
-              priorAdminRevokedCredits: credit.priorAdminRevoked,
-              grantedCredits: target.grantedCredits,
-              reversedFraction: fraction,
-              matchedPackCount: target.packIds.length,
-              packTakeCount: credit.packTakeCount,
-              recoveryRule: "original-payment-packs-only",
-              recoveryEvidence:
-                target.packIds.length === 0
+        const details = {
+          kind: reversal.kind,
+          sourceRef: reversal.sourceRef,
+          userId: target.userId,
+          transactionId: target.transactionId,
+          revokedCredits: credit.revoked,
+          unrecoveredCredits: unrecovered,
+          refusalDetail: {
+            ledgerReceiptId: credit.receiptId,
+            recoveredCredits: credit.recovered,
+            priorAdminRevokedCredits: credit.priorAdminRevoked,
+            grantedCredits: target.grantedCredits,
+            reversedFraction: fraction,
+            matchedPackCount: target.packIds.length,
+            packTakeCount: credit.packTakeCount,
+            recoveryRule: "original-payment-packs-only",
+            recoveryEvidence:
+              credit.spentCredits !== null
+                ? "recorded-pack-usage"
+                : target.packIds.length === 0
                   ? "no-matching-live-pack"
                   : "insufficient-pack-balance",
-              paymentTransactionMatched: target.transactionId !== null,
-              protective: Boolean(target.protective),
-            },
+            paymentTransactionMatched: target.transactionId !== null,
+            protective: Boolean(target.protective),
           },
-        );
+        };
+        if (credit.spentCredits !== null) {
+          logger.info("Full payment refund absorbed credits already spent", {
+            ...details,
+            spentCredits: credit.spentCredits,
+          });
+        } else {
+          logger.error(
+            "Payment reversal left credits unrecovered and needs manual review",
+            details,
+          );
+        }
       }
 
       if (target.transactionId && fraction >= 1) {

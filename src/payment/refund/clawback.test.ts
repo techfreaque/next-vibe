@@ -238,6 +238,58 @@ describe("PaymentClawbackRepository", () => {
     expect(refundTx?.metadata).toMatchObject({ unrecoveredCredits: 400 });
   });
 
+  it("records verified pack usage as absorbed on a full refund", async () => {
+    const { transactionId, paymentIntentId, sessionId } =
+      await buyPack("absorbed-usage");
+    const [pack] = await db
+      .update(creditPacks)
+      .set({ remaining: 100 })
+      .where(sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`)
+      .returning({ id: creditPacks.id, walletId: creditPacks.walletId });
+    const [wallet] = await db
+      .update(creditWallets)
+      .set({ balance: sql`${creditWallets.balance} - 400` })
+      .where(eq(creditWallets.id, pack.walletId))
+      .returning({ balance: creditWallets.balance });
+    await db.insert(creditTransactions).values({
+      walletId: pack.walletId,
+      packId: pack.id,
+      amount: -400,
+      balanceAfter: wallet.balance,
+      type: CreditTransactionType.USAGE,
+    });
+
+    const info = mock();
+    const error = mock();
+    const refundLogger = { ...logger, info, error };
+    const reversal = refundOf(paymentIntentId, 1);
+    const result = await PaymentClawbackRepository.reverseCharge(
+      reversal,
+      refundLogger,
+    );
+    expect(result.success && result.data).toMatchObject({
+      recoveredCredits: 100,
+      unrecoveredCredits: 400,
+    });
+    expect(await walletBalance(buyer.user.id)).toBe(wallet.balance - 100);
+    expect(info).toHaveBeenCalledWith(
+      "Full payment refund absorbed credits already spent",
+      expect.objectContaining({ spentCredits: 400, transactionId }),
+    );
+    expect(error).not.toHaveBeenCalled();
+
+    const replay = await PaymentClawbackRepository.reverseCharge(
+      reversal,
+      refundLogger,
+    );
+    expect(replay.success && replay.data.revokedCredits).toBe(0);
+    expect(
+      info.mock.calls.filter(
+        ([message]) => message === "Full payment refund absorbed credits already spent",
+      ),
+    ).toHaveLength(1);
+  });
+
   it("reports a committed shortfall before a referral failure can hide it on replay", async () => {
     const { paymentIntentId, sessionId } = await buyPack("referral-failure");
     await db
