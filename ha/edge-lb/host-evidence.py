@@ -1586,6 +1586,9 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                     if marker in lower:
                         details["streamCloseError"] = label
                         break
+            # Caddy's own close after a config reload found the other side already gone: nothing was cut.
+            if "streamCloseDelaySeconds" in details and details.get("streamCloseError") == "broken-pipe":
+                level = "info"
         elif message == "looking up info for HTTP challenge":
             details = caddy_evidence.acme_lookup_details(event, domain)
         elif message == "HTTP request failed; retrying":

@@ -2661,7 +2661,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(
             delayed_receipt,
             (
-                "error",
+                "info",
                 "Caddy delayed stream close",
                 {
                     "streamCloseDelaySeconds": "600",
@@ -2671,6 +2671,9 @@ class Evidence(unittest.TestCase):
             ),
         )
         self.assertNotIn("37018", json.dumps(delayed_receipt))
+        for error, cause in (("write: i/o timeout", "timeout"), ("write: connection reset by peer", "connection-reset")):
+            receipt = host.runtime_diagnostic_receipt("caddy", json.dumps({**delayed_close, "error": error}), domain)
+            self.assertEqual((receipt[0], receipt[2]["streamCloseError"]), ("error", cause))
 
     def test_collected_postgres_errors_reach_spool_and_redacted_archive(self):
         proc = MagicMock()
