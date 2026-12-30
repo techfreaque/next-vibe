@@ -119,8 +119,10 @@ it("reports success only when the browser completes the write", async () => {
   expect(warn).not.toHaveBeenCalled();
 });
 
-it("recovers via execCommand copy when navigator.clipboard.writeText rejects", async () => {
-  writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+function mockLegacyClipboard(): {
+  execCommand: ReturnType<typeof mock<() => boolean>>;
+  removed: ReturnType<typeof mock<() => void>>;
+} {
   const removed = mock(() => undefined);
   const fakeTextarea = {
     value: "",
@@ -143,6 +145,12 @@ it("recovers via execCommand copy when navigator.clipboard.writeText rejects", a
       execCommand,
     },
   });
+  return { execCommand, removed };
+}
+
+it("recovers via execCommand copy when navigator.clipboard.writeText rejects", async () => {
+  writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+  const { execCommand, removed } = mockLegacyClipboard();
 
   expect(
     await copyToClipboard("copied fallback", logger, {
@@ -151,6 +159,17 @@ it("recovers via execCommand copy when navigator.clipboard.writeText rejects", a
     }),
   ).toBe(true);
   expect(execCommand).toHaveBeenCalledWith("copy");
+  expect(removed).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("copies synchronously when only the legacy clipboard is available", async () => {
+  Object.defineProperty(navigator, "clipboard", { value: undefined });
+  const { execCommand, removed } = mockLegacyClipboard();
+
+  const result = copyToClipboard("fixture", logger);
+  expect(execCommand).toHaveBeenCalledWith("copy");
+  expect(await result).toBe(true);
   expect(removed).toHaveBeenCalledTimes(1);
   expect(warn).not.toHaveBeenCalled();
 });
@@ -337,4 +356,25 @@ it("copies a WebP image as PNG, the only image type the clipboard accepts", asyn
   expect(close).toHaveBeenCalledTimes(1);
   expect(writeText).not.toHaveBeenCalled();
   expect(warn).not.toHaveBeenCalled();
+});
+
+it("keeps a failed image fetch handled when the clipboard rejects before reading it", async () => {
+  const image = Promise.withResolvers<Response>();
+  const write = mock(() =>
+    Promise.reject(new DOMException("Clipboard denied", "NotAllowedError")),
+  );
+  Object.defineProperties(globalThis, {
+    fetch: { configurable: true, value: () => image.promise },
+    ClipboardItem: { configurable: true, value: class {} },
+  });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { write, writeText },
+  });
+
+  const url = "https://example.com/image.webp";
+  expect(await copyImageToClipboard(url, logger)).toBe(true);
+  expect(writeText).toHaveBeenCalledWith(url);
+  image.reject(new TypeError("Image fetch failed"));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  expect(warn).toHaveBeenCalledTimes(1);
 });

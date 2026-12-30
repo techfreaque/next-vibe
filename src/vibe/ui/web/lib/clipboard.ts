@@ -11,8 +11,7 @@ interface ClipboardCopyContext {
 
 /**
  * Synchronous fallback via a temporary textarea + `document.execCommand("copy")`.
- * Used only when the async Clipboard API fails (e.g. `NotAllowedError` after
- * Radix menu focus handoff or strict clipboard-write permission policies).
+ * Also supports browsers where the async Clipboard API is unavailable.
  */
 function fallbackExecCommandCopy(text: string): boolean {
   const doc = globalThis.document;
@@ -130,11 +129,9 @@ export async function copyToClipboard(
   // prod cDPS9eI3R32Ld-6s), try synchronous execCommand copy before awaiting
   // navigator.clipboard.writeText so the raw click gesture is not lost across
   // two async rejections.
-  if (
-    !browserContext.documentFocused &&
-    browserContext.documentVisible === true &&
-    fallbackExecCommandCopy(text)
-  ) {
+  const legacyFirst =
+    !browserContext.documentFocused && browserContext.documentVisible === true;
+  if (legacyFirst && fallbackExecCommandCopy(text)) {
     return true;
   }
   try {
@@ -170,9 +167,12 @@ export async function copyToClipboard(
     errorName = "NotSupportedError";
   } catch (error) {
     errorName = error instanceof Error ? error.name : undefined;
-    if (fallbackExecCommandCopy(text)) {
-      return true;
-    }
+  }
+  if (
+    (!legacyFirst || clipboardWriteTextAvailable !== false) &&
+    fallbackExecCommandCopy(text)
+  ) {
+    return true;
   }
   const permission = await clipboardWritePermission();
   const isCodeSource = typeof source === "string";
@@ -254,6 +254,8 @@ export async function copyImageToClipboard(
       sourceType = blob.type || null;
       return toPngBlob(blob);
     })();
+    // The browser can refuse the clipboard write without reading the item.
+    void png.catch(() => undefined);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return true;
   } catch (error) {

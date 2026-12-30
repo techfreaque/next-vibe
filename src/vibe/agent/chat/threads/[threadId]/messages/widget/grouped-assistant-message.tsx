@@ -288,12 +288,6 @@ function MediaActions({
           copyToClipboard(withAttachmentLinkVia(url, "copy"), logger);
     void copy.then((copiedOk) => {
       if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "MediaActions",
-          operation: type === "image" ? "copyImage" : "copyMediaUrl",
-          mediaType: type,
-          isSecureContext: globalThis.isSecureContext,
-        });
         setCopied(false);
         return undefined;
       }
