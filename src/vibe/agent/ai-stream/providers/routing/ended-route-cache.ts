@@ -1,6 +1,8 @@
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { EndedRoute } from "../../../availability/route-availability";
@@ -10,7 +12,7 @@ const REFRESH_INTERVAL_MS = 5_000;
 interface EndedRouteCache {
   routes: ReadonlyMap<string, EndedRoute> | undefined;
   refreshAfter: number;
-  refresh: Promise<void> | undefined;
+  refresh: Promise<void[]> | undefined;
   writesDuringRefresh: Map<string, EndedRoute>;
 }
 
@@ -36,6 +38,23 @@ export function rememberEndedRoute(route: EndedRoute): void {
   cache.routes = new Map(cache.routes).set(key, route);
   if (cache.refresh) {
     cache.writesDuringRefresh.set(key, route);
+  }
+}
+
+/** Holds a provider put on our account, as far as another process saw them. */
+async function refreshFamilyHolds(): Promise<void> {
+  // A hold recorded by a test must not reach the instance on this database.
+  if (coreEnv.NODE_ENV === Environment.TEST) {
+    return;
+  }
+  try {
+    const { syncProviderFamilyHolds } = await import("./family-hold-state");
+    await syncProviderFamilyHolds();
+  } catch (error) {
+    createEndpointLogger(false, defaultLocale).error(
+      "[Model routes] Could not share provider holds",
+      error instanceof Error ? error : String(error),
+    );
   }
 }
 
@@ -68,7 +87,7 @@ async function refreshEndedRoutes(): Promise<void> {
 /** The cold read is shared. After that, serve the snapshot while refreshing. */
 export async function getCachedEndedRoutes(): Promise<readonly EndedRoute[]> {
   if (Date.now() >= cache.refreshAfter) {
-    cache.refresh ??= refreshEndedRoutes();
+    cache.refresh ??= Promise.all([refreshEndedRoutes(), refreshFamilyHolds()]);
   }
   if (!cache.routes) {
     await cache.refresh;

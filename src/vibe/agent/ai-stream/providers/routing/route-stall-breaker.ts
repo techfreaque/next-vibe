@@ -30,6 +30,7 @@
  */
 
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import {
   type HeldRoute,
@@ -410,25 +411,35 @@ export function providerAccountHoldRetryAfterSeconds(
  * 2026-12-13 00:33 UTC. Other model families are not affected"). Every route
  * of that provider whose provider model belongs to the family is skipped like
  * a stalled route until the provider's stated end; the model's next route
- * (Gab for Claude Sonnet 5.5) serves. Process-local like the other holds.
+ * (Gab for Claude Sonnet 5.5) serves. Shared with the other processes and kept
+ * across restarts (family-hold-state.ts): it lasts up to a day, and each new
+ * process asked the provider again.
  */
-export interface ProviderFamilyHold {
-  readonly apiProvider: string;
+export const providerFamilyHoldSchema = z.object({
+  apiProvider: z.string(),
   /** Vendor prefix of the provider model ids ("anthropic"). */
-  readonly family: string;
+  family: z.string(),
   /** The family as the provider named it ("Claude (Anthropic)"), if stated. */
-  readonly familyLabel: string | null;
-  readonly heldAt: number;
-  readonly until: number;
+  familyLabel: z.string().nullable(),
+  heldAt: z.number(),
+  until: z.number(),
   /** Start of the logged episode (one log row per provider family episode). */
-  readonly episodeStartedAt: number;
+  episodeStartedAt: z.number(),
   /** Set when the hold covers this one model of the family only. */
-  readonly providerModel?: string;
+  providerModel: z.string().optional(),
   /** Set when the provider refused this one hashed end user only. */
-  readonly endUserId?: string;
+  endUserId: z.string().optional(),
   /** The refusal as the provider sent it, replayed to held requests. */
-  readonly refusal: ProviderAccountHold["refusal"];
-}
+  refusal: z.object({
+    status: z.number(),
+    statusText: z.string(),
+    body: z.string(),
+    contentType: z.string().nullable(),
+  }),
+});
+export type ProviderFamilyHold = Readonly<
+  z.infer<typeof providerFamilyHoldSchema>
+>;
 
 /** A refusal without a stated end holds the family this long, then re-probes. */
 export const PROVIDER_FAMILY_REPROBE_MS = ROUTE_STALL_HOLD_MS;
@@ -546,6 +557,26 @@ export function activeProviderFamilyHold(
       ? undefined
       : familyHolds.get(familyUserKey(apiProvider, providerModel, endUserId)),
   ].find((hold) => hold !== undefined && now < hold.until);
+}
+
+/** Every family hold whose logged episode still runs, by its key. */
+export function providerFamilyHoldEntries(
+  now: number = Date.now(),
+): [string, ProviderFamilyHold][] {
+  return [...familyHolds].filter(
+    ([, hold]) => now - hold.until < PROVIDER_HOLD_EPISODE_MS,
+  );
+}
+
+/** Take over a hold another process recorded, unless ours lasts longer. */
+export function adoptProviderFamilyHold(
+  key: string,
+  hold: ProviderFamilyHold,
+): void {
+  const own = familyHolds.get(key);
+  if (own === undefined || own.until < hold.until) {
+    familyHolds.set(key, hold);
+  }
 }
 
 /** Active family holds for everyone, without the provider's raw refusal or account details. */
