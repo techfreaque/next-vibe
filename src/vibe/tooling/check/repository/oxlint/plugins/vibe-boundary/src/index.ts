@@ -2,7 +2,7 @@
  * Oxlint JS Plugin: Vibe Internal Boundary
  *
  * Keeps page modules inside their route area and framework code independent
- * of application pages and relative paths outside src/vibe/.
+ * of application pages and app modules reached via @/ or relative paths.
  * Applies to all import forms:
  * - Static import declarations:  import ... from '...'
  * - Dynamic import expressions:  await import('...')
@@ -18,6 +18,9 @@
  *   // oxlint-disable-next-line oxlint-plugin-vibe-boundary/vibe-internal-boundary
  */
 
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import type {
   OxlintASTNode,
   OxlintComment,
@@ -29,7 +32,10 @@ import type {
 // ============================================================
 
 interface RuleContext extends OxlintRuleContext {
-  options?: { deferredPageFolders?: readonly string[] }[];
+  options?: {
+    deferredPageFolders?: readonly string[];
+    frameworkAliasBaselineFile?: string;
+  }[];
   getFilename?: () => string;
   filename?: string;
   getCommentsBefore?: (node: OxlintASTNode) => OxlintComment[];
@@ -41,6 +47,7 @@ interface RuleContext extends OxlintRuleContext {
 interface ModuleSourceNode extends OxlintASTNode {
   source?: LiteralNode | null;
   expression?: LiteralNode | null;
+  argument?: LiteralNode | null;
 }
 
 interface ImportExpressionNode extends OxlintASTNode {
@@ -70,6 +77,30 @@ interface LiteralNode extends OxlintASTNode {
 
 const VIBE_PATH_FRAGMENT = "/src/vibe/";
 const RULE_NAME = "vibe-internal-boundary";
+
+const aliasBaselines = new Map<string, Map<string, string[]>>();
+
+function loadAliasBaseline(file: string): Map<string, string[]> {
+  const path = resolve(file);
+  const cached = aliasBaselines.get(path);
+  if (cached) {
+    return cached;
+  }
+  const baseline = new Map<string, string[]>();
+  if (existsSync(path)) {
+    for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+      const [importer, specifier] = line.split("\t");
+      if (!importer?.startsWith("src/vibe/") || !specifier?.startsWith("@/")) {
+        continue;
+      }
+      const imports = baseline.get(importer) ?? [];
+      imports.push(specifier);
+      baseline.set(importer, imports);
+    }
+  }
+  aliasBaselines.set(path, baseline);
+  return baseline;
+}
 
 function getFilename(context: RuleContext): string {
   if (typeof context.getFilename === "function") {
@@ -195,6 +226,9 @@ const MESSAGE =
   "Files inside src/vibe/ must not import application pages or use relative imports outside src/vibe/. " +
   "Move shared code to its owning module and import it from there.";
 
+const APP_ALIAS_MESSAGE =
+  "Files inside src/vibe/ must not import app modules. Move shared code to its owning module.";
+
 const PAGE_MESSAGE =
   "Page modules may only be imported within their own route folder. " +
   "Move shared code to its owning module and import it from there.";
@@ -216,6 +250,7 @@ const vibeBoundaryRule = {
         type: "object",
         properties: {
           deferredPageFolders: { type: "array", items: { type: "string" } },
+          frameworkAliasBaselineFile: { type: "string" },
         },
         additionalProperties: false,
       },
@@ -224,7 +259,8 @@ const vibeBoundaryRule = {
 
   create(context: RuleContext): Record<string, (node: OxlintASTNode) => void> {
     const filename = `/${getFilename(context).replaceAll("\\", "/")}`;
-    const inFramework = filename.includes(VIBE_PATH_FRAGMENT);
+    const frameworkOffset = filename.lastIndexOf(VIBE_PATH_FRAGMENT);
+    const inFramework = frameworkOffset !== -1;
     const deferredPageFolders = new Set<string>(
       context.options?.[0]?.deferredPageFolders,
     );
@@ -235,6 +271,20 @@ const vibeBoundaryRule = {
       (importingFolder === null || !deferredPageFolders.has(importingFolder));
     if (!inFramework && !checkAppPages) {
       return {};
+    }
+    const baselineFile = context.options?.[0]?.frameworkAliasBaselineFile;
+    const baseline =
+      inFramework && baselineFile
+        ? loadAliasBaseline(baselineFile).get(
+            filename.slice(frameworkOffset + 1),
+          )
+        : undefined;
+    const remainingAliases = new Map<string, number>();
+    for (const specifier of baseline ?? []) {
+      remainingAliases.set(
+        specifier,
+        (remainingAliases.get(specifier) ?? 0) + 1,
+      );
     }
 
     function check(node: OxlintASTNode, specifier: string): void {
@@ -260,6 +310,28 @@ const vibeBoundaryRule = {
         targetArea !== null &&
         !deferredPageFolders.has(targetArea);
       if (
+        inFramework &&
+        !entryAdapter &&
+        specifier.startsWith("@/") &&
+        targetFolder === null &&
+        !resolved.startsWith(VIBE_PATH_FRAGMENT) &&
+        // Generated registries are the composition entry points for the host app.
+        !resolved.startsWith("/src/generated/")
+      ) {
+        if (hasDisableComment(context, node)) {
+          return;
+        }
+        const remaining = remainingAliases.get(specifier) ?? 0;
+        if (remaining > 0) {
+          remainingAliases.set(specifier, remaining - 1);
+        } else {
+          context.report({
+            node,
+            message: `${APP_ALIAS_MESSAGE} (${specifier})`,
+          });
+        }
+      }
+      if (
         (violatesFramework || violatesPageFolder) &&
         !hasDisableComment(context, node)
       ) {
@@ -271,7 +343,7 @@ const vibeBoundaryRule = {
     }
 
     function checkModuleSource(node: ModuleSourceNode): void {
-      const source = node.source ?? node.expression;
+      const source = node.source ?? node.expression ?? node.argument;
       if (source) {
         const specifier = getLiteralString(source);
         if (specifier !== null) {

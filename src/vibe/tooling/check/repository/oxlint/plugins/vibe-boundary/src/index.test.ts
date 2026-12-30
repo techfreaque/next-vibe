@@ -1,15 +1,20 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import plugin from "./index";
 
-test("the framework boundary rejects page aliases from every import syntax", () => {
+test.each(["@/_pages/example/page", "@/seo/faq-structured-data"])(
+  "the framework boundary rejects %s in every import syntax",
+  (specifier) => {
   const messages: string[] = [];
   const rule = plugin.rules["vibe-internal-boundary"];
   const visiting = rule.create({
     filename: "src/vibe/example.ts",
     report: ({ message }) => messages.push(message),
   });
-  const page = { type: "Literal", value: "@/_pages/example/page" };
+  const page = { type: "Literal", value: specifier };
   visiting.ImportDeclaration?.({ type: "ImportDeclaration", source: page });
   visiting.ExportNamedDeclaration?.({
     type: "ExportNamedDeclaration",
@@ -17,7 +22,7 @@ test("the framework boundary rejects page aliases from every import syntax", () 
   });
   visiting.ExportAllDeclaration?.({ type: "ExportAllDeclaration", source: page });
   visiting.ImportExpression?.({ type: "ImportExpression", source: page });
-  visiting.TSImportType?.({ type: "TSImportType", source: page });
+  visiting.TSImportType?.({ type: "TSImportType", argument: page });
   visiting.TSExternalModuleReference?.({
     type: "TSExternalModuleReference",
     expression: page,
@@ -29,11 +34,69 @@ test("the framework boundary rejects page aliases from every import syntax", () 
   });
   expect(messages).toHaveLength(7);
 
-  visiting.ImportDeclaration?.({
-    type: "ImportDeclaration",
-    source: { type: "Literal", value: "@/seo/faq-structured-data" },
+  },
+);
+
+test("the framework alias baseline is scoped to the importer, specifier and count", () => {
+  const directory = mkdtempSync(join(tmpdir(), "vibe-boundary-"));
+  const baselineFile = join(directory, "baseline.tsv");
+  try {
+    writeFileSync(baselineFile, "src/vibe/example.ts\t@/seo/metadata\n");
+    checkAliasBaseline(baselineFile);
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
+});
+
+function checkAliasBaseline(baselineFile: string): void {
+  const rule = plugin.rules["vibe-internal-boundary"];
+  const options = [{ frameworkAliasBaselineFile: baselineFile }];
+  const messages: string[] = [];
+  const visit = (filename: string, value: string): void => {
+    rule.create({ filename, options, report: ({ message }) => messages.push(message) })
+      .ImportDeclaration?.({ type: "ImportDeclaration", source: { type: "Literal", value } });
+  };
+  const currentFile = rule.create({
+    filename: "/workspace/src/vibe/example.ts",
+    options,
+    report: ({ message }) => messages.push(message),
   });
-  expect(messages).toHaveLength(7);
+  const legacyImport = { type: "Literal", value: "@/seo/metadata" };
+  currentFile.ImportDeclaration?.({ type: "ImportDeclaration", source: legacyImport });
+  expect(messages).toEqual([]);
+  currentFile.ImportExpression?.({ type: "ImportExpression", source: legacyImport });
+  visit("src/vibe/other.ts", "@/seo/metadata");
+  visit("src/vibe/example.ts", "@/seo/structured-data");
+  expect(messages).toHaveLength(3);
+}
+
+test("framework and generated aliases stay valid alongside package imports", () => {
+  const rule = plugin.rules["vibe-internal-boundary"];
+  const messages: string[] = [];
+  const visiting = rule.create({
+    filename: "src/vibe/example.ts",
+    report: ({ message }) => messages.push(message),
+  });
+  for (const value of [
+    "@/vibe/core/utils",
+    "@/generated/routes/handlers",
+    "next-vibe/core/utils",
+    "react",
+    "./core/utils",
+  ]) {
+    visiting.ImportDeclaration?.({
+      type: "ImportDeclaration",
+      source: { type: "Literal", value },
+    });
+  }
+  expect(messages).toEqual([]);
+  for (const value of ["../credits/repository", "@/vibe/../credits/repository"]) {
+    visiting.ImportDeclaration?.({
+      type: "ImportDeclaration",
+      source: { type: "Literal", value },
+    });
+  }
+  expect(messages).toHaveLength(2);
 });
 
 test("the same boundary rejects application imports into another route folder", () => {

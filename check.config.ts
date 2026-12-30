@@ -712,6 +712,8 @@ const oxlint: CheckConfig["oxlint"] = {
                 "story",
                 "subscription",
               ],
+              frameworkAliasBaselineFile:
+                "src/vibe/tooling/check/repository/oxlint/plugins/vibe-boundary/framework-alias-baseline.tsv",
             },
           ],
         }
