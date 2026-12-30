@@ -211,7 +211,7 @@ describe("Definition-driven collection pilots", () => {
       };
       const initial = await capture(invoiceList.GET, () =>
         gotoReady(
-          `/tools/payment-invoice-list?preset=all&arg.companyId=${companyId}&arg.page=3&arg.pageSize=20`,
+          `/tools/payment-invoice-list?arg.companyId=${companyId}&arg.page=3&arg.pageSize=20`,
           async () => {
             await waitForToolsShell(page);
             await list.waitFor();

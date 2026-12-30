@@ -352,7 +352,6 @@ const fields = customWidgetObject({
 const unpaidPreset = {
   id: "unpaid",
   title: "unpaid",
-  default: true,
   request: { status: InvoiceStatus.OPEN },
 } satisfies NonNullable<
   ResourceViewConfig<InvoiceListTranslationKey, typeof fields>["presets"]

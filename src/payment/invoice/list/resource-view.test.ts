@@ -24,6 +24,7 @@ import customer from "@/users/user/[id]/definition";
 import { InvoiceStatus } from "../../enum";
 import invoiceActivity from "../[invoiceId]/deliver/definition";
 import invoiceDetail from "../[invoiceId]/get/definition";
+import reminderDraft from "../[invoiceId]/send-reminder/definition";
 import invoiceReminders from "../reminders/run/definition";
 import invoiceList from "./definition";
 import {
@@ -35,6 +36,7 @@ const targets = [
   invoiceDetail.GET,
   invoiceActivity.GET,
   invoiceReminders.POST,
+  reminderDraft.POST,
   customer.GET,
   leaderboardModel.GET,
 ];
@@ -110,7 +112,7 @@ test("invoice view uses its field order, applied page, UTC due date and existing
   expect(plan.view.filters).toContain("status");
   expect(plan.view.savable).toEqual(["status"]);
   expect(plan.view.presets).toEqual([
-    { id: "unpaid", title: "unpaid", default: true, request: { status: InvoiceStatus.OPEN } },
+    { id: "unpaid", title: "unpaid", request: { status: InvoiceStatus.OPEN } },
     { id: "overdue", title: "widget.overdue", request: { status: "overdue" } },
   ]);
 
