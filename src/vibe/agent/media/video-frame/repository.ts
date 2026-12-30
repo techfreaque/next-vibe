@@ -33,8 +33,12 @@ import {
 } from "../shared/image-format";
 import { encodeImage, openImage } from "../shared/image-ops";
 import { collectMediaFailure } from "../shared/media-generation";
+import {
+  type MediaToolTiming,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
 import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
-import { VIDEO_FRAME_MAX_BYTES } from "./constants";
+import { VIDEO_FRAME_ALIAS, VIDEO_FRAME_MAX_BYTES } from "./constants";
 import type {
   VideoFramePostRequestOutput,
   VideoFramePostResponseOutput,
@@ -104,6 +108,14 @@ export class VideoFrameRepository {
       });
     }
 
+    const timing: Extract<MediaToolTiming, { tool: typeof VIDEO_FRAME_ALIAS }> =
+      {
+        tool: VIDEO_FRAME_ALIAS,
+      };
+    recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+      ...timing,
+    }));
+    const loadStartedAt = performance.now();
     const loadedMissing = collectMediaFailure();
     const loaded = await loadOwnMediaFile({
       url: data.videoUrl,
@@ -118,6 +130,7 @@ export class VideoFrameRepository {
       },
       onFailure: loadedMissing.onFailure,
     });
+    timing.loadMs = Math.round(performance.now() - loadStartedAt);
     if (!loaded) {
       return loadedMissing.refusal(
         fail({
@@ -139,6 +152,7 @@ export class VideoFrameRepository {
       });
     }
 
+    const workspaceRequestedAt = performance.now();
     const frame = await withFfmpegWorkspace(
       logger,
       async (
@@ -150,8 +164,13 @@ export class VideoFrameRepository {
           durationSeconds: number;
         }>
       > => {
+        const probeStartedAt = performance.now();
+        timing.workspaceWaitMs = Math.round(
+          probeStartedAt - workspaceRequestedAt,
+        );
         const input = await workspace.writeInput("source.media", loaded.bytes);
         const probed = await probeMedia(input, logger);
+        timing.probeMs = Math.round(performance.now() - probeStartedAt);
         if (!probed.probe) {
           if (
             !probed.failure.ok &&
@@ -194,13 +213,17 @@ export class VideoFrameRepository {
             "video-frame-timestamp-past-end",
           );
         }
+        const encodeStartedAt = performance.now();
         const run = await workspace.ffmpeg(
           buildFrameArgs(plan, input, workspace.file(FRAME_FILE)),
         );
+        timing.encodeMs = Math.round(performance.now() - encodeStartedAt);
         if (!run.ok) {
           return ffmpegFailure(run, t, logger, plan.kind);
         }
+        const outputStartedAt = performance.now();
         const png = await workspace.readOutput(FRAME_FILE).catch(() => null);
+        timing.outputMs = Math.round(performance.now() - outputStartedAt);
         if (!png || png.length === 0) {
           logger.error(`${LOG_TAG} ffmpeg wrote no frame`, {
             plan: plan.kind,
@@ -220,7 +243,11 @@ export class VideoFrameRepository {
     }
 
     const format = data.format ?? DEFAULT_IMAGE_OUTPUT_FORMAT;
+    const outputStartedAt = performance.now();
     const encoded = await encodeImage(await openImage(frame.data.png), format);
+    timing.outputMs =
+      (timing.outputMs ?? 0) + Math.round(performance.now() - outputStartedAt);
+    const storeStartedAt = performance.now();
     const imageUrl = await storeOwnToolMedia({
       bytes: encoded.bytes,
       filename: `video-frame-${Date.now()}.${format}`,
@@ -230,6 +257,7 @@ export class VideoFrameRepository {
       logger,
       logTag: LOG_TAG,
     });
+    timing.storeMs = Math.round(performance.now() - storeStartedAt);
     if (!imageUrl) {
       return fail({
         message: t("post.errors.storeFailed"),

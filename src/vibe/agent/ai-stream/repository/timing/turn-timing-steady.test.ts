@@ -1632,6 +1632,33 @@ function logOwnMediaTool(
   return warn;
 }
 
+it("keeps local frame extraction timing in the slow occurrence", () => {
+  expect(
+    logOwnMediaTool({
+      tool: "extract_video_frame",
+      loadMs: 16_000,
+      workspaceWaitMs: 4_000,
+      probeMs: 450,
+      encodeMs: 550,
+      outputMs: 200,
+      storeMs: 146,
+    }, 21_346),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      occurrenceEvidence: expect.objectContaining({
+        cause: "extract_video_frame",
+        mediaLoadMs: 16_000,
+        mediaWorkspaceWaitMs: 4_000,
+        mediaProbeMs: 450,
+        mediaEncodeMs: 550,
+        mediaOutputMs: 200,
+        mediaStoreMs: 146,
+      }),
+    }),
+  );
+});
+
 it("retains Describe Video source and download times on a slow tool occurrence", () => {
   const warn = logOwnMediaTool(
     {

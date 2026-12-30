@@ -28,6 +28,7 @@ import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filenam
 import { readThreadMediaItem } from "../../chat/threads/media/items";
 import { ThreadMediaType } from "../../chat/threads/media/enum";
 import { probeImage } from "../shared/image-ops";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import { VIDEO_FRAME_ALIAS } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -192,6 +193,7 @@ describe("video frame (repository + storage + ffmpeg)", () => {
   function run(
     request: Record<string, string>,
     user: E2ECreditUser["user"],
+    callerToolCallId?: string,
   ): ReturnType<typeof VideoFrameRepository.extract> {
     return VideoFrameRepository.extract(
       definition.POST.requestSchema.parse({ videoUrl: clipUrl, ...request }),
@@ -199,7 +201,7 @@ describe("video frame (repository + storage + ffmpeg)", () => {
       defaultLocale,
       logger,
       t,
-      makeHeadlessContext(undefined, undefined, "UTC"),
+      { ...makeHeadlessContext(undefined, undefined, "UTC"), callerToolCallId },
     );
   }
 
@@ -231,7 +233,17 @@ describe("video frame (repository + storage + ffmpeg)", () => {
     if (!owner) {
       expect.unreachable("owner not created");
     }
-    const result = await run({}, owner.user);
+    const toolCallId = crypto.randomUUID();
+    const result = await run({}, owner.user, toolCallId);
+    expect(takeMediaToolTiming(toolCallId)).toMatchObject({
+      tool: VIDEO_FRAME_ALIAS,
+      loadMs: expect.any(Number),
+      workspaceWaitMs: expect.any(Number),
+      probeMs: expect.any(Number),
+      encodeMs: expect.any(Number),
+      outputMs: expect.any(Number),
+      storeMs: expect.any(Number),
+    });
     expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
     if (!result.success) {
       return;

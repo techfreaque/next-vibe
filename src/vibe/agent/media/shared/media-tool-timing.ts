@@ -146,6 +146,15 @@ export type MediaToolTiming =
       durationSeconds: number;
     }
   | {
+      tool: "extract_video_frame";
+      loadMs?: number;
+      workspaceWaitMs?: number;
+      probeMs?: number;
+      encodeMs?: number;
+      outputMs?: number;
+      storeMs?: number;
+    }
+  | {
       tool: "describe_audio" | "describe_image";
       resolveMs: number;
       downloadMs: number;

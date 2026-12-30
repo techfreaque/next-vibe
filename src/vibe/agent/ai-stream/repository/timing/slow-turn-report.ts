@@ -454,6 +454,16 @@ function occurrenceEvidence({
       videoProbeMs: media.videoProbeMs,
       videoWorkspaceWaitMs: media.workspaceWaitMs,
     }),
+    ...(media &&
+      "loadMs" in media && {
+        mediaLoadMs: media.loadMs,
+        mediaProbeMs: media.probeMs,
+        mediaEncodeMs: media.encodeMs,
+        mediaOutputMs: media.outputMs,
+        mediaStoreMs: media.storeMs,
+        mediaWorkspaceWaitMs:
+          "workspaceWaitMs" in media ? media.workspaceWaitMs : undefined,
+      }),
     ...(decision && {
       decisionBranchReadMs: decision.branchReadMs,
       decisionConversionMs: decision.conversionMs,
