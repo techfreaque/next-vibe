@@ -18,6 +18,7 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
 import {
   clearInterval,
   clearTimeout,
@@ -29,8 +30,8 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 import {
+  realtimeRedis,
   realtimeRedisKv,
-  type SharedExpiryKv,
 } from "next-vibe/realtime/shared-expiry-store";
 import { z } from "zod";
 
@@ -54,11 +55,18 @@ const KEY_PREFIX = "ai-stream:incognito-delivery:";
 export const INCOGNITO_DELIVERY_TTL_MS = 24 * 60 * 60 * 1000;
 const STREAMING_CHECKPOINT_INTERVAL_MS = 1_000;
 const MAX_LOCAL_ENTRIES = 512;
+// Send only the digest to keep transcript bytes out of the ACK command.
+const DELETE_OBSERVED_DELIVERY = `
+local current = redis.call('GET', KEYS[1])
+if not current then return 0 end
+if redis.sha1hex(current) ~= ARGV[1] then return -1 end
+return redis.call('DEL', KEYS[1])
+`;
 
 export interface IncognitoDeliveryStore {
   get(key: string): Promise<string | null>;
   setWithTtl(key: string, value: string, ttlMs: number): Promise<void>;
-  delete(key: string): Promise<void>;
+  deleteIfUnchanged(key: string, observed: string): Promise<boolean>;
 }
 
 interface LocalDeliveryEntry {
@@ -113,13 +121,11 @@ function writeLocal(
   }
 }
 
-function createDefaultStore(
-  kvProvider: () => SharedExpiryKv | undefined = realtimeRedisKv,
-): IncognitoDeliveryStore {
+function createDefaultStore(): IncognitoDeliveryStore {
   return {
     async get(key) {
       const now = Date.now();
-      const shared = kvProvider();
+      const shared = realtimeRedisKv();
       if (shared) {
         try {
           const remote = await shared.get(KEY_PREFIX + key);
@@ -135,7 +141,7 @@ function createDefaultStore(
     async setWithTtl(key, value, ttlMs) {
       const now = Date.now();
       writeLocal(key, value, ttlMs, now);
-      const shared = kvProvider();
+      const shared = realtimeRedisKv();
       if (shared) {
         try {
           await shared.setWithTtl(KEY_PREFIX + key, value, ttlMs);
@@ -144,16 +150,31 @@ function createDefaultStore(
         }
       }
     },
-    async delete(key) {
-      deleteLocal(key);
-      const shared = kvProvider();
-      if (shared) {
+    async deleteIfUnchanged(key, observed) {
+      const connection = realtimeRedis();
+      let result: number | undefined;
+      if (connection) {
         try {
-          await shared.delete(KEY_PREFIX + key);
+          const redis = await connection;
+          const digest = createHash("sha1").update(observed).digest("hex");
+          const reply = await redis.eval(
+            DELETE_OBSERVED_DELIVERY,
+            1,
+            KEY_PREFIX + key,
+            digest,
+          );
+          if (typeof reply === "number") {
+            result = reply;
+          }
         } catch {
           // Redis unreachable: expires on its own TTL.
         }
       }
+      const matchedLocal = readLocal(key, Date.now()) === observed;
+      if (matchedLocal) {
+        deleteLocal(key);
+      }
+      return result === 1 || (result !== -1 && matchedLocal);
     },
   };
 }
@@ -162,7 +183,7 @@ function createDefaultStore(
 export const NO_DELIVERY_STORE: IncognitoDeliveryStore = {
   get: async () => null,
   setWithTtl: async () => undefined,
-  delete: async () => undefined,
+  deleteIfUnchanged: async () => false,
 };
 
 let defaultDeliveryStore: IncognitoDeliveryStore = createDefaultStore();
@@ -610,14 +631,11 @@ export function recoverInterruptedDelivery(
   pending: IncognitoPendingDelivery,
   locale: CountryLanguage,
 ): IncognitoPendingDelivery {
-  if (
-    pending.streamingState !== ThreadStreamingState.STREAMING ||
-    pending.ownerHeartbeatAt === undefined ||
-    Date.now() - pending.ownerHeartbeatAt <= CHAT_RUN_LEASE_MS
-  ) {
+  const interruptedAt = deliveryInterruptedAt(pending);
+  if (interruptedAt === null) {
     return pending;
   }
-  const createdAt = new Date(pending.ownerHeartbeatAt + CHAT_RUN_LEASE_MS);
+  const createdAt = new Date(interruptedAt);
   const messages = pending.messages.map((row) =>
     row.metadata?.isStreaming
       ? { ...row, metadata: { ...row.metadata, isStreaming: false } }
@@ -648,11 +666,21 @@ export function recoverInterruptedDelivery(
   };
 }
 
+function deliveryInterruptedAt(pending: IncognitoPendingDelivery): number | null {
+  if (
+    pending.streamingState !== ThreadStreamingState.STREAMING ||
+    pending.ownerHeartbeatAt === undefined
+  ) {
+    return null;
+  }
+  const interruptedAt = pending.ownerHeartbeatAt + CHAT_RUN_LEASE_MS;
+  return interruptedAt < Date.now() ? interruptedAt : null;
+}
+
 /**
  * Acknowledge receipt of a delivered incognito turn and delete it from the
- * mailbox. When `deliveryId` is supplied, deletes only if it still matches so
- * a newer turn on the same thread is never wiped. When omitted (happy-path
- * WS `stream-finished` cleanup), deletes only a non-streaming record.
+ * mailbox. An explicit delivery ID can also clear a recovered, expired lease.
+ * Both paths delete only the snapshot this call observed.
  */
 export async function acknowledgeIncognitoDelivery(
   user: JwtPayloadType,
@@ -666,21 +694,20 @@ export async function acknowledgeIncognitoDelivery(
     return false;
   }
   const existing = parseStoredDelivery(raw);
-  if (!existing) {
-    await store.delete(key);
-    return true;
-  }
-  if (deliveryId !== undefined && existing.deliveryId !== deliveryId) {
-    return false;
-  }
   if (
-    deliveryId === undefined &&
-    existing.streamingState === ThreadStreamingState.STREAMING
+    existing &&
+    deliveryId !== undefined &&
+    existing.deliveryId !== deliveryId
   ) {
     return false;
   }
-  await store.delete(key);
-  return true;
+  if (
+    existing?.streamingState === ThreadStreamingState.STREAMING &&
+    (deliveryId === undefined || deliveryInterruptedAt(existing) === null)
+  ) {
+    return false;
+  }
+  return store.deleteIfUnchanged(key, raw);
 }
 
 export function resetIncognitoDeliveryStoreForTest(

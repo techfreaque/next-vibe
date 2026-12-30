@@ -15,6 +15,7 @@ import { StreamErrorType } from "../run-state/constants";
 import { scopedTranslation as resumeTranslation } from "../../resume/i18n";
 import { AiStreamResumeRepository } from "../../resume/repository";
 import {
+  acknowledgeIncognitoDelivery,
   type IncognitoDeliveryStore,
   IncognitoTurnDeliveryCollector,
   readIncognitoDelivery,
@@ -28,9 +29,8 @@ function makeMemoryDeliveryStore(): IncognitoDeliveryStore {
     setWithTtl: async (key, value) => {
       map.set(key, value);
     },
-    delete: async (key) => {
-      map.delete(key);
-    },
+    deleteIfUnchanged: async (key, observed) =>
+      map.get(key) === observed && map.delete(key),
   };
 }
 
@@ -102,6 +102,12 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
       success: true,
       data: { streamingState: ThreadStreamingState.STREAMING, messages: [] },
     });
+    const pending = await readIncognitoDelivery(ownerGuest, threadId, store);
+    const deliveryId = pending?.deliveryId;
+    expect(deliveryId).toBeDefined();
+    await expect(
+      acknowledgeIncognitoDelivery(ownerGuest, threadId, deliveryId, store),
+    ).resolves.toBe(false);
     const future = Date.now() + CHAT_RUN_LEASE_MS + 1_000;
     const clock = spyOn(Date, "now").mockReturnValue(future);
     try {
@@ -117,6 +123,9 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
         },
       });
       expect(await read()).toEqual(first);
+      await expect(
+        acknowledgeIncognitoDelivery(ownerGuest, threadId, deliveryId, store),
+      ).resolves.toBe(true);
     } finally {
       clock.mockRestore();
       await collector.finish(ThreadStreamingState.IDLE);
@@ -573,6 +582,39 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
     if (secondRead.success) {
       expect(secondRead.data.messages.map((m) => m.id)).toEqual([msg1, msg2]);
     }
+  });
+
+  it("preserves a turn that finishes while the previous delivery is being acknowledged", async () => {
+    const threadId = crypto.randomUUID();
+    const original = makeMemoryDeliveryStore();
+    const deleting = Promise.withResolvers<void>();
+    const resumeDelete = Promise.withResolvers<void>();
+    const store: IncognitoDeliveryStore = {
+      ...original,
+      deleteIfUnchanged: async (key, observed) => {
+        deleting.resolve();
+        await resumeDelete.promise;
+        return original.deleteIfUnchanged(key, observed);
+      },
+    };
+    const first = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, store);
+    await first.finish(ThreadStreamingState.IDLE);
+    const previous = await readIncognitoDelivery(ownerGuest, threadId, store);
+    const acknowledging = acknowledgeIncognitoDelivery(
+      ownerGuest,
+      threadId,
+      previous?.deliveryId,
+      store,
+    );
+    await deleting.promise;
+    const second = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, store);
+    await second.finish(ThreadStreamingState.IDLE);
+    resumeDelete.resolve();
+
+    await expect(acknowledging).resolves.toBe(false);
+    const pending = await readIncognitoDelivery(ownerGuest, threadId, store);
+    expect(pending).not.toBeNull();
+    expect(pending?.deliveryId).not.toBe(previous?.deliveryId);
   });
 
   it("keeps the result of a call that finished after the Stop, and the state of a newer turn", async () => {
