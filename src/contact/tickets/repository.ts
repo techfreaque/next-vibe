@@ -337,6 +337,26 @@ function toSummary(
   };
 }
 
+function attachmentFailure(
+  t: SupportTicketsT,
+  message: "errors.attachmentNotFound" | "errors.attachmentNotForTools",
+  ticketId: string,
+): ResponseType<never> {
+  return withRouteFailureSource(
+    fail({
+      message: t(message, { ticketId }),
+      errorType:
+        message === "errors.attachmentNotFound"
+          ? ErrorResponseTypes.NOT_FOUND
+          : ErrorResponseTypes.BAD_REQUEST,
+    }),
+    "handler-result",
+    message === "errors.attachmentNotFound"
+      ? "support-ticket-attachment-not-found"
+      : "support-ticket-attachment-not-for-tools",
+  );
+}
+
 function notFound(
   t: SupportTicketsT,
   ticketId: string,
@@ -687,8 +707,11 @@ export class SupportTicketRepository {
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<HandlerResponse<SupportTicketDetailResponseOutput>> {
-    if (!data.attachmentId || isAgentPlatform(platform)) {
-      return notFound(t, ticketId);
+    if (!data.attachmentId) {
+      return attachmentFailure(t, "errors.attachmentNotFound", ticketId);
+    }
+    if (isAgentPlatform(platform)) {
+      return attachmentFailure(t, "errors.attachmentNotForTools", ticketId);
     }
     try {
       const staff = !user.isPublic && user.roles.includes(UserRole.ADMIN);
@@ -725,7 +748,7 @@ export class SupportTicketRepository {
             "Content-Disposition": fileDisposition("attachment", file.filename),
             "Cache-Control": "private, no-store",
           })
-        : notFound(t, ticketId);
+        : attachmentFailure(t, "errors.attachmentNotFound", ticketId);
     } catch (error) {
       return dbFailure(t, logger, "download attachment", parseError(error));
     }

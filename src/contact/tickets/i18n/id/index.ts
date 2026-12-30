@@ -584,6 +584,9 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Hanya admin dukungan yang bisa menangani tiket.",
     ticketNotFound: "Tiket {{ticketId}} tidak ditemukan untuk akun ini.",
+    attachmentNotForTools:
+      "Alat tidak bisa membuka file di tiket. Buka tiket {{ticketId}} di browser untuk mengunduhnya.",
+    attachmentNotFound: "Tiket {{ticketId}} tidak memiliki file ini.",
     ticketNotFoundStaff:
       "Tiket {{ticketId}} bukan milik akun ini. Staf membuka tiket apa pun dengan support-ticket-admin.",
     database: "Tiket tidak bisa dibaca atau disimpan: {{error}}",

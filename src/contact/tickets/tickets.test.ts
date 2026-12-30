@@ -1352,9 +1352,13 @@ describe("support tickets", () => {
       const forbidden = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id }, { ticketId }, other.user, Platform.NEXT_API, logger, t);
       expect(forbidden).toMatchObject({ success: false, errorType: { errorCode: 404 } });
 
+      // A tool gets the reason and the place to open the file, not "no such ticket".
+      const fromTool = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id }, { ticketId }, owner.user, Platform.AI, logger, t);
+      expect(fromTool).toMatchObject({ success: false, message: t("errors.attachmentNotForTools", { ticketId }), errorType: { errorCode: 400 } });
+
       const secondTicket = await openTicket(owner.user, "An unrelated ticket.");
       const crossed = await SupportTicketRepository.downloadAttachment({ attachmentId: file.id }, { ticketId: secondTicket.id }, owner.user, Platform.NEXT_API, logger, t);
-      expect(crossed).toMatchObject({ success: false, errorType: { errorCode: 404 } });
+      expect(crossed).toMatchObject({ success: false, message: t("errors.attachmentNotFound", { ticketId: secondTicket.id }), errorType: { errorCode: 404 } });
     } finally {
       const { unlink } = await import("node:fs/promises");
       await unlink(path);

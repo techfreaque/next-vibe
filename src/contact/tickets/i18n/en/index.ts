@@ -571,6 +571,9 @@ export const translations = {
   errors: {
     assigneeNotSupport: "Only support admins can own a ticket.",
     ticketNotFound: "No ticket {{ticketId}} found for this account.",
+    attachmentNotForTools:
+      "Tools cannot open files attached to a ticket. Open ticket {{ticketId}} in the browser to download them.",
+    attachmentNotFound: "Ticket {{ticketId}} has no such file.",
     ticketNotFoundStaff:
       "No ticket {{ticketId}} belongs to this account. Staff open any ticket with support-ticket-admin.",
     database: "The ticket could not be read or saved: {{error}}",
