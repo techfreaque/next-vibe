@@ -18,6 +18,31 @@ import { PAGE_BUSY_REASONS } from "./page-busy";
 const PROMPTED = OperationalOutcome.STALE_TAB_UPDATE_PROMPTED;
 
 describe("outcome dimension", () => {
+  it("counts site refusals by verified status or bounded cause", () => {
+    const outcome = OperationalOutcome.FETCH_SITE_REFUSAL;
+    const first = outcomeDimensionForSample(outcome, {
+      failureKind: "http-404",
+      targetHost: "one.example",
+    });
+    const second = outcomeDimensionForSample(outcome, {
+      failureKind: "http-404",
+      targetHost: "two.example",
+    });
+    expect(first).toBe("http-404");
+    expect(second).toBe(first);
+    expect(dimensionedOutcomeKey(outcome, second ?? "")).toBe(
+      `${outcome} [http-404]`,
+    );
+    expect(dimensionedOutcomeKey(outcome, "http-403")).toBe(
+      `${outcome} [http-403]`,
+    );
+    expect(dimensionedOutcomeKey(outcome, "robots-server-error")).toBe(
+      `${outcome} [robots-server-error]`,
+    );
+    expect(dimensionedOutcomeKey(outcome, "http-200")).toBeNull();
+    expect(dimensionedOutcomeKey(outcome, "one.example")).toBeNull();
+  });
+
   it("writes busy reasons from the enum, deduplicated, in enum order", () => {
     expect(busyDimension([])).toBe("busy: none");
     expect(busyDimension(["recording", "request", "recording"])).toBe(

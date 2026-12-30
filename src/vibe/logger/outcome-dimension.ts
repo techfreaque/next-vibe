@@ -26,6 +26,22 @@ export const OUTCOME_DIMENSION_KEY = "outcomeDimension";
 
 const BUSY_PREFIX = "busy: ";
 const NONE = "none";
+const FETCH_SITE_REFUSAL_CAUSES: ReadonlySet<string> = new Set([
+  "blocked-after-refusal",
+  "dns",
+  "reset",
+  "robots-no-response",
+  "robots-server-error",
+  "timeout",
+  "tls",
+]);
+
+function isFetchSiteRefusalDimension(dimension: string): boolean {
+  return (
+    /^http-[45]\d{2}$/.test(dimension) ||
+    FETCH_SITE_REFUSAL_CAUSES.has(dimension)
+  );
+}
 
 const BUSY_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
   OperationalOutcome.STALE_TAB_RELOADED,
@@ -182,6 +198,12 @@ export function outcomeDimensionForSample(
   if (sample === null || typeof sample !== "object") {
     return undefined;
   }
+  if (outcome === OperationalOutcome.FETCH_SITE_REFUSAL) {
+    const cause = "failureKind" in sample ? sample.failureKind : undefined;
+    return typeof cause === "string" && isFetchSiteRefusalDimension(cause)
+      ? cause
+      : undefined;
+  }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
     const transport =
       "realtimeTransport" in sample ? sample.realtimeTransport : undefined;
@@ -322,6 +344,11 @@ export function dimensionedOutcomeKey(
   outcome: OperationalOutcomeName,
   dimension: string,
 ): DimensionedOutcomeKey | null {
+  if (outcome === OperationalOutcome.FETCH_SITE_REFUSAL) {
+    return isFetchSiteRefusalDimension(dimension)
+      ? `${outcome} [${dimension}]`
+      : null;
+  }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
     return REALTIME_RECOVERY_CAUSES.some((cause) =>
       REALTIME_RECOVERY_TRANSPORTS.some(
