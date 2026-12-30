@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     filters: "Filtry raportu",
     possibleSales: "Możliwa sprzedaż",
     likelySales: "Prawdopodobna sprzedaż",
+    possibleSalesHint: "Suma szacowanych kwot wszystkich otwartych zapytań.",
+    likelySalesHint:
+      "Każda kwota liczy się proporcjonalnie do szansy na przyjęcie oferty.",
     openInquiries: "Otwarte zapytania",
   },
   tags: {

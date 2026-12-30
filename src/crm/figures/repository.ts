@@ -213,7 +213,11 @@ export class CrmPipelineFiguresRepository {
             cells: {
               contact: activity.contactName ?? activity.opportunityTitle,
               phone: activity.phone ?? null,
-              summary: activity.summary,
+              summary:
+                activity.summary === t("inquiry.nextCall") ||
+                activity.summary === activity.opportunityTitle
+                  ? activity.opportunityTitle
+                  : `${activity.opportunityTitle} · ${activity.summary}`,
               assigned: activity.assignedName,
             },
             link: {
@@ -230,7 +234,7 @@ export class CrmPipelineFiguresRepository {
                       completedActivityId: activity.id,
                       completedCallNote: "",
                       kind: CrmActivityKind.CALL,
-                      summary: t("inquiry.nextCall"),
+                      summary: activity.opportunityTitle,
                     },
                   },
                 ]
@@ -260,10 +264,16 @@ export class CrmPipelineFiguresRepository {
       from: range.from.toISOString(),
       to: range.to.toISOString(),
     };
-    const money = (values: PipelineAmounts, withPeriod = false): Scalar =>
-      values[0]
-        ? moneyFigure(values, values[0].currency, withPeriod ? { range } : {})
-        : countFigure(0, withPeriod ? { range } : {});
+    const money = (
+      values: PipelineAmounts,
+      withPeriod = false,
+      note?: string,
+    ): Scalar => {
+      const extras = { note, range: withPeriod ? range : undefined };
+      return values[0]
+        ? moneyFigure(values, values[0].currency, extras)
+        : countFigure(0, extras);
+    };
     const metric = (value: number | null, unit?: Scalar["unit"]): Scalar => ({
       kind: "scalar",
       current: { value, state: value === null ? "missing" : "ready" },
@@ -275,8 +285,12 @@ export class CrmPipelineFiguresRepository {
     return success({
       todayCalls,
       openCount: include("openCount") ? countFigure(openCount) : undefined,
-      openRevenue: include("openRevenue") ? money(openRevenue) : undefined,
-      openWeighted: include("openWeighted") ? money(openWeighted) : undefined,
+      openRevenue: include("openRevenue")
+        ? money(openRevenue, false, t("inquiry.possibleSalesHint"))
+        : undefined,
+      openWeighted: include("openWeighted")
+        ? money(openWeighted, false, t("inquiry.likelySalesHint"))
+        : undefined,
       byStage: include("byStage") ? stageGroups(byStage, t) : undefined,
       wonCount: include("wonCount")
         ? countFigure(wonCount, { range })

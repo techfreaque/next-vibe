@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     filters: "Saring laporan",
     possibleSales: "Potensi penjualan",
     likelySales: "Perkiraan penjualan",
+    possibleSalesHint: "Jumlah perkiraan nilai dari semua permintaan terbuka.",
+    likelySalesHint:
+      "Setiap nilai dihitung sesuai kemungkinan penawaran diterima.",
     openInquiries: "Permintaan terbuka",
   },
   tags: {

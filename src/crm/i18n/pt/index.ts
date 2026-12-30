@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     filters: "Filtrar relatório",
     possibleSales: "Vendas possíveis",
     likelySales: "Vendas prováveis",
+    possibleSalesHint:
+      "Soma dos valores estimados de todas as consultas em aberto.",
+    likelySalesHint: "Cada valor conta de acordo com sua chance de aprovação.",
     openInquiries: "Consultas em aberto",
   },
   tags: {

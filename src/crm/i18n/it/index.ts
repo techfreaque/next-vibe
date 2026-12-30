@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
     filters: "Filtra il riepilogo",
     possibleSales: "Vendite possibili",
     likelySales: "Vendite probabili",
+    possibleSalesHint:
+      "Somma degli importi stimati di tutte le richieste aperte.",
+    likelySalesHint:
+      "Ogni importo pesa in base alla probabilità che venga accettato.",
     openInquiries: "Richieste aperte",
   },
   tags: {

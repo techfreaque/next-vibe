@@ -23,6 +23,9 @@ export const translations: typeof enTranslations = {
     filters: "Auswertung eingrenzen",
     possibleSales: "Mögliche Einnahmen",
     likelySales: "Voraussichtliche Einnahmen",
+    possibleSalesHint: "Summe der geschätzten Beträge aller offenen Anfragen.",
+    likelySalesHint:
+      "Jeder Betrag zählt nur entsprechend seiner Chance auf eine Zusage.",
     openInquiries: "Offene Anfragen",
   },
   tags: {

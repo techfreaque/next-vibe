@@ -20,6 +20,8 @@ export const translations = {
     filters: "Report filters",
     possibleSales: "Possible sales",
     likelySales: "Likely sales",
+    possibleSalesHint: "Adds up the estimated amounts of all open inquiries.",
+    likelySalesHint: "Each amount is scaled by its chance of being accepted.",
     openInquiries: "Open inquiries",
   },
   tags: {

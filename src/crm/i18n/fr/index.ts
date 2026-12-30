@@ -22,6 +22,10 @@ export const translations: typeof enTranslations = {
     filters: "Filtrer le bilan",
     possibleSales: "Ventes possibles",
     likelySales: "Ventes probables",
+    possibleSalesHint:
+      "Total des montants estimés pour toutes les demandes en cours.",
+    likelySalesHint:
+      "Chaque montant compte à hauteur de ses chances d’être accepté.",
     openInquiries: "Demandes en cours",
   },
   tags: {

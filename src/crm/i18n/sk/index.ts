@@ -22,6 +22,9 @@ export const translations: typeof enTranslations = {
     filters: "Filtre prehľadu",
     possibleSales: "Možný predaj",
     likelySales: "Pravdepodobný predaj",
+    possibleSalesHint: "Súčet odhadovaných súm všetkých otvorených dopytov.",
+    likelySalesHint:
+      "Každá suma sa započíta podľa pravdepodobnosti prijatia ponuky.",
     openInquiries: "Otvorené dopyty",
   },
   tags: {

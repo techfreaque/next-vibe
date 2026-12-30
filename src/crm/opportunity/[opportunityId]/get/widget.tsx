@@ -157,7 +157,7 @@ export function CrmOpportunityGetWidget({
           completedActivityId,
           completedCallNote: "",
           kind: CrmActivityKind.CALL,
-          summary: t("inquiry.nextCall"),
+          summary: data.title,
         },
       }),
     );
@@ -216,6 +216,12 @@ export function CrmOpportunityGetWidget({
       });
   };
 
+  const nextCallDate = data.activities.find(
+    (activity) =>
+      activity.kind === CrmActivityKind.CALL &&
+      activity.doneAt === null &&
+      activity.dueDate !== null,
+  )?.dueDate;
   const next =
     !canWrite || data.status === OpportunityStatus.LOST
       ? undefined
@@ -333,8 +339,18 @@ export function CrmOpportunityGetWidget({
             {
               id: activity.id,
               date: new Date(activity.doneAt),
-              label: `${t(activity.kind)}: ${activity.summary}`,
-              detail: activity.note ?? undefined,
+              label:
+                activity.kind === CrmActivityKind.CALL
+                  ? t("inquiry.callSaved")
+                  : `${t(activity.kind)}: ${activity.summary}`,
+              detail:
+                activity.kind === CrmActivityKind.CALL &&
+                activity.summary !== t("inquiry.nextCall") &&
+                activity.summary !== data.title
+                  ? [activity.note, activity.summary]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : (activity.note ?? undefined),
               tone: "success" as const,
             },
           ]
@@ -402,14 +418,22 @@ export function CrmOpportunityGetWidget({
 
   const sheet = (
     <Div className="@container flex min-w-0 flex-col gap-4">
-      {next && (
+      {(nextCallDate || next) && (
         <RecordNextStep
           locale={locale}
-          detail={next.detail}
+          detail={
+            nextCallDate
+              ? t("inquiry.callDate", {
+                  date: formatDocDate(nextCallDate, locale),
+                })
+              : next?.detail
+          }
           action={
-            <Button type="button" variant="outline" onClick={next.onClick}>
-              {next.label}
-            </Button>
+            next && (
+              <Button type="button" variant="outline" onClick={next.onClick}>
+                {next.label}
+              </Button>
+            )
           }
         />
       )}

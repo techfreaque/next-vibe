@@ -781,7 +781,12 @@ describe("CRM pipeline", () => {
       });
       const before = await todayCalls();
       expect(before.success && before.data.todayCalls?.rows).toContainEqual(
-        expect.objectContaining({ key: planned.data.activity.id }),
+        expect.objectContaining({
+          key: planned.data.activity.id,
+          cells: expect.objectContaining({
+            summary: "Proof inquiry · First call",
+          }),
+        }),
       );
 
       const call = {

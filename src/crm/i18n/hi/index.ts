@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
     filters: "रिपोर्ट छाँटें",
     possibleSales: "संभव बिक्री",
     likelySales: "अनुमानित बिक्री",
+    possibleSalesHint: "सभी खुली पूछताछ की अनुमानित रकम का जोड़।",
+    likelySalesHint: "हर रकम का उतना ही हिस्सा जुड़ता है, जितनी मंज़ूरी की संभावना है।",
     openInquiries: "खुली पूछताछ",
   },
   tags: {

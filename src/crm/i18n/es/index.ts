@@ -23,6 +23,10 @@ export const translations: typeof enTranslations = {
     filters: "Filtrar el informe",
     possibleSales: "Ingresos posibles",
     likelySales: "Ingresos probables",
+    possibleSalesHint:
+      "Suma de los importes estimados de todas las consultas abiertas.",
+    likelySalesHint:
+      "Cada importe cuenta según la probabilidad de que se acepte.",
     openInquiries: "Consultas abiertas",
   },
   tags: {
