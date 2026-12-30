@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { connect, createServer, type Socket } from "node:net";
 
-import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import { Pool, type PoolClient } from "pg";
 
+import { takeOccurrenceEvidence } from "../../logger/db-persist";
+import type { EndpointLogger } from "../../logger/types";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
   readLeadDatabasePhaseHeader,
 } from "../../realtime/core/proxy-timing";
+import { logLeadLookupServedOnLastLane } from "../middleware/lead-id";
 
 import {
   getLeadDriverFailure,
@@ -31,6 +35,56 @@ const observer = new Pool({
 });
 const table = `guest_lead_deadline_${randomUUID().replaceAll("-", "")}`;
 const relation = sql.identifier(table);
+
+it("keeps the driver failure alongside the middleware deadline in occurrence evidence", () => {
+  const logger = {
+    error: mock<EndpointLogger["error"]>(),
+    info: mock<EndpointLogger["info"]>(),
+    warn: mock<EndpointLogger["warn"]>(),
+    vibe: mock<EndpointLogger["vibe"]>(),
+    debug: mock<EndpointLogger["debug"]>(),
+    isDebugEnabled: false,
+  } satisfies EndpointLogger;
+  const error = new GuestLeadDatabaseDeadlineError("checkout", null, 1500, 1500, {
+    backendProcessId: null,
+    checkoutStartedWith: { total: 0, idle: 0, waiting: 0 },
+    checkoutAtFailure: {
+      pending: 1,
+      reservedSlots: 1,
+      lastConnectFailure: {
+        ageMs: 68,
+        databaseCode: "08006",
+        driverFailure: "Connection terminated unexpectedly",
+      },
+    },
+    commitAcknowledgement: "not-started",
+    completedPhases: [],
+    poolAtFailure: {
+      total: 0,
+      idle: 0,
+      waiting: 0,
+      leadWaiting: 1,
+      oldestCheckouts: [],
+    },
+    timerOverrunMs: 0,
+  });
+  logLeadLookupServedOnLastLane(
+    new NextRequest("https://example.test/"),
+    logger,
+    error,
+    performance.now(),
+  );
+  expect(logger.error).toHaveBeenCalledTimes(1);
+  const [, ...metadata] = logger.error.mock.calls[0] ?? [];
+  expect(takeOccurrenceEvidence(metadata).evidence).toMatchObject({
+    driverFailure: "Guest lead database deadline exceeded",
+    lastCheckoutConnectionFailure: "Connection terminated unexpectedly",
+    lastCheckoutConnectionCode: "08006",
+    lastCheckoutConnectionFailureAgeMs: 68,
+    phase: "checkout",
+    status: 200,
+  });
+});
 
 describe("guest lead database deadline (local Postgres)", () => {
   afterAll(async () => {

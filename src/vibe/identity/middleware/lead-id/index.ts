@@ -313,6 +313,8 @@ function logLeadFailure(
   const overlappingStalls = rendererStallsBetween(Date.now() - elapsedMs);
   const attemptEvidence =
     databaseDeadline?.evidence ?? databaseAttempt?.evidence;
+  const lastCheckoutConnectionFailure =
+    attemptEvidence?.checkoutAtFailure?.lastConnectFailure;
   const phase = databaseDeadline?.phase ?? databaseAttempt?.phase;
   logger.error(
     operation === "create"
@@ -355,6 +357,12 @@ function logLeadFailure(
         idleLeadConnections: attemptEvidence?.poolAtFailure.idle ?? null,
         pendingDriverCheckouts:
           attemptEvidence?.checkoutAtFailure?.pending ?? null,
+        lastCheckoutConnectionFailure:
+          lastCheckoutConnectionFailure?.driverFailure ?? null,
+        lastCheckoutConnectionCode:
+          lastCheckoutConnectionFailure?.databaseCode ?? null,
+        lastCheckoutConnectionFailureAgeMs:
+          lastCheckoutConnectionFailure?.ageMs ?? null,
         stallGraceMs: attemptEvidence?.stallGraceMs ?? null,
         maxRendererStallMs: overlappingStalls.reduce(
           (max, stall) => Math.max(max, stall.stallMs),
