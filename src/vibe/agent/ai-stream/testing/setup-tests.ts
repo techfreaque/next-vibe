@@ -16,7 +16,9 @@
 // server-only guard: mark this as a server context
 import "server-only";
 
-import { delimiter, resolve } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 
 // Load env vars (.env) and derive NEXT_PUBLIC_AGENT_* flags BEFORE any
 // module that reads agentEnvAvailability is imported.
@@ -38,6 +40,10 @@ passPreloadToChildProcesses(
 );
 installTransactionGuard();
 installTestTempDirectory();
+// Tests and the dev server share DATABASE_URL, which names the spool folder:
+// without its own, a test replays the entries the server is still writing.
+// A child process keeps the folder its test gave it.
+process.env["VIBE_ERROR_SPOOL_DIR"] ??= mkdtempSync(join(tmpdir(), "spool-"));
 
 // A test must never start an installed coding agent: it would use the owner's
 // account and quota. A test that needs one names its own fake.
