@@ -21,6 +21,7 @@ import * as endpoints from "@/generated/endpoints/endpoint";
 import { ChatModelId } from "../../agent/ai-stream/models";
 import { argumentKeyPaths } from "../../agent/ai-stream/providers/wire/tool-call-delta-buffer";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/tools/execute-tool-args";
+import { THREAD_MESSAGE_SEARCH_TOOL } from "../../agent/chat/threads/[threadId]/messages/constants";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import * as providerAvailability from "../../agent/availability/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/tools/fetch-url-content/constants";
@@ -83,6 +84,32 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("points wrapped message search at the declared pagination limit", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const input = { threadId: crypto.randomUUID(), query: "fixture" };
+    expect(
+      await modelTargetIssues(
+        THREAD_MESSAGE_SEARCH_TOOL,
+        { ...input, limit: 10 },
+        user,
+      ),
+    ).toEqual([
+      expect.stringContaining("Set pagination.limit and remove the outer limit"),
+    ]);
+    expect(
+      await modelTargetIssues(
+        THREAD_MESSAGE_SEARCH_TOOL,
+        { ...input, pagination: { limit: 10 } },
+        user,
+      ),
+    ).toEqual([]);
+  });
+
   it("points wrapped skill creation at the actual variant model selection field", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

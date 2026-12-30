@@ -526,6 +526,17 @@ export function unknownToolFields(
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).
   const unknown: string[] = [];
   const hints: string[] = [];
+  const pagination = properties?.["pagination"];
+  const paginationObject =
+    typeof pagination === "object"
+      ? [pagination, ...(pagination.anyOf ?? [])].find(
+          (field) => typeof field === "object" && field.type === "object",
+        )
+      : undefined;
+  const paginationFields =
+    typeof paginationObject === "object"
+      ? paginationObject.properties
+      : undefined;
   const speechFields =
     schema.properties &&
     Object.hasOwn(schema.properties, "text") &&
@@ -746,6 +757,12 @@ export function unknownToolFields(
         Object.hasOwn(properties, "toolName")
       ) {
         hints.push("Use toolName with one exact tool name per call");
+      } else if (
+        (key === "page" || key === "limit") &&
+        paginationFields &&
+        Object.hasOwn(paginationFields, key)
+      ) {
+        hints.push(`Set pagination.${key} and remove the outer ${key}`);
       } else if (
         (key === "pageSize" || key === "page" || key === "limit") &&
         properties &&
