@@ -18,7 +18,7 @@ import {
   hasPayrollCsvFields,
   matchPayrollCsvFields,
   missingPayrollCsvAmounts,
-  PAYROLL_CSV_FIELDS,
+  PAYROLL_CSV_COLUMNS,
   type PayrollCsvField,
 } from "./csv-columns";
 import {
@@ -1009,9 +1009,9 @@ export function translateLegsToFunctionalCents(
 
 /** Synthetic sample (no real employee data) for quick onboarding. */
 export const SAMPLE_SYNTHETIC_PAYROLL_CSV = [
-  PAYROLL_CSV_FIELDS.join(","),
-  "EMP-001,CC-ENG,3000.00,756.00,300.00,282.00,120.00,418.00,0.00,2180.00",
-  "EMP-002,CC-OPS,2500.00,630.00,250.00,235.00,100.00,315.00,50.00,1800.00",
+  PAYROLL_CSV_COLUMNS.join(","),
+  "EMP-001,CC-ENG,3000.00,756.00,300.00,282.00,120.00,418.00,0.00,2180.00,Anna Berger",
+  "EMP-002,CC-OPS,2500.00,630.00,250.00,235.00,100.00,315.00,50.00,1800.00,Robin Klein",
 ].join("\n");
 
 export function translateParseFailure(

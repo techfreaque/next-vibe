@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    staffAmounts: "Wypłata dla każdej osoby",
+    provisionalTotal: "Wstępnie do zapłaty {{amount}}",
     findTransfer: "Znajdź przelew",
     removeTransfer: "Usuń",
     otherTransfers: "Inne przelewy ({{recipient}})",
@@ -21,7 +23,7 @@ export const translations: typeof enTranslations = {
     paidRange: "Podaj kwotę od zera do {{amount}}.",
     openAmount: "Do zapłaty {{amount}}",
     openTotal: "Razem do zapłaty {{amount}}",
-    fillUnpaid: "Sprawdzone: nie ma innych przelewów",
+    fillUnpaid: "Wstaw zero w pustych polach",
     people: "Koszty według osób",
     employerCost: "Koszt dla Twojej firmy",
     staffPayment: "Do wypłaty pracownikom",
@@ -335,7 +337,8 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Dzień wypłaty",
-        description: "Płace są księgowane tego dnia.",
+        description:
+          "Sprawdź sugerowaną datę. Wpisz dzień, w którym wypłacono lub planujesz wypłacić wynagrodzenie.",
         placeholder: "2026-02-10",
       },
       currency: {
@@ -399,7 +402,8 @@ export const translations: typeof enTranslations = {
       liveInvalidMessage: "Sprawdź wiersz {{line}}.",
       chooseFile: "Wybierz plik",
       otherFile: "Wybierz inny plik",
-      dropHint: "Upuść tu plik CSV lub JSON.",
+      dropHint:
+        "Wybierz tabelę (.csv) lub plik danych (.json albo .txt) od biura rachunkowego.",
     },
   },
   post: {

@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    staffAmounts: "Pembayaran terencana per orang",
+    provisionalTotal: "Perkiraan sisa pembayaran {{amount}}",
     findTransfer: "Cari transfer",
     removeTransfer: "Hapus",
     otherTransfers: "Transfer lain ({{recipient}})",
@@ -21,7 +23,7 @@ export const translations: typeof enTranslations = {
     paidRange: "Masukkan jumlah dari nol hingga {{amount}}.",
     openAmount: "Masih harus dibayar {{amount}}",
     openTotal: "Total yang masih harus dibayar {{amount}}",
-    fillUnpaid: "Sudah diperiksa: tidak ada transfer lain",
+    fillUnpaid: "Isi nominal yang kosong dengan nol",
     people: "Biaya per orang",
     employerCost: "Biaya untuk perusahaanmu",
     staffPayment: "Dibayarkan kepada karyawan",
@@ -328,7 +330,8 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Tanggal pembayaran",
-        description: "Gaji dibukukan pada hari ini.",
+        description:
+          "Periksa tanggal yang disarankan. Masukkan tanggal pembayaran yang sudah dilakukan atau direncanakan.",
         placeholder: "2026-02-10",
       },
       currency: {
@@ -391,7 +394,8 @@ export const translations: typeof enTranslations = {
       liveInvalidMessage: "Periksa baris {{line}}.",
       chooseFile: "Pilih berkas",
       otherFile: "Pilih berkas lain",
-      dropHint: "Letakkan berkas CSV atau JSON di sini.",
+      dropHint:
+        "Pilih tabel (.csv) atau berkas data (.json atau .txt) dari konsultan pajakmu.",
     },
   },
   post: {

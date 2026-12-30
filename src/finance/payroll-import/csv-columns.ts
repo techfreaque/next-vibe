@@ -32,6 +32,7 @@ export const payrollCsvLabels = {
     "Income tax withheld",
     "Other deductions",
     "Net pay",
+    "Employee name",
   ],
   de: [
     "Personalnummer",
@@ -44,6 +45,7 @@ export const payrollCsvLabels = {
     "Lohnsteuer",
     "Sonstige Abzüge",
     "Nettolohn",
+    "Name",
   ],
   pl: [
     "Numer pracownika",
@@ -56,6 +58,7 @@ export const payrollCsvLabels = {
     "Zaliczka na podatek dochodowy",
     "Pozostałe potrącenia",
     "Wynagrodzenie netto",
+    "Imię i nazwisko",
   ],
   es: [
     "Número de empleado",
@@ -68,6 +71,7 @@ export const payrollCsvLabels = {
     "Retención de IRPF",
     "Otras deducciones",
     "Salario neto",
+    "Nombre",
   ],
   fr: [
     "Matricule",
@@ -80,6 +84,7 @@ export const payrollCsvLabels = {
     "Impôt prélevé à la source",
     "Autres retenues",
     "Net à payer",
+    "Nom",
   ],
   it: [
     "Matricola dipendente",
@@ -92,6 +97,7 @@ export const payrollCsvLabels = {
     "Ritenuta IRPEF",
     "Altre trattenute",
     "Netto a pagare",
+    "Nome",
   ],
   sk: [
     "Osobné číslo",
@@ -104,6 +110,7 @@ export const payrollCsvLabels = {
     "Preddavok na daň",
     "Ostatné zrážky",
     "Čistá mzda",
+    "Meno",
   ],
   hi: [
     "कर्मचारी संख्या",
@@ -116,6 +123,7 @@ export const payrollCsvLabels = {
     "काटा गया आयकर",
     "अन्य कटौतियाँ",
     "शुद्ध वेतन",
+    "कर्मचारी का नाम",
   ],
   id: [
     "Nomor karyawan",
@@ -128,6 +136,7 @@ export const payrollCsvLabels = {
     "Potongan PPh 21",
     "Potongan lain",
     "Gaji bersih",
+    "Nama karyawan",
   ],
   pt: [
     "Matrícula do funcionário",
@@ -140,21 +149,13 @@ export const payrollCsvLabels = {
     "Imposto de renda retido",
     "Outros descontos",
     "Salário líquido",
+    "Nome",
   ],
 } satisfies Record<
   Languages,
-  readonly [
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-  ]
+  readonly string[] & {
+    readonly length: (typeof PAYROLL_CSV_COLUMNS)["length"];
+  }
 >;
 
 const aliases: Partial<Record<PayrollCsvField, readonly string[]>> = {
@@ -166,20 +167,7 @@ const aliases: Partial<Record<PayrollCsvField, readonly string[]>> = {
     "Matricule salarié",
     "NIP",
   ],
-  employeeName: [
-    "Name",
-    "Employee name",
-    "Full name",
-    "Name des Mitarbeiters",
-    "Mitarbeitername",
-    "Imię i nazwisko",
-    "Nombre",
-    "Nom",
-    "Nome",
-    "Meno",
-    "कर्मचारी का नाम",
-    "Nama karyawan",
-  ],
+  employeeName: ["Full name", "Name des Mitarbeiters", "Mitarbeitername"],
   costCentreCode: ["Cost centre", "Cost center code", "Centro de costos"],
   gross: [
     "Brutto",

@@ -465,8 +465,8 @@ describe("payroll import, posting and reversal (PGlite)", () => {
     }
     const { people } = statement.data;
     expect(people).toEqual([
-      { employeeRef: "EMP-001", employerCostCents: 405_600, netPayableCents: 218_000 },
-      { employeeRef: "EMP-002", employerCostCents: 338_000, netPayableCents: 180_000 },
+      { employeeRef: "Anna Berger (EMP-001)", employerCostCents: 405_600, netPayableCents: 218_000 },
+      { employeeRef: "Robin Klein (EMP-002)", employerCostCents: 338_000, netPayableCents: 180_000 },
     ]);
     expect(payrollPaymentAmounts(statement.data)).toEqual({
       NET_WAGES_PAYABLE: 398_000,

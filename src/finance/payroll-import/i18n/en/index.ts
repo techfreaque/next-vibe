@@ -1,5 +1,7 @@
 export const translations = {
   statement: {
+    staffAmounts: "Planned payout per person",
+    provisionalTotal: "Provisional amount due {{amount}}",
     findTransfer: "Find a transfer",
     removeTransfer: "Remove",
     otherTransfers: "Other transfers ({{recipient}})",
@@ -19,7 +21,7 @@ export const translations = {
     paidRange: "Enter an amount between zero and {{amount}}.",
     openAmount: "Still due {{amount}}",
     openTotal: "Total still due {{amount}}",
-    fillUnpaid: "I checked the blanks: no other payments",
+    fillUnpaid: "Use zero for unfilled amounts",
     people: "Costs per person",
     employerCost: "Cost to your company",
     staffPayment: "Pay directly to the team",
@@ -332,7 +334,8 @@ export const translations = {
       },
       payDate: {
         label: "Pay date",
-        description: "The payroll is booked on this day.",
+        description:
+          "Check the suggested date. Enter when you paid or when you plan to pay.",
         placeholder: "2026-02-10",
       },
       currency: {
@@ -396,7 +399,8 @@ export const translations = {
       liveInvalidMessage: "Check line {{line}}.",
       chooseFile: "Choose file",
       otherFile: "Choose another file",
-      dropHint: "Drop the CSV or JSON file here.",
+      dropHint:
+        "Choose a spreadsheet (.csv) or a data file (.json or .txt) from your payroll adviser.",
     },
   },
   post: {

@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    staffAmounts: "Výplata pre každú osobu",
+    provisionalTotal: "Predbežne zostáva zaplatiť {{amount}}",
     findTransfer: "Nájdi prevod",
     removeTransfer: "Odstrániť",
     otherTransfers: "Ďalšie prevody ({{recipient}})",
@@ -21,7 +23,7 @@ export const translations: typeof enTranslations = {
     paidRange: "Zadaj sumu od nuly do {{amount}}.",
     openAmount: "Zostáva zaplatiť {{amount}}",
     openTotal: "Spolu zostáva zaplatiť {{amount}}",
-    fillUnpaid: "Overené: žiadne ďalšie prevody",
+    fillUnpaid: "Do prázdnych polí doplň nulu",
     people: "Náklady na jednotlivých ľudí",
     employerCost: "Náklad pre tvoju firmu",
     staffPayment: "Na výplatu zamestnancom",
@@ -331,7 +333,8 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Deň výplaty",
-        description: "Mzdy sa zaúčtujú v tento deň.",
+        description:
+          "Skontroluj navrhnutý dátum. Uveď deň, kedy si mzdu vyplatil alebo ju plánuješ vyplatiť.",
         placeholder: "2026-02-10",
       },
       currency: {
@@ -395,7 +398,8 @@ export const translations: typeof enTranslations = {
       liveInvalidMessage: "Skontrolujte riadok {{line}}.",
       chooseFile: "Vybrať súbor",
       otherFile: "Vybrať iný súbor",
-      dropHint: "Pustite sem súbor CSV alebo JSON.",
+      dropHint:
+        "Vyber tabuľku (.csv) alebo dátový súbor (.json či .txt) od svojej účtovnej kancelárie.",
     },
   },
   post: {

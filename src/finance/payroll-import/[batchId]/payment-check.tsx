@@ -33,6 +33,7 @@ export function PayrollPaymentCheck({
   bookedFrom,
   checking,
   openBank,
+  people,
 }: {
   amounts: ReturnType<typeof payrollPaymentAmounts>;
   currency: string;
@@ -40,6 +41,7 @@ export function PayrollPaymentCheck({
   bookedFrom: string;
   checking: boolean;
   openBank?: () => void;
+  people: (typeof definition.GET)["types"]["ResponseOutput"]["people"];
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -97,6 +99,12 @@ export function PayrollPaymentCheck({
     rows.length > 0 &&
     rows.every(({ paid, valid }) => paid !== undefined && valid);
 
+  const remaining =
+    rows.every(({ valid }) => valid) &&
+    rows.some(({ open }) => open !== undefined)
+      ? rows.reduce((total, row) => total + (row.open ?? row.due), 0)
+      : undefined;
+
   return (
     <SectionGroup
       title={t("statement.payments")}
@@ -110,15 +118,13 @@ export function PayrollPaymentCheck({
             : "statement.paymentExplanation",
         )}
       </P>
-      {complete && (
+      {checking && remaining !== undefined && (
         <P
           aria-live="polite"
           className="border-t pt-2 text-sm font-semibold tabular-nums"
         >
-          {t("statement.openTotal", {
-            amount: money(
-              rows.reduce((total, row) => total + (row.open ?? 0), 0),
-            ),
+          {t(complete ? "statement.openTotal" : "statement.provisionalTotal", {
+            amount: money(remaining),
           })}
         </P>
       )}
@@ -162,6 +168,30 @@ export function PayrollPaymentCheck({
                 </Div>
                 {checking && (
                   <Div className="flex flex-col gap-1">
+                    {key === "NET_WAGES_PAYABLE" && people.length > 0 && (
+                      <SectionGroup
+                        title={t("statement.staffAmounts")}
+                        className="@3xl:hidden"
+                        collapsible
+                        defaultOpen={people.length <= 4}
+                      >
+                        <Div className="flex flex-col gap-2">
+                          {people.map((person) => (
+                            <Div
+                              key={person.employeeRef}
+                              className="flex justify-between gap-2"
+                            >
+                              <Span className="min-w-0 break-words">
+                                {person.employeeRef}
+                              </Span>
+                              <Span className="shrink-0 tabular-nums">
+                                {money(person.netPayableCents)}
+                              </Span>
+                            </Div>
+                          ))}
+                        </Div>
+                      </SectionGroup>
+                    )}
                     {selected.map(([transferId, transfer]) => (
                       <Div
                         key={transferId}

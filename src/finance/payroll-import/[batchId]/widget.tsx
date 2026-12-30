@@ -256,6 +256,7 @@ export function PayrollBatchWidget(): JSX.Element {
             companyId={batch.companyId}
             bookedFrom={`${batch.payrollPeriod}-01`}
             checking={checking}
+            people={batch.people}
             openBank={interactive ? openBank : undefined}
           />
         </Div>

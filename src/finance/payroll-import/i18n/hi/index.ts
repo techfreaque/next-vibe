@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    staffAmounts: "हर कर्मचारी का तय भुगतान",
+    provisionalTotal: "फ़िलहाल चुकाने बाकी {{amount}}",
     findTransfer: "भुगतान खोजें",
     removeTransfer: "हटाएँ",
     otherTransfers: "अन्य भुगतान ({{recipient}})",
@@ -21,7 +23,7 @@ export const translations: typeof enTranslations = {
     paidRange: "शून्य से {{amount}} तक की रकम दर्ज करें।",
     openAmount: "देना बाकी है {{amount}}",
     openTotal: "कुल बकाया {{amount}}",
-    fillUnpaid: "जाँच लिया: कोई और भुगतान नहीं है",
+    fillUnpaid: "खाली राशियों में शून्य भरें",
     people: "हर व्यक्ति पर खर्च",
     employerCost: "आपकी कंपनी का खर्च",
     staffPayment: "कर्मचारियों को देने की रकम",
@@ -321,7 +323,8 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "भुगतान की तारीख",
-        description: "वेतन इसी दिन बुक होता है।",
+        description:
+          "सुझाई गई तारीख जाँचें। जिस दिन भुगतान किया है या करना है, वह तारीख दर्ज करें।",
         placeholder: "2026-02-10",
       },
       currency: {
@@ -384,7 +387,7 @@ export const translations: typeof enTranslations = {
       liveInvalidMessage: "पंक्ति {{line}} देखें।",
       chooseFile: "फ़ाइल चुनें",
       otherFile: "दूसरी फ़ाइल चुनें",
-      dropHint: "CSV या JSON फ़ाइल यहाँ छोड़ें।",
+      dropHint: "सलाहकार से मिली तालिका (.csv) या डेटा फ़ाइल (.json या .txt) चुनें।",
     },
   },
   post: {
