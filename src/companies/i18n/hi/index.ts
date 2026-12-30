@@ -190,6 +190,9 @@ export const translations: typeof enTranslations = {
         removedMemberId: "हटाए गए सदस्य की ID",
       },
       widget: {
+        currentAccess: "मौजूदा पहुँच",
+        revokedHint:
+          "{{person}} के पास अब इस कंपनी में “{{role}}” की पहुँच नहीं है। टीम की सूची में देखें कि किसके पास अब भी पहुँच है।",
         back: "सदस्यों पर वापस",
         successLabel: "पहुँच हटा दी गई",
         confirmTitle: "पहुँच हटाएँ?",

@@ -193,6 +193,9 @@ export const translations: typeof enTranslations = {
         removedMemberId: "ID do membro removido",
       },
       widget: {
+        currentAccess: "Acesso atual",
+        revokedHint:
+          "{{person}} não tem mais o acesso “{{role}}” nesta empresa. Abra a lista da equipe para ver quem ainda tem acesso.",
         back: "Voltar para membros",
         successLabel: "Acesso removido",
         confirmTitle: "Remover acesso?",

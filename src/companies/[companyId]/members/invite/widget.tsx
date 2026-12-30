@@ -70,7 +70,7 @@ export function MemberInviteWidget({
   return (
     <AdminForm
       title={t("post.title")}
-      description={t("post.description")}
+      description={email ? undefined : t("post.description")}
       backButton={backButton}
       alert={conflict ? <></> : undefined}
       saved={Boolean(email)}
@@ -120,12 +120,13 @@ function MemberInviteResult({
   const granted = read?.data?.members.find((entry) => entry.email === email);
   return (
     <ResultBanner
+      className="[overflow-wrap:anywhere]"
       variant={granted ? "success" : "info"}
       title={granted ? t("post.widget.granted") : t("post.widget.invited")}
       message={
         granted
           ? t("post.widget.grantedHint", {
-              person: granted.name ?? email,
+              person: email,
               role: t(granted.role),
             })
           : t("post.widget.invitedHint", { email })

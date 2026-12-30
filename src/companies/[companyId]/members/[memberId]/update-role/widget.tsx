@@ -18,7 +18,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX } from "react";
 
 import { scopedTranslation as companiesScopedTranslation } from "../../../../i18n";
-import { useCompanyMemberLabel } from "../../use-company-member-label";
+import { useCompanyMember } from "../../use-company-member";
 import type definition from "./definition";
 
 export function UpdateMemberRoleWidget({
@@ -31,10 +31,11 @@ export function UpdateMemberRoleWidget({
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.PATCH>();
-  const memberLabel = useCompanyMemberLabel(
+  const member = useCompanyMember(
     form?.watch("companyId") ?? "",
     form?.watch("memberId") ?? "",
-  );
+  )?.data;
+  const memberLabel = member?.name ?? member?.email;
   const { t: tCompanies } = companiesScopedTranslation.scopedT(locale);
 
   const newRole = data?.result?.role;

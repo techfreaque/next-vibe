@@ -50,6 +50,7 @@ export function MembersListControls({
     void import("../invite/definition").then(({ default: action }) =>
       push(action.POST, {
         urlPathParams: { companyId },
+        data: { role: CompanyMemberRole.BOOKS_VIEWER },
       }),
     );
   };

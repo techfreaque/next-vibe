@@ -189,6 +189,9 @@ export const translations: typeof enTranslations = {
         removedMemberId: "ID anggota yang dikeluarkan",
       },
       widget: {
+        currentAccess: "Akses saat ini",
+        revokedHint:
+          "{{person}} tidak lagi memiliki akses “{{role}}” di perusahaan ini. Buka daftar tim untuk melihat siapa yang masih memiliki akses.",
         back: "Kembali ke daftar anggota",
         successLabel: "Akses dicabut",
         confirmTitle: "Cabut akses?",

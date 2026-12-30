@@ -20,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { CompanyMemberRole } from "../../../../enum";
 import { scopedTranslation } from "../../../../i18n";
 import { refreshCompanyMembers } from "../shared/refresh";
 
@@ -81,6 +82,21 @@ const { POST } = createEndpoint({
         hidden: true,
         schema: z.uuid(),
       }),
+      name: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      email: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      role: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.enum(CompanyMemberRole).optional(),
+      }),
     },
   }),
 
@@ -138,12 +154,16 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         removedMemberId: "456e7890-e89b-12d3-a456-426614174001",
+        name: "Jane Jones",
+        email: "jane@example.com",
+        role: CompanyMemberRole.BOOKS_VIEWER,
       },
     },
   },
 });
 
 export type RemoveMemberRequestOutput = typeof POST.types.RequestOutput;
+export type RemoveMemberResponseOutput = typeof POST.types.ResponseOutput;
 
 const definitions = {
   POST,

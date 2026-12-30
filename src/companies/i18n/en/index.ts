@@ -174,6 +174,9 @@ export const translations = {
         removedMemberId: "Removed Member ID",
       },
       widget: {
+        currentAccess: "Current access",
+        revokedHint:
+          "{{person}} can no longer use “{{role}}” in this company. Open the team list to see who still has access.",
         back: "Back to Members",
         successLabel: "Access removed",
         confirmTitle: "Remove access?",

@@ -4,15 +4,18 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import {
+  type EndpointReturn,
+  useEndpoint,
+} from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
 import member from "./[memberId]/definition";
 
-export function useCompanyMemberLabel(
+export function useCompanyMember(
   companyId: string,
   memberId: string,
-): string | undefined {
+): EndpointReturn<typeof member>["read"] {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const options = useMemo(
@@ -25,5 +28,5 @@ export function useCompanyMemberLabel(
     [companyId, memberId],
   );
   const { read } = useEndpoint(member, options, logger, user);
-  return read?.data?.name ?? read?.data?.email ?? undefined;
+  return read;
 }

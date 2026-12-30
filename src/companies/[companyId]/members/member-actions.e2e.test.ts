@@ -195,16 +195,24 @@ describe("Company membership on Atlas", () => {
       await goto(`/tools/${removePath}?${member}`, locale);
       await confirm.waitFor();
       await removeView.getByText(memberName, { exact: true }).waitFor();
+      await removeView.getByText(email, { exact: true }).waitFor();
+      await removeView
+        .getByText(t(CompanyMemberRole.ACCOUNTANT), { exact: true })
+        .waitFor();
       await saveAdminReviewScreenshots(page, "company-member-remove", locale);
       const removed = await capture(remove.POST, () => confirm.click());
       expect(removed.response).toMatchObject({
         success: true,
-        data: { removedMemberId: memberId },
+        data: { removedMemberId: memberId, name: memberName, email, role: CompanyMemberRole.ACCOUNTANT },
       });
       await removeView
         .getByText(t("removeMember.post.widget.successLabel"), { exact: true })
         .first()
         .waitFor();
+      await removeView.getByText(t("removeMember.post.widget.revokedHint", {
+        person: email,
+        role: t(CompanyMemberRole.ACCOUNTANT),
+      }), { exact: true }).waitFor();
       expect(await readMember()).toMatchObject([{ userId, companyId, isActive: false }]);
     },
     120_000,

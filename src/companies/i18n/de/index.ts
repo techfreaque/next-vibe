@@ -186,6 +186,9 @@ export const translations: typeof enTranslations = {
         removedMemberId: "Entfernte Mitglieds-ID",
       },
       widget: {
+        currentAccess: "Bisheriger Zugang",
+        revokedHint:
+          "{{person}} hat keinen Zugang „{{role}}“ mehr. In der Teamliste siehst du, wer noch Zugang hat.",
         back: "Zur Teamliste",
         successLabel: "Zugang entzogen",
         confirmTitle: "Zugang zum Unternehmen entziehen?",

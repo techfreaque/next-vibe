@@ -13,12 +13,15 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companyMembers } from "../../../../db";
 import { CompanyMemberRole } from "../../../../enum";
 import { scopedTranslation } from "../../../../i18n";
 import { CompanyAuthRepository } from "../../../../repository";
+import { activeMemberScope, memberColumns } from "../shared/read";
+import type { RemoveMemberResponseOutput } from "./definition";
 
 export class RemoveMemberRepository {
   static async removeMember(
@@ -27,7 +30,7 @@ export class RemoveMemberRepository {
     callerId: string,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
-  ): Promise<ResponseType<{ removedMemberId: string }>> {
+  ): Promise<ResponseType<RemoveMemberResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
@@ -40,16 +43,13 @@ export class RemoveMemberRepository {
         async (tx, { caller, ownerUserId }) => {
           const targetScope = and(
             eq(companyMembers.id, memberId),
-            eq(companyMembers.companyId, companyId),
-            eq(companyMembers.isActive, true),
+            activeMemberScope(companyId),
           );
-          // Find the target member
+          const { name, email, role, userId } = memberColumns;
           const [target] = await tx
-            .select({
-              role: companyMembers.role,
-              userId: companyMembers.userId,
-            })
+            .select({ name, email, role, userId })
             .from(companyMembers)
+            .innerJoin(users, eq(users.id, userId))
             .where(targetScope)
             .limit(1);
 
@@ -102,7 +102,12 @@ export class RemoveMemberRepository {
             .set({ isActive: false, updatedAt: new Date() })
             .where(targetScope);
 
-          return success({ removedMemberId: memberId });
+          return success({
+            removedMemberId: memberId,
+            name: target.name,
+            email: target.email,
+            role: target.role,
+          });
         },
       );
     } catch (error) {

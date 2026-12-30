@@ -1,13 +1,14 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { Span } from "next-vibe/ui/components/span";
+import { Skeleton } from "next-vibe/ui/components/skeleton";
+import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -17,7 +18,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX } from "react";
 
 import memberList from "../../list/definition";
-import { useCompanyMemberLabel } from "../../use-company-member-label";
+import { scopedTranslation as memberText } from "../../list/i18n";
+import { useCompanyMember } from "../../use-company-member";
 import type definition from "./definition";
 
 export function RemoveMemberWidget(): JSX.Element {
@@ -27,7 +29,13 @@ export function RemoveMemberWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const removedId = data?.removedMemberId;
   const companyId = form.watch("companyId");
-  const memberLabel = useCompanyMemberLabel(companyId, form.watch("memberId"));
+  const memberRead = useCompanyMember(
+    companyId,
+    removedId ? "" : form.watch("memberId"),
+  );
+  const member = memberRead?.data;
+  const { t: tMember } = memberText.scopedT(useWidgetLocale());
+  const removedPerson = data?.email ?? data?.name;
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -44,7 +52,9 @@ export function RemoveMemberWidget(): JSX.Element {
   return (
     <AdminForm
       title={t("removeMember.post.widget.confirmTitle")}
-      description={memberLabel}
+      description={
+        removedId ? undefined : t("removeMember.post.widget.confirmDescription")
+      }
       backButton={backButton}
       secondaryActions={
         !removedId && navigation.canGoBack ? (
@@ -62,6 +72,7 @@ export function RemoveMemberWidget(): JSX.Element {
       primaryAction={
         removedId ? null : (
           <SubmitButtonWidget<typeof definition.POST>
+            disabled={!member}
             field={{
               text: "removeMember.post.widget.confirmButton",
               variant: "destructive",
@@ -74,7 +85,15 @@ export function RemoveMemberWidget(): JSX.Element {
           <ResultBanner
             variant="success"
             title={t("removeMember.post.widget.successLabel")}
-            message={t("removeMember.post.success.description")}
+            className="[overflow-wrap:anywhere]"
+            message={
+              removedPerson && data?.role
+                ? t("removeMember.post.widget.revokedHint", {
+                    person: removedPerson,
+                    role: t(data.role),
+                  })
+                : t("removeMember.post.success.description")
+            }
           >
             <Button
               type="button"
@@ -91,12 +110,28 @@ export function RemoveMemberWidget(): JSX.Element {
         )
       }
     >
-      <Div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-        <Span className="text-sm text-muted-foreground">
-          {t("removeMember.post.widget.confirmDescription")}
-        </Span>
-      </Div>
+      {member ? (
+        <DetailGrid>
+          {member.name && (
+            <DetailField
+              label={tMember("get.response.name")}
+              value={member.name}
+            />
+          )}
+          <DetailField
+            label={tMember("get.response.email")}
+            value={member.email}
+          />
+          <DetailField
+            label={t("removeMember.post.widget.currentAccess")}
+            value={t(member.role)}
+          />
+        </DetailGrid>
+      ) : memberRead?.error ? (
+        <P className="text-sm text-destructive">{memberRead.error.message}</P>
+      ) : (
+        <Skeleton className="h-12 w-full" />
+      )}
     </AdminForm>
   );
 }

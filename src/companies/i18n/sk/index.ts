@@ -180,6 +180,9 @@ export const translations: typeof enTranslations = {
         removedMemberId: "ID odstráneného člena",
       },
       widget: {
+        currentAccess: "Doterajší prístup",
+        revokedHint:
+          "{{person}} už nemá vo firme prístup „{{role}}“. Pozri si zoznam tímu a zisti, kto má stále prístup.",
         back: "Späť k členom",
         successLabel: "Prístup odobratý",
         confirmTitle: "Odobrať prístup?",

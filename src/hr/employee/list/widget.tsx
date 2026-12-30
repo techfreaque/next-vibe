@@ -14,6 +14,8 @@ import {
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import type { JSX, ReactNode } from "react";
 
+import { useCompanyAccess } from "@/companies/[companyId]/members/list/hooks";
+
 import { HrStatusFilter, HrStatusFilterDB } from "../../enum";
 import { HrFilterChips, HrListShell } from "../../shared/list-shell";
 import type definition from "./definition";
@@ -47,13 +49,35 @@ function NextWeekButton(): JSX.Element {
   );
 }
 
+function CompanyAccessButton(): JSX.Element | null {
+  const companyId = useWidgetValue<typeof definition.GET>()?.selectedCompanyId;
+  const access = useCompanyAccess();
+  return companyId ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      onClick={() => access.open(companyId)}
+    >
+      {access.label}
+    </Button>
+  ) : null;
+}
+
 export function EmployeeListControls({
   children,
 }: {
   children: ReactNode;
 }): JSX.Element {
   return (
-    <CollectionSlots toolbarLeading={<NextWeekButton />}>
+    <CollectionSlots
+      toolbarLeading={
+        <>
+          <NextWeekButton />
+          <CompanyAccessButton />
+        </>
+      }
+    >
       {children}
     </CollectionSlots>
   );
@@ -140,7 +164,12 @@ export function EmployeeListWidget(): JSX.Element {
       }}
       filters={
         <>
-          {!onPick ? <NextWeekButton /> : null}
+          {!onPick && (
+            <>
+              <NextWeekButton />
+              <CompanyAccessButton />
+            </>
+          )}
           <HrFilterChips
             values={HrStatusFilterDB}
             current={status}
