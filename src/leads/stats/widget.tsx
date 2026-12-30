@@ -422,7 +422,7 @@ export function LeadsStatsContainer({
         </Section>
       )}
 
-      {data?.view && <SenseDashboardWidget inline />}
+      {data?.view && <SenseDashboardWidget inline filters={<></>} />}
 
       <SectionGroup
         title={t("acquisition.title")}
