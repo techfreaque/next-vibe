@@ -45,7 +45,8 @@ import { isSearchTopicPath } from "@/seo/search-topics/paths";
 import { ModelSeoSections } from "../../../_shared/model-seo-sections";
 import { ComparePageClient } from "./page-client";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; a: string; b: string }>;

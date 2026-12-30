@@ -66,7 +66,8 @@ import { ModelCompareLinks } from "../_shared/model-compare-links";
 import { ModelSeoSections } from "../_shared/model-seo-sections";
 import { ModelPageClient } from "./page-client";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
 interface Props {
   params: Promise<{ locale: CountryLanguage; modelId: string }>;

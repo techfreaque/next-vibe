@@ -68,7 +68,8 @@ import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
 import { loadCheapestRowsByTier } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
 const SLUG = "ai-chat-no-sign-up";
 const PATH = `/story/blog/${SLUG}`;

@@ -98,7 +98,8 @@ import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import { blogPostCategoryTitle } from "../posts-cards";
 import { scopedTranslation } from "./i18n";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
+export const revalidate = 3600;
 
 const SLUG = "ai-roleplay-without-filter";
 const ROLEPLAY_SKILL_ID = roleplaySkillSkill.id;
