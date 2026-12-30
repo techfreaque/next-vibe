@@ -6,6 +6,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -26,6 +27,7 @@ import {
   ReviewReasonDB,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { POSTING_REVIEW_ALIAS } from "./layout";
 
 const PostingReviewWidget = lazyWidget(() =>
   import("./widget").then((module) => ({
@@ -42,7 +44,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "posting-review"],
-  aliases: ["coa-posting-review"],
+  aliases: [POSTING_REVIEW_ALIAS],
   allowedRoles: accountingAllowedRoles,
   title: "title",
   titleShort: "title",
@@ -58,6 +60,7 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     render: PostingReviewWidget,
     children: {
+      ...dashboardFields(scopedTranslation, { period: "filters.issue" }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -229,6 +232,18 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: POSTING_REVIEW_ALIAS,
+          title: "Posting review",
+          companyId: "36578b2b-c5cb-46ba-ad7e-0c2b73828739",
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         reportCompanyId: "36578b2b-c5cb-46ba-ad7e-0c2b73828739",
         reportCompanyName: "Example Company",
         filterKind: ReviewIssue.BILL_LINK,
@@ -257,6 +272,10 @@ const { GET } = createEndpoint({
 });
 
 export type PostingReviewRequest = typeof GET.types.RequestOutput;
-export type PostingReviewResponse = typeof GET.types.ResponseOutput;
+export type PostingReviewDashboardResponse = typeof GET.types.ResponseOutput;
+export type PostingReviewResponse = Omit<
+  PostingReviewDashboardResponse,
+  "view"
+>;
 
 export default { GET };

@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -8,8 +9,6 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
-import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import {
   Select,
@@ -209,24 +208,7 @@ export function PostingReviewWidget(): JSX.Element {
         <EmptyBlock title={t("company.choose")} message={t("company.empty")} />
       ) : (
         <>
-          <MetricGrid columns={4}>
-            <MetricCard
-              label={t("issues.missingLines")}
-              value={data.counts.missingLines}
-            />
-            <MetricCard
-              label={t("issues.invalidLegs")}
-              value={data.counts.invalidLegs}
-            />
-            <MetricCard
-              label={t("issues.invoiceLink")}
-              value={data.counts.invoiceLinks}
-            />
-            <MetricCard
-              label={t("issues.billLink")}
-              value={data.counts.billLinks}
-            />
-          </MetricGrid>
+          <SenseDashboardWidget inline />
           {viewRows.length === 0 ? (
             <EmptyBlock
               title={t(

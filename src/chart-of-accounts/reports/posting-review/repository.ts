@@ -9,12 +9,22 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getDocumentCompanies } from "@/finance/document-company-scope";
+import {
+  getDocumentAccess,
+  getDocumentCompanies,
+} from "@/finance/document-company-scope";
 
-import type { PostingReviewRequest, PostingReviewResponse } from "./definition";
+import type {
+  PostingReviewDashboardResponse,
+  PostingReviewRequest,
+  PostingReviewResponse,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
+import { postingReviewDashboard } from "./layout";
 import { buildPostingReviewQuery, type ReviewQueryRow } from "./query";
 
 const zeroCounts = {
@@ -25,6 +35,39 @@ const zeroCounts = {
 };
 
 export class PostingReviewRepository {
+  static async openDashboard(
+    data: PostingReviewRequest,
+    logger: EndpointLogger,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PostingReviewDashboardResponse>> {
+    const report = await this.review(data, logger, user.id, locale);
+    if (!report.success) {
+      return report;
+    }
+    const companyId = report.data.reportCompanyId;
+    const access = companyId
+      ? await getDocumentAccess(user.id, { companyId })
+      : undefined;
+    const { t } = scopedTranslation.scopedT(locale);
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: postingReviewDashboard,
+      title: t("title"),
+      notice: companyId
+        ? undefined
+        : { title: t("company.choose"), message: t("company.empty") },
+      companyId,
+      canShare: access?.canManage === true,
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async review(
     data: PostingReviewRequest,
     logger: EndpointLogger,

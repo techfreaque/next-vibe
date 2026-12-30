@@ -224,6 +224,10 @@ export const translations = {
         label: "Posting problems",
         description:
           "Documents without a booking and bookings that do not fit their document",
+        missingLines: "Missing journal lines",
+        invalidLegs: "Invalid journal lines",
+        invoiceLink: "Invoice posting links",
+        billLink: "Bill posting links",
       },
     },
     errors: {

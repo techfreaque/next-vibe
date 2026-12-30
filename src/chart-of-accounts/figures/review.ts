@@ -24,7 +24,9 @@ import { AuditControlsListRepository } from "@/finance/audit-controls/list/repos
 
 import { journalEntries } from "../db";
 import { JournalEntryStatus } from "../enum";
+import { ReviewIssue } from "../reports/posting-review/enum";
 import { scopedTranslation as postingTranslation } from "../reports/posting-review/i18n";
+import { POSTING_REVIEW_ALIAS } from "../reports/posting-review/layout";
 import { PostingReviewRepository } from "../reports/posting-review/repository";
 import { findOpenPeriod } from "../shared/ledger-write";
 import type { FigureReader, Figures, Scope } from "./shared";
@@ -37,7 +39,16 @@ type ExpenseScope =
 export const reviewReaders: readonly FigureReader[] = [
   { figures: ["books"], read: readBooks },
   { figures: ["auditFindings"], read: readFindings },
-  { figures: ["postingProblems"], read: readPostingProblems },
+  {
+    figures: [
+      "postingProblems",
+      "postingMissingLines",
+      "postingInvalidLegs",
+      "postingInvoiceLinks",
+      "postingBillLinks",
+    ],
+    read: readPostingProblems,
+  },
   { figures: ["expensesToApprove"], read: readExpensesToApprove },
   { figures: ["expensesToReimburse"], read: readExpensesToReimburse },
 ];
@@ -151,18 +162,37 @@ async function readPostingProblems({
     user.id,
     locale,
   );
-  return report.success
-    ? success({
-        postingProblems: countFigure(report.data.matchedCount, {
-          better: "lower",
-          link: {
-            tool: "coa-posting-review",
-            label: postingTranslation.scopedT(locale).t("title"),
-            data: { companyId },
-          },
-        }),
-      })
-    : report;
+  if (!report.success) {
+    return report;
+  }
+  const { t } = postingTranslation.scopedT(locale);
+  const issue = (
+    value: number,
+    kind: (typeof ReviewIssue)[keyof typeof ReviewIssue],
+  ): ReturnType<typeof countFigure> =>
+    countFigure(value, {
+      better: "lower",
+      link: {
+        tool: POSTING_REVIEW_ALIAS,
+        label: t(kind),
+        data: { companyId, kind },
+      },
+    });
+  const { counts, matchedCount } = report.data;
+  return success({
+    postingProblems: countFigure(matchedCount, {
+      better: "lower",
+      link: {
+        tool: POSTING_REVIEW_ALIAS,
+        label: t("title"),
+        data: { companyId },
+      },
+    }),
+    postingMissingLines: issue(counts.missingLines, ReviewIssue.MISSING_LINES),
+    postingInvalidLegs: issue(counts.invalidLegs, ReviewIssue.INVALID_LEGS),
+    postingInvoiceLinks: issue(counts.invoiceLinks, ReviewIssue.INVOICE_LINK),
+    postingBillLinks: issue(counts.billLinks, ReviewIssue.BILL_LINK),
+  });
 }
 
 /** Counts what the list shows this person, so a tile never promises more. */

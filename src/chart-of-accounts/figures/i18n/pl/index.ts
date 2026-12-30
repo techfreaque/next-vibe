@@ -223,6 +223,10 @@ export const translations: typeof enTranslations = {
         label: "Problemy z księgowaniem",
         description:
           "Dokumenty bez księgowania i księgowania niezgodne z dokumentem",
+        missingLines: "Brak pozycji zapisu",
+        invalidLegs: "Błędne pozycje zapisu",
+        invoiceLink: "Powiązania faktur sprzedaży",
+        billLink: "Powiązania faktur zakupu",
       },
     },
     errors: {

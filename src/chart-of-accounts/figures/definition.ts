@@ -279,6 +279,18 @@ const { GET } = createEndpoint({
         label: "get.figures.postingProblems.label",
         description: "get.figures.postingProblems.description",
       }),
+      postingMissingLines: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.postingProblems.missingLines",
+      }),
+      postingInvalidLegs: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.postingProblems.invalidLegs",
+      }),
+      postingInvoiceLinks: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.postingProblems.invoiceLink",
+      }),
+      postingBillLinks: senseFigureField(scopedTranslation, "scalar", {
+        label: "get.figures.postingProblems.billLink",
+      }),
       expensesToApprove: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.expensesToApprove.label",
         description: "get.figures.expensesToApprove.description",

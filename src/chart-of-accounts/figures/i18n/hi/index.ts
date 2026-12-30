@@ -215,6 +215,10 @@ export const translations: typeof enTranslations = {
       postingProblems: {
         label: "एंट्री की गड़बड़ियाँ",
         description: "बिना एंट्री वाले दस्तावेज़ और दस्तावेज़ से मेल न खाती एंट्री",
+        missingLines: "गायब जर्नल लाइन",
+        invalidLegs: "गलत जर्नल लाइन",
+        invoiceLink: "इनवॉइस पोस्टिंग लिंक",
+        billLink: "बिल पोस्टिंग लिंक",
       },
     },
     errors: {

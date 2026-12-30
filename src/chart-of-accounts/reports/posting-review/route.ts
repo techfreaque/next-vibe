@@ -12,6 +12,6 @@ export const { GET, tools } = endpointsHandler({
     email: undefined,
     dbPool: "long-running",
     handler: ({ data, logger, user, locale }) =>
-      PostingReviewRepository.review(data, logger, user.id, locale),
+      PostingReviewRepository.openDashboard(data, logger, user, locale),
   },
 });

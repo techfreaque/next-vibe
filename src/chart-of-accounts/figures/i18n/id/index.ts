@@ -227,6 +227,10 @@ export const translations: typeof enTranslations = {
         label: "Masalah pembukuan",
         description:
           "Dokumen tanpa jurnal dan jurnal yang tidak cocok dengan dokumennya",
+        missingLines: "Baris jurnal kurang",
+        invalidLegs: "Baris jurnal tidak valid",
+        invoiceLink: "Tautan posting faktur",
+        billLink: "Tautan posting tagihan",
       },
     },
     errors: {

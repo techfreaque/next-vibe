@@ -225,6 +225,10 @@ export const translations: typeof enTranslations = {
         label: "Registrazioni da correggere",
         description:
           "Documenti senza registrazione e registrazioni che non corrispondono",
+        missingLines: "Righe contabili mancanti",
+        invalidLegs: "Righe contabili non valide",
+        invoiceLink: "Collegamenti fatture di vendita",
+        billLink: "Collegamenti fatture di acquisto",
       },
     },
     errors: {

@@ -233,6 +233,10 @@ export const translations: typeof enTranslations = {
         label: "Écritures à corriger",
         description:
           "Pièces sans écriture et écritures qui ne correspondent pas à leur pièce",
+        missingLines: "Lignes d’écriture manquantes",
+        invalidLegs: "Lignes d’écriture incorrectes",
+        invoiceLink: "Liens des factures clients",
+        billLink: "Liens des factures fournisseurs",
       },
     },
     errors: {

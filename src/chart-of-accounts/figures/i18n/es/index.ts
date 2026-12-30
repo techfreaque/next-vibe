@@ -226,6 +226,10 @@ export const translations: typeof enTranslations = {
         label: "Problemas de contabilización",
         description:
           "Documentos sin asiento y asientos que no cuadran con su documento",
+        missingLines: "Líneas de asiento ausentes",
+        invalidLegs: "Líneas de asiento incorrectas",
+        invoiceLink: "Vínculos de facturas de venta",
+        billLink: "Vínculos de facturas de proveedor",
       },
     },
     errors: {

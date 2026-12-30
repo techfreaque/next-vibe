@@ -225,6 +225,10 @@ export const translations: typeof enTranslations = {
         label: "Problémy so zaúčtovaním",
         description:
           "Doklady bez zaúčtovania a zápisy, ktoré nesedia s dokladom",
+        missingLines: "Chýbajúce riadky zápisov",
+        invalidLegs: "Neplatné riadky účtovného zápisu",
+        invoiceLink: "Prepojenia účtovných zápisov s odberateľskými faktúrami",
+        billLink: "Prepojenia účtovných zápisov s dodávateľskými faktúrami",
       },
     },
     errors: {

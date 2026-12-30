@@ -226,6 +226,10 @@ export const translations: typeof enTranslations = {
         label: "Buchungen mit Fehlern",
         description:
           "Belege ohne Buchung und Buchungen, die nicht zu ihrem Beleg passen",
+        missingLines: "Fehlende Buchungszeilen",
+        invalidLegs: "Fehlerhafte Buchungszeilen",
+        invoiceLink: "Buchung zu Kundenrechnung",
+        billLink: "Buchung zu Eingangsrechnung",
       },
     },
     errors: {

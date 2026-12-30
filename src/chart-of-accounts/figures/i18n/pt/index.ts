@@ -225,6 +225,10 @@ export const translations: typeof enTranslations = {
         label: "Problemas de lançamento",
         description:
           "Documentos sem lançamento e lançamentos que não batem com o documento",
+        missingLines: "Linhas de lançamento ausentes",
+        invalidLegs: "Linhas de lançamento inválidas",
+        invoiceLink: "Vínculos de faturas",
+        billLink: "Vínculos de contas a pagar",
       },
     },
     errors: {
