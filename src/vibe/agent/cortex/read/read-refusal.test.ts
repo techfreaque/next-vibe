@@ -8,12 +8,14 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { takeOccurrenceEvidence } from "next-vibe/logger/db-persist";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { cortexDownloadUrl } from "../_shared/document-download";
@@ -87,11 +89,51 @@ it("reports the rejected path class or directory lookup without storing the path
     }
 
     expect(getNode).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls).toEqual([
-      [
-        "Cortex read rejected invalid file path",
-        { endpoint: "cortex-read", pathError: "sql-like-wildcard" },
-      ],
+    const encoded = await CortexReadRepository.readOrDownload({
+      user,
+      userId: user.id,
+      path: "/documents/private%20fixture.md",
+      locale: defaultLocale,
+      platform: Platform.NEXT_API,
+      request: new Request("https://example.test/api/cortex-read", {
+        headers: { referer: `https://example.test/${defaultLocale}/cortex` },
+      }),
+      logger,
+      t,
+    });
+    expect(encoded).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      message: t("get.errors.pathEncoding"),
+    });
+    const pathWarning = "Cortex read rejected invalid file path";
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      pathWarning,
+      pathWarning,
+    ]);
+    const pathError = "sql-like-wildcard";
+    const meta = [{ endpoint: "cortex-read", pathError }];
+    expect(
+      warn.mock.calls.map(([, ...metadata]) => takeOccurrenceEvidence(metadata)),
+    ).toEqual([
+      {
+        meta,
+        evidence: {
+          pathError,
+          platform: null,
+          workspaceLink: null,
+          hasMalformedPercentEscape: true,
+        },
+      },
+      {
+        meta,
+        evidence: {
+          pathError,
+          platform: Platform.NEXT_API,
+          workspaceLink: "absent",
+          hasMalformedPercentEscape: false,
+        },
+      },
     ]);
     // A folder read is answered with a message naming cortex-list, counted.
     expect(info).toHaveBeenCalledWith(

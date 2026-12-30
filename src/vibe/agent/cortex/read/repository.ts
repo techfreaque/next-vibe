@@ -216,6 +216,7 @@ export class CortexReadRepository {
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
+      platform,
       // A download is always the whole file.
       startLine: download ? undefined : startLine,
       startByte: download ? undefined : startByte,
@@ -407,6 +408,7 @@ export class CortexReadRepository {
     fileProbe = false,
     includeMediaPreview = false,
     toolExecutionContext,
+    platform,
     workspaceLink,
   }: {
     userId: string;
@@ -422,6 +424,7 @@ export class CortexReadRepository {
     /** Resolve a file without rendering a directory listing or line preview. */
     fileProbe?: boolean;
     includeMediaPreview?: boolean;
+    platform?: Platform;
     workspaceLink?: "matches" | "differs" | "absent";
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     // A link names a file by its id, wherever it is today.
@@ -436,6 +439,15 @@ export class CortexReadRepository {
       logger.warn("Cortex read rejected invalid file path", {
         endpoint: "cortex-read",
         pathError,
+        occurrenceEvidence: {
+          pathError,
+          platform: platform ?? null,
+          workspaceLink: workspaceLink ?? null,
+          hasMalformedPercentEscape:
+            pathError === "sql-like-wildcard"
+              ? /%(?![\da-f]{2})/i.test(path)
+              : null,
+        },
       });
       return fail({
         message:
