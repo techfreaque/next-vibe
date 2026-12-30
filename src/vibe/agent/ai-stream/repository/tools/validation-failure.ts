@@ -50,7 +50,10 @@ import {
   modelDispatchControls,
   normalizeExecuteToolArgs,
 } from "./execute-tool-args";
-import { mediaReferenceFormat } from "./media-reference-format";
+import {
+  mediaInputReferenceFormat,
+  mediaReferenceFormat,
+} from "./media-reference-format";
 import { isPlainRecord } from "./plain-record";
 import { markToolFailureLogged } from "./tool-failure-log";
 import {
@@ -423,8 +426,12 @@ export async function logValidationFailure(
       : undefined;
   const referenceFormat = invalidJson
     ? undefined
-    : (mediaReferenceFormat(targetInput, "fileUrl") ??
-      mediaReferenceFormat(targetInput, "inputMediaUrl"));
+    : mediaInputReferenceFormat(
+        targetInput,
+        fieldCause?.startsWith("invalid:")
+          ? fieldCause.slice("invalid:".length)
+          : undefined,
+      );
   const aspectRatioFormat =
     schemaTarget === IMAGE_GEN_ALIAS
       ? imageAspectRatioFormat(targetInput)

@@ -16,9 +16,35 @@ import {
 import { describeToolArgShape } from "./execute-tool-args";
 import { isPlainRecord } from "./plain-record";
 
+const mediaInputFields = [
+  "fileUrl",
+  "inputMediaUrl",
+  "inputVideoUrl",
+  "inputAudioUrl",
+  "videoUrl",
+  "audioUrl",
+] as const;
+
+export function mediaInputReferenceFormat(
+  input: WidgetData,
+  rejectedField?: string,
+): string | undefined {
+  const field = mediaInputFields.find((name) => name === rejectedField);
+  if (field) {
+    return mediaReferenceFormat(input, field);
+  }
+  for (const name of mediaInputFields) {
+    const format = mediaReferenceFormat(input, name);
+    if (format !== undefined) {
+      return format;
+    }
+  }
+  return undefined;
+}
+
 export function mediaReferenceFormat(
   input: WidgetData,
-  field: "fileUrl" | "inputMediaUrl" | "url",
+  field: (typeof mediaInputFields)[number] | "url",
 ): string | undefined {
   if (!isPlainRecord(input) || !Object.hasOwn(input, field)) {
     return undefined;

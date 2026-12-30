@@ -3432,22 +3432,37 @@ it("keeps the typed cause of a localized image dimension refusal", async () => {
 
 it.each([
   {
-    reference: "[image](private-image.png)",
+    toolName: "describe_image",
+    field: "fileUrl",
+    input: { fileUrl: "[image](private-image.png)", context: "private visual question" },
     format: "markdown-link",
   },
   {
-    reference: "/uploads/private-image.png",
+    toolName: "describe_image",
+    field: "fileUrl",
+    input: { fileUrl: "/uploads/private-image.png" },
     format: "unrecognized-upload-path",
   },
+  {
+    toolName: "mux_video_audio",
+    field: "inputVideoUrl",
+    input: { inputVideoUrl: "private-video.mp4", audioUrl: "https://example.test/voice.mp3" },
+    format: "bare-filename",
+  },
+  {
+    toolName: "mux_video_audio",
+    field: "audioUrl",
+    input: { inputVideoUrl: "https://example.test/video.mp4", audioUrl: "private-audio.mp3" },
+    format: "bare-filename",
+  },
 ])(
-  "classifies rejected Describe Image references without logging values",
-  async ({ reference, format }) => {
-    const input = { fileUrl: reference, context: "private visual question" };
+  "classifies a rejected $toolName $field reference without logging values",
+  async ({ toolName, field, input, format }) => {
     const { loop, warnings, dispatch } = makeRenameReplay([
-      { args: { toolName: "describe_image", input } },
+      { args: { toolName, input } },
       { args: rename },
     ]);
-    const handler = await getRouteHandler("describe_image");
+    const handler = await getRouteHandler(toolName);
     const rejected = await handler?.({
       data: input,
       urlPathParams: {},
@@ -3471,12 +3486,14 @@ it.each([
       ([message]) => message === "[AI Stream] Invalid model tool arguments",
     );
     expect(warning?.[1]).toMatchObject({
-      targetToolName: "describe_image",
-      validationCause: "invalid:fileUrl",
+      targetToolName: toolName,
+      validationCause: `invalid:${field}`,
+      occurrenceEvidence: { referenceFormat: format },
       toolValidationTurnEvidence: { mediaReferenceFormat: format },
     });
-    expect(JSON.stringify(warning)).not.toContain(reference.trim());
-    expect(JSON.stringify(warning)).not.toContain(input.context);
+    for (const value of Object.values(input)) {
+      expect(JSON.stringify(warning)).not.toContain(value);
+    }
   },
 );
 

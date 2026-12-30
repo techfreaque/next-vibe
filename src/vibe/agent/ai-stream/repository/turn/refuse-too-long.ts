@@ -77,20 +77,24 @@ export async function refuseTooLong({
     locale,
   });
   const refusalLog = contextRefusalLogEntry(contextRefusal);
-  const refusalEvidence = {
+  const occurrenceEvidence = {
     model: data.model,
     presentedCause: contextRefusal.causeKey,
-    suggestedModelIds: contextRefusal.suggestedModelIds,
     neededTokens: contextRefusal.neededTokens,
     largestAvailableWindow: contextRefusal.largestWindow,
-    truncation: truncation.report?.detail ?? null,
     modelContextWindow: compactingCheck.modelContextWindow,
-    estimatedTokens: contextEstimate,
     latestUserTokens,
-    currentUserTextLength: effectiveContent?.length ?? 0,
     currentUserAttachmentCount: userMessageMetadata?.attachments?.length ?? 0,
     skippedCompactionForProtectedInput:
       compactingCheck.shouldCompact && currentUserCannotFit,
+    reservedOutputTokens,
+  };
+  const refusalEvidence = {
+    ...occurrenceEvidence,
+    suggestedModelIds: contextRefusal.suggestedModelIds,
+    truncation: truncation.report?.detail ?? null,
+    estimatedTokens: contextEstimate,
+    currentUserTextLength: effectiveContent?.length ?? 0,
     streamFailureEvidence: {
       providerRequestSent: false,
       configuredContextWindow: compactingCheck.modelContextWindow,
@@ -101,13 +105,12 @@ export async function refuseTooLong({
       offeredToolCount: Object.keys(tools ?? {}).length,
       latestUserFarOverBudget,
     },
-    reservedOutputTokens,
     messageCount: messages.length,
   };
   if (refusalLog.level === "info") {
     logger.info(refusalLog.message, refusalEvidence);
   } else {
-    logger.warn(refusalLog.message, refusalEvidence);
+    logger.warn(refusalLog.message, { ...refusalEvidence, occurrenceEvidence });
   }
   const contextRefusalError = fail({
     message: contextRefusal.message,

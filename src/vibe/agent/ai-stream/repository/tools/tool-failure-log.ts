@@ -48,7 +48,7 @@ import {
   describeToolArgStructure,
   normalizeExecuteToolArgs,
 } from "./execute-tool-args";
-import { mediaReferenceFormat } from "./media-reference-format";
+import { mediaInputReferenceFormat } from "./media-reference-format";
 
 export { TOOL_CALL_FAILED };
 
@@ -335,9 +335,11 @@ export function logToolCallFailure(params: {
     params.toolName === EXECUTE_TOOL_ALIAS && isToolInputRecord(params.args)
       ? normalizeExecuteToolArgs(params.args)["input"]
       : params.args;
-  const referenceFormat =
-    mediaReferenceFormat(input, "fileUrl") ??
-    mediaReferenceFormat(input, "inputMediaUrl");
+  const field =
+    failureClass === "model-input"
+      ? toolFailureField(error.message)
+      : undefined;
+  const referenceFormat = mediaInputReferenceFormat(input, field);
   const argumentStructure = describeToolArgStructure(input);
   const evidence = {
     // Catalog names only: a name the model invented is "[unrecognized]".
@@ -348,10 +350,7 @@ export function logToolCallFailure(params: {
     errorKey,
     errorCode: error.errorType.errorCode,
     failureClass,
-    field:
-      failureClass === "model-input"
-        ? (toolFailureField(error.message) ?? null)
-        : null,
+    field: field ?? null,
     denialCode,
     // The deciding layer's own evidence (e.g. why a reference file was not
     // readable), so the row explains itself. Not part of the fingerprint.
@@ -392,6 +391,7 @@ export function logToolCallFailure(params: {
         routeStage: source?.stage,
         dispatchStage,
         argumentStructure,
+        field,
         referenceFormat,
         ...catalogMissOccurrenceEvidence(source),
       },
