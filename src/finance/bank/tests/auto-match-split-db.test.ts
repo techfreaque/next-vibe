@@ -973,6 +973,117 @@ describe("bank feed books recurring counterparties like before", () => {
       ].toSorted(),
     );
   });
+
+  it("books the second line of a transfer between own accounts where the first one went", async () => {
+    const { BankReconciliationRepository } = await import("../repository");
+    const { BankSplitRepository } = await import("../matching/split-repository");
+    // The two banks spell the holder differently, so each side has its own history.
+    const sides = [
+      {
+        accountId: bankAccountId,
+        counterparty: "Jorg Muller",
+        target: gainAccountId,
+        sign: "-",
+      },
+      {
+        accountId: statementAccountId,
+        counterparty: "JÖRG MÜLLER",
+        target: lossAccountId,
+        sign: "",
+      },
+    ];
+    const importRow = async (
+      side: (typeof sides)[number],
+      transactionId: string,
+      bookedDate: string,
+      amount: string,
+      autoMatch: boolean,
+    ): Promise<string> => {
+      const imported =
+        await BankReconciliationRepository.importNormalizedStatement(
+          userId,
+          {
+            companyId,
+            accountId: side.accountId,
+            feedIdentifier: `transfer-${side.accountId}`,
+            dryRun: false,
+            autoMatch,
+            rows: [
+              {
+                transactionId,
+                bookedDate,
+                amount: `${side.sign}${amount}`,
+                currency: "EUR",
+                counterparty: side.counterparty,
+              },
+            ],
+          },
+          logger,
+          defaultLocale,
+        );
+      expect(imported.success).toBe(true);
+      const [line] = await testDb
+        .select({ id: bankStatementLines.id })
+        .from(bankStatementLines)
+        .where(eq(bankStatementLines.transactionId, transactionId));
+      return line?.id ?? "";
+    };
+    for (const [index, side] of sides.entries()) {
+      for (const day of ["10", "11"]) {
+        // Different amounts per side: earlier single payments, no pair.
+        const amount = `${index + 1}${day}.0000`;
+        const lineId = await importRow(
+          side,
+          `own-history-${index}-${day}`,
+          `2026-11-${day}`,
+          amount,
+          false,
+        );
+        const split = await BankSplitRepository.applySplit(
+          userId,
+          {
+            companyId,
+            lineId,
+            confirm: true,
+            allocations: [
+              {
+                targetType: "account",
+                targetId: side.target,
+                amount: `${side.sign}${amount}`,
+              },
+            ],
+          },
+          logger,
+          defaultLocale,
+        );
+        expect(split.success).toBe(true);
+      }
+    }
+    const [from, to] = sides;
+    if (!from || !to) {
+      return;
+    }
+    const bookedOn = async (lineId: string): Promise<(string | null)[]> =>
+      (
+        await testDb
+          .select({ accountId: bankStatementLineSplits.accountId })
+          .from(bankStatementLineSplits)
+          .where(eq(bankStatementLineSplits.bankStatementLineId, lineId))
+      ).map(({ accountId }) => accountId);
+    // Without a line on the other account it stays an ordinary counterparty.
+    const single = await importRow(to, "own-single", "2026-11-14", "7.0000", true);
+    expect(await bookedOn(single)).toEqual([lossAccountId]);
+    const sent = await importRow(from, "own-out", "2026-11-13", "44.7800", true);
+    const received = await importRow(
+      to,
+      "own-in",
+      "2026-11-14",
+      "44.7800",
+      true,
+    );
+    expect(await bookedOn(sent)).toEqual([gainAccountId]);
+    expect(await bookedOn(received)).toEqual([gainAccountId]);
+  });
 });
 
 describe("bank auto-match on partly settled bills", () => {

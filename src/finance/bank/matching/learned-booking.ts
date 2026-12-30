@@ -26,6 +26,8 @@ import { resolveBankLineSettlementAccount } from "./private-settlement";
 /** Earlier bookings a counterparty needs before new lines follow them. */
 export const LEARNED_BOOKING_MIN_HISTORY = 2;
 const LEARNED_BOOKING_HISTORY_WINDOW = 20;
+/** Days between the two bank lines of one transfer. */
+const OWN_TRANSFER_MAX_DAYS = 4;
 
 export interface LearnedHistoryRow {
   splitCount: number;
@@ -62,11 +64,76 @@ export function normalizeCounterparty(
   return name ? name : undefined;
 }
 
+/** One spelling per person: banks drop umlauts, case and punctuation. */
+function counterpartyKey(value: string | null): string {
+  return (value ?? "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]/gu, "");
+}
+
+/**
+ * The other bank line of a transfer between two accounts of the company: the
+ * opposite amount on another account, with the account holder as counterparty
+ * on both sides. "open" when it is not booked yet, null when there is none.
+ */
+async function findOwnTransfer(
+  tx: LedgerTransaction,
+  line: typeof bankStatementLines.$inferSelect,
+): Promise<{ accountId: string | undefined } | "open" | null> {
+  const key = counterpartyKey(line.counterparty);
+  const others = await tx
+    .select({
+      counterparty: bankStatementLines.counterparty,
+      booked: sql<boolean>`${bankStatementLines.matchedAt} is not null`,
+      splitCount: sql<number>`count(${bankStatementLineSplits.id})::int`,
+      accountSplits: sql<number>`count(${bankStatementLineSplits.id}) filter (where ${bankStatementLineSplits.targetType} = 'account')::int`,
+      accountId: sql<
+        string | null
+      >`min(${bankStatementLineSplits.accountId}::text)`,
+    })
+    .from(bankStatementLines)
+    .leftJoin(
+      bankStatementLineSplits,
+      eq(bankStatementLineSplits.bankStatementLineId, bankStatementLines.id),
+    )
+    .where(
+      and(
+        eq(bankStatementLines.companyId, line.companyId),
+        ne(bankStatementLines.accountId, line.accountId),
+        eq(bankStatementLines.currency, line.currency),
+        sql`${bankStatementLines.amount} = -(${line.amount}::numeric)`,
+        sql`abs(${bankStatementLines.bookedDate} - ${line.bookedDate}::date) <= ${OWN_TRANSFER_MAX_DAYS}`,
+      ),
+    )
+    .groupBy(bankStatementLines.id);
+  const sides = others.filter(
+    ({ counterparty }) => counterpartyKey(counterparty) === key,
+  );
+  if (sides.length === 0) {
+    return null;
+  }
+  const booked = sides.filter((side) => side.booked);
+  if (booked.length === 0) {
+    return "open";
+  }
+  const accounts = new Set(
+    booked.map((side) =>
+      side.splitCount === 1 && side.accountSplits === 1 ? side.accountId : null,
+    ),
+  );
+  const [accountId] = accounts;
+  return {
+    accountId: accounts.size === 1 ? (accountId ?? undefined) : undefined,
+  };
+}
+
 /**
  * Books newly imported bank lines the way the company booked the same
  * counterparty before: same direction, one account, at least two earlier
  * bookings and no exception. Runs after document matching, so open invoices
- * and bills always win.
+ * and bills always win. The second line of a transfer between two own accounts
+ * follows its first line instead, so the transfer closes on one account.
  */
 export async function bookLearnedCounterparties(
   tx: LedgerTransaction,
@@ -132,7 +199,11 @@ export async function bookLearnedCounterparties(
       .groupBy(bankStatementLines.id, bankStatementLines.bookedDate)
       .orderBy(desc(bankStatementLines.bookedDate))
       .limit(LEARNED_BOOKING_HISTORY_WINDOW);
-    const targetId = learnedAccount(history);
+    const transfer = await findOwnTransfer(tx, line);
+    const targetId =
+      transfer === null || transfer === "open"
+        ? learnedAccount(history)
+        : transfer.accountId;
     if (!targetId || targetId === line.accountId) {
       continue;
     }
