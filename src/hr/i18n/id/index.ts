@@ -620,6 +620,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Cari nama karyawan",
     grants: "Lihat jatah yang diberikan",
+    approvedRequests: "Lihat cuti yang disetujui",
     calculation:
       "Sisa = jatah yang diberikan − cuti disetujui − cuti menunggu persetujuan.",
     title: "Sisa cuti",

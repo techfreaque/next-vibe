@@ -610,6 +610,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Wyszukaj pracownika po nazwisku",
     grants: "Zobacz przyznany urlop",
+    approvedRequests: "Zobacz zatwierdzone nieobecności",
     calculation:
       "Pozostało = przyznany czas − zatwierdzone nieobecności − wnioski w kolejce.",
     title: "Salda urlopowe",

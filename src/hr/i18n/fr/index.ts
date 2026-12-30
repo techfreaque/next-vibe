@@ -627,6 +627,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Rechercher par nom",
     grants: "Voir les attributions",
+    approvedRequests: "Voir les absences approuvées",
     calculation:
       "Solde = droits attribués − absences approuvées − demandes en attente.",
     title: "Soldes de congés",

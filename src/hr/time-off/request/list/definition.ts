@@ -52,6 +52,7 @@ import {
   hrPagingFields,
   hrSearchField,
 } from "../../../shared/list-fields";
+import { FIRST_BALANCE_YEAR, LAST_BALANCE_YEAR } from "../../balance/layout";
 import requestApprove from "../[requestId]/approve/definition";
 import requestCancel from "../[requestId]/cancel/definition";
 import requestRefuse from "../[requestId]/refuse/definition";
@@ -95,6 +96,21 @@ const fields = customWidgetObject({
       label: "fields.startDate.label",
       includeInCacheKey: true,
       schema: hrDateSchema.optional(),
+    }),
+    year: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.year.label",
+      includeInCacheKey: true,
+      schema: z
+        .string()
+        .regex(/^\d{4}$/)
+        .refine(
+          (year) =>
+            Number(year) >= FIRST_BALANCE_YEAR &&
+            Number(year) <= LAST_BALANCE_YEAR,
+        )
+        .optional(),
     }),
     onDate: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -332,6 +348,7 @@ const { GET } = createEndpoint({
         "employeeId",
         "typeId",
         "departmentId",
+        "year",
         "onDate",
         "nextWeek",
       ],

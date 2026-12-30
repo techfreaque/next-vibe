@@ -624,11 +624,12 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Such nach einem Namen",
     grants: "Zuteilungen ansehen",
+    approvedRequests: "Genehmigte Abwesenheiten ansehen",
     calculation: "Übrig = zugeteilt − genehmigt − beantragt.",
     title: "Übrige Urlaubstage",
     titleShort: "Übrige Urlaubstage",
     description:
-      "Pro Mitarbeiter und Art: Anspruch, genommen, beantragt und Rest für das Jahr.",
+      "Sieh pro Person und Abwesenheitsart, wie viel zugeteilt, genehmigt, beantragt und noch übrig ist.",
     success: {
       title: "Urlaubskonten geladen",
       description: "Die Übersicht ist aktuell.",

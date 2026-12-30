@@ -600,6 +600,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "कर्मचारी का नाम खोजें",
     grants: "आवंटन देखें",
+    approvedRequests: "मंज़ूर छुट्टियाँ देखें",
     calculation: "शेष छुट्टी = आवंटित छुट्टी − मंज़ूर छुट्टी − लंबित छुट्टी।",
     title: "छुट्टी का बैलेंस",
     titleShort: "बैलेंस",

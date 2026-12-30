@@ -600,6 +600,7 @@ export const translations = {
   balance: {
     search: "Find an employee by name",
     grants: "View grants",
+    approvedRequests: "View approved time off",
     calculation: "Remaining = granted − approved − pending.",
     title: "Time off balances",
     titleShort: "Balances",

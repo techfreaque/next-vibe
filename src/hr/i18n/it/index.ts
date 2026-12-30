@@ -631,6 +631,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Cerca per nome",
     grants: "Vedi le assegnazioni",
+    approvedRequests: "Vedi le assenze approvate",
     calculation:
       "Residuo = tempo assegnato − assenze approvate − richieste in attesa.",
     title: "Saldi ferie e permessi",

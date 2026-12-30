@@ -33,6 +33,8 @@ import { nextWeekBounds } from "../shared/work-calendar";
 import allocationCreate from "../time-off/allocation/create/definition";
 import allocationList from "../time-off/allocation/list/definition";
 import balance from "../time-off/balance/definition";
+import { leaveBalanceFigure } from "../time-off/balance/figures";
+import { HR_TIME_OFF_ALIAS } from "../time-off/request/list/constants";
 import requestApprove from "../time-off/request/[requestId]/approve/definition";
 import requestCancel from "../time-off/request/[requestId]/cancel/definition";
 import requestRefuse from "../time-off/request/[requestId]/refuse/definition";
@@ -350,6 +352,36 @@ describe("time off workflow", () => {
         foundBalance.success &&
           foundBalance.data.balances.find((row) => row.typeId === paid.id),
       ).toMatchObject({ allocated: 25, taken: 5, pending: 0, remaining: 20 });
+
+      expect(
+        foundBalance.success &&
+          leaveBalanceFigure(foundBalance.data, 1, "de-DE").rows
+            .find((row) => row.key === `${employeeId}-${paid.id}`)?.actions,
+      ).toContainEqual(
+        expect.objectContaining({
+          tool: HR_TIME_OFF_ALIAS,
+          data: { companyId, employeeId, typeId: paid.id, year: String(year), status: TimeOffRequestStatus.APPROVED },
+        }),
+      );
+
+      for (const [filterYear, expected] of [[year, [requestId]], [year + 1, []]] as const) {
+        const used = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: requestList.GET,
+          data: {
+            companyId,
+            employeeId,
+            typeId: paid.id,
+            year: String(filterYear),
+            status: TimeOffRequestStatus.APPROVED,
+            scope: TimeOffRequestScope.ALL,
+            page: 1,
+            pageSize: 50,
+          },
+          user: owner,
+        });
+        expect(used.success && used.data.requests.map(({ id }) => id)).toEqual([...expected]);
+      }
 
       const grants = await sendTestRequest({
         toolExecutionContext: undefined,

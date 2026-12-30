@@ -50,7 +50,11 @@ import {
   resolveHrCompany,
 } from "../../../shared/access";
 import { isoDay } from "../../../shared/definition-shared";
-import { roundAmount, timeOffTypeName } from "../../../shared/time-off";
+import {
+  requestStartsInYear,
+  roundAmount,
+  timeOffTypeName,
+} from "../../../shared/time-off";
 import { nextWeekBounds } from "../../../shared/work-calendar";
 import type {
   TimeOffRequestListRequestOutput,
@@ -136,6 +140,9 @@ export class TimeOffRequestListRepository {
             )
           : undefined,
         data.status ? eq(hrTimeOffRequests.status, data.status) : undefined,
+        data.year === undefined
+          ? undefined
+          : requestStartsInYear(Number(data.year)),
         week
           ? eq(hrTimeOffRequests.status, TimeOffRequestStatus.APPROVED)
           : undefined,

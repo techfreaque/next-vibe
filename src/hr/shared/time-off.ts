@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { db } from "next-vibe/database";
 
@@ -122,6 +122,13 @@ function sumFor(
     .reduce((total, row) => total + Number(row.total), 0);
 }
 
+export function requestStartsInYear(year: number): SQL | undefined {
+  return and(
+    gte(hrTimeOffRequests.startDate, `${year}-01-01`),
+    lt(hrTimeOffRequests.startDate, `${year + 1}-01-01`),
+  );
+}
+
 /**
  * Balances per employee and active type for one calendar year.
  * Requests count in the year they start. remaining = allocated - approved - submitted.
@@ -177,7 +184,7 @@ export async function computeBalances(
           TimeOffRequestStatus.APPROVED,
           TimeOffRequestStatus.SUBMITTED,
         ]),
-        sql`extract(year from ${hrTimeOffRequests.startDate}) = ${year}`,
+        requestStartsInYear(year),
       ),
     )
     .groupBy(

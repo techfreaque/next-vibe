@@ -617,6 +617,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Procure pelo nome",
     grants: "Ver atribuições",
+    approvedRequests: "Ver ausências aprovadas",
     calculation:
       "Saldo = tempo atribuído − ausências aprovadas − pedidos pendentes.",
     title: "Saldos de ausência",

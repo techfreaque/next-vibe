@@ -630,6 +630,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Busca a una persona por su nombre",
     grants: "Ver asignaciones",
+    approvedRequests: "Ver ausencias aprobadas",
     calculation: "Saldo = tiempo asignado − aprobado − pendiente.",
     title: "Saldos de vacaciones y permisos",
     titleShort: "Saldos",

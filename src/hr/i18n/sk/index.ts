@@ -612,6 +612,7 @@ export const translations: typeof enTranslations = {
   balance: {
     search: "Vyhľadaj podľa mena",
     grants: "Zobraziť pridelenú dovolenku",
+    approvedRequests: "Zobraziť schválené voľno",
     calculation:
       "Zostatok = pridelený čas − schválené voľno − čakajúce žiadosti.",
     title: "Zostatky voľna",

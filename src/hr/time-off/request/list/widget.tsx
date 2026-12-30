@@ -82,6 +82,7 @@ export function TimeOffListControls({
             <DatePicker
               id={dateId}
               locale={locale}
+              placeholder=""
               value={date ? new Date(`${date}T00:00:00`) : undefined}
               onChange={(picked) => {
                 const day = formatAccountingDateInput(picked);
