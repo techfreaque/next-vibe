@@ -16,6 +16,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LayoutGrid } from "next-vibe/ui/components/icons/LayoutGrid";
 import { List } from "next-vibe/ui/components/icons/List";
+import { Pin } from "next-vibe/ui/components/icons/Pin";
 import { Settings } from "next-vibe/ui/components/icons/Settings";
 import { SquareKanban } from "next-vibe/ui/components/icons/SquareKanban";
 import { Table } from "next-vibe/ui/components/icons/Table";
@@ -89,7 +90,7 @@ export function ControlPanelBreadcrumbs({
       >
         {items.map((item) => (
           <Fragment key={item.id}>
-            <Li className="min-w-0 max-w-[14rem] truncate @max-lg/cp:hidden">
+            <Li className="min-w-0 max-w-[14rem] wrap-anywhere @max-lg/cp:hidden">
               {item.onClick ? (
                 <Button
                   type="button"
@@ -98,7 +99,9 @@ export function ControlPanelBreadcrumbs({
                   className="h-auto max-w-full justify-start p-0 text-base font-normal text-primary @max-lg/cp:text-sm"
                   onClick={item.onClick}
                 >
-                  <Span className="min-w-0 truncate">{item.label}</Span>
+                  <Span className="min-w-0 whitespace-normal wrap-anywhere text-start">
+                    {item.label}
+                  </Span>
                 </Button>
               ) : (
                 <Span className="text-muted-foreground">{item.label}</Span>
@@ -524,7 +527,7 @@ export function ControlPanelView({
             titleBelow={titleBelow}
             page
             // Keep the menu next to the record name at narrow widths.
-            className="min-w-0 grow basis-[min-content] @3xl/cp:me-2"
+            className="min-w-[min(100%,11rem)] grow basis-[min-content] @3xl/cp:me-2"
           />
           {hostMenu && (
             <Div className="flex shrink-0 items-center gap-2 group-has-[[data-control-panel-page-actions]]/page-actions:hidden @3xl/cp:order-1">
@@ -649,6 +652,23 @@ export function ControlPanelActionsMenu({
   const hostActions = useToolTrail()?.actions;
   if (actions.length === 0) {
     return null;
+  }
+  const [soleAction] = actions;
+  if (host && actions.length === 1 && soleAction?.id === "pin-tool") {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
+        aria-label={soleAction.label}
+        title={soleAction.label}
+        disabled={soleAction.disabled}
+        onClick={soleAction.run}
+      >
+        <Pin className="size-4" aria-hidden="true" />
+      </Button>
+    );
   }
   const menuActions = host ? actions : [...actions, ...(hostActions ?? [])];
   return (

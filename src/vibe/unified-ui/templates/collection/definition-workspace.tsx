@@ -1300,6 +1300,10 @@ export function DefinitionWorkspace({
       ),
     );
   };
+  const limitCompactPresets = presetOptions.length > 3 && !slots.wrapPresetTabs;
+  const activeOutsideCompact = presetOptions
+    .slice(2)
+    .some(({ active }) => active);
   const presetTabs = presetsAsTabs ? (
     <Div
       role="tablist"
@@ -1320,7 +1324,7 @@ export function DefinitionWorkspace({
           onSelect: clearPresetTabs,
         },
         ...presetOptions,
-      ].map((preset) => (
+      ].map((preset, index) => (
         <Button
           key={preset.id}
           type="button"
@@ -1331,6 +1335,10 @@ export function DefinitionWorkspace({
           className={cn(
             "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm",
             slots.wrapPresetTabs ? "@max-2xl/rw:px-2" : "@max-2xl/rw:h-11",
+            limitCompactPresets &&
+              !preset.active &&
+              (index > 2 || (index === 2 && activeOutsideCompact)) &&
+              "@max-2xl/rw:hidden",
             preset.active
               ? "border-primary font-semibold text-primary"
               : "border-transparent text-muted-foreground",

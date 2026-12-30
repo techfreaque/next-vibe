@@ -135,7 +135,11 @@ export function DatePicker({
           value={inputValue}
           onChange={(e) => handleInputChange(e.target.value)}
           onBlur={handleInputBlur}
-          placeholder={placeholder ?? t("widgets.formFields.common.selectDate")}
+          placeholder={
+            placeholder ??
+            formatter?.format(new Date(2000, 11, 31)) ??
+            t("widgets.formFields.common.selectDate")
+          }
           disabled={disabled}
           className={cn("px-2 pr-9 h-10 w-full", inputClassName)}
         />
