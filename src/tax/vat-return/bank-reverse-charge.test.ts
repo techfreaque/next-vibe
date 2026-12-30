@@ -248,7 +248,7 @@ describe("bank reverse charge", () => {
 
     const ustva = buildDeUstva(
       result.rows,
-      { euGoods: 0, exports: 0, otherExempt: 0, euServicesReverseCharge: 0 },
+      { euGoods: 0, exports: 0, otherExempt: 0, euServicesReverseCharge: 0, taxableAbroad: 0 },
       {
         companyName: "Test",
         steuernummer: null,

@@ -185,7 +185,8 @@ export const translations: typeof enTranslations = {
       deKz86: "Zdaniteľné predaje so sadzbou 7 %",
       deKz41: "Oslobodené dodania tovaru firmám v EÚ",
       deKz43: "Iné oslobodené predaje s odpočtom dane (vývoz)",
-      deKz45: "Predaje nezdaniteľné v Nemecku (služby firmám v EÚ)",
+      deKz21: "Služby firmám v EÚ, nezdaniteľné v Nemecku",
+      deKz45: "Iné predaje zdaňované v zahraničí (zákazníci mimo EÚ, OSS)",
       deKz48: "Oslobodené predaje bez odpočtu dane",
       deKz46: "Služby od dodávateľov z EÚ (DPH platíte vy)",
       deKz84:

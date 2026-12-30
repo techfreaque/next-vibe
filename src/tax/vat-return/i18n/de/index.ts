@@ -197,7 +197,8 @@ export const translations: typeof enTranslations = {
       deKz41: "Innergemeinschaftliche Lieferungen (§ 4 Nr. 1b UStG)",
       deKz43:
         "Weitere steuerfreie Umsätze mit Vorsteuerabzug (Ausfuhr § 4 Nr. 1a)",
-      deKz45: "Übrige nicht steuerbare Umsätze (EU-Leistungen § 18b UStG)",
+      deKz21: "Nicht steuerbare Leistungen an EU-Unternehmen (§ 18b UStG)",
+      deKz45: "Übrige nicht steuerbare Umsätze (Leistungsort im Ausland, OSS)",
       deKz48: "Steuerfreie Umsätze ohne Vorsteuerabzug",
       deKz46: "Sonstige Leistungen aus der EU (§ 13b Abs. 1 UStG)",
       deKz84: "Andere Leistungen (§ 13b Abs. 2 UStG)",

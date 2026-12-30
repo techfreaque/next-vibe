@@ -47,7 +47,10 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { vatPeriodDeadline } from "../calendar/model";
 import { VatTreatment } from "../compliance/enum";
 import { normalizeIdentifier, vatIdCountry } from "../compliance/identifiers";
-import { readLegalSnapshot } from "../compliance/legal-snapshot";
+import {
+  type DocumentMetadata,
+  readLegalSnapshot,
+} from "../compliance/legal-snapshot";
 import { getCountryProfile } from "../compliance/profiles";
 import { CompanyTaxRegime } from "../regime/enum";
 import { getCompanyTaxRegime } from "../regime/policy";
@@ -75,9 +78,9 @@ import { parseVatPeriod } from "./period";
 import { reconcileVat } from "./reconciliation";
 import {
   buildSkDphReturn,
+  type SalesWithoutVat,
   SK_DPH_WORKSHEET_VALID_FROM,
   type VatReportRow,
-  type ZeroRatedSales,
 } from "./sk-dph";
 import {
   buildKvDphXml,
@@ -176,6 +179,14 @@ async function loadEurAccounts(
       ((row.type === AccountType.REVENUE ? -1 : 1) * Number(row.debitUnits)) /
       10_000,
   }));
+}
+
+/** The sale a credit note corrects. */
+function originalInvoiceId(metadata: DocumentMetadata): string | null {
+  return (
+    z.object({ originalInvoiceId: z.uuid() }).safeParse(metadata).data
+      ?.originalInvoiceId ?? null
+  );
 }
 
 /** The amounts a warning speaks of, so that nobody has to search for them. */
@@ -361,6 +372,7 @@ export class VatReturnRepository {
                   exports: 0,
                   otherExempt: 0,
                   euServicesReverseCharge: 0,
+                  taxableAbroad: 0,
                 },
                 deIdentity,
                 period.kv,
@@ -519,18 +531,51 @@ export class VatReturnRepository {
           paymentInvoiceLines.taxRate,
         );
 
-      const zeroRated: ZeroRatedSales & { euServicesReverseCharge: number } = {
+      const originalIds = [
+        ...new Set(
+          invoiceRows.flatMap((row) => originalInvoiceId(row.metadata) ?? []),
+        ),
+      ];
+      const originals =
+        originalIds.length > 0
+          ? await db
+              .select({
+                id: paymentInvoices.id,
+                number: paymentInvoices.invoiceNumber,
+                providerInvoiceId: paymentInvoices.providerInvoiceId,
+                metadata: paymentInvoices.metadata,
+              })
+              .from(paymentInvoices)
+              .where(
+                and(
+                  eq(paymentInvoices.companyId, company.id),
+                  inArray(paymentInvoices.id, originalIds),
+                ),
+              )
+          : [];
+      const originalById = new Map(originals.map((row) => [row.id, row]));
+
+      const zeroRated: SalesWithoutVat = {
         euGoods: 0,
         exports: 0,
         otherExempt: 0,
         euServicesReverseCharge: 0,
+        taxableAbroad: 0,
       };
       for (const row of invoiceRows) {
-        if (row.providerInvoiceId.startsWith("CN-")) {
+        // The Slovak return lists corrections in its own section.
+        if (
+          profile.vatReturn === "SK_DPH" &&
+          row.providerInvoiceId.startsWith("CN-")
+        ) {
           continue;
         }
         if (row.rate === 0) {
-          const legal = readLegalSnapshot(row.metadata);
+          // A credit note lowers the line of the sale it corrects.
+          const legal = readLegalSnapshot(
+            originalById.get(originalInvoiceId(row.metadata) ?? "")?.metadata ??
+              row.metadata,
+          );
           const treatment = legal?.treatment ?? VatTreatment.DOMESTIC;
           const base = roundToTwoDecimals(row.base);
           if (treatment === VatTreatment.EU_GOODS_EXEMPT) {
@@ -692,35 +737,6 @@ export class VatReturnRepository {
       }
 
       // ---- Slovak DPHv25 + KVDPHv25 adapter ----
-      const originalIds = [
-        ...new Set(
-          invoiceRows.flatMap((row) => {
-            const parsed = z
-              .object({ originalInvoiceId: z.uuid() })
-              .safeParse(row.metadata);
-            return parsed.success ? [parsed.data.originalInvoiceId] : [];
-          }),
-        ),
-      ];
-      const originals =
-        originalIds.length > 0
-          ? await db
-              .select({
-                id: paymentInvoices.id,
-                number: paymentInvoices.invoiceNumber,
-                providerInvoiceId: paymentInvoices.providerInvoiceId,
-                metadata: paymentInvoices.metadata,
-              })
-              .from(paymentInvoices)
-              .where(
-                and(
-                  eq(paymentInvoices.companyId, company.id),
-                  inArray(paymentInvoices.id, originalIds),
-                ),
-              )
-          : [];
-      const originalById = new Map(originals.map((row) => [row.id, row]));
-
       const a1: KvInvoiceRow[] = [];
       const a2: KvReverseChargeIssued[] = [];
       const c1: KvCorrectionRow[] = [];
@@ -730,11 +746,7 @@ export class VatReturnRepository {
       for (const row of invoiceRows) {
         const isCredit = row.providerInvoiceId.startsWith("CN-");
         const original = isCredit
-          ? originalById.get(
-              z
-                .object({ originalInvoiceId: z.string() })
-                .safeParse(row.metadata).data?.originalInvoiceId ?? "",
-            )
+          ? originalById.get(originalInvoiceId(row.metadata) ?? "")
           : undefined;
         const legal = readLegalSnapshot(original?.metadata ?? row.metadata);
         const treatment = legal?.treatment ?? VatTreatment.DOMESTIC;

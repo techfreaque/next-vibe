@@ -193,8 +193,9 @@ export const translations: typeof enTranslations = {
       deKz41: "Penyerahan barang bebas pajak ke perusahaan UE",
       deKz43:
         "Penjualan bebas pajak lain dengan pengkreditan pajak masukan (ekspor)",
+      deKz21: "Jasa ke perusahaan UE, tidak kena pajak di Jerman",
       deKz45:
-        "Penjualan yang tidak kena pajak di Jerman (jasa ke perusahaan UE)",
+        "Penjualan lain yang kena pajak di luar negeri (pelanggan di luar UE, OSS)",
       deKz48: "Penjualan bebas pajak tanpa pengkreditan pajak masukan",
       deKz46: "Jasa dari pemasok UE (PPN Anda yang bayar)",
       deKz84: "Pembelian lain yang PPN-nya Anda bayar (reverse charge)",

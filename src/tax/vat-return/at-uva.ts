@@ -10,7 +10,7 @@
 import { roundToTwoDecimals } from "@/finance/money";
 
 import type { CountryFilingLine } from "./de-ustva";
-import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
+import type { SalesWithoutVat, VatReportRow } from "./sk-dph";
 
 export interface AtUvaIdentity {
   companyName: string;
@@ -49,7 +49,7 @@ function csvCell(value: string): string {
 
 export function buildAtUva(
   rows: readonly VatReportRow[],
-  zeroRated: ZeroRatedSales & { euServicesReverseCharge: number },
+  zeroRated: SalesWithoutVat,
   identity: AtUvaIdentity,
   period: AtUvaPeriod,
   periodKey: string,

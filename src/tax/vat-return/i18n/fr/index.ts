@@ -198,8 +198,8 @@ export const translations: typeof enTranslations = {
       deKz41: "Livraisons exonérées de biens à des entreprises de l'UE",
       deKz43:
         "Autres ventes exonérées ouvrant droit à déduction (exportations)",
-      deKz45:
-        "Ventes non imposables en Allemagne (services à des entreprises de l'UE)",
+      deKz21: "Services à des entreprises de l'UE, non imposables en Allemagne",
+      deKz45: "Autres ventes imposées à l'étranger (clients hors UE, OSS)",
       deKz48: "Ventes exonérées sans droit à déduction",
       deKz46: "Services de fournisseurs de l'UE (vous payez la TVA)",
       deKz84: "Autres achats où vous payez la TVA (autoliquidation)",

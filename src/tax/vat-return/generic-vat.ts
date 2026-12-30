@@ -7,7 +7,7 @@
 import { roundToTwoDecimals } from "@/finance/money";
 
 import type { CountryFilingLine } from "./de-ustva";
-import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
+import type { SalesWithoutVat, VatReportRow } from "./sk-dph";
 
 export interface GenericVatResult {
   lines: CountryFilingLine[];
@@ -69,7 +69,7 @@ export function summarizeVatRows(
 
 export function buildGenericVatReturn(
   rows: readonly VatReportRow[],
-  zeroRated: ZeroRatedSales & { euServicesReverseCharge: number },
+  zeroRated: SalesWithoutVat,
   countryCode: string,
   currency: string,
   periodKey: string,
@@ -132,7 +132,8 @@ export function buildGenericVatReturn(
     zeroRated.euGoods +
       zeroRated.exports +
       zeroRated.otherExempt +
-      zeroRated.euServicesReverseCharge,
+      zeroRated.euServicesReverseCharge +
+      zeroRated.taxableAbroad,
   );
   if (totalExempt !== 0) {
     lines.push({

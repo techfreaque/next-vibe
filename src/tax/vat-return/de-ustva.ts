@@ -8,6 +8,8 @@
  * https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
  * Annual VAT worksheet reference:
  * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_ust_ufa_50_2025
+ * Official 2026 form USt 1 A (Kz 21 and 45 are lines 35 and 36), BMF letter of
+ * 29 December 2025 "Vordruckmuster USt-Voranmeldung 2026".
  * EÜR worksheet reference:
  * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2026
  */
@@ -15,7 +17,7 @@
 import { roundToTwoDecimals } from "@/finance/money";
 
 import type { VatFilingLineKey } from "./line-keys";
-import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
+import type { SalesWithoutVat, VatReportRow } from "./sk-dph";
 
 export interface CountryFilingLine {
   line: string;
@@ -108,7 +110,7 @@ export function elsterZeitraum(period: DeUstvaPeriod): string {
 
 export function buildDeUstva(
   rows: readonly VatReportRow[],
-  zeroRated: ZeroRatedSales & { euServicesReverseCharge: number },
+  zeroRated: SalesWithoutVat,
   identity: DeUstvaIdentity,
   period: DeUstvaPeriod,
   periodKey: string,
@@ -174,7 +176,8 @@ export function buildDeUstva(
   const kz86Tax = roundToTwoDecimals(tax7);
   const kz41 = wholeEur(roundToTwoDecimals(zeroRated.euGoods));
   const kz43 = wholeEur(roundToTwoDecimals(zeroRated.exports));
-  const kz45 = wholeEur(roundToTwoDecimals(zeroRated.euServicesReverseCharge));
+  const kz21 = wholeEur(roundToTwoDecimals(zeroRated.euServicesReverseCharge));
+  const kz45 = wholeEur(roundToTwoDecimals(zeroRated.taxableAbroad));
   const kz48 = wholeEur(roundToTwoDecimals(zeroRated.otherExempt));
   const kz46 = wholeEur(roundToTwoDecimals(reverseBase));
   const kz47 = roundToTwoDecimals(reverseTax);
@@ -218,9 +221,17 @@ export function buildDeUstva(
       amount: 0,
     },
     {
+      line: "Kz 21",
+      key: "deKz21",
+      label:
+        "Nicht steuerbare sonstige Leistungen gemäß § 18b Satz 1 Nr. 2 UStG",
+      base: kz21,
+      amount: 0,
+    },
+    {
       line: "Kz 45",
       key: "deKz45",
-      label: "Übrige nicht steuerbare Umsätze (EU-Leistungen § 18b UStG)",
+      label: "Übrige nicht steuerbare Umsätze (Leistungsort nicht im Inland)",
       base: kz45,
       amount: 0,
     },
@@ -303,7 +314,7 @@ export function buildDeUstva(
               <Jahr>${period.year}</Jahr>
               <Zeitraum>${zeitraum}</Zeitraum>
               <Steuernummer>${escXml(steuernummer)}</Steuernummer>
-${xmlTag("Kz81", kz81, true)}${xmlTag("Kz86", kz86, true)}${xmlTag("Kz41", kz41, true)}${xmlTag("Kz43", kz43, true)}${xmlTag("Kz45", kz45, true)}${xmlTag("Kz48", kz48, true)}${xmlTag("Kz46", kz46, true)}${xmlTag("Kz47", kz47)}${xmlTag("Kz84", kz84, true)}${xmlTag("Kz85", kz85)}${xmlTag("Kz66", kz66)}${xmlTag("Kz67", kz67)}${xmlTag("Kz83", kz83)}            </Umsatzsteuervoranmeldung>
+${xmlTag("Kz81", kz81, true)}${xmlTag("Kz86", kz86, true)}${xmlTag("Kz41", kz41, true)}${xmlTag("Kz43", kz43, true)}${xmlTag("Kz21", kz21, true)}${xmlTag("Kz45", kz45, true)}${xmlTag("Kz48", kz48, true)}${xmlTag("Kz46", kz46, true)}${xmlTag("Kz47", kz47)}${xmlTag("Kz84", kz84, true)}${xmlTag("Kz85", kz85)}${xmlTag("Kz66", kz66)}${xmlTag("Kz67", kz67)}${xmlTag("Kz83", kz83)}            </Umsatzsteuervoranmeldung>
           </Steuerfall>
         </Anmeldungssteuern>
       </Nutzdaten>

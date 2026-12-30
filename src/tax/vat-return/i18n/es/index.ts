@@ -191,7 +191,9 @@ export const translations: typeof enTranslations = {
       deKz86: "Ventas gravadas al 7 %",
       deKz41: "Entregas exentas de bienes a empresas de la UE",
       deKz43: "Otras ventas exentas con derecho a deducción (exportaciones)",
-      deKz45: "Ventas no sujetas en Alemania (servicios a empresas de la UE)",
+      deKz21: "Servicios a empresas de la UE, no sujetos en Alemania",
+      deKz45:
+        "Otras ventas que tributan en el extranjero (clientes fuera de la UE, OSS)",
       deKz48: "Ventas exentas sin derecho a deducción",
       deKz46: "Servicios de proveedores de la UE (el IVA lo pagas tú)",
       deKz84:

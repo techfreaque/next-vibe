@@ -44,6 +44,7 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
         exports: 250,
         otherExempt: 0,
         euServicesReverseCharge: 400,
+        taxableAbroad: 150,
       },
       {
         companyName: "Muster GmbH",
@@ -65,7 +66,11 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
     expect(byLine.get("Kz 86")?.amount).toBe(14);
     expect(byLine.get("Kz 41")?.base).toBe(500);
     expect(byLine.get("Kz 43")?.base).toBe(250);
-    expect(byLine.get("Kz 45")?.base).toBe(400);
+    // Official form 2026: line 35 = Kz 21 (§ 18b), line 36 = Kz 45 (other abroad)
+    expect(byLine.get("Kz 21")?.base).toBe(400);
+    expect(byLine.get("Kz 45")?.base).toBe(150);
+    expect(res.elsterXml).toContain("<Kz21>400</Kz21>");
+    expect(res.elsterXml).toContain("<Kz45>150</Kz45>");
     expect(byLine.get("Kz 66")?.amount).toBe(57);
     expect(byLine.get("Kz 67")?.amount).toBe(19);
     // Output: 190.17 + 14 + 19 = 223.17; Input: 57 + 19 = 76; Net: 147.17
@@ -109,7 +114,7 @@ describe("German UStVA and § 19 Kleinunternehmer EÜR", () => {
     ];
     const result = buildDeUstva(
       rows,
-      { euGoods: 0, exports: 0, otherExempt: 0, euServicesReverseCharge: 0 },
+      { euGoods: 0, exports: 0, otherExempt: 0, euServicesReverseCharge: 0, taxableAbroad: 0 },
       {
         companyName: "Small Business",
         steuernummer: null,
@@ -173,7 +178,7 @@ describe("Austrian UVA (U30)", () => {
           taxAmount: 80,
         },
       ],
-      { euGoods: 200, exports: 0, otherExempt: 0, euServicesReverseCharge: 0 },
+      { euGoods: 200, exports: 0, otherExempt: 0, euServicesReverseCharge: 0, taxableAbroad: 0 },
       { companyName: "Alpen GmbH", taxId: "12-345/6789", vatId: "ATU12345678" },
       { year: 2026, quarter: 4 },
       "2026-Q4",
@@ -211,7 +216,7 @@ describe("Generic country VAT return", () => {
           taxAmount: 42,
         },
       ],
-      { euGoods: 0, exports: 100, otherExempt: 0, euServicesReverseCharge: 0 },
+      { euGoods: 0, exports: 100, otherExempt: 0, euServicesReverseCharge: 0, taxableAbroad: 0 },
       "NL",
       "EUR",
       "2026-11",

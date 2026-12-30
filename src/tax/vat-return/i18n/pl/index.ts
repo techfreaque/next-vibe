@@ -190,7 +190,9 @@ export const translations: typeof enTranslations = {
       deKz86: "Sprzedaż opodatkowana stawką 7%",
       deKz41: "Zwolnione dostawy towarów do firm z UE",
       deKz43: "Inna zwolniona sprzedaż z prawem do odliczenia (eksport)",
-      deKz45: "Sprzedaż nieopodatkowana w Niemczech (usługi dla firm z UE)",
+      deKz21: "Usługi dla firm z UE, nieopodatkowane w Niemczech",
+      deKz45:
+        "Pozostała sprzedaż opodatkowana za granicą (klienci spoza UE, OSS)",
       deKz48: "Sprzedaż zwolniona bez prawa do odliczenia",
       deKz46: "Usługi od dostawców z UE (VAT płacisz ty)",
       deKz84: "Inne zakupy, przy których VAT płacisz ty (odwrotne obciążenie)",

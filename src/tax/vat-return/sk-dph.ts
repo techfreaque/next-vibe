@@ -83,6 +83,14 @@ export interface ZeroRatedSales {
   otherExempt: number;
 }
 
+/** Sales without domestic VAT, including those whose place of supply is abroad. */
+export interface SalesWithoutVat extends ZeroRatedSales {
+  /** Services to EU businesses that owe the VAT themselves. */
+  euServicesReverseCharge: number;
+  /** Other sales taxed abroad: customers outside the EU and OSS sales. */
+  taxableAbroad: number;
+}
+
 export interface SkDphReturn {
   lines: { line: SkDphLine; amount: number }[];
   /** Rows the return could not place (rates outside 23 / 19 / 5 %). */
