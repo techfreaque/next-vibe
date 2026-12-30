@@ -10,7 +10,7 @@ import "server-only";
 import type { EnvExample, EnvRecord } from "../../vibe/env/define-env";
 import { envValidationLogger } from "../../vibe/env/env-logger";
 import { validateEnv } from "../../vibe/env/env-util";
-import type { z } from "zod";
+import { z } from "zod";
 
 // Import env modules
 import {
@@ -374,46 +374,48 @@ export const envModules: Record<
   },
 };
 
-// Combined schema using merge
-export const envSchema = apiKeysEnvSchema
-  .merge(ticketMailSyncEnvSchema)
-  .merge(protectionEnvSchema)
-  .merge(bankConnectionEnvSchema)
-  .merge(financeEnvSchema)
-  .merge(googleSheetsEnvSchema)
-  .merge(leadsCampaignsEnvSchema)
-  .merge(outreachDispatchEnvSchema)
-  .merge(messengerEnvSchema)
-  .merge(imapClientEnvSchema)
-  .merge(billMailboxEnvSchema)
-  .merge(systemMailboxEnvSchema)
-  .merge(paymentAccountingEnvSchema)
-  .merge(paymentEnvSchema)
-  .merge(smsEnvSchema)
-  .merge(sshEnvSchema)
-  .merge(providerSwitchEnvSchema)
-  .merge(signupEnvSchema)
-  .merge(cortexEnvSchema)
-  .merge(agentEnvSchema)
-  .merge(refusalDatasetEnvSchema)
-  .merge(browserEnvSchema)
-  .merge(coreEnvSchema)
-  .merge(databaseEnvSchema)
-  .merge(identityEnvSchema)
-  .merge(loggerEnvSchema)
-  .merge(errorLogAlertEnvSchema)
-  .merge(cliEnvSchema)
-  .merge(headlessClientEnvSchema)
-  .merge(serverSystemEnvSchema)
-  .merge(realtimeEnvSchema)
-  .merge(devWatcherEnvSchema)
-  .merge(tasksEnvSchema)
-  .merge(pulseEnvSchema)
-  .merge(checkEnvSchema)
-  .merge(imagePushEnvSchema)
-  .merge(infraEnvSchema)
-  .merge(releaseEnvSchema)
-  .merge(testingEnvSchema);
+// Combined schema of all modules
+export const envSchema = z.object({
+  ...apiKeysEnvSchema.shape,
+  ...ticketMailSyncEnvSchema.shape,
+  ...protectionEnvSchema.shape,
+  ...bankConnectionEnvSchema.shape,
+  ...financeEnvSchema.shape,
+  ...googleSheetsEnvSchema.shape,
+  ...leadsCampaignsEnvSchema.shape,
+  ...outreachDispatchEnvSchema.shape,
+  ...messengerEnvSchema.shape,
+  ...imapClientEnvSchema.shape,
+  ...billMailboxEnvSchema.shape,
+  ...systemMailboxEnvSchema.shape,
+  ...paymentAccountingEnvSchema.shape,
+  ...paymentEnvSchema.shape,
+  ...smsEnvSchema.shape,
+  ...sshEnvSchema.shape,
+  ...providerSwitchEnvSchema.shape,
+  ...signupEnvSchema.shape,
+  ...cortexEnvSchema.shape,
+  ...agentEnvSchema.shape,
+  ...refusalDatasetEnvSchema.shape,
+  ...browserEnvSchema.shape,
+  ...coreEnvSchema.shape,
+  ...databaseEnvSchema.shape,
+  ...identityEnvSchema.shape,
+  ...loggerEnvSchema.shape,
+  ...errorLogAlertEnvSchema.shape,
+  ...cliEnvSchema.shape,
+  ...headlessClientEnvSchema.shape,
+  ...serverSystemEnvSchema.shape,
+  ...realtimeEnvSchema.shape,
+  ...devWatcherEnvSchema.shape,
+  ...tasksEnvSchema.shape,
+  ...pulseEnvSchema.shape,
+  ...checkEnvSchema.shape,
+  ...imagePushEnvSchema.shape,
+  ...infraEnvSchema.shape,
+  ...releaseEnvSchema.shape,
+  ...testingEnvSchema.shape,
+});
 
 export type Env = z.infer<typeof envSchema>;
 
