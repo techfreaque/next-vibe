@@ -9,9 +9,18 @@ import { AgentUsageSummaryRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ user, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      platform,
+      logger,
+      t,
+      toolExecutionContext,
+    }) =>
       AgentUsageSummaryRepository.get({
-        user,
+        data,
+        actor: { user, locale, platform },
         logger,
         t,
         inboundRemoteLoad: Boolean(

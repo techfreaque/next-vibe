@@ -4,6 +4,12 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -19,6 +25,7 @@ const SummaryWidget = lazyWidget(() =>
   })),
 );
 const readError = { title: "failed", description: "failed" } as const;
+const dashboard = dashboardFields(scopedTranslation, { period: "description" });
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -38,8 +45,17 @@ const { GET } = createEndpoint({
   fields: customWidgetObject({
     render: SummaryWidget,
     noFormElement: true,
-    usage: { response: true },
+    usage: { request: "data", response: true },
     children: {
+      ...dashboard,
+      view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+      ...senseSourceRequestFields(scopedTranslation, {
+        range: "description",
+        figures: "title",
+      }),
+      costsBySource: senseFigureField(scopedTranslation, "records", {
+        label: "title",
+      }),
       sources: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",
@@ -66,6 +82,7 @@ const { GET } = createEndpoint({
     [EndpointErrorTypes.CONFLICT]: readError,
   },
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         sources: [
@@ -86,3 +103,5 @@ const { GET } = createEndpoint({
 });
 
 export default { GET };
+export type SourceUsageRequest = typeof GET.types.RequestOutput;
+export type SourceUsageResponse = typeof GET.types.ResponseOutput;
