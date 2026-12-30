@@ -308,7 +308,7 @@ export const category: CategoryDefinition = {
       order: 2,
       label: menuLabel({
         en: "Plan and credits",
-        de: "Tarif und Credits",
+        de: "Tarif und Guthaben",
         pl: "Plan i kredyty",
         fr: "Forfait et crédits",
         it: "Piano e crediti",

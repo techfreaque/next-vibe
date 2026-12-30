@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
   account: "Dein Konto",
   company: "Unternehmen",
   sessionPreview: "Vorschau aus Sicht von",
-  backToTools: "Zurück zu den Apps",
+  backToTools: "Zurück zu den Anwendungen",
   pinned: "Angeheftete Werkzeuge",
   recent: "Zuletzt verwendet",
   allPins: "Alle angehefteten anzeigen",
@@ -37,7 +37,18 @@ export const translations: typeof enTranslations = {
   pin: "Werkzeug anheften",
   unpin: "Anheftung entfernen",
   skipToContent: "Zum Inhalt springen",
-  apps: "Apps",
+  apps: "Anwendungen",
+  appSelection: {
+    title: "Anwendungen auswählen",
+    help: "Wähle die Anwendungen, die du auf dieser Seite sehen willst. Du kannst deine Auswahl jederzeit ändern.",
+    clear: "Alle abwählen",
+    all: "Alle auswählen",
+    save: "Meine Auswahl speichern",
+    cancel: "Abbrechen",
+    saved:
+      "Deine Auswahl ist gespeichert. Öffne eine Anwendung, um weiterzumachen.",
+    error: "Deine Auswahl konnte nicht gespeichert werden. Versuch es erneut.",
+  },
   launcherGroups: {
     money: "Finanzen",
     customers: "Kunden und Vertrieb",

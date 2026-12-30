@@ -38,6 +38,16 @@ export const translations: typeof enTranslations = {
   unpin: "Lepas sematan",
   skipToContent: "Langsung ke konten",
   apps: "Aplikasi",
+  appSelection: {
+    title: "Pilih aplikasi",
+    help: "Centang aplikasi yang ingin kamu lihat di sini. Kamu bisa mengubah pilihan kapan saja.",
+    clear: "Hapus semua pilihan",
+    all: "Pilih semua",
+    save: "Simpan pilihan saya",
+    cancel: "Batal",
+    saved: "Pilihanmu sudah disimpan. Buka aplikasi untuk melanjutkan.",
+    error: "Pilihanmu gagal disimpan. Coba lagi.",
+  },
   launcherGroups: {
     money: "Keuangan",
     customers: "Pelanggan dan penjualan",

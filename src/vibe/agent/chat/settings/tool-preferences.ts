@@ -12,6 +12,7 @@ export const toolPreferencesSchema = z.object({
   webPins: preferencesMap,
   chatPins: preferencesMap,
   webHidden: preferencesMap,
+  webAppHidden: preferencesMap,
   chatHidden: preferencesMap,
   aiEnabled: preferencesMap,
 });
@@ -20,7 +21,14 @@ export type ToolPreferences = z.infer<typeof toolPreferencesSchema>;
 
 export const toolPreferencePatchSchema = z.object({
   toolId: z.string().min(1).max(250),
-  key: z.enum(["webPins", "chatPins", "webHidden", "chatHidden", "aiEnabled"]),
+  key: z.enum([
+    "webPins",
+    "chatPins",
+    "webHidden",
+    "webAppHidden",
+    "chatHidden",
+    "aiEnabled",
+  ]),
   value: z.boolean(),
 });
 
@@ -33,6 +41,7 @@ export function normalizeToolPreferences(
     webPins: normalizeToolIds(preferences?.webPins),
     chatPins: normalizeToolIds(preferences?.chatPins),
     webHidden: normalizeToolIds(preferences?.webHidden),
+    webAppHidden: preferences?.webAppHidden,
     chatHidden: normalizeToolIds(preferences?.chatHidden),
     aiEnabled: normalizeToolIds(preferences?.aiEnabled),
   };

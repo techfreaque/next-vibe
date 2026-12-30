@@ -730,7 +730,7 @@ export const translations: typeof enTranslations = {
       selectTool: "Tool auswählen",
       selectToolHint: "Wähle ein Tool aus der Seitenleiste",
       allPlatforms: "Alle Plattformen",
-      prodOnly: "Nur Prod",
+      prodOnly: "Nur im laufenden Betrieb",
       adminFilters: "Admin-Filter",
       resetPins: "Pins zurücksetzen",
       aiPinsTitle: "KI-Tool-Pins",

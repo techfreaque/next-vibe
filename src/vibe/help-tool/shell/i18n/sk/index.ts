@@ -38,6 +38,16 @@ export const translations: typeof enTranslations = {
   unpin: "Odopnúť nástroj",
   skipToContent: "Prejsť na obsah",
   apps: "Aplikácie",
+  appSelection: {
+    title: "Vyber si aplikácie",
+    help: "Označ aplikácie, ktoré tu chceš vidieť. Svoj výber môžeš kedykoľvek zmeniť.",
+    clear: "Zrušiť celý výber",
+    all: "Vybrať všetky",
+    save: "Uložiť môj výber",
+    cancel: "Zrušiť",
+    saved: "Výber je uložený. Ak chceš pokračovať, otvor aplikáciu.",
+    error: "Výber sa nepodarilo uložiť. Skús to znova.",
+  },
   launcherGroups: {
     money: "Financie",
     customers: "Zákazníci a predaj",

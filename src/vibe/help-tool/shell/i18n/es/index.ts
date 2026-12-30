@@ -38,6 +38,16 @@ export const translations: typeof enTranslations = {
   unpin: "Quitar de favoritos",
   skipToContent: "Saltar al contenido",
   apps: "Aplicaciones",
+  appSelection: {
+    title: "Elige tus aplicaciones",
+    help: "Marca las aplicaciones que quieres ver aquí. Puedes cambiar tu selección cuando quieras.",
+    clear: "Desmarcar todas",
+    all: "Marcar todas",
+    save: "Guardar mi selección",
+    cancel: "Cancelar",
+    saved: "Tu selección está guardada. Abre una aplicación para continuar.",
+    error: "No se pudo guardar tu selección. Inténtalo de nuevo.",
+  },
   launcherGroups: {
     money: "Dinero",
     customers: "Clientes y ventas",

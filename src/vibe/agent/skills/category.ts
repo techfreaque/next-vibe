@@ -16,7 +16,7 @@ export const category: CategoryDefinition = {
   space: "skills",
   label: menuLabel({
     en: "Skills",
-    de: "Skills",
+    de: "KI-Assistenten",
     pl: "Umiejętności",
     fr: "Compétences",
     it: "Skill",
@@ -42,7 +42,7 @@ export const category: CategoryDefinition = {
       order: 0,
       label: menuLabel({
         en: "Skills",
-        de: "Skills",
+        de: "KI-Assistenten",
         pl: "Umiejętności",
         fr: "Compétences",
         it: "Skill",

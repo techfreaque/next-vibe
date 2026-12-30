@@ -36,6 +36,16 @@ export const translations = {
   unpin: "Unpin tool",
   skipToContent: "Skip to content",
   apps: "Apps",
+  appSelection: {
+    title: "Choose your apps",
+    help: "Tick the apps you want to see on this page. You can change your choice whenever you like.",
+    clear: "Clear all",
+    all: "Select all",
+    save: "Save my apps",
+    cancel: "Cancel",
+    saved: "Your apps are ready. Open an app to keep going.",
+    error: "Your selection could not be saved. Try again.",
+  },
   launcherGroups: {
     money: "Money",
     customers: "Customers and sales",

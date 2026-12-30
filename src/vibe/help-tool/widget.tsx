@@ -2620,9 +2620,9 @@ export function HelpToolsWidget(): JSX.Element {
     toggleWebPin(toolId);
   };
 
-  const saveToolPreference = async (
-    patch: ToolPreferencePatch,
-  ): Promise<void> => {
+  const saveToolPreferences = async (
+    patches: readonly ToolPreferencePatch[],
+  ): Promise<boolean> => {
     if (
       !settingsLoaded ||
       savingToolPreference ||
@@ -2630,31 +2630,39 @@ export function HelpToolsWidget(): JSX.Element {
       activeViewAsRole ||
       activeInstanceId
     ) {
-      return;
+      return false;
     }
     setSavingToolPreference(true);
     setToolPreferenceError(false);
     try {
-      const result = await apiClient.mutate(
-        settingsDefinition.POST,
-        logger,
-        user,
-        { toolPreference: patch, turnStepLimit: undefined },
-        undefined,
-        locale,
+      const results = await Promise.allSettled(
+        patches.map((toolPreference) =>
+          apiClient.mutate(
+            settingsDefinition.POST,
+            logger,
+            user,
+            { toolPreference, turnStepLimit: undefined },
+            undefined,
+            locale,
+          ),
+        ),
       );
-      if (result.success) {
-        await settingsState.read?.refetch?.();
+      await settingsState.read?.refetch?.();
+      if (patches.some(({ key }) => key !== "webAppHidden")) {
         markCatalogRefreshInPlace();
         triggerRefetch();
-      } else {
-        setToolPreferenceError(true);
       }
+      const saved = results.every(
+        (result) => result.status === "fulfilled" && result.value.success,
+      );
+      setToolPreferenceError(!saved);
+      return saved;
     } catch (error) {
       logger.warn("Unable to save tool preference", {
         error: parseError(error).message,
       });
       setToolPreferenceError(true);
+      return false;
     } finally {
       setSavingToolPreference(false);
     }
@@ -2696,7 +2704,7 @@ export function HelpToolsWidget(): JSX.Element {
       key: ToolPreferencePatch["key"],
       value: boolean,
     ): void => {
-      void saveToolPreference({ toolId: id, key, value });
+      void saveToolPreferences([{ toolId: id, key, value }]);
     };
     if (hidden) {
       return (
@@ -3010,6 +3018,15 @@ export function HelpToolsWidget(): JSX.Element {
     const canEditPreferences = canPin && !activeInstanceId && !activeViewAsRole;
     const createCompanyAction = scopeMatches
       ? response?.adminCategoryLandings?.companies?.createActions[0]
+      : undefined;
+    const companyCreateAlias =
+      categoryByKey.get("companies")?.createActions?.[0];
+    const companyCreateRoute = companyCreateAlias
+      ? libraryCatalog?.entries.find(
+          ({ category, cliCommand, route }) =>
+            category === "companies" &&
+            (cliCommand === companyCreateAlias || route === companyCreateAlias),
+        )?.route
       : undefined;
     const goHome = (): void => {
       setSidebarPath([], "webPinned", "home", { mode: "today" });
@@ -3578,11 +3595,13 @@ export function HelpToolsWidget(): JSX.Element {
               label: shellT(pinned ? "unpin" : "pin"),
               disabled: savingToolPreference || !settingsLoaded,
               run: (): void => {
-                void saveToolPreference({
-                  key: "webPins",
-                  toolId: pagePinId,
-                  value: !pinned,
-                });
+                void saveToolPreferences([
+                  {
+                    key: "webPins",
+                    toolId: pagePinId,
+                    value: !pinned,
+                  },
+                ]);
               },
             },
           ]
@@ -3810,6 +3829,22 @@ export function HelpToolsWidget(): JSX.Element {
               apps={apps}
               hrefOf={appHref}
               onOpen={openApp}
+              hiddenApps={
+                settingsState.read?.data?.toolPreferences?.webAppHidden
+              }
+              onSaveApps={
+                canEditPreferences && settingsLoaded
+                  ? (changes): Promise<boolean> =>
+                      saveToolPreferences(
+                        changes.map(({ key, hidden }) => ({
+                          key: "webAppHidden",
+                          toolId: key,
+                          value: hidden,
+                        })),
+                      )
+                  : undefined
+              }
+              savingApps={savingToolPreference}
               attention={
                 user.isPublic ? undefined : (
                   <CatalogOverview
@@ -3938,6 +3973,11 @@ export function HelpToolsWidget(): JSX.Element {
         <DropdownMenuItem onSelect={openAccount}>
           {shellT("account")}
         </DropdownMenuItem>
+        {hasLocalWorkspace && companyCreateRoute && (
+          <DropdownMenuItem onSelect={() => openShellTool(companyCreateRoute)}>
+            {t("erp.createCompany")}
+          </DropdownMenuItem>
+        )}
         {hasLocalWorkspace && workspace && workspace.companies.length > 0 && (
           <>
             <DropdownMenuLabel>{shellT("company")}</DropdownMenuLabel>
