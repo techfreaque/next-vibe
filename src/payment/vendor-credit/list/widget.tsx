@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -181,6 +182,9 @@ export function VendorCreditListWidget(): JSX.Element {
             </Button>
           ))}
         </Div>
+      )}
+      {!onPick && data?.dashboardView && (
+        <SenseDashboardWidget inline filters={<></>} />
       )}
       {response?.success === false ? (
         <EmptyBlock title={response.message} />

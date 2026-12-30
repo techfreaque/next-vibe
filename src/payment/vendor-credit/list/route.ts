@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      VendorCreditListRepository.list(user.id, data, logger, locale),
+      VendorCreditListRepository.openDashboard(data, user, logger, locale),
   },
 });

@@ -12,7 +12,9 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
+  lt,
   or,
   type SQL,
   sql,
@@ -26,6 +28,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryAmounts,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -39,7 +48,9 @@ import {
 } from "@/finance/document-balance";
 
 import { vendorCreditNotes } from "../db";
+import { VENDOR_CREDIT_LIST_ALIAS } from "../definition-shared";
 import { VendorCreditStatus } from "../enum";
+import { scopedTranslation } from "../i18n";
 import {
   failWith,
   requireVendorCreditMember,
@@ -49,12 +60,62 @@ import type {
   VendorCreditListRequestOutput,
   VendorCreditListResponseOutput,
 } from "./definition";
+import summaryDefinition from "./definition";
 
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`);
 }
 
 export class VendorCreditListRepository {
+  static async openDashboard(
+    data: VendorCreditListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<VendorCreditListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = collectionSummaryPeriod(data);
+
+    return await openCollectionSummary({
+      read: () =>
+        VendorCreditListRepository.list(
+          user.id,
+          { ...data, range },
+          logger,
+          locale,
+        ),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: VENDOR_CREDIT_LIST_ALIAS,
+      title: t("list.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId ?? null,
+      sourceParams: {
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.vendorId === undefined ? {} : { vendorId: data.vendorId }),
+        ...(data.openOnly === undefined ? {} : { openOnly: data.openOnly }),
+        ...(data.page === undefined ? {} : { page: data.page }),
+        ...(data.pageSize === undefined ? {} : { pageSize: data.pageSize }),
+      },
+      logger,
+      result: (result) =>
+        collectionSummaryResult({
+          locale,
+          labels: {
+            total: t("response.total"),
+            remaining: t("response.remaining"),
+          },
+          range,
+          amounts: collectionSummaryAmounts(result.notes, result.total, [
+            { id: "total", currency: "currency" },
+            { id: "remaining", currency: "currency" },
+          ]),
+        }),
+    });
+  }
+
   static async list(
     userId: string,
     data: VendorCreditListRequestOutput,
@@ -128,7 +189,13 @@ export class VendorCreditListRepository {
           ),
         );
       }
-      const where = and(...conditions);
+      const where = and(
+        ...conditions,
+        data.range
+          ? gte(vendorCreditNotes.issueDate, data.range.from)
+          : undefined,
+        data.range ? lt(vendorCreditNotes.issueDate, data.range.to) : undefined,
+      );
       const [counted] = await db
         .select({ value: count() })
         .from(vendorCreditNotes)
