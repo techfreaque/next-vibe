@@ -45,7 +45,8 @@ it("reports each closed daily deadline once, including after a monitor outage", 
     INSERT INTO cron_tasks (id, schedule) VALUES
       ('valid', '42 6 * * *'), ('silent', '@daily'), ('skips', '42 6 * * *'),
       ('late', '42 6 * * *'), ('hourly', '42 * * * *'), ('new-task', '42 6 * * *'),
-      ('disabled', '42 6 * * *'), ('one-shot', '42 6 * * *');
+      ('disabled', '42 6 * * *'), ('one-shot', '42 6 * * *'),
+      ('credit-limited', '42 6 * * *');
     UPDATE cron_tasks SET created_at='2026-12-29 08:00' WHERE id='new-task';
     UPDATE cron_tasks SET enabled=false WHERE id='disabled';
     UPDATE cron_tasks SET run_once=true WHERE id='one-shot';
@@ -54,6 +55,8 @@ it("reports each closed daily deadline once, including after a monitor outage", 
       ('valid', '2026-12-29 06:43', '2026-12-29 06:44', 'status.completed', false, null),
       ('skips', '2026-12-28 06:43', '2026-12-28 06:44', 'status.completed', false, '{"skipped":true}'),
       ('skips', '2026-12-29 06:43', '2026-12-29 06:44', 'status.completed', true, null),
+      ('credit-limited', '2026-12-28 06:43', '2026-12-28 06:44', 'status.skipped', false, null),
+      ('credit-limited', '2026-12-29 06:43', '2026-12-29 06:44', 'status.skipped', false, null),
       ('late', '2026-12-28 23:59', '2026-12-29 00:01', 'status.completed', false, null),
       ('late', '2026-12-29 06:43', '2026-12-29 06:44', 'status.failed', false, null),
       ('silent', '2026-12-30 00:00', '2026-12-30 00:01', 'status.completed', false, null);

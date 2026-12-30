@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
@@ -80,7 +80,7 @@ export async function checkDailyTaskCompletion(
       if (daily.length > 0) {
         const { taskId, status, isDryRun, startedAt, completedAt, result } =
           cronTaskExecutions;
-        const runs = await tx
+        const receipts = await tx
           .selectDistinct({
             taskId,
             day: sql<string>`to_char(${startedAt}, 'YYYY-MM-DD')`,
@@ -92,16 +92,23 @@ export async function checkDailyTaskCompletion(
                 taskId,
                 daily.map(({ id }) => id),
               ),
-              eq(status, CronTaskStatus.COMPLETED),
+              // Pulse records a credit or budget decision as SKIPPED after
+              // dispatch. A handler that returns a stale result is different.
+              or(
+                eq(status, CronTaskStatus.SKIPPED),
+                and(
+                  eq(status, CronTaskStatus.COMPLETED),
+                  sql`${result}->'skipped' IS DISTINCT FROM 'true'::jsonb`,
+                ),
+              ),
               eq(isDryRun, false),
               gte(startedAt, since),
               lt(completedAt, closedAt),
               sql`date_trunc('day', ${startedAt}) = date_trunc('day', ${completedAt})`,
-              sql`${result}->'skipped' IS DISTINCT FROM 'true'::jsonb`,
             ),
           );
-        const completed = new Set(
-          runs.map((run) => `${run.taskId}:${run.day}`),
+        const covered = new Set(
+          receipts.map((receipt) => `${receipt.taskId}:${receipt.day}`),
         );
         for (const { id, routeId, createdAt, expression } of daily) {
           for (
@@ -114,7 +121,7 @@ export async function checkDailyTaskCompletion(
             const scheduledAt = fire.toISOString();
             if (
               fire.getTime() < day + DAY_MS &&
-              !completed.has(`${id}:${scheduledAt.slice(0, 10)}`)
+              !covered.has(`${id}:${scheduledAt.slice(0, 10)}`)
             ) {
               missing.push({ taskId: id, routeId, scheduledAt });
             }
