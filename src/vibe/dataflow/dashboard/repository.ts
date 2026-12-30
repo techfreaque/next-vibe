@@ -207,7 +207,7 @@ export class SenseDashboardRepository {
       user: actor.user,
       locale: actor.locale,
       logger,
-      platform: Platform.MCP,
+      platform: actor.platform ?? Platform.MCP,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
     });
     if (!current.success) {
@@ -320,7 +320,7 @@ export class SenseDashboardRepository {
   /** Every figure of the given sources that this viewer may read. */
   private static async figures(
     sources: readonly string[],
-    { user, locale }: SenseActor,
+    { user, locale, platform = Platform.MCP }: SenseActor,
     logger: EndpointLogger,
   ): Promise<SenseFigure[]> {
     const found = await Promise.all(
@@ -338,11 +338,8 @@ export class SenseDashboardRepository {
           return [];
         }
         if (
-          !permissionsRegistry.validateEndpointAccess(
-            endpoint,
-            user,
-            Platform.MCP,
-          ).allowed
+          !permissionsRegistry.validateEndpointAccess(endpoint, user, platform)
+            .allowed
         ) {
           return [];
         }

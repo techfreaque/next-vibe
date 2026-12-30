@@ -14,11 +14,50 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { RouteExecutionExecutor } from "../../execute-tool/repository/core";
+import { UserPermissionRole } from "../../identity/roles/enum";
+import { createEndpointLogger } from "../../logger/server";
+import { Platform } from "../../platforms/platforms";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import { GraphResolution } from "../enum";
 import { DataPointSchema } from "../shared/fields";
 import { scaleUpSeries } from "../shared/range";
+import { runBlocks } from "./blocks";
 import { runGraph } from "./runner";
+
+it("dispatches dashboard sources as the viewer on the caller's platform", async () => {
+  const dispatch = spyOn(
+    RouteExecutionExecutor,
+    "executeGenericHandler",
+  ).mockResolvedValue(success({ figure: { kind: "scalar", value: 4 } }));
+  const user = {
+    id: "00000000-0000-4000-8000-000000000001",
+    leadId: "00000000-0000-4000-8000-000000000002",
+    isPublic: false as const,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  try {
+    for (const platform of [Platform.TRPC, Platform.CLI, Platform.MCP, Platform.AI]) {
+      await runBlocks({
+        blocks: [{
+          id: "figure",
+          source: { tool: NEWSLETTER_UNSUBSCRIBES_ALIAS, figure: "figure" },
+          display: "tile",
+          width: 3,
+        }],
+        actor: { platform, user, locale: defaultLocale },
+        logger: createEndpointLogger(false, defaultLocale),
+      });
+    }
+    expect(dispatch.mock.calls.map(([request]) => [request.platform, request.user])).toEqual([
+      [Platform.TRPC, user],
+      [Platform.CLI, user],
+      [Platform.MCP, user],
+      [Platform.AI, user],
+    ]);
+  } finally {
+    dispatch.mockRestore();
+  }
+});
 
 it("closes the registered endpoint phase after dispatch", async () => {
   const before = Date.now();

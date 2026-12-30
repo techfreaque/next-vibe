@@ -73,6 +73,8 @@ const VIBE_SENSE_STREAM_CONTEXT = makeHeadlessContext(
 export interface SenseActor {
   user: JwtPayloadType;
   locale: CountryLanguage;
+  /** Set by the route handler, never by layout or source parameters. */
+  platform?: Platform;
 }
 
 export interface ExecutionContext {
@@ -591,7 +593,7 @@ async function callEndpoint(
     user: actor?.user ?? VIBE_SENSE_SYSTEM_USER,
     locale: ctx.actor?.locale ?? defaultLocale,
     logger,
-    platform: Platform.MCP,
+    platform: actor?.platform ?? Platform.MCP,
     toolExecutionContext: VIBE_SENSE_STREAM_CONTEXT,
   }).finally(endDispatch);
 
