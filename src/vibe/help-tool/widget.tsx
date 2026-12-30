@@ -3537,8 +3537,8 @@ export function HelpToolsWidget(): JSX.Element {
       savingApps: savingToolPreference,
     };
     const GuidedLauncher =
-      hasLocalWorkspace && companyCreateRoute && canEditPreferences
-        ? launcherExtension?.Component
+      hasLocalWorkspace && canEditPreferences && launcherExtension?.available
+        ? launcherExtension.Component
         : null;
     const baseRoute =
       selectedToolAllowed && selectedAdminEndpoint

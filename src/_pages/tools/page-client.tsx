@@ -39,9 +39,11 @@ export function ToolsSignedOut({
 
 export function ToolsPageClient({
   workspaceCompanies,
+  firstDayAvailable,
   ...workspace
 }: ComponentProps<typeof ToolsWorkspace> & {
   workspaceCompanies: readonly WorkspaceCompany[] | null;
+  firstDayAvailable: boolean;
 }): JSX.Element {
   const [guidedCompanyId, setGuidedCompanyId] = useState<string>();
   return (
@@ -54,6 +56,7 @@ export function ToolsPageClient({
       <ToolsLauncherContext.Provider
         value={{
           Component: FirstDayLauncher,
+          available: firstDayAvailable,
           companyId: guidedCompanyId,
           onCompanyScope: setGuidedCompanyId,
         }}

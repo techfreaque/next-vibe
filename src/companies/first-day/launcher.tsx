@@ -1,6 +1,7 @@
 "use client";
 
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
+import { isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import { AppSelection } from "next-vibe/help-tool/shell/app-selection";
 import type { ToolsLauncherOptions } from "next-vibe/help-tool/shell/launcher-context";
 import { Button } from "next-vibe/ui/components/button";
@@ -123,6 +124,13 @@ export function FirstDayLauncher({
   const savedSetup = company
     ? t("savedSetup", { name: company.name })
     : undefined;
+
+  if (
+    isSelfCatalogActor(user) &&
+    (!loaded || (!open && !company && workspace?.companies.length !== 0))
+  ) {
+    return <>{launcher}</>;
+  }
 
   if (!open) {
     return (

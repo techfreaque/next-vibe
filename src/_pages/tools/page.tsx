@@ -38,6 +38,7 @@ export function TanstackPage({
   initialState,
   loadFailed,
   moduleDenied,
+  firstDayAvailable,
 }: ToolsPageData): JSX.Element {
   if (loadFailed) {
     return <ToolsLoadError locale={locale} />;
@@ -56,6 +57,7 @@ export function TanstackPage({
       initialHelpData={initialHelpData}
       workspaceCompanies={workspaceCompanies}
       workspaceCompanyId={workspaceCompanyId}
+      firstDayAvailable={firstDayAvailable}
       toolPath={toolPath}
       serverState={initialState}
     />

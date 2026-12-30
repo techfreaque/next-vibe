@@ -23,6 +23,7 @@ export interface ToolsLauncherOptions extends LauncherAppPreferences {
 
 interface ToolsLauncherExtension {
   Component: ComponentType<ToolsLauncherOptions>;
+  available: boolean;
   companyId?: string;
   onCompanyScope: ToolsLauncherOptions["onCompanyScope"];
 }
