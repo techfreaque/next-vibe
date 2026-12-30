@@ -281,11 +281,14 @@ test("HTTP media reads send a ranged GetObject and use HeadObject for bodyless r
 
 test("purge deletes remove every version and delete marker of the exact key", async () => {
   const deletes: { key: string; versionId: string | null }[] = [];
+  const batches: string[] = [];
   const fileKey = "chat-attachments/thread-a/file-1.png";
+  let versionDeleteFails = false;
+  let listingNeverCompletes = false;
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request) {
+    async fetch(request) {
       const url = new URL(request.url);
       const key = decodeURIComponent(
         url.pathname.replace(/^\/fixture-media\//, ""),
@@ -294,6 +297,16 @@ test("purge deletes remove every version and delete marker of the exact key", as
         deletes.push({ key, versionId: url.searchParams.get("versionId") });
         return new Response(null, { status: 204 });
       }
+      if (request.method === "POST") {
+        batches.push(await request.text());
+        const error = versionDeleteFails
+          ? `<Error><Key>${fileKey}</Key><VersionId>v-old</VersionId><Code>AccessDenied</Code></Error>`
+          : "";
+        return new Response(
+          `<DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${error}</DeleteResult>`,
+          { headers: { "Content-Type": "application/xml" } },
+        );
+      }
       const prefix = url.searchParams.get("prefix") ?? "";
       // The file has an old version and a delete marker (a plain delete on a
       // versioned bucket); the metadata key was never versioned.
@@ -301,8 +314,11 @@ test("purge deletes remove every version and delete marker of the exact key", as
         prefix === fileKey
           ? `<Version><Key>${fileKey}</Key><VersionId>v-old</VersionId><IsLatest>false</IsLatest></Version><Version><Key>${fileKey}.bak</Key><VersionId>v-other</VersionId><IsLatest>true</IsLatest></Version><DeleteMarker><Key>${fileKey}</Key><VersionId>dm-1</VersionId><IsLatest>true</IsLatest></DeleteMarker>`
           : "";
+      const truncated = listingNeverCompletes
+        ? `<IsTruncated>true</IsTruncated><NextKeyMarker>${fileKey}</NextKeyMarker><NextVersionIdMarker>dm-1</NextVersionIdMarker>`
+        : "<IsTruncated>false</IsTruncated>";
       return new Response(
-        `<ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>fixture-media</Name><Prefix>${prefix}</Prefix><IsTruncated>false</IsTruncated>${entries}</ListVersionsResult>`,
+        `<ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>fixture-media</Name><Prefix>${prefix}</Prefix>${truncated}${entries}</ListVersionsResult>`,
         { headers: { "Content-Type": "application/xml" } },
       );
     },
@@ -332,14 +348,24 @@ test("purge deletes remove every version and delete marker of the exact key", as
     await adapter.deleteFileContent(file);
     await adapter.deleteFileMetadata(file);
     expect(deletes).toEqual([
-      { key: fileKey, versionId: "v-old" },
-      { key: fileKey, versionId: "dm-1" },
       // Nothing listed: one plain (idempotent) delete.
       {
         key: "chat-attachments/thread-a/.metadata/file-1.json",
         versionId: null,
       },
     ]);
+    expect(batches).toHaveLength(1);
+    expect(batches[0]).toContain(`<Key>${fileKey}</Key><VersionId>v-old</VersionId>`);
+    expect(batches[0]).toContain(`<Key>${fileKey}</Key><VersionId>dm-1</VersionId>`);
+    expect(batches[0]).not.toContain("v-other");
+
+    versionDeleteFails = true;
+    await expect(adapter.deleteFileContent(file)).rejects.toThrow("AccessDenied");
+    expect(batches).toHaveLength(2);
+
+    listingNeverCompletes = true;
+    await expect(adapter.deleteFileContent(file)).rejects.toThrow("purge page limit");
+    expect(batches).toHaveLength(2);
   } finally {
     await server.stop(true);
   }

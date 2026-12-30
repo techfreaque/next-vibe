@@ -10,6 +10,7 @@ import {
   CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListMultipartUploadsCommand,
@@ -64,6 +65,7 @@ interface KeyPageOptions {
 }
 /** Version listing pages read per permanent delete (1000 entries each). */
 const MAX_VERSION_LIST_PAGES = 10;
+const MAX_VERSION_DELETE_BATCH = 1000;
 const storedObjectReferenceSchema = z.looseObject({ filename: z.string() });
 
 /**
@@ -548,6 +550,7 @@ export class S3StorageAdapter implements StorageAdapter {
     const versionIds: string[] = [];
     let keyMarker: string | undefined;
     let versionIdMarker: string | undefined;
+    let listingComplete = false;
     for (let page = 0; page < MAX_VERSION_LIST_PAGES; page++) {
       const listing = await this.client.send(
         new ListObjectVersionsCommand({
@@ -568,10 +571,17 @@ export class S3StorageAdapter implements StorageAdapter {
         }
       }
       if (!listing.IsTruncated) {
+        listingComplete = true;
         break;
       }
       keyMarker = listing.NextKeyMarker;
       versionIdMarker = listing.NextVersionIdMarker;
+    }
+
+    if (!listingComplete) {
+      await Promise.reject(
+        new Error("S3 version listing exceeded the purge page limit"),
+      );
     }
 
     if (versionIds.length === 0) {
@@ -583,15 +593,37 @@ export class S3StorageAdapter implements StorageAdapter {
       );
       return;
     }
-    for (const versionId of versionIds) {
-      await this.client.send(
-        new DeleteObjectCommand({
+    for (
+      let start = 0;
+      start < versionIds.length;
+      start += MAX_VERSION_DELETE_BATCH
+    ) {
+      const versions = versionIds.slice(
+        start,
+        start + MAX_VERSION_DELETE_BATCH,
+      );
+      const result = await this.client.send(
+        new DeleteObjectsCommand({
           Bucket: this.bucket,
-          Key: key,
-          VersionId: versionId,
+          Delete: {
+            Objects: versions.map((versionId) => ({
+              Key: key,
+              VersionId: versionId,
+            })),
+            Quiet: true,
+          },
         }),
         { abortSignal: signal },
       );
+      // S3 can report per-version failures in a successful HTTP response.
+      if (result.Errors?.length) {
+        const codes = [...new Set(result.Errors.map((error) => error.Code))];
+        await Promise.reject(
+          new Error(
+            `S3 could not delete ${result.Errors.length} object versions (${codes.join(", ")})`,
+          ),
+        );
+      }
     }
   }
 
