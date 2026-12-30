@@ -119,6 +119,7 @@ import {
 } from "../_shared/surface-snippets";
 import { TOPIC_HUB_PATHS } from "../blog/topics";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
+import { ContactDemo } from "./_components/contact-demo";
 import { EndpointFanout } from "./_components/endpoint-fanout";
 import { scopedTranslation } from "./i18n";
 
@@ -767,31 +768,29 @@ export function TanstackPage({
             title={t("framework.steps.define.title")}
             body={renderRich(t("framework.steps.define.body"))}
           >
-            <MobileReveal label={t("code.show", { name: "definition.ts" })}>
-              {[
-                { tree: FEATURE_TREE, className: "hidden sm:block" },
-                { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
-              ].map(({ tree, className }) => (
-                <CodeTabs
-                  key={className}
-                  className={`${className} [&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto`}
-                  wrapByDefault={false}
-                  {...copy}
-                  tabs={[
-                    {
-                      label: "definition.ts",
-                      language: "typescript",
-                      code: CONTACT_DEFINITION,
-                    },
-                    {
-                      label: "src/contact/",
-                      language: "text",
-                      code: tree,
-                    },
-                  ]}
-                />
-              ))}
-            </MobileReveal>
+            {[
+              { tree: FEATURE_TREE, className: "hidden sm:block" },
+              { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
+            ].map(({ tree, className }) => (
+              <CodeTabs
+                key={className}
+                className={`${className} [&_.vibe-static-code]:max-h-56 md:[&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto`}
+                wrapByDefault={false}
+                {...copy}
+                tabs={[
+                  {
+                    label: "definition.ts",
+                    language: "typescript",
+                    code: CONTACT_DEFINITION,
+                  },
+                  {
+                    label: "src/contact/",
+                    language: "text",
+                    code: tree,
+                  },
+                ]}
+              />
+            ))}
           </StepRow>
           <StepRow
             n={2}
@@ -801,7 +800,7 @@ export function TanstackPage({
           >
             <Div className="flex min-w-0 flex-col gap-4">
               <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
-                <Div className="min-w-0">
+                <ContactDemo label={t("framework.webLive.open")}>
                   <Div
                     id="contact"
                     className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
@@ -831,7 +830,7 @@ export function TanstackPage({
                   <P className="mt-2 text-sm text-muted-foreground">
                     {t("framework.webLive.widget")}
                   </P>
-                </Div>
+                </ContactDemo>
                 <MobileReveal
                   label={t("code.show", { name: "CLI, MCP, AI" })}
                   fill
@@ -1151,18 +1150,23 @@ export function TanstackPage({
                 subPrice: prices.subPrice,
               })}
             >
-              <CtaRow>
-                <Cta
-                  href={`/${locale}/${API_UNLOCK_PATH}`}
-                  label={t("quickstart.step1.ctaPlans")}
-                />
-                <Cta
-                  href={keysHref}
-                  label={t("quickstart.step1.ctaKeys")}
-                  icon={Key}
-                  variant="secondary"
-                />
-              </CtaRow>
+              <>
+                <P className="text-sm leading-relaxed text-muted-foreground">
+                  {t("quickstart.step1.catalog")}
+                </P>
+                <CtaRow>
+                  <Cta
+                    href={`/${locale}/${API_UNLOCK_PATH}`}
+                    label={t("quickstart.step1.ctaPlans")}
+                  />
+                  <Cta
+                    href={keysHref}
+                    label={t("quickstart.step1.ctaKeys")}
+                    icon={Key}
+                    variant="secondary"
+                  />
+                </CtaRow>
+              </>
             </QuickStep>
             <QuickStep
               n={2}

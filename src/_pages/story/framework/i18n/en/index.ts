@@ -49,13 +49,15 @@ export const translations = {
   },
   quickstart: {
     eyebrow: "Hosted API",
-    title: "{{modelCount}} chat models. One API key.",
+    title: "{{modelCount}} public chat models on the API",
     intro:
       "Mainstream and uncensored models over one API. It speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code needs three changes: the base URL, the key and a model id.",
     step1: {
       title: "Get a plan and create a key",
       description:
         "The API comes with any plan from {{subPrice}} a month. Then open API keys, name a key and copy it. You see it once.",
+      catalog:
+        "The app’s model picker includes options outside this API catalog.",
       ctaPlans: "See plans",
       ctaKeys: "Open API keys",
     },
@@ -233,6 +235,7 @@ export const translations = {
       },
     },
     webLive: {
+      open: "Open the live contact form",
       widget:
         "The same widget.tsx renders this form on the web, in the native app, and on CLI, MCP and AI surfaces.",
       badge: "Live",

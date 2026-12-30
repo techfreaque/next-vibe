@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Votre propre chat IA.",
     titleHighlight: "Avec l'abonnement IA que vous payez déjà.",
     subtitle:
-      "Chats, agents et tâches planifiées tournent sur votre abonnement ChatGPT, Claude ou Google, sans frais par jeton. Les modèles non censurés sont à une connexion près.",
+      "Utilisez votre abonnement ChatGPT, Claude ou Google pour les chats, les agents et les tâches planifiées. Aucun frais par jeton dans la limite de votre quota.",
     ctaStart: "Télécharger",
     ctaGithub: "Voir sur GitHub",
     copyLink: "Copier le lien pour votre ordinateur",
@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Installateurs pour ordinateur",
   downloadMobile:
     "L'installateur est une application de bureau. Ouvrez cette page sur votre ordinateur pour l'installer.",
   start: {

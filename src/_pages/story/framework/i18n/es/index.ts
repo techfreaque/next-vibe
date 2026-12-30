@@ -52,13 +52,15 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API alojada",
-    title: "{{modelCount}} modelos de chat. Una clave de API.",
+    title: "{{modelCount}} modelos de chat públicos en la API",
     intro:
       "Modelos populares y sin censura en una sola API. Habla OpenAI Chat Completions y Responses, y también Anthropic Messages. En tu código cambian tres cosas: la base URL, la clave y el id del modelo.",
     step1: {
       title: "Contrata un plan y crea una clave",
       description:
         "La API viene con cualquier plan desde {{subPrice}} al mes. Luego abre Claves de API, ponle nombre a una clave y cópiala. Solo la verás una vez.",
+      catalog:
+        "El selector de la aplicación también incluye opciones que no están en este catálogo de la API.",
       ctaPlans: "Ver planes",
       ctaKeys: "Abrir Claves de API",
     },
@@ -235,6 +237,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "Abrir el formulario de contacto",
       widget:
         "El mismo archivo widget.tsx renderiza este formulario en la web, en la app nativa y en las interfaces de CLI, MCP e IA.",
       badge: "En vivo",

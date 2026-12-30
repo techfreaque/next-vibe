@@ -51,13 +51,15 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Gehostete API",
-    title: "{{modelCount}} Chatmodelle. Ein API-Schlüssel.",
+    title: "{{modelCount}} öffentliche Chatmodelle über die API",
     intro:
       "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
       title: "Abo buchen, Schlüssel erstellen",
       description:
         "Jedes Abo ab {{subPrice}} im Monat enthält die API. Dann API-Schlüssel öffnen, Schlüssel benennen, kopieren. Er wird nur einmal angezeigt.",
+      catalog:
+        "Die Modellauswahl der App enthält auch Modelle außerhalb dieses API-Katalogs.",
       ctaPlans: "Abos ansehen",
       ctaKeys: "API-Schlüssel öffnen",
     },
@@ -235,6 +237,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "Kontaktformular ausprobieren",
       widget:
         "Dieselbe widget.tsx rendert dieses Formular im Web, in der nativen App und auf den Oberflächen für CLI, MCP und KI.",
       badge: "Live",

@@ -6,8 +6,8 @@
  * stack. Order: hero (problem, one download CTA, a real chat answer with its
  * owner receipt, a text link for visitors without a plan) -> pick your AI
  * (subscription CLIs with models from the catalog, an unbottled.ai account
- * for uncensored models, own keys) -> download -> what the install contains ->
- * control (cost, pacing, reserve, what leaves the machine) -> developer and
+ * for uncensored models, own keys) -> download -> control (cost, pacing,
+ * reserve, what leaves the machine) -> what the install contains -> developer and
  * server commands -> FAQ ->
  * closing CTA. Model names, counts and prices come from code; only the
  * download buttons, copy buttons and prereq tabs hydrate.
@@ -273,9 +273,18 @@ function Hero({
               label={t("hero.ctaGithub")}
               icon={Github}
               variant="secondary"
+              className="hidden sm:inline-flex"
               external
             />
           </CtaRow>
+          <Div className="flex flex-wrap gap-x-4 sm:hidden">
+            <CardLink href="#download" label={t("desktopInstallers")} />
+            <CardLink
+              href={GITHUB_REPO_URL}
+              label={t("hero.ctaGithub")}
+              external
+            />
+          </Div>
           <P className="mt-3 text-sm text-muted-foreground">
             {t("hero.ctaMeta")}
           </P>
@@ -482,7 +491,7 @@ function PowerSection({
             </P>
             <Div className="mt-auto">
               <CardLink
-                href={`/${locale}/subscription/overview`}
+                href={`/${locale}/subscription/buy`}
                 label={t("power.account.cta", { subPrice })}
               />
             </Div>
@@ -905,12 +914,13 @@ export function TanstackPage({
           downloads={downloads}
           appName={appName}
           developerHref="#start"
+          desktopInstallersLabel={t("desktopInstallers")}
         />
       </PageSection>
 
-      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
-
       <ControlSection locale={locale} appName={appName} />
+
+      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
 
       <StartSection locale={locale} appName={appName} />
 

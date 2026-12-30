@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Chat AI milik Anda sendiri.",
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
     subtitle:
-      "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token. Model tanpa sensor cukup sekali masuk.",
+      "Jalankan chat, agen, dan tugas terjadwal dengan paket ChatGPT, Claude, atau Google Anda. Selama masih dalam kuota paket, Anda tidak dikenai biaya per token.",
     ctaStart: "Unduh",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",
@@ -204,6 +204,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Penginstal untuk komputer",
   downloadMobile:
     "Installer ini aplikasi desktop. Buka halaman ini di komputer untuk memasangnya.",
   start: {

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "आपका अपना AI चैट।",
     titleHighlight: "उसी AI प्लान पर, जिसका पैसा आप पहले से देते हैं।",
     subtitle:
-      "चैट, एजेंट और तय समय पर चलने वाले जॉब आपके ChatGPT, Claude या Google प्लान पर चलते हैं, प्रति टोकन कोई खर्च नहीं। बिना सेंसर वाले मॉडल बस एक साइन-इन दूर हैं।",
+      "चैट, एजेंट और शेड्यूल किए गए काम अपने ChatGPT, Claude या Google प्लान पर चलाएँ। प्लान के कोटे के भीतर हर टोकन की लागत $0 है।",
     ctaStart: "डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
     copyLink: "कंप्यूटर के लिए लिंक कॉपी करें",
@@ -187,6 +187,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "कंप्यूटर के इंस्टॉलर",
   downloadMobile:
     "इंस्टॉलर कंप्यूटर के लिए है। इंस्टॉल करने के लिए यह पेज अपने कंप्यूटर पर खोलें।",
   start: {

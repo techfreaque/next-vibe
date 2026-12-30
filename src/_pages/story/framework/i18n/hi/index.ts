@@ -51,13 +51,14 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "होस्टेड API",
-    title: "{{modelCount}} चैट मॉडल। एक API कुंजी।",
+    title: "API पर {{modelCount}} सार्वजनिक चैट मॉडल",
     intro:
       "मेनस्ट्रीम और अनसेंसर्ड मॉडल, एक ही API पर। यह OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। आपके कोड में बस तीन बदलाव: base URL, key और एक model id।",
     step1: {
       title: "प्लान लें और key बनाएँ",
       description:
         "API {{subPrice}} महीने से शुरू हर प्लान में शामिल है। फिर API keys खोलें, key को नाम दें और कॉपी करें। यह सिर्फ़ एक बार दिखती है।",
+      catalog: "ऐप के मॉडल चयन में इस API कैटलॉग से बाहर के विकल्प भी हैं।",
       ctaPlans: "प्लान देखें",
       ctaKeys: "API keys खोलें",
     },
@@ -234,6 +235,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "काम करता संपर्क फ़ॉर्म खोलें",
       widget:
         "यही widget.tsx इस फ़ॉर्म को वेब, नेटिव ऐप, CLI, MCP और AI में रेंडर करता है।",
       badge: "लाइव",

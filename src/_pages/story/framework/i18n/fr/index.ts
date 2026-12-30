@@ -52,13 +52,15 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API hébergée",
-    title: "{{modelCount}} modèles de chat. Une clé API.",
+    title: "{{modelCount}} modèles de chat publics via l’API",
     intro:
       "Modèles grand public et non censurés derrière une seule API. Elle parle OpenAI Chat Completions et Responses, ainsi qu'Anthropic Messages. Votre code change à trois endroits : l'URL de base, la clé et l'id du modèle.",
     step1: {
       title: "Prenez un abonnement et créez une clé",
       description:
         "L'API est incluse dans chaque abonnement dès {{subPrice}} par mois. Ouvrez ensuite les clés d'API, nommez une clé et copiez-la. Elle ne s'affiche qu'une fois.",
+      catalog:
+        "Le sélecteur de l’application propose aussi des options hors de ce catalogue API.",
       ctaPlans: "Voir les abonnements",
       ctaKeys: "Ouvrir les clés d'API",
     },
@@ -238,6 +240,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "Ouvrir le formulaire de contact",
       widget:
         "Le même fichier widget.tsx affiche ce formulaire sur le web, dans l’application native et sur les interfaces CLI, MCP et IA.",
       badge: "En direct",

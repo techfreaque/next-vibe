@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Twój własny czat AI.",
     titleHighlight: "Na abonamencie AI, za który już płacisz.",
     subtitle:
-      "Czaty, agenci i zaplanowane zadania działają na twoim abonamencie ChatGPT, Claude lub Google bez opłat za tokeny. Do modeli bez cenzury wystarczy jedno logowanie.",
+      "Uruchamiaj czat, agentów i zadania cykliczne w ramach abonamentu ChatGPT, Claude lub Google. W granicach limitu abonamentu nie płacisz za tokeny.",
     ctaStart: "Pobierz",
     ctaGithub: "Zobacz na GitHubie",
     copyLink: "Skopiuj link na komputer",
@@ -199,6 +199,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Instalatory na komputer",
   downloadMobile:
     "Instalator to aplikacja na komputer. Otwórz tę stronę na komputerze, żeby zainstalować.",
   start: {

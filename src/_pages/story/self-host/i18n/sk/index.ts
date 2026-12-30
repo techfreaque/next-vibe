@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Tvoj vlastný AI chat.",
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
     subtitle:
-      "Čety, agenti aj naplánované úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google bez poplatkov za tokeny. K modelom bez cenzúry ťa delí jedno prihlásenie.",
+      "Použi predplatné ChatGPT, Claude alebo Google na čet, agentov a plánované úlohy. V rámci limitu predplatného za tokeny neplatíš.",
     ctaStart: "Stiahnuť",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",
@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Inštalátory pre počítač",
   downloadMobile:
     "Inštalátor je aplikácia pre počítač. Otvor túto stránku na počítači a nainštaluj ho tam.",
   start: {

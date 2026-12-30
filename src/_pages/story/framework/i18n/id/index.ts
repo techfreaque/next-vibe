@@ -51,13 +51,15 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API hosted",
-    title: "{{modelCount}} model chat. Satu kunci API.",
+    title: "{{modelCount}} model chat publik di API",
     intro:
       "Model mainstream dan tanpa sensor lewat satu API. API ini mendukung OpenAI Chat Completions dan Responses, serta Anthropic Messages. Kode Anda cukup diubah di tiga tempat: base URL, key, dan model id.",
     step1: {
       title: "Pilih paket dan buat key",
       description:
         "API tersedia di paket apa pun mulai {{subPrice}} per bulan. Lalu buka API keys, beri nama key, dan salin. Key hanya ditampilkan sekali.",
+      catalog:
+        "Pemilih model di aplikasi juga memuat pilihan di luar katalog API ini.",
       ctaPlans: "Lihat paket",
       ctaKeys: "Buka API keys",
     },
@@ -236,6 +238,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "Buka formulir kontak langsung",
       widget:
         "File widget.tsx yang sama merender formulir ini di web, di aplikasi native, serta di antarmuka CLI, MCP, dan AI.",
       badge: "Live",

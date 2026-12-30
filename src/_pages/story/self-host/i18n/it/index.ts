@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "La tua chat IA.",
     titleHighlight: "Con il piano IA che paghi già.",
     subtitle:
-      "Chat, agenti e job programmati girano sul tuo piano ChatGPT, Claude o Google senza costi per token. Per i modelli senza censura basta un accesso.",
+      "Usa il tuo piano ChatGPT, Claude o Google per chat, agenti e attività pianificate. Entro la quota del piano non paghi per token.",
     ctaStart: "Scarica",
     ctaGithub: "Vedi su GitHub",
     copyLink: "Copia il link per il computer",
@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Programmi di installazione",
   downloadMobile:
     "L'installer è un'app desktop. Apri questa pagina dal computer per installarlo.",
   start: {

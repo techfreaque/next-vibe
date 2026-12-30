@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     title: "Dein KI‑Chat.",
     titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
     subtitle:
-      "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token. Für unzensierte Modelle reicht ein Login.",
+      "Nutze Chat, Agenten und geplante Aufgaben mit deinem Abo bei ChatGPT, Claude oder Google. Im Rahmen deines Kontingents zahlst du nichts pro Token.",
     ctaStart: "Herunterladen",
     ctaGithub: "GitHub",
     copyLink: "Link für den Computer kopieren",
@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  desktopInstallers: "Installer für Computer",
   downloadMobile:
     "Der Installer ist eine Desktop-App. Öffne diese Seite am Computer, um zu installieren.",
   start: {

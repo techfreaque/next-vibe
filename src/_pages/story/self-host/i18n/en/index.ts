@@ -13,7 +13,7 @@ export const translations = {
     title: "Your own AI chat.",
     titleHighlight: "On the AI plan you already pay for.",
     subtitle:
-      "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token. Uncensored models are one sign-in away.",
+      "Run chat, agents and scheduled jobs on your ChatGPT, Claude or Google plan. Pay $0 per token within your plan’s quota.",
     ctaStart: "Download",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",
@@ -199,6 +199,7 @@ export const translations = {
       },
     },
   },
+  desktopInstallers: "Desktop installers",
   downloadMobile:
     "The installer is a desktop app. Open this page on your computer to install.",
   start: {

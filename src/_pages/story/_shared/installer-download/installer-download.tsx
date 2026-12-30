@@ -9,14 +9,17 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Cpu } from "next-vibe/ui/components/icons/Cpu";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Laptop } from "next-vibe/ui/components/icons/Laptop";
 import { Monitor } from "next-vibe/ui/components/icons/Monitor";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
@@ -139,12 +142,14 @@ export function InstallerDownload({
   downloads,
   appName,
   developerHref,
+  desktopInstallersLabel,
 }: {
   locale: CountryLanguage;
   downloads: InstallerDownloads;
   appName: string;
   /** Anchor or page of the terminal setup, shown while no build exists. */
   developerHref: string;
+  desktopInstallersLabel: string;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const detected = useSyncExternalStore(
@@ -157,81 +162,95 @@ export function InstallerDownload({
   );
   const hasAny = OS_CARDS.some(({ os }) => downloads.assets[os].length > 0);
 
-  return (
-    <Div className="flex flex-col gap-8">
-      <Div className="grid gap-4 md:grid-cols-3">
-        {cards.map(({ os, icon: Icon }) => {
-          const isDetected = detected === os;
-          const { main, alternates } = splitAssets(os, downloads.assets[os]);
-          const name = t(`os.${os}.name`);
-          return (
-            <Div
-              key={os}
-              className={cn(
-                "relative flex min-w-0 flex-col gap-5 rounded-2xl border bg-card p-6 shadow-xs",
-                isDetected
-                  ? "border-primary/50 ring-1 ring-primary/20"
-                  : "border-border",
-              )}
-            >
-              <Div className="flex items-start gap-3">
-                <Span
-                  className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-                    isDetected
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  <Icon className="h-5 w-5" />
-                </Span>
-                <Div className="min-w-0 flex-1">
-                  <H3 className="text-lg font-semibold leading-tight tracking-tight">
-                    {name}
-                  </H3>
-                  <P className="mt-0.5 text-sm text-muted-foreground">
-                    {t(`os.${os}.meta`)}
-                    {alternates.map((asset) => (
-                      <ExternalLink
-                        key={asset.url}
-                        href={asset.url}
-                        rel="noopener"
-                        className="font-medium text-primary underline-offset-4 before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] hover:underline"
-                      >
-                        {t("altBuild", { arch: t(`arch.${asset.arch}`) })}
-                      </ExternalLink>
-                    ))}
-                  </P>
-                </Div>
-                {isDetected && (
-                  <Span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                    {t("detected")}
-                  </Span>
+  const choices = (
+    <Div className="grid gap-4 md:grid-cols-3">
+      {cards.map(({ os, icon: Icon }) => {
+        const isDetected = detected === os;
+        const { main, alternates } = splitAssets(os, downloads.assets[os]);
+        const name = t(`os.${os}.name`);
+        return (
+          <Div
+            key={os}
+            className={cn(
+              "relative flex min-w-0 flex-col gap-5 rounded-2xl border bg-card p-6 shadow-xs",
+              isDetected
+                ? "border-primary/50 ring-1 ring-primary/20"
+                : "border-border",
+            )}
+          >
+            <Div className="flex items-start gap-3">
+              <Span
+                className={cn(
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+                  isDetected
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
                 )}
+              >
+                <Icon className="h-5 w-5" />
+              </Span>
+              <Div className="min-w-0 flex-1">
+                <H3 className="text-lg font-semibold leading-tight tracking-tight">
+                  {name}
+                </H3>
+                <P className="mt-0.5 text-sm text-muted-foreground">
+                  {t(`os.${os}.meta`)}
+                  {alternates.map((asset) => (
+                    <ExternalLink
+                      key={asset.url}
+                      href={asset.url}
+                      rel="noopener"
+                      className="font-medium text-primary underline-offset-4 before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] hover:underline"
+                    >
+                      {t("altBuild", { arch: t(`arch.${asset.arch}`) })}
+                    </ExternalLink>
+                  ))}
+                </P>
               </Div>
-
-              {main === undefined ? (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  disabled
-                  className="mt-auto h-12 w-full gap-2 bg-card text-base font-medium"
-                >
-                  <Download className="h-4 w-4" />
-                  {t("comingSoon")}
-                </Button>
-              ) : (
-                <DownloadButton
-                  asset={main}
-                  primary={isDetected}
-                  size={t("size", { size: main.sizeMb })}
-                  label={t("downloadButton")}
-                />
+              {isDetected && (
+                <Span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                  {t("detected")}
+                </Span>
               )}
             </Div>
-          );
-        })}
-      </Div>
+
+            {main === undefined ? (
+              <Button
+                size="lg"
+                variant="outline"
+                disabled
+                className="mt-auto h-12 w-full gap-2 bg-card text-base font-medium"
+              >
+                <Download className="h-4 w-4" />
+                {t("comingSoon")}
+              </Button>
+            ) : (
+              <DownloadButton
+                asset={main}
+                primary={isDetected}
+                size={t("size", { size: main.sizeMb })}
+                label={t("downloadButton")}
+              />
+            )}
+          </Div>
+        );
+      })}
+    </Div>
+  );
+
+  return (
+    <Div className="flex flex-col gap-6 md:gap-8">
+      <Div className="hidden sm:block">{choices}</Div>
+      <Details className="group rounded-xl border border-border bg-card sm:hidden [&_summary::-webkit-details-marker]:hidden">
+        <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
+          <Span className="flex items-center gap-2">
+            <Download className="size-4 shrink-0 text-primary" />
+            {desktopInstallersLabel}
+          </Span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </Summary>
+        <Div className="border-t border-border p-3">{choices}</Div>
+      </Details>
 
       {!hasAny && (
         <Div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-5 sm:flex-row sm:items-center sm:justify-between">

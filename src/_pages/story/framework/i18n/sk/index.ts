@@ -52,13 +52,15 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Hostované API",
-    title: "{{modelCount}} modelov chatu. Jeden kľúč API.",
+    title: "{{modelCount}} verejných modelov chatu cez API",
     intro:
       "Bežné modely aj modely bez cenzúry cez jedno API. Podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeníš tri veci: základnú URL, kľúč a ID modelu.",
     step1: {
       title: "Aktivuj predplatné a vytvor kľúč",
       description:
         "API sprístupní ktorékoľvek predplatné od {{subPrice}} mesačne. Potom otvor stránku kľúčov API, kľúč pomenuj a skopíruj. Zobrazí sa len raz.",
+      catalog:
+        "Výber modelov v aplikácii zahŕňa aj možnosti mimo tohto katalógu API.",
       ctaPlans: "Pozrieť si predplatné",
       ctaKeys: "Otvoriť kľúče API",
     },
@@ -236,6 +238,7 @@ export const translations: typeof enTranslations = {
       },
     },
     webLive: {
+      open: "Otvoriť kontaktný formulár",
       widget:
         "Ten istý súbor widget.tsx vykreslí tento formulár na webe, v natívnej aplikácii aj v rozhraniach CLI, MCP a AI.",
       badge: "Naživo",
