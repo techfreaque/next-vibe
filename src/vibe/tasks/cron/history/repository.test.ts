@@ -8,6 +8,7 @@ import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { createEndpointLogger } from "../../../logger/server";
 import { CronTaskPriority, CronTaskStatus } from "../../enum";
+import { CRON_HISTORY_ALIAS } from "./constants";
 import { GET } from "./definition";
 import { TaskHistoryScope } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -44,6 +45,9 @@ beforeAll(async () => {
       status text NOT NULL, priority text NOT NULL, started_at timestamp NOT NULL,
       completed_at timestamp, duration_ms integer, error jsonb, result jsonb,
       environment text, triggered_by text, config jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE sense_dashboards (
+      dashboard text NOT NULL, company_id uuid, user_id uuid, blocks jsonb NOT NULL
     );
   `);
   await pg.query(
@@ -99,6 +103,38 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("keeps execution rows when the only dashboard block is removed and restores the default on reset", async () => {
+  const request = GET.requestSchema.parse({ taskId, editing: true });
+  const open = () =>
+    CronHistoryRepository.open(request, owner, t, logger, defaultLocale);
+  const initial = await open();
+  expect(initial.success && initial.data).toMatchObject({
+    totalCount: 2,
+    dashboardView: {
+      origin: "default",
+      blocks: [{ id: "collectionSummary" }],
+    },
+  });
+  await pg.query(
+    "INSERT INTO sense_dashboards (dashboard, user_id, blocks) VALUES ($1, $2, '[]')",
+    [CRON_HISTORY_ALIAS, owner.id],
+  );
+  try {
+    const customized = await open();
+    expect(customized.success && customized.data).toMatchObject({
+      totalCount: 2,
+      dashboardView: { origin: "own", blocks: [] },
+    });
+  } finally {
+    await pg.query(
+      "DELETE FROM sense_dashboards WHERE dashboard = $1 AND user_id = $2",
+      [CRON_HISTORY_ALIAS, owner.id],
+    );
+  }
+  const restored = await open();
+  expect(restored).toEqual(initial);
 });
 
 it("counts the same owner-scoped runs matched by display name and execution priority", async () => {

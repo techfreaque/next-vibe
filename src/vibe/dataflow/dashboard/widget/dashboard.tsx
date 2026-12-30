@@ -318,7 +318,7 @@ export function SenseDashboardWidget({
               title={t("view.noBlocks")}
               message={t("view.noBlocksHint")}
               action={
-                interactive && controls
+                embedded && controls
                   ? { label: t("edit.start"), onClick: () => setEditing(true) }
                   : undefined
               }
