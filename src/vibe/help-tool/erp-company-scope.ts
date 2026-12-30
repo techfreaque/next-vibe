@@ -35,10 +35,16 @@ export const erpCategories: ReadonlySet<string> = new Set([
 type ToolInputs = NavigationStackEntry["params"];
 type CompanyInput = { kind: "path" } | { kind: "data"; group?: string };
 
+function usesWorkspaceCompany(endpoint: CreateApiEndpointAny): boolean {
+  return (
+    endpoint.ui?.scope === "company" || erpCategories.has(endpoint.category)
+  );
+}
+
 function companyInput(
   endpoint: CreateApiEndpointAny,
 ): CompanyInput | undefined {
-  if (!erpCategories.has(endpoint.category)) {
+  if (!usesWorkspaceCompany(endpoint)) {
     return undefined;
   }
   if (endpoint.path.includes("[companyId]")) {
@@ -150,7 +156,7 @@ export function hasFixedRecordCompany(
 ): boolean {
   if (
     !endpoint ||
-    !erpCategories.has(endpoint.category) ||
+    !usesWorkspaceCompany(endpoint) ||
     !endpoint.path.some((segment) => segment.startsWith("["))
   ) {
     return false;

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
+
+import contractCreate from "@/contracts/create/definition";
+import contractList from "@/contracts/list/definition";
 
 import companySubscriptions from "@/subscription/company/[companyId]/list/definition";
 import productCreate from "@/products/catalog/create/definition";
@@ -19,6 +22,11 @@ describe("ERP workspace scope", () => {
     expect(draft.data).toEqual({ details: { companyId: currentId, name: "Sample" } });
     expect(applyWorkspaceCompany(companySubscriptions.GET, {}, currentId).urlPathParams)
       .toEqual({ companyId: currentId });
+  });
+
+  it("applies the selected company to direct links for an explicitly scoped app", () => {
+    expect(applyWorkspaceCompany(contractList.GET, {}, currentId).data).toEqual({ companyId: currentId });
+    expect(applyWorkspaceCompany(contractCreate.POST, {}, currentId).data).toEqual({ companyId: currentId });
   });
 
   it("preserves explicit record-company links and ignores stale saved defaults", () => {
