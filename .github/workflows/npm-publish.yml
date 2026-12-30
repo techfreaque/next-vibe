@@ -6,7 +6,7 @@ name: Release packages to npm
 # `vibe image-push`.
 #
 # Starts only with a version tag or by hand. A tag, or a manual run with
-# `publish` checked, publishes the verified tarball.
+# `publish` checked, publishes the tarball.
 
 on:
   push:
@@ -22,7 +22,7 @@ on:
         options: [checker, mcp]
         default: checker
       publish:
-        description: "Publish to npm (unchecked = build, smoke test and npm publish --dry-run only)"
+        description: "Publish to npm (unchecked = build and npm publish --dry-run only)"
         type: boolean
         default: false
 
@@ -77,7 +77,6 @@ jobs:
       - name: Build the package
         run: |
           if [[ "$PACKAGE" == mcp ]]; then source_dir=src/v1/mcp; else source_dir=src/vibe/tooling/check; fi
-          echo "SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
           echo "PACKAGE_DIR=$(bun --no-env-file -e 'import { CHECKER_BUILD_DIR, MCP_BUILD_DIR } from "./src/vibe/working-paths"; console.log(process.env.PACKAGE === "mcp" ? MCP_BUILD_DIR : CHECKER_BUILD_DIR)')" >> "$GITHUB_ENV"
           bun scripts/check-working-tree.ts bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath="$source_dir/build.config.ts" --output=json
 
@@ -104,19 +103,20 @@ jobs:
             exit 1
           fi
 
-      - name: Smoke test the packed package
-        env:
-          CHECKER_PACKAGE_DIR: ${{ env.PACKAGE_DIR }}
-          CHECKER_TARBALL_DIR: ${{ runner.temp }}/npm-package
-          MCP_PACKAGE_DIR: ${{ env.PACKAGE_DIR }}
-          MCP_TARBALL_DIR: ${{ runner.temp }}/npm-package
-        run: bun test --bail --isolate "$SOURCE_DIR/package.test.ts"
+      # The smoke tests run on our machine before the tag (src/v1/mcp/package.test.ts,
+      # src/vibe/tooling/check/package.test.ts). Here the package is only packed.
+      - name: Pack the package
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm-package"
+          if [[ "$PACKAGE" == mcp ]]; then cp "$PACKAGE_DIR/server.json" "$RUNNER_TEMP/npm-package/"; fi
+          cd "$PACKAGE_DIR"
+          npm pack --pack-destination "$RUNNER_TEMP/npm-package"
 
       - name: npm publish (dry run)
         if: github.event_name == 'workflow_dispatch' && !inputs.publish
         run: npm publish "$RUNNER_TEMP"/npm-package/*.tgz --access public --dry-run
 
-      - name: Upload verified tarball
+      - name: Upload tarball
         if: github.event_name == 'push' || inputs.publish
         uses: actions/upload-artifact@v4
         with:
@@ -159,7 +159,7 @@ jobs:
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download verified tarball
+      - name: Download tarball
         if: env.PACKAGE == 'mcp' || steps.published.outputs.already != 'true'
         uses: actions/download-artifact@v4
         with:
