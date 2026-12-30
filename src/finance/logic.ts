@@ -10,6 +10,8 @@
 
 import { z } from "zod";
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import { FINANCE_CONFIG } from "./config";
 import {
   AlertSeverity,
@@ -139,11 +141,7 @@ export function minorToUsd(
   if (rate === undefined) {
     return null;
   }
-  return round2((amountMinor / 100) * rate);
-}
-
-export function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+  return roundToTwoDecimals((amountMinor / 100) * rate);
 }
 
 export function startOfUtcDay(date: Date): Date {
@@ -242,17 +240,19 @@ export interface MarginResult {
 }
 
 export function computeMargin(input: MarginInput): MarginResult {
-  const netRevenueUsd = round2(
+  const netRevenueUsd = roundToTwoDecimals(
     input.grossRevenueUsd - input.refundsUsd - input.disputesUsd,
   );
-  const grossMarginUsd = round2(
+  const grossMarginUsd = roundToTwoDecimals(
     netRevenueUsd - input.processorFeesUsd - input.upstreamCostUsd,
   );
   const grossMarginPct =
-    netRevenueUsd > 0 ? round2((grossMarginUsd / netRevenueUsd) * 100) : null;
+    netRevenueUsd > 0
+      ? roundToTwoDecimals((grossMarginUsd / netRevenueUsd) * 100)
+      : null;
   const billingGapPct =
     input.internalBilledUsd > 0
-      ? round2(
+      ? roundToTwoDecimals(
           ((input.upstreamCostUsd - input.internalBilledUsd) /
             input.internalBilledUsd) *
             100,
@@ -387,7 +387,11 @@ export function trailingSpendRate(input: TrailingSpendInput): TrailingRate {
     coverage === CostCoverage.COMPLETE
       ? round6(Math.max(input.windowSpendUsd, 0) / coveredHours)
       : null;
-  return { perHourUsd, coveredHours: round2(coveredHours), coverage };
+  return {
+    perHourUsd,
+    coveredHours: roundToTwoDecimals(coveredHours),
+    coverage,
+  };
 }
 
 // ─── Alerts ──────────────────────────────────────────────────────────────────
@@ -454,12 +458,12 @@ export function detectAutoTopUpLowBalance(input: {
     severity: AlertSeverity.CRITICAL,
     subject: provider,
     dedupKey: `low-balance:${provider}:critical`,
-    message: `${providerLabel} balance is ${money(balanceUsd)}, below ${money(floorUsd)} for ${round2(elapsedHours)} hours. Check whether the automatic top-up succeeded.`,
+    message: `${providerLabel} balance is ${money(balanceUsd)}, below ${money(floorUsd)} for ${roundToTwoDecimals(elapsedHours)} hours. Check whether the automatic top-up succeeded.`,
     metadata: {
-      balanceUsd: round2(balanceUsd),
+      balanceUsd: roundToTwoDecimals(balanceUsd),
       thresholdUsd: floorUsd,
       graceHours,
-      elapsedHours: round2(elapsedHours),
+      elapsedHours: roundToTwoDecimals(elapsedHours),
     },
   };
 }
@@ -542,13 +546,13 @@ export function detectBalanceRunway(
       provider: input.providerLabel,
       balance: money(balanceUsd),
       rate: money(perHour),
-      hours: round2(runwayHours),
+      hours: roundToTwoDecimals(runwayHours),
     },
   );
   const metadata = {
-    balanceUsd: round2(balanceUsd),
-    perHourUsd: round2(perHour),
-    runwayHours: round2(runwayHours),
+    balanceUsd: roundToTwoDecimals(balanceUsd),
+    perHourUsd: roundToTwoDecimals(perHour),
+    runwayHours: roundToTwoDecimals(runwayHours),
     ...input.spendEvidence,
     ...(autoTopUp
       ? {
@@ -558,7 +562,7 @@ export function detectBalanceRunway(
       : {}),
     ...(unassignedUsd === undefined
       ? {}
-      : { unassignedUsd: round2(unassignedUsd) }),
+      : { unassignedUsd: roundToTwoDecimals(unassignedUsd) }),
     ...(input.liveBalanceUnavailable ? { liveBalanceUnavailable: true } : {}),
   };
   const action = balanceAlertAction(metadata, money, t);
@@ -622,7 +626,7 @@ export function detectStaleReading(input: {
   const since =
     staleHours === null
       ? "no successful reading on record"
-      : `last good reading ${round2(staleHours)} hours ago`;
+      : `last good reading ${roundToTwoDecimals(staleHours)} hours ago`;
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: AlertSeverity.CRITICAL,
@@ -630,7 +634,7 @@ export function detectStaleReading(input: {
     dedupKey: `stale-reading:${provider}`,
     message: `${providerLabel} balance cannot be read (${since}): ${reason ?? "unknown reason"}. An empty balance would go unnoticed until it is fixed.`,
     metadata: {
-      staleHours: staleHours === null ? null : round2(staleHours),
+      staleHours: staleHours === null ? null : roundToTwoDecimals(staleHours),
       reason: reason ?? null,
     },
   };
@@ -767,13 +771,13 @@ export function detectCreditLowBalance(input: {
         ? { balanceCredits: balance, thresholdCredits: threshold }
         : {
             balanceCredits: activeKeyCredits,
-            balanceUsd: round2(balance),
-            thresholdUsd: round2(threshold),
+            balanceUsd: roundToTwoDecimals(balance),
+            thresholdUsd: roundToTwoDecimals(threshold),
             ...(input.unassigned === undefined
               ? {}
               : {
                   unassignedCredits: input.unassigned.credits,
-                  recoveryShortfallUsd: round2(
+                  recoveryShortfallUsd: roundToTwoDecimals(
                     Math.max(
                       0,
                       warningFloor - balance - input.unassigned.balance,
@@ -839,7 +843,7 @@ const KEY_THEFT_NOTE = (label: string): string =>
   `Key theft on ${label} is only visible in its own dashboard: this monitor cannot see calls made outside unbottled.ai.`;
 
 const pct = (part: number, whole: number): number =>
-  whole > 0 ? round2((part / whole) * 100) : 0;
+  whole > 0 ? roundToTwoDecimals((part / whole) * 100) : 0;
 
 function describeTopWallets(ledger: LedgerUsageBreakdown): string {
   return ledger.topWallets
@@ -877,20 +881,20 @@ function assessLedgerSpike(input: {
     };
   }
   const creditUsd = FINANCE_CONFIG.creditValueUsd;
-  const billedUsd = round2(ledger.billedCredits * creditUsd);
-  const packUsd = round2(ledger.packCredits * creditUsd);
-  const freeUsd = round2(ledger.freeCredits * creditUsd);
+  const billedUsd = roundToTwoDecimals(ledger.billedCredits * creditUsd);
+  const packUsd = roundToTwoDecimals(ledger.packCredits * creditUsd);
+  const freeUsd = roundToTwoDecimals(ledger.freeCredits * creditUsd);
   const covered = billedUsd >= input.spendUsd;
   const marginPct =
     billedUsd > 0
-      ? round2(((billedUsd - input.spendUsd) / billedUsd) * 100)
+      ? roundToTwoDecimals(((billedUsd - input.spendUsd) / billedUsd) * 100)
       : null;
   const top = describeTopWallets(ledger);
   const who = `${ledger.calls} calls from ${ledger.walletCount} wallet${ledger.walletCount === 1 ? "" : "s"}${top ? ` (top: ${top})` : ""}.`;
   const billed = `Billed ${money(billedUsd)} in credits (pack ${money(packUsd)}, free ${money(freeUsd)}) vs ${money(input.spendUsd)} estimated upstream cost`;
   const verdict = covered
     ? `${billed}, margin ${(marginPct ?? 0).toFixed(1)}%: covered, no loss.`
-    : `${billed}: billing does NOT cover the estimated cost (shortfall ${money(round2(input.spendUsd - billedUsd))}). Margin problem: check this provider's model pricing.`;
+    : `${billed}: billing does NOT cover the estimated cost (shortfall ${money(roundToTwoDecimals(input.spendUsd - billedUsd))}). Margin problem: check this provider's model pricing.`;
   return {
     severity: covered ? AlertSeverity.WARNING : AlertSeverity.CRITICAL,
     detail: `${who} ${verdict} ${note}`,
@@ -1180,7 +1184,7 @@ export function detectProviderAnomalies(input: {
     !ledgerAboveProvider &&
     receiptCost !== undefined &&
     receiptCost > 0 &&
-    round2(receiptCost) === round2(input.spendUsd);
+    roundToTwoDecimals(receiptCost) === roundToTwoDecimals(input.spendUsd);
   const estimatedCost = input.ledgerUsage?.estimatedUpstreamCostUsd ?? 0;
   const ledgerShortfall = input.spendUsd - (explainedCost ?? 0);
   // A small amount of estimated traffic cannot explain an arbitrarily large drain.
@@ -1195,15 +1199,16 @@ export function detectProviderAnomalies(input: {
     ledgerShortfall <= estimatedCost;
   const spendFacts = {
     provider: input.provider,
-    spendUsd: round2(input.spendUsd),
+    spendUsd: roundToTwoDecimals(input.spendUsd),
     ...(input.spendDay === undefined ? {} : { spendDay: input.spendDay }),
-    elapsedHours: round2(input.elapsedHours),
-    perHourUsd: round2(perHour),
+    elapsedHours: roundToTwoDecimals(input.elapsedHours),
+    perHourUsd: roundToTwoDecimals(perHour),
     trailingAvgHourlyUsd:
-      trailingPerHour === null ? null : round2(trailingPerHour),
+      trailingPerHour === null ? null : roundToTwoDecimals(trailingPerHour),
     trailingCoveredHours: input.trailing.coveredHours,
     trailingCoverage: input.trailing.coverage,
-    balanceUsd: input.balanceUsd === null ? null : round2(input.balanceUsd),
+    balanceUsd:
+      input.balanceUsd === null ? null : roundToTwoDecimals(input.balanceUsd),
   };
   const reconciledUsage = ledgerExplained ? input.ledgerUsage : undefined;
   const providerFacts = {
@@ -1224,17 +1229,20 @@ export function detectProviderAnomalies(input: {
     ledgerAboveProvider,
     ledgerUnderRecorded,
     ledgerUpstreamCostUsd: ledgerCost,
-    ledgerEstimatedUpstreamCostUsd: round2(estimatedCost),
+    ledgerEstimatedUpstreamCostUsd: roundToTwoDecimals(estimatedCost),
     ...(absorbedCost > 0
-      ? { ledgerAbsorbedCostUsd: round2(absorbedCost) }
+      ? { ledgerAbsorbedCostUsd: roundToTwoDecimals(absorbedCost) }
       : {}),
     ...(inFlightHoldCost > 0
-      ? { ledgerInFlightHoldCostUsd: round2(inFlightHoldCost) }
+      ? { ledgerInFlightHoldCostUsd: roundToTwoDecimals(inFlightHoldCost) }
       : {}),
     ...(receiptCost !== undefined && receiptCost > 0
-      ? { providerReceiptCostUsd: round2(receiptCost), providerReceiptsMatch }
+      ? {
+          providerReceiptCostUsd: roundToTwoDecimals(receiptCost),
+          providerReceiptsMatch,
+        }
       : {}),
-    ledgerShortfallUsd: round2(Math.max(0, ledgerShortfall)),
+    ledgerShortfallUsd: roundToTwoDecimals(Math.max(0, ledgerShortfall)),
     ...(reconciledUsage && {
       ledgerAction: "reconciled-provider-debit",
       ledgerCalls: reconciledUsage.calls,
@@ -1245,7 +1253,7 @@ export function detectProviderAnomalies(input: {
     topWallets: input.ledgerUsage ? describeTopWallets(input.ledgerUsage) : "",
     hourlySpendCapUsd: th.hourlySpendCapUsd,
     ...(isDaily && comparedBaseline !== null
-      ? { trailingAvgDailyUsd: round2(comparedBaseline) }
+      ? { trailingAvgDailyUsd: roundToTwoDecimals(comparedBaseline) }
       : {}),
     drainRatio:
       comparedBaseline !== null && comparedBaseline > 0
@@ -1379,12 +1387,16 @@ export function detectDayAnomalies(
   // users consumed on it (internalBilled); calculateCreditCost bills upstream x
   // markup per turn, so this is always >= cost for real user usage. Use whichever
   // basis is larger so real sales revenue still counts once it flows.
-  const coverageUsd = round2(
+  const coverageUsd = roundToTwoDecimals(
     Math.max(margin.netRevenueUsd, facts.internalBilledUsd),
   );
-  const coverageMarginUsd = round2(coverageUsd - facts.upstreamCostUsd);
+  const coverageMarginUsd = roundToTwoDecimals(
+    coverageUsd - facts.upstreamCostUsd,
+  );
   const coverageMarginPct =
-    coverageUsd > 0 ? round2((coverageMarginUsd / coverageUsd) * 100) : null;
+    coverageUsd > 0
+      ? roundToTwoDecimals((coverageMarginUsd / coverageUsd) * 100)
+      : null;
   // Only judge margin / billing-gap when a substantive amount was actually billed
   // to compare the measured cost against. A tiny billed figure next to a measured
   // cost is a sampling / day-boundary artifact (sparse provider balance readings
@@ -1396,8 +1408,8 @@ export function detectDayAnomalies(
   const base = {
     day: facts.day,
     netRevenueUsd: margin.netRevenueUsd,
-    internalBilledUsd: round2(facts.internalBilledUsd),
-    upstreamCostUsd: round2(facts.upstreamCostUsd),
+    internalBilledUsd: roundToTwoDecimals(facts.internalBilledUsd),
+    upstreamCostUsd: roundToTwoDecimals(facts.upstreamCostUsd),
     coverageMarginUsd,
     coverageMarginPct,
     coverageUsd,
@@ -1444,10 +1456,10 @@ export function detectDayAnomalies(
     });
   }
 
-  const protectiveRefundsUsd = round2(
+  const protectiveRefundsUsd = roundToTwoDecimals(
     Math.min(facts.refundsUsd, Math.max(0, facts.protectiveRefundsUsd ?? 0)),
   );
-  const customerRefundsUsd = round2(
+  const customerRefundsUsd = roundToTwoDecimals(
     Math.max(0, facts.refundsUsd - protectiveRefundsUsd),
   );
   const protectiveRefundCount = Math.min(
@@ -1477,11 +1489,11 @@ export function detectDayAnomalies(
         message: `Refund spike on ${facts.day}: ${refunded} of ${paid} payments from that day received a customer refund (${refundRate.toFixed(1)}%, limit ${th.refundRatePct}%). Refunds posted that day: ${money(customerRefundsUsd)} to customers${protectiveNote}.`,
         metadata: {
           day: facts.day,
-          refundsUsd: round2(facts.refundsUsd),
+          refundsUsd: roundToTwoDecimals(facts.refundsUsd),
           customerRefundsUsd,
           protectiveRefundsUsd,
-          grossRevenueUsd: round2(facts.grossRevenueUsd),
-          refundRatePct: round2(refundRate),
+          grossRevenueUsd: roundToTwoDecimals(facts.grossRevenueUsd),
+          refundRatePct: roundToTwoDecimals(refundRate),
           cohortPaidCount: paid,
           cohortRefundedCount: refunded,
           refundCount: facts.refundCount,
@@ -1502,7 +1514,7 @@ export function detectDayAnomalies(
       metadata: {
         day: facts.day,
         disputeCount: facts.disputeCount,
-        disputesUsd: round2(facts.disputesUsd),
+        disputesUsd: roundToTwoDecimals(facts.disputesUsd),
       },
     });
   }
@@ -1521,7 +1533,7 @@ export function detectDayAnomalies(
       metadata: {
         day: facts.day,
         cancellationCount: facts.cancellationCount,
-        trailingAvg: round2(facts.trailingAvgCancellations),
+        trailingAvg: roundToTwoDecimals(facts.trailingAvgCancellations),
       },
     });
   }

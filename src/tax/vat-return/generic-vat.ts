@@ -4,6 +4,8 @@
  * VAT return tool works for every company worldwide.
  */
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import type { CountryFilingLine } from "./de-ustva";
 import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
 
@@ -12,8 +14,6 @@ export interface GenericVatResult {
   csv: string;
   csvFileName: string;
 }
-
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
@@ -59,9 +59,11 @@ export function summarizeVatRows(
     }
   }
   return {
-    outputVat: round2(outputVat),
-    inputVat: round2(inputVat),
-    netDue: round2(round2(outputVat) - round2(inputVat)),
+    outputVat: roundToTwoDecimals(outputVat),
+    inputVat: roundToTwoDecimals(inputVat),
+    netDue: roundToTwoDecimals(
+      roundToTwoDecimals(outputVat) - roundToTwoDecimals(inputVat),
+    ),
   };
 }
 
@@ -112,8 +114,8 @@ export function buildGenericVatReturn(
   for (const [ratePct, bucket] of [...outputByRate.entries()].toSorted(
     (a, b) => b[0] - a[0],
   )) {
-    const base = round2(bucket.base);
-    const tax = round2(bucket.tax);
+    const base = roundToTwoDecimals(bucket.base);
+    const tax = roundToTwoDecimals(bucket.tax);
     totalOutputBase += base;
     totalOutputTax += tax;
     lines.push({
@@ -126,7 +128,7 @@ export function buildGenericVatReturn(
     });
   }
 
-  const totalExempt = round2(
+  const totalExempt = roundToTwoDecimals(
     zeroRated.euGoods +
       zeroRated.exports +
       zeroRated.otherExempt +
@@ -143,13 +145,13 @@ export function buildGenericVatReturn(
   }
 
   if (reverseTax !== 0 || reverseBase !== 0) {
-    totalOutputTax += round2(reverseTax);
+    totalOutputTax += roundToTwoDecimals(reverseTax);
     lines.push({
       line: "RC-IN",
       key: "reverseCharge",
       label: "Reverse-charge acquisitions",
-      base: round2(reverseBase),
-      amount: round2(reverseTax),
+      base: roundToTwoDecimals(reverseBase),
+      amount: roundToTwoDecimals(reverseTax),
     });
   }
 
@@ -157,8 +159,8 @@ export function buildGenericVatReturn(
     line: "OUT-TOT",
     key: "outTotal",
     label: "Total output VAT",
-    base: round2(totalOutputBase + totalExempt),
-    amount: round2(totalOutputTax),
+    base: roundToTwoDecimals(totalOutputBase + totalExempt),
+    amount: roundToTwoDecimals(totalOutputTax),
     isTotal: true,
   });
 
@@ -166,11 +168,11 @@ export function buildGenericVatReturn(
     line: "IN-VAT",
     key: "inputVat",
     label: "Deductible input VAT",
-    base: round2(inputBase),
-    amount: round2(inputTax),
+    base: roundToTwoDecimals(inputBase),
+    amount: roundToTwoDecimals(inputTax),
   });
 
-  const netPayable = round2(totalOutputTax - inputTax);
+  const netPayable = roundToTwoDecimals(totalOutputTax - inputTax);
   lines.push({
     line: "NET-VAT",
     key: netPayable >= 0 ? "netPayable" : "netRefundable",

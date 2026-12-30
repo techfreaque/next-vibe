@@ -20,6 +20,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
+import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBills } from "@/payment/db";
 import { matchReverseChargeVendors } from "@/tax/vat-return/bank-reverse-charge";
 
@@ -59,8 +60,6 @@ export interface SpendPeriod {
   until: Date;
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
-
 /** Calendar year in UTC as a half-open period. */
 export function yearPeriod(year: number): SpendPeriod {
   return {
@@ -87,7 +86,10 @@ function addTotal(
 
 export function toMoneyTotals(totals: Map<string, number>): MoneyTotal[] {
   return [...totals.entries()]
-    .map(([currency, amount]) => ({ currency, amount: round2(amount) }))
+    .map(([currency, amount]) => ({
+      currency,
+      amount: roundToTwoDecimals(amount),
+    }))
     .toSorted((a, b) => a.currency.localeCompare(b.currency));
 }
 
@@ -263,7 +265,7 @@ export async function loadVendorBankPayments(input: {
       vendorId,
       companyId: row.companyId,
       bookedDate: row.bookedDate,
-      amount: round2(-Number(row.amount)),
+      amount: roundToTwoDecimals(-Number(row.amount)),
       currency: row.currency,
       counterparty: row.counterparty,
       description: row.description,

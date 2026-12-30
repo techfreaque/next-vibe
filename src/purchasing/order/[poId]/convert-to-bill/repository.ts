@@ -20,6 +20,7 @@ import { z } from "zod";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import {
@@ -38,8 +39,6 @@ import {
 import type definition from "./definition";
 
 const UNITS = 10_000;
-const round2 = (value: number): number => Math.round(value * 100) / 100;
-
 /**
  * Received-minus-billed quantity per PO line. The last bill for a line takes
  * the remaining agreed net and VAT, so the bills of a PO add up to the PO
@@ -89,11 +88,11 @@ export function billableLines(
     const quantity = billableUnits / UNITS;
     const net = last
       ? (Math.round(agreedNet * UNITS) - Math.round(prior.net * UNITS)) / UNITS
-      : round2((agreedNet * billableUnits) / orderedUnits);
+      : roundToTwoDecimals((agreedNet * billableUnits) / orderedUnits);
     const tax = last
       ? (Math.round(line.taxAmount * UNITS) - Math.round(prior.tax * UNITS)) /
         UNITS
-      : round2((line.taxAmount * billableUnits) / orderedUnits);
+      : roundToTwoDecimals((line.taxAmount * billableUnits) / orderedUnits);
     if (net < 0 || tax < 0) {
       return null;
     }

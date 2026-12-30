@@ -16,6 +16,8 @@
 
 import { createHash } from "node:crypto";
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import {
   AUDIT_CONTROL_RULES,
   AUDIT_WEEKDAYS,
@@ -98,10 +100,6 @@ function utcWeekday(isoDay: string): number {
 
 function weekdayName(isoDay: string): AuditWeekday {
   return AUDIT_WEEKDAYS[utcWeekday(isoDay)] ?? AUDIT_WEEKDAYS[0];
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 function round4(value: number): number {
@@ -395,7 +393,9 @@ export function detectUnusualJournalEntries(
       .filter((line) => line.side === "DEBIT")
       .map((line) => line.amount);
     const entryAmount = debitAmounts.every((amount) => amount !== null)
-      ? round2(debitAmounts.reduce((sum, amount) => sum + (amount ?? 0), 0))
+      ? roundToTwoDecimals(
+          debitAmounts.reduce((sum, amount) => sum + (amount ?? 0), 0),
+        )
       : null;
     if (entryAmount !== null) {
       evidence.amount = entryAmount;
@@ -463,13 +463,15 @@ export function detectUnusualJournalEntries(
       evidence.accountName = line.accountName;
       evidence.accountType = line.accountType;
       evidence.lineSide = line.side;
-      evidence.mean = round2(stats.mean);
-      evidence.stddev = round2(stats.stddev);
-      evidence.median = round2(stats.median);
+      evidence.mean = roundToTwoDecimals(stats.mean);
+      evidence.stddev = roundToTwoDecimals(stats.stddev);
+      evidence.median = roundToTwoDecimals(stats.median);
       evidence.historicalCount = stats.count;
       evidence.zScore =
-        stats.stddev > 0 ? round2((amount - stats.mean) / stats.stddev) : null;
-      evidence.amount ??= round2(amount);
+        stats.stddev > 0
+          ? roundToTwoDecimals((amount - stats.mean) / stats.stddev)
+          : null;
+      evidence.amount ??= roundToTwoDecimals(amount);
     }
     if (unusualSide) {
       subKinds.push("UNUSUAL_ACCOUNT_SIDE");
@@ -479,7 +481,7 @@ export function detectUnusualJournalEntries(
         evidence.accountType = unusualSide.line.accountType;
         evidence.lineSide = unusualSide.line.side;
         evidence.historicalCount = unusualSide.count;
-        evidence.amount ??= round2(unusualSide.amount);
+        evidence.amount ??= roundToTwoDecimals(unusualSide.amount);
       }
     }
 
@@ -562,7 +564,7 @@ export function detectUnpublishedSupplierIbans(
           newIban: iban,
           verifiedOn: published.checkedOn,
           publishedIbanCount: published.ibans.length,
-          amount: round2(bill.total),
+          amount: roundToTwoDecimals(bill.total),
           currency: bill.currency,
           issueDate: bill.issueDate,
           recordedDate: bill.recordedAt.slice(0, 10),
@@ -624,7 +626,7 @@ export function detectSupplierIbanChanges(
               newIban: iban,
               previousBillId: lastApproved.bill.id,
               previousBillNumber: lastApproved.bill.billNumber,
-              amount: round2(bill.total),
+              amount: roundToTwoDecimals(bill.total),
               currency: bill.currency,
               issueDate: bill.issueDate,
               recordedDate: bill.recordedAt.slice(0, 10),
@@ -731,7 +733,7 @@ export function detectSuspiciousSupplierPayments(
             supplierTaxId: anchor.supplierTaxId,
             billIds: cluster.map((bill) => bill.id),
             billNumbers: cluster.map(billLabel),
-            combinedAmount: round2(combinedCents / 100),
+            combinedAmount: roundToTwoDecimals(combinedCents / 100),
             threshold,
             currency: input.currency,
             windowDays: profile.supplier.splitWindowDays,
@@ -774,8 +776,8 @@ export function detectSuspiciousSupplierPayments(
               supplierTaxId: anchor.supplierTaxId,
               billIds: cluster.map((bill) => bill.id),
               billNumbers: cluster.map(billLabel),
-              amount: round2(anchor.total),
-              combinedAmount: round2(
+              amount: roundToTwoDecimals(anchor.total),
+              combinedAmount: roundToTwoDecimals(
                 cluster.reduce((sum, bill) => sum + toCents(bill.total), 0) /
                   100,
               ),
@@ -860,7 +862,7 @@ export function detectUnrecordedLiabilities(
           supplierTaxId: bill.supplierTaxId,
           billNumber: bill.billNumber,
           billIds: [bill.id],
-          amount: round2(bill.total),
+          amount: roundToTwoDecimals(bill.total),
           currency: bill.currency,
           issueDate: bill.issueDate,
           recordedDate,
@@ -884,7 +886,7 @@ export function detectUnrecordedLiabilities(
     ) {
       continue;
     }
-    const outflow = round2(Math.abs(line.amount));
+    const outflow = roundToTwoDecimals(Math.abs(line.amount));
     results.push(
       candidate(input, {
         ruleCode: "UNRECORDED_LIABILITY",
@@ -999,9 +1001,9 @@ function topAccountDrivers(
       accountId: delta.accountId,
       code: delta.code,
       name: delta.name,
-      currentAmount: round2(delta.currentAmount),
-      priorAmount: round2(delta.priorAmount),
-      deltaAmount: round2(delta.currentAmount - delta.priorAmount),
+      currentAmount: roundToTwoDecimals(delta.currentAmount),
+      priorAmount: roundToTwoDecimals(delta.priorAmount),
+      deltaAmount: roundToTwoDecimals(delta.currentAmount - delta.priorAmount),
     }))
     .filter((account) => account.deltaAmount !== 0)
     .toSorted(
@@ -1015,7 +1017,7 @@ function topAccountDrivers(
 function relativeChangePercent(current: number, prior: number): number | null {
   return prior === 0
     ? null
-    : round2(((current - prior) / Math.abs(prior)) * 100);
+    : roundToTwoDecimals(((current - prior) / Math.abs(prior)) * 100);
 }
 
 export function detectMarginDeterioration(
@@ -1121,8 +1123,8 @@ export function detectFinancialWeakness(
           subKinds: ["NEGATIVE_EQUITY"],
           metricName: "TOTAL_EQUITY",
           currency: input.currency,
-          currentValue: round2(current.totalEquity),
-          priorValue: prior ? round2(prior.totalEquity) : null,
+          currentValue: roundToTwoDecimals(current.totalEquity),
+          priorValue: prior ? roundToTwoDecimals(prior.totalEquity) : null,
           threshold: 0,
           ...period,
         },
@@ -1209,7 +1211,7 @@ export function detectRatioAnomalies(
           currentValue: round4(current),
           priorValue: round4(previous),
           deltaPercent: relativeChangePercent(current, previous),
-          threshold: round2(rules.jumpFraction * 100),
+          threshold: roundToTwoDecimals(rules.jumpFraction * 100),
           periodFrom: input.periodFrom,
           periodTo: input.periodTo,
         },

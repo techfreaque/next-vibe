@@ -12,6 +12,8 @@
  * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2026
  */
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import type { VatFilingLineKey } from "./line-keys";
 import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
 
@@ -70,7 +72,6 @@ export interface DeEurSummaryResult {
   csvFileName: string;
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 const wholeEur = (value: number): number => Math.trunc(value);
 
 function escXml(value: string): string {
@@ -167,24 +168,24 @@ export function buildDeUstva(
   }
 
   // Official UStVA bases are truncated to full EUR (Abrundung auf volle Euro)
-  const kz81 = wholeEur(round2(base19));
-  const kz81Tax = round2(tax19);
-  const kz86 = wholeEur(round2(base7));
-  const kz86Tax = round2(tax7);
-  const kz41 = wholeEur(round2(zeroRated.euGoods));
-  const kz43 = wholeEur(round2(zeroRated.exports));
-  const kz45 = wholeEur(round2(zeroRated.euServicesReverseCharge));
-  const kz48 = wholeEur(round2(zeroRated.otherExempt));
-  const kz46 = wholeEur(round2(reverseBase));
-  const kz47 = round2(reverseTax);
-  const kz84 = wholeEur(round2(thirdCountryBase));
-  const kz85 = round2(thirdCountryTax);
-  const kz66 = round2(inputVatDomestic);
-  const kz67 = round2(inputVatReverse);
+  const kz81 = wholeEur(roundToTwoDecimals(base19));
+  const kz81Tax = roundToTwoDecimals(tax19);
+  const kz86 = wholeEur(roundToTwoDecimals(base7));
+  const kz86Tax = roundToTwoDecimals(tax7);
+  const kz41 = wholeEur(roundToTwoDecimals(zeroRated.euGoods));
+  const kz43 = wholeEur(roundToTwoDecimals(zeroRated.exports));
+  const kz45 = wholeEur(roundToTwoDecimals(zeroRated.euServicesReverseCharge));
+  const kz48 = wholeEur(roundToTwoDecimals(zeroRated.otherExempt));
+  const kz46 = wholeEur(roundToTwoDecimals(reverseBase));
+  const kz47 = roundToTwoDecimals(reverseTax);
+  const kz84 = wholeEur(roundToTwoDecimals(thirdCountryBase));
+  const kz85 = roundToTwoDecimals(thirdCountryTax);
+  const kz66 = roundToTwoDecimals(inputVatDomestic);
+  const kz67 = roundToTwoDecimals(inputVatReverse);
 
-  const totalOutputVat = round2(kz81Tax + kz86Tax + kz47 + kz85);
-  const totalInputVat = round2(kz66 + kz67);
-  const kz83 = round2(totalOutputVat - totalInputVat);
+  const totalOutputVat = roundToTwoDecimals(kz81Tax + kz86Tax + kz47 + kz85);
+  const totalInputVat = roundToTwoDecimals(kz66 + kz67);
+  const kz83 = roundToTwoDecimals(totalOutputVat - totalInputVat);
 
   const lines: CountryFilingLine[] = [
     {
@@ -370,9 +371,13 @@ export function buildDeSmallBusinessAnnual(
         key,
         label,
         base: wholeEur(
-          round2(group.reduce((sum, row) => sum + row.taxableAmount, 0)),
+          roundToTwoDecimals(
+            group.reduce((sum, row) => sum + row.taxableAmount, 0),
+          ),
         ),
-        amount: round2(group.reduce((sum, row) => sum + row.taxAmount, 0)),
+        amount: roundToTwoDecimals(
+          group.reduce((sum, row) => sum + row.taxAmount, 0),
+        ),
       };
     },
   );
@@ -381,7 +386,9 @@ export function buildDeSmallBusinessAnnual(
     line: "Zeile 74",
     key: "deZeile74",
     label: "Summe zugeordnete Umsatzsteuer nach § 13b vor Vorauszahlungen",
-    amount: round2(lines.reduce((sum, line) => sum + line.amount, 0)),
+    amount: roundToTwoDecimals(
+      lines.reduce((sum, line) => sum + line.amount, 0),
+    ),
     isTotal: true,
   });
   const csv = [
@@ -411,19 +418,19 @@ export function buildSmallBusinessEurSummary(
     (a) => a.kind === "expense" && Math.abs(a.amount) > 0.0001,
   );
 
-  const totalRevenue = round2(
+  const totalRevenue = roundToTwoDecimals(
     revenueRows.reduce((sum, r) => sum + r.amount, 0),
   );
-  const totalExpenses = round2(
+  const totalExpenses = roundToTwoDecimals(
     expenseRows.reduce((sum, r) => sum + r.amount, 0),
   );
-  const netSurplus = round2(totalRevenue - totalExpenses);
+  const netSurplus = roundToTwoDecimals(totalRevenue - totalExpenses);
 
   const lines: CountryFilingLine[] = [
     ...revenueRows.map((r) => ({
       line: r.code,
       label: r.name,
-      amount: round2(r.amount),
+      amount: roundToTwoDecimals(r.amount),
     })),
     {
       line: "EÜR-E",
@@ -438,7 +445,7 @@ export function buildSmallBusinessEurSummary(
     ...expenseRows.map((r) => ({
       line: r.code,
       label: r.name,
-      amount: -round2(r.amount),
+      amount: -roundToTwoDecimals(r.amount),
     })),
     {
       line: "EÜR-A",

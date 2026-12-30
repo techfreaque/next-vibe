@@ -7,6 +7,8 @@
  * Pure builder; amounts in EUR. Tooling, not tax advice.
  */
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import type { CountryFilingLine } from "./de-ustva";
 import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
 
@@ -31,8 +33,6 @@ export interface AtUvaResult {
   unmapped: VatReportRow[];
   missingVatId: boolean;
 }
-
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function escXml(value: string): string {
   return value
@@ -97,15 +97,15 @@ export function buildAtUva(
     }
   }
 
-  const kz011 = round2(zeroRated.exports);
-  const kz017 = round2(zeroRated.euGoods);
-  const kz022Base = round2(base20);
-  const kz022Tax = round2(tax20);
-  const kz029Base = round2(base10);
-  const kz029Tax = round2(tax10);
-  const kz006Base = round2(base13);
-  const kz006Tax = round2(tax13);
-  const kz000 = round2(
+  const kz011 = roundToTwoDecimals(zeroRated.exports);
+  const kz017 = roundToTwoDecimals(zeroRated.euGoods);
+  const kz022Base = roundToTwoDecimals(base20);
+  const kz022Tax = roundToTwoDecimals(tax20);
+  const kz029Base = roundToTwoDecimals(base10);
+  const kz029Tax = roundToTwoDecimals(tax10);
+  const kz006Base = roundToTwoDecimals(base13);
+  const kz006Tax = roundToTwoDecimals(tax13);
+  const kz000 = roundToTwoDecimals(
     kz022Base +
       kz029Base +
       kz006Base +
@@ -114,9 +114,11 @@ export function buildAtUva(
       zeroRated.otherExempt +
       zeroRated.euServicesReverseCharge,
   );
-  const kz057 = round2(reverseTax);
-  const kz060 = round2(inputVat);
-  const kz095 = round2(kz022Tax + kz029Tax + kz006Tax + kz057 - kz060);
+  const kz057 = roundToTwoDecimals(reverseTax);
+  const kz060 = roundToTwoDecimals(inputVat);
+  const kz095 = roundToTwoDecimals(
+    kz022Tax + kz029Tax + kz006Tax + kz057 - kz060,
+  );
 
   const lines: CountryFilingLine[] = [
     {

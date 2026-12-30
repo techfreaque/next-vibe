@@ -35,6 +35,7 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { roundToTwoDecimals } from "@/finance/money";
 import {
   type OnHandLevel,
   splitAmount,
@@ -132,7 +133,6 @@ type BillPosting = Pick<
   "id" | "companyId" | "currency" | "journalEntryId" | "metadata"
 >;
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 const round4 = (value: number): number => Math.round(value * 10_000) / 10_000;
 
 /** Posted, unreversed AP_BILL lines of a bill with their account subtype. */
@@ -617,8 +617,11 @@ export async function buildCreditNotePosting(
       decimalToUnits(prior?.subtotal ?? 0) + decimalToUnits(note.subtotal) >=
       decimalToUnits(bill.subtotal);
     const eurAmount = creditsRest
-      ? Math.max(0, round2(charge.eurAmount - Number(prior?.eurAmount ?? 0)))
-      : round2(charge.eurAmount * share);
+      ? Math.max(
+          0,
+          roundToTwoDecimals(charge.eurAmount - Number(prior?.eurAmount ?? 0)),
+        )
+      : roundToTwoDecimals(charge.eurAmount * share);
     if (eurAmount > 0) {
       // Mirror the bill's own reverse-charge legs: same accounts, same
       // currency (whatever the bill posted them in).
@@ -643,10 +646,10 @@ export async function buildCreditNotePosting(
         },
       );
       reverseCharge = {
-        base: round2(charge.base * share),
-        amount: round2(charge.amount * share),
+        base: roundToTwoDecimals(charge.base * share),
+        amount: roundToTwoDecimals(charge.amount * share),
         ratePercent: charge.ratePercent,
-        eurBase: round2(charge.eurBase * share),
+        eurBase: roundToTwoDecimals(charge.eurBase * share),
         eurAmount,
         scope: charge.scope ?? null,
         taxDate: note.issueDate.toISOString().slice(0, 10),

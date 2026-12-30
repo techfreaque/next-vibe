@@ -45,6 +45,7 @@ import { loadOwnerSelfPurchaseExternalIds } from "@/chart-of-accounts/shared/own
 import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
+import { roundToTwoDecimals } from "@/finance/money";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { paymentAccountingEnv } from "@/payment/accounting/env";
@@ -125,7 +126,6 @@ import {
   repeatsDeliveredDayAlert,
   resolveThresholds,
   REVENUE_DAY_ALERT_TYPES,
-  round2,
   spendAfterPossibleTopUp,
   type SpendBasis,
   spendBetween,
@@ -468,9 +468,9 @@ export const defaultFinanceDeps: FinanceDeps = {
         estimatedUpstreamCostUsd: totals.estimatedUpstreamCostUsd,
         absorbedCostUsd: absorbedUsd,
         inFlightHoldCostUsd,
-        billedCredits: round2(billedCredits),
-        packCredits: round2(billedCredits - freeCredits),
-        freeCredits: round2(freeCredits),
+        billedCredits: roundToTwoDecimals(billedCredits),
+        packCredits: roundToTwoDecimals(billedCredits - freeCredits),
+        freeCredits: roundToTwoDecimals(freeCredits),
         walletCount: wallets.length,
         topWallets: wallets
           .slice(0, FINANCE_CONFIG.ledgerTopWallets)
@@ -480,7 +480,7 @@ export const defaultFinanceDeps: FinanceDeps = {
               : w.leadId
                 ? `lead ${w.leadId}`
                 : `wallet ${w.walletId}`,
-            credits: round2(w.credits),
+            credits: roundToTwoDecimals(w.credits),
           })),
       };
     },
@@ -1244,7 +1244,8 @@ export class FinanceRepository {
         if (
           managementKey &&
           apiKey &&
-          round2(providerReceiptCostUsd ?? 0) !== round2(delta.spendUsd)
+          roundToTwoDecimals(providerReceiptCostUsd ?? 0) !==
+            roundToTwoDecimals(delta.spendUsd)
         ) {
           try {
             const activity = await reconcileOpenRouterGenerationSpend(
@@ -1266,7 +1267,8 @@ export class FinanceRepository {
               );
             } else if (
               activity.status === "matched" &&
-              round2(activity.costUsd) === round2(delta.spendUsd)
+              roundToTwoDecimals(activity.costUsd) ===
+                roundToTwoDecimals(delta.spendUsd)
             ) {
               // The two receipt sources can include the same generation.
               providerReceiptCostUsd = activity.costUsd;
@@ -2199,12 +2201,14 @@ export class FinanceRepository {
         await tx.insert(financeRevenueSnapshots).values({
           source,
           day: new Date(`${key}T00:00:00.000Z`),
-          grossUsd: round2(day.grossUsd),
-          refundsUsd: round2(day.refundsUsd),
-          disputesUsd: round2(day.disputesUsd),
-          netUsd: round2(day.grossUsd - day.refundsUsd - day.disputesUsd),
-          payoutsUsd: round2(day.payoutsUsd),
-          feesUsd: round2(day.feesUsd),
+          grossUsd: roundToTwoDecimals(day.grossUsd),
+          refundsUsd: roundToTwoDecimals(day.refundsUsd),
+          disputesUsd: roundToTwoDecimals(day.disputesUsd),
+          netUsd: roundToTwoDecimals(
+            day.grossUsd - day.refundsUsd - day.disputesUsd,
+          ),
+          payoutsUsd: roundToTwoDecimals(day.payoutsUsd),
+          feesUsd: roundToTwoDecimals(day.feesUsd),
           paymentCount: day.paymentCount,
           refundCount: day.refundCount,
           disputeCount: day.disputeCount,
@@ -2358,7 +2362,7 @@ export class FinanceRepository {
       .groupBy(financeProviderSnapshots.provider);
     const perProvider: Record<string, number> = {};
     for (const row of spendRows) {
-      perProvider[row.provider] = round2(row.spend);
+      perProvider[row.provider] = roundToTwoDecimals(row.spend);
     }
     const [hours] = await db
       .select({
@@ -2465,26 +2469,26 @@ export class FinanceRepository {
       gapToleranceHours: FINANCE_CONFIG.costGapToleranceHours,
     });
     // Usage-priced spend measured from snapshots (per-call / per-token).
-    const variableCost = round2(
+    const variableCost = roundToTwoDecimals(
       Object.values(input.perProvider).reduce((a, b) => a + b, 0),
     );
     // Flat-rate plans (Gab Plus) cost the same whether used or not: their
     // monthly fee is spread over the days of the month and folded in.
     const perProvider: Record<string, number> = { ...input.perProvider };
     for (const fixed of FinanceRepository.fixedCosts()) {
-      perProvider[fixed.source] = round2(
+      perProvider[fixed.source] = roundToTwoDecimals(
         (perProvider[fixed.source] ?? 0) +
           fixed.monthlyUsd / daysInUtcMonth(dayStart),
       );
     }
-    const measuredCost = round2(
+    const measuredCost = roundToTwoDecimals(
       Object.values(perProvider).reduce((a, b) => a + b, 0),
     );
-    const processorFeesUsd = round2(revenue.feesUsd);
+    const processorFeesUsd = roundToTwoDecimals(revenue.feesUsd);
     // NONE: cost unknown, store NULL (never 0). PARTIAL/COMPLETE: store what we measured.
     const upstreamCostUsd =
       coverage === CostCoverage.NONE ? null : measuredCost;
-    const netRevenueUsd = round2(
+    const netRevenueUsd = roundToTwoDecimals(
       revenue.grossUsd - revenue.refundsUsd - revenue.disputesUsd,
     );
     // Margin only when the whole day's cost is trustworthy.
@@ -2505,21 +2509,23 @@ export class FinanceRepository {
     // without the flat plan fee (that is not billed per call by design).
     const billingGapPct =
       margin && internalBilledUsd > 0
-        ? round2(((variableCost - internalBilledUsd) / internalBilledUsd) * 100)
+        ? roundToTwoDecimals(
+            ((variableCost - internalBilledUsd) / internalBilledUsd) * 100,
+          )
         : null;
 
     if (input.persist) {
       const values = {
         day: dayStart,
-        grossRevenueUsd: round2(revenue.grossUsd),
-        refundsUsd: round2(revenue.refundsUsd),
-        disputesUsd: round2(revenue.disputesUsd),
+        grossRevenueUsd: roundToTwoDecimals(revenue.grossUsd),
+        refundsUsd: roundToTwoDecimals(revenue.refundsUsd),
+        disputesUsd: roundToTwoDecimals(revenue.disputesUsd),
         netRevenueUsd,
         processorFeesUsd,
         upstreamCostUsd,
         grossMarginUsd,
         grossMarginPct,
-        internalBilledUsd: round2(internalBilledUsd),
+        internalBilledUsd: roundToTwoDecimals(internalBilledUsd),
         billingGapPct,
         cancellationCount: revenue.cancellationCount,
         perProviderSpend: perProvider,
@@ -2535,19 +2541,19 @@ export class FinanceRepository {
     return {
       report: {
         day: dayKey(dayStart),
-        grossRevenueUsd: round2(revenue.grossUsd),
-        refundsUsd: round2(revenue.refundsUsd),
-        customerRefundsUsd: round2(
+        grossRevenueUsd: roundToTwoDecimals(revenue.grossUsd),
+        refundsUsd: roundToTwoDecimals(revenue.refundsUsd),
+        customerRefundsUsd: roundToTwoDecimals(
           Math.max(0, revenue.refundsUsd - revenue.protectiveRefundsUsd),
         ),
-        protectiveRefundsUsd: round2(revenue.protectiveRefundsUsd),
-        disputesUsd: round2(revenue.disputesUsd),
+        protectiveRefundsUsd: roundToTwoDecimals(revenue.protectiveRefundsUsd),
+        disputesUsd: roundToTwoDecimals(revenue.disputesUsd),
         netRevenueUsd,
         processorFeesUsd,
         upstreamCostUsd,
         grossMarginUsd,
         grossMarginPct,
-        internalBilledUsd: round2(internalBilledUsd),
+        internalBilledUsd: roundToTwoDecimals(internalBilledUsd),
         costCoverage: coverage,
       },
       revenue,
@@ -2609,7 +2615,9 @@ export class FinanceRepository {
     );
     if (isToday) {
       for (const [provider, spend] of runSpend) {
-        perProvider[provider] = round2((perProvider[provider] ?? 0) + spend);
+        perProvider[provider] = roundToTwoDecimals(
+          (perProvider[provider] ?? 0) + spend,
+        );
       }
     }
     return FinanceRepository.finalizeDay({
@@ -3354,7 +3362,8 @@ export class FinanceRepository {
         message: `${providerLabel(source)} refuses calls because our credits are used up${balanceUsd === null ? "" : ` (balance $${balanceUsd.toFixed(2)})`}. Top up now, or raise the API key's spend limit if the wallet still has credits.`,
         metadata: {
           provider: source,
-          balanceUsd: balanceUsd === null ? null : round2(balanceUsd),
+          balanceUsd:
+            balanceUsd === null ? null : roundToTwoDecimals(balanceUsd),
           detectedAt: now.toISOString(),
         },
       },
@@ -3495,11 +3504,14 @@ export class FinanceRepository {
       const days = consumption
         .map((c) => ({
           day: c.bucket.slice(0, 10),
-          cashNetUsd: round2(cashByDay.get(c.bucket.slice(0, 10)) ?? 0),
-          earnedUsd: round2(c.earnedUsd),
-          providerCostUsd: round2(c.costTotalUsd),
-          aiMarginUsd: round2(c.aiMarginUsd),
-          aiMarginPct: c.aiMarginPct === null ? null : round2(c.aiMarginPct),
+          cashNetUsd: roundToTwoDecimals(
+            cashByDay.get(c.bucket.slice(0, 10)) ?? 0,
+          ),
+          earnedUsd: roundToTwoDecimals(c.earnedUsd),
+          providerCostUsd: roundToTwoDecimals(c.costTotalUsd),
+          aiMarginUsd: roundToTwoDecimals(c.aiMarginUsd),
+          aiMarginPct:
+            c.aiMarginPct === null ? null : roundToTwoDecimals(c.aiMarginPct),
         }))
         .toReversed();
       const sum = (pick: (c: (typeof consumption)[number]) => number): number =>
@@ -3542,7 +3554,9 @@ export class FinanceRepository {
             usedCredits: q.usedCredits,
             remainingCredits: q.remainingCredits,
             paceLimitCredits:
-              q.paceLimitCredits === null ? null : round2(q.paceLimitCredits),
+              q.paceLimitCredits === null
+                ? null
+                : roundToTwoDecimals(q.paceLimitCredits),
             reserveCredits: q.reserveCredits,
             burning: q.burning,
             resetsAt: q.resetsAt,
@@ -3552,15 +3566,18 @@ export class FinanceRepository {
           }),
         ),
         week: {
-          earnedUsd: round2(earned),
-          providerCostUsd: round2(providerCost),
-          aiMarginUsd: round2(aiMargin),
-          aiMarginPct: earned > 0 ? round2((aiMargin / earned) * 100) : null,
+          earnedUsd: roundToTwoDecimals(earned),
+          providerCostUsd: roundToTwoDecimals(providerCost),
+          aiMarginUsd: roundToTwoDecimals(aiMargin),
+          aiMarginPct:
+            earned > 0 ? roundToTwoDecimals((aiMargin / earned) * 100) : null,
           paidMarginPct:
-            earned > 0 ? round2((paidMargin / earned) * 100) : null,
-          freeListUsd: round2(sum((c) => c.freeListUsd)),
-          cashNetUsd: round2(rollups.reduce((a, r) => a + r.netRevenueUsd, 0)),
-          processorFeesUsd: round2(
+            earned > 0 ? roundToTwoDecimals((paidMargin / earned) * 100) : null,
+          freeListUsd: roundToTwoDecimals(sum((c) => c.freeListUsd)),
+          cashNetUsd: roundToTwoDecimals(
+            rollups.reduce((a, r) => a + r.netRevenueUsd, 0),
+          ),
+          processorFeesUsd: roundToTwoDecimals(
             rollups.reduce((a, r) => a + r.processorFeesUsd, 0),
           ),
           days: consumption.length,

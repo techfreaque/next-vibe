@@ -15,6 +15,7 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
+import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
@@ -48,8 +49,6 @@ export interface ReverseChargeVendor {
   names: readonly string[];
   supplierTaxRate: number;
 }
-
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 export function normalizeCounterpartyName(value: string): string {
   return value.normalize("NFKC").toLowerCase().replaceAll(/\s+/gu, " ").trim();
@@ -91,8 +90,8 @@ export function bankReverseChargeAmounts(input: {
   rate: number;
 }): { base: number; tax: number } {
   const net = input.paid / (1 + input.supplierTaxRate);
-  const base = round2(net * input.exchangeRate);
-  return { base, tax: round2(base * input.rate) };
+  const base = roundToTwoDecimals(net * input.exchangeRate);
+  return { base, tax: roundToTwoDecimals(base * input.rate) };
 }
 
 /**

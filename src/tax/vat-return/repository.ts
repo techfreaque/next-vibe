@@ -35,6 +35,7 @@ import {
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { roundToTwoDecimals } from "@/finance/money";
 import {
   paymentBillLines,
   paymentBills,
@@ -104,7 +105,6 @@ const DIRECTIONS: Record<
   [TaxReportDirection.NON_DEDUCTIBLE]: "nonDeductible",
 };
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 const percent = (rate: number): number => Math.round(rate * 100);
 
 function isSlovakVatId(value: string | null | undefined): value is string {
@@ -532,7 +532,7 @@ export class VatReturnRepository {
         if (row.rate === 0) {
           const legal = readLegalSnapshot(row.metadata);
           const treatment = legal?.treatment ?? VatTreatment.DOMESTIC;
-          const base = round2(row.base);
+          const base = roundToTwoDecimals(row.base);
           if (treatment === VatTreatment.EU_GOODS_EXEMPT) {
             zeroRated.euGoods += base;
           } else if (treatment === VatTreatment.EXPORT_EXEMPT) {
@@ -740,8 +740,8 @@ export class VatReturnRepository {
         const treatment = legal?.treatment ?? VatTreatment.DOMESTIC;
         const partnerVatId = normalizeIdentifier(legal?.customer?.vatNumber);
         const number = row.number ?? row.providerInvoiceId;
-        const base = round2(row.base);
-        const tax = round2(row.tax);
+        const base = roundToTwoDecimals(row.base);
+        const tax = roundToTwoDecimals(row.tax);
         if (isCredit) {
           c1.push({
             partnerVatId: isSlovakVatId(partnerVatId) ? partnerVatId : null,
@@ -862,8 +862,8 @@ export class VatReturnRepository {
         if (row.tax === 0) {
           continue;
         }
-        const tax = round2(row.tax);
-        const base = round2(row.base);
+        const tax = roundToTwoDecimals(row.tax);
+        const base = roundToTwoDecimals(row.base);
         if (isSlovakVatId(supplierVatId)) {
           b2.push({
             partnerVatId: supplierVatId,
@@ -884,15 +884,15 @@ export class VatReturnRepository {
       // Received supplier credit notes: B.1 negatives, C.2, B.3.1 totals.
       const credits = await loadSlovakSupplierCredits(company.id, start, end);
       b1.push(...credits.b1);
-      b31.base = round2(b31.base + credits.b31.base);
-      b31.tax = round2(b31.tax + credits.b31.tax);
-      b31.deducted = round2(b31.deducted + credits.b31.deducted);
+      b31.base = roundToTwoDecimals(b31.base + credits.b31.base);
+      b31.tax = roundToTwoDecimals(b31.tax + credits.b31.tax);
+      b31.deducted = roundToTwoDecimals(b31.deducted + credits.b31.deducted);
       // Expense report receipts are simplified documents without a supplier
       // VAT id: B.3.1 totals.
       const receipts = await loadSlovakExpenseReceipts(company.id, start, end);
-      b31.base = round2(b31.base + receipts.base);
-      b31.tax = round2(b31.tax + receipts.tax);
-      b31.deducted = round2(b31.deducted + receipts.deducted);
+      b31.base = roundToTwoDecimals(b31.base + receipts.base);
+      b31.tax = roundToTwoDecimals(b31.tax + receipts.tax);
+      b31.deducted = roundToTwoDecimals(b31.deducted + receipts.deducted);
 
       const d1 = emptyTotals();
       for (const row of rows) {

@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { expenseLines, expenseReports } from "@/expenses/db";
+import { roundToTwoDecimals } from "@/finance/money";
 import { paymentBills } from "@/payment/db";
 import {
   vendorCreditNoteLines,
@@ -29,7 +30,6 @@ import {
 } from "../report/expense-vat";
 import type { KvCorrectionRow, KvInvoiceRow } from "./sk-kvdph";
 
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 const percent = (rate: number): number => Math.round(rate * 100);
 
 const noteMeta = z.object({
@@ -124,10 +124,10 @@ export async function loadSlovakSupplierCredits(
           partnerVatId: supplierVatId,
           number: row.number,
           date,
-          base: -round2(reverse.base),
-          tax: -round2(reverse.amount),
+          base: -roundToTwoDecimals(reverse.base),
+          tax: -roundToTwoDecimals(reverse.amount),
           ratePercent: Math.round(reverse.ratePercent),
-          deducted: deductible ? -round2(reverse.amount) : 0,
+          deducted: deductible ? -roundToTwoDecimals(reverse.amount) : 0,
         });
       }
       continue;
@@ -135,8 +135,8 @@ export async function loadSlovakSupplierCredits(
     if (row.tax === 0) {
       continue;
     }
-    const base = round2(row.base);
-    const tax = round2(row.tax);
+    const base = roundToTwoDecimals(row.base);
+    const tax = roundToTwoDecimals(row.tax);
     if (vatIdCountry(supplierVatId) === "SK" && supplierVatId) {
       result.c2.push({
         partnerVatId: supplierVatId,
@@ -155,9 +155,9 @@ export async function loadSlovakSupplierCredits(
     }
   }
   result.b31 = {
-    base: round2(result.b31.base),
-    tax: round2(result.b31.tax),
-    deducted: round2(result.b31.deducted),
+    base: roundToTwoDecimals(result.b31.base),
+    tax: roundToTwoDecimals(result.b31.tax),
+    deducted: roundToTwoDecimals(result.b31.deducted),
   };
   return result;
 }
@@ -191,8 +191,8 @@ export async function loadSlovakExpenseReceipts(
       ),
     );
   return {
-    base: round2(row?.base ?? 0),
-    tax: round2(row?.tax ?? 0),
-    deducted: round2(row?.deducted ?? 0),
+    base: roundToTwoDecimals(row?.base ?? 0),
+    tax: roundToTwoDecimals(row?.tax ?? 0),
+    deducted: roundToTwoDecimals(row?.deducted ?? 0),
   };
 }

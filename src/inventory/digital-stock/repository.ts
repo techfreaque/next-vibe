@@ -68,6 +68,7 @@ import {
   type Thresholds,
   USD_BALANCE_FLOOR_SOURCES,
 } from "@/finance/logic";
+import { roundToTwoDecimals } from "@/finance/money";
 import { PROVIDER_ADAPTERS } from "@/finance/sources/providers";
 import {
   supplierEvidenceRecords,
@@ -98,8 +99,6 @@ type ProviderSource = (typeof ProviderSources)[number];
 const TOP_UP_KINDS = ["fund", "fundBill"];
 /** A rise of at least this much USD between two readings counts as a top-up. */
 const TOP_UP_MIN_USD = 0.5;
-
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function isProviderSource(value: string | null): value is ProviderSource {
   return ProviderSources.some((source) => source === value);
@@ -242,7 +241,7 @@ export class DigitalStockRepository {
         data.companyId,
         until,
       );
-      const walletValue = round2(
+      const walletValue = roundToTwoDecimals(
         wallets.list.reduce((sum, w) => sum + (w.value ?? 0), 0),
       );
 
@@ -251,8 +250,8 @@ export class DigitalStockRepository {
         yearOut: year,
         currency,
         walletValue,
-        prepaidLedgerBalance: round2(prepaid),
-        unbookedPrepaid: round2(walletValue - prepaid),
+        prepaidLedgerBalance: roundToTwoDecimals(prepaid),
+        unbookedPrepaid: roundToTwoDecimals(walletValue - prepaid),
         lowCount: wallets.list.filter(
           (w) => w.status === "low" || w.status === "out",
         ).length,
@@ -490,7 +489,7 @@ export class DigitalStockRepository {
         rateToCompany: number | null,
       ): number | null =>
         unitUsd !== null && rateToCompany !== null
-          ? round2(units * unitUsd * rateToCompany)
+          ? roundToTwoDecimals(units * unitUsd * rateToCompany)
           : null;
       list.push({
         source,
@@ -508,8 +507,12 @@ export class DigitalStockRepository {
         status: walletStatus(balance, reorderPoint),
         autoTopUp: AUTO_TOP_UP_THRESHOLDS[source] !== undefined,
         lastReadingAt: last ? last.capturedAt.toISOString() : null,
-        receipts: round2(months.reduce((sum, m) => sum + m.receipts, 0)),
-        issues: round2(months.reduce((sum, m) => sum + m.issues, 0)),
+        receipts: roundToTwoDecimals(
+          months.reduce((sum, m) => sum + m.receipts, 0),
+        ),
+        issues: roundToTwoDecimals(
+          months.reduce((sum, m) => sum + m.issues, 0),
+        ),
       });
       for (const month of months) {
         const monthEnd = new Date(`${month.month}-01T00:00:00Z`);
@@ -708,7 +711,7 @@ export class DigitalStockRepository {
         unitsSold: own.reduce((sum, s) => sum + Number(s.units), 0),
         revenue: own.map((s) => ({
           currency: s.currency,
-          amount: round2(Number(s.revenue)),
+          amount: roundToTwoDecimals(Number(s.revenue)),
         })),
         lastSoldOn: own.reduce<string | null>(
           (max, s) =>

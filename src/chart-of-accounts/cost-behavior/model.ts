@@ -9,6 +9,8 @@
  * per-unit view when the units sold are given.
  */
 
+import { roundToTwoDecimals } from "@/finance/money";
+
 import { AccountSubtype, AccountType } from "../enum";
 import {
   BreakEvenRole,
@@ -141,10 +143,6 @@ function money(units: bigint): number {
   return Math.round(Number(units) / 100) / 100;
 }
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 export function computeBreakEven(
   movements: readonly CostAccountMovement[],
   unitsSold: number | null,
@@ -217,9 +215,9 @@ export function computeBreakEven(
     status = BreakEvenStatus.NO_CONTRIBUTION;
   } else {
     const threshold = Math.max(fixedAmount, 0) / ratio;
-    breakEvenRevenue = round2(threshold);
-    marginOfSafety = round2(revenueAmount - threshold);
-    marginOfSafetyPercent = round2(
+    breakEvenRevenue = roundToTwoDecimals(threshold);
+    marginOfSafety = roundToTwoDecimals(revenueAmount - threshold);
+    marginOfSafetyPercent = roundToTwoDecimals(
       ((revenueAmount - threshold) / revenueAmount) * 100,
     );
     status =
@@ -235,9 +233,9 @@ export function computeBreakEven(
     const contributionPerUnit = revenuePerUnit - variablePerUnit;
     perUnit = {
       unitsSold,
-      revenuePerUnit: round2(revenuePerUnit),
-      variableCostPerUnit: round2(variablePerUnit),
-      contributionPerUnit: round2(contributionPerUnit),
+      revenuePerUnit: roundToTwoDecimals(revenuePerUnit),
+      variableCostPerUnit: roundToTwoDecimals(variablePerUnit),
+      contributionPerUnit: roundToTwoDecimals(contributionPerUnit),
       breakEvenUnits:
         contributionPerUnit > 0
           ? Math.ceil(Math.max(fixedAmount, 0) / contributionPerUnit)
@@ -249,7 +247,8 @@ export function computeBreakEven(
     revenue: money(revenue),
     variableCosts: money(variable),
     contributionMargin: money(contribution),
-    contributionMarginPercent: ratio === null ? null : round2(ratio * 100),
+    contributionMarginPercent:
+      ratio === null ? null : roundToTwoDecimals(ratio * 100),
     fixedCosts: money(fixed),
     operatingResult: money(operating),
     breakEvenRevenue,
