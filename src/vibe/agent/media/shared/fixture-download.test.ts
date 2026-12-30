@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -368,4 +369,36 @@ describe("redirectEvidence (prod euhBY_Qjz6gxBvzM)", () => {
     expect(redirectEvidence([])).toEqual({});
     expect(redirectEvidence(undefined)).toEqual({});
   });
+});
+
+test("loads a video link above the message upload limit, but no picture of that size", async () => {
+  // Prod 2026-12-30 5v92eINXKevsG-gZ: a 31 MB MP4 link was refused although
+  // describe_video shrinks every video before the model sees it.
+  const size = MAX_UPLOAD_BYTES + 1;
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request) =>
+      new Response(new Uint8Array(size), {
+        headers: {
+          "content-type": new URL(request.url).pathname.slice(1),
+        },
+      }),
+  });
+  try {
+    const load = (path: string): ReturnType<typeof downloadVisionMedia> =>
+      downloadVisionMedia(
+        new URL(path, server.url),
+        rootlessToolExecutionContext(),
+        createEndpointLogger(false, "en-US"),
+      );
+    const video = await load("/video/mp4");
+    expect(video.ok && video.data.byteLength).toBe(size);
+    expect(await load("/image/png")).toMatchObject({
+      ok: false,
+      evidence: { disposition: "too-large", status: 200 },
+    });
+  } finally {
+    await server.stop(true);
+  }
 });

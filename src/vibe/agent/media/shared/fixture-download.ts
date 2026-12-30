@@ -14,6 +14,7 @@ import {
 } from "next-vibe/realtime/core/proxy-timing";
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
+import { maxPreUploadBytes } from "../../chat/uploads/constants";
 import { scopedTranslation } from "../../i18n";
 import {
   type BotChallengeMarker,
@@ -519,6 +520,11 @@ export async function downloadVisionMedia(
         evidence: { disposition: "empty", ...headers, ...settled() },
       };
     }
+    // A video is shrunk before it reaches the model, so its link may be as
+    // large as a stored one. Images and audio go out as they are.
+    const maxBytes = mediaType?.toLowerCase().startsWith("video/")
+      ? maxPreUploadBytes(mediaType)
+      : MAX_UPLOAD_BYTES;
     const chunks: Uint8Array[] = [];
     try {
       for (;;) {
@@ -527,7 +533,7 @@ export async function downloadVisionMedia(
           break;
         }
         byteLength += value.byteLength;
-        if (byteLength > MAX_UPLOAD_BYTES) {
+        if (byteLength > maxBytes) {
           await reader.cancel().catch(() => undefined);
           return {
             ok: false,
