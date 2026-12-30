@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Jalankan chat, agen, dan tugas terjadwal dengan paket ChatGPT, Claude, atau Google Anda. Selama masih dalam kuota paket, Anda tidak dikenai biaya per token.",
     ctaStart: "Unduh",
     ctaGithub: "Lihat di GitHub",
-    copyLink: "Salin tautan untuk komputer",
+    copyLink: "Salin tautan penginstal",
     copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta:
       "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Setiap permintaan ke model memakai kredit.",
     receipt: {
       caption:
-        "Contoh rincian biaya untuk pemilik: biaya tambahan {{cost}} dengan paket ChatGPT, atau {{value}} sesuai tarif API.",
+        "Contoh: tambahan {{cost}} pada paket ChatGPT Anda. Dengan tarif API: {{value}}.",
       question:
         "Cek kotak masuk saya setiap pagi pukul {{time}} {{timezone}}. Beri tahu email mana yang perlu dibalas dan siapkan drafnya.",
       answer:
@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Tiap opsi bisa dipakai sendiri. Gabungkan di satu instance dan pilih modelnya per chat.",
     plans: {
+      models: "Model ({{count}})",
       title: "ChatGPT, Claude, atau Google",
       body: "Aplikasi menjalankan CLI resmi dari penyedianya di komputer Anda. Cukup masuk sekali, modelnya datang dari CLI itu.",
       cli: "lewat {{cli}}",
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Tanpa sensor",
       title: "Akun {{appName}}",
-      body: "Cukup masuk sekali di wizard penyiapan, dan instance Anda dapat seluruh katalog, termasuk model tanpa sensor. Panggilan model memotong kredit Anda.",
+      body: "Masuk saat penyiapan untuk memakai model yang tersedia di akun Anda, termasuk model tanpa sensor. Setiap panggilan memakai kredit.",
       cta: "Dapatkan model tanpa sensor mulai {{subPrice}}",
     },
     keys: {
@@ -149,7 +150,6 @@ export const translations: typeof enTranslations = {
     },
     chat: {
       title: "Chat AI",
-      stat: "model dengan akun {{appName}}",
       body: "Mainstream, terbuka, dan tanpa sensor. Ganti model di tiap chat, percakapannya tetap.",
       rows: {
         memory: {
@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Bagaimana cara mendapat model tanpa sensor?",
-        a: "Hubungkan akun {{appName}} di wizard penyiapan. Langganan {{appName}} atau paket kredit apa pun membuka semua {{modelCount}} model chat di instance Anda.",
+        a: "Hubungkan akun {{appName}} saat penyiapan. Instans Anda dapat memakai model chat dari akun itu, termasuk model tanpa sensor. Setiap panggilan memakai kredit.",
       },
       requirements: {
         q: "Apa saja yang dibutuhkan?",

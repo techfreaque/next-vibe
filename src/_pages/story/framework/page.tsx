@@ -710,9 +710,13 @@ export function TanstackPage({
                   icon={Key}
                   variant="secondary"
                   arrow={false}
+                  className="hidden sm:inline-flex"
                 />
               </CtaRow>
-              <Div className="mt-3 flex flex-wrap items-baseline gap-x-4">
+              <Div className="mt-2 flex flex-wrap items-center gap-x-4">
+                <Div className="sm:hidden">
+                  <CardLink href="#api" label={t("hero.ctaApi")} />
+                </Div>
                 <CardLink
                   href={GITHUB_REPO_URL}
                   label={t("hero.ctaGithub")}

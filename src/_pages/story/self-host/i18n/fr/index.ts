@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Utilisez votre abonnement ChatGPT, Claude ou Google pour les chats, les agents et les tâches planifiées. Aucun frais par jeton dans la limite de votre quota.",
     ctaStart: "Télécharger",
     ctaGithub: "Voir sur GitHub",
-    copyLink: "Copier le lien pour votre ordinateur",
+    copyLink: "Copier le lien d’installation",
     copied: "Copié. Ouvrez-le sur votre ordinateur.",
     ctaMeta:
       "Gratuit sur Windows, macOS et Linux. Prêt en 5 à 15 minutes, environ 5 Go.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Les appels aux modèles consomment des crédits.",
     receipt: {
       caption:
-        "Exemple de reçu visible par le propriétaire : {{cost}} de frais sur l’abonnement ChatGPT, {{value}} au tarif de l’API.",
+        "Exemple : {{cost}} en plus de votre abonnement ChatGPT. Au tarif API : {{value}}.",
       question:
         "Fais le tri dans ma boîte mail chaque matin à {{time}} {{timezone}}. Dis-moi à quels messages je dois répondre et prépare les réponses.",
       answer:
@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Chaque option fonctionne seule. Combinez-les sur une même instance et choisissez le modèle dans chaque conversation.",
     plans: {
+      models: "Modèles ({{count}})",
       title: "ChatGPT, Claude ou Google",
       body: "L'application lance sur votre machine la CLI du fournisseur. Vous vous connectez une fois, la CLI apporte les modèles.",
       cli: "via {{cli}}",
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Non censuré",
       title: "Un compte {{appName}}",
-      body: "Une connexion dans l'assistant, et votre instance reçoit tout le catalogue, modèles non censurés compris. Chaque appel de modèle est décompté de vos crédits.",
+      body: "Connectez-vous lors de la configuration pour utiliser les modèles de votre compte, dont des modèles non censurés. Chaque appel consomme des crédits.",
       cta: "Modèles non censurés dès {{subPrice}}",
     },
     keys: {
@@ -147,7 +148,6 @@ export const translations: typeof enTranslations = {
     modules: { title: "Également inclus" },
     chat: {
       title: "Chat IA",
-      stat: "modèles avec un compte {{appName}}",
       body: "Grand public, ouverts et non censurés. Changez de modèle à chaque chat, la conversation reste.",
       rows: {
         memory: {
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Comment accéder aux modèles non censurés ?",
-        a: "Reliez un compte {{appName}} dans l'assistant de configuration. N'importe quel abonnement {{appName}} ou pack de crédits active sur votre instance les {{modelCount}} modèles de chat.",
+        a: "Reliez votre compte {{appName}} dans l’assistant de configuration. Votre instance peut utiliser les modèles de chat de ce compte, dont des modèles non censurés. Chaque appel consomme des crédits.",
       },
       requirements: {
         q: "De quoi a-t-il besoin pour tourner ?",

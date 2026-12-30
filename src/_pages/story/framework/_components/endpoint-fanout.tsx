@@ -35,8 +35,8 @@ export function EndpointFanout({
   surfaces: readonly FanoutSurface[];
 }): JSX.Element {
   return (
-    <Div className="relative min-w-0">
-      <Div className="vibe-static-code overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
+    <Div className="relative flex min-w-0 flex-col gap-3">
+      <Div className="vibe-static-code order-2 overflow-hidden sm:order-none rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
         <Div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
           <Span className="font-mono text-xs text-slate-300">{filename}</Span>
         </Div>
@@ -46,7 +46,7 @@ export function EndpointFanout({
           <Span className="text-slate-400">{genNote}</Span>
         </Div>
       </Div>
-      <Div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+      <Div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {surfaces.map(({ key, icon: Icon, title, detail, mono }) => (
           <Div key={key} className="min-w-0 bg-card px-3 py-2.5">
             <Div className="flex items-center gap-2">
@@ -67,7 +67,7 @@ export function EndpointFanout({
           </Div>
         ))}
       </Div>
-      <Div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <Div className="order-3 flex flex-wrap items-center gap-1.5 sm:order-none">
         <Span className="mr-0.5 text-xs font-medium text-muted-foreground">
           {more.label}
         </Span>

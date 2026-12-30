@@ -14,8 +14,6 @@
  */
 
 import type { Metadata } from "next";
-import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -90,7 +88,6 @@ import { SubscriptionReceipt } from "./subscription-receipt";
 
 export interface SelfHostPageData {
   locale: CountryLanguage;
-  modelCount: number;
   /** Cheapest monthly plan, formatted for the locale. */
   subPrice: string;
   receiptValueUsd: number;
@@ -104,13 +101,8 @@ export async function tanstackLoader({
   params: Promise<{ locale: CountryLanguage }>;
 }): Promise<SelfHostPageData> {
   const { locale } = await params;
-  const modelCount = getAvailableChatModelCount(
-    false,
-    await getEnvAvailability(),
-  );
   return {
     locale,
-    modelCount,
     subPrice: getSubscriptionTiers(locale)[0]?.priceLabel ?? "",
     receiptValueUsd: getReceiptListValueUsd(),
     subscriptionModels: {
@@ -134,15 +126,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const modelCount = getAvailableChatModelCount(
-    false,
-    await getEnvAvailability(),
-  );
   return metadataGenerator(locale, {
     path: "story/self-host",
     title: t("meta.title", { appName }),
     category: t("meta.category"),
-    description: t("meta.description", { appName, modelCount }),
+    description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });
@@ -321,14 +309,14 @@ function Hero({
                 listValueUsd={receiptValueUsd}
               />
             </Div>
+            <P className="flex items-start gap-2 border-t border-border px-4 py-3 text-sm leading-relaxed text-foreground">
+              <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              {t("hero.receipt.caption", {
+                cost: formatReceiptValue(locale, RECEIPT_CASH_COST_USD),
+                value: formatReceiptValue(locale, receiptValueUsd),
+              })}
+            </P>
           </Div>
-          <P className="mt-3 flex items-start gap-2 px-1 text-sm leading-relaxed text-muted-foreground">
-            <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            {t("hero.receipt.caption", {
-              cost: formatReceiptValue(locale, RECEIPT_CASH_COST_USD),
-              value: formatReceiptValue(locale, receiptValueUsd),
-            })}
-          </P>
         </Div>
       </Div>
     </Section>
@@ -376,6 +364,19 @@ function PlanRow({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const row = PLAN_ROWS[account];
+  const chips = (
+    <Div className="flex flex-wrap items-center gap-1.5">
+      {models.map(({ name, icon }) => (
+        <Span
+          key={name}
+          className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
+        >
+          <Icon icon={icon} className="h-3 w-3 shrink-0" />
+          {name}
+        </Span>
+      ))}
+    </Div>
+  );
   return (
     <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs md:px-5">
       <Div className="flex flex-wrap items-center justify-between gap-3">
@@ -399,17 +400,14 @@ function PlanRow({
           {row.signIn}
         </Span>
       </Div>
-      <Div className="flex flex-wrap items-center gap-1.5">
-        {models.map(({ name, icon }) => (
-          <Span
-            key={name}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
-          >
-            <Icon icon={icon} className="h-3 w-3 shrink-0" />
-            {name}
-          </Span>
-        ))}
-      </Div>
+      <Div className="hidden sm:block">{chips}</Div>
+      <Details className="group border-t border-border pt-1 sm:hidden [&_summary::-webkit-details-marker]:hidden">
+        <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium">
+          {t("power.plans.models", { count: models.length })}
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </Summary>
+        {chips}
+      </Details>
     </Div>
   );
 }
@@ -417,18 +415,16 @@ function PlanRow({
 function PowerSection({
   locale,
   appName,
-  modelCount,
   subPrice,
   subscriptionModels,
 }: {
   locale: CountryLanguage;
   appName: string;
-  modelCount: number;
   subPrice: string;
   subscriptionModels: Record<SubscriptionAccount, SubscriptionModel[]>;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const vars = { appName, modelCount };
+  const vars = { appName };
   return (
     <PageSection
       id="subscriptions"
@@ -526,14 +522,12 @@ function PowerSection({
 function SuiteSection({
   locale,
   appName,
-  modelCount,
 }: {
   locale: CountryLanguage;
   appName: string;
-  modelCount: number;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const vars = { appName, modelCount };
+  const vars = { appName };
   return (
     <PageSection
       id="suite"
@@ -569,12 +563,6 @@ function SuiteSection({
               </Div>
             ))}
           </Div>
-          <P className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            <Span className="font-semibold text-foreground tabular-nums">
-              {modelCount}
-            </Span>{" "}
-            {t("suite.chat.stat", vars)}
-          </P>
         </Div>
 
         <Div className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-xs md:p-7">
@@ -814,16 +802,14 @@ function StartSection({
 function FaqSection({
   locale,
   appName,
-  modelCount,
 }: {
   locale: CountryLanguage;
   appName: string;
-  modelCount: number;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const faq = FAQ_ITEMS.map((key) => ({
     question: t(`faq.items.${key}.q`),
-    answer: t(`faq.items.${key}.a`, { appName, modelCount }),
+    answer: t(`faq.items.${key}.a`, { appName }),
   }));
   return (
     <PageSection
@@ -864,7 +850,6 @@ function FaqSection({
 
 export function TanstackPage({
   locale,
-  modelCount,
   subPrice,
   receiptValueUsd,
   subscriptionModels,
@@ -887,7 +872,6 @@ export function TanstackPage({
       <PowerSection
         locale={locale}
         appName={appName}
-        modelCount={modelCount}
         subPrice={subPrice}
         subscriptionModels={subscriptionModels}
       />
@@ -920,11 +904,11 @@ export function TanstackPage({
 
       <ControlSection locale={locale} appName={appName} />
 
-      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
+      <SuiteSection locale={locale} appName={appName} />
 
       <StartSection locale={locale} appName={appName} />
 
-      <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
+      <FaqSection locale={locale} appName={appName} />
 
       <Section id="help" className="scroll-mt-20 pt-12 pb-16 md:pt-16 md:pb-20">
         <Div className={SITE_CONTAINER}>

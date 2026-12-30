@@ -5,6 +5,8 @@
  * Keep in sync with those files.
  */
 
+import { translations as contactEnglish } from "@/contact/i18n/en";
+
 export const CONTACT_SOURCE_PATH = "src/contact";
 
 export const CONTACT_DEFINITION = `// src/contact/definition.ts (trimmed)
@@ -109,7 +111,15 @@ export function ContactFormWidget({
   // ... contact form JSX
 }`;
 
-/** Real `vibe contact-form --help` output (en), trimmed where marked. */
+const sampleContact = {
+  name: "Ada Lovelace",
+  message: "Can we self-host this for a team of 40?",
+};
+
+const sampleContactName = JSON.stringify(sampleContact.name);
+const sampleContactMessage = JSON.stringify(sampleContact.message);
+
+/** Real CLI help (trimmed) followed by a request using the same sample as MCP and AI. */
 export const SURFACE_CLI = `$ vibe contact-form --help
 contact-form
 Something isn't working, or you just want to talk to a real person. Tell our support team what happened.
@@ -128,7 +138,7 @@ Parameters
     ...       (4 thread fields trimmed)
 
 Examples
-  vibe contact-form --name="John Doe" --message="..."`;
+  vibe contact-form --name=${sampleContactName} --message=${sampleContactMessage}`;
 
 /** What `bun i` writes to .mcp.json (Claude Code), shape from mcp.template.json. */
 export const SURFACE_MCP = `{
@@ -156,9 +166,8 @@ export const SURFACE_MCP_CALL = `{
     "arguments": {
       "toolName": "contact-form",
       "input": {
-        "name": "Ada Lovelace",
-        "email": "ada@example.com",
-        "message": "Can we self-host this for a team of 40?"
+        "name": ${sampleContactName},
+        "message": ${sampleContactMessage}
       }
     }
   }
@@ -167,10 +176,14 @@ export const SURFACE_MCP_CALL = `{
 export const SURFACE_AI = `// Same definition, offered to the model as a tool.
 // Schema and description come from the fields.
 
-user:  "Ask the team if they do on-prem installs."
-model: contact-form({ name: "Ada", message: "On-prem?" })
-       -> requiresConfirmation: the user approves first
-tool:  { success: "Thank you for contacting us! ..." }`;
+user:  "Send this to support: ${sampleContact.message}"
+model: contact-form({
+  name: ${sampleContactName},
+  message: ${sampleContactMessage},
+})
+confirmation: user approves
+example response:
+  success: ${JSON.stringify(contactEnglish.response.success)}`;
 
 export const SURFACE_CRON = `// src/credits/expire/task.ts (trimmed)
 // any endpoint, on a schedule
@@ -210,7 +223,7 @@ export const FEATURE_TREE_NARROW = `src/contact/     (trimmed)
 └── ...            # enums, tests`;
 
 export const SURFACE_ADD = `mkdir -p src/my-feature
-# add definition.ts, repository.ts, route.ts (steps 1 and 2)
+# add definition.ts, repository.ts, route.ts (steps 1 and 3)
 
 # register it on every surface, then check it
 vibe gen

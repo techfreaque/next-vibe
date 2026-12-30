@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "चैट, एजेंट और शेड्यूल किए गए काम अपने ChatGPT, Claude या Google प्लान पर चलाएँ। प्लान के कोटे के भीतर हर टोकन की लागत $0 है।",
     ctaStart: "डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
-    copyLink: "कंप्यूटर के लिए लिंक कॉपी करें",
+    copyLink: "इंस्टॉलर लिंक कॉपी करें",
     copied: "कॉपी हो गया। इसे अपने कंप्यूटर पर खोलें।",
     ctaMeta:
       "Windows, macOS और Linux के लिए फ़्री। 5 से 15 मिनट में तैयार, करीब 5 GB।",
@@ -26,8 +26,7 @@ export const translations: typeof enTranslations = {
       "AI प्लान नहीं है? {{appName}} खाते से बिना सेंसर वाले मॉडल चलाएँ, {{subPrice}} महीने से",
     creditBilling: "मॉडल अनुरोधों में क्रेडिट खर्च होते हैं।",
     receipt: {
-      caption:
-        "मालिक को दिखने वाली रसीद का उदाहरण: ChatGPT प्लान पर {{cost}} अतिरिक्त खर्च, API की दर पर {{value}}।",
+      caption: "उदाहरण: ChatGPT प्लान के अलावा {{cost}}। API दर पर: {{value}}।",
       question:
         "रोज़ सुबह {{time}} {{timezone}} पर मेरा इनबॉक्स देखो। बताओ किन ईमेल का जवाब देना है और उनके ड्राफ़्ट बना दो।",
       answer:
@@ -59,6 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "हर विकल्प अकेले भी चलता है। एक ही इंस्टेंस पर इन्हें मिलाएँ और हर चैट में मॉडल चुनें।",
     plans: {
+      models: "मॉडल ({{count}})",
       title: "ChatGPT, Claude या Google",
       body: "ऐप आपकी मशीन पर उसी कंपनी का CLI चलाता है। आप एक बार साइन इन करते हैं, मॉडल CLI से आते हैं।",
       cli: "{{cli}} से",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "बिना सेंसर",
       title: "{{appName}} खाता",
-      body: "सेटअप विज़र्ड में एक बार साइन इन करें। आपके इंस्टेंस को पूरा कैटलॉग मिलता है, बिना सेंसर वाले मॉडल समेत। मॉडल कॉल का खर्च आपके क्रेडिट से कटता है।",
+      body: "सेटअप में साइन इन करके अपने खाते के मॉडल इस्तेमाल करें। इनमें बिना सेंसर वाले मॉडल भी हैं। हर अनुरोध में क्रेडिट खर्च होते हैं।",
       cta: "{{subPrice}} से बिना सेंसर वाले मॉडल पाएँ",
     },
     keys: {
@@ -144,7 +144,6 @@ export const translations: typeof enTranslations = {
     },
     chat: {
       title: "AI चैट",
-      stat: "मॉडल, {{appName}} खाते के साथ",
       body: "मेनस्ट्रीम, ओपन और अनसेंसर्ड। हर चैट में मॉडल बदलें, बातचीत वहीं रहती है।",
       rows: {
         memory: {
@@ -254,7 +253,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "बिना सेंसर वाले मॉडल कैसे मिलेंगे?",
-        a: "सेटअप विज़र्ड में {{appName}} खाता जोड़ें। कोई भी {{appName}} सब्सक्रिप्शन या क्रेडिट पैक आपके इंस्टेंस पर सभी {{modelCount}} चैट मॉडल चालू कर देता है।",
+        a: "सेटअप विज़र्ड में अपना {{appName}} खाता जोड़ें। आपका इंस्टेंस खाते के चैट मॉडल इस्तेमाल कर सकता है, जिनमें बिना सेंसर वाले मॉडल भी शामिल हैं। हर अनुरोध में क्रेडिट खर्च होते हैं।",
       },
       requirements: {
         q: "चलाने के लिए क्या चाहिए?",

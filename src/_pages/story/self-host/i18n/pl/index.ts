@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Uruchamiaj czat, agentów i zadania cykliczne w ramach abonamentu ChatGPT, Claude lub Google. W granicach limitu abonamentu nie płacisz za tokeny.",
     ctaStart: "Pobierz",
     ctaGithub: "Zobacz na GitHubie",
-    copyLink: "Skopiuj link na komputer",
+    copyLink: "Skopiuj link do instalatora",
     copied: "Skopiowano. Otwórz go na komputerze.",
     ctaMeta:
       "Za darmo na Windows, macOS i Linux. Gotowe w 5 do 15 minut, około 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Zapytania do modeli zużywają kredyty.",
     receipt: {
       caption:
-        "Przykładowe rozliczenie dla właściciela: {{cost}} dopłaty w abonamencie ChatGPT, {{value}} według cennika API.",
+        "Przykład: {{cost}} ponad abonament ChatGPT. Według stawek API: {{value}}.",
       question:
         "Codziennie rano o {{time}} {{timezone}} sprawdź moją skrzynkę. Wskaż maile, na które trzeba odpisać, i przygotuj odpowiedzi.",
       answer:
@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Każda opcja działa samodzielnie. Połącz je na jednej instancji i wybieraj model w każdym czacie.",
     plans: {
+      models: "Modele ({{count}})",
       title: "ChatGPT, Claude lub Google",
       body: "Aplikacja uruchamia CLI dostawcy na twoim komputerze. Logujesz się raz, a modele dostarcza CLI.",
       cli: "przez {{cli}}",
@@ -79,7 +80,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Bez cenzury",
       title: "Konto {{appName}}",
-      body: "Jedno logowanie w kreatorze. Twoja instancja dostaje cały katalog, z modelami bez cenzury włącznie. Wywołania modeli schodzą z twoich kredytów.",
+      body: "Zaloguj się podczas konfiguracji, aby korzystać z modeli dostępnych na Twoim koncie, w tym modeli bez cenzury. Każde zapytanie zużywa kredyty.",
       cta: "Modele bez cenzury od {{subPrice}}",
     },
     keys: {
@@ -144,7 +145,6 @@ export const translations: typeof enTranslations = {
     modules: { title: "W instalacji masz też" },
     chat: {
       title: "Czat AI",
-      stat: "modeli z kontem {{appName}}",
       body: "Popularne, otwarte i bez cenzury. Model zmienisz w trakcie rozmowy, a historia zostaje.",
       rows: {
         memory: {
@@ -267,7 +267,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Jak dostać modele bez cenzury?",
-        a: "Połącz konto {{appName}} w kreatorze konfiguracji. Każda subskrypcja {{appName}} lub pakiet kredytów odblokowuje na twojej instancji cały katalog modeli do czatu ({{modelCount}}).",
+        a: "Połącz konto {{appName}} w kreatorze konfiguracji. Instancja może korzystać z modeli czatu dostępnych na tym koncie, w tym modeli bez cenzury. Każde zapytanie zużywa kredyty.",
       },
       requirements: {
         q: "Czego potrzebuje mój komputer?",

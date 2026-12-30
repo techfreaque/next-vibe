@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Usa tu plan de ChatGPT, Claude o Google para chats, agentes y tareas programadas. Dentro del cupo de tu plan, no pagas por token.",
     ctaStart: "Descargar",
     ctaGithub: "Ver en GitHub",
-    copyLink: "Copiar el enlace para tu ordenador",
+    copyLink: "Copiar enlace de instalación",
     copied: "Copiado. Ábrelo en tu ordenador.",
     ctaMeta:
       "Gratis para Windows, macOS y Linux. Listo en 5 a 15 minutos, unos 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Las peticiones a los modelos consumen créditos.",
     receipt: {
       caption:
-        "Ejemplo de recibo del propietario: {{cost}} de cargo con tu plan de ChatGPT, {{value}} a precio de API.",
+        "Ejemplo: {{cost}} extra con tu plan de ChatGPT. A precio de API: {{value}}.",
       question:
         "Revisa mi bandeja de entrada cada mañana a las {{time}} {{timezone}}. Dime qué correos necesitan respuesta y prepárame los borradores.",
       answer:
@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Cada opción funciona por sí sola. Combínalas en una instancia y elige el modelo en cada chat.",
     plans: {
+      models: "Modelos ({{count}})",
       title: "ChatGPT, Claude o Google",
       body: "La app arranca en tu máquina la CLI del propio proveedor. Inicias sesión una vez y la CLI pone los modelos.",
       cli: "con {{cli}}",
@@ -80,7 +81,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Sin censura",
       title: "Una cuenta de {{appName}}",
-      body: "Inicias sesión una vez en el asistente y tu instancia recibe el catálogo completo, con los modelos sin censura incluidos. Cada llamada se cobra de tus créditos.",
+      body: "Inicia sesión durante la configuración para usar los modelos disponibles en tu cuenta, incluidos los no censurados. Cada petición consume créditos.",
       cta: "Modelos sin censura desde {{subPrice}}",
     },
     keys: {
@@ -148,7 +149,6 @@ export const translations: typeof enTranslations = {
     },
     chat: {
       title: "Chat con IA",
-      stat: "modelos con una cuenta de {{appName}}",
       body: "Populares, abiertos y sin censura. Cambia de modelo en cada chat sin perder la conversación.",
       rows: {
         memory: {
@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "¿Cómo consigo modelos sin censura?",
-        a: "Conecta una cuenta de {{appName}} en el asistente de configuración. Cualquier suscripción de {{appName}} o paquete de créditos activa en tu instancia los {{modelCount}} modelos de chat.",
+        a: "Conecta tu cuenta de {{appName}} en el asistente de configuración. Tu instancia puede usar los modelos de chat de tu cuenta, incluidos los no censurados. Cada petición consume créditos.",
       },
       requirements: {
         q: "¿Qué necesito para ejecutarlo?",

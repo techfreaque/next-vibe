@@ -16,7 +16,7 @@ export const translations = {
       "Run chat, agents and scheduled jobs on your ChatGPT, Claude or Google plan. Pay $0 per token within your plan’s quota.",
     ctaStart: "Download",
     ctaGithub: "View on GitHub",
-    copyLink: "Copy the link for your computer",
+    copyLink: "Copy installer link",
     copied: "Copied. Open it on your computer.",
     ctaMeta:
       "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
@@ -25,7 +25,7 @@ export const translations = {
     creditBilling: "Model calls use credits.",
     receipt: {
       caption:
-        "Example owner receipt: {{cost}} in cash on your ChatGPT plan, {{value}} at API prices.",
+        "Example run: {{cost}} extra on your ChatGPT plan. At API prices: {{value}}.",
       question:
         "Check my inbox every morning at {{time}} {{timezone}}. Flag what needs a reply and draft the answers for me.",
       answer:
@@ -60,6 +60,7 @@ export const translations = {
     intro:
       "Each option works alone. Mix them on one instance and pick the model per chat.",
     plans: {
+      models: "Models ({{count}})",
       title: "ChatGPT, Claude or Google",
       body: "The app starts the provider's own CLI on your machine. You sign in once, the CLI brings the models.",
       cli: "via {{cli}}",
@@ -78,7 +79,7 @@ export const translations = {
     account: {
       badge: "Uncensored",
       title: "An {{appName}} account",
-      body: "One sign-in in the setup wizard. Your instance gets the full catalog, uncensored models included. Model calls bill your credits.",
+      body: "Sign in during setup to use the models available to your account, including uncensored options. Each call uses credits.",
       cta: "Get uncensored models from {{subPrice}}",
     },
     keys: {
@@ -144,7 +145,6 @@ export const translations = {
     modules: { title: "Also in the install" },
     chat: {
       title: "AI chat",
-      stat: "models with an {{appName}} account",
       body: "Mainstream, open and uncensored. Switch models mid-chat, the conversation stays.",
       rows: {
         memory: {
@@ -267,7 +267,7 @@ export const translations = {
       },
       uncensored: {
         q: "How do I get uncensored models?",
-        a: "Connect an {{appName}} account in the setup wizard. Any {{appName}} subscription or credit pack unlocks all {{modelCount}} chat models on your instance.",
+        a: "Connect an {{appName}} account in the setup wizard. Your instance can use the chat models available to that account, including uncensored options. Each call uses credits.",
       },
       requirements: {
         q: "What does it need to run?",

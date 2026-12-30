@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Usa il tuo piano ChatGPT, Claude o Google per chat, agenti e attività pianificate. Entro la quota del piano non paghi per token.",
     ctaStart: "Scarica",
     ctaGithub: "Vedi su GitHub",
-    copyLink: "Copia il link per il computer",
+    copyLink: "Copia il link di installazione",
     copied: "Copiato. Aprilo sul computer.",
     ctaMeta:
       "Gratis per Windows, macOS e Linux. Pronto in 5-15 minuti, circa 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Le richieste ai modelli consumano crediti.",
     receipt: {
       caption:
-        "Esempio di ricevuta per il proprietario: {{cost}} di spesa con il piano ChatGPT, {{value}} ai prezzi API.",
+        "Esempio: {{cost}} in più sul piano ChatGPT. A tariffa API: {{value}}.",
       question:
         "Controlla la mia posta ogni mattina alle {{time}} {{timezone}}. Dimmi a quali email devo rispondere e prepara le bozze.",
       answer:
@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Ogni opzione funziona da sola. Combinale sulla stessa istanza e scegli il modello chat per chat.",
     plans: {
+      models: "Modelli ({{count}})",
       title: "ChatGPT, Claude o Google",
       body: "L'app avvia sulla tua macchina la CLI del fornitore. Accedi una volta, i modelli li porta la CLI.",
       cli: "tramite {{cli}}",
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Senza censura",
       title: "Un account {{appName}}",
-      body: "Un solo accesso nella procedura guidata e la tua istanza riceve l'intero catalogo, modelli senza censura compresi. Ogni chiamata ai modelli scala i tuoi crediti.",
+      body: "Accedi durante la configurazione per usare i modelli disponibili sul tuo account, compresi quelli senza censura. Ogni richiesta consuma crediti.",
       cta: "Modelli senza censura da {{subPrice}}",
     },
     keys: {
@@ -147,7 +148,6 @@ export const translations: typeof enTranslations = {
     modules: { title: "Incluso anche" },
     chat: {
       title: "Chat IA",
-      stat: "modelli con un account {{appName}}",
       body: "Mainstream, aperti e senza censura. Cambi modello in ogni chat, la conversazione resta.",
       rows: {
         memory: {
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Come ottengo i modelli senza censura?",
-        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi abbonamento {{appName}} o pacchetto di crediti attiva sulla tua istanza tutti i {{modelCount}} modelli di chat.",
+        a: "Collega il tuo account {{appName}} durante la configurazione. La tua istanza può usare i modelli di chat disponibili sull’account, inclusi quelli senza censura. Ogni richiesta consuma crediti.",
       },
       requirements: {
         q: "Cosa serve per farlo girare?",

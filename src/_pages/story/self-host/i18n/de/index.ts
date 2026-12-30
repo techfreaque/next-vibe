@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Nutze Chat, Agenten und geplante Aufgaben mit deinem Abo bei ChatGPT, Claude oder Google. Im Rahmen deines Kontingents zahlst du nichts pro Token.",
     ctaStart: "Herunterladen",
     ctaGithub: "GitHub",
-    copyLink: "Link für den Computer kopieren",
+    copyLink: "Installationslink kopieren",
     copied: "Kopiert. Öffne ihn auf deinem Computer.",
     ctaMeta:
       "Kostenlos für Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Modellanfragen werden in Credits abgerechnet.",
     receipt: {
       caption:
-        "Beispielbeleg: {{cost}} echte Kosten über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
+        "Beispiel: {{cost}} zusätzlich zu deinem ChatGPT-Abo. Zum API-Preis: {{value}}.",
       question:
         "Schau jeden Morgen um {{time}} Uhr ({{timezone}}) in meinen Posteingang. Sag mir, welche Mails eine Antwort brauchen, und entwirf die Antworten.",
       answer:
@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Jede Option funktioniert für sich. Kombiniere sie auf einer Instanz und wähle das Modell pro Chat.",
     plans: {
+      models: "Modelle ({{count}})",
       title: "ChatGPT, Claude oder Google",
       body: "Die App startet die CLI des Anbieters auf deinem Rechner. Du meldest dich einmal an, die Modelle liefert die CLI.",
       cli: "über {{cli}}",
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Unzensiert",
       title: "Ein {{appName}}-Konto",
-      body: "Einmal im Einrichtungsassistenten anmelden. Deine Instanz bekommt den ganzen Katalog, unzensierte Modelle inklusive. Modellaufrufe gehen von deinem Guthaben ab.",
+      body: "Melde dich bei der Einrichtung an, um die Modelle deines Kontos zu nutzen, auch unzensierte. Jede Anfrage kostet Credits.",
       cta: "Unzensierte Modelle ab {{subPrice}}",
     },
     keys: {
@@ -147,7 +148,6 @@ export const translations: typeof enTranslations = {
     modules: { title: "Ebenfalls enthalten" },
     chat: {
       title: "KI-Chat",
-      stat: "Modelle mit einem {{appName}}-Konto",
       body: "Mainstream, offen und unzensiert. Modell mitten im Chat wechseln, der Verlauf bleibt.",
       rows: {
         memory: {
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Wie komme ich an unzensierte Modelle?",
-        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes {{appName}}-Abo oder Guthabenpaket schaltet auf deiner Instanz alle {{modelCount}} Chat-Modelle frei.",
+        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Deine Instanz nutzt die Chatmodelle deines Kontos, auch unzensierte. Jede Anfrage kostet Credits.",
       },
       requirements: {
         q: "Was braucht mein Rechner?",

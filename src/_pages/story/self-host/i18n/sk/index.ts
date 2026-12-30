@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       "Použi predplatné ChatGPT, Claude alebo Google na čet, agentov a plánované úlohy. V rámci limitu predplatného za tokeny neplatíš.",
     ctaStart: "Stiahnuť",
     ctaGithub: "Zobraziť na GitHube",
-    copyLink: "Skopírovať odkaz pre počítač",
+    copyLink: "Skopírovať odkaz na inštalátor",
     copied: "Skopírované. Otvor ho na počítači.",
     ctaMeta:
       "Zadarmo pre Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     creditBilling: "Za požiadavky na modely sa účtujú kredity.",
     receipt: {
       caption:
-        "Ukážka dokladu pre vlastníka: {{cost}} navyše s predplatným ChatGPT, {{value}} pri cenách API.",
+        "Príklad: {{cost}} navyše k predplatnému ChatGPT. Pri sadzbách API: {{value}}.",
       question:
         "Každé ráno o {{time}} {{timezone}} prejdi moju schránku. Povedz mi, na ktoré e-maily treba odpovedať, a priprav mi návrhy odpovedí.",
       answer:
@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Každá možnosť funguje samostatne. Skombinuj ich v jednej inštancii a model vyberaj v každom čete.",
     plans: {
+      models: "Modely ({{count}})",
       title: "ChatGPT, Claude alebo Google",
       body: "Aplikácia spustí na tvojom počítači CLI od poskytovateľa. Prihlásiš sa raz a modely prinesie CLI.",
       cli: "cez {{cli}}",
@@ -79,7 +80,7 @@ export const translations: typeof enTranslations = {
     account: {
       badge: "Bez cenzúry",
       title: "Účet {{appName}}",
-      body: "Jedno prihlásenie v sprievodcovi nastavením. Tvoja inštancia dostane celý katalóg vrátane modelov bez cenzúry. Volania modelov sa odpočítavajú z tvojich kreditov.",
+      body: "Pri nastavovaní sa prihlás a použi modely dostupné pre svoj účet vrátane necenzurovaných. Každá požiadavka čerpá kredity.",
       cta: "Modely bez cenzúry od {{subPrice}}",
     },
     keys: {
@@ -147,7 +148,6 @@ export const translations: typeof enTranslations = {
     },
     chat: {
       title: "AI čet",
-      stat: "modelov s účtom {{appName}}",
       body: "Bežné, otvorené aj necenzurované. Model meníš v každom čete, konverzácia ostáva.",
       rows: {
         memory: {
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Ako získam modely bez cenzúry?",
-        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Akékoľvek predplatné {{appName}} alebo balík kreditov odomkne v tvojej inštancii všetky četové modely ({{modelCount}}).",
+        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Inštancia môže používať modely chatu dostupné pre tento účet vrátane necenzurovaných. Každá požiadavka čerpá kredity.",
       },
       requirements: {
         q: "Čo potrebuje môj počítač?",
