@@ -10,9 +10,16 @@ import {
   comparedFigure,
   linesFigure,
 } from "next-vibe/dataflow/dashboard/analytics";
-import { wantsFigure } from "next-vibe/dataflow/dashboard/figures";
+import {
+  coveredDays,
+  moneyUnit,
+  numberColumn,
+  textColumn,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
 import type {
   SenseLink,
+  SenseResult,
   SenseUnit,
 } from "next-vibe/dataflow/views/contracts/schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -22,6 +29,7 @@ import {
 } from "next-vibe/unified-ui/analytics/enum";
 import { formatBucketLabel } from "next-vibe/unified-ui/analytics/format";
 import { nextBucket, toDayKey } from "next-vibe/unified-ui/analytics/window";
+import { scopedTranslation as evidenceTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 
 import { LEADS_LIST_ALIAS } from "@/leads/list/constants";
 
@@ -30,8 +38,13 @@ import { ACQUISITION_REPORT_ALIAS } from "../acquisition/constants";
 import acquisitionDefinition from "../acquisition/definition";
 import { scopedTranslation } from "../acquisition/i18n";
 import { AcquisitionReportRepository } from "../acquisition/repository";
-import { FunnelReach, TrafficFilter } from "../enum";
-import { type LeadDrillFilters, pickSegmentFilters } from "../filters";
+import { dimensionFilter, dimensionValueLabel } from "../dimension-label";
+import { FunnelReach, LeadDimension, TrafficFilter } from "../enum";
+import {
+  DIMENSION_LABEL,
+  type LeadDrillFilters,
+  pickSegmentFilters,
+} from "../filters";
 import { scopedTranslation as leadTranslation } from "../i18n";
 import type {
   LeadFiguresRequestOutput,
@@ -39,6 +52,9 @@ import type {
 } from "./definition";
 
 export const ACQUISITION_FIGURES = [
+  "acquisitionSources",
+  "acquisitionAgents",
+  "acquisitionBrowserLanguages",
   "acquisitionVisits",
   "acquisitionSignups",
   "acquisitionAutomatedSignups",
@@ -159,7 +175,173 @@ export async function acquisitionFigures(
   const requestedFigure = (name: FigureName): boolean =>
     wantsFigure(data.figures, name);
 
+  const { t: evidenceT } = evidenceTranslation.scopedT(locale);
+  const leadsColumn = numberColumn(
+    "leads",
+    leadT("leadAnalytics.metrics.leads"),
+  );
+  const signupsColumn = numberColumn(
+    "signups",
+    leadT("leadAnalytics.metrics.signups"),
+  );
+  const payerColumn = numberColumn("payers", t("widget.firstPayments"));
+  const sourceColumn = textColumn(
+    "source",
+    leadT(DIMENSION_LABEL[report.dimensionUsed]),
+  );
+  const sourceEvidence = (
+    metric: "signups" | "payers",
+    source: string | null,
+    label: string,
+  ): SenseLink => ({
+    ...evidence(metric, undefined, label),
+    data: {
+      ...evidence(metric).data,
+      evidence: {
+        metric,
+        page: 1,
+        ...(source === null ? { sourceMissing: true } : { sourceKey: source }),
+      },
+    },
+  });
+  const sourceRows: Extract<SenseResult, { kind: "records" }>["rows"] =
+    requestedFigure("acquisitionSources")
+      ? report.breakdown
+          .toSorted(
+            (a, b) =>
+              (b.metrics.payers ?? 0) - (a.metrics.payers ?? 0) ||
+              (b.metrics.signups ?? 0) - (a.metrics.signups ?? 0),
+          )
+          .map(({ key, metrics }) => {
+            const source = dimensionValueLabel(key, leadT);
+            const id = JSON.stringify(key);
+            return {
+              key: id,
+              cells: {
+                source,
+                payers: metrics.payers ?? 0,
+                signups: metrics.signups ?? 0,
+                leads: metrics.leads ?? 0,
+              },
+              link: leads({
+                ...created,
+                ...dimensionFilter(report.dimensionUsed, key),
+              }),
+              actions: [
+                sourceEvidence(
+                  "payers",
+                  key,
+                  evidenceT("evidence.payerCount", {
+                    count: formatCount.format(metrics.payers ?? 0),
+                  }),
+                ),
+                sourceEvidence(
+                  "signups",
+                  key,
+                  evidenceT("evidence.signupCount", {
+                    count: formatCount.format(metrics.signups ?? 0),
+                  }),
+                ),
+              ],
+              detail: {
+                label: evidenceT("evidence.sourceDetails"),
+                columns: [
+                  numberColumn(
+                    "botShare",
+                    leadT("leadAnalytics.metrics.botShare"),
+                    RATE,
+                  ),
+                  numberColumn("visits", leadT("leadAnalytics.metrics.visits")),
+                  numberColumn(
+                    "revenueUsd",
+                    t("widget.revenue"),
+                    moneyUnit("USD"),
+                  ),
+                ],
+                rows: [
+                  {
+                    key: id,
+                    cells: {
+                      botShare: metrics.botShare ?? null,
+                      visits: metrics.visits ?? null,
+                      revenueUsd: metrics.revenueUsd ?? null,
+                    },
+                  },
+                ],
+              },
+            };
+          })
+      : [];
+  const today = new Date();
+  const languagesSince = new Date(today.getTime() - 30 * 86_400_000);
   return success({
+    acquisitionSources: requestedFigure("acquisitionSources")
+      ? {
+          kind: "records",
+          range: coveredDays(range),
+          note: t("widget.breakdownSubtitle"),
+          columns: [sourceColumn, payerColumn, signupsColumn, leadsColumn],
+          rows: sourceRows,
+          filteredTotal: sourceRows.length,
+          nextCursor: null,
+        }
+      : undefined,
+    acquisitionAgents: requestedFigure("acquisitionAgents")
+      ? {
+          kind: "groups",
+          range: coveredDays(range),
+          note: t("widget.agentsSubtitle"),
+          columns: [
+            textColumn("agent", leadT("leadAnalytics.dimension.botFamily")),
+            leadsColumn,
+            signupsColumn,
+          ],
+          rows: report.agents.map(({ key, metrics }) => ({
+            key: JSON.stringify(key),
+            cells: {
+              agent: dimensionValueLabel(key, leadT),
+              leads: metrics.leads ?? null,
+              signups: metrics.signups ?? null,
+            },
+            link: leads({
+              ...created,
+              ...dimensionFilter(LeadDimension.BOT_FAMILY, key),
+            }),
+          })),
+          filteredTotal: report.agents.length,
+          nextCursor: null,
+        }
+      : undefined,
+    acquisitionBrowserLanguages: requestedFigure("acquisitionBrowserLanguages")
+      ? {
+          kind: "groups",
+          note: t("widget.browserLanguagesSubtitle"),
+          columns: [
+            textColumn(
+              "language",
+              leadT("leadAnalytics.dimension.browserLanguage"),
+            ),
+            leadsColumn,
+          ],
+          rows: report.browserLanguagesLast30Days.map(
+            ({ language, count }) => ({
+              key: language,
+              cells: { language, leads: count },
+              link: {
+                tool: LEADS_LIST_ALIAS,
+                data: {
+                  traffic: TrafficFilter.NOT_BOTS,
+                  browserLanguage: language,
+                  createdFrom: toDayKey(languagesSince),
+                  createdTo: toDayKey(today),
+                },
+              },
+            }),
+          ),
+          filteredTotal: report.browserLanguagesLast30Days.length,
+          nextCursor: null,
+        }
+      : undefined,
     acquisitionVisits: requestedFigure("acquisitionVisits")
       ? comparedFigure(
           { value: visits.currentVisits, previous: visits.previousVisits },

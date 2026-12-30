@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
-import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import { useWidgetPlatform } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { AnalyticsBucket } from "next-vibe/unified-ui/analytics/enum";
@@ -30,14 +29,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import {
-  BotFamily,
-  LeadChannelFilter,
-  LeadDeviceFilter,
-  LeadDimension,
-  NONE_FILTER_VALUE,
-  TrafficFilter,
-} from "./enum";
+import { LeadDimension, NONE_FILTER_VALUE, TrafficFilter } from "./enum";
 import type { LeadDrillFilters, LeadSegmentFilters } from "./filters";
 import {
   DIMENSION_LABEL,
@@ -56,7 +48,7 @@ export function useLeadAnalyticsT(locale: CountryLanguage): SharedT {
   return scopedTranslation.scopedT(locale).t;
 }
 
-export { dimensionValueLabel } from "./dimension-label";
+export { dimensionFilter, dimensionValueLabel } from "./dimension-label";
 
 /** Muted explanation under a "(none)" breakdown row. */
 export function noneRowHint(
@@ -64,50 +56,6 @@ export function noneRowHint(
   t: SharedT,
 ): string | undefined {
   return key === null || key === "" ? t("leadAnalytics.noneHint") : undefined;
-}
-
-/** Filter patch that selects the leads of one breakdown row. */
-export function dimensionFilter(
-  dimension: LeadDimensionValue,
-  key: string | null,
-): LeadSegmentFilters {
-  const text = key ?? NONE_FILTER_VALUE;
-  switch (dimension) {
-    case LeadDimension.CHANNEL_TYPE:
-      return isValidEnumValue(LeadChannelFilter, text)
-        ? { channelType: text }
-        : {};
-    case LeadDimension.DEVICE:
-      return isValidEnumValue(LeadDeviceFilter, text) ? { device: text } : {};
-    case LeadDimension.BOT_FAMILY:
-      return isValidEnumValue(BotFamily, text) ? { botFamily: text } : {};
-    case LeadDimension.CHANNEL:
-      return { channel: text };
-    case LeadDimension.SOURCE:
-      return { source: text };
-    case LeadDimension.MEDIUM:
-      return { medium: text };
-    case LeadDimension.CAMPAIGN:
-      return { campaign: text };
-    case LeadDimension.REFERRER_HOST:
-      return { referrerHost: text };
-    case LeadDimension.LANDING_PATH:
-      return { landingPath: text };
-    case LeadDimension.REF_CODE:
-      return { refCode: text };
-    case LeadDimension.COUNTRY:
-      return { country: text };
-    case LeadDimension.LOCALE_COUNTRY:
-      return { localeCountry: text };
-    case LeadDimension.BROWSER:
-      return { browser: text };
-    case LeadDimension.OS:
-      return { os: text };
-    case LeadDimension.BROWSER_LANGUAGE:
-      return { browserLanguage: text };
-    default:
-      return {};
-  }
 }
 
 const CHIP_LABEL = {

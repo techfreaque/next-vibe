@@ -53,6 +53,17 @@ const { GET } = createEndpoint({
       ...leadSegmentFields,
       acquisitionDimension: acquisitionDefinition.GET.fields.children.dimension,
       acquisitionComparison: acquisitionDefinition.GET.fields.children.compare,
+      acquisitionSources: senseFigureField(scopedTranslation, "records", {
+        label: "acquisition.breakdownTitle",
+      }),
+      acquisitionAgents: senseFigureField(scopedTranslation, "groups", {
+        label: "acquisition.agentsTitle",
+      }),
+      acquisitionBrowserLanguages: senseFigureField(
+        scopedTranslation,
+        "groups",
+        { label: "acquisition.browserLanguagesTitle" },
+      ),
       acquisitionVisits: senseFigureField(scopedTranslation, "scalar", {
         label: "acquisition.humanVisits",
       }),

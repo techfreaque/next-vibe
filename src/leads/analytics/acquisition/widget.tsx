@@ -9,10 +9,7 @@ import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import type { SenseLink } from "next-vibe/dataflow/views/contracts/schema";
 import { SENSE_TABLE_PAGE_SIZE } from "next-vibe/dataflow/views/table/schema";
-import {
-  AnalyticsToolbar,
-  BreakdownTable,
-} from "next-vibe/ui/components/analytics";
+import { AnalyticsToolbar } from "next-vibe/ui/components/analytics";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -22,7 +19,6 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Progress, ProgressIndicator } from "next-vibe/ui/components/progress";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
   SelectContent,
@@ -52,7 +48,6 @@ import {
   AnalyticsRange,
 } from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
-import { scopedTranslation as chartTranslation } from "next-vibe/unified-ui/analytics/i18n";
 import {
   bucketKey,
   resolveAnalyticsWindow,
@@ -87,9 +82,7 @@ import {
 } from "../filters";
 import {
   bucketDays,
-  dimensionFilter,
   dimensionValueLabel,
-  noneRowHint,
   segmentChips,
   SegmentFilterPanel,
   useLeadAnalyticsT,
@@ -307,11 +300,9 @@ export function AcquisitionReportWidget(): JSX.Element {
     report: AcquisitionReportResponseOutput;
     applied: LeadSegmentFilters;
   }>();
-  const [expandedSources, setExpandedSources] = useState(false);
   const [segmentOpen, setSegmentOpen] = useState(false);
   const segmentPanelId = useId();
   const [openedDay] = useState(() => toDayKey(new Date()));
-  const { t: chartT } = chartTranslation.scopedT(locale);
 
   const filters: LeadSegmentFilters = {
     traffic: form.watch("traffic"),
@@ -449,35 +440,9 @@ export function AcquisitionReportWidget(): JSX.Element {
     kpis.humanLeads.value + kpis.botLeads.value + kpis.unknownLeads.value;
 
   const metricLabel = {
-    leads: st("leadAnalytics.metrics.leads"),
-    botShare: st("leadAnalytics.metrics.botShare"),
     signups: st("leadAnalytics.metrics.signups"),
     payers: t("widget.firstPayments"),
   };
-
-  const breakdownColumns = [
-    { key: "payers", label: metricLabel.payers },
-    { key: "signups", label: metricLabel.signups },
-    { key: "leads", label: metricLabel.leads },
-    {
-      key: "botShare",
-      label: metricLabel.botShare,
-      format: "percent" as const,
-      secondary: true,
-    },
-    {
-      key: "visits",
-      label: st("leadAnalytics.metrics.visits"),
-      secondary: true,
-    },
-    {
-      key: "revenueUsd",
-      label: t("widget.revenue"),
-      format: "currency" as const,
-      currency: "USD",
-      secondary: true,
-    },
-  ];
 
   const segmentControls = segmentOpen ? (
     <Div id={segmentPanelId} className="rounded-lg border bg-card p-3">
@@ -836,7 +801,15 @@ export function AcquisitionReportWidget(): JSX.Element {
         ? bucketKey(new Date(bucketStart), selectedPeriod.bucket)
         : data.evidence?.bucket;
     setEvidenceSelection({
-      target: { metric: selected.data.evidence.metric, bucket },
+      target: {
+        metric: selected.data.evidence.metric,
+        bucket,
+        source: data.evidence?.sourceMissing ? null : data.evidence?.sourceKey,
+        sourceLabel:
+          data.evidence?.sourceMissing || data.evidence?.sourceKey !== undefined
+            ? dimensionValueLabel(data.evidence.sourceKey ?? null, st)
+            : undefined,
+      },
       report: {
         ...value,
         window: selectedPeriod,
@@ -846,18 +819,6 @@ export function AcquisitionReportWidget(): JSX.Element {
     });
     return true;
   };
-
-  const summary = value.view ? (
-    <SenseDashboardWidget
-      inline
-      onOpenLink={openBlockEvidence}
-      visibleBlock={(block) =>
-        block.id !== "acquisitionAutomatedSignups" ||
-        !!block.period ||
-        hasAutomatedSignups
-      }
-    />
-  ) : undefined;
 
   // Coverage & bots-excluded chips inside the answer strip
   const coverageStrip = (
@@ -1096,12 +1057,6 @@ export function AcquisitionReportWidget(): JSX.Element {
     />
   );
 
-  const sources = value.breakdown.toSorted(
-    (left, right) =>
-      (right.metrics.payers ?? 0) - (left.metrics.payers ?? 0) ||
-      (right.metrics.signups ?? 0) - (left.metrics.signups ?? 0),
-  );
-
   const moreSelectedLabel = !isPrimaryDimension(dimension)
     ? st(DIMENSION_LABEL[dimension])
     : undefined;
@@ -1157,31 +1112,18 @@ export function AcquisitionReportWidget(): JSX.Element {
     </Div>
   );
 
-  const sourceDetails = (
-    <BreakdownTable
-      title={t("widget.breakdownTitle")}
-      footer={t("widget.breakdownSubtitle")}
-      fitOnNarrow
-      dimensionLabel={st(DIMENSION_LABEL[value.dimensionUsed])}
-      columns={breakdownColumns}
-      locale={locale}
-      emptyLabel={t("widget.empty")}
-      rows={value.breakdown.map((row) => ({
-        id: row.key ?? "(none)",
-        label: dimensionValueLabel(row.key, st),
-        sublabel: noneRowHint(row.key, st),
-        values: row.metrics,
-        onClick: dashboard
-          ? undefined
-          : (): void =>
-              drill({
-                ...filters,
-                ...dimensionFilter(value.dimensionUsed, row.key),
-                ...inWindow,
-              }),
-      }))}
+  const summary = value.view ? (
+    <SenseDashboardWidget
+      inline
+      filters={breakdownSelector}
+      onOpenLink={openBlockEvidence}
+      visibleBlock={(block) =>
+        block.id !== "acquisitionAutomatedSignups" ||
+        !!block.period ||
+        hasAutomatedSignups
+      }
     />
-  );
+  ) : undefined;
 
   const body = (
     <>
@@ -1233,162 +1175,6 @@ export function AcquisitionReportWidget(): JSX.Element {
                 : undefined
           }
         />
-      )}
-
-      {(!dashboard || hasActivity) && (
-        <>
-          <Div className="flex min-w-0 flex-col gap-2">
-            {breakdownSelector}
-            {dashboard ? (
-              <Div className="min-w-0 overflow-hidden rounded-xl border bg-card">
-                <H2 className="border-b px-4 py-3 text-sm font-semibold">
-                  {t("widget.breakdownTitle")}
-                </H2>
-                {value.breakdown.length === 0 && (
-                  <Span className="block p-4 text-sm text-muted-foreground">
-                    {t("widget.empty")}
-                  </Span>
-                )}
-                {(expandedSources ? sources : sources.slice(0, 8)).map(
-                  (row) => {
-                    const sourceLabel = dimensionValueLabel(row.key, st);
-                    const signupCount = formatAnalyticsValue(
-                      row.metrics.signups,
-                      { locale },
-                    );
-                    const payerCount = formatAnalyticsValue(
-                      row.metrics.payers,
-                      { locale },
-                    );
-                    return (
-                      <Div
-                        key={row.key ?? "(none)"}
-                        className="grid min-w-0 gap-x-3 border-b px-4 py-2 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                      >
-                        <Span className="break-words text-sm font-medium">
-                          {sourceLabel}
-                        </Span>
-                        <Div className="flex min-w-0 flex-wrap gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="min-h-11 min-w-0 whitespace-normal px-2 text-left tabular-nums"
-                            disabled={!evidenceEnabled}
-                            onClick={() =>
-                              openEvidence({
-                                metric: "payers",
-                                source: row.key,
-                                sourceLabel,
-                              })
-                            }
-                          >
-                            {dashboardT("evidence.payerCount", {
-                              count: payerCount,
-                            })}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="min-h-11 min-w-0 whitespace-normal px-2 text-left tabular-nums"
-                            disabled={!evidenceEnabled}
-                            onClick={() =>
-                              openEvidence({
-                                metric: "signups",
-                                source: row.key,
-                                sourceLabel,
-                              })
-                            }
-                          >
-                            {dashboardT("evidence.signupCount", {
-                              count: signupCount,
-                            })}
-                          </Button>
-                        </Div>
-                      </Div>
-                    );
-                  },
-                )}
-                {sources.length > 8 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11 w-full rounded-none border-t"
-                    aria-expanded={expandedSources}
-                    onClick={() => setExpandedSources(!expandedSources)}
-                  >
-                    {chartT(
-                      expandedSources
-                        ? "analytics.chart.showLess"
-                        : "analytics.chart.showAll",
-                    )}
-                  </Button>
-                )}
-              </Div>
-            ) : null}
-            {dashboard ? (
-              <SectionGroup
-                title={dashboardT("evidence.sourceDetails")}
-                collapsible
-                defaultOpen={false}
-              >
-                {sourceDetails}
-              </SectionGroup>
-            ) : (
-              sourceDetails
-            )}
-          </Div>
-
-          <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
-            <BreakdownTable
-              title={t("widget.agentsTitle")}
-              subtitle={t("widget.agentsSubtitle")}
-              dimensionLabel={st("leadAnalytics.dimension.botFamily")}
-              columns={[
-                { key: "leads", label: metricLabel.leads },
-                { key: "signups", label: metricLabel.signups },
-              ]}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
-              rows={value.agents.map((row) => ({
-                id: row.key ?? "(none)",
-                label: dimensionValueLabel(row.key, st),
-                sublabel: noneRowHint(row.key, st),
-                values: row.metrics,
-                onClick: (): void =>
-                  drill({
-                    ...filters,
-                    ...dimensionFilter(LeadDimension.BOT_FAMILY, row.key),
-                    ...inWindow,
-                  }),
-              }))}
-            />
-            <BreakdownTable
-              title={t("widget.browserLanguagesTitle")}
-              subtitle={t("widget.browserLanguagesSubtitle")}
-              dimensionLabel={st("leadAnalytics.dimension.browserLanguage")}
-              columns={[{ key: "leads", label: metricLabel.leads }]}
-              locale={locale}
-              emptyLabel={t("widget.empty")}
-              rows={value.browserLanguagesLast30Days.map((row) => ({
-                id: row.language,
-                label: row.language,
-                values: { leads: row.count },
-                onClick: (): void => {
-                  const today = new Date();
-                  const from = new Date(
-                    today.getTime() - 30 * 24 * 60 * 60 * 1000,
-                  );
-                  drill({
-                    traffic: TrafficFilter.NOT_BOTS,
-                    browserLanguage: row.language,
-                    createdFrom: toDayKey(from),
-                    createdTo: toDayKey(today),
-                  });
-                },
-              }))}
-            />
-          </Div>
-        </>
       )}
     </>
   );
