@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-  cortexAttachmentDisposition,
   cortexDocumentFilename,
   cortexDocumentMimeType,
   cortexDownloadUrl,
+  isCortexDownloadUrl,
 } from "./document-download";
 
 describe("Cortex document download", () => {
@@ -36,12 +36,14 @@ describe("Cortex document download", () => {
     );
   });
 
-  it("keeps headers ASCII and the real name in filename*", () => {
-    const header = cortexAttachmentDisposition("Übersicht.html");
-    expect(header).toBe(
-      "attachment; filename=\"_bersicht.html\"; filename*=UTF-8''%C3%9Cbersicht.html",
-    );
-    expect(() => new Headers({ "Content-Disposition": header })).not.toThrow();
+  it("replaces what a file name cannot hold", () => {
     expect(cortexDocumentFilename('/documents/a"b.html')).toBe("a_b.html");
+  });
+
+  it("tells a download link from a link to the file's page", () => {
+    const link = cortexDownloadUrl("", "en-US", "/documents/a.ino");
+    expect(isCortexDownloadUrl(link)).toBe(true);
+    expect(isCortexDownloadUrl(link.replace("download=true&", ""))).toBe(false);
+    expect(isCortexDownloadUrl("/documents/a.ino")).toBe(false);
   });
 });

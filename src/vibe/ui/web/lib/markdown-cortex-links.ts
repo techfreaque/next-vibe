@@ -1,5 +1,8 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
-import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
+import {
+  cortexDownloadUrl,
+  isCortexDownloadUrl,
+} from "next-vibe/agent/cortex/_shared/document-download";
 import { linkedFileId } from "next-vibe/agent/cortex/_shared/file-link";
 import {
   cortexLinkDestination,
@@ -23,10 +26,17 @@ export function rehypeCortexLinks(
   return (tree): void => {
     const paths = new Set<string>();
 
-    function annotateLink(link: Element, path: string): Element {
+    /** A download link stays one; every other mention opens the file's page. */
+    function annotateLink(link: Element, path: string, from: string): Element {
       paths.add(path);
-      link.properties.href = cortexViewerHref(locale, path);
+      const isDownload = isCortexDownloadUrl(from);
+      link.properties.href = isDownload
+        ? cortexDownloadUrl("", locale, path)
+        : cortexViewerHref(locale, path);
       link.properties.dataCortexPath = path;
+      if (isDownload) {
+        link.properties.dataCortexDownload = "true";
+      }
       for (const child of link.children) {
         if (child.type === "element" && child.tagName === "code") {
           child.properties.dataCortexLinked = "true";
@@ -35,10 +45,15 @@ export function rehypeCortexLinks(
       return link;
     }
 
-    function linkTo(path: string, child: ElementContent): Element {
+    function linkTo(
+      path: string,
+      child: ElementContent,
+      from: string = path,
+    ): Element {
       return annotateLink(
         { type: "element", tagName: "a", properties: {}, children: [child] },
         path,
+        from,
       );
     }
 
@@ -79,7 +94,7 @@ export function rehypeCortexLinks(
         const path =
           typeof href === "string" &&
           cortexLinkDestination(href, origin, roots);
-        return [path ? annotateLink(node, path) : node];
+        return [path ? annotateLink(node, path, href) : node];
       }
       if (node.tagName === "img") {
         const { src } = node.properties;
@@ -96,7 +111,7 @@ export function rehypeCortexLinks(
             cortexViewerPath(value, roots) ??
             cortexLinkDestination(value, origin, roots);
           if (path) {
-            return [linkTo(path, node)];
+            return [linkTo(path, node, value)];
           }
         }
         return [node];

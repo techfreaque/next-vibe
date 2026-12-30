@@ -30,7 +30,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/document-download";
+import { fileDisposition } from "next-vibe/agent/chat/storage/download-name";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -718,7 +718,7 @@ export class SupportTicketRepository {
       return file
         ? createFileResponse(file.contents, file.mimeType, {
             ...fileResponseSecurityHeaders(file.mimeType),
-            "Content-Disposition": cortexAttachmentDisposition(file.filename),
+            "Content-Disposition": fileDisposition("attachment", file.filename),
             "Cache-Control": "private, no-store",
           })
         : notFound(t, ticketId);

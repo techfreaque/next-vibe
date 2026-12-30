@@ -30,8 +30,8 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { fileDisposition } from "../../chat/storage/download-name";
 import {
-  cortexAttachmentDisposition,
   cortexDocumentFilename,
   cortexDocumentMimeType,
   cortexDownloadUrl,
@@ -268,7 +268,8 @@ export class CortexReadRepository {
           logger: params.logger,
         };
         const headers = {
-          "Content-Disposition": cortexAttachmentDisposition(
+          "Content-Disposition": fileDisposition(
+            "attachment",
             cortexDocumentFilename(responsePath),
           ),
           "Cache-Control": "private, no-store",
@@ -309,7 +310,8 @@ export class CortexReadRepository {
       const body = Buffer.from(content, "utf8");
       return createFileResponse(body, contentType, {
         ...fileResponseSecurityHeaders(contentType),
-        "Content-Disposition": cortexAttachmentDisposition(
+        "Content-Disposition": fileDisposition(
+          "attachment",
           cortexDocumentFilename(responsePath),
         ),
         "Content-Length": String(body.length),

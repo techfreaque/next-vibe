@@ -840,13 +840,17 @@ export const Markdown = memo(function Markdown({
           href,
           children,
           "data-cortex-path": path,
+          "data-cortex-download": download,
         }: {
           href?: string;
           children?: React.ReactNode;
           "data-cortex-path"?: string;
+          "data-cortex-download"?: string;
         }) =>
           path ? (
-            <CortexMarkdownLink path={path}>{children}</CortexMarkdownLink>
+            <CortexMarkdownLink path={path} isDownload={download === "true"}>
+              {children}
+            </CortexMarkdownLink>
           ) : (
             <MarkdownLink href={href}>{children}</MarkdownLink>
           ),

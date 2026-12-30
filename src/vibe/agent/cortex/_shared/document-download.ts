@@ -33,6 +33,15 @@ export function cortexReadUrlPath(
   return url.searchParams.get("path") || null;
 }
 
+/** Whether a link names the file itself (`download=true`), not its page. */
+export function isCortexDownloadUrl(href: string): boolean {
+  return (
+    parseUrl(href, "https://cortex.invalid")?.searchParams.get(
+      CORTEX_DOWNLOAD_PARAM,
+    ) === "true"
+  );
+}
+
 const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   html: "text/html",
   htm: "text/html",
@@ -87,15 +96,4 @@ export function cortexDownloadUrl(
     path,
   });
   return `${origin.replace(/\/$/, "")}/api/${locale}/vibe/agent/cortex/read?${params.toString()}`;
-}
-
-/**
- * `attachment` disposition: an ASCII fallback name plus the exact UTF-8 name
- * (`/documents/Übersicht.html` downloads as `Übersicht.html`). Headers must
- * stay ASCII, or the response cannot be built.
- */
-export function cortexAttachmentDisposition(filename: string): string {
-  // oxlint-disable-next-line no-control-regex -- strip everything outside printable ASCII
-  const ascii = filename.replace(/[^\x20-\x7E]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }

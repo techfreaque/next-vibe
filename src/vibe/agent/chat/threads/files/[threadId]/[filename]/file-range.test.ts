@@ -404,7 +404,9 @@ test("?download= names the file as an attachment with the stored extension", asy
   );
   expect(await named?.bytes()).toEqual(new Uint8Array(bytes));
   const plain = await requestFile("GET");
-  expect(plain?.headers.get("Content-Disposition")).toBeNull();
+  expect(plain?.headers.get("Content-Disposition")).toBe(
+    "inline; filename=\"clip.mp4\"; filename*=UTF-8''clip.mp4",
+  );
   const stranger = await requestFile("GET", {}, false, "?download=x");
   expect(stranger?.status).toBe(404);
 });
@@ -413,8 +415,10 @@ test("a download flag without a usable name still serves an attachment", async (
   const plain = await requestFile("GET");
   const disposition = (await requestFile("GET", {}, true, "?download"))
     ?.headers.get("Content-Disposition");
-  expect(disposition).toContain("attachment; filename=");
-  expect(plain?.headers.get("Content-Disposition")).toBeNull();
+  expect(disposition).toContain('attachment; filename="clip.mp4"');
+  expect(plain?.headers.get("Content-Disposition")).toBe(
+    "inline; filename=\"clip.mp4\"; filename*=UTF-8''clip.mp4",
+  );
   const invalid = await requestFile("GET", {}, true, "?download=%2F%2F");
   expect(invalid?.headers.get("Content-Disposition")).toBe(disposition);
   expect(await invalid?.bytes()).toEqual(new Uint8Array(bytes));

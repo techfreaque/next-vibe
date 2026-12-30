@@ -7,6 +7,7 @@ import {
   imageBodyLengthTimingHeader,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
+import { fileDisposition, savedFileName } from "./download-name";
 import type { ByteRange, StoredFileContent, StoredFileStat } from "./index";
 import { getStorageAdapter } from "./index";
 
@@ -14,6 +15,8 @@ export interface StoredFileSource {
   threadId: string;
   filename: string;
   contentType: string;
+  /** The name the file was saved under; its stored name is only an id. */
+  originalFilename?: string;
   inlineBytes?: Uint8Array<ArrayBuffer>;
 }
 
@@ -178,13 +181,20 @@ function validatorsFor(
  * view or a seek costs a 304 or a range, never the full body again.
  */
 export async function serveStoredFile(
-  { threadId, filename, contentType, inlineBytes }: StoredFileSource,
+  source: StoredFileSource,
   request: Request | undefined,
   extraHeaders: Record<string, string>,
   pcmPreview = false,
 ): Promise<Response | null> {
+  const { threadId, filename, contentType, inlineBytes } = source;
   const storage = getStorageAdapter();
   const headers = new Headers(extraHeaders);
+  // Opened without a download name, a file the browser cannot show is saved
+  // under the last part of its address: an id nobody can tell apart.
+  const savedName = savedFileName(source.originalFilename, filename);
+  if (savedName && !pcmPreview && !headers.has("Content-Disposition")) {
+    headers.set("Content-Disposition", fileDisposition("inline", savedName));
+  }
   headers.set("Content-Type", pcmPreview ? "audio/wav" : contentType);
   headers.set("Accept-Ranges", "bytes");
 

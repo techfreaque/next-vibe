@@ -2,36 +2,47 @@
 
 import {
   StoredAudio,
+  StoredFileLink,
   StoredVideo,
 } from "next-vibe/agent/chat/storage/stored-media";
 import { Div } from "next-vibe/ui/components/div";
 import { Iframe } from "next-vibe/ui/components/iframe";
 import { Image } from "next-vibe/ui/components/image";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
 
 import type { CortexReadResponseOutput } from "../read/definition";
+import { cortexDownloadUrl } from "./document-download";
 
 interface CortexMediaPreviewProps {
   media: NonNullable<CortexReadResponseOutput["mediaPreview"]>;
   name: string;
+  path: string;
 }
 
 export function CortexMediaPreview({
   media,
   name,
+  path,
 }: CortexMediaPreviewProps): JSX.Element {
+  const locale = useWidgetLocale();
   const [failed, setFailed] = useState(false);
   const onError = (): void => setFailed(true);
   const fileLink = (
-    <ExternalLink
-      href={media.url}
+    <StoredFileLink
+      // Nothing to show: the click saves the file under its name in Cortex.
+      // A saved note only describes its file, so that one links the file.
+      href={
+        media.kind === "file" && !/\.md$/i.test(path)
+          ? cortexDownloadUrl("", locale, path)
+          : media.url
+      }
       target="_blank"
       rel="noopener noreferrer"
       className="self-start break-all text-sm underline"
     >
       {name}
-    </ExternalLink>
+    </StoredFileLink>
   );
 
   if (failed) {

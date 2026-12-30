@@ -641,6 +641,7 @@ export function FileView({
                     key={media.url}
                     media={media}
                     name={name}
+                    path={path}
                   />
                 ) : null}
                 {fromChat && name.length > LONG_NAME ? (

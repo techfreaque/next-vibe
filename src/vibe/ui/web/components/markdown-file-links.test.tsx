@@ -134,7 +134,7 @@ it("renders no file link or video source while the signed link is pending", asyn
 
 it("links Cortex paths in prose, inline code and markdown, and leaves code blocks and external URLs alone", async () => {
   const path = "/documents/reports/weekly.md";
-  const download = `/api/en-US/vibe/agent/cortex/read?download=true&path=${encodeURIComponent(path)}`;
+  const download = `/api/en-GLOBAL/vibe/agent/cortex/read?download=true&path=${encodeURIComponent(path)}`;
   const html = await render(
     [
       `The report is at ${path}.`,
@@ -150,7 +150,9 @@ it("links Cortex paths in prose, inline code and markdown, and leaves code block
     html.match(
       /href="\/[^/]+\/cortex\?path=%2Fdocuments%2Freports%2Fweekly\.md"/g,
     ),
-  ).toHaveLength(4);
+  ).toHaveLength(3);
+  // A download link hands over the file, never the list of files (T-276).
+  expect(html).toContain(`href="${download.replaceAll("&", "&amp;")}"`);
   expect(html).toContain(`href="https://example.com${path}"`);
   expect(html).toContain("/documents/sample.md");
   expect(html).not.toContain("path=%2Fdocuments%2Fsample.md");

@@ -53,9 +53,10 @@ import {
 } from "../../../../storage/audio-playback-url";
 import { mayOpenGuestFile } from "../../../../storage/chat-pass";
 import {
-  attachmentDisposition,
   DOWNLOAD_NAME_PARAM,
+  fileDisposition,
   requestedDownloadName,
+  savedFileName,
 } from "../../../../storage/download-name";
 import {
   serveStoredFile,
@@ -1341,6 +1342,7 @@ export class ChatFileRepository {
         threadId: owned.threadId,
         filename: metadata.filename,
         contentType: metadata.mimeType || "application/octet-stream",
+        originalFilename: metadata.originalFilename,
       };
     } catch (error) {
       logger.error("Own chat file lookup failed", parseError(error));
@@ -1393,6 +1395,7 @@ export class ChatFileRepository {
             threadId: data.threadId,
             filename: data.filename,
             contentType: fileMetadata?.mimeType ?? "application/octet-stream",
+            originalFilename: fileMetadata?.originalFilename,
           },
         };
       }
@@ -1413,6 +1416,7 @@ export class ChatFileRepository {
         threadId: data.threadId,
         filename: fileMetadata.filename,
         contentType: fileMetadata.mimeType || "application/octet-stream",
+        originalFilename: fileMetadata.originalFilename,
       },
     };
   }
@@ -1754,7 +1758,13 @@ export class ChatFileRepository {
       // ?download=<name>: the Media Studio download button asks for a
       // readable name; without it browsers keep `<uuid>.mp4` or a temp name.
       const query = new URL(request.url).searchParams;
-      const downloadName = requestedDownloadName(query, source.filename);
+      const downloadName = query.has(DOWNLOAD_NAME_PARAM)
+        ? requestedDownloadName(
+            query,
+            source.filename,
+            savedFileName(source.originalFilename, source.filename),
+          )
+        : null;
       const pcmPreview =
         !query.has(DOWNLOAD_NAME_PARAM) &&
         source.contentType === "audio/pcm" &&
@@ -1766,9 +1776,9 @@ export class ChatFileRepository {
         {
           ...headers,
           ...fileResponseSecurityHeaders(source.contentType),
-          ...(downloadName
-            ? { "Content-Disposition": attachmentDisposition(downloadName) }
-            : {}),
+          ...(downloadName && {
+            "Content-Disposition": fileDisposition("attachment", downloadName),
+          }),
         },
         pcmPreview,
       );

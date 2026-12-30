@@ -1,5 +1,6 @@
 "use client";
 
+import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
 import { useFileOpener } from "next-vibe/agent/cortex/_shared/file-opener";
 import { useCortexViewerOrigin } from "next-vibe/agent/cortex/_shared/use-viewer-origin";
 import { cortexViewerHref } from "next-vibe/agent/cortex/_shared/viewer-link";
@@ -275,9 +276,12 @@ export function CortexMarkdownFiles({
 
 export function CortexMarkdownLink({
   path,
+  isDownload,
   children,
 }: {
   path: string;
+  /** The link hands over the file itself. */
+  isDownload: boolean;
   children: ReactNode;
 }): JSX.Element {
   const results = useContext(CortexResultsContext);
@@ -304,8 +308,10 @@ export function CortexMarkdownLink({
     return <span className={className}>{children}</span>;
   }
   const target = result?.resolvedPath ?? path;
-  const href = cortexViewerHref(locale, target, pathname);
-  if (opener) {
+  const href = isDownload
+    ? cortexDownloadUrl("", locale, target)
+    : cortexViewerHref(locale, target, pathname);
+  if (opener && !isDownload) {
     return (
       <Link
         href={href}

@@ -216,6 +216,7 @@ export async function getStoredMediaSource(
   return {
     threadId,
     filename: metadata.filename,
+    originalFilename: metadata.originalFilename,
     contentType:
       !metadata.mimeType || metadata.mimeType === "application/octet-stream"
         ? mimeFromUrl(filename)

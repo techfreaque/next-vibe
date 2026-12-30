@@ -7,7 +7,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { cortexAttachmentDisposition } from "../_shared/document-download";
+import { fileDisposition } from "../../chat/storage/download-name";
 import {
   streamWorkspaceStoredFile,
   workspaceBinaryPointer,
@@ -155,7 +155,7 @@ export async function downloadFolder({
     headers: {
       ...fileResponseSecurityHeaders(ZIP_MIME),
       "Content-Type": ZIP_MIME,
-      "Content-Disposition": cortexAttachmentDisposition(`${folder}.zip`),
+      "Content-Disposition": fileDisposition("attachment", `${folder}.zip`),
       "Cache-Control": "private, no-store",
     },
   });

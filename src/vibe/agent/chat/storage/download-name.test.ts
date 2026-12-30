@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-  attachmentDisposition,
+  fileDisposition,
   mediaDownloadHref,
   mediaDownloadName,
   sanitizeDownloadName,
+  savedFileName,
   storedFilenameFor,
 } from "./download-name";
 
@@ -53,9 +54,28 @@ describe("media download names", () => {
   });
 
   it("builds an attachment header", () => {
-    expect(attachmentDisposition("a.mp4")).toBe(
+    expect(fileDisposition("attachment", "a.mp4")).toBe(
       "attachment; filename=\"a.mp4\"; filename*=UTF-8''a.mp4",
     );
+  });
+
+  it("keeps headers ASCII and the real name in filename*", () => {
+    const header = fileDisposition("inline", 'Über"sicht\n.html');
+    expect(header).toBe(
+      "inline; filename=\"_ber_sicht_.html\"; filename*=UTF-8''%C3%9Cber%22sicht%0A.html",
+    );
+    expect(() => new Headers({ "Content-Disposition": header })).not.toThrow();
+    expect(() => fileDisposition("inline", "\uD800.txt")).not.toThrow();
+  });
+
+  it("names a stored file as it was saved, with its stored extension", () => {
+    expect(savedFileName("DangerDucky-0.1.5.ino", "6e6d.ino")).toBe(
+      "DangerDucky-0.1.5.ino",
+    );
+    expect(savedFileName("shot.png", "id.jpg")).toBe("shot.jpg");
+    expect(savedFileName("photo", "id.webp")).toBe("photo.webp");
+    expect(savedFileName("../up/Makefile", "id.Makefile")).toBe("Makefile");
+    expect(savedFileName(undefined, "id.ino")).toBeNull();
   });
 });
 

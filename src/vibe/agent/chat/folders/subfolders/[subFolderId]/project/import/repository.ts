@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 
 import { and, asc, desc, eq, inArray, like, type SQL, sql } from "drizzle-orm";
-import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/document-download";
+import { fileDisposition } from "next-vibe/agent/chat/storage/download-name";
 import { cortexNodes } from "next-vibe/agent/cortex/db";
 import { CortexNodeType } from "next-vibe/agent/cortex/enum";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
@@ -563,7 +563,7 @@ export class ProjectStoryImportRepository {
     }
     const bytes = Buffer.from(row.encoded, "base64");
     return createFileResponse(bytes, "text/plain; charset=utf-8", {
-      "Content-Disposition": cortexAttachmentDisposition(row.name),
+      "Content-Disposition": fileDisposition("attachment", row.name),
       "Content-Length": String(bytes.length),
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",

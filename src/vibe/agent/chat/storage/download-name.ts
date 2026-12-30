@@ -164,7 +164,33 @@ export function mediaDownloadHref(src: string, name: string | null): string {
   return `${pathname}?${query.toString()}${hash}`;
 }
 
-/** RFC 6266 attachment header for a sanitized name. */
-export function attachmentDisposition(name: string): string {
-  return `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+/**
+ * The name a stored file was saved under, with the extension of its stored
+ * copy. Null when the storage does not know one.
+ */
+export function savedFileName(
+  originalFilename: string | undefined,
+  storedFilename: string,
+): string | null {
+  const name = originalFilename?.split(/[\\/]/).at(-1)?.trim();
+  if (!name) {
+    return null;
+  }
+  const extension = fileExtension(storedFilename);
+  return extension && name.split(".").at(-1)?.toLowerCase() !== extension
+    ? `${name.replace(/\.[A-Za-z0-9]{1,8}$/, "")}.${extension}`
+    : name;
+}
+
+/**
+ * RFC 6266 header: an ASCII fallback plus the exact UTF-8 name. "inline"
+ * shows the file and still names it when the browser saves it.
+ */
+export function fileDisposition(
+  type: "attachment" | "inline",
+  name: string,
+): string {
+  // oxlint-disable-next-line no-control-regex -- headers hold printable ASCII only
+  const ascii = name.replace(/[^\x20-\x7E]|["\\]/g, "_");
+  return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name.toWellFormed())}`;
 }

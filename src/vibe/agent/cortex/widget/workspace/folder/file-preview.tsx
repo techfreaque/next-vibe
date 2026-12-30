@@ -76,7 +76,12 @@ export function FilePreview({
         )}
       >
         {media ? (
-          <CortexMediaPreview key={media.url} media={media} name={name} />
+          <CortexMediaPreview
+            key={media.url}
+            media={media}
+            name={name}
+            path={path}
+          />
         ) : null}
         {text.trim() !== "" ? (
           <FileText path={path} title={name} content={text} locale={locale} />
