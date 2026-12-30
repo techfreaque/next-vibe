@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "Nutze Chat, Agenten und geplante Aufgaben mit deinem Abo bei ChatGPT, Claude oder Google. Im Rahmen deines Kontingents zahlst du nichts pro Token.",
     ctaStart: "Herunterladen",
     ctaGithub: "GitHub",
-    copyLink: "Installationslink kopieren",
+    copyLink: "Link für deinen Computer kopieren",
     copied: "Kopiert. Öffne ihn auf deinem Computer.",
     ctaMeta:
       "Kostenlos für Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
     noPlan:
-      "Kein KI-Abo? Nimm ein {{appName}}-Konto mit unzensierten Modellen, ab {{subPrice}} im Monat",
-    creditBilling: "Modellanfragen werden in Credits abgerechnet.",
+      "Unzensierte Modelle mit einem {{appName}}-Konto ab {{subPrice}} im Monat. Anfragen kosten Credits.",
     receipt: {
       caption:
         "Beispiel: {{cost}} zusätzlich zu deinem ChatGPT-Abo. Zum API-Preis: {{value}}.",

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "Abra o instalador",
-      body: "Escolha uma pasta. É a única decisão.",
+      body: "Escolha a pasta onde você quer instalar o {{appName}}.",
     },
     install: {
       title: "Ele baixa tudo sozinho",

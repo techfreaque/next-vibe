@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "Uruchamiaj czat, agentów i zadania cykliczne w ramach abonamentu ChatGPT, Claude lub Google. W granicach limitu abonamentu nie płacisz za tokeny.",
     ctaStart: "Pobierz",
     ctaGithub: "Zobacz na GitHubie",
-    copyLink: "Skopiuj link do instalatora",
+    copyLink: "Skopiuj link na komputer",
     copied: "Skopiowano. Otwórz go na komputerze.",
     ctaMeta:
       "Za darmo na Windows, macOS i Linux. Gotowe w 5 do 15 minut, około 5 GB.",
     noPlan:
-      "Nie masz abonamentu AI? Weź konto {{appName}} z modelami bez cenzury, od {{subPrice}} miesięcznie",
-    creditBilling: "Zapytania do modeli zużywają kredyty.",
+      "Modele bez cenzury z kontem {{appName}} od {{subPrice}} miesięcznie. Zapytania zużywają kredyty.",
     receipt: {
       caption:
         "Przykład: {{cost}} ponad abonament ChatGPT. Według stawek API: {{value}}.",

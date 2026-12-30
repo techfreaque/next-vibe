@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "Použi predplatné ChatGPT, Claude alebo Google na čet, agentov a plánované úlohy. V rámci limitu predplatného za tokeny neplatíš.",
     ctaStart: "Stiahnuť",
     ctaGithub: "Zobraziť na GitHube",
-    copyLink: "Skopírovať odkaz na inštalátor",
+    copyLink: "Skopírovať odkaz pre počítač",
     copied: "Skopírované. Otvor ho na počítači.",
     ctaMeta:
       "Zadarmo pre Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
     noPlan:
-      "Nemáš AI predplatné? Použi účet {{appName}} s modelmi bez cenzúry, od {{subPrice}} mesačne",
-    creditBilling: "Za požiadavky na modely sa účtujú kredity.",
+      "Necenzurované modely s účtom {{appName}} od {{subPrice}} mesačne. Požiadavky čerpajú kredity.",
     receipt: {
       caption:
         "Príklad: {{cost}} navyše k predplatnému ChatGPT. Pri sadzbách API: {{value}}.",

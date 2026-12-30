@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "Apri l'installer",
-      body: "Scegli una cartella. È l'unica decisione.",
+      body: "Scegli la cartella in cui installare {{appName}}.",
     },
     install: {
       title: "Scarica tutto da solo",

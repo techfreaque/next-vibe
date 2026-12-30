@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "Buka installer",
-      body: "Pilih folder. Hanya itu keputusannya.",
+      body: "Pilih folder tempat Anda ingin menginstal {{appName}}.",
     },
     install: {
       title: "Semua diunduh otomatis",

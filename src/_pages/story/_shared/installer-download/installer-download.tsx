@@ -249,7 +249,12 @@ export function InstallerDownload({
           </Span>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
         </Summary>
-        <Div className="border-t border-border p-3">{choices}</Div>
+        <Div
+          id="desktop-installers"
+          className="scroll-mt-24 border-t border-border p-3"
+        >
+          {choices}
+        </Div>
       </Details>
 
       {!hasAny && (

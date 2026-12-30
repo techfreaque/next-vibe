@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "Ouvrez l'installateur",
-      body: "Choisissez un dossier. C'est la seule décision.",
+      body: "Choisissez le dossier où installer {{appName}}.",
     },
     install: {
       title: "Il récupère tout",

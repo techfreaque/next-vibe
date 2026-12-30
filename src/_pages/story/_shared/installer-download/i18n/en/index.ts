@@ -19,7 +19,7 @@ export const translations = {
   steps: {
     open: {
       title: "Open the installer",
-      body: "Pick a folder. That is the only decision.",
+      body: "Choose the folder where you want to install {{appName}}.",
     },
     install: {
       title: "It fetches everything",

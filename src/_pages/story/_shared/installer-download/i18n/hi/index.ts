@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "इंस्टॉलर खोलें",
-      body: "एक फ़ोल्डर चुनें। बस यही एक फ़ैसला है।",
+      body: "वह फ़ोल्डर चुनें जहाँ आप {{appName}} इंस्टॉल करना चाहते हैं।",
     },
     install: {
       title: "सब कुछ खुद डाउनलोड करता है",

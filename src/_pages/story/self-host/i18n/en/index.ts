@@ -16,13 +16,12 @@ export const translations = {
       "Run chat, agents and scheduled jobs on your ChatGPT, Claude or Google plan. Pay $0 per token within your plan’s quota.",
     ctaStart: "Download",
     ctaGithub: "View on GitHub",
-    copyLink: "Copy installer link",
+    copyLink: "Copy link for your computer",
     copied: "Copied. Open it on your computer.",
     ctaMeta:
       "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
     noPlan:
-      "No AI plan? Use an {{appName}} account with uncensored models, from {{subPrice}} a month",
-    creditBilling: "Model calls use credits.",
+      "Uncensored models with an {{appName}} account from {{subPrice}} a month, with calls billed in credits",
     receipt: {
       caption:
         "Example run: {{cost}} extra on your ChatGPT plan. At API prices: {{value}}.",

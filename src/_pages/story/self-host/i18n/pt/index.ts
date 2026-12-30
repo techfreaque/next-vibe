@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "Use seu plano do ChatGPT, Claude ou Google para conversas, agentes e tarefas agendadas. Dentro da cota do plano, você não paga por token.",
     ctaStart: "Baixar",
     ctaGithub: "Ver no GitHub",
-    copyLink: "Copiar link do instalador",
+    copyLink: "Copiar link para seu computador",
     copied: "Copiado. Abra no seu computador.",
     ctaMeta:
       "Grátis para Windows, macOS e Linux. Pronto em 5 a 15 minutos, cerca de 5 GB.",
     noPlan:
-      "Não tem plano de IA? Use uma conta {{appName}} com modelos sem censura, a partir de {{subPrice}} por mês",
-    creditBilling: "As chamadas aos modelos consomem créditos.",
+      "Modelos sem censura com uma conta {{appName}} a partir de {{subPrice}} por mês. As chamadas consomem créditos.",
     receipt: {
       caption:
         "Exemplo: {{cost}} a mais no seu plano ChatGPT. Pela tarifa da API: {{value}}.",

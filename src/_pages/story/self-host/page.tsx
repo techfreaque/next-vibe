@@ -41,7 +41,7 @@ import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { UserCheck } from "next-vibe/ui/components/icons/UserCheck";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { Link } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
@@ -266,7 +266,13 @@ function Hero({
             />
           </CtaRow>
           <Div className="flex flex-wrap gap-x-4 sm:hidden">
-            <CardLink href="#download" label={t("desktopInstallers")} />
+            <ExternalLink
+              href="#desktop-installers"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("desktopInstallers")}
+              <ArrowRight className="size-4 shrink-0" />
+            </ExternalLink>
             <CardLink
               href={GITHUB_REPO_URL}
               label={t("hero.ctaGithub")}
@@ -283,10 +289,7 @@ function Hero({
             >
               {t("hero.noPlan", { appName, subPrice })}
               <ArrowRight className="ml-1 inline h-4 w-4 align-[-3px]" />
-            </Link>{" "}
-            <Span className="text-muted-foreground">
-              {t("hero.creditBilling")}
-            </Span>
+            </Link>
           </P>
         </Div>
 

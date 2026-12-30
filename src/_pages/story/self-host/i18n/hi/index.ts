@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "चैट, एजेंट और शेड्यूल किए गए काम अपने ChatGPT, Claude या Google प्लान पर चलाएँ। प्लान के कोटे के भीतर हर टोकन की लागत $0 है।",
     ctaStart: "डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
-    copyLink: "इंस्टॉलर लिंक कॉपी करें",
+    copyLink: "अपने कंप्यूटर के लिए लिंक कॉपी करें",
     copied: "कॉपी हो गया। इसे अपने कंप्यूटर पर खोलें।",
     ctaMeta:
       "Windows, macOS और Linux के लिए फ़्री। 5 से 15 मिनट में तैयार, करीब 5 GB।",
     noPlan:
-      "AI प्लान नहीं है? {{appName}} खाते से बिना सेंसर वाले मॉडल चलाएँ, {{subPrice}} महीने से",
-    creditBilling: "मॉडल अनुरोधों में क्रेडिट खर्च होते हैं।",
+      "बिना सेंसर वाले मॉडल {{appName}} खाते पर {{subPrice}} प्रति माह से। मॉडल अनुरोधों में क्रेडिट खर्च होते हैं।",
     receipt: {
       caption: "उदाहरण: ChatGPT प्लान के अलावा {{cost}}। API दर पर: {{value}}।",
       question:

@@ -96,7 +96,7 @@ import {
   PageSection,
   StatGrid,
 } from "../_shared/marketing";
-import { QUICKSTART_COMMANDS } from "../_shared/quickstart/commands";
+import { QUICKSTART_FROM_PARENT } from "../_shared/quickstart/commands";
 import { scopedTranslation as quickstartScopedTranslation } from "../_shared/quickstart/i18n";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import {
@@ -778,8 +778,7 @@ export function TanstackPage({
             ].map(({ tree, className }) => (
               <CodeTabs
                 key={className}
-                className={`${className} [&_.vibe-static-code]:max-h-56 md:[&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto`}
-                wrapByDefault={false}
+                className={`${className} [&_.vibe-static-code]:max-h-56 md:[&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto [&_.token.comment]:text-slate-400!`}
                 {...copy}
                 tabs={[
                   {
@@ -1041,7 +1040,7 @@ export function TanstackPage({
           <Div className="flex min-w-0 flex-col gap-3">
             <TerminalCard
               title={t("selfHost.terminal")}
-              rows={QUICKSTART_COMMANDS.map(({ key, command }) => ({
+              rows={QUICKSTART_FROM_PARENT.map(({ key, command }) => ({
                 comment: quickstartT(`terminal.${key}`),
                 command,
               }))}

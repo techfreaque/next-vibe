@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   steps: {
     open: {
       title: "Otvor inštalátor",
-      body: "Vyber priečinok. Nič iné rozhodovať nemusíš.",
+      body: "Vyber priečinok, do ktorého chceš nainštalovať {{appName}}.",
     },
     install: {
       title: "Všetko si stiahne sám",

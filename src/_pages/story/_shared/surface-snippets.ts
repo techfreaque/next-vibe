@@ -233,23 +233,21 @@ vibe check src/my-feature
 vibe my-feature --help`;
 
 /** The hero excerpt: the smallest real slice of src/contact/definition.ts. */
-export const HERO_DEFINITION = `const { POST } = createEndpoint({
-  method: Methods.POST,
+export const HERO_DEFINITION = `const { POST: contactPost } = createEndpoint({
   path: ["contact"],
-  aliases: ["contact-form"],
-  requiresConfirmation: true,
-  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER],
+  method: Methods.POST,
   fields: customWidgetObject({
     render: ContactFormWidget,
     children: {
       name: requestField(scopedTranslation, {
         schema: z.string().min(2),
-        type: WidgetType.FORM_FIELD,
+        // field settings omitted
       }),
-      // email, subject, message, priority
+      // remaining fields omitted
     },
   }),
-});`;
+  // other endpoint options omitted
+})`;
 
 /** One real call per code surface for the hero fan-out (never translated). */
 export const HERO_SURFACE_CALLS = {

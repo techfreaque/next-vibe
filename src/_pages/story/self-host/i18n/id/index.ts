@@ -18,13 +18,12 @@ export const translations: typeof enTranslations = {
       "Jalankan chat, agen, dan tugas terjadwal dengan paket ChatGPT, Claude, atau Google Anda. Selama masih dalam kuota paket, Anda tidak dikenai biaya per token.",
     ctaStart: "Unduh",
     ctaGithub: "Lihat di GitHub",
-    copyLink: "Salin tautan penginstal",
+    copyLink: "Salin tautan untuk komputer Anda",
     copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta:
       "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
     noPlan:
-      "Belum punya paket AI? Pakai akun {{appName}} dengan model tanpa sensor, mulai {{subPrice}} per bulan",
-    creditBilling: "Setiap permintaan ke model memakai kredit.",
+      "Model tanpa sensor dengan akun {{appName}} mulai {{subPrice}} per bulan. Setiap panggilan memakai kredit.",
     receipt: {
       caption:
         "Contoh: tambahan {{cost}} pada paket ChatGPT Anda. Dengan tarif API: {{value}}.",

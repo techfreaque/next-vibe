@@ -36,7 +36,7 @@ export function EndpointFanout({
 }): JSX.Element {
   return (
     <Div className="relative flex min-w-0 flex-col gap-3">
-      <Div className="vibe-static-code order-2 overflow-hidden sm:order-none rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
+      <Div className="vibe-static-code order-2 overflow-hidden sm:order-none rounded-xl border border-slate-800 bg-slate-950 shadow-sm [&_.token.comment]:text-slate-400!">
         <Div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
           <Span className="font-mono text-xs text-slate-300">{filename}</Span>
         </Div>
