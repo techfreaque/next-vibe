@@ -420,12 +420,19 @@ function occurrenceEvidence({
     ...(compactionRequests && {
       compactionRequestCount: compactionRequests.total,
       ...Object.fromEntries(
-        compactionRequests.samples.map<[string, string | null]>(
-          (sample, index) => [
-            `compactionRequest${index + 1}`,
-            sample.providerRequestId?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0] ??
-              null,
-          ],
+        compactionRequests.samples.flatMap<[string, LoggerMetadata]>(
+          (sample, index) => {
+            const key = `compactionRequest${index + 1}`;
+            const requestId =
+              sample.providerRequestId?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0] ??
+              null;
+            return [
+              [key, requestId],
+              [`${key}Provider`, sample.apiProvider],
+              [`${key}ElapsedMs`, sample.elapsedMs],
+              [`${key}UpstreamMs`, sample.sdkProviderMs ?? null],
+            ];
+          },
         ),
       ),
     }),

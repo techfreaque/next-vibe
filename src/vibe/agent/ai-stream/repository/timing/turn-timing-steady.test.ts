@@ -421,8 +421,13 @@ it.each(["compaction", "step-compaction"] as const)(
             providerRequestId: "fixture-stage-0",
             compactionRequestCount: 3,
             compactionRequest1: "fixture-stage-0",
+            compactionRequest1Provider: "openuncensored",
+            compactionRequest1UpstreamMs: 64_000,
             compactionRequest2: "fixture-stage-1",
+            compactionRequest2ElapsedMs: 61_000,
+            compactionRequest2UpstreamMs: 61_000,
             compactionRequest3: "fixture-stage-2",
+            compactionRequest3UpstreamMs: 33_445,
           }),
         }),
       );
