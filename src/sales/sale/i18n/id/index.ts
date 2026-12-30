@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
       kind: "Jenis",
       currency: "Mata uang",
       amount: "Jumlah",
+      pageTotals: "Total di halaman ini",
       totals: "Total per mata uang",
     },
     widget: {

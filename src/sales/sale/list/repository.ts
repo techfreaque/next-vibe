@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, max, min, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -17,7 +17,19 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  countFigure,
+  coveredDays,
+  currencyTable,
+  wantsFigure,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  sumResourceColumn,
+  toResourceDecimal,
+} from "next-vibe/unified-ui/templates/collection/list-totals";
 
 import {
   activeCompanyOperationsMembership,
@@ -40,6 +52,7 @@ import type {
   SalesRegisterRequestOutput,
   SalesRegisterResponseOutput,
 } from "./definition";
+import { salesRegisterDashboard } from "./layout";
 
 /** Provider brand names: proper nouns, the same in every language. */
 const PROVIDER_BRANDS: Record<string, string> = {
@@ -81,6 +94,87 @@ const kindOf = (value: string): (typeof SaleKindDB)[number] =>
   SaleKindDB.find((kind) => kind === value) ?? SaleKind.SALE;
 
 export class SalesRegisterRepository {
+  static async openDashboard(
+    data: SalesRegisterRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<SalesRegisterResponseOutput>> {
+    const report = await this.listSales(user.id, data, logger, locale);
+    if (!report.success || !report.data.selectedCompanyId) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    const { figures, range, channel, kind, search, page, pageSize } = data;
+    if (figures?.length) {
+      const askedRange = data.inheritRegisterDates
+        ? report.data.salesWindow
+        : range;
+      const covered = askedRange && coveredDays(askedRange);
+      const currency = t("list.response.currency");
+      const value = t("list.response.amount");
+      return success({
+        ...report.data,
+        registerTotals: wantsFigure(figures, "registerTotals")
+          ? {
+              ...currencyTable(report.data.totals, { currency, value }),
+              range: covered,
+            }
+          : undefined,
+        registerPageTotals: wantsFigure(figures, "registerPageTotals")
+          ? {
+              ...currencyTable(
+                sumResourceColumn(
+                  report.data.sales.map((sale) => {
+                    const amount = toResourceDecimal(sale.total);
+                    return amount === undefined
+                      ? undefined
+                      : { amount, currency: sale.currency };
+                  }),
+                ),
+                { currency, value },
+              ),
+              range: covered,
+              note: t("list.widget.pageOf", {
+                page: String(report.data.currentPage),
+                pages: String(report.data.pageCount),
+              }),
+            }
+          : undefined,
+        registerCount: wantsFigure(figures, "registerCount")
+          ? countFigure(report.data.total, { range: askedRange })
+          : undefined,
+      });
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: salesRegisterDashboard,
+      title: t("list.title"),
+      companyId: report.data.selectedCompanyId,
+      canShare: false,
+      range,
+      defaultRange: report.data.salesWindow,
+      defaultSourceParams: {
+        ...(data.from ? { from: data.from } : {}),
+        ...(data.to ? { to: data.to } : {}),
+        inheritRegisterDates: Boolean(data.from || data.to),
+      },
+      sourceParams: {
+        page,
+        pageSize,
+        ...(channel ? { channel } : {}),
+        ...(kind ? { kind } : {}),
+        ...(search ? { search } : {}),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listSales(
     userId: string,
     data: SalesRegisterRequestOutput,
@@ -114,10 +208,15 @@ export class SalesRegisterRepository {
         });
       }
 
+      const range = data.inheritRegisterDates ? undefined : data.range;
       const filter: SalesRegisterFilter = {
         companyId,
-        from: data.from,
-        until: data.to ? dayAfter(data.to) : undefined,
+        from: range ? range.from.toISOString().slice(0, 10) : data.from,
+        until: range
+          ? range.to.toISOString().slice(0, 10)
+          : data.to
+            ? dayAfter(data.to)
+            : undefined,
         channel: data.channel,
         kind: data.kind,
         search: data.search,
@@ -128,6 +227,8 @@ export class SalesRegisterRepository {
         .select({
           currency: rows.currency,
           count: count(),
+          from: min(rows.day),
+          through: max(rows.day),
           amount: sql<number>`coalesce(sum(${rows.total}::numeric), 0)`.mapWith(
             Number,
           ),
@@ -137,6 +238,15 @@ export class SalesRegisterRepository {
         .groupBy(rows.currency)
         .orderBy(rows.currency);
       const total = totals.reduce((sum, row) => sum + row.count, 0);
+      const firstSale = totals
+        .flatMap(({ from: firstDay }) => (firstDay ? [firstDay] : []))
+        .toSorted()[0];
+      const lastSale = totals
+        .flatMap(({ through }) => (through ? [through] : []))
+        .toSorted()
+        .at(-1);
+      const from = filter.from ?? firstSale;
+      const until = filter.until ?? (lastSale && dayAfter(lastSale));
       const pagination = documentPage(total, data.page, pageSize);
       const page = await db
         .select()
@@ -149,6 +259,10 @@ export class SalesRegisterRepository {
       return success({
         selectedCompanyId: companyId,
         total,
+        salesWindow:
+          from && until && from < until
+            ? { from: new Date(from), to: new Date(until) }
+            : undefined,
         ...pagination,
         totals: totals.map((row) => ({
           currency: row.currency,

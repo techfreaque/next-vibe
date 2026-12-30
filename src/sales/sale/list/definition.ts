@@ -15,6 +15,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import type { ResourceViewConfig } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -43,12 +49,49 @@ const SalesRegisterWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SalesRegisterWidget })),
 );
 
+const SalesRegisterControlsLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.SalesRegisterControls })),
+);
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "list.fields.from.label",
+});
+
 const isoDay = z.iso.date();
 
 const fields = customWidgetObject({
   render: SalesRegisterWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "list.fields.from.label",
+      figures: "list.response.totals",
+    }),
+    inheritRegisterDates: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "list.fields.from.label",
+      hidden: true,
+      schema: z.boolean().optional(),
+    }),
+    registerTotals: senseFigureField(scopedTranslation, "records", {
+      label: "list.response.totals",
+    }),
+    registerPageTotals: senseFigureField(scopedTranslation, "records", {
+      label: "list.response.pageTotals",
+    }),
+    registerCount: senseFigureField(scopedTranslation, "scalar", {
+      label: "list.response.total",
+    }),
+    salesWindow: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z
+        .object({ from: z.coerce.date(), to: z.coerce.date() })
+        .optional(),
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -273,6 +316,7 @@ const { GET } = createEndpoint({
     recordOf: "sale",
     scope: "company",
     view: {
+      controls: SalesRegisterControlsLazy,
       rows: "sales",
       identity: "id",
       title: "number",
@@ -304,7 +348,7 @@ const { GET } = createEndpoint({
       calendar: { field: "day", basis: "date" },
       savable: ["channel", "kind"],
       presets,
-      sums: [{ field: "total", currency: "currency" }],
+      sums: [{ field: "total", currency: "currency", selectionOnly: true }],
       empty: { title: "list.widget.empty", hint: "list.widget.emptyHint" },
     },
   },

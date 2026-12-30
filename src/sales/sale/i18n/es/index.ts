@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
       kind: "Tipo",
       currency: "Moneda",
       amount: "Importe",
+      pageTotals: "Totales de esta página",
       totals: "Totales por moneda",
     },
     widget: {

@@ -62,6 +62,7 @@ export const translations = {
       kind: "Type",
       currency: "Currency",
       amount: "Amount",
+      pageTotals: "Totals on this page",
       totals: "Totals by currency",
     },
     widget: {

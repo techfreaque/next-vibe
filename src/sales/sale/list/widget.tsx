@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -25,13 +26,27 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 
 import { SaleKind, SalesChannelDB } from "../enum";
 import type definition from "./definition";
 import type { SalesRegisterResponseOutput } from "./definition";
 
 type Sale = SalesRegisterResponseOutput["sales"][number];
+
+export function SalesRegisterControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definition.GET>()?.view;
+  return (
+    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function SalesRegisterWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -138,16 +153,13 @@ export function SalesRegisterWidget(): JSX.Element {
   );
   const ready = data !== undefined && !read?.isLoadingFresh;
   const title = t("list.title");
-  const totalsLine = (data?.totals ?? [])
-    .map((row) => formatMoney(row.amount, row.currency, locale))
-    .join(" · ");
 
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
         title={title}
-        subtitle={ready && totalsLine ? totalsLine : t("list.description")}
+        subtitle={t("list.description")}
         backButton={
           interactive &&
           navigation.canGoBack && (
@@ -193,6 +205,7 @@ export function SalesRegisterWidget(): JSX.Element {
           </Div>
         </Div>
       )}
+      {data?.view && <SenseDashboardWidget inline />}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}

@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
       kind: "प्रकार",
       currency: "मुद्रा",
       amount: "राशि",
+      pageTotals: "इस पेज के कुल",
       totals: "मुद्रा के हिसाब से कुल",
     },
     widget: {
