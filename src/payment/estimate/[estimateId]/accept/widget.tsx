@@ -59,7 +59,7 @@ export function EstimateAcceptWidget(_props: {
 
   return (
     <DocumentActionConfirm
-      title={t("post.title")}
+      title={t(estimate?.partnerId ? "widget.createOrder" : "post.title")}
       description={t(
         estimate?.partnerId ? "widget.confirmOrder" : "widget.confirmMessage",
       )}
@@ -69,8 +69,11 @@ export function EstimateAcceptWidget(_props: {
       context={
         estimate
           ? {
-              number: estimate.estimateNumber,
-              party: estimate.customerName ?? estimate.customerEmail,
+              number:
+                estimate.customerName ??
+                estimate.customerEmail ??
+                t("widget.total"),
+              detail: estimate.title,
               amount: formatMoney(estimate.total, estimate.currency, locale),
               amountLabel: t("widget.total"),
             }
@@ -81,7 +84,9 @@ export function EstimateAcceptWidget(_props: {
       alert={<FormAlertWidget field={{}} />}
       submit={
         <SubmitButtonWidget<typeof definition.POST>
-          field={{ text: "widget.submit" as const }}
+          field={{
+            text: estimate?.partnerId ? "widget.createOrder" : "widget.submit",
+          }}
         />
       }
       success={

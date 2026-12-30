@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     item: "Tovar alebo služba",
     itemExample: "O čo ide?",
     quantity: "Množstvo",
-    unitPrice: "Jedn. cena",
+    unitPrice: "Cena za kus bez dane",
     discount: "Zľava %",
     taxRate: "DPH",
     otherRate: "Iná sadzba",

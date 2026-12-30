@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     item: "सामान या सेवा",
     itemExample: "यह क्या है?",
     quantity: "मात्रा",
-    unitPrice: "प्रति इकाई कीमत",
+    unitPrice: "कर से पहले प्रति इकाई कीमत",
     discount: "छूट %",
     taxRate: "वैट",
     otherRate: "दूसरी दर",

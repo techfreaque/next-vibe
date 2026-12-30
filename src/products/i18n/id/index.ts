@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     item: "Barang atau jasa",
     itemExample: "Apa ini?",
     quantity: "Jumlah",
-    unitPrice: "Harga satuan",
+    unitPrice: "Harga satuan sebelum pajak",
     discount: "Diskon %",
     taxRate: "PPN",
     otherRate: "Tarif lain",

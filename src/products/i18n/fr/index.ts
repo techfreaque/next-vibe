@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     item: "Article ou prestation",
     itemExample: "De quoi s'agit-il ?",
     quantity: "Quantité",
-    unitPrice: "Prix unitaire",
+    unitPrice: "Prix par unité hors taxes",
     discount: "Remise %",
     taxRate: "TVA",
     otherRate: "Autre taux",

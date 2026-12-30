@@ -148,7 +148,15 @@ export function EstimateDraftForm({
       }
     >
       <FormAlertWidget field={{}} />
-      <Div className="flex w-full min-w-0 flex-col gap-6">
+      <Div className="flex w-full min-w-0 flex-col gap-4 [&_input]:scroll-mt-24">
+        <SalesLinesTotalBar
+          placement="before"
+          lines={lines}
+          currency={denomination ?? undefined}
+          listPrice={listPrice}
+        >
+          {children}
+        </SalesLinesTotalBar>
         {companyPicker}
         {interactive ? (
           <DocumentField label={t("partnerId.label")}>
@@ -246,13 +254,6 @@ export function EstimateDraftForm({
             />
           </Div>
         </SectionGroup>
-        <SalesLinesTotalBar
-          lines={lines}
-          currency={denomination ?? undefined}
-          listPrice={listPrice}
-        >
-          {children}
-        </SalesLinesTotalBar>
       </Div>
     </AdminRecordDetail>
   );

@@ -37,23 +37,29 @@ export function DocumentTotalBar({
   breakdown,
   children,
   stickyOnPhone = false,
+  placement = "after",
 }: {
   label: string;
   total: string;
   breakdown: string;
   stickyOnPhone?: boolean;
+  placement?: "before" | "after";
   children: ReactNode;
 }): JSX.Element {
   return (
     <Div
-      className={`flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t bg-card py-3 sm:sticky sm:bottom-0 sm:z-10 [&>button]:w-full @md:[&>button]:w-auto ${stickyOnPhone ? "sticky bottom-0 z-10 gap-y-2" : ""}`}
+      className={`flex min-w-0 flex-wrap items-center justify-between bg-card py-3 ${placement === "before" ? "sticky top-0 z-10 gap-x-2 gap-y-1 border-b [&>button]:shrink-0" : `gap-x-6 gap-y-3 border-t sm:sticky sm:bottom-0 sm:z-10 [&>button]:w-full @md:[&>button]:w-auto ${stickyOnPhone ? "sticky bottom-0 z-10 gap-y-2" : ""}`}`}
     >
-      <Div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1">
+      <Div
+        className={`flex min-w-0 flex-wrap items-baseline gap-y-1 ${placement === "before" ? "flex-1 gap-x-3" : "gap-x-5"}`}
+      >
         <Div className="flex items-baseline gap-2">
           <Span className="text-sm text-muted-foreground">{label}</Span>
           <Span className="text-2xl font-semibold tabular-nums">{total}</Span>
         </Div>
-        <Span className="text-sm tabular-nums text-muted-foreground">
+        <Span
+          className={`text-sm tabular-nums text-muted-foreground ${placement === "before" ? "max-sm:w-full max-sm:text-xs" : ""}`}
+        >
           {breakdown}
         </Span>
       </Div>

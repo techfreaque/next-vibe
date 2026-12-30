@@ -16,7 +16,7 @@ export const translations = {
     item: "Item or service",
     itemExample: "What is it?",
     quantity: "Quantity",
-    unitPrice: "Unit price",
+    unitPrice: "Price each before tax",
     discount: "Discount %",
     taxRate: "VAT",
     otherRate: "Other rate",

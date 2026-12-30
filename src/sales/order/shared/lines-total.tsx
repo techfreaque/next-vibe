@@ -56,12 +56,14 @@ export function SalesLinesTotalBar({
   currency,
   listPrice,
   children,
+  placement,
 }: {
   lines: readonly ProductDocumentLine[];
   currency: string | undefined;
   /** What product lines cost while their price field is empty. */
   listPrice?: ListPrice;
   children: ReactNode;
+  placement?: "before" | "after";
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = productsTranslation.scopedT(locale);
@@ -76,6 +78,7 @@ export function SalesLinesTotalBar({
   );
   return (
     <DocumentTotalBar
+      placement={placement}
       label={t("documentLine.total")}
       total={money(totals.gross)}
       breakdown={[

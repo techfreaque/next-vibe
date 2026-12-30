@@ -74,7 +74,9 @@ export const translations: typeof enTranslations = {
     accepted: "Orçamento marcado como aceito.",
     orderCreated: "Pedido {{orderNumber}} criado e confirmado.",
     openOrder: "Abrir pedido",
-    confirmOrder: "Registre o sim do cliente. O pedido é criado na hora.",
+    confirmOrder:
+      "Regista a aceitação do cliente e cria a encomenda confirmada.",
+    createOrder: "Criar encomenda",
     confirmMessage: "Isso marcará o orçamento como aceito pelo cliente.",
   },
 };
