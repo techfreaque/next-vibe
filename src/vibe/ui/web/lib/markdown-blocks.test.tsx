@@ -4,7 +4,7 @@ import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
-import { splitMarkdownBlocks } from "./markdown-blocks";
+import { splitFencedCode, splitMarkdownBlocks } from "./markdown-blocks";
 
 const render = (text: string): string =>
   renderToStaticMarkup(
@@ -100,5 +100,34 @@ describe("markdown blocks", () => {
     ]) {
       expect(splitMarkdownBlocks(text)).toEqual([text]);
     }
+  });
+});
+
+describe("fenced code for plain renderers", () => {
+  it("separates code from text, with and without a language", () => {
+    expect(
+      splitFencedCode(
+        "Copy:\n\n```\na, b, c\n```\n\n~~~c++\nx;\n\n```\n~~~\nend",
+      ),
+    ).toEqual([
+      { text: "Copy:\n" },
+      { text: "a, b, c", language: "" },
+      { text: "x;\n\n```", language: "c++" },
+      { text: "end" },
+    ]);
+  });
+
+  it("keeps an open fence as code and inline backticks as text", () => {
+    expect(splitFencedCode("```\na, b")).toEqual([
+      { text: "a, b", language: "" },
+    ]);
+    expect(splitFencedCode("```a, b```")).toEqual([{ text: "```a, b```" }]);
+  });
+
+  it("does not take a line of inline code for an open fence", () => {
+    const text = "```a```\n\n```\none\n\nTwo\n```\n";
+    expect(flat(splitMarkdownBlocks(text).map(render).join(""))).toBe(
+      flat(render(text)),
+    );
   });
 });

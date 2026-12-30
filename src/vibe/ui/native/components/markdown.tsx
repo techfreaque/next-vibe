@@ -1,7 +1,7 @@
 /**
  * Markdown Component for React Native
  * TODO: Implement markdown rendering using react-native-markdown-display or similar
- * Currently renders plain text
+ * Currently renders plain text, with fenced code in its box
  */
 import { memo, type ReactNode } from "react";
 import { Text as RNText, View } from "react-native";
@@ -12,6 +12,7 @@ import type {
   ChatAnswerFilesProps,
   MarkdownProps,
 } from "../../web/components/markdown";
+import { splitFencedCode } from "../../web/lib/markdown-blocks";
 import { applyStyleType } from "../../web/utils/style-type";
 import { convertCSSToViewStyle } from "../utils/style-converter";
 
@@ -94,9 +95,16 @@ export const Markdown = memo(function Markdown({
         className: cn("flex flex-col gap-2", className),
       })}
     >
-      <RNText className="text-sm text-foreground">
-        {stripThinking(content)}
-      </RNText>
+      {splitFencedCode(stripThinking(content)).map(
+        ({ text, language }, index) =>
+          language === undefined ? (
+            <RNText key={index} className="text-sm text-foreground">
+              {text.trim()}
+            </RNText>
+          ) : (
+            <CodeBlock key={index} code={text} language={language || "text"} />
+          ),
+      )}
     </View>
   );
 });

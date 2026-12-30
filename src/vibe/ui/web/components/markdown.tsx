@@ -73,6 +73,13 @@ import { SaveChatAnswerFiles } from "./save-chat-answer-files";
 
 // Constants for non-translatable values
 const DECORATIVE_QUOTE = String.fromCodePoint(0x201c); // Left double quotation mark
+/** Fence names with signs in them, as the highlighter calls them. */
+const HIGHLIGHTER_LANGUAGES: ReadonlyMap<string, string> = new Map([
+  ["c++", "cpp"],
+  ["c#", "csharp"],
+  ["f#", "fsharp"],
+  ["objective-c", "objectivec"],
+]);
 const CODE_BLOCK_BG_COLOR = "rgb(30 41 59)"; // Slate-800 background
 /**
  * Prism tokenizes synchronously (~7 ms per 1,000 chars on the server). Larger
@@ -755,38 +762,16 @@ export const Markdown = memo(function Markdown({
         </em>
       )),
 
-      // Code with copy button and syntax highlighting
+      // Inline code only: `pre` draws the blocks.
       code: memo(
         ({
           children,
-          className: codeClassName,
           "data-cortex-linked": cortexLinked,
         }: {
           children?: React.ReactNode;
-          className?: string;
           "data-cortex-linked"?: string;
         }) => {
-          const match = /language-(\w+)/.exec(codeClassName || "");
-          const codeString =
-            typeof children === "string" ? children.replace(/\n$/, "") : "";
-
-          // Check if this is a code block (has newlines or is in a pre tag)
-          const isCodeBlock = codeString.includes("\n") || codeClassName;
-
-          if (isCodeBlock && !codeString.trim()) {
-            return null;
-          }
-
-          if (match) {
-            return <CodeBlock code={codeString} language={match[1]} />;
-          }
-
-          // If it's a code block without language, use "text" as default
-          if (isCodeBlock) {
-            return <CodeBlock code={codeString} language="text" />;
-          }
-
-          // Inline code
+          const codeString = typeof children === "string" ? children : "";
           const inlineCode = (
             <code className="bg-slate-100 dark:bg-slate-800/80 text-primary dark:text-primary px-2 py-0.5 rounded-md text-sm font-mono border border-slate-200 dark:border-slate-700/50 font-medium">
               {children}
@@ -818,9 +803,22 @@ export const Markdown = memo(function Markdown({
         },
       ),
 
+      // The `pre` makes it a block: one line without a language is one too.
       pre: memo(({ children }: { children?: React.ReactNode }) => {
-        // Let the code component handle the pre wrapper
-        return <>{children}</>;
+        const block = React.Children.toArray(children).find((child) =>
+          React.isValidElement<{ children?: ReactNode; className?: string }>(
+            child,
+          ),
+        );
+        const code =
+          typeof block?.props.children === "string"
+            ? block.props.children.replace(/\n$/, "")
+            : "";
+        if (!code.trim()) {
+          return null;
+        }
+        const language = /language-(\S+)/.exec(block?.props.className ?? "");
+        return <CodeBlock code={code} language={language?.[1] ?? "text"} />;
       }),
 
       blockquote: memo(({ children }: { children?: React.ReactNode }) => (
@@ -1173,6 +1171,7 @@ export const CodeBlock = memo(function CodeBlock({
     ((serverHighlightFits && code.length <= SERVER_HIGHLIGHT_MAX_CHARS) ||
       mounted);
   const showLineNumbers = !minimal;
+  const highlighterLanguage = HIGHLIGHTER_LANGUAGES.get(language) ?? language;
   const chunks = useMemo(
     () => (chunked ? splitCodeChunks(code, SERVER_HIGHLIGHT_MAX_CHARS) : []),
     [chunked, code],
@@ -1243,7 +1242,7 @@ export const CodeBlock = memo(function CodeBlock({
               key={chunk.startLine}
               chunk={chunk}
               index={index}
-              language={language}
+              language={highlighterLanguage}
               mounted={mounted}
               showLineNumbers={showLineNumbers}
               gutterStyle={gutterStyle}
@@ -1258,7 +1257,7 @@ export const CodeBlock = memo(function CodeBlock({
         </div>
       ) : highlight ? (
         <SyntaxHighlighter
-          language={language}
+          language={highlighterLanguage}
           style={atomDark}
           customStyle={codeStyle}
           showLineNumbers={showLineNumbers}

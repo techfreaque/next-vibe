@@ -8,6 +8,7 @@ import type {
   ChatAnswerFilesProps,
   MarkdownProps,
 } from "../../web/components/markdown";
+import { splitFencedCode } from "../../web/lib/markdown-blocks";
 
 export function ChatAnswerFiles({ children }: ChatAnswerFilesProps): ReactNode {
   return children;
@@ -15,14 +16,24 @@ export function ChatAnswerFiles({ children }: ChatAnswerFilesProps): ReactNode {
 
 export type { MarkdownProps } from "../../web/components/markdown";
 
+/** Code keeps every character; only the text around it loses its marks. */
+function plainText(content: string): string {
+  const answer = content
+    // Remove think blocks (tags + content), an unclosed trailing block
+    // (still streaming / interrupted) and orphaned closing tags
+    .replaceAll(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<think>[\s\S]*$/i, "")
+    .replaceAll(/<\/think>/gi, "");
+  return splitFencedCode(answer)
+    .map(({ text, language }) =>
+      language === undefined ? stripMarkdown(text) : text,
+    )
+    .join("\n\n");
+}
+
 function stripMarkdown(content: string): string {
   return (
     content
-      // Remove think blocks (tags + content), an unclosed trailing block
-      // (still streaming / interrupted) and orphaned closing tags
-      .replaceAll(/<think>[\s\S]*?<\/think>/gi, "")
-      .replace(/<think>[\s\S]*$/i, "")
-      .replaceAll(/<\/think>/gi, "")
       // Remove Chat tags but keep content
       .replaceAll(/<Chat>([\s\S]*?)<\/Chat>/gi, "$1")
       // Remove headings markers
@@ -34,8 +45,6 @@ function stripMarkdown(content: string): string {
       .replaceAll(/(?<!\w)_{1,3}([^_\n]+)_{1,3}(?!\w)/g, "$1")
       // Remove inline code backticks
       .replaceAll(/`([^`]+)`/g, "$1")
-      // Remove code fences
-      .replaceAll(/^```[\s\S]*?```/gm, "")
       // Remove blockquote markers
       .replaceAll(/^>\s+/gm, "")
       // Remove horizontal rules
@@ -49,7 +58,7 @@ function stripMarkdown(content: string): string {
 }
 
 export function Markdown({ content }: MarkdownProps): JSX.Element {
-  const plain = stripMarkdown(content);
+  const plain = plainText(content);
   return <Text>{plain}</Text>;
 }
 

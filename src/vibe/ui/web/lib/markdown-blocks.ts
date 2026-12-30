@@ -38,7 +38,7 @@ export function splitMarkdownBlocks(markdown: string): string[] {
       if (mark && mark[1].startsWith(fence) && mark[2].trim() === "") {
         fence = null;
       }
-    } else if (mark) {
+    } else if (mark && !isInlineFence(mark)) {
       fence = mark[1];
     } else if (NESTED_FENCE.test(line)) {
       // Where a fence inside a list ends depends on the list. Keep the rest whole.
@@ -52,4 +52,50 @@ export function splitMarkdownBlocks(markdown: string): string[] {
   }
   parts.push(markdown.slice(start));
   return parts;
+}
+
+export interface MarkdownPart {
+  text: string;
+  /** Set for a fenced block: its language, "" when the fence names none. */
+  language?: string;
+}
+
+/** Text and fenced code in their order; a fence still open runs to the end. */
+export function splitFencedCode(markdown: string): MarkdownPart[] {
+  const parts: MarkdownPart[] = [];
+  let lines: string[] = [];
+  let fence: { mark: string; language: string } | null = null;
+  const flush = (): void => {
+    const text = lines.join("\n");
+    if (text.trim()) {
+      parts.push(fence ? { text, language: fence.language } : { text });
+    }
+    lines = [];
+  };
+  for (const line of markdown.split("\n")) {
+    const mark = FENCE.exec(line);
+    if (fence === null && mark && !isInlineFence(mark)) {
+      flush();
+      fence = {
+        mark: mark[1],
+        language: mark[2].trim().split(/\s/)[0] ?? "",
+      };
+    } else if (
+      fence !== null &&
+      mark?.[1].startsWith(fence.mark) &&
+      mark[2].trim() === ""
+    ) {
+      flush();
+      fence = null;
+    } else {
+      lines.push(line);
+    }
+  }
+  flush();
+  return parts;
+}
+
+/** Backticks after the opening ones on the same line make it inline code. */
+function isInlineFence(mark: RegExpExecArray): boolean {
+  return mark[1].startsWith("`") && mark[2].includes("`");
 }
