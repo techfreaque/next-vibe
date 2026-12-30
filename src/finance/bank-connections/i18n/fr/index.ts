@@ -219,4 +219,22 @@ export const translations: typeof enTranslations = {
       "Connectez une banque dans Comptes bancaires. Le contrôle démarre avec la première synchronisation.",
     openCheck: "Contrôler les soldes",
   },
+  wallet: {
+    title: "Lire le portefeuille crypto",
+    description:
+      "Place vos transactions crypto Revolut dans les opérations à vérifier. Rien n’est comptabilisé.",
+    from: "Depuis le",
+    action: "Lire le portefeuille",
+    read: "Transactions lues",
+    new: "Nouvelles",
+    known: "Déjà à vérifier ou traitées",
+    unpriced: "Sans valeur en EUR",
+    notConfigured:
+      "Aucun portefeuille crypto n’est configuré pour cette connexion bancaire.",
+    checkInput: "Choisissez une date de début qui n’est pas dans le futur.",
+    refused:
+      "Revolut a refusé la clé du portefeuille. Vérifiez qu’elle est active et autorise la lecture des transactions.",
+    unavailable:
+      "Revolut n’a pas renvoyé la liste complète. Rien n’a été enregistré. Réessayez dans quelques minutes.",
+  },
 };

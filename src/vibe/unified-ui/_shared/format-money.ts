@@ -59,10 +59,11 @@ export function formatMoneyAmount(amount: number, locale: string): string {
 export function formatQuantity(
   amount: number,
   locale: CountryLanguage,
+  maximumFractionDigits = 4,
 ): string {
   return Number.isFinite(amount)
     ? new Intl.NumberFormat(stableIntlLocale(locale), {
-        maximumFractionDigits: 4,
+        maximumFractionDigits,
       }).format(amount)
     : "-";
 }

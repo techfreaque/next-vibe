@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
     remove: "Remover regra",
   },
   errors: {
+    walletEntry: "Escolha o lançamento que registra esta movimentação.",
     rulesFull:
       "Esta conexão já tem {{max}} regras. Remova as que não usa mais e depois adicione a nova.",
     forbidden: "Você não tem acesso a esta conexão bancária.",
@@ -105,4 +106,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Sugerido a partir do texto do banco.",
   laterAction: "Depois",
   upNext: "A seguir ({{count}})",
+  walletEntry: "Lançamento contábil",
+  walletEntryHint:
+    "Empresa: a movimentação tem um lançamento. Pessoal: os detalhes são apagados.",
+  walletPickEntry: "Empresa: escolher lançamento",
+  walletNewEntry: "Criar um lançamento",
+  walletTraded: "EUR recebidos ou pagos",
+  walletClose: "Valor no fechamento do dia",
+  walletCounter: "Trocado por",
+  walletFee: "Taxa",
+  walletAddress: "Endereço",
+  walletChainId: "ID da transação",
+  walletTypes: {
+    buy: "Compra de cripto",
+    sell: "Venda de cripto",
+    receive: "Cripto recebida",
+    send: "Cripto enviada",
+    stake: "Cripto em staking",
+    un_stake: "Cripto retirada do staking",
+    reward: "Recompensa em cripto",
+  },
 };

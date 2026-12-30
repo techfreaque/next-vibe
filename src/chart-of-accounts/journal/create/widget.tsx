@@ -160,8 +160,18 @@ export function CoaJournalCreateWidget({
       return;
     }
     const today = accountingDay(new Date());
+    const given = form.getValues("date");
+    const givenDay =
+      given === undefined ? undefined : accountingCalendarDay(given);
     const target =
       activePeriod ??
+      // A form opened with a date keeps it: its period wins over today's.
+      periods.find(
+        (period) =>
+          givenDay &&
+          accountingDay(new Date(period.startDate)) <= givenDay &&
+          accountingDay(new Date(period.endDate)) >= givenDay,
+      ) ??
       periods.find(
         (period) =>
           accountingDay(new Date(period.startDate)) <= today &&

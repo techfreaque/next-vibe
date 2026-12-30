@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
     remove: "Regel entfernen",
   },
   errors: {
+    walletEntry: "Wähle den Buchungssatz, der diese Bewegung verbucht.",
     rulesFull:
       "Diese Bankverbindung hat schon {{max}} Regeln. Lösche eine Regel, die du nicht mehr brauchst, bevor du eine neue anlegst.",
     forbidden: "Diese Bankverbindung gehört dir nicht.",
@@ -105,4 +106,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Aus dem Buchungstext vorgeschlagen.",
   laterAction: "Später",
   upNext: "Als Nächstes ({{count}})",
+  walletEntry: "Buchungssatz",
+  walletEntryHint:
+    "Geschäftlich heißt: Es gibt einen Buchungssatz dazu. Bei Privat werden die Details gelöscht.",
+  walletPickEntry: "Geschäftlich: Buchung wählen",
+  walletNewEntry: "Buchungssatz schreiben",
+  walletTraded: "Erhaltene oder gezahlte EUR",
+  walletClose: "Wert zum Schlusskurs des Tages",
+  walletCounter: "Getauscht gegen",
+  walletFee: "Gebühr",
+  walletAddress: "Adresse",
+  walletChainId: "Transaktions-ID",
+  walletTypes: {
+    buy: "Krypto gekauft",
+    sell: "Krypto verkauft",
+    receive: "Krypto erhalten",
+    send: "Krypto gesendet",
+    stake: "Krypto gestakt",
+    un_stake: "Staking beendet",
+    reward: "Krypto-Prämie",
+  },
 };

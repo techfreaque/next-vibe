@@ -212,4 +212,21 @@ export const translations = {
       "Connect a bank under Bank accounts. The balance check starts with the first sync.",
     openCheck: "Check balances",
   },
+  wallet: {
+    title: "Read crypto wallet",
+    description:
+      "Puts your Revolut crypto transactions into your review inbox. Nothing is booked.",
+    from: "From",
+    action: "Read wallet",
+    read: "Transactions read",
+    new: "New",
+    known: "Already in the inbox or decided",
+    unpriced: "Without a EUR value",
+    notConfigured: "No crypto wallet is set up for this bank connection.",
+    checkInput: "Choose a start date that is not in the future.",
+    refused:
+      "Revolut refused the wallet key. Check that it is active and may read transactions.",
+    unavailable:
+      "Revolut did not return the full list. Nothing was saved. Try again in a few minutes.",
+  },
 };

@@ -49,7 +49,7 @@ const leg = z.object({
   fee: decimal.optional(),
   fee_currency: currency.optional(),
 });
-const transaction = z.object({
+export const transactionSchema = z.object({
   id: transactionId,
   status,
   type,
@@ -67,19 +67,19 @@ const euroCandle = z.object({
 });
 
 const transactionPage = z.object({
-  data: z.array(transaction).max(1900),
+  data: z.array(transactionSchema).max(1900),
   metadata: z.object({
     timestamp: millis,
     next_cursor: z.string().min(1).nullish(),
   }),
 });
 
-type Transaction = z.infer<typeof transaction>;
-type TransactionList = BankFeedResult<Transaction[]>;
+export type RevolutXTransaction = z.infer<typeof transactionSchema>;
+type TransactionList = BankFeedResult<RevolutXTransaction[]>;
 
-interface RevolutXClient {
+export interface RevolutXClient {
   readTransactions(start: number, end: number): Promise<TransactionList>;
-  readTransaction(id: string): Promise<BankFeedResult<Transaction>>;
+  readTransaction(id: string): Promise<BankFeedResult<RevolutXTransaction>>;
   readDailyEurClose(
     asset: string,
     utcDay: string,
@@ -167,7 +167,7 @@ export function createRevolutXClient(
         if (end - start > maxRange) {
           return { success: false, reason: "windowTooLarge" };
         }
-        const records = new Map<string, Transaction>();
+        const records = new Map<string, RevolutXTransaction>();
         const cursors = new Set<string>();
         const query = new URLSearchParams({
           start_date: start.toString(),
@@ -238,11 +238,16 @@ export function createRevolutXClient(
           : { success: false, reason: "unavailable" };
       },
 
-      async readTransaction(id: string): Promise<BankFeedResult<Transaction>> {
+      async readTransaction(
+        id: string,
+      ): Promise<BankFeedResult<RevolutXTransaction>> {
         if (!transactionId.safeParse(id).success) {
           return { success: false, reason: "invalidResponse" };
         }
-        const result = await read(`${transactionPath}/${id}`, transaction);
+        const result = await read(
+          `${transactionPath}/${id}`,
+          transactionSchema,
+        );
         if (result.success && result.data.id !== id) {
           return { success: false, reason: "invalidResponse" };
         }

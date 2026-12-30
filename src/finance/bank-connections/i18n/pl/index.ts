@@ -214,4 +214,21 @@ export const translations: typeof enTranslations = {
       "Połącz bank w zakładce Konta bankowe. Kontrola salda zacznie się po pierwszej synchronizacji.",
     openCheck: "Sprawdź salda",
   },
+  wallet: {
+    title: "Wczytaj portfel krypto",
+    description:
+      "Twoje transakcje krypto z Revoluta trafią do sprawdzenia. Nic nie zostanie zaksięgowane.",
+    from: "Od",
+    action: "Wczytaj portfel",
+    read: "Wczytane transakcje",
+    new: "Nowe",
+    known: "Już do sprawdzenia lub rozstrzygnięte",
+    unpriced: "Bez wartości w EUR",
+    notConfigured: "To połączenie bankowe nie ma ustawionego portfela krypto.",
+    checkInput: "Wybierz datę początkową, która nie jest w przyszłości.",
+    refused:
+      "Revolut odrzucił klucz do portfela. Sprawdź, czy jest aktywny i może odczytywać transakcje.",
+    unavailable:
+      "Revolut nie zwrócił pełnej listy. Nic nie zapisano. Spróbuj ponownie za kilka minut.",
+  },
 };

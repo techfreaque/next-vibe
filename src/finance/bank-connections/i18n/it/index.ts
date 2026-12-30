@@ -220,4 +220,22 @@ export const translations: typeof enTranslations = {
       "Collega una banca in «Conti bancari». La verifica parte con la prima sincronizzazione.",
     openCheck: "Verifica i saldi",
   },
+  wallet: {
+    title: "Leggi il wallet cripto",
+    description:
+      "Porta le tue transazioni cripto di Revolut tra i movimenti da controllare. Non viene registrato nulla in contabilità.",
+    from: "Dal",
+    action: "Leggi il wallet",
+    read: "Transazioni lette",
+    new: "Nuove",
+    known: "Già da controllare o decise",
+    unpriced: "Senza valore in EUR",
+    notConfigured:
+      "Per questa connessione bancaria non è configurato alcun wallet cripto.",
+    checkInput: "Scegli una data di inizio che non sia nel futuro.",
+    refused:
+      "Revolut ha rifiutato la chiave del wallet. Controlla che sia attiva e possa leggere le transazioni.",
+    unavailable:
+      "Revolut non ha restituito l’elenco completo. Non è stato salvato nulla. Riprova tra qualche minuto.",
+  },
 };

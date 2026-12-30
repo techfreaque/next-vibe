@@ -39,6 +39,26 @@ export const {
       "Opt in to the daily production pull that saves matched bank transactions for feeds marked daily. Leave disabled until a dry run has been reviewed.",
     commented: true,
   },
+  REVOLUT_X_API_KEY: {
+    schema: z.string().trim().min(1).optional(),
+    commented: true,
+    example: "",
+    comment: "Revolut X API key with read-only permission.",
+  },
+  REVOLUT_X_SIGNING_KEY_BASE64: {
+    schema: z.string().trim().min(1).optional(),
+    commented: true,
+    example: "",
+    comment:
+      "Private Ed25519 key that signs Revolut X requests, PKCS8 DER as base64.",
+  },
+  REVOLUT_X_BANK_CONNECTION_ID: {
+    schema: z.uuid().optional(),
+    commented: true,
+    example: "",
+    comment:
+      "Bank connection of the wallet's owner. Only its owner can read the wallet, into its review inbox.",
+  },
 });
 
 /** Resolve only the operator-provided signing material. Errors never expose it. */
@@ -94,4 +114,17 @@ export function configuredEnableBanking(): {
     bankConnectionEnv.ENABLE_BANKING_PRIVATE_KEY_FILE,
   );
   return privateKey ? { appId, privateKey } : null;
+}
+
+/** The wallet belongs to exactly one bank connection, so no other admin can read it. */
+export function configuredWallet(
+  connectionId: string,
+): { apiKey: string; signingKey: string } | null {
+  const apiKey = bankConnectionEnv.REVOLUT_X_API_KEY;
+  const signingKey = bankConnectionEnv.REVOLUT_X_SIGNING_KEY_BASE64;
+  return apiKey &&
+    signingKey &&
+    bankConnectionEnv.REVOLUT_X_BANK_CONNECTION_ID === connectionId
+    ? { apiKey, signingKey }
+    : null;
 }

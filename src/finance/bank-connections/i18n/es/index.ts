@@ -221,4 +221,22 @@ export const translations: typeof enTranslations = {
       "Conecta un banco en «Cuentas bancarias». El control empieza con la primera sincronización.",
     openCheck: "Comprobar saldos",
   },
+  wallet: {
+    title: "Leer monedero cripto",
+    description:
+      "Lleva tus transacciones cripto de Revolut a la bandeja de revisión. No se contabiliza nada.",
+    from: "Desde",
+    action: "Leer monedero",
+    read: "Transacciones leídas",
+    new: "Nuevas",
+    known: "Ya en revisión o decididas",
+    unpriced: "Sin valor en EUR",
+    notConfigured:
+      "Esta conexión bancaria no tiene un monedero cripto configurado.",
+    checkInput: "Elige una fecha de inicio que no sea futura.",
+    refused:
+      "Revolut rechazó la clave del monedero. Comprueba que esté activa y pueda leer transacciones.",
+    unavailable:
+      "Revolut no devolvió la lista completa. No se guardó nada. Inténtalo de nuevo en unos minutos.",
+  },
 };

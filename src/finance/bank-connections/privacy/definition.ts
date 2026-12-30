@@ -14,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { walletMovementSchema } from "../wallet/movement";
 import { scopedTranslation } from "./i18n";
 import {
   disposition,
@@ -149,6 +150,11 @@ const { GET } = createEndpoint({
         schema: z.uuid().optional(),
         hidden: true,
       }),
+      walletAvailable: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       ledgerAccountId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
@@ -202,6 +208,7 @@ const { GET } = createEndpoint({
             description: z.string().optional(),
             expires: z.iso.datetime(),
             supplier: z.object({ id: z.uuid(), name: z.string() }).optional(),
+            wallet: walletMovementSchema.optional(),
           }),
         ),
       }),
@@ -409,6 +416,13 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "ruleSupplier",
+        schema: z.uuid().optional(),
+      }),
+      journalEntryId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.UUID,
+        label: "walletEntry",
+        description: "walletEntryHint",
         schema: z.uuid().optional(),
       }),
       result: responseField(scopedTranslation, {

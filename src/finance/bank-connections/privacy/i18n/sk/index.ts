@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
     remove: "Odstrániť pravidlo",
   },
   errors: {
+    walletEntry: "Vyberte účtovný zápis, ktorý účtuje tento pohyb.",
     rulesFull:
       "Toto prepojenie už má {{max}} pravidiel. Odstráňte tie, ktoré už nepotrebujete, a potom pridajte nové.",
     forbidden: "Toto bankové prepojenie Vám nepatrí.",
@@ -101,4 +102,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Navrhnuté podľa textu z banky.",
   laterAction: "Neskôr",
   upNext: "Na rade ({{count}})",
+  walletEntry: "Účtovný zápis",
+  walletEntryHint:
+    "Firemné: pohyb má účtovný zápis. Súkromné: podrobnosti sa vymažú.",
+  walletPickEntry: "Firemné: vybrať zápis",
+  walletNewEntry: "Vytvoriť účtovný zápis",
+  walletTraded: "Prijaté alebo zaplatené EUR",
+  walletClose: "Hodnota podľa záverečného kurzu dňa",
+  walletCounter: "Vymenené za",
+  walletFee: "Poplatok",
+  walletAddress: "Adresa",
+  walletChainId: "ID transakcie",
+  walletTypes: {
+    buy: "Nákup krypta",
+    sell: "Predaj krypta",
+    receive: "Prijaté krypto",
+    send: "Odoslané krypto",
+    stake: "Krypto v stakingu",
+    un_stake: "Krypto vybraté zo stakingu",
+    reward: "Odmena v krypte",
+  },
 };

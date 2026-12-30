@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, hkdfSync } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -11,11 +11,14 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
-import { loadOrCreateKey } from "next-vibe/env/env-crypto";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { accountNodes } from "@/chart-of-accounts/db";
-import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
+import {
+  AccountSubtype,
+  AccountType,
+  JournalEntryStatus,
+} from "@/chart-of-accounts/enum";
 import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
@@ -38,8 +41,16 @@ import {
   enableBankingConsentAccounts,
   enableBankingConsents,
 } from "../enable-banking/consent/db";
+import { configuredWallet } from "../env";
 import { bankPrivacyReview, bankPrivacySettings } from "./db";
 import type definitions from "./definition";
+import {
+  privacyKey,
+  readReview,
+  readWalletReview,
+  sealReview,
+  stripReviewEvidence,
+} from "./evidence";
 import { scopedTranslation } from "./i18n";
 import {
   classifyBankRow,
@@ -80,18 +91,6 @@ export interface ScreenedBankRows {
 }
 
 type ScopeMapping = typeof bankFeedMappings.$inferSelect;
-
-function privacyKey(purpose: string): Buffer {
-  return Buffer.from(
-    hkdfSync(
-      "sha256",
-      loadOrCreateKey(),
-      "next-vibe:bank-privacy:v1",
-      purpose,
-      32,
-    ),
-  );
-}
 
 function rowIdentity(
   scope: BankPrivacyScope,
@@ -144,7 +143,7 @@ function stripIban(row: BankFeedRow, identity: string): StatementSourceRow {
   };
 }
 
-async function findMapping(
+export async function findMapping(
   connectionId: string,
   actorId: string,
   scope?: Pick<BankPrivacyScope, "companyId" | "accountId">,
@@ -178,38 +177,6 @@ async function findMapping(
   return mapping?.mapping;
 }
 
-function evidenceBinding(
-  mappingId: string,
-  identity: string,
-): readonly string[] {
-  return ["bank-review", mappingId, identity];
-}
-
-function readReview(
-  mappingId: string,
-  identity: string,
-  value: string | null,
-): StatementSourceRow | undefined {
-  if (!value) {
-    return undefined;
-  }
-  const clear = decryptConsentValue(
-    value,
-    evidenceBinding(mappingId, identity),
-    privacyKey("evidence"),
-  );
-  if (!clear) {
-    return undefined;
-  }
-  try {
-    const parsed = normalizedStatementRowsSchema.safeParse(JSON.parse(clear));
-    const [row] = parsed.success ? parsed.data : [];
-    return row?.transactionId === identity ? row : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function readRules(
   mappingId: string,
   encrypted: string | null | undefined,
@@ -233,7 +200,7 @@ function readRules(
   }
 }
 
-async function getPolicy(
+export async function getPolicy(
   mappingId: string,
 ): Promise<
   { mode: PrivacyMode; retentionDays: number; rules: PrivacyRule[] } | undefined
@@ -251,14 +218,6 @@ async function getPolicy(
         rules,
       };
 }
-
-const stripReviewEvidence = {
-  bookedDate: null,
-  signedAmount: null,
-  currency: null,
-  evidenceEncrypted: null,
-  expiresAt: null,
-};
 
 export async function purgeBankPrivacyEvidence(
   mappingId?: string,
@@ -532,11 +491,7 @@ async function screenRows(
           bookedDate: row.bookedDate,
           signedAmount: row.amount,
           currency: row.currency,
-          evidenceEncrypted: encryptConsentValue(
-            JSON.stringify([record]),
-            evidenceBinding(mapping.id, identity),
-            privacyKey("evidence"),
-          ),
+          evidenceEncrypted: sealReview(mapping.id, identity, [record]),
           expiresAt: new Date(
             now.valueOf() + policy.retentionDays * 86_400_000,
           ),
@@ -767,6 +722,48 @@ async function changePolicy(
   });
 }
 
+async function isCompanyEntry(
+  companyId: string,
+  entryId: string,
+): Promise<boolean> {
+  const [entry] = await db
+    .select({ id: journalEntries.id })
+    .from(journalEntries)
+    .where(
+      and(
+        eq(journalEntries.id, entryId),
+        eq(journalEntries.companyId, companyId),
+        inArray(journalEntries.status, [
+          JournalEntryStatus.DRAFT,
+          JournalEntryStatus.POSTED,
+        ]),
+      ),
+    );
+  return Boolean(entry);
+}
+
+/** Erase the evidence of an open wallet movement and keep only the marker of its decision. */
+async function closeReview(
+  mappingId: string,
+  identity: string,
+  state: "business" | "private",
+): Promise<boolean> {
+  const now = new Date();
+  const [closed] = await db
+    .update(bankPrivacyReview)
+    .set({ ...stripReviewEvidence, state, decidedAt: now })
+    .where(
+      and(
+        eq(bankPrivacyReview.mappingId, mappingId),
+        eq(bankPrivacyReview.sourceIdentity, identity),
+        eq(bankPrivacyReview.state, "review"),
+        gt(bankPrivacyReview.expiresAt, now),
+      ),
+    )
+    .returning({ key: bankPrivacyReview.sourceIdentity });
+  return Boolean(closed);
+}
+
 function changeRules(
   rules: readonly PrivacyRule[],
   requested: PrivacyRule,
@@ -871,12 +868,14 @@ export class BankPrivacyRepository {
         )
         .limit(50);
       const reviews = rows.flatMap((row) => {
-        if (
-          !row.bookedDate ||
-          !row.signedAmount ||
-          !row.currency ||
-          !row.expiresAt
-        ) {
+        const wallet = readWalletReview(
+          mapping.id,
+          row.sourceIdentity,
+          row.evidenceEncrypted,
+        );
+        const amount = wallet?.amount ?? row.signedAmount;
+        const currency = wallet?.currency ?? row.currency;
+        if (!row.bookedDate || !amount || !currency || !row.expiresAt) {
           return [];
         }
         const evidence = readReview(
@@ -892,9 +891,10 @@ export class BankPrivacyRepository {
                 ? ("approving" as const)
                 : ("review" as const),
             date: row.bookedDate,
-            amount: row.signedAmount,
-            currency: row.currency,
-            description: evidence?.description,
+            amount,
+            currency,
+            wallet,
+            description: evidence?.description ?? wallet?.description,
             counterparty: evidence?.counterparty,
             expires: row.expiresAt.toISOString(),
           },
@@ -990,6 +990,7 @@ export class BankPrivacyRepository {
       return success({
         connections,
         connectionIdSelected: connectionId,
+        walletAvailable: Boolean(configuredWallet(connectionId)),
         ledgerAccountId: mapping.accountId,
         companyId: mapping.companyId,
         ruleSuppliers,
@@ -1141,6 +1142,30 @@ export class BankPrivacyRepository {
         data.identity,
         record.evidenceEncrypted,
       );
+      const wallet = readWalletReview(
+        mapping.id,
+        data.identity,
+        record.evidenceEncrypted,
+      );
+      if (wallet) {
+        // The journal owns the booking: a business movement only leaves the inbox with its entry.
+        const booked =
+          data.disposition === "business" && data.journalEntryId
+            ? await isCompanyEntry(mapping.companyId, data.journalEntryId)
+            : false;
+        if (data.always || (data.disposition === "business" && !booked)) {
+          return fail({
+            message: t("errors.walletEntry"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        return (await closeReview(mapping.id, data.identity, data.disposition))
+          ? success({ result: data.disposition })
+          : fail({
+              message: t("errors.conflict"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+      }
       // A remembered decision matches the whole counterparty, or a shorter descriptor the owner
       // typed (card descriptors like "UAI") wherever it appears in the counterparty or text.
       const rule = data.always ? rememberedRule(data, proof) : undefined;

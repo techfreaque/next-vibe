@@ -73,6 +73,7 @@ export const translations = {
     remove: "Remove rule",
   },
   errors: {
+    walletEntry: "Choose the journal entry that books this movement.",
     rulesFull:
       "This feed already has {{max}} rules. Remove rules you no longer need, then add the new one.",
     forbidden: "This bank connection is not yours.",
@@ -99,4 +100,24 @@ export const translations = {
   supplierSuggested: "Suggested from the bank text.",
   laterAction: "Later",
   upNext: "Up next ({{count}})",
+  walletEntry: "Journal entry",
+  walletEntryHint:
+    "Business means it has a journal entry. Private erases the details.",
+  walletPickEntry: "Business: choose entry",
+  walletNewEntry: "Write a journal entry",
+  walletTraded: "EUR received or paid",
+  walletClose: "Value at that day's closing price",
+  walletCounter: "Traded for",
+  walletFee: "Fee",
+  walletAddress: "Address",
+  walletChainId: "Transaction ID",
+  walletTypes: {
+    buy: "Crypto bought",
+    sell: "Crypto sold",
+    receive: "Crypto received",
+    send: "Crypto sent",
+    stake: "Crypto staked",
+    un_stake: "Crypto unstaked",
+    reward: "Crypto reward",
+  },
 };

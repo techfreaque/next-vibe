@@ -77,6 +77,7 @@ export const translations: typeof enTranslations = {
     remove: "Rimuovi la regola",
   },
   errors: {
+    walletEntry: "Scegli la registrazione che contabilizza questo movimento.",
     rulesFull:
       "Questo collegamento ha già {{max}} regole. Elimina quelle che non usi più prima di aggiungerne una nuova.",
     forbidden: "Questa connessione bancaria non ti appartiene.",
@@ -103,4 +104,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Proposto in base al testo della banca.",
   laterAction: "Più tardi",
   upNext: "Prossimi ({{count}})",
+  walletEntry: "Registrazione contabile",
+  walletEntryHint:
+    "Aziendale: il movimento ha la sua registrazione. Privato: i dettagli vengono cancellati.",
+  walletPickEntry: "Aziendale: scegli registrazione",
+  walletNewEntry: "Scrivi una registrazione",
+  walletTraded: "EUR ricevuti o pagati",
+  walletClose: "Valore al prezzo di chiusura del giorno",
+  walletCounter: "Scambiato con",
+  walletFee: "Commissione",
+  walletAddress: "Indirizzo",
+  walletChainId: "ID transazione",
+  walletTypes: {
+    buy: "Cripto acquistate",
+    sell: "Cripto vendute",
+    receive: "Cripto ricevute",
+    send: "Cripto inviate",
+    stake: "Cripto in staking",
+    un_stake: "Cripto tolte dallo staking",
+    reward: "Ricompensa in cripto",
+  },
 };

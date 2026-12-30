@@ -218,4 +218,21 @@ export const translations: typeof enTranslations = {
       "Hubungkan bank di menu Rekening bank. Pengecekan dimulai dengan sinkronisasi pertama.",
     openCheck: "Cek saldo",
   },
+  wallet: {
+    title: "Baca dompet kripto",
+    description:
+      "Memasukkan transaksi kripto Revolut Anda ke kotak tinjauan. Tidak ada yang dibukukan.",
+    from: "Sejak",
+    action: "Baca dompet",
+    read: "Transaksi dibaca",
+    new: "Baru",
+    known: "Sudah ditinjau atau menunggu",
+    unpriced: "Tanpa nilai EUR",
+    notConfigured: "Belum ada dompet kripto untuk koneksi bank ini.",
+    checkInput: "Pilih tanggal mulai yang tidak di masa depan.",
+    refused:
+      "Revolut menolak kunci dompet. Pastikan kuncinya aktif dan boleh membaca transaksi.",
+    unavailable:
+      "Revolut tidak mengirim daftar lengkap. Tidak ada yang disimpan. Coba lagi beberapa menit lagi.",
+  },
 };

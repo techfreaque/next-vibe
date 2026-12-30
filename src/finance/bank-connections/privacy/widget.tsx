@@ -1,8 +1,10 @@
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
@@ -24,6 +26,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   formatDocDate,
   formatMoney,
+  formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
@@ -69,12 +72,81 @@ const pickedSupplierNames = new Map<string, string>();
 
 type Review = (typeof definitions.GET.types.ResponseOutput)["reviews"][number];
 
+/** Coins keep up to eight decimals; everything else is money. */
+function movementAmount(row: Review, locale: CountryLanguage): string {
+  return row.wallet
+    ? `${formatQuantity(Number(row.amount), locale, 8)} ${row.currency}`
+    : formatMoney(row.amount, row.currency, locale);
+}
+
+function movementName(
+  row: Review,
+  t: ReturnType<typeof useWidgetTranslation<typeof definitions.GET>>,
+): string {
+  return (
+    row.counterparty ||
+    (row.wallet && t(`walletTypes.${row.wallet.type}`)) ||
+    row.description ||
+    t("unnamed")
+  );
+}
+
 /** Text fields keep their letters; shortcuts only apply on the card itself. */
 /** Keys of the review card, as aria-keyshortcuts names them. */
 const reviewKeys = ["B", "P", "L"].join(" ");
 
 const textFields =
   "input, textarea, select, [role='combobox'], [contenteditable='true']";
+
+function WalletEvidence({
+  wallet,
+}: {
+  wallet: NonNullable<Review["wallet"]>;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
+  const coin = (amount: string, currency?: string): string =>
+    `${formatQuantity(Number(amount), locale, 8)} ${currency ?? ""}`.trim();
+  return (
+    <Div className="flex min-w-0 flex-col gap-3 rounded-lg bg-muted/40 p-3">
+      <DetailGrid columns={2}>
+        <DetailField
+          label={t(
+            wallet.euroSource === "trade" ? "walletTraded" : "walletClose",
+          )}
+          value={
+            wallet.euroValue
+              ? formatMoney(wallet.euroValue, "EUR", locale)
+              : "–"
+          }
+        />
+        {wallet.counterAmount && wallet.counterCurrency !== "EUR" && (
+          <DetailField
+            label={t("walletCounter")}
+            value={coin(wallet.counterAmount, wallet.counterCurrency)}
+          />
+        )}
+        {wallet.feeAmount && (
+          <DetailField
+            label={t("walletFee")}
+            value={coin(wallet.feeAmount, wallet.feeCurrency)}
+          />
+        )}
+      </DetailGrid>
+      {wallet.address && (
+        <P className="break-all text-sm">
+          {`${t("walletAddress")}: ${wallet.address}`}
+        </P>
+      )}
+      {wallet.chainId && (
+        <P className="break-all text-sm">
+          {`${t("walletChainId")}: ${wallet.chainId}`}
+        </P>
+      )}
+      <P className="text-sm text-muted-foreground">{t("walletEntryHint")}</P>
+    </Div>
+  );
+}
 
 /**
  * One movement at a time, like a reconciliation screen: the owner decides business or private
@@ -145,13 +217,16 @@ function ReviewQueue({
     }
   }, [currentIdentity]);
   const total = decided + pendingCount;
-  const run = async (disposition: "business" | "private"): Promise<void> => {
+  const run = async (
+    disposition: "business" | "private",
+    journalEntryId?: string,
+  ): Promise<void> => {
     if (!current || !choice || decide.isPending) {
       return;
     }
     setError(undefined);
     const literal = choice.literal.trim();
-    const remember = choice.remember && literal.length >= 3;
+    const remember = !current.wallet && choice.remember && literal.length >= 3;
     const whole = literal === (current.counterparty ?? "").trim();
     const result = await decide.mutateAsync({
       requestData: {
@@ -164,6 +239,7 @@ function ReviewQueue({
           disposition === "business" && remember
             ? choice.supplier?.id
             : undefined,
+        journalEntryId,
       },
     });
     if (!result.success) {
@@ -172,7 +248,7 @@ function ReviewQueue({
     }
     setDecided((count) => count + 1);
     setLast({
-      name: current.counterparty || current.description || "",
+      name: movementName(current, t),
       result: result.data.result,
       ruleSaved: remember ? result.data.ruleSaved : undefined,
       autoMatched: result.data.autoMatched,
@@ -186,6 +262,53 @@ function ReviewQueue({
         current.identity,
       ]);
     }
+  };
+  // The journal books a wallet movement, so "business" means choosing its entry there.
+  const pickEntry = (): void => {
+    if (!companyId) {
+      return;
+    }
+    void import("@/chart-of-accounts/journal/list/definition").then(
+      ({ default: journal }) =>
+        push(journal.GET, {
+          data: { companyId },
+          renderInModal: true,
+          pickerCallback: (picked) => {
+            const entry = z.object({ id: z.uuid() }).safeParse(picked);
+            if (entry.success) {
+              void run("business", entry.data.id);
+            }
+          },
+        }),
+    );
+  };
+  const draftEntry = (): void => {
+    if (!companyId || !current?.wallet) {
+      return;
+    }
+    const { wallet } = current;
+    const amount = Number(wallet.euroValue ?? 0);
+    void Promise.all([
+      import("@/chart-of-accounts/journal/create/definition"),
+      import("@/chart-of-accounts/enum"),
+    ]).then(([{ default: journal }, { LineType }]) =>
+      push(journal.POST, {
+        renderInModal: true,
+        popNavigationOnSuccess: 1,
+        data: {
+          companyId,
+          date: current.date,
+          description: `${movementName(current, t)} ${movementAmount(current, locale)}`,
+          memo: [wallet.chainId, wallet.address].filter(Boolean).join("\n"),
+          lines: [LineType.DEBIT, LineType.CREDIT].map((type) => ({
+            accountId: "",
+            type,
+            amount,
+            currency: "EUR",
+          })),
+        },
+      }),
+    );
   };
   const pickSupplier = (): void => {
     if (!companyId || !choice) {
@@ -269,6 +392,8 @@ function ReviewQueue({
               event.preventDefault();
               if (key === "l") {
                 skip();
+              } else if (key === "b" && current.wallet) {
+                pickEntry();
               } else {
                 void run(key === "b" ? "business" : "private");
               }
@@ -279,7 +404,7 @@ function ReviewQueue({
           <Div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <Div className="min-w-0 space-y-1">
               <P className="text-lg font-semibold break-words">
-                {current.counterparty || current.description || t("unnamed")}
+                {movementName(current, t)}
               </P>
               {current.description &&
                 current.description !== current.counterparty && (
@@ -299,80 +424,88 @@ function ReviewQueue({
                 Number(current.amount) > 0 && "text-success",
               )}
             >
-              {formatMoney(current.amount, current.currency, locale)}
+              {movementAmount(current, locale)}
             </P>
           </Div>
-          <Div className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
-            <Div className="flex items-center gap-2">
-              <Checkbox
-                id={rememberId}
-                checked={choice.remember}
-                onCheckedChange={(remember) =>
-                  setDraft({ ...choice, remember })
-                }
-              />
-              <Label htmlFor={rememberId}>{t("remember")}</Label>
-            </Div>
-            {choice.remember && (
-              <Div className="grid gap-3 @md:grid-cols-2">
-                <Div className="space-y-1">
-                  <Label htmlFor={`${rememberId}-literal`}>
-                    {t("ruleLiteral")}
-                  </Label>
-                  <Input
-                    id={`${rememberId}-literal`}
-                    className="min-h-11"
-                    value={choice.literal}
-                    onChangeText={(literal) => setDraft({ ...choice, literal })}
-                  />
-                  <P className="text-xs text-muted-foreground">
-                    {t("ruleLiteralHint")}
-                  </P>
-                </Div>
-                <Div className="space-y-1">
-                  <P className="text-sm font-medium">{t("ruleSupplier")}</P>
-                  <Div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
+          {current.wallet ? (
+            <WalletEvidence wallet={current.wallet} />
+          ) : (
+            <Div className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
+              <Div className="flex items-center gap-2">
+                <Checkbox
+                  id={rememberId}
+                  checked={choice.remember}
+                  onCheckedChange={(remember) =>
+                    setDraft({ ...choice, remember })
+                  }
+                />
+                <Label htmlFor={rememberId}>{t("remember")}</Label>
+              </Div>
+              {choice.remember && (
+                <Div className="grid gap-3 @md:grid-cols-2">
+                  <Div className="space-y-1">
+                    <Label htmlFor={`${rememberId}-literal`}>
+                      {t("ruleLiteral")}
+                    </Label>
+                    <Input
+                      id={`${rememberId}-literal`}
                       className="min-h-11"
-                      disabled={!companyId}
-                      onClick={pickSupplier}
-                    >
-                      {choice.supplier?.name ?? t("chooseSupplier")}
-                    </Button>
-                    {choice.supplier && (
+                      value={choice.literal}
+                      onChangeText={(literal) =>
+                        setDraft({ ...choice, literal })
+                      }
+                    />
+                    <P className="text-xs text-muted-foreground">
+                      {t("ruleLiteralHint")}
+                    </P>
+                  </Div>
+                  <Div className="space-y-1">
+                    <P className="text-sm font-medium">{t("ruleSupplier")}</P>
+                    <Div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         className="min-h-11"
-                        onClick={() =>
-                          setDraft({ ...choice, supplier: undefined })
-                        }
+                        disabled={!companyId}
+                        onClick={pickSupplier}
                       >
-                        {t("clearSupplier")}
+                        {choice.supplier?.name ?? t("chooseSupplier")}
                       </Button>
-                    )}
+                      {choice.supplier && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="min-h-11"
+                          onClick={() =>
+                            setDraft({ ...choice, supplier: undefined })
+                          }
+                        >
+                          {t("clearSupplier")}
+                        </Button>
+                      )}
+                    </Div>
+                    {current.supplier?.id === choice.supplier?.id &&
+                      choice.supplier && (
+                        <P className="text-xs text-muted-foreground">
+                          {t("supplierSuggested")}
+                        </P>
+                      )}
                   </Div>
-                  {current.supplier?.id === choice.supplier?.id &&
-                    choice.supplier && (
-                      <P className="text-xs text-muted-foreground">
-                        {t("supplierSuggested")}
-                      </P>
-                    )}
                 </Div>
-              </Div>
-            )}
-          </Div>
+              )}
+            </Div>
+          )}
           {error && <P className="text-sm text-destructive">{error}</P>}
           <Div className="grid grid-cols-1 gap-2 @sm:grid-cols-3">
             <Button
               type="button"
               className="min-h-11 justify-between"
               disabled={decide.isPending}
-              onClick={() => void run("business")}
+              onClick={() =>
+                current.wallet ? pickEntry() : void run("business")
+              }
             >
-              {t("businessAction")}
+              {t(current.wallet ? "walletPickEntry" : "businessAction")}
               <Kbd className="ms-2 rounded border border-current/30 px-1.5 text-xs">
                 B
               </Kbd>
@@ -398,6 +531,17 @@ function ReviewQueue({
               <Kbd className="ms-2 rounded border px-1.5 text-xs">L</Kbd>
             </Button>
           </Div>
+          {current.wallet && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 self-start"
+              disabled={!companyId}
+              onClick={draftEntry}
+            >
+              {t("walletNewEntry")}
+            </Button>
+          )}
         </Div>
       )}
       {queue.length > 1 && (
@@ -420,11 +564,9 @@ function ReviewQueue({
                 ])
               }
             >
-              <Span className="min-w-0 truncate">
-                {row.counterparty || row.description || t("unnamed")}
-              </Span>
+              <Span className="min-w-0 truncate">{movementName(row, t)}</Span>
               <Span className="shrink-0 tabular-nums">
-                {formatMoney(row.amount, row.currency, locale)}
+                {movementAmount(row, locale)}
               </Span>
             </Button>
           ))}
@@ -575,7 +717,7 @@ export function PrivacyInbox(): JSX.Element {
           ) : (
             data?.reviews.map((row) => (
               <P key={row.identity}>
-                {`${formatDocDate(row.date, locale)} · ${row.counterparty ?? ""} · ${formatMoney(row.amount, row.currency, locale)}`}
+                {`${formatDocDate(row.date, locale)} · ${movementName(row, t)} · ${movementAmount(row, locale)}`}
               </P>
             ))
           )}
@@ -754,6 +896,26 @@ export function PrivacyInbox(): JSX.Element {
                   </Div>
                 ))}
               </Div>
+            )}
+            {interactive && data?.walletAvailable && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  void import("../wallet/definition").then(
+                    ({ default: wallet }) =>
+                      push(wallet.POST, {
+                        data: {
+                          connectionId: scope,
+                          from: `${new Date().getUTCFullYear()}-01-01`,
+                          dryRun: true,
+                        },
+                      }),
+                  )
+                }
+              >
+                {feedT("wallet.title")}
+              </Button>
             )}
             {interactive && data?.companyId && data.ledgerAccountId && (
               <Button

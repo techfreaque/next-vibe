@@ -77,6 +77,7 @@ export const translations: typeof enTranslations = {
     remove: "Eliminar regla",
   },
   errors: {
+    walletEntry: "Elige el asiento que registra este movimiento.",
     rulesFull:
       "Esta conexión ya tiene {{max}} reglas. Elimina las que ya no uses antes de añadir una nueva.",
     forbidden: "Esta conexión bancaria no te pertenece.",
@@ -103,4 +104,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Sugerido a partir del texto del banco.",
   laterAction: "Más tarde",
   upNext: "Siguientes ({{count}})",
+  walletEntry: "Asiento contable",
+  walletEntryHint:
+    "Empresa: el movimiento tiene su asiento. Privado: se borran los detalles.",
+  walletPickEntry: "Empresa: elegir asiento",
+  walletNewEntry: "Crear un asiento",
+  walletTraded: "EUR recibidos o pagados",
+  walletClose: "Valor al cierre de ese día",
+  walletCounter: "Cambiado por",
+  walletFee: "Comisión",
+  walletAddress: "Dirección",
+  walletChainId: "ID de la transacción",
+  walletTypes: {
+    buy: "Compra de cripto",
+    sell: "Venta de cripto",
+    receive: "Cripto recibida",
+    send: "Cripto enviada",
+    stake: "Cripto en staking",
+    un_stake: "Cripto retirada del staking",
+    reward: "Recompensa en cripto",
+  },
 };

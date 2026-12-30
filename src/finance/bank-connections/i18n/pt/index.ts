@@ -217,4 +217,22 @@ export const translations: typeof enTranslations = {
       "Conecte um banco em Contas bancárias. A conferência começa com a primeira sincronização.",
     openCheck: "Conferir saldos",
   },
+  wallet: {
+    title: "Ler carteira de cripto",
+    description:
+      "Leva suas transações de cripto da Revolut para a revisão. Nada é contabilizado.",
+    from: "A partir de",
+    action: "Ler carteira",
+    read: "Transações lidas",
+    new: "Novas",
+    known: "Já em revisão ou decididas",
+    unpriced: "Sem valor em EUR",
+    notConfigured:
+      "Esta conexão bancária não tem uma carteira de cripto configurada.",
+    checkInput: "Escolha uma data inicial que não esteja no futuro.",
+    refused:
+      "A Revolut recusou a chave da carteira. Confira se ela está ativa e pode ler transações.",
+    unavailable:
+      "A Revolut não devolveu a lista completa. Nada foi salvo. Tente de novo em alguns minutos.",
+  },
 };

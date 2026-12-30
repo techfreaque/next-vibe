@@ -77,6 +77,7 @@ export const translations: typeof enTranslations = {
     remove: "Usuń regułę",
   },
   errors: {
+    walletEntry: "Wybierz zapis w dzienniku, który księguje tę transakcję.",
     rulesFull:
       "To połączenie ma już {{max}} reguł. Usuń te, których nie potrzebujesz, i dodaj nową.",
     forbidden: "To połączenie bankowe nie należy do Ciebie.",
@@ -103,4 +104,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Podpowiedź z opisu transakcji.",
   laterAction: "Później",
   upNext: "Następne ({{count}})",
+  walletEntry: "Zapis w dzienniku",
+  walletEntryHint:
+    "Firmowe: transakcja ma zapis w dzienniku. Prywatne: szczegóły znikają.",
+  walletPickEntry: "Firmowe: wybierz zapis",
+  walletNewEntry: "Dodaj zapis w dzienniku",
+  walletTraded: "Otrzymane lub zapłacone EUR",
+  walletClose: "Wartość po kursie zamknięcia z tego dnia",
+  walletCounter: "Wymieniono na",
+  walletFee: "Opłata",
+  walletAddress: "Adres",
+  walletChainId: "ID transakcji",
+  walletTypes: {
+    buy: "Zakup krypto",
+    sell: "Sprzedaż krypto",
+    receive: "Otrzymane krypto",
+    send: "Wysłane krypto",
+    stake: "Krypto w stakingu",
+    un_stake: "Koniec stakingu",
+    reward: "Nagroda w krypto",
+  },
 };

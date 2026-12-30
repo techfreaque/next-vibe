@@ -218,4 +218,22 @@ export const translations: typeof enTranslations = {
       "Verbinde unter „Bankkonten“ eine Bank. Der Abgleich beginnt mit dem ersten Abruf.",
     openCheck: "Kontostände prüfen",
   },
+  wallet: {
+    title: "Krypto-Wallet einlesen",
+    description:
+      "Legt deine Krypto-Transaktionen von Revolut in die offenen Prüfungen. Gebucht wird dabei nichts.",
+    from: "Ab",
+    action: "Wallet einlesen",
+    read: "Gelesene Transaktionen",
+    new: "Neu",
+    known: "Schon in Prüfung oder entschieden",
+    unpriced: "Ohne EUR-Wert",
+    notConfigured:
+      "Für diese Bankverbindung ist kein Krypto-Wallet eingerichtet.",
+    checkInput: "Wähle ein Startdatum, das nicht in der Zukunft liegt.",
+    refused:
+      "Revolut hat den Wallet-Schlüssel abgelehnt. Prüfe, ob er aktiv ist und Transaktionen lesen darf.",
+    unavailable:
+      "Revolut hat nicht die ganze Liste geliefert. Es wurde nichts gespeichert. Versuch es in ein paar Minuten erneut.",
+  },
 };

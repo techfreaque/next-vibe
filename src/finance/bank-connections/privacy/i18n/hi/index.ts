@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
     remove: "नियम हटाएं",
   },
   errors: {
+    walletEntry: "वह जर्नल एंट्री चुनें जिसमें यह लेन-देन दर्ज है।",
     rulesFull:
       "इस बैंक कनेक्शन में पहले से {{max}} नियम हैं। जिन नियमों की ज़रूरत नहीं, उन्हें हटाएँ, फिर नया जोड़ें।",
     forbidden: "यह बैंक कनेक्शन आपका नहीं है।",
@@ -98,4 +99,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "बैंक के विवरण से सुझाया गया।",
   laterAction: "बाद में",
   upNext: "आगे ({{count}})",
+  walletEntry: "जर्नल एंट्री",
+  walletEntryHint:
+    "बिज़नेस का मतलब है कि इसकी जर्नल एंट्री मौजूद है। निजी चुनने पर विवरण मिट जाता है।",
+  walletPickEntry: "बिज़नेस: एंट्री चुनें",
+  walletNewEntry: "जर्नल एंट्री लिखें",
+  walletTraded: "मिले या चुकाए गए EUR",
+  walletClose: "उस दिन के बंद भाव पर मूल्य",
+  walletCounter: "इसके बदले",
+  walletFee: "शुल्क",
+  walletAddress: "पता",
+  walletChainId: "लेन-देन ID",
+  walletTypes: {
+    buy: "क्रिप्टो खरीदा",
+    sell: "क्रिप्टो बेचा",
+    receive: "क्रिप्टो मिला",
+    send: "क्रिप्टो भेजा",
+    stake: "क्रिप्टो स्टेक किया",
+    un_stake: "क्रिप्टो अनस्टेक किया",
+    reward: "क्रिप्टो रिवॉर्ड",
+  },
 };

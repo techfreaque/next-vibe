@@ -19,18 +19,27 @@ import {
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import { accountNodes } from "@/chart-of-accounts/db";
+import {
+  accountingPeriods,
+  accountNodes,
+  journalEntries,
+} from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 
 import { bankStatementLines } from "../../bank/db";
-import { bankFeedMappings } from "../db";
+import { bankFeedDays, bankFeedMappings } from "../db";
 import {
   enableBankingAttempts,
   enableBankingConsentAccounts,
   enableBankingConsents,
 } from "../enable-banking/consent/db";
+import { scopedTranslation as feedTranslation } from "../i18n";
+import { transactionSchema } from "../revolut-x/client";
+import examples from "../revolut-x/transaction-examples.json";
+import walletEndpoint from "../wallet/definition";
+import { readWalletIntoReview } from "../wallet/repository";
 import { bankPrivacyReview } from "./db";
 import endpoint from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -98,6 +107,12 @@ describe("E2E: mixed bank activity", () => {
         await db
           .delete(enableBankingAttempts)
           .where(eq(enableBankingAttempts.id, attemptId));
+        await db
+          .delete(journalEntries)
+          .where(eq(journalEntries.companyId, companyId));
+        await db
+          .delete(accountingPeriods)
+          .where(eq(accountingPeriods.companyId, companyId));
         await db.delete(accountNodes).where(eq(accountNodes.id, accountId));
         await db.delete(companies).where(eq(companies.id, companyId));
       });
@@ -458,6 +473,211 @@ describe("E2E: mixed bank activity", () => {
         signedAmount: null,
         currency: null,
       });
+
+      const sent = transactionSchema.parse(
+        examples.TransactionDetailsExternalSendExample,
+      );
+      const bought = transactionSchema.parse(
+        examples.TransactionDetailsExample,
+      );
+      const day = 86_400_000;
+      const readWallet = (
+        dryRun: boolean,
+        reader = actorId,
+      ): ReturnType<typeof readWalletIntoReview> =>
+        readWalletIntoReview(
+          reader,
+          { connectionId, from: "2023-11-01", dryRun },
+          logger,
+          E2E_LOCALE,
+          () => ({
+            readTransactions: async (from, to) => {
+              expect(to - from).toBeLessThan(30 * day);
+              return {
+                success: true,
+                data: [sent, bought].filter(
+                  ({ created_date: at }) => at >= from && at <= to,
+                ),
+              };
+            },
+            readTransaction: async (id) => ({
+              success: true,
+              data: id === sent.id ? sent : bought,
+            }),
+            readDailyEurClose: async () => ({ success: true, data: "40000" }),
+          }),
+          new Date("2024-01-15"),
+        );
+      expect((await readWallet(true, outsiderId)).success).toBe(false);
+      expect(await readWallet(true)).toMatchObject({
+        data: { result: { read: 2, held: 2, known: 0 } },
+      });
+      const walletRows = (): Promise<
+        (typeof bankPrivacyReview.$inferSelect)[]
+      > =>
+        db
+          .select()
+          .from(bankPrivacyReview)
+          .where(
+            and(
+              eq(bankPrivacyReview.mappingId, mappingId),
+              eq(bankPrivacyReview.state, "review"),
+            ),
+          );
+      expect(await walletRows()).toEqual([]);
+      await readWallet(false);
+      const stored = await walletRows();
+      expect(stored).toHaveLength(2);
+      for (const row of stored) {
+        expect(row).toMatchObject({ signedAmount: null, currency: null });
+      }
+      expect(await readWallet(false)).toMatchObject({
+        data: { result: { held: 0, known: 2 } },
+      });
+      // The fixture clock lies in the past, so the stored movements get a live expiry.
+      await db
+        .update(bankPrivacyReview)
+        .set({ expiresAt: new Date(Date.now() + day) })
+        .where(
+          and(
+            eq(bankPrivacyReview.mappingId, mappingId),
+            eq(bankPrivacyReview.state, "review"),
+          ),
+        );
+      const periodId = randomUUID();
+      const entryId = randomUUID();
+      await db.insert(accountingPeriods).values({
+        id: periodId,
+        companyId,
+        name: "2023",
+        startDate: new Date("2023-01-01"),
+        endDate: new Date("2023-12-31"),
+      });
+      await db.insert(journalEntries).values({
+        id: entryId,
+        companyId,
+        periodId,
+        entryNumber: "JE-2023-0001",
+        date: new Date("2023-11-14"),
+        description: "Fixture supplier paid in BTC",
+      });
+      await openReview(t("walletTypes.send"));
+      await bringUp(t("walletTypes.send"));
+      await card.getByText("-0.5001 BTC", { exact: true }).waitFor();
+      await card
+        .getByText(sent.crypto_transaction_hash ?? "", { exact: false })
+        .waitFor();
+      await page.screenshot({
+        path: `${shots}/bank-privacy-wallet-en-desktop-${theme}.png`,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({
+        path: `${shots}/bank-privacy-wallet-en-phone-${theme}.png`,
+      });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await card
+        .getByRole("button", { name: t("walletNewEntry"), exact: true })
+        .click();
+      const purpose = page.locator('input[name="description"]').last();
+      await purpose.waitFor();
+      expect(await purpose.inputValue()).toBe(
+        `${t("walletTypes.send")} -0.5001 BTC`,
+      );
+      await page
+        .getByText("2023", { exact: true })
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout: 5000 });
+      await page.screenshot({
+        path: `${shots}/bank-privacy-wallet-entry-en-desktop-${theme}.png`,
+      });
+      await openReview(t("walletTypes.send"));
+      await bringUp(t("walletTypes.send"));
+      const sentIdentity =
+        (await card.getAttribute("data-review-card")) ?? undefined;
+      expect(sentIdentity).toBeDefined();
+      if (!sentIdentity) {
+        return;
+      }
+      const decide = (
+        input: Pick<
+          typeof endpoint.POST.types.RequestOutput,
+          "disposition" | "journalEntryId"
+        >,
+      ): ReturnType<typeof BankPrivacyRepository.post> =>
+        BankPrivacyRepository.post(
+          { connectionId, identity: sentIdentity, always: false, ...input },
+          actorId,
+          E2E_LOCALE,
+          logger,
+        );
+      expect((await decide({ disposition: "business" })).success).toBe(false);
+      expect(
+        (
+          await decide({
+            disposition: "business",
+            journalEntryId: randomUUID(),
+          })
+        ).success,
+      ).toBe(false);
+      const booked = await capture(endpoint.POST, async () => {
+        await card.press("b");
+        await page
+          .getByText("Fixture supplier paid in BTC", { exact: true })
+          .filter({ visible: true })
+          .first()
+          .click();
+      });
+      expect(booked.response).toMatchObject({
+        success: true,
+        data: { result: "business" },
+      });
+      await bringUp(t("walletTypes.buy"));
+      const kept = await capture(endpoint.POST, () => card.press("p"));
+      expect(kept.response).toMatchObject({
+        success: true,
+        data: { result: "private" },
+      });
+      expect(await walletRows()).toEqual([]);
+      expect(await readWallet(false)).toMatchObject({
+        data: { result: { held: 0, known: 2 } },
+      });
+      const feed = feedTranslation.scopedT(E2E_LOCALE).t;
+      const submit = page
+        .getByRole("button", { name: feed("wallet.action"), exact: true })
+        .filter({ visible: true });
+      await gotoReady(
+        `/tools/bank-wallet-read?arg.connectionId=${connectionId}&arg.from=2026-01-01`,
+        () => submit.waitFor({ timeout: 15_000 }),
+      );
+      const refused = await capture(walletEndpoint.POST, () => submit.click());
+      expect(refused.response.success).toBe(false);
+      await page
+        .getByText(feed("wallet.notConfigured"))
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout: 5000 });
+      await page.screenshot({
+        path: `${shots}/bank-wallet-read-en-desktop-${theme}.png`,
+      });
+      // Coins never count into the bank's day totals or its statement.
+      expect(
+        await db
+          .select()
+          .from(bankStatementLines)
+          .where(eq(bankStatementLines.sourceFeed, connectionId)),
+      ).toHaveLength(1);
+      expect(
+        await db
+          .select()
+          .from(bankFeedDays)
+          .where(
+            and(
+              eq(bankFeedDays.mappingId, mappingId),
+              eq(bankFeedDays.day, "2023-11-14"),
+            ),
+          ),
+      ).toEqual([]);
     },
   );
 });

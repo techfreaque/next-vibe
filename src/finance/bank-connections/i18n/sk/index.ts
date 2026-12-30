@@ -216,4 +216,21 @@ export const translations: typeof enTranslations = {
       "Prepojte banku v časti Bankové účty. Kontrola začne prvou synchronizáciou.",
     openCheck: "Skontrolovať zostatky",
   },
+  wallet: {
+    title: "Načítať krypto peňaženku",
+    description:
+      "Vaše krypto transakcie z Revolutu pridá medzi pohyby na kontrolu. Nič sa nezaúčtuje.",
+    from: "Od",
+    action: "Načítať peňaženku",
+    read: "Načítané transakcie",
+    new: "Nové",
+    known: "Už na kontrole alebo rozhodnuté",
+    unpriced: "Bez hodnoty v EUR",
+    notConfigured: "Toto bankové prepojenie nemá nastavenú krypto peňaženku.",
+    checkInput: "Vyberte začiatočný dátum, ktorý nie je v budúcnosti.",
+    refused:
+      "Revolut odmietol kľúč k peňaženke. Skontrolujte, či je aktívny a môže čítať transakcie.",
+    unavailable:
+      "Revolut nevrátil celý zoznam. Nič sa neuložilo. Skúste to znova o pár minút.",
+  },
 };

@@ -76,6 +76,7 @@ export const translations: typeof enTranslations = {
     remove: "Hapus aturan",
   },
   errors: {
+    walletEntry: "Pilih entri jurnal yang membukukan transaksi ini.",
     rulesFull:
       "Koneksi ini sudah punya {{max}} aturan. Hapus aturan yang tidak lagi dipakai, lalu tambahkan yang baru.",
     forbidden: "Koneksi bank ini bukan milik Anda.",
@@ -103,4 +104,24 @@ export const translations: typeof enTranslations = {
   supplierSuggested: "Disarankan dari teks bank.",
   laterAction: "Nanti",
   upNext: "Berikutnya ({{count}})",
+  walletEntry: "Entri jurnal",
+  walletEntryHint:
+    "Bisnis berarti transaksi ini punya entri jurnal. Pribadi menghapus detailnya.",
+  walletPickEntry: "Bisnis: pilih entri",
+  walletNewEntry: "Tulis entri jurnal",
+  walletTraded: "EUR yang diterima atau dibayar",
+  walletClose: "Nilai pada harga penutupan hari itu",
+  walletCounter: "Ditukar dengan",
+  walletFee: "Biaya",
+  walletAddress: "Alamat",
+  walletChainId: "ID transaksi",
+  walletTypes: {
+    buy: "Beli kripto",
+    sell: "Jual kripto",
+    receive: "Kripto diterima",
+    send: "Kripto dikirim",
+    stake: "Kripto di-stake",
+    un_stake: "Kripto ditarik dari staking",
+    reward: "Hadiah kripto",
+  },
 };
