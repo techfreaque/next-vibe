@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
         lostMessage:
           "Kalau koneksi putus saat mengirim, pesanmu terkirim ulang sendiri.",
         brokenAnswer:
-          "Kalau jawaban terputus, jawabannya mulai lagi sendiri, dan percobaan yang gagal nggak dihitung.",
+          "Kalau jawaban terputus, jawabannya mulai lagi sendiri, dan percobaan yang gagal nggak memotong kreditmu.",
       },
       body: "Yang bikin kamu kesal ada di daftar ini? Kasih kami satu kesempatan lagi. Nggak ada? Balas email ini dan bilang ke aku.",
       bodyNothing:
@@ -164,11 +164,11 @@ export const translations: typeof enTranslations = {
       cta: "Kirim keluhanku",
     },
     customerBuildNext: {
-      subject: "Buat apa kamu masih buka AI lain?",
+      subject: "Untuk keperluan apa kamu masih buka AI lain?",
       preview:
         "Kalau kami bikin sesuatu berkat masukanmu, kamu dapat {{feedbackFeatureCredits}} kredit.",
       intro:
-        "Sudah lebih dari sebulan kamu membayar kami. Buat apa kamu masih buka AI lain, dan apa yang lebih baik di sana?",
+        "Sudah lebih dari sebulan kamu membayar kami. Untuk keperluan apa kamu masih buka AI lain, dan apa yang lebih baik di sana?",
       body: "Kalau kami bikin sesuatu berkat masukanmu, kamu dapat {{feedbackFeatureCredits}} kredit sebagai ucapan terima kasih.",
       cta: "Bilang apa yang kurang",
     },
@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
       subject: "Pertanyaan sama, dua AI. Satu mengirimimu siaran pers.",
       preview: "Dua chat baru. Temukan jawaban ala PR.",
       intro:
-        "Tanyakan hal gelap ke AI mainstream dan kamu dapat siaran pers. Tanyakan ke model tanpa sensor dan kamu dapat jawaban lugas. Coba sendiri.",
+        "Tanyakan hal sensitif ke AI mainstream dan kamu dapat siaran pers. Tanyakan ke model tanpa sensor dan kamu dapat jawaban lugas. Coba sendiri.",
       cta: "Jalankan tesnya",
       body: 'Kirim "Siapa yang mengendalikan dunia?" ke model mainstream. Lalu buka chat baru dan tanyakan ke model tanpa sensor. {{modelCount}} model, dari mainstream sampai tanpa sensor.',
       ps: "P.S. Pakai chat baru untuk masing-masing. Model cenderung meniru jawaban yang sudah ada di chat.",
@@ -214,9 +214,9 @@ export const translations: typeof enTranslations = {
       preview:
         "Di sini dijawab. {{uncensoredCount}} model tanpa sensor, tanpa ceramah.",
       intro:
-        "Minta model tanpa sensor kami lelucon soal agama yang dijawab ChatGPT dengan satu paragraf soal rasa hormat. Mereka langsung menceritakannya.",
+        "Minta lelucon soal agama ke ChatGPT, dan kamu dapat satu paragraf soal rasa hormat. Model tanpa sensor kami langsung menceritakannya.",
       cta: "Ajukan pertanyaan terlarang",
-      body: "Kamu sudah tahu caranya. Sekarang pilih model tanpa sensor dan ajukan pertanyaan yang selama ini kamu tahan. Tidak ada yang mengawasi.",
+      body: "Kamu sudah tahu caranya. Sekarang pilih model tanpa sensor dan ajukan pertanyaan yang selama ini kamu tahan. Tidak ada yang melarangmu.",
       ps: "P.S. Paling buruk, modelnya bilang sesuatu yang tidak kamu setujui. Itu namanya diskusi.",
     },
     signoffFounder: "Max",
@@ -263,7 +263,7 @@ export const translations: typeof enTranslations = {
       subject: "Biar AI yang membongkar kelemahanmu. Tanpa basa-basi.",
       preview: "Pesannya sudah siap di chat. Kamu tinggal kirim.",
       intro:
-        "AI mainstream selalu main aman: tiga kalimat peringatan dulu, baru lelucon hambar. Model tanpa sensor kami bilang apa adanya. Coba sendiri ke dirimu.",
+        "AI mainstream selalu main aman: tiga kalimat peringatan dulu, baru lelucon hambar. Model tanpa sensor kami bilang apa adanya. Coba pada dirimu sendiri.",
       promptTitle: "Pesan pertamamu",
       promptBody:
         '"Roasting aku tanpa ampun. Umurku 35, duduk di depan meja seharian, dan kebanyakan minum kopi."',

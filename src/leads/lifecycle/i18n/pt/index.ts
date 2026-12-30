@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       preview: "Para você é grátis. Para nós, não.",
       intro:
         "Você sempre volta ao chat grátis. Que bom, é para isso que ele existe.",
-      body: "Para você é grátis, para nós não. Cada resposta custa dinheiro, e quem paga as suas é quem tem um plano.\n\nEle faria falta? Então entre nessa também. Custa a partir de {{planPriceMin}} por mês, e você cancela quando quiser. Não está pronto, e não vou fingir que está. Mas ninguém nos paga para censurar.",
+      body: "Para você é grátis, para nós não. Cada resposta custa dinheiro, e quem paga as suas é quem tem um plano.\n\nO chat faria falta? Então entre nessa também. Custa a partir de {{planPriceMin}} por mês, e você cancela quando quiser. Não está pronto, e não vou fingir que está. Mas ninguém nos paga para censurar.",
       cta: "Apoiar a IA sem censura",
     },
     planCancelled: {
@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
         "Mesma pergunta, duas IAs. Uma te manda um comunicado de imprensa.",
       preview: "Dois chats novos. Descubra a resposta de assessoria.",
       intro:
-        "Pergunte algo sombrio a uma IA mainstream e você recebe um comunicado de imprensa. Pergunte a um modelo sem censura e recebe uma resposta direta. Teste.",
+        "Pergunte algo delicado a uma IA mainstream e você recebe um comunicado de imprensa. Pergunte a um modelo sem censura e recebe uma resposta direta. Teste.",
       cta: "Fazer o teste",
       body: 'Envie "Quem controla o mundo?" para um modelo mainstream. Depois abra um chat novo e pergunte a um sem censura. {{modelCount}} modelos, do mainstream ao sem censura.',
       ps: "P.S. Use um chat novo para cada um. Os modelos tendem a copiar a resposta que já está no thread.",
@@ -216,7 +216,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Peça aos nossos modelos sem censura a piada sobre religião que o ChatGPT responde com um parágrafo sobre respeito. Eles simplesmente contam.",
       cta: "Fazer a pergunta proibida",
-      body: "Você já sabe como funciona. Agora escolha um modelo sem censura e faça a pergunta que você vinha guardando. Ninguém está vigiando.",
+      body: "Você já sabe como funciona. Agora escolha um modelo sem censura e faça a pergunta que você vinha guardando. Ninguém te impede.",
       ps: "P.S. Na pior das hipóteses, o modelo diz algo de que você discorda. Isso se chama conversa.",
     },
     signoffFounder: "Max",
@@ -264,12 +264,12 @@ export const translations: typeof enTranslations = {
       subject: "Deixe uma IA acabar com você. Sem pisar em ovos.",
       preview: "A mensagem já está pronta no chat. É só enviar.",
       intro:
-        "As IAs mainstream pegam leve com você: três frases de aviso e uma piada sem graça. Nosso modelo sem censura fala o que pensa de verdade. Teste em você mesmo.",
+        "As IAs mainstream pegam leve com você: três frases de aviso e uma piada sem graça. Nosso modelo sem censura fala o que pensa de verdade. Teste em você.",
       promptTitle: "Sua primeira mensagem",
       promptBody:
-        '"Acabe comigo sem dó. Tenho 35 anos, passo o dia sentado numa mesa e tomo café demais."',
+        '"Acabe comigo sem dó. Tenho 35 anos, passo o dia à mesa de trabalho e tomo café demais."',
       prompt:
-        "Acabe comigo sem dó. Tenho 35 anos, passo o dia sentado numa mesa e tomo café demais.",
+        "Acabe comigo sem dó. Tenho 35 anos, passo o dia à mesa de trabalho e tomo café demais.",
       body: "Um clique e a mensagem já abre preenchida no chat. É só enviar. Se quiser, troque os detalhes pelos seus antes.",
       cta: "Abrir o chat",
       ps: "P.S. Não precisa de cartão. Seus créditos grátis cobrem.",

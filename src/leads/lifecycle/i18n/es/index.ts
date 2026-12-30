@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
       subject: "¿Pagarías por esto?",
       preview: "Para ti es gratis. Para nosotros, no.",
       intro: "Vuelves una y otra vez al chat gratis. Me alegro, para eso está.",
-      body: "Para ti es gratis, para nosotros no. Cada respuesta cuesta dinero, y las tuyas las paga la gente que tiene un plan.\n\n¿Lo echarías de menos? Pues súmate. Cuesta desde {{planPriceMin}} al mes y puedes cancelar cuando quieras. No está terminado, y no voy a fingir lo contrario. Pero nadie nos paga por censurar.",
+      body: "Para ti es gratis, para nosotros no. Cada respuesta cuesta dinero, y las tuyas las paga la gente que tiene un plan.\n\n¿Echarías de menos el chat? Pues súmate. Cuesta desde {{planPriceMin}} al mes y puedes cancelar cuando quieras. No está terminado, y no voy a fingir lo contrario. Pero nadie nos paga por censurar.",
       cta: "Apoyar la IA sin censura",
     },
     planCancelled: {
@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
         "La misma pregunta, dos IA. Una te manda un comunicado de prensa.",
       preview: "Dos chats nuevos. Detecta la respuesta de relaciones públicas.",
       intro:
-        "Pregúntale algo oscuro a una IA convencional y recibes un comunicado de prensa. Pregúntale a un modelo sin censura y recibes una respuesta directa. Compruébalo.",
+        "Pregúntale algo delicado a una IA convencional y recibes un comunicado de prensa. Pregúntale a un modelo sin censura y recibes una respuesta directa. Compruébalo.",
       cta: "Hacer la prueba",
       body: "Envía «¿Quién controla el mundo?» a un modelo convencional. Luego abre un chat nuevo y pregúntale a uno sin censura. {{modelCount}} modelos, de los más conocidos a los sin censura.",
       ps: "P. D. Usa un chat nuevo para cada uno. Los modelos tienden a copiar la respuesta que ya está en el hilo.",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Pídeles a nuestros modelos sin censura el chiste sobre religión que ChatGPT contesta con un párrafo sobre el respeto. Ellos simplemente lo cuentan.",
       cta: "Hacer la pregunta prohibida",
-      body: "Ya sabes cómo va. Ahora elige un modelo sin censura y pregunta lo que te has estado callando. Nadie te vigila.",
+      body: "Ya sabes cómo va. Ahora elige un modelo sin censura y pregunta lo que te has estado callando. Nadie te lo impide.",
       ps: "P. D. En el peor de los casos, el modelo dice algo con lo que no estás de acuerdo. Eso se llama conversar.",
     },
     signoffFounder: "Max",
@@ -270,9 +270,9 @@ export const translations: typeof enTranslations = {
         "Las IA de siempre te tratan con guante de seda: tres frases de aviso y un chiste flojo. Nuestro modelo sin censura te dice lo que piensa de verdad. Pruébalo contigo.",
       promptTitle: "Tu primer mensaje",
       promptBody:
-        "«Destrózame sin piedad. Tengo 35 años, paso el día pegado al escritorio y tomo demasiado café.»",
+        "«Destrózame sin piedad. Tengo 35 años, paso el día en el escritorio y tomo demasiado café.»",
       prompt:
-        "Destrózame sin piedad. Tengo 35 años, paso el día pegado al escritorio y tomo demasiado café.",
+        "Destrózame sin piedad. Tengo 35 años, paso el día en el escritorio y tomo demasiado café.",
       body: "Un clic y el mensaje ya aparece en el chat. Solo tienes que enviarlo. Cambia los datos por los tuyos si prefieres.",
       cta: "Abrir el chat",
       ps: "P. D. No hace falta tarjeta. Tus créditos gratis lo cubren.",

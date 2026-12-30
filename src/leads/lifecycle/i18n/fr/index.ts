@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       preview: "Gratuit pour toi, pas pour nous.",
       intro:
         "Tu reviens régulièrement dans le chat gratuit. Tant mieux, il est là pour ça.",
-      body: "C'est gratuit pour toi, pas pour nous. Chaque réponse coûte de l'argent, et les tiennes sont payées par les gens qui ont un abonnement.\n\nIl te manquerait ? Alors rejoins-les. C'est à partir de {{planPriceMin}} par mois, et tu peux résilier quand tu veux. Tout n'est pas encore au point, et je ne vais pas prétendre le contraire. Mais personne ne nous paie pour censurer.",
+      body: "C'est gratuit pour toi, pas pour nous. Chaque réponse coûte de l'argent, et les tiennes sont payées par les gens qui ont un abonnement.\n\nLe chat te manquerait ? Alors rejoins-les. C'est à partir de {{planPriceMin}} par mois, et tu peux résilier quand tu veux. Tout n'est pas encore au point, et je ne vais pas prétendre le contraire. Mais personne ne nous paie pour censurer.",
       cta: "Soutenir l'IA non censurée",
     },
     planCancelled: {
@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
         "Même question, deux IA. L'une t'envoie un communiqué de presse.",
       preview: "Deux nouveaux chats. Repère la réponse de com'.",
       intro:
-        "Pose une question sombre à une IA grand public et tu reçois un communiqué de presse. Pose-la à un modèle non censuré et tu reçois une réponse franche. Teste.",
+        "Pose une question délicate à une IA grand public et tu reçois un communiqué de presse. Pose-la à un modèle non censuré et tu reçois une réponse franche. Teste.",
       cta: "Faire le test",
       body: "Envoie « Qui contrôle le monde ? » à un modèle grand public. Puis ouvre un nouveau chat et demande à un modèle non censuré. {{modelCount}} modèles, du grand public au non censuré.",
       ps: "P.-S. Un nouveau chat pour chacun. Les modèles ont tendance à recopier la réponse déjà présente dans le fil.",
@@ -221,7 +221,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Demande à nos modèles non censurés la blague sur la religion à laquelle ChatGPT répond par un paragraphe sur le respect. Eux, ils la racontent.",
       cta: "Poser la question interdite",
-      body: "Tu sais déjà comment ça marche. Choisis un modèle non censuré et pose la question que tu gardais pour toi. Personne ne te surveille.",
+      body: "Tu sais déjà comment ça marche. Choisis un modèle non censuré et pose la question que tu gardais pour toi. Personne ne t'en empêche.",
       ps: "P.-S. Au pire, le modèle dit quelque chose qui te déplaît. Ça s'appelle une discussion.",
     },
     signoffFounder: "Max",
@@ -274,9 +274,9 @@ export const translations: typeof enTranslations = {
         "Les IA grand public te ménagent : trois phrases de mise en garde, puis une blague tiède. Notre modèle non censuré te dit vraiment ce qu'il pense. Teste-le sur toi.",
       promptTitle: "Ton premier message",
       promptBody:
-        "« Démonte-moi sans pitié. J'ai 35 ans, je reste assis à un bureau toute la journée et je bois trop de café. »",
+        "« Démonte-moi sans pitié. J'ai 35 ans, je passe mes journées à un bureau et je bois trop de café. »",
       prompt:
-        "Démonte-moi sans pitié. J'ai 35 ans, je reste assis à un bureau toute la journée et je bois trop de café.",
+        "Démonte-moi sans pitié. J'ai 35 ans, je passe mes journées à un bureau et je bois trop de café.",
       body: "Un clic et le message est déjà dans le chat. Il ne reste qu'à l'envoyer. Change le texte pour parler de toi si tu veux.",
       cta: "Ouvrir le chat",
       ps: "P.-S. Pas besoin de carte. Tes crédits gratuits suffisent.",

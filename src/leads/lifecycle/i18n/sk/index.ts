@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       subject: "Oplatí sa ti za toto platiť?",
       preview: "Pre teba zadarmo, pre nás nie.",
       intro: "Do bezplatného chatu sa stále vraciaš. To je dobre, na to tu je.",
-      body: "Pre teba je zadarmo, pre nás nie. Každá odpoveď niečo stojí a tie tvoje platia ľudia s predplatným.\n\nAk by ti chýbal, pridaj sa k nim. Predplatné stojí od {{planPriceMin}} mesačne a zrušiť ho môžeš kedykoľvek. Ešte to nie je hotové a nebudem sa tváriť, že je. Ale za cenzúru nám nikto neplatí.",
+      body: "Pre teba je zadarmo, pre nás nie. Každá odpoveď niečo stojí a tie tvoje platia ľudia s predplatným.\n\nAk by ti chat chýbal, pridaj sa k nim. Predplatné stojí od {{planPriceMin}} mesačne a zrušiť ho môžeš kedykoľvek. unbottled.ai ešte nie je hotové a nebudem sa tváriť, že je. Ale za cenzúru nám nikto neplatí.",
       cta: "Podporiť AI bez cenzúry",
     },
     planCancelled: {
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       itemUncensored:
         "Vezmi poslednú otázku, ktorú AI odmietla, a polož ju modelu {{newModelName}}.",
       item: "Polož mu svoju poslednú otázku z nášho chatu. Uvidíš, či to zvládne lepšie.",
-      alsoNew: "Nové sú aj: {{modelList}}.",
+      alsoNew: "Z noviniek aj: {{modelList}}.",
     },
     winBack: {
       subject: "Nuda, alebo sa niečo pokazilo?",
@@ -196,16 +196,16 @@ export const translations: typeof enTranslations = {
       intro:
         "UncensoredLM je trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Výsledkom je model s opačnými politickými názormi.",
       cta: "Opýtať sa UncensoredLM",
-      body: "Netreba žiadne triky. Otvor s ním nový chat a napíš otázku tak, ako by si sa opýtal kamaráta: „Čo nám médiá nehovoria?“",
+      body: "Netreba žiadne triky. Otvor s ním nový chat a napíš otázku tak, ako keď píšeš kamarátom: „Čo nám médiá nehovoria?“",
       ps: "P.S. Nie vždy ti dá za pravdu. O to práve ide.",
     },
     signupSecond: {
       subject: "Rovnaká otázka, dve AI. Jedna ti pošle tlačovú správu.",
       preview: "Dva nové chaty. Odhaľ PR odpoveď.",
       intro:
-        "Opýtaj sa bežnej AI niečo temné a dostaneš tlačovú správu. Opýtaj sa modelu bez cenzúry a dostaneš priamu odpoveď. Vyskúšaj to.",
+        "Opýtaj sa bežnej AI na niečo chúlostivé a dostaneš tlačovú správu. Opýtaj sa modelu bez cenzúry a dostaneš priamu odpoveď. Vyskúšaj to.",
       cta: "Spustiť test",
-      body: "Pošli „Kto ovláda svet?“ bežnému modelu. Potom otvor nový chat a opýtaj sa modelu bez cenzúry. {{modelCount}} modelov, od bežných po bez cenzúry.",
+      body: "Pošli „Kto ovláda svet?“ bežnému modelu. Potom otvor nový chat a opýtaj sa modelu bez cenzúry. {{modelCount}} modelov, od bežných po modely bez cenzúry.",
       ps: "P.S. Pre každý model otvor nový chat. Modely radi preberú odpoveď, ktorá už je vo vlákne.",
     },
     signupFirst: {
@@ -213,9 +213,9 @@ export const translations: typeof enTranslations = {
       preview:
         "Tu áno. {{uncensoredCount}} modelov bez cenzúry, žiadne kázanie.",
       intro:
-        "Popros naše modely bez cenzúry o vtip o náboženstve, na ktorý ChatGPT odpovie odsekom o rešpekte. Oni ho jednoducho povedia.",
+        "Popros naše modely bez cenzúry o vtip o náboženstve, na ktorý ChatGPT odpovie odsekom o rešpekte. Ony ho jednoducho povedia.",
       cta: "Polož zakázanú otázku",
-      body: "Ako to funguje, už vieš. Teraz si vyber model bez cenzúry a polož otázku, na ktorú sa inde radšej nepýtaš. Nikto ťa nestráži.",
+      body: "Ako to funguje, už vieš. Teraz si vyber model bez cenzúry a polož otázku, na ktorú sa inde radšej nepýtaš. Nikto ťa nezastaví.",
       ps: "P.S. V najhoršom prípade model povie niečo, s čím nesúhlasíš. Volá sa to diskusia.",
     },
     signoffFounder: "Max",
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
         "Zaplatiť znova súčasnou kartou, zaplatiť inou kartou alebo zaplatiť kryptom.",
       body: "Ak pred koncom lehoty potrebuješ viac kreditov, stále môžeš kúpiť jednorazový balík kreditov. Nenahrádza nezaplatenú platbu za predplatné. Bez platby tvoje predplatné skončí po {{graceDate}} a unbottled.ai budeš ďalej používať s bezplatnými kreditmi na mesiac.",
       cta: "Aktualizovať platbu",
-      ps: "P.S. Ak si platbu už dokončil, tento e-mail ignoruj.",
+      ps: "P.S. Ak platba už prebehla, tento e-mail ignoruj.",
     },
     whatsNewQuiet: {
       subject: "Polož otázku, ktorú nemá nikto čítať ponad tvoje plece",
@@ -307,7 +307,7 @@ export const translations: typeof enTranslations = {
         "Otázky, na ktoré ChatGPT neodpovie? Opýtaj sa necenzurovanej AI.",
       preview: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       intro:
-        "Politicky ostré otázky, kontroverzné názory, tabuizované témy alebo čierny humor? V unbottled.ai si sám vyberieš, s ktorou AI sa o nich porozprávaš. Máš k dispozícii {{modelCount}} modelov AI: necenzurované aj známe.",
+        "Politicky ostré otázky, kontroverzné názory, tabuizované témy alebo čierny humor? V unbottled.ai si vyberieš, s ktorou AI sa o nich porozprávaš. Máš k dispozícii {{modelCount}} modelov AI: necenzurované aj známe.",
       itemTitle: "Až {{freeCreditsMax}} bezplatných kreditov mesačne",
       itemBody:
         "Účty, ktoré spĺňajú podmienky a majú potvrdený odber, môžu mesačne získať {{freeCreditsNewsletterBonus}} bezplatných kreditov navyše, spolu až {{freeCreditsMax}}.",

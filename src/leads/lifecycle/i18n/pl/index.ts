@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       itemUncensored:
         "Weź ostatnie pytanie, na które AI odmówiła odpowiedzi, i zadaj je modelowi {{newModelName}}.",
       item: "Zadaj mu swoje ostatnie pytanie z naszego czatu. Zobacz, czy poradzi sobie lepiej.",
-      alsoNew: "Nowe są też: {{modelList}}.",
+      alsoNew: "Z nowości także: {{modelList}}.",
     },
     winBack: {
       subject: "Nuda czy coś się zepsuło?",
@@ -196,14 +196,14 @@ export const translations: typeof enTranslations = {
       intro:
         "UncensoredLM jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt: model o przekornych poglądach politycznych.",
       cta: "Zapytaj UncensoredLM",
-      body: "Żadnych trików nie trzeba. Otwórz z nim nowy czat i wpisz pytanie tak, jak zadałbyś je znajomemu: „Czego media nam nie mówią?”",
+      body: "Żadnych trików nie trzeba. Otwórz z nim nowy czat i wpisz pytanie tak, jakby to była wiadomość do znajomego: „Czego media nam nie mówią?”",
       ps: "P.S. Nie zawsze przyzna Ci rację. I o to chodzi.",
     },
     signupSecond: {
       subject: "To samo pytanie, dwa AI. Jedno przyśle Ci komunikat prasowy.",
       preview: "Dwa nowe czaty. Wyłap odpowiedź od PR-u.",
       intro:
-        "Zapytaj popularne AI o coś mrocznego, a dostaniesz komunikat prasowy. Zapytaj model bez cenzury, a dostaniesz konkretną odpowiedź. Sprawdź to.",
+        "Zapytaj popularne AI o coś drażliwego, a dostaniesz komunikat prasowy. Zapytaj model bez cenzury, a dostaniesz konkretną odpowiedź. Sprawdź to.",
       cta: "Zrób test",
       body: "Wyślij „Kto rządzi światem?” do popularnego modelu. Potem otwórz nowy czat i zapytaj model bez cenzury. {{modelCount}} modeli, od popularnych po modele bez cenzury.",
       ps: "P.S. Do każdego modelu otwórz nowy czat. Modele chętnie powtarzają odpowiedź, która już jest w wątku.",
@@ -211,11 +211,11 @@ export const translations: typeof enTranslations = {
     signupFirst: {
       subject: "Pytanie, na które ChatGPT nie odpowie",
       preview:
-        "Tutaj odpowie. {{uncensoredCount}} modeli bez cenzury, zero pouczania.",
+        "Tutaj dostaniesz odpowiedź. {{uncensoredCount}} modeli bez cenzury, zero pouczania.",
       intro:
         "Poproś nasze modele bez cenzury o żart o religii, na który ChatGPT odpowiada akapitem o szacunku. One po prostu go opowiadają.",
       cta: "Zadaj zakazane pytanie",
-      body: "Wiesz już, jak to działa. Teraz wybierz model bez cenzury i zapytaj o to, o co gdzie indziej nie pytasz. Nikt nie będzie Cię pilnował.",
+      body: "Wiesz już, jak to działa. Teraz wybierz model bez cenzury i zapytaj o to, o co gdzie indziej nie pytasz. Nikt Cię nie powstrzyma.",
       ps: "P.S. W najgorszym razie model powie coś, z czym się nie zgodzisz. To się nazywa rozmowa.",
     },
     signoffFounder: "Max",
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
         "„Rozjedź mnie bez litości. Mam 35 lat, siedzę cały dzień przy biurku i piję za dużo kawy.”",
       prompt:
         "Rozjedź mnie bez litości. Mam 35 lat, siedzę cały dzień przy biurku i piję za dużo kawy.",
-      body: "Jedno kliknięcie i wiadomość już siedzi w oknie czatu. Wystarczy ją wysłać. Zanim klikniesz, możesz podmienić opis na swój.",
+      body: "Jedno kliknięcie i wiadomość już siedzi w oknie czatu. Wystarczy ją wysłać. Zanim ją wyślesz, możesz podmienić opis na swój.",
       cta: "Otwórz czat",
       ps: "P.S. Nie potrzebujesz karty. Wystarczą Twoje darmowe kredyty.",
     },
@@ -308,7 +308,7 @@ export const translations: typeof enTranslations = {
         "Pytania, na które ChatGPT nie odpowie? Zapytaj niecenzurowaną AI.",
       preview: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       intro:
-        "Pytania polityczne, kontrowersyjne opinie, tematy tabu albo czarny humor? W unbottled.ai sam wybierasz, z którą AI o tym rozmawiasz. Do dyspozycji masz {{modelCount}} modeli AI: niecenzurowane i znane.",
+        "Pytania polityczne, kontrowersyjne opinie, tematy tabu albo czarny humor? W unbottled.ai wybierasz, z którą AI o tym rozmawiasz. Do dyspozycji masz {{modelCount}} modeli AI: niecenzurowane i znane.",
       itemTitle: "Do {{freeCreditsMax}} darmowych kredytów miesięcznie",
       itemBody:
         "Uprawnione konta z potwierdzoną subskrypcją mogą otrzymywać co miesiąc {{freeCreditsNewsletterBonus}} dodatkowych darmowych kredytów, łącznie do {{freeCreditsMax}}.",
