@@ -82,6 +82,7 @@ function duplicate(
         { subject: earlier.subject, time: earlier.date.toISOString() },
       ),
       errorType: ErrorResponseTypes.CONFLICT,
+      expected: !unconfirmed,
     }),
     "handler-result",
     unconfirmed ? "mail-reply-delivery-unconfirmed" : "mail-reply-already-sent",

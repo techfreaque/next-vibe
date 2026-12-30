@@ -15,10 +15,12 @@ import { emails } from "../messages/db";
 import { MessageStatus, MessageType } from "../messages/enum";
 import { isMailSinkActive, MAIL_SINK_DIR } from "../providers/email/mail-sink";
 import type { SystemMailboxEnvValues } from "./config";
+import { systemMailboxReplyReservations } from "./db";
 import { scopedTranslation } from "./i18n";
 import type { InboxMessageFull } from "./imap-ops";
 import { buildReplyHeaders, renderMailContent } from "./mail-content";
 import { defaultSystemMailboxDeps, SystemMailboxRepository } from "./repository";
+import { reserveReply } from "./reply-guard";
 import sendMarkdownDefinition from "./send-markdown/definition";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -321,6 +323,7 @@ describe("Thea mail operations", () => {
       );
       expect(result).toMatchObject({
         success: false,
+        expected: true,
         message: t("errors.replyAlreadySent", { subject: priorSubject, time: previousDate.toISOString() }),
         errorType: { errorCode: 409 },
       });
@@ -331,6 +334,49 @@ describe("Thea mail operations", () => {
       });
     } finally {
       await db.delete(emails).where(eq(emails.inReplyTo, messageId));
+    }
+  });
+
+  it("only treats a confirmed prior reply as expected", async () => {
+    const id = randomUUID();
+    const previous = { subject: "Original answer", date: now };
+    const confirmed = await reserveReply(
+      { id, previous },
+      null,
+      "A second answer",
+      now,
+      {},
+      logger,
+      t,
+    );
+    expect(confirmed).toMatchObject({
+      success: false,
+      expected: true,
+      errorType: { errorCode: 409 },
+    });
+    expect(httpFailureSource(confirmed)?.evidence).toEqual({ source: "ticket-history" });
+
+    await db.insert(systemMailboxReplyReservations).values({
+      parentId: id,
+      ...previous,
+    });
+    try {
+      const unconfirmed = await reserveReply(
+        { id },
+        null,
+        "A second answer",
+        now,
+        {},
+        logger,
+        t,
+      );
+      expect(unconfirmed).toMatchObject({ success: false, errorType: { errorCode: 409 } });
+      expect(unconfirmed).not.toHaveProperty("expected");
+      expect(httpFailureSource(unconfirmed)?.denialCode).toBe("mail-reply-delivery-unconfirmed");
+    } finally {
+      await db
+        .delete(systemMailboxReplyReservations)
+        .where(eq(systemMailboxReplyReservations.parentId, id));
     }
   });
 
