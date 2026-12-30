@@ -14,9 +14,13 @@ export const translations: typeof enTranslations = {
     groups: "Grupos de errores más frecuentes",
     report: "Informe de administración: {{command}}",
     tasksSilent:
-      "Ninguna tarea programada se ha iniciado en {{minutes}} minutos",
+      "El servidor principal lleva {{minutes}} minutos sin iniciar tareas programadas",
     tasksSilentSince:
-      "La última empezó el {{date}} UTC. Hay correos, cobros y respuestas de chat traspasadas en espera. Comprueba primero si los dos servidores están en modo de drenaje.",
+      "El servidor principal inició su última tarea programada el {{date}} UTC.",
+    tasksStandbySince:
+      "El servidor de respaldo inició su última tarea programada el {{date}} UTC.",
+    tasksStandbySilent:
+      "El servidor de respaldo no inició ninguna tarea programada en los últimos {{minutes}} minutos.",
     recovery: "Más recuperaciones de lo habitual",
     starting: "Hora UTC iniciada a las {{date}}",
     mean: "{{name}}: {{current}} (media de las {{hours}} h anteriores: {{average}})",

@@ -75,6 +75,9 @@ const sendEmail = mock<
   >
 >(async () => ({ success: true }));
 mock.module("../../../database", () => ({ db }));
+mock.module("@/messenger/internal-mail-locale", () => ({
+  getInternalMailLocale: () => defaultLocale,
+}));
 mock.module(
   "@/messenger/providers/email/smtp-client/email-sending/repository",
   () => ({
@@ -560,12 +563,13 @@ it("reports a silent main node while the standby node runs its tasks", async () 
     await checkScheduledTaskSilence(logger, at(5));
     expect(errors.mock.calls).toEqual([
       [
-        "No scheduled task started for five minutes",
+        "Main scheduler started no tasks for five minutes",
         {
           lastStart: at(0).toISOString(),
           minutes: 5,
           latestTaskStateStart: null,
           latestMainHistoryStart: at(0).toISOString(),
+          latestStandbyHistoryStart: at(4).toISOString(),
           localPulsePhases: [
             {
               phase: "pulse:standby:draining",
@@ -576,6 +580,11 @@ it("reports a silent main node while the standby node runs its tasks", async () 
         },
       ],
     ]);
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    for (const [mail] of sendEmail.mock.calls) {
+      expect(mail.subject).toContain("The main scheduler");
+      expect(mail.text).toContain("The standby scheduler last started a task");
+    }
   } finally {
     phases.splice(phaseCount, 2);
     errors.mockRestore();
@@ -606,6 +615,11 @@ it("reports once when no scheduled task starts for five minutes", async () => {
     await checkScheduledTaskSilence(logger, at(6));
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(errors).toHaveBeenCalledTimes(1);
+    for (const [mail] of sendEmail.mock.calls) {
+      expect(mail.text).toContain(
+        "The standby scheduler started no tasks in the last 5 minutes.",
+      );
+    }
 
     // Tasks run again; the next stop is reported anew.
     await pg.query("UPDATE cron_tasks SET last_executed_at = $1", [

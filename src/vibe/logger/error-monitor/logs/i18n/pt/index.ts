@@ -13,9 +13,14 @@ export const translations: typeof enTranslations = {
       "{{count}} entradas de erro por resolver, num total de {{total}} ocorrências.",
     groups: "Grupos de erros mais frequentes",
     report: "Relatório de administração: {{command}}",
-    tasksSilent: "Nenhuma tarefa agendada começou há {{minutes}} minutos",
+    tasksSilent:
+      "O servidor principal não inicia tarefas agendadas há {{minutes}} minutos",
     tasksSilentSince:
-      "A última começou em {{date}} UTC. Há e-mails, cobranças e respostas de chat transferidas à espera. Verifica primeiro se os dois servidores estão em modo drain.",
+      "O servidor principal iniciou a última tarefa agendada em {{date}} UTC.",
+    tasksStandbySince:
+      "O servidor de reserva iniciou a última tarefa agendada em {{date}} UTC.",
+    tasksStandbySilent:
+      "O servidor de reserva não iniciou nenhuma tarefa agendada nos últimos {{minutes}} minutos.",
     recovery: "Mais recuperações do que o habitual",
     starting: "Hora UTC a partir de {{date}}",
     mean: "{{name}}: {{current}} (média das {{hours}} h anteriores: {{average}})",

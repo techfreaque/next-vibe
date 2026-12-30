@@ -558,8 +558,8 @@ const TASK_SILENCE_REMINDER_MS = 60 * 60 * 1000;
 let lastTaskSilenceReadFailure: Date | undefined;
 
 /**
- * Error row and mail when no scheduled task started for five minutes. It runs
- * on a timer of the serving process on every node, never as a task: a check
+ * Error row and mail when the main scheduler starts no tasks for five minutes.
+ * It runs on a timer of the serving process on every node: a check
  * that stops together with the tasks cannot report them. The stored claim
  * sends one mail per silence and hour, whichever node notices it first.
  * Runs the standby node took over do not count: the main node is still silent.
@@ -575,7 +575,7 @@ export async function checkScheduledTaskSilence(
       cronTaskExecutions.startedAt,
       new Date(now.getTime() - 24 * 60 * 60 * 1000),
     );
-    const [[task], [execution]] = await Promise.all([
+    const [[task], executions] = await Promise.all([
       db
         .select({ lastStart: max(cronTasks.lastExecutedAt) })
         .from(cronTasks)
@@ -598,12 +598,26 @@ export async function checkScheduledTaskSilence(
           ),
         ),
       db
-        .select({ lastStart: max(cronTaskExecutions.startedAt) })
+        .select({
+          trigger: cronTaskExecutions.triggeredBy,
+          lastStart: max(cronTaskExecutions.startedAt),
+        })
         .from(cronTaskExecutions)
         .where(
-          and(eq(cronTaskExecutions.triggeredBy, "pulse"), sinceYesterday),
-        ),
+          and(
+            inArray(cronTaskExecutions.triggeredBy, ["pulse", STANDBY_TRIGGER]),
+            sinceYesterday,
+            lte(cronTaskExecutions.startedAt, now),
+          ),
+        )
+        .groupBy(cronTaskExecutions.triggeredBy),
     ]);
+    const mainStart = executions.find(
+      ({ trigger }) => trigger === "pulse",
+    )?.lastStart;
+    const standbyStart = executions.find(
+      ({ trigger }) => trigger === STANDBY_TRIGGER,
+    )?.lastStart;
     scheduleReadComplete = true;
     if (
       pendingReadFailure !== undefined &&
@@ -615,10 +629,10 @@ export async function checkScheduledTaskSilence(
         failedCheckAt: pendingReadFailure.toISOString(),
         checkAt: now.toISOString(),
         latestTaskStateStart: task?.lastStart?.toISOString() ?? null,
-        latestMainHistoryStart: execution?.lastStart?.toISOString() ?? null,
+        latestMainHistoryStart: mainStart?.toISOString() ?? null,
       });
     }
-    const lastStart = [task?.lastStart, execution?.lastStart]
+    const lastStart = [task?.lastStart, mainStart]
       .filter((start) => start instanceof Date)
       .toSorted((a, b) => b.getTime() - a.getTime())[0];
     if (!lastStart) {
@@ -668,29 +682,41 @@ export async function checkScheduledTaskSilence(
         startedAt: new Date(startedAt).toISOString(),
         endedAt: endedAt === null ? null : new Date(endedAt).toISOString(),
       }));
-    logger.error("No scheduled task started for five minutes", {
+    logger.error("Main scheduler started no tasks for five minutes", {
       lastStart: lastStart.toISOString(),
       minutes,
       latestTaskStateStart: task?.lastStart?.toISOString() ?? null,
-      latestMainHistoryStart: execution?.lastStart?.toISOString() ?? null,
+      latestMainHistoryStart: mainStart?.toISOString() ?? null,
+      latestStandbyHistoryStart: standbyStart?.toISOString() ?? null,
       localPulsePhases,
     });
     const locale = getInternalMailLocale();
     const { t } = scopedTranslation.scopedT(locale);
     const intlLocale = stableIntlLocale(locale);
+    const formatNumber = new Intl.NumberFormat(intlLocale);
+    const utc = new Intl.DateTimeFormat(intlLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
+    const standbyStatus =
+      standbyStart && now.getTime() - standbyStart.getTime() < TASK_SILENCE_MS
+        ? t("monitorOpsMail.tasksStandbySince", {
+            date: utc.format(standbyStart),
+          })
+        : t("monitorOpsMail.tasksStandbySilent", {
+            minutes: formatNumber.format(TASK_SILENCE_MS / 60_000),
+          });
     await sendOperationalAlert(
       TASK_SILENCE_ID,
       now,
       t("monitorOpsMail.tasksSilent", {
-        minutes: new Intl.NumberFormat(intlLocale).format(minutes),
+        minutes: formatNumber.format(minutes),
       }),
-      t("monitorOpsMail.tasksSilentSince", {
-        date: new Intl.DateTimeFormat(intlLocale, {
-          dateStyle: "medium",
-          timeStyle: "short",
-          timeZone: "UTC",
-        }).format(lastStart),
-      }),
+      [
+        t("monitorOpsMail.tasksSilentSince", { date: utc.format(lastStart) }),
+        standbyStatus,
+      ].join(" "),
       logger,
       locale,
     );

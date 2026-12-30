@@ -10,9 +10,13 @@ export const translations = {
       "{{count}} unresolved error logs account for {{total}} occurrences.",
     groups: "Top groups by occurrences",
     report: "Admin report: {{command}}",
-    tasksSilent: "No scheduled task has started for {{minutes}} minutes",
-    tasksSilentSince:
-      "The last one started on {{date}} UTC. Emails, billing jobs and handed-over chat turns are waiting. Check first whether both servers are in drain mode.",
+    tasksSilent:
+      "The main scheduler has started no tasks for {{minutes}} minutes",
+    tasksSilentSince: "The main scheduler last started a task on {{date}} UTC.",
+    tasksStandbySince:
+      "The standby scheduler last started a task on {{date}} UTC.",
+    tasksStandbySilent:
+      "The standby scheduler started no tasks in the last {{minutes}} minutes.",
     recovery: "Recovery volume above baseline",
     starting: "UTC hour beginning {{date}}",
     mean: "{{name}}  {{current}} (previous {{hours}}-hour mean {{average}})",

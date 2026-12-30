@@ -12,9 +12,14 @@ export const translations: typeof enTranslations = {
       "Otwarte wpisy błędów: {{count}}. Łączna liczba wystąpień: {{total}}.",
     groups: "Najczęstsze grupy błędów",
     report: "Raport administracyjny: {{command}}",
-    tasksSilent: "Od {{minutes}} min nie ruszyło żadne zaplanowane zadanie",
+    tasksSilent:
+      "Serwer główny od {{minutes}} min nie uruchomił żadnego zaplanowanego zadania",
     tasksSilentSince:
-      "Ostatnie ruszyło {{date}} UTC. Czekają e-maile, rozliczenia i przekazane odpowiedzi na czacie. Najpierw sprawdź, czy oba serwery nie są w trybie drain.",
+      "Serwer główny uruchomił ostatnie zaplanowane zadanie {{date}} UTC.",
+    tasksStandbySince:
+      "Serwer zapasowy uruchomił ostatnie zaplanowane zadanie {{date}} UTC.",
+    tasksStandbySilent:
+      "Serwer zapasowy nie uruchomił żadnego zaplanowanego zadania w ciągu ostatnich {{minutes}} minut.",
     recovery: "Więcej operacji odzyskiwania niż zwykle",
     starting: "Godzina UTC od {{date}}",
     mean: "{{name}}: {{current}} (średnia z poprzednich {{hours}} godz.: {{average}})",

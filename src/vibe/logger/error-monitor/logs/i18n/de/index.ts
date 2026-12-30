@@ -13,9 +13,13 @@ export const translations: typeof enTranslations = {
     groups: "Häufigste Fehlergruppen",
     report: "Admin-Bericht: {{command}}",
     tasksSilent:
-      "Seit {{minutes}} Minuten ist keine geplante Aufgabe gestartet",
+      "Seit {{minutes}} Minuten hat der Hauptserver keine geplante Aufgabe gestartet",
     tasksSilentSince:
-      "Die letzte startete am {{date}} UTC. E-Mails, Abrechnungen und übergebene Chat-Antworten warten. Prüfe zuerst, ob beide Server im Drain-Modus sind.",
+      "Die letzte geplante Aufgabe auf dem Hauptserver startete am {{date}} UTC.",
+    tasksStandbySince:
+      "Auf dem Ersatzserver startete die letzte geplante Aufgabe am {{date}} UTC.",
+    tasksStandbySilent:
+      "Der Ersatzserver hat in den letzten {{minutes}} Minuten keine geplante Aufgabe gestartet.",
     recovery: "Mehr Wiederherstellungen als üblich",
     starting: "UTC-Stunde ab {{date}}",
     mean: "{{name}}: {{current}} (Durchschnitt der vorherigen {{hours}} Std.: {{average}})",

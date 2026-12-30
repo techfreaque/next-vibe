@@ -13,9 +13,13 @@ export const translations: typeof enTranslations = {
     groups: "Groupes d’erreurs les plus fréquents",
     report: "Rapport administrateur : {{command}}",
     tasksSilent:
-      "Aucune tâche planifiée n’a démarré depuis {{minutes}} minutes",
+      "Le serveur principal n’a lancé aucune tâche planifiée depuis {{minutes}} minutes",
     tasksSilentSince:
-      "La dernière a démarré le {{date}} UTC. Des e-mails, des facturations et des réponses de chat transférées attendent. Vérifie d’abord si les deux serveurs sont en mode drain.",
+      "Le serveur principal a lancé sa dernière tâche planifiée le {{date}} UTC.",
+    tasksStandbySince:
+      "Le serveur de secours a lancé sa dernière tâche planifiée le {{date}} UTC.",
+    tasksStandbySilent:
+      "Le serveur de secours n’a lancé aucune tâche planifiée ces {{minutes}} dernières minutes.",
     recovery: "Plus d’opérations de récupération qu’à l’ordinaire",
     starting: "Heure UTC commençant à {{date}}",
     mean: "{{name}} : {{current}} (moyenne des {{hours}} h précédentes : {{average}})",

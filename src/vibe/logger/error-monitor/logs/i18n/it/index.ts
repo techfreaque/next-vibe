@@ -13,9 +13,14 @@ export const translations: typeof enTranslations = {
       "{{count}} voci di errore aperte con {{total}} occorrenze complessive.",
     groups: "Gruppi di errori più frequenti",
     report: "Rapporto amministratore: {{command}}",
-    tasksSilent: "Nessuna attività pianificata è partita da {{minutes}} minuti",
+    tasksSilent:
+      "Il server principale non avvia attività pianificate da {{minutes}} minuti",
     tasksSilentSince:
-      "L’ultima è partita il {{date}} UTC. E-mail, addebiti e risposte in chat passate all’altro server sono in attesa. Controlla prima se entrambi i server sono in modalità drain.",
+      "Il server principale ha avviato l’ultima attività pianificata il {{date}} UTC.",
+    tasksStandbySince:
+      "Il server di riserva ha avviato l’ultima attività pianificata il {{date}} UTC.",
+    tasksStandbySilent:
+      "Il server di riserva non ha avviato attività pianificate negli ultimi {{minutes}} minuti.",
     recovery: "Più operazioni di ripristino del solito",
     starting: "Ora UTC iniziata alle {{date}}",
     mean: "{{name}}: {{current}} (media delle {{hours}} ore precedenti: {{average}})",

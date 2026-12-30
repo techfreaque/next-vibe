@@ -14,9 +14,13 @@ export const translations: typeof enTranslations = {
     groups: "Kelompok kesalahan paling sering",
     report: "Laporan admin: {{command}}",
     tasksSilent:
-      "Tidak ada tugas terjadwal yang dimulai selama {{minutes}} menit",
+      "Server utama sudah {{minutes}} menit tidak memulai tugas terjadwal",
     tasksSilentSince:
-      "Tugas terakhir dimulai pada {{date}} UTC. Email, penagihan, dan jawaban chat yang dialihkan sedang menunggu. Periksa dulu apakah kedua server sedang dalam mode drain.",
+      "Server utama terakhir memulai tugas terjadwal pada {{date}} UTC.",
+    tasksStandbySince:
+      "Server cadangan terakhir memulai tugas terjadwal pada {{date}} UTC.",
+    tasksStandbySilent:
+      "Server cadangan tidak memulai tugas terjadwal dalam {{minutes}} menit terakhir.",
     recovery: "Jumlah pemulihan melebihi biasanya",
     starting: "Jam UTC mulai {{date}}",
     mean: "{{name}}: {{current}} (rata-rata {{hours}} jam sebelumnya: {{average}})",
