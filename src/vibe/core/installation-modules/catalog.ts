@@ -99,7 +99,7 @@ export const installationModules = {
   },
   marketing: {
     icon: "megaphone",
-    pathPrefixes: ["newsletter", "leads", "lead-magnet", "referral"],
+    pathPrefixes: ["newsletter", "leads", "lead-magnet", "referral", "social"],
     requires: [],
   },
   support: {
@@ -159,6 +159,7 @@ const corePrefixes = [
   "companies",
   "credits",
   "desktop",
+  "diary.xml",
   "finance",
   "llms-full.txt",
   "llms.txt",
