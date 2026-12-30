@@ -38,9 +38,102 @@ export const translations: typeof enTranslations = {
     success: "Status wczytany",
   },
   page: {
-    metaTitle: "Status systemu",
+    metaTitle: "Status AI: awaria ChatGPT, Claude, Gemini lub Grok?",
     metaDescription:
-      "Bieżący stan strony, bazy danych i czatu AI, dostępność z ostatnich 90 dni i każdy incydent z przebiegiem.",
+      "Co OpenAI, Anthropic, Google i xAI mówią teraz o swoich AI, odświeżane co minutę. Do tego status {{appName}} z dostępnością z 90 dni.",
+    aiMetaTitle: "{{name}} nie działa? Sprawdź, czy to awaria",
+    aiMetaDescription:
+      "Co {{maker}} mówi teraz o {{name}}, każda awaria z ostatnich {{days}} dni, jak sprawdzić, czy problem jest tylko u Ciebie, i model, który w tym czasie odpowiada.",
+    aiHeading: "Czy {{name}} ma awarię?",
+    keywords: "status ai",
+    aiKeywords: "{{name}} nie działa, awaria {{name}}, status {{name}}",
+    otherAis: "Szukasz innej AI?",
+  },
+  ai: {
+    title: "Twoja AI nie działa?",
+    titleShort: "Status AI",
+    description:
+      "Co twórcy ChatGPT, Claude, Gemini, Grok, DeepSeek i Perplexity mówią teraz o własnych usługach, ostatnie dni i model, który w tym czasie odpowiada tutaj.",
+    service: "AI",
+    serviceHint: "Którą AI pokazać. Zostaw puste, aby zobaczyć wszystkie.",
+    names: {
+      chatgpt: "ChatGPT",
+      claude: "Claude",
+      gemini: "Gemini",
+      grok: "Grok",
+      deepseek: "DeepSeek",
+      perplexity: "Perplexity",
+    },
+    state: {
+      ok: "Brak zgłoszonych problemów",
+      problem: "Zgłoszony problem",
+      outage: "Zgłoszona awaria",
+      unknown: "Teraz nie do odczytania",
+      noData: "Brak danych",
+    },
+    verdict: {
+      ok: "{{maker}} mówi, że nie.",
+      problem: "Tak, częściowo.",
+      outage: "Tak.",
+      unknown: "Nie wiemy.",
+    },
+    answer: {
+      ok: "Oficjalna strona statusu nie pokazuje problemów z {{name}}.",
+      problem: "{{maker}} zgłasza problem z {{name}}.",
+      outage: "{{maker}} zgłasza awarię {{name}}.",
+      unknown:
+        "Strony statusu {{maker}} nie da się teraz odczytać, dlatego brakuje tu też ostatnich dni.",
+    },
+    since: "Od {{time}}",
+    readAt: "Źródło: strona statusu {{maker}}, {{time}}",
+    openSource: "Otwórz oficjalną stronę statusu",
+    lastProblem: "Ostatni zgłoszony problem: {{time}}",
+    lag: "U Ciebie nadal nie działa? Oficjalne strony czasem reagują z opóźnieniem.",
+    steps: "Wypróbuj cztery kroki",
+    affected: "Dotyczy: {{parts}}",
+    answeredHour:
+      "Modele {{maker}} odpowiadały tutaj w ciągu ostatniej godziny.",
+    answeredDay:
+      "Modele {{maker}} odpowiadały tutaj w ciągu ostatnich 24 godzin.",
+    answeredNote: "O aplikacji {{name}} to nic nie mówi.",
+    alternative: {
+      title: "Pracuj dalej w tym czasie",
+      titleIdle: "Potrzebujesz odpowiedzi teraz?",
+      sameMaker:
+        "{{model}} na {{app}} to też model {{maker}}. Odpowiadał już po rozpoczęciu awarii.",
+      other: "{{model}} na {{app}} czyta tekst i obrazy oraz pisze kod.",
+      answeredHour: "Model odpowiadał w ciągu ostatniej godziny.",
+      free: "Wypróbujesz za darmo, bez konta.",
+      button: "Zapytaj {{model}}",
+    },
+    daysTitle: "Ostatnie {{days}} dni",
+    daysSummary: "Dni ze zgłoszonym problemem: {{count}} z {{days}}",
+    pickDay: "Wybierz dzień, aby zobaczyć, co zgłoszono.",
+    incidentsTitle: "Co zgłosił {{maker}}",
+    noIncidents: "Nic w ciągu ostatnich {{days}} dni.",
+    ongoing: "Nadal trwa",
+    took: "Zamknięte {{duration}} po zgłoszeniu",
+    solved: "Rozwiązane",
+    tips: {
+      title: "Czy to tylko u Ciebie?",
+      privateWindow:
+        "Otwórz {{name}} w oknie prywatnym. Jeśli tam działa, wyloguj się i zaloguj ponownie albo usuń pliki cookie tej strony.",
+      network:
+        "Przełącz się z Wi-Fi na dane komórkowe i wyłącz VPN. Jeśli to pomoże, winna jest Twoja sieć.",
+      device:
+        "Użyj aplikacji zamiast strony albo odwrotnie. Często nie działa tylko jedno z nich.",
+      newChat:
+        "Zacznij nowy czat. Bardzo długi czat może się zawieszać, a nowy działa.",
+    },
+    source: {
+      title: "Skąd to wiemy",
+      body: "Nasz serwer czyta publiczny kanał statusu {{maker}} najwyżej raz na minutę. Powyżej widzisz to, co mówi {{maker}}, a nie nasze domysły.",
+      gemini:
+        "Google zgłasza problemy z Gemini w panelu statusu Workspace. Awarii prywatnej aplikacji Gemini może tam brakować.",
+    },
+    listTitle: "Czy inne AI mają awarię?",
+    listIntro:
+      "Co każdy twórca mówi o własnej usłudze. Paski pokazują ostatnie {{days}} dni.",
   },
   fields: {
     overall: "Ogólnie",

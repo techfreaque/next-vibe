@@ -36,9 +36,100 @@ export const translations = {
     success: "Status loaded",
   },
   page: {
-    metaTitle: "System status",
+    metaTitle: "AI status: is ChatGPT, Claude, Gemini or Grok down?",
     metaDescription:
-      "Live state of the website, the database and the AI chat, 90 days of uptime and every incident with its timeline.",
+      "What OpenAI, Anthropic, Google and xAI report about their AIs right now, updated every minute. Plus the live status of {{appName}} with 90 days of uptime.",
+    aiMetaTitle: "Is {{name}} down? Live status right now",
+    aiMetaDescription:
+      "What {{maker}} reports about {{name}} right now, every problem of the last {{days}} days, how to tell if it is only you, and a model that answers meanwhile.",
+    aiHeading: "Is {{name}} down?",
+    keywords: "ai status",
+    aiKeywords: "is {{name}} down, {{name}} status",
+    otherAis: "Looking for another AI?",
+  },
+  ai: {
+    title: "Is your AI down?",
+    titleShort: "AI status",
+    description:
+      "What the makers of ChatGPT, Claude, Gemini, Grok, DeepSeek and Perplexity report about their own services right now, the last days, and a model that answers here meanwhile.",
+    service: "AI",
+    serviceHint: "Which AI to show. Leave it empty for all.",
+    names: {
+      chatgpt: "ChatGPT",
+      claude: "Claude",
+      gemini: "Gemini",
+      grok: "Grok",
+      deepseek: "DeepSeek",
+      perplexity: "Perplexity",
+    },
+    state: {
+      ok: "No problem reported",
+      problem: "Problem reported",
+      outage: "Outage reported",
+      unknown: "Not readable now",
+      noData: "No data",
+    },
+    verdict: {
+      ok: "{{maker}} says no.",
+      problem: "Yes, partly.",
+      outage: "Yes.",
+      unknown: "We don't know.",
+    },
+    answer: {
+      ok: "The official status page shows no problem with {{name}}.",
+      problem: "{{maker}} reports a problem with {{name}}.",
+      outage: "{{maker}} reports an outage of {{name}}.",
+      unknown:
+        "The status page of {{maker}} cannot be read right now, so there is no history here either.",
+    },
+    since: "Since {{time}}",
+    readAt: "Source: {{maker}} status page, {{time}}",
+    openSource: "Open the official status page",
+    lastProblem: "Last reported problem: {{time}}",
+    lag: "Still not working for you? Official pages can lag behind.",
+    steps: "Try these four steps",
+    affected: "Affected: {{parts}}",
+    answeredHour: "{{maker}} models answered here within the last hour.",
+    answeredDay: "{{maker}} models answered here within the last 24 hours.",
+    answeredNote: "That says nothing about the {{name}} app.",
+    alternative: {
+      title: "Keep working meanwhile",
+      titleIdle: "Need an answer now?",
+      sameMaker:
+        "{{model}} on {{app}} is a {{maker}} model too. It has answered since the problem began.",
+      other: "{{model}} on {{app}} reads text and pictures and writes code.",
+      answeredHour: "The model answered within the last hour.",
+      free: "Free to try, no account needed.",
+      button: "Ask {{model}} now",
+    },
+    daysTitle: "The last {{days}} days",
+    daysSummary: "Days with a reported problem: {{count}} of {{days}}",
+    pickDay: "Choose a day to see what was reported.",
+    incidentsTitle: "What {{maker}} reported",
+    noIncidents: "Nothing in the last {{days}} days.",
+    ongoing: "Still open",
+    took: "Closed {{duration}} after the report",
+    solved: "Solved",
+    tips: {
+      title: "Is it only you?",
+      privateWindow:
+        "Open {{name}} in a private window. If it works there, sign out and in again or delete the cookies of the site.",
+      network:
+        "Switch from Wi-Fi to mobile data and turn off your VPN. If that helps, your network is the cause.",
+      device:
+        "Try the app instead of the website, or the other way round. Often only one of them is affected.",
+      newChat:
+        "Start a new chat. A very long chat can fail while a new one works.",
+    },
+    source: {
+      title: "Where this comes from",
+      body: "Our server reads the public status feed of {{maker}} at most once a minute. The state above is what {{maker}} says, not our guess.",
+      gemini:
+        "Google reports Gemini on its Workspace dashboard. A fault of the private Gemini app can be missing there.",
+    },
+    listTitle: "Are other AIs down?",
+    listIntro:
+      "What each maker says about its own service. The bars show the last {{days}} days.",
   },
   fields: {
     overall: "Overall",

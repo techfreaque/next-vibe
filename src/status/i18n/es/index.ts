@@ -38,9 +38,102 @@ export const translations: typeof enTranslations = {
     success: "Estado cargado",
   },
   page: {
-    metaTitle: "Estado del sistema",
+    metaTitle:
+      "Estado de las IA: ¿están caídos ChatGPT, Claude, Gemini o Grok?",
     metaDescription:
-      "Estado actual de la web, la base de datos y el chat de IA, disponibilidad de los últimos 90 días y cada incidencia con su evolución.",
+      "Lo que OpenAI, Anthropic, Google y xAI dicen ahora mismo de sus IA, actualizado cada minuto. Y el estado de {{appName}} con la disponibilidad de los últimos 90 días.",
+    aiMetaTitle: "¿{{name}} está caído? Estado ahora mismo",
+    aiMetaDescription:
+      "Lo que {{maker}} dice de {{name}} ahora mismo, cada fallo de los últimos {{days}} días, cómo saber si solo te pasa a ti y un modelo que responde mientras tanto.",
+    aiHeading: "¿Está caído {{name}}?",
+    keywords: "estado ia",
+    aiKeywords: "{{name}} caído, {{name}} no funciona, estado de {{name}}",
+    otherAis: "¿Buscas otra IA?",
+  },
+  ai: {
+    title: "¿Está caída tu IA?",
+    titleShort: "Estado de las IA",
+    description:
+      "Lo que los creadores de ChatGPT, Claude, Gemini, Grok, DeepSeek y Perplexity dicen ahora de sus propios servicios, los últimos días y un modelo que responde aquí mientras tanto.",
+    service: "IA",
+    serviceHint: "Qué IA quieres ver. Déjalo vacío para verlas todas.",
+    names: {
+      chatgpt: "ChatGPT",
+      claude: "Claude",
+      gemini: "Gemini",
+      grok: "Grok",
+      deepseek: "DeepSeek",
+      perplexity: "Perplexity",
+    },
+    state: {
+      ok: "Sin fallos comunicados",
+      problem: "Fallo comunicado",
+      outage: "Caída comunicada",
+      unknown: "No se puede leer ahora",
+      noData: "Sin datos",
+    },
+    verdict: {
+      ok: "{{maker}} dice que no.",
+      problem: "Sí, en parte.",
+      outage: "Sí.",
+      unknown: "No lo sabemos.",
+    },
+    answer: {
+      ok: "La página oficial de estado no muestra ningún fallo de {{name}}.",
+      problem: "{{maker}} comunica un fallo en {{name}}.",
+      outage: "{{maker}} comunica una caída de {{name}}.",
+      unknown:
+        "Ahora mismo no se puede leer la página de estado de {{maker}}. Por eso tampoco ves aquí los últimos días.",
+    },
+    since: "Desde {{time}}",
+    readAt: "Fuente: página de estado de {{maker}}, {{time}}",
+    openSource: "Abrir la página de estado oficial",
+    lastProblem: "Último fallo comunicado: {{time}}",
+    lag: "¿A ti sigue sin funcionarte? Las páginas oficiales a veces van con retraso.",
+    steps: "Prueba estos cuatro pasos",
+    affected: "Afecta a: {{parts}}",
+    answeredHour: "Modelos de {{maker}} han respondido aquí en la última hora.",
+    answeredDay:
+      "Modelos de {{maker}} han respondido aquí en las últimas 24 horas.",
+    answeredNote: "Eso no dice nada de la aplicación de {{name}}.",
+    alternative: {
+      title: "Sigue trabajando mientras tanto",
+      titleIdle: "¿Necesitas una respuesta ya?",
+      sameMaker:
+        "{{model}} en {{app}} también es un modelo de {{maker}}. Ha respondido desde que empezó el fallo.",
+      other: "{{model}} en {{app}} lee texto e imágenes y escribe código.",
+      answeredHour: "El modelo ha respondido en la última hora.",
+      free: "Pruébalo gratis, sin cuenta.",
+      button: "Preguntar a {{model}}",
+    },
+    daysTitle: "Los últimos {{days}} días",
+    daysSummary: "Días con un fallo comunicado: {{count}} de {{days}}",
+    pickDay: "Elige un día para ver qué se comunicó.",
+    incidentsTitle: "Lo que ha comunicado {{maker}}",
+    noIncidents: "Nada en los últimos {{days}} días.",
+    ongoing: "Sigue abierto",
+    took: "Cerrado {{duration}} después del aviso",
+    solved: "Resuelto",
+    tips: {
+      title: "¿Solo te pasa a ti?",
+      privateWindow:
+        "Abre {{name}} en una ventana privada. Si ahí funciona, cierra sesión y vuelve a entrar, o borra las cookies del sitio.",
+      network:
+        "Cambia del wifi a los datos móviles y apaga la VPN. Si así funciona, el problema es tu red.",
+      device:
+        "Prueba la aplicación en lugar de la web, o al revés. Muchas veces solo falla una de las dos.",
+      newChat:
+        "Empieza un chat nuevo. Un chat muy largo puede fallar aunque uno nuevo funcione.",
+    },
+    source: {
+      title: "De dónde sale esto",
+      body: "Nuestro servidor lee el canal público de estado de {{maker}} como mucho una vez por minuto. Arriba ves lo que dice {{maker}}, no lo que suponemos nosotros.",
+      gemini:
+        "Google informa de Gemini en el panel de estado de Workspace. Un fallo de la aplicación personal de Gemini puede no aparecer ahí.",
+    },
+    listTitle: "¿Están caídas otras IA?",
+    listIntro:
+      "Lo que cada creador dice de su propio servicio. Las barras muestran los últimos {{days}} días.",
   },
   fields: {
     overall: "General",

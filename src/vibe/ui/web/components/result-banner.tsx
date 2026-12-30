@@ -10,6 +10,8 @@ export type ResultBannerProps = {
   icon?: React.ReactNode;
   title: string;
   message?: string;
+  /** The title is the answer of the page: as large as its heading. */
+  large?: boolean;
   children?: React.ReactNode;
 } & StyleType;
 
@@ -32,6 +34,7 @@ export function ResultBanner({
   icon,
   title,
   message,
+  large = false,
   children,
   className,
   style,
@@ -51,11 +54,22 @@ export function ResultBanner({
         </div>
       ) : null}
       <div className="flex flex-col gap-1 min-w-0">
-        <span className={cn("font-medium text-sm", titleClasses[variant])}>
+        <span
+          className={cn(
+            large ? "text-3xl font-bold" : "text-sm font-medium",
+            titleClasses[variant],
+          )}
+        >
           {title}
         </span>
         {message ? (
-          <span className={cn("text-xs", titleClasses[variant])}>
+          <span
+            className={cn(
+              large
+                ? "text-base text-foreground"
+                : ["text-xs", titleClasses[variant]],
+            )}
+          >
             {message}
           </span>
         ) : null}

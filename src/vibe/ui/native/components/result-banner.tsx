@@ -31,6 +31,7 @@ export function ResultBanner({
   icon,
   title,
   message,
+  large = false,
   children,
   className,
 }: ResultBannerProps): React.JSX.Element {
@@ -44,11 +45,22 @@ export function ResultBanner({
     >
       {icon ? <StyledView className="mt-0.5">{icon}</StyledView> : null}
       <StyledView className="flex-1 gap-1">
-        <Text className={cn("text-sm font-medium", titleClasses[variant])}>
+        <Text
+          className={cn(
+            large ? "text-3xl font-bold" : "text-sm font-medium",
+            titleClasses[variant],
+          )}
+        >
           {title}
         </Text>
         {message ? (
-          <Text className={cn("text-xs", titleClasses[variant])}>
+          <Text
+            className={cn(
+              large
+                ? "text-base text-foreground"
+                : ["text-xs", titleClasses[variant]],
+            )}
+          >
             {message}
           </Text>
         ) : null}

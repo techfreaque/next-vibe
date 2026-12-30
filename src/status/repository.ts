@@ -27,6 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { sharedRead } from "next-vibe/dataflow/dashboard/shared-read";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -185,8 +186,25 @@ function activeImpacts(
     }));
 }
 
+/** Counts incident changes, so that a posted incident shows at once. */
+let reportVersion = 0;
+
 export class StatusRepository {
+  /** The same for everybody: one database round a minute, however many ask. */
+  private static readonly sharedReport = sharedRead(
+    () => String(reportVersion),
+    ({ logger, locale }: { logger: EndpointLogger; locale: CountryLanguage }) =>
+      StatusRepository.loadReport(logger, locale),
+  );
+
   static async report(
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<StatusResponse>> {
+    return StatusRepository.sharedReport({ logger, locale });
+  }
+
+  private static async loadReport(
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<StatusResponse>> {
@@ -455,6 +473,7 @@ export class StatusRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
+      reportVersion += 1;
       logger.info("Status incident posted", {
         incidentId: incident.id,
         impact: incident.impact,
@@ -511,6 +530,7 @@ export class StatusRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      reportVersion += 1;
       const updates = await db
         .select()
         .from(statusIncidentUpdates)

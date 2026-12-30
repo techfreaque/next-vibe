@@ -14,6 +14,7 @@ import {
 } from "./enum";
 
 export const STATUS_ALIAS = "status" as const;
+export const AI_STATUS_ALIAS = "ai-status" as const;
 export const STATUS_PROBE_ALIAS = "status-probe" as const;
 export const STATUS_INCIDENT_CREATE_ALIAS = "status-incident-create" as const;
 export const STATUS_INCIDENT_UPDATE_ALIAS = "status-incident-update" as const;

@@ -1,6 +1,5 @@
 "use client";
 
-import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -18,6 +17,8 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { bannerVariant } from "./banner-variant";
+import { DayBars } from "./day-bars";
 import type definition from "./definition";
 import type { StatusIncidentRow } from "./definition";
 import {
@@ -26,14 +27,7 @@ import {
   IncidentImpact,
   type IncidentImpactValue,
 } from "./enum";
-
-const BAR_TONE: Record<ComponentStateValue, string> = {
-  [ComponentState.OPERATIONAL]: "bg-success",
-  [ComponentState.DEGRADED]: "bg-warning",
-  [ComponentState.DOWN]: "bg-destructive",
-  [ComponentState.MAINTENANCE]: "bg-info",
-  [ComponentState.NO_DATA]: "bg-muted",
-};
+import { useShownTime } from "./shown-time";
 
 const PILL_TONE: Record<ComponentStateValue, string> = {
   [ComponentState.OPERATIONAL]: "bg-success/10 text-success",
@@ -49,25 +43,10 @@ const IMPACT_TONE: Record<IncidentImpactValue, string> = {
   [IncidentImpact.MAINTENANCE]: "bg-info/10 text-info",
 };
 
-function bannerVariant(
-  state: ComponentStateValue,
-): "success" | "warning" | "danger" | "info" {
-  switch (state) {
-    case ComponentState.DOWN:
-      return "danger";
-    case ComponentState.DEGRADED:
-      return "warning";
-    case ComponentState.MAINTENANCE:
-      return "info";
-    default:
-      return "success";
-  }
-}
-
 export function StatusPageWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
+  const time = useShownTime(useWidgetLocale());
   const user = useWidgetUser();
   const { push } = useWidgetNavigation();
   const isAdmin =
@@ -132,11 +111,11 @@ export function StatusPageWidget(): JSX.Element {
         {`${incident.components.map((component) => t(component)).join(", ")} · ${
           incident.resolvedAt
             ? t("widget.lasted", {
-                from: formatTimestamp(incident.startedAt, locale),
-                to: formatTimestamp(incident.resolvedAt, locale),
+                from: time(incident.startedAt),
+                to: time(incident.resolvedAt),
               })
             : t("widget.since", {
-                from: formatTimestamp(incident.startedAt, locale),
+                from: time(incident.startedAt),
               })
         }`}
       </Span>
@@ -144,7 +123,7 @@ export function StatusPageWidget(): JSX.Element {
         {incident.updates.map((update) => (
           <Div key={update.createdAt} className="flex flex-col gap-0.5">
             <Span className="text-xs font-medium">
-              {`${t(update.state)} · ${formatTimestamp(update.createdAt, locale)}`}
+              {`${t(update.state)} · ${time(update.createdAt)}`}
             </Span>
             <Span className="text-sm">{update.message}</Span>
           </Div>
@@ -161,7 +140,7 @@ export function StatusPageWidget(): JSX.Element {
         message={
           data.checkedAt
             ? t("widget.checkedAt", {
-                time: formatTimestamp(data.checkedAt, locale),
+                time: time(data.checkedAt),
               })
             : t("widget.noProbeYet")
         }
@@ -208,22 +187,19 @@ export function StatusPageWidget(): JSX.Element {
                   : t("widget.uptime", { percent: row.uptime.toFixed(2) })}
               </Span>
             </Div>
-            <Div
-              className="flex flex-row gap-px"
-              ariaLabel={t("widget.historyLabel", { days: row.days.length })}
-            >
-              {row.days.map((day) => (
-                <Div
-                  key={day.date}
-                  title={
-                    day.uptime === null
-                      ? `${day.date}: ${t(day.state)}`
-                      : `${day.date}: ${t(day.state)} · ${day.uptime.toFixed(2)}%`
-                  }
-                  className={cn("h-8 flex-1 rounded-sm", BAR_TONE[day.state])}
-                />
-              ))}
-            </Div>
+            <DayBars
+              className="gap-px"
+              barClassName="h-8"
+              label={t("widget.historyLabel", { days: row.days.length })}
+              days={row.days.map(({ date, state, uptime }) => ({
+                date,
+                state,
+                title:
+                  uptime === null
+                    ? `${date}: ${t(state)}`
+                    : `${date}: ${t(state)} · ${uptime.toFixed(2)}%`,
+              }))}
+            />
             <Div className="flex flex-row justify-between text-xs text-muted-foreground">
               <Span>{t("widget.daysAgo", { days: row.days.length })}</Span>
               <Span>{t("widget.today")}</Span>

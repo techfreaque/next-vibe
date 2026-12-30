@@ -44,6 +44,7 @@ import { listCompareEntries } from "@/_pages/story/compare/_shared/platforms";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "@/_pages/story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "@/_pages/story/uncensored-ai-faq/faq-data";
 import { configScopedTranslation } from "@/env/i18n";
+import { AI_SERVICE_PAGES, aiServicePath } from "@/status/ai/services";
 
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
@@ -78,6 +79,8 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/docs/api",
   "/subscription/overview",
   "/help",
+  "/status",
+  ...AI_SERVICE_PAGES.map(({ id }) => aiServicePath(id)),
   "/skills",
   "/models",
   "/models/compare",

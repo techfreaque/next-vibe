@@ -86,6 +86,8 @@ export function formatDate(
 export function formatTimestamp(
   timestamp: string | Date,
   locale: CountryLanguage,
+  /** The zone the time is written in; the runtime's own by default. */
+  timeZone?: string,
 ): string {
   try {
     const date =
@@ -97,6 +99,7 @@ export function formatTimestamp(
       day: "numeric",
       hour: "numeric",
       minute: "numeric",
+      timeZone,
     }).format(date);
   } catch {
     // Error formatting timestamp - return raw value
