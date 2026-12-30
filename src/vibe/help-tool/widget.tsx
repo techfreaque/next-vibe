@@ -218,7 +218,8 @@ import { resolveEffectiveUser } from "./repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "./route-access";
 import { buildToolsApps, findToolsApp, type ToolsApp } from "./shell/apps";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
-import { ToolsAppLauncher } from "./shell/launcher";
+import { ToolsAppLauncher, ToolsLauncherExtension } from "./shell/launcher";
+import { ToolsLauncherContext } from "./shell/launcher-context";
 import { ToolsShellPageContext } from "./shell/page-context";
 import { findParentList } from "./shell/parent-list";
 import {
@@ -526,6 +527,7 @@ export function HelpToolsWidget(): JSX.Element {
   const inChatToolPicker = useContext(ChatToolNavigationContext);
   const isInsideAdminLayout = useContext(AdminRecordContext) !== null;
   const toolPath = useContext(ToolsShellPageContext);
+  const launcherExtension = useContext(ToolsLauncherContext);
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -3002,18 +3004,23 @@ export function HelpToolsWidget(): JSX.Element {
     const pageCompanyId = companyOnRecord?.id ?? explicitCompanyId;
     const browsingWorkspace =
       !pageEndpoint && !isRestoringTool && !unavailableSelection;
+    const guidedCompanyId =
+      browsingWorkspace && shellState.mode === "today"
+        ? launcherExtension?.companyId
+        : undefined;
+    const toolbarCompanyId = explicitCompanyId ?? guidedCompanyId;
     const companyInToolbar = hasLocalWorkspace
       ? fixedRecordCompany
         ? companyOnRecord
-        : explicitCompanyId
-          ? workspace?.companies.find(({ id }) => id === explicitCompanyId)
+        : toolbarCompanyId
+          ? workspace?.companies.find(({ id }) => id === toolbarCompanyId)
           : companyScopedPage || browsingWorkspace
             ? activeCompany
             : undefined
       : undefined;
     const companyFixed =
       fixedRecordCompany ||
-      explicitCompanyId !== undefined ||
+      toolbarCompanyId !== undefined ||
       workspace?.companies.length === 1;
     const selectWorkspaceCompany = (id: string): void => {
       if (
@@ -3440,6 +3447,28 @@ export function HelpToolsWidget(): JSX.Element {
       }
       openShellTool(app.defaultRoute, entryArgs(app.defaultScope), app.key);
     };
+    const launcherPreferences = {
+      apps,
+      hiddenApps: settingsState.read?.data?.toolPreferences?.webAppHidden,
+      onSaveApps:
+        canEditPreferences && settingsLoaded
+          ? (
+              changes: readonly { key: string; hidden: boolean }[],
+            ): Promise<boolean> =>
+              saveToolPreferences(
+                changes.map(({ key, hidden }) => ({
+                  key: "webAppHidden",
+                  toolId: `apps/${key}`,
+                  value: hidden,
+                })),
+              )
+          : undefined,
+      savingApps: savingToolPreference,
+    };
+    const GuidedLauncher =
+      hasLocalWorkspace && companyCreateRoute && canEditPreferences
+        ? launcherExtension?.Component
+        : null;
     const baseRoute =
       selectedToolAllowed && selectedAdminEndpoint
         ? endpointToUrlSegment(selectedAdminEndpoint)
@@ -3700,6 +3729,42 @@ export function HelpToolsWidget(): JSX.Element {
       openLabel: t("catalog.openRecord"),
       loadingLabel: t("aiTools.modal.loading"),
     };
+    const launcher =
+      isHome && libraryCatalog ? (
+        <ToolsAppLauncher
+          locale={locale}
+          hrefOf={appHref}
+          onOpen={openApp}
+          companySetup={
+            !GuidedLauncher && hasLocalWorkspace && companyCreateRoute ? (
+              <Button asChild>
+                <Link href={toolHref(companyCreateRoute)}>
+                  {t("erp.createCompany")}
+                </Link>
+              </Button>
+            ) : undefined
+          }
+          {...launcherPreferences}
+          attention={
+            user.isPublic ? undefined : (
+              <CatalogOverview
+                alias={WORKSPACE_ATTENTION_ALIAS}
+                companyId={activeCompany?.id}
+                queryKey={JSON.stringify([
+                  "tools-attention",
+                  user.id,
+                  activeCompany?.id ?? "",
+                  locale,
+                ])}
+                pageProps={{
+                  ...toolPageProps,
+                  navigationOverride: catalogOverviewNavigation,
+                }}
+              />
+            )
+          }
+        />
+      ) : null;
     const mainContent = (
       <Div
         id={
@@ -3846,55 +3911,19 @@ export function HelpToolsWidget(): JSX.Element {
           />
         ) : isHome ? (
           libraryCatalog ? (
-            <ToolsAppLauncher
-              locale={locale}
-              apps={apps}
-              hrefOf={appHref}
-              onOpen={openApp}
-              companySetup={
-                hasLocalWorkspace && companyCreateRoute ? (
-                  <Button asChild>
-                    <Link href={toolHref(companyCreateRoute)}>
-                      {t("erp.createCompany")}
-                    </Link>
-                  </Button>
-                ) : undefined
-              }
-              hiddenApps={
-                settingsState.read?.data?.toolPreferences?.webAppHidden
-              }
-              onSaveApps={
-                canEditPreferences && settingsLoaded
-                  ? (changes): Promise<boolean> =>
-                      saveToolPreferences(
-                        changes.map(({ key, hidden }) => ({
-                          key: "webAppHidden",
-                          toolId: `apps/${key}`,
-                          value: hidden,
-                        })),
-                      )
-                  : undefined
-              }
-              savingApps={savingToolPreference}
-              attention={
-                user.isPublic ? undefined : (
-                  <CatalogOverview
-                    alias={WORKSPACE_ATTENTION_ALIAS}
-                    companyId={activeCompany?.id}
-                    queryKey={JSON.stringify([
-                      "tools-attention",
-                      user.id,
-                      activeCompany?.id ?? "",
-                      locale,
-                    ])}
-                    pageProps={{
-                      ...toolPageProps,
-                      navigationOverride: catalogOverviewNavigation,
-                    }}
-                  />
-                )
-              }
-            />
+            GuidedLauncher && launcherExtension ? (
+              <ToolsLauncherExtension
+                {...launcherPreferences}
+                component={GuidedLauncher}
+                launcher={launcher}
+                locale={locale}
+                user={user}
+                platform={platform}
+                onCompanyScope={launcherExtension.onCompanyScope}
+              />
+            ) : (
+              launcher
+            )
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
           ) : (

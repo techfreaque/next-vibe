@@ -1,22 +1,44 @@
 "use client";
 
-import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
-import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
-import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { H1, H2, P } from "next-vibe/ui/components/typography";
+import { H1, H2 } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
-import { type JSX, type ReactNode, useState } from "react";
+import {
+  type ComponentType,
+  type JSX,
+  type ReactNode,
+  Suspense,
+  useState,
+} from "react";
 
+import {
+  AppSelection,
+  isLauncherAppHidden,
+  type LauncherAppPreferences,
+} from "./app-selection";
 import { appTileTone } from "./app-tones";
 import { launcherGroupOrder, type ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
+import type { ToolsLauncherOptions } from "./launcher-context";
+
+export function ToolsLauncherExtension({
+  component: Component,
+  ...options
+}: ToolsLauncherOptions & {
+  component: ComponentType<ToolsLauncherOptions>;
+}): JSX.Element {
+  return (
+    <Suspense fallback={options.launcher}>
+      <Component {...options} />
+    </Suspense>
+  );
+}
 
 /**
  * Home of /tools: what needs attention and one tile per permitted app, in sections by what the
@@ -42,40 +64,17 @@ export function ToolsAppLauncher({
   /** The "needs attention" panel for the active workspace. */
   attention?: ReactNode;
   companySetup?: ReactNode;
-  hiddenApps?: Readonly<Record<string, boolean>>;
-  onSaveApps?: (
-    changes: readonly { key: string; hidden: boolean }[],
-  ) => Promise<boolean>;
-  savingApps?: boolean;
-}): JSX.Element {
+} & LauncherAppPreferences): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const [choices, setChoices] = useState<ReadonlySet<string>>();
-  const [saveResult, setSaveResult] = useState<"saved" | "error">();
-  const isHidden = (key: string): boolean =>
-    (hiddenApps?.[`apps/${key}`] ?? hiddenApps?.[getPreferredName(key)]) ===
-    true;
-  const shownApps = apps.filter(({ key }) => !isHidden(key));
-  const displayedApps = choices ? apps : shownApps;
+  const [choices, setChoices] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const shownApps = apps.filter(
+    ({ key }) => !isLauncherAppHidden(hiddenApps, key),
+  );
   const sections = launcherGroupOrder.flatMap((group) => {
-    const groupApps = displayedApps.filter((app) => app.group === group);
+    const groupApps = shownApps.filter((app) => app.group === group);
     return groupApps.length > 0 ? [{ group, apps: groupApps }] : [];
   });
-  const save = async (): Promise<void> => {
-    if (!choices || !onSaveApps || savingApps) {
-      return;
-    }
-    const changes = apps.flatMap(({ key }) => {
-      const hidden = !choices.has(key);
-      return hidden === isHidden(key) ? [] : [{ key, hidden }];
-    });
-    if (changes.length === 0 || (await onSaveApps(changes))) {
-      setChoices(undefined);
-      setSaveResult("saved");
-    } else {
-      setSaveResult("error");
-    }
-  };
-
   return (
     <Div
       data-tools-launcher=""
@@ -94,8 +93,8 @@ export function ToolsAppLauncher({
                   type="button"
                   variant={companySetup ? "outline" : "default"}
                   onClick={() => {
-                    setChoices(new Set(shownApps.map(({ key }) => key)));
-                    setSaveResult(undefined);
+                    setChoices(true);
+                    setSaved(false);
                   }}
                 >
                   {t("appSelection.title")}
@@ -105,106 +104,41 @@ export function ToolsAppLauncher({
           )}
         </Div>
         {choices && (
-          <Div className="flex flex-col gap-3">
-            <P className="text-sm text-muted-foreground">
-              {t("appSelection.help")}
-            </P>
-            <Div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={savingApps}
-                onClick={() => setChoices(new Set())}
-              >
-                {t("appSelection.clear")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={savingApps}
-                onClick={() => setChoices(new Set(apps.map(({ key }) => key)))}
-              >
-                {t("appSelection.all")}
-              </Button>
-            </Div>
-          </Div>
-        )}
-        {saveResult && (
-          <ResultBanner
-            variant={saveResult === "saved" ? "success" : "danger"}
-            title={t(
-              saveResult === "saved"
-                ? "appSelection.saved"
-                : "appSelection.error",
-            )}
+          <AppSelection
+            locale={locale}
+            apps={apps}
+            hiddenApps={hiddenApps}
+            onSaveApps={onSaveApps}
+            savingApps={savingApps}
+            onCancel={() => setChoices(false)}
+            onSaved={() => {
+              setChoices(false);
+              setSaved(true);
+            }}
           />
         )}
-        {sections.map(({ group, apps: groupApps }) => (
-          <Div
-            key={group}
-            data-tools-launcher-group={group}
-            className="flex flex-col gap-3"
-          >
-            {sections.length > 1 ? (
-              <Div className="flex items-center gap-3 px-1.5">
-                <H2 className="m-0 border-none p-0 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {t(`launcherGroups.${group}`)}
-                </H2>
-                <Div className="h-px flex-1 bg-border" />
-              </Div>
-            ) : null}
-            {choices ? (
-              <Div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {groupApps.map(({ key, label }) => (
-                  <Label
-                    key={key}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2"
-                  >
-                    <Checkbox
-                      checked={choices.has(key)}
-                      disabled={savingApps}
-                      onCheckedChange={(checked) => {
-                        const next = new Set(choices);
-                        if (checked) {
-                          next.add(key);
-                        } else {
-                          next.delete(key);
-                        }
-                        setChoices(next);
-                      }}
-                    />
-                    {label}
-                  </Label>
-                ))}
-              </Div>
-            ) : (
-              <AppGrid apps={groupApps} hrefOf={hrefOf} onOpen={onOpen} />
-            )}
-          </Div>
-        ))}
-        {!choices && attention}
-        {choices && (
-          <Div className="sticky bottom-0 flex flex-wrap gap-2 border-t bg-background p-3">
-            <Button
-              type="button"
-              disabled={savingApps}
-              onClick={() => void save()}
-            >
-              {t("appSelection.save")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={savingApps}
-              onClick={() => {
-                setChoices(undefined);
-                setSaveResult(undefined);
-              }}
-            >
-              {t("appSelection.cancel")}
-            </Button>
-          </Div>
+        {saved && (
+          <ResultBanner variant="success" title={t("appSelection.saved")} />
         )}
+        {!choices &&
+          sections.map(({ group, apps: groupApps }) => (
+            <Div
+              key={group}
+              data-tools-launcher-group={group}
+              className="flex flex-col gap-3"
+            >
+              {sections.length > 1 ? (
+                <Div className="flex items-center gap-3 px-1.5">
+                  <H2 className="m-0 border-none p-0 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {t(`launcherGroups.${group}`)}
+                  </H2>
+                  <Div className="h-px flex-1 bg-border" />
+                </Div>
+              ) : null}
+              <AppGrid apps={groupApps} hrefOf={hrefOf} onOpen={onOpen} />
+            </Div>
+          ))}
+        {!choices && attention}
       </Div>
     </Div>
   );
