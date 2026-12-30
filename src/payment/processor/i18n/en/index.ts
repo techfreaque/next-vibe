@@ -25,6 +25,8 @@ export const translations = {
     limit: "Per page",
   },
   widget: {
+    paymentDetailTitle: "Payment details",
+    paymentReferences: "Payment references",
     invoiceRef: "Invoice ref",
     refundBlocked: "Refund not available here: {{reason}}",
     refundedOn: "{{amount}} refunded on {{date}}",

@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
     limit: "Par page",
   },
   widget: {
+    paymentDetailTitle: "Détail du paiement",
+    paymentReferences: "Références et heures exactes du paiement",
     invoiceRef: "Réf. facture",
     refundBlocked: "Remboursement indisponible ici : {{reason}}",
     refundedOn: "{{amount}} remboursés le {{date}}",

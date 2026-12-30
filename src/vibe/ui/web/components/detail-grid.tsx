@@ -1,6 +1,10 @@
+"use client";
+
 import type * as React from "react";
 
+import { useTranslation } from "../../../core/i18n/core/client";
 import { cn } from "../../../unified-ui/_shared/cn";
+import { scopedTranslation } from "../i18n";
 import type { StyleType } from "../utils/style-type";
 
 export type DetailGridColumns = 1 | 2 | 3;
@@ -54,6 +58,9 @@ export function DetailField({
   className,
   style,
 }: DetailFieldProps): React.JSX.Element {
+  const { locale } = useTranslation();
+  const copy =
+    copyLabel ?? scopedTranslation.scopedT(locale).t("ui.markdown.copy");
   const text =
     typeof value === "string" ||
     typeof value === "number" ||
@@ -80,7 +87,7 @@ export function DetailField({
           )}
           onClick={() => void navigator.clipboard?.writeText(text)}
           aria-label={copyLabel}
-          title={copyLabel ?? "Click to copy"}
+          title={copy}
         >
           {text}
         </button>

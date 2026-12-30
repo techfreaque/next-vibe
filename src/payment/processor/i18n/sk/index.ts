@@ -26,6 +26,8 @@ export const translations: typeof enTranslations = {
     limit: "Na jednu stranu",
   },
   widget: {
+    paymentDetailTitle: "Podrobnosti platby",
+    paymentReferences: "Identifikátory a presné časy platby",
     invoiceRef: "Faktúra ref",
     refundBlocked: "Náhrada nie je k dispozícii tu: {{reason}}",
     refundedOn: "Vrátené {{amount}} dňa {{date}}",

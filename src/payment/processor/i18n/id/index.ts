@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
     limit: "Per halaman",
   },
   widget: {
+    paymentDetailTitle: "Rincian pembayaran",
+    paymentReferences: "Referensi dan waktu pasti pembayaran",
     invoiceRef: "Ref. faktur",
     refundBlocked: "Pengembalian dana tidak tersedia di sini: {{reason}}",
     refundedOn: "{{amount}} dikembalikan pada {{date}}",

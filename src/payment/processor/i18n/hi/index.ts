@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
     limit: "प्रति पेज",
   },
   widget: {
+    paymentDetailTitle: "भुगतान का ब्योरा",
+    paymentReferences: "भुगतान की पहचान और सटीक समय",
     invoiceRef: "इनवॉइस रेफ़रेंस",
     refundBlocked: "यहाँ रिफ़ंड उपलब्ध नहीं: {{reason}}",
     refundedOn: "{{date}} को {{amount}} वापस किए गए",

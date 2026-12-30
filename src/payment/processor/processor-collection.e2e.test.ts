@@ -53,6 +53,7 @@ describe("Processor collection", () => {
     await opener.first().waitFor({ state: "hidden" });
     await page.getByRole("tab", { name: t("widget.all"), exact: true }).click();
     await opener.first().click();
+    await page.getByRole("button", { name: t("widget.paymentReferences"), exact: true }).click();
     await page.getByText(providerInvoiceId, { exact: true }).waitFor();
     await page.getByRole("button", { name: t("widget.refund") }).waitFor();
 

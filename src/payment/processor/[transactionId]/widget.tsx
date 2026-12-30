@@ -1,7 +1,12 @@
 "use client";
 
-import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
+import {
+  formatCurrency,
+  formatDate,
+} from "next-vibe/core/i18n/core/localization-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
@@ -27,12 +32,12 @@ export function TransactionWidget(): JSX.Element {
   if (!row) {
     return (
       <AdminRecordDetail
-        title={t("widget.details")}
+        title={t("widget.paymentDetailTitle")}
         state={
           response?.success === false
             ? {
                 kind: "error",
-                title: t("widget.details"),
+                title: t("widget.paymentDetailTitle"),
                 message: response.message,
               }
             : { kind: "loading", label: t("widget.loading") }
@@ -44,8 +49,8 @@ export function TransactionWidget(): JSX.Element {
     formatCurrency(amount, row.currency, locale);
   return (
     <AdminRecordDetail
-      title={row.userEmail}
-      subtitle={t("widget.details")}
+      title={t("widget.paymentDetailTitle")}
+      subtitle={row.userEmail}
       status={{
         status: row.status,
         label: t(row.status),
@@ -71,34 +76,11 @@ export function TransactionWidget(): JSX.Element {
             }
           : undefined
       }
-      secondaryActions={
-        interactive
-          ? [
-              {
-                key: "customer",
-                label: t("widget.customer"),
-                onClick: () =>
-                  navigate(
-                    () =>
-                      import("@/users/view/definition").then(
-                        (module) => module.default.GET,
-                      ),
-                    { data: { userId: row.userId } },
-                  ),
-              },
-            ]
-          : undefined
-      }
       summary={[
         {
           key: "amount",
           label: t("response.amount"),
           value: money(row.amount),
-        },
-        {
-          key: "provider",
-          label: t("response.provider"),
-          value: t(row.provider),
         },
         {
           key: "kind",
@@ -108,26 +90,11 @@ export function TransactionWidget(): JSX.Element {
       ]}
     >
       <DetailGrid columns={3}>
-        <DetailField label={t("response.id")} value={row.id} mono copyable />
-        <DetailField
-          label={t("response.userId")}
-          value={row.userId}
-          mono
-          copyable
-        />
-        <DetailField
-          label={t("response.providerInvoiceId")}
-          value={row.providerInvoiceId ?? t("widget.notRecorded")}
-          mono
-        />
         <DetailField
           label={t("response.createdAt")}
-          value={formatUtc(row.createdAt, locale, "PPpp")}
+          value={formatDate(new Date(row.createdAt), locale, "PP p")}
         />
-        <DetailField
-          label={t("response.updatedAt")}
-          value={formatUtc(row.updatedAt, locale, "PPpp")}
-        />
+        <DetailField label={t("response.provider")} value={t(row.provider)} />
         <DetailField
           label={t("response.refundEligible")}
           value={
@@ -145,10 +112,55 @@ export function TransactionWidget(): JSX.Element {
         {row.refundedAt && (
           <DetailField
             label={t("response.refundedAt")}
-            value={formatUtc(row.refundedAt, locale, "PPpp")}
+            value={formatDate(new Date(row.refundedAt), locale, "PP pp")}
           />
         )}
       </DetailGrid>
+      <SectionGroup
+        title={t("widget.paymentReferences")}
+        collapsible
+        defaultOpen={false}
+      >
+        <DetailGrid columns={3}>
+          <DetailField label={t("response.id")} value={row.id} mono copyable />
+          <DetailField
+            label={t("response.userId")}
+            value={row.userId}
+            mono
+            copyable
+          />
+          <DetailField
+            label={t("response.providerInvoiceId")}
+            value={row.providerInvoiceId ?? t("widget.notRecorded")}
+            mono
+          />
+          <DetailField
+            label={t("response.createdAt")}
+            value={formatUtc(row.createdAt, locale, "PPpp")}
+          />
+          <DetailField
+            label={t("response.updatedAt")}
+            value={formatUtc(row.updatedAt, locale, "PPpp")}
+          />
+        </DetailGrid>
+      </SectionGroup>
+      {interactive && (
+        <Button
+          type="button"
+          className="self-start"
+          onClick={() =>
+            navigate(
+              () =>
+                import("@/users/view/definition").then(
+                  (module) => module.default.GET,
+                ),
+              { data: { userId: row.userId } },
+            )
+          }
+        >
+          {t("widget.customer")}
+        </Button>
+      )}
     </AdminRecordDetail>
   );
 }
