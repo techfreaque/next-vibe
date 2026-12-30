@@ -6,7 +6,10 @@
  */
 
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import {
+  listModelFacts,
+  type ModelFacts,
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { uncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -17,19 +20,30 @@ import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
 
-import { loadUsFacts, usParams } from "../compare/_shared/us-facts";
+import {
+  buildUsFacts,
+  type UsFacts,
+  usParams,
+} from "../compare/_shared/us-facts";
 import type { UncensoredFaqData } from "./faq-data";
 
 export async function loadUncensoredFaqData(
   locale: CountryLanguage,
 ): Promise<UncensoredFaqData> {
+  const availability = await getEnvAvailability();
+  const modelFacts = listModelFacts(availability);
+  const facts = buildUsFacts(locale, availability, modelFacts);
+  return buildUncensoredFaqData(locale, facts, modelFacts);
+}
+
+export function buildUncensoredFaqData(
+  locale: CountryLanguage,
+  facts: UsFacts,
+  modelFacts: readonly ModelFacts[],
+): UncensoredFaqData {
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
-  const [facts, availability] = await Promise.all([
-    loadUsFacts(locale),
-    getEnvAvailability(),
-  ]);
-  const models = listModelFacts(availability)
+  const models = modelFacts
     .filter((model) => !model.isLegacy && isUncensoredContent(model.content))
     .toSorted(
       (a, b) =>

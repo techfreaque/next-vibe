@@ -56,7 +56,7 @@ import { ArticleList, ArticleScroll } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
 import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
-import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
+import { buildKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
 import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
 import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
@@ -72,6 +72,7 @@ import {
   ABLITERATION_AI_SNAPSHOT,
   COMPARE_HUB_PATH,
 } from "../compare/_shared/platforms";
+import { buildUsFacts } from "../compare/_shared/us-facts";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
@@ -113,13 +114,11 @@ interface PageData {
 
 export async function tanstackLoader({ params }: Props): Promise<PageData> {
   const { locale } = await params;
-  const [availability, keyFacts] = await Promise.all([
-    getEnvAvailability(),
-    loadKeyFacts(locale),
-  ]);
-  const available = listModelFacts(availability).filter(
-    (model) => !model.isLegacy,
-  );
+  const availability = await getEnvAvailability();
+  const facts = listModelFacts(availability);
+  const usFacts = buildUsFacts(locale, availability, facts);
+  const keyFacts = buildKeyFacts(locale, usFacts);
+  const available = facts.filter((model) => !model.isLegacy);
   const models: ChatChoice[] = available
     .filter((model) => model.uncensoredMethod === "abliterated")
     .toSorted(

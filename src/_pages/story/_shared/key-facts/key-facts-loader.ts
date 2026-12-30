@@ -14,16 +14,26 @@ import { FOUNDED_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
-import { loadUsFacts, usParams } from "../../compare/_shared/us-facts";
+import {
+  loadUsFacts,
+  type UsFacts,
+  usParams,
+} from "../../compare/_shared/us-facts";
 import { scopedTranslation } from "./i18n";
 import { KEY_FACT_IDS, type KeyFact } from "./key-facts";
 
 export async function loadKeyFacts(
   locale: CountryLanguage,
 ): Promise<KeyFact[]> {
+  return buildKeyFacts(locale, await loadUsFacts(locale));
+}
+
+export function buildKeyFacts(
+  locale: CountryLanguage,
+  facts: UsFacts,
+): KeyFact[] {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
-  const facts = await loadUsFacts(locale);
   const pack = productsRepository.getProducts(locale)[ProductIds.CREDIT_PACK];
   const vars = {
     ...usParams(facts),

@@ -6,7 +6,10 @@
  * about us is hardcoded in copy.
  */
 
-import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
+import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "next-vibe/agent/availability/env-availability";
 import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
@@ -15,6 +18,7 @@ import {
 import { UNAVAILABLE_MODEL } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   listModelFacts,
+  type ModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
 } from "next-vibe/agent/models/public-catalog/model-facts";
@@ -108,12 +112,20 @@ export type UsParams = Record<string, string | number>;
 
 export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
   const availability = await getEnvAvailability();
+  return buildUsFacts(locale, availability, listModelFacts(availability));
+}
+
+export function buildUsFacts(
+  locale: CountryLanguage,
+  availability: AgentEnvAvailability,
+  modelFacts: readonly ModelFacts[],
+): UsFacts {
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
   const catalog = getModelCatalogCounts(false, availability, "all");
   const current = getModelCatalogCounts(false, availability, "current");
   const { tiers } = current.chat;
-  const models = listModelFacts(availability).filter((m) => !m.isLegacy);
+  const models = modelFacts.filter((m) => !m.isLegacy);
 
   const products = productsRepository.getProducts(locale);
   const pack = products[ProductIds.CREDIT_PACK];

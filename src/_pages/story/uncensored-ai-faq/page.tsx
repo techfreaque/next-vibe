@@ -10,8 +10,10 @@
  */
 
 import type { Metadata } from "next";
+import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/public-catalog/i18n";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -51,7 +53,7 @@ import {
 } from "../_shared/article";
 import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
-import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
+import { buildKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { Callout, CardLink, Cta } from "../_shared/marketing";
 import { getBlogPostCard } from "../blog/posts-cards";
 import { TOPIC_HUB_PATHS, UNCENSORED_AI_FAQ_PATH } from "../blog/topics";
@@ -67,6 +69,7 @@ import {
   type PlatformKey,
   PLATFORMS,
 } from "../compare/_shared/platforms";
+import { buildUsFacts } from "../compare/_shared/us-facts";
 import { scopedTranslation as compareScopedTranslation } from "../compare/i18n";
 import { scopedTranslation as uncensoredChatTranslation } from "../uncensored-ai/i18n";
 import {
@@ -77,7 +80,7 @@ import {
   type QuestionId,
   type UncensoredFaqData,
 } from "./faq-data";
-import { loadUncensoredFaqData } from "./faq-loader";
+import { buildUncensoredFaqData } from "./faq-loader";
 import { scopedTranslation } from "./i18n";
 
 export const dynamic = "force-static";
@@ -113,11 +116,13 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<UncensoredFaqPageData> {
   const { locale } = await params;
-  const [data, keyFacts] = await Promise.all([
-    loadUncensoredFaqData(locale),
-    loadKeyFacts(locale),
-  ]);
-  return { ...data, keyFacts };
+  const availability = await getEnvAvailability();
+  const modelFacts = listModelFacts(availability);
+  const facts = buildUsFacts(locale, availability, modelFacts);
+  return {
+    ...buildUncensoredFaqData(locale, facts, modelFacts),
+    keyFacts: buildKeyFacts(locale, facts),
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

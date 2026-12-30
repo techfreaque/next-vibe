@@ -8,7 +8,6 @@
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
 import { CREATE_KINDS } from "next-vibe/agent/media/media-studio/create-kinds";
 import { scopedTranslation as studioTranslation } from "next-vibe/agent/media/media-studio/i18n";
-import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/limits/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-docs/model-count-claim";
 import { scopedTranslation as modelsTranslation } from "next-vibe/agent/models/public-catalog/i18n";
@@ -35,7 +34,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as keyFactsTranslation } from "@/_pages/story/_shared/key-facts/i18n";
 import type { KeyFactId } from "@/_pages/story/_shared/key-facts/key-facts";
-import { loadKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
+import { buildKeyFacts } from "@/_pages/story/_shared/key-facts/key-facts-loader";
 import { scopedTranslation as abliteratedChatTranslation } from "@/_pages/story/abliterated-ai-chat/i18n";
 import { skillCards } from "@/_pages/story/blog/guide-cards";
 import { listBlogPostCards } from "@/_pages/story/blog/posts-cards";
@@ -46,6 +45,7 @@ import {
   VERSUS_KEYS,
   versusPath,
 } from "@/_pages/story/compare/_shared/platforms";
+import { buildUsFacts } from "@/_pages/story/compare/_shared/us-facts";
 import { scopedTranslation as compareScopedTranslation } from "@/_pages/story/compare/i18n";
 import { scopedTranslation as securityTranslation } from "@/_pages/story/security/i18n";
 import { scopedTranslation as selfHostTranslation } from "@/_pages/story/self-host/i18n";
@@ -56,7 +56,7 @@ import {
   listFaqAnswers,
   type QuestionId,
 } from "@/_pages/story/uncensored-ai-faq/faq-data";
-import { loadUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
+import { buildUncensoredFaqData } from "@/_pages/story/uncensored-ai-faq/faq-loader";
 import { scopedTranslation as faqTranslation } from "@/_pages/story/uncensored-ai-faq/i18n";
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
 import type { AnswerAverages } from "@/credits/answer-averages";
@@ -156,12 +156,18 @@ export async function buildLlmsTxt(
     `${base}/${pageLocale}${path}`;
 
   const availability = await getEnvAvailability();
-  const catalog = getModelCatalogCounts(false, availability, "all");
-  const current = getModelCatalogCounts(false, availability, "current");
-  const modelCount = catalog.chat.total;
+  const allChat = listModelFacts(availability);
+  const siteFacts = buildUsFacts(locale, availability, allChat);
+  const {
+    catalogChatCount: modelCount,
+    catalogChatLabCount: providerCount,
+    modelCount: currentCount,
+    mainstream,
+    open,
+    uncensored,
+    mediaCount,
+  } = siteFacts;
   const modelCountClaim = formatModelCountClaim(modelCount);
-  const providerCount = catalog.chat.labs;
-  const { tiers, total: currentCount } = current.chat;
   const legacyCount = modelCount - currentCount;
 
   const products = productsRepository.getProducts(locale);
@@ -169,10 +175,8 @@ export async function buildLlmsTxt(
   const pack = products[ProductIds.CREDIT_PACK];
   const price = (amount: number, currency: typeof pack.currency): string =>
     wholePrice(formatCurrency(amount, currency, locale));
-  const [faqData, keyFacts] = await Promise.all([
-    loadUncensoredFaqData(locale),
-    loadKeyFacts(locale),
-  ]);
+  const faqData = buildUncensoredFaqData(locale, siteFacts, allChat);
+  const keyFacts = buildKeyFacts(locale, siteFacts);
   const { t: modelsT } = modelsTranslation.scopedT(locale);
   const replyPrice = (model: {
     id: string;
@@ -207,10 +211,10 @@ export async function buildLlmsTxt(
       currentCount,
       legacyCount,
       providerCount,
-      mainstream: tiers.mainstream,
-      open: tiers.open,
-      uncensored: tiers.uncensored,
-      mediaCount: current.media.total,
+      mainstream,
+      open,
+      uncensored,
+      mediaCount,
     }),
     t("facts.free", {
       guest: FREE_CREDIT_ALLOWANCE.guest,
@@ -252,7 +256,7 @@ export async function buildLlmsTxt(
     }),
     t("facts.api", {
       apiBaseUrl: buildPublicApiBaseUrl(base, locale),
-      mediaCount: current.media.total,
+      mediaCount,
       subPrice: price(subscription.price, subscription.currency),
     }),
     t("facts.uncensored"),
@@ -505,7 +509,6 @@ export async function buildLlmsTxt(
           replyPrice: replyPrice(model),
         }),
       );
-    const allChat = listModelFacts(availability);
     const currentChat = allChat.filter((model) => !model.isLegacy);
     const legacyChat = allChat.filter((model) => model.isLegacy);
     const media = listMediaFacts(availability)

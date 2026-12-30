@@ -48,7 +48,7 @@ import { ArticleList } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
 import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
-import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
+import { buildKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
 import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
 import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
@@ -62,7 +62,7 @@ import {
 import { LINK_CLASS } from "../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../compare/_shared/compare-ui";
 import { COMPARE_HUB_PATH, VERSUS_KEYS } from "../compare/_shared/platforms";
-import { loadUsFacts } from "../compare/_shared/us-facts";
+import { buildUsFacts } from "../compare/_shared/us-facts";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 
@@ -106,12 +106,13 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
   const { locale } = await params;
   const { readAnswerAverages } =
     await import("@/credits/answer-averages-repository");
-  const [availability, keyFacts, usFacts, averages] = await Promise.all([
+  const [availability, averages] = await Promise.all([
     getEnvAvailability(),
-    loadKeyFacts(locale),
-    loadUsFacts(locale),
     readAnswerAverages(createEndpointLogger(false, locale)),
   ]);
+  const facts = listModelFacts(availability);
+  const usFacts = buildUsFacts(locale, availability, facts);
+  const keyFacts = buildKeyFacts(locale, usFacts);
   const pricing: Pricing = {
     planList: usFacts.planList,
     subCredits: usFacts.subCredits,
@@ -119,7 +120,6 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
     packPrice: getApiAccessPrices(locale).packPrice,
     packCredits: usFacts.packCredits,
   };
-  const facts = listModelFacts(availability);
   const live = facts.filter((model) => !model.isLegacy);
   // Featured head-to-heads where both models are live, canonical order.
   const comparisons = FEATURED_COMPARISON_PAIRS.flatMap(([leftId, rightId]) => {
