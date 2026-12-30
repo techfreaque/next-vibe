@@ -133,7 +133,6 @@ export class ExpenseFiguresRepository {
           })),
           filteredTotal: rows.length,
           nextCursor: null,
-          link,
         },
       });
     } catch (error) {
