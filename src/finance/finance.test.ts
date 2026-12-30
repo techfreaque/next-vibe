@@ -762,6 +762,29 @@ describe("detectProviderAnomalies", () => {
       expect(out[0]?.message).toContain("only visible in its own dashboard");
     });
 
+    // Prod 2026-12-30: one free Opus answer outran its allowance by $1.64 and
+    // the alert sent the reader to the prices, which earned 42 %.
+    it("names cost charged to nobody instead of the prices", () => {
+      const out = detectProviderAnomalies({
+        ...ledgerBase,
+        spendUsd: 30,
+        elapsedHours: 1,
+        trailing: noBaseline,
+        ledgerUsage: {
+          ...onePayer,
+          billedCredits: 2000,
+          packCredits: 1950,
+          absorbedCostUsd: 16,
+        },
+      });
+      expect(out[0]?.severity).toBe(AlertSeverity.CRITICAL);
+      expect(out[0]?.message).toContain("shortfall $10.00");
+      expect(out[0]?.message).toContain("$16.00 of the cost was charged to nobody");
+      expect(out[0]?.message).toContain("The charged usage earned 30.0%");
+      expect(out[0]?.message).not.toContain("Margin problem");
+      expect(out[0]?.metadata.ledgerAbsorbedCostUsd).toBe(16);
+    });
+
     it("still alerts (WARNING) without a ledger breakdown", () => {
       const out = detectProviderAnomalies({
         ...ledgerBase,

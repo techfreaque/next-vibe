@@ -892,9 +892,17 @@ function assessLedgerSpike(input: {
   const top = describeTopWallets(ledger);
   const who = `${ledger.calls} calls from ${ledger.walletCount} wallet${ledger.walletCount === 1 ? "" : "s"}${top ? ` (top: ${top})` : ""}.`;
   const billed = `Billed ${money(billedUsd)} in credits (pack ${money(packUsd)}, free ${money(freeUsd)}) vs ${money(input.spendUsd)} estimated upstream cost`;
+  // Cost nobody was charged for, such as a free answer that outran its
+  // allowance, says nothing about the prices of what was charged.
+  const absorbedUsd = roundToTwoDecimals(ledger.absorbedCostUsd ?? 0);
+  const chargedCostUsd = input.spendUsd - absorbedUsd;
+  const pricesCover = absorbedUsd > 0 && billedUsd >= chargedCostUsd;
+  const shortfall = `${billed}: billing does NOT cover the estimated cost (shortfall ${money(roundToTwoDecimals(input.spendUsd - billedUsd))}).`;
   const verdict = covered
     ? `${billed}, margin ${(marginPct ?? 0).toFixed(1)}%: covered, no loss.`
-    : `${billed}: billing does NOT cover the estimated cost (shortfall ${money(roundToTwoDecimals(input.spendUsd - billedUsd))}). Margin problem: check this provider's model pricing.`;
+    : pricesCover
+      ? `${shortfall} ${money(absorbedUsd)} of the cost was charged to nobody: see absorbed costs. The charged usage earned ${pct(billedUsd - chargedCostUsd, billedUsd).toFixed(1)}%, so model pricing is not the cause.`
+      : `${shortfall} Margin problem: check this provider's model pricing.`;
   return {
     severity: covered ? AlertSeverity.WARNING : AlertSeverity.CRITICAL,
     detail: `${who} ${verdict} ${note}`,
@@ -911,6 +919,7 @@ function assessLedgerSpike(input: {
       packCreditsUsd: packUsd,
       freeCreditsUsd: freeUsd,
       ledgerMarginPct: marginPct,
+      ledgerAbsorbedCostUsd: absorbedUsd,
     },
   };
 }
