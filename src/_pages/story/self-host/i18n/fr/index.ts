@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
       "Gratuit sur Windows, macOS et Linux. Prêt en 5 à 15 minutes, environ 5 Go.",
     noPlan:
       "Pas d'abonnement IA ? Prenez un compte {{appName}} avec des modèles non censurés, dès {{subPrice}} par mois",
+    creditBilling: "Les appels aux modèles consomment des crédits.",
     receipt: {
       caption:
         "Exemple de reçu visible par le propriétaire : {{cost}} de frais sur l’abonnement ChatGPT, {{value}} au tarif de l’API.",
@@ -61,11 +62,6 @@ export const translations: typeof enTranslations = {
     title: "Gardez votre abonnement. Ajoutez ce qui lui manque.",
     intro:
       "Chaque option fonctionne seule. Combinez-les sur une même instance et choisissez le modèle dans chaque conversation.",
-    shot: {
-      alt: "L'assistant de configuration {{appName}}, étape 3 : connecter un fournisseur d'IA",
-      caption:
-        "Assistant de configuration, étape 3 sur 3. Il a trouvé Claude Code sur cette machine : pas besoin de clé API.",
-    },
     plans: {
       title: "ChatGPT, Claude ou Google",
       body: "L'application lance sur votre machine la CLI du fournisseur. Vous vous connectez une fois, la CLI apporte les modèles.",

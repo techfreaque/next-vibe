@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     stats: {
       endpoints: "typowanych endpointów w całym repo",
       languages: "wbudowanych języków",
-      models: "modeli czatu, jeden klucz API",
     },
+    ctaSource: "Zobacz endpoint",
     ctaGithub: "Sklonuj z GitHuba",
     ctaApi: "Użyj hostowanego API",
     meta: "MIT + GPL-3.0 dla rdzenia frameworka. TypeScript, Bun, Drizzle, Zod.",
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Hostowane API",
-    title: "Zero konfiguracji. {{modelCount}} modeli, jeden klucz.",
+    title: "{{modelCount}} modeli czatu. Jeden klucz API.",
     intro:
       "Modele mainstreamowe i bez cenzury przez jedno API. Obsługuje OpenAI Chat Completions i Responses oraz Anthropic Messages. W kodzie zmieniasz tylko trzy rzeczy: adres bazowy, klucz i ID modelu.",
     step1: {
@@ -120,8 +120,6 @@ export const translations: typeof enTranslations = {
       "Potwierdź raz na stronie kluczy API, że masz ukończone 18 lat. Do tego czasu modele bez cenzury zwracają 403 `uncensored_consent_required` i nic nie jest pobierane.",
     allModels: "Wszystkie modele bez cenzury",
     titleOne: "Modele bez cenzury na tym samym kluczu.",
-    introOne:
-      "Ten sam klucz, te same endpointy. Model bez cenzury wybierasz w każdym zapytaniu po jego ID.",
   },
   agentSubscriptions: {
     title: "Uruchamiaj agentów na swoim abonamencie",

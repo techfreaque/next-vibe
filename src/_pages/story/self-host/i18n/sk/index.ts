@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
       "Zadarmo pre Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
     noPlan:
       "Nemáš AI predplatné? Použi účet {{appName}} s modelmi bez cenzúry, od {{subPrice}} mesačne",
+    creditBilling: "Za požiadavky na modely sa účtujú kredity.",
     receipt: {
       caption:
         "Ukážka dokladu pre vlastníka: {{cost}} navyše s predplatným ChatGPT, {{value}} pri cenách API.",
@@ -59,11 +60,6 @@ export const translations: typeof enTranslations = {
     title: "Použi predplatné, ktoré máš. Doplň, čo mu chýba.",
     intro:
       "Každá možnosť funguje samostatne. Skombinuj ich v jednej inštancii a model vyberaj v každom čete.",
-    shot: {
-      alt: "Sprievodca nastavením {{appName}}, krok 3: pripojenie poskytovateľa AI",
-      caption:
-        "Sprievodca nastavením, krok 3 z 3. Na tomto počítači našiel Claude Code, takže API kľúč netreba.",
-    },
     plans: {
       title: "ChatGPT, Claude alebo Google",
       body: "Aplikácia spustí na tvojom počítači CLI od poskytovateľa. Prihlásiš sa raz a modely prinesie CLI.",

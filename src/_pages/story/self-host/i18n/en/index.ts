@@ -22,6 +22,7 @@ export const translations = {
       "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
     noPlan:
       "No AI plan? Use an {{appName}} account with uncensored models, from {{subPrice}} a month",
+    creditBilling: "Model calls use credits.",
     receipt: {
       caption:
         "Example owner receipt: {{cost}} in cash on your ChatGPT plan, {{value}} at API prices.",
@@ -58,11 +59,6 @@ export const translations = {
     title: "Bring the plan you have. Add what it lacks.",
     intro:
       "Each option works alone. Mix them on one instance and pick the model per chat.",
-    shot: {
-      alt: "The {{appName}} setup wizard, step 3: connect an AI provider",
-      caption:
-        "Setup wizard, step 3 of 3. It found Claude Code on this machine, so no API key is needed.",
-    },
     plans: {
       title: "ChatGPT, Claude or Google",
       body: "The app starts the provider's own CLI on your machine. You sign in once, the CLI brings the models.",

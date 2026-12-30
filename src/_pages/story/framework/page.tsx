@@ -10,7 +10,6 @@
 import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/availability/env-availability";
-import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   isApiCallable,
@@ -265,8 +264,8 @@ export async function tanstackLoader({
     getEnvAvailability(),
     getEndpointStats(),
   ]);
-  const uncensored = listModelFacts(availability)
-    .filter((model) => isApiCallable(model))
+  const apiModels = listModelFacts(availability).filter(isApiCallable);
+  const uncensored = apiModels
     .flatMap((model) => {
       const kind = uncensoredKind(model);
       return kind === null ? [] : [{ model, kind }];
@@ -280,7 +279,7 @@ export async function tanstackLoader({
   const worldview = uncensored.find(({ kind }) => kind === "ownWorldview");
   return {
     locale,
-    modelCount: getAvailableChatModelCount(false, availability),
+    modelCount: apiModels.length,
     endpointCount: endpointStats.endpointCount,
     apiBaseUrl: buildPublicApiBaseUrl(HOSTED_API_ORIGIN, locale),
     abliterated: uncensored
@@ -472,14 +471,11 @@ function BlockHeading({
   title,
   body,
   id,
-  bodyOnPhone = true,
 }: {
   icon: IconComponent;
   title: string;
   body?: ReactNode;
   id?: string;
-  /** False hides the body below md to keep the phone page short. */
-  bodyOnPhone?: boolean;
 }): JSX.Element {
   return (
     <Div id={id} className="mb-6 max-w-2xl scroll-mt-24">
@@ -492,9 +488,7 @@ function BlockHeading({
         </H3>
       </Div>
       {body !== undefined && (
-        <P
-          className={`mt-3 text-base leading-relaxed text-muted-foreground ${bodyOnPhone ? "" : "hidden md:block"}`}
-        >
+        <P className="mt-3 text-base leading-relaxed text-muted-foreground">
           {body}
         </P>
       )}
@@ -690,8 +684,8 @@ export function TanstackPage({
       />
 
       {/* ── Hero: what it is, with the real file and what it becomes ── */}
-      <Div className="relative overflow-hidden border-b border-border bg-linear-to-b from-primary/[0.06] via-background to-background">
-        <Div className={`${CONTAINER} relative pt-8 pb-10 md:pt-20 md:pb-20`}>
+      <Div className="border-b border-border bg-background">
+        <Div className={`${CONTAINER} py-9 md:py-16`}>
           <Div className="grid items-center gap-8 md:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
             <Div className="min-w-0">
               <Eyebrow icon={Github}>{t("hero.eyebrow")}</Eyebrow>
@@ -702,12 +696,12 @@ export function TanstackPage({
               <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
                 {t("hero.subtitle", { appName })}
               </P>
-              <CtaRow className="mt-8">
+              <CtaRow className="mt-6">
                 <Cta
-                  href={GITHUB_REPO_URL}
-                  label={t("hero.ctaGithub")}
-                  icon={Github}
-                  external
+                  href="#framework-source"
+                  label={t("hero.ctaSource")}
+                  icon={Code}
+                  arrow={false}
                 />
                 <Cta
                   href="#api"
@@ -717,7 +711,15 @@ export function TanstackPage({
                   arrow={false}
                 />
               </CtaRow>
-              <P className="hidden md:block mt-5 text-sm text-muted-foreground">
+              <Div className="mt-3 flex flex-wrap items-baseline gap-x-4">
+                <CardLink
+                  href={GITHUB_REPO_URL}
+                  label={t("hero.ctaGithub")}
+                  external
+                />
+                <CardLink href="#self-host" label={t("selfHost.eyebrow")} />
+              </Div>
+              <P className="mt-2 text-sm text-muted-foreground">
                 {t("hero.meta")}
               </P>
             </Div>
@@ -736,13 +738,12 @@ export function TanstackPage({
             />
           </Div>
           <StatGrid
-            className="hidden md:grid md:grid-cols-3"
+            className="hidden md:mt-8 md:grid md:grid-cols-2"
             items={[
               {
                 value: endpointsRounded,
                 label: t("hero.stats.endpoints"),
               },
-              { value: modelCount, label: t("hero.stats.models") },
               { value: LanguagesArr.length, label: t("hero.stats.languages") },
             ]}
           />
@@ -759,73 +760,41 @@ export function TanstackPage({
       >
         <Div
           id="framework-source"
-          className="flex scroll-mt-20 flex-col gap-12 md:gap-16"
+          className="flex scroll-mt-20 flex-col gap-10 md:gap-14"
         >
           <StepRow
             n={1}
             title={t("framework.steps.define.title")}
             body={renderRich(t("framework.steps.define.body"))}
           >
-            {[
-              { tree: FEATURE_TREE, className: "hidden sm:block" },
-              { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
-            ].map(({ tree, className }) => (
-              <CodeTabs
-                key={className}
-                className={className}
-                wrapByDefault={false}
-                {...copy}
-                tabs={[
-                  {
-                    label: "src/contact/",
-                    language: "text",
-                    code: tree,
-                  },
-                  {
-                    label: "definition.ts",
-                    language: "typescript",
-                    code: CONTACT_DEFINITION,
-                  },
-                ]}
-              />
-            ))}
-          </StepRow>
-          <StepRow
-            n={2}
-            title={t("framework.steps.implement.title")}
-            body={renderRich(t("framework.steps.implement.body"))}
-            points={IMPLEMENT_POINTS.map((key) => (
-              <IconRow key={key} icon={Check}>
-                {renderRich(t(`framework.steps.implement.points.${key}`))}
-              </IconRow>
-            ))}
-          >
-            <MobileReveal label={t("code.show", { name: "repository.ts" })}>
-              <CodeTabs
-                wrapByDefault={false}
-                {...copy}
-                tabs={[
-                  {
-                    label: "repository.ts",
-                    language: "typescript",
-                    code: CONTACT_REPOSITORY,
-                  },
-                  {
-                    label: "route.ts",
-                    language: "typescript",
-                    code: CONTACT_ROUTE,
-                  },
-                  {
-                    label: "widget.tsx",
-                    language: "typescript",
-                    code: CONTACT_WIDGET,
-                  },
-                ]}
-              />
+            <MobileReveal label={t("code.show", { name: "definition.ts" })}>
+              {[
+                { tree: FEATURE_TREE, className: "hidden sm:block" },
+                { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
+              ].map(({ tree, className }) => (
+                <CodeTabs
+                  key={className}
+                  className={`${className} [&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto`}
+                  wrapByDefault={false}
+                  {...copy}
+                  tabs={[
+                    {
+                      label: "definition.ts",
+                      language: "typescript",
+                      code: CONTACT_DEFINITION,
+                    },
+                    {
+                      label: "src/contact/",
+                      language: "text",
+                      code: tree,
+                    },
+                  ]}
+                />
+              ))}
             </MobileReveal>
           </StepRow>
           <StepRow
-            n={3}
+            n={2}
             wide
             title={t("framework.steps.call.title")}
             body={renderRich(t("framework.steps.call.body"))}
@@ -913,6 +882,41 @@ export function TanstackPage({
             </Div>
           </StepRow>
           <StepRow
+            n={3}
+            title={t("framework.steps.implement.title")}
+            body={renderRich(t("framework.steps.implement.body"))}
+            points={IMPLEMENT_POINTS.map((key) => (
+              <IconRow key={key} icon={Check}>
+                {renderRich(t(`framework.steps.implement.points.${key}`))}
+              </IconRow>
+            ))}
+          >
+            <MobileReveal label={t("code.show", { name: "repository.ts" })}>
+              <CodeTabs
+                className="[&_.vibe-static-code]:max-h-96 [&_.vibe-static-code]:overflow-auto"
+                wrapByDefault={false}
+                {...copy}
+                tabs={[
+                  {
+                    label: "repository.ts",
+                    language: "typescript",
+                    code: CONTACT_REPOSITORY,
+                  },
+                  {
+                    label: "route.ts",
+                    language: "typescript",
+                    code: CONTACT_ROUTE,
+                  },
+                  {
+                    label: "widget.tsx",
+                    language: "typescript",
+                    code: CONTACT_WIDGET,
+                  },
+                ]}
+              />
+            </MobileReveal>
+          </StepRow>
+          <StepRow
             n={4}
             title={t("framework.steps.add.title")}
             body={renderRich(t("framework.steps.add.body"))}
@@ -934,28 +938,28 @@ export function TanstackPage({
         </Div>
       </PageSection>
 
-      {/* ── What already runs on it: one dark band, real endpoint counts ── */}
+      {/* ── What already runs on it: real endpoint counts ── */}
       <Section
         id="modules"
-        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-400/30 dark:bg-linear-to-b dark:from-sky-950/70 dark:to-slate-900"
+        className="scroll-mt-20 border-y border-border bg-muted/50 py-12 md:py-20"
       >
         <Div className={CONTAINER}>
           <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
             <Div className="min-w-0">
-              <Span className="mb-3 block text-xs font-semibold uppercase tracking-[0.14em] text-sky-400">
+              <Span className="mb-3 block text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                 {t("modules.eyebrow")}
               </Span>
-              <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance text-white md:text-4xl">
+              <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance text-foreground md:text-4xl">
                 {t("modules.title")}
               </H2>
-              <P className="mt-4 text-base leading-relaxed text-slate-300 md:text-lg">
+              <P className="mt-4 text-base leading-relaxed text-muted-foreground md:text-lg">
                 {t("modules.intro")}
               </P>
               <Div className="mt-8 flex items-baseline gap-3">
-                <Span className="text-5xl font-semibold tracking-tight text-white tabular-nums md:text-6xl">
+                <Span className="text-5xl font-semibold tracking-tight text-foreground tabular-nums md:text-6xl">
                   {moduleTotal}
                 </Span>
-                <Span className="text-sm text-slate-400">
+                <Span className="text-sm text-muted-foreground">
                   {t("modules.total", {
                     count: MODULES.length,
                     total: endpointsRounded,
@@ -966,7 +970,7 @@ export function TanstackPage({
                 href={`${GITHUB_REPO_URL}/tree/dev/src`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sky-400 underline-offset-4 hover:underline"
+                className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
                 {t("modules.source")}
                 <ArrowRight className="size-4" />
@@ -985,18 +989,18 @@ export function TanstackPage({
                       href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_2.5rem]"
+                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-background sm:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_2.5rem]"
                     >
-                      <Icon className="size-4 text-sky-400" />
-                      <Span className="text-sm font-medium leading-snug text-slate-100">
+                      <Icon className="size-4 text-primary" />
+                      <Span className="text-sm font-medium leading-snug text-foreground">
                         {t(`modules.items.${key}`)}
                       </Span>
-                      <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
+                      <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-border sm:order-none sm:col-span-1">
                         <Span
-                          className={`block h-full rounded-full bg-linear-to-r from-sky-500 to-primary group-hover:from-sky-400 ${barWidthClass(count / moduleMax)}`}
+                          className={`block h-full rounded-full bg-primary ${barWidthClass(count / moduleMax)}`}
                         />
                       </Span>
-                      <Span className="text-right text-sm font-medium text-slate-300 tabular-nums">
+                      <Span className="text-right text-sm font-medium text-muted-foreground tabular-nums">
                         {count}
                       </Span>
                     </ExternalLink>
@@ -1004,19 +1008,16 @@ export function TanstackPage({
                 })}
             </Div>
           </Div>
-          <Div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:mt-12 md:grid-cols-3">
+          <Div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-border bg-border md:mt-12 md:grid-cols-3">
             {MATURITY.map(({ key, dot }) => (
-              <Div
-                key={key}
-                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-slate-900/90"
-              >
+              <Div key={key} className="bg-card px-4 py-3 md:p-5">
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
-                  <H3 className="text-sm font-semibold tracking-tight text-white md:text-base">
+                  <H3 className="text-sm font-semibold tracking-tight text-foreground md:text-base">
                     {t(`framework.maturity.${key}.title`)}
                   </H3>
                 </Div>
-                <P className="mt-1 text-sm leading-relaxed text-slate-400 md:mt-1.5">
+                <P className="mt-1 text-sm leading-relaxed text-muted-foreground md:mt-1.5">
                   {t(`framework.maturity.${key}.body`, { appName })}
                 </P>
               </Div>
@@ -1288,15 +1289,18 @@ export function TanstackPage({
                 ? t("uncensored.titleOne")
                 : t("uncensored.title")
             }
-            body={renderRich(
-              worldview === null
-                ? t("uncensored.introOne")
-                : t("uncensored.intro"),
-            )}
-            bodyOnPhone={false}
+            body={
+              worldview === null ? undefined : renderRich(t("uncensored.intro"))
+            }
           />
           <Div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <Div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+            <Div
+              className={
+                worldview === null
+                  ? ""
+                  : "grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0"
+              }
+            >
               <Div className="flex min-w-0 flex-col p-5 md:p-6">
                 <CardLabel>{t("uncensored.abliterated.label")}</CardLabel>
                 <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
@@ -1305,13 +1309,9 @@ export function TanstackPage({
                 <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
                   {t("uncensored.abliterated.body")}
                 </P>
-                {worldview !== null && abliteratedChips}
+                {abliteratedChips}
               </Div>
-              {worldview === null ? (
-                <Div className="flex min-w-0 flex-col justify-center p-5 md:p-6">
-                  {abliteratedChips}
-                </Div>
-              ) : (
+              {worldview !== null && (
                 <Div className="flex min-w-0 flex-col bg-primary/5 p-5 md:p-6">
                   <Div className="flex items-center gap-2">
                     <Flame className="size-4 text-primary" />
@@ -1384,7 +1384,7 @@ export function TanstackPage({
               external
             />
             <Cta
-              href={`/${locale}/${API_UNLOCK_PATH}`}
+              href="#api"
               label={t("hero.ctaApi")}
               icon={Key}
               variant="secondary"

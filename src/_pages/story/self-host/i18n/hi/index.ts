@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
       "Windows, macOS और Linux के लिए फ़्री। 5 से 15 मिनट में तैयार, करीब 5 GB।",
     noPlan:
       "AI प्लान नहीं है? {{appName}} खाते से बिना सेंसर वाले मॉडल चलाएँ, {{subPrice}} महीने से",
+    creditBilling: "मॉडल अनुरोधों में क्रेडिट खर्च होते हैं।",
     receipt: {
       caption:
         "मालिक को दिखने वाली रसीद का उदाहरण: ChatGPT प्लान पर {{cost}} अतिरिक्त खर्च, API की दर पर {{value}}।",
@@ -57,11 +58,6 @@ export const translations: typeof enTranslations = {
     title: "जो प्लान है, वही लगाइए। जो कमी है, जोड़ लीजिए।",
     intro:
       "हर विकल्प अकेले भी चलता है। एक ही इंस्टेंस पर इन्हें मिलाएँ और हर चैट में मॉडल चुनें।",
-    shot: {
-      alt: "{{appName}} सेटअप विज़र्ड, स्टेप 3: AI प्रोवाइडर जोड़ें",
-      caption:
-        "सेटअप विज़र्ड, 3 में से स्टेप 3। इसे इस मशीन पर Claude Code मिल गया, इसलिए API key की ज़रूरत नहीं।",
-    },
     plans: {
       title: "ChatGPT, Claude या Google",
       body: "ऐप आपकी मशीन पर उसी कंपनी का CLI चलाता है। आप एक बार साइन इन करते हैं, मॉडल CLI से आते हैं।",

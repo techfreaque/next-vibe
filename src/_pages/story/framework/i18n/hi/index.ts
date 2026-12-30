@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     stats: {
       endpoints: "टाइप्ड endpoints, पूरे repo में",
       languages: "भाषाएँ पहले से शामिल",
-      models: "चैट मॉडल, एक API key",
     },
+    ctaSource: "एंडपॉइंट देखें",
     ctaGithub: "GitHub से clone करें",
     ctaApi: "होस्टेड API इस्तेमाल करें",
     meta: "MIT + फ़्रेमवर्क कोर के लिए GPL-3.0। TypeScript, Bun, Drizzle, Zod।",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "होस्टेड API",
-    title: "कोई सेटअप नहीं। {{modelCount}} मॉडल, एक key।",
+    title: "{{modelCount}} चैट मॉडल। एक API कुंजी।",
     intro:
       "मेनस्ट्रीम और अनसेंसर्ड मॉडल, एक ही API पर। यह OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। आपके कोड में बस तीन बदलाव: base URL, key और एक model id।",
     step1: {
@@ -118,8 +118,6 @@ export const translations: typeof enTranslations = {
       "API keys पेज पर एक बार 18+ कन्फ़र्म करें। तब तक अनसेंसर्ड मॉडल 403 `uncensored_consent_required` लौटाते हैं, और कुछ भी चार्ज नहीं होता।",
     allModels: "सभी अनसेंसर्ड मॉडल",
     titleOne: "उसी key पर अनसेंसर्ड मॉडल।",
-    introOne:
-      "वही key, वही endpoints। हर request में model ID से uncensored मॉडल चुनिए।",
   },
   agentSubscriptions: {
     title: "अपने प्लान पर एजेंट चलाएँ",

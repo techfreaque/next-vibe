@@ -20,8 +20,8 @@ export const translations: typeof enTranslations = {
     stats: {
       endpoints: "typovaných koncových bodov v celom repozitári",
       languages: "dostupné jazyky",
-      models: "četovacie modely na jeden kľúč API",
     },
+    ctaSource: "Pozrieť endpoint",
     ctaGithub: "Naklonovať z GitHubu",
     ctaApi: "Použiť hostované API",
     meta: "MIT + GPL-3.0 pre jadro frameworku. TypeScript, Bun, Drizzle, Zod.",
@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Hostované API",
-    title: "Nič neinštaluješ. {{modelCount}} modelov, jeden kľúč.",
+    title: "{{modelCount}} modelov chatu. Jeden kľúč API.",
     intro:
       "Bežné modely aj modely bez cenzúry cez jedno API. Podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeníš tri veci: základnú URL, kľúč a ID modelu.",
     step1: {
@@ -120,8 +120,6 @@ export const translations: typeof enTranslations = {
       "Na stránke kľúčov API raz potvrď, že máš aspoň 18 rokov. Dovtedy volania modelov bez cenzúry vrátia 403 `uncensored_consent_required` a kredity sa neodpočítajú.",
     allModels: "Všetky modely bez cenzúry",
     titleOne: "Necenzurované modely na tom istom kľúči.",
-    introOne:
-      "Rovnaký kľúč, rovnaké koncové body. Necenzurovaný model si vyberieš pri každej požiadavke podľa jeho ID.",
   },
   agentSubscriptions: {
     title: "Spúšťaj agentov cez svoje predplatné",

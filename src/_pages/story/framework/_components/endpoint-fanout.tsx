@@ -36,40 +36,22 @@ export function EndpointFanout({
 }): JSX.Element {
   return (
     <Div className="relative min-w-0">
-      <Div
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-8 -top-10 bottom-0 rounded-full bg-primary/15 blur-3xl dark:bg-primary/25"
-      />
-      <Div className="vibe-static-code relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl ring-1 shadow-primary/10 ring-white/5 dark:border-primary/40 dark:bg-[#0a1020] dark:shadow-primary/30 dark:ring-primary/20">
+      <Div className="vibe-static-code overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
         <Div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
-          <Span className="size-2.5 rounded-full bg-slate-700" />
-          <Span className="size-2.5 rounded-full bg-slate-700" />
-          <Span className="size-2.5 rounded-full bg-slate-700" />
-          <Span className="ml-2 truncate font-mono text-xs text-slate-400">
-            {filename}
-          </Span>
+          <Span className="font-mono text-xs text-slate-300">{filename}</Span>
         </Div>
-        <Div className="relative">
-          <StaticCode code={code} language="typescript" />
-          <Span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-slate-950 to-transparent sm:hidden dark:from-[#0a1020]"
-          />
-        </Div>
+        <StaticCode code={code} language="typescript" />
         <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-800 bg-slate-900/80 px-4 py-2.5 font-mono text-xs">
-          <Span className="text-emerald-400">{genLabel}</Span>
+          <Span className="text-slate-100">{genLabel}</Span>
           <Span className="text-slate-400">{genNote}</Span>
         </Div>
       </Div>
-      <Div className="relative mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <Div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {surfaces.map(({ key, icon: Icon, title, detail, mono }) => (
-          <Div
-            key={key}
-            className="min-w-0 rounded-lg border border-border bg-card/95 px-3 py-2.5 shadow-xs backdrop-blur"
-          >
+          <Div key={key} className="min-w-0 bg-card px-3 py-2.5">
             <Div className="flex items-center gap-2">
               <Icon className="size-3.5 shrink-0 text-primary" />
-              <Span className="truncate text-xs font-semibold text-foreground">
+              <Span className="text-xs font-semibold text-foreground">
                 {title}
               </Span>
             </Div>
@@ -85,7 +67,7 @@ export function EndpointFanout({
           </Div>
         ))}
       </Div>
-      <Div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
+      <Div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <Span className="mr-0.5 text-xs font-medium text-muted-foreground">
           {more.label}
         </Span>

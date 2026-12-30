@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
       "Kostenlos für Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
     noPlan:
       "Kein KI-Abo? Nimm ein {{appName}}-Konto mit unzensierten Modellen, ab {{subPrice}} im Monat",
+    creditBilling: "Modellanfragen werden in Credits abgerechnet.",
     receipt: {
       caption:
         "Beispielbeleg: {{cost}} echte Kosten über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
@@ -61,11 +62,6 @@ export const translations: typeof enTranslations = {
     title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
       "Jede Option funktioniert für sich. Kombiniere sie auf einer Instanz und wähle das Modell pro Chat.",
-    shot: {
-      alt: "Der Einrichtungsassistent von {{appName}}, Schritt 3: KI-Anbieter verbinden",
-      caption:
-        "Einrichtungsassistent, Schritt 3 von 3. Claude Code auf diesem Rechner erkannt, kein API-Schlüssel nötig.",
-    },
     plans: {
       title: "ChatGPT, Claude oder Google",
       body: "Die App startet die CLI des Anbieters auf deinem Rechner. Du meldest dich einmal an, die Modelle liefert die CLI.",

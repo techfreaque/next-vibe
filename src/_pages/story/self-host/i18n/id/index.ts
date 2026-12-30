@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
       "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
     noPlan:
       "Belum punya paket AI? Pakai akun {{appName}} dengan model tanpa sensor, mulai {{subPrice}} per bulan",
+    creditBilling: "Setiap permintaan ke model memakai kredit.",
     receipt: {
       caption:
         "Contoh rincian biaya untuk pemilik: biaya tambahan {{cost}} dengan paket ChatGPT, atau {{value}} sesuai tarif API.",
@@ -61,11 +62,6 @@ export const translations: typeof enTranslations = {
     title: "Pakai paket yang sudah ada. Tambah yang belum ada.",
     intro:
       "Tiap opsi bisa dipakai sendiri. Gabungkan di satu instance dan pilih modelnya per chat.",
-    shot: {
-      alt: "Wizard penyiapan {{appName}}, langkah 3: hubungkan penyedia AI",
-      caption:
-        "Wizard penyiapan, langkah 3 dari 3. Claude Code sudah terdeteksi di komputer ini, jadi tidak perlu kunci API.",
-    },
     plans: {
       title: "ChatGPT, Claude, atau Google",
       body: "Aplikasi menjalankan CLI resmi dari penyedianya di komputer Anda. Cukup masuk sekali, modelnya datang dari CLI itu.",

@@ -5,10 +5,10 @@
  * one private chat with agents on top, or a developer who wants to own the
  * stack. Order: hero (problem, one download CTA, a real chat answer with its
  * owner receipt, a text link for visitors without a plan) -> pick your AI
- * (a real setup wizard screenshot, subscription CLIs with their models from
- * the catalog, an unbottled.ai account for uncensored models, own keys) ->
- * what the install contains -> control (cost, pacing, reserve, what leaves
- * the machine) -> download -> developer and server commands -> FAQ ->
+ * (subscription CLIs with models from the catalog, an unbottled.ai account
+ * for uncensored models, own keys) -> download -> what the install contains ->
+ * control (cost, pacing, reserve, what leaves the machine) -> developer and
+ * server commands -> FAQ ->
  * closing CTA. Model names, counts and prices come from code; only the
  * download buttons, copy buttons and prereq tabs hydrate.
  */
@@ -42,7 +42,6 @@ import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { UserCheck } from "next-vibe/ui/components/icons/UserCheck";
 import { Users } from "next-vibe/ui/components/icons/Users";
-import { Image } from "next-vibe/ui/components/image";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
@@ -243,11 +242,11 @@ function Hero({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   return (
-    <Section className="relative overflow-hidden border-b border-border bg-linear-to-b from-primary/[0.07] via-background to-background">
+    <Section className="border-b border-border bg-background">
       <Div
         className={cn(
           SITE_CONTAINER,
-          "grid items-center gap-10 pt-10 pb-14 md:pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14",
+          "grid items-center gap-7 py-9 md:gap-10 md:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14",
         )}
       >
         <Div className="min-w-0">
@@ -263,8 +262,12 @@ function Hero({
           <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
             {t("hero.subtitle")}
           </P>
-          <CtaRow className="mt-8">
-            <HeroDownload label={t("hero.ctaStart")} />
+          <CtaRow className="mt-6">
+            <HeroDownload
+              label={t("hero.ctaStart")}
+              copyLabel={t("hero.copyLink")}
+              copiedLabel={t("hero.copied")}
+            />
             <Cta
               href={GITHUB_REPO_URL}
               label={t("hero.ctaGithub")}
@@ -273,11 +276,8 @@ function Hero({
               external
             />
           </CtaRow>
-          <P className="mt-3 hidden text-sm text-muted-foreground sm:block">
+          <P className="mt-3 text-sm text-muted-foreground">
             {t("hero.ctaMeta")}
-          </P>
-          <P className="mt-3 text-sm text-muted-foreground sm:hidden">
-            {t("downloadMobile")}
           </P>
           <P className="mt-5 border-t border-border pt-4 text-sm">
             <Link
@@ -286,12 +286,15 @@ function Hero({
             >
               {t("hero.noPlan", { appName, subPrice })}
               <ArrowRight className="ml-1 inline h-4 w-4 align-[-3px]" />
-            </Link>
+            </Link>{" "}
+            <Span className="text-muted-foreground">
+              {t("hero.creditBilling")}
+            </Span>
           </P>
         </Div>
 
         <Div className="min-w-0">
-          <Div className="overflow-hidden rounded-2xl border border-border bg-background shadow-xl shadow-primary/5 ring-1 ring-black/5 dark:ring-white/5">
+          <Div className="overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
             <Div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-2.5">
               <Div className="flex gap-1.5">
                 <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
@@ -353,62 +356,6 @@ function ProofRow({
   );
 }
 
-/** Languages the setup wizard screenshot exists in; others show English. */
-const SHOT_LANGUAGES = new Set(["en", "de"]);
-/** Pixel size of the setup wizard screenshots: 2x captures of the CLI detection in the AI step. */
-const WIZARD_SHOT = { width: 1136, height: 300 } as const;
-
-/** A real screenshot of the setup wizard's AI step on a dev instance, light and dark. */
-function WizardShot({
-  locale,
-  appName,
-}: {
-  locale: CountryLanguage;
-  appName: string;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const language = locale.split("-")[0] ?? "en";
-  const base = `/images/self-host/setup-wizard-${SHOT_LANGUAGES.has(language) ? language : "en"}`;
-  const alt = t("power.shot.alt", { appName });
-  const imgClass = "h-auto w-full";
-  return (
-    <Div className="min-w-0">
-      <Div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-primary/5 ring-1 ring-black/5 dark:ring-white/5">
-        <Div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-2.5">
-          <Div className="flex gap-1.5">
-            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
-          </Div>
-          <Span className="flex min-w-0 items-center gap-1.5 truncate rounded-md bg-background px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
-            <Laptop className="h-3 w-3 shrink-0" />
-            {LOCAL_URL}
-          </Span>
-        </Div>
-        <Image
-          src={`${base}-light.jpg`}
-          alt={alt}
-          width={WIZARD_SHOT.width}
-          height={WIZARD_SHOT.height}
-          unoptimized
-          className={cn(imgClass, "block dark:hidden")}
-        />
-        <Image
-          src={`${base}-dark.jpg`}
-          alt={alt}
-          width={WIZARD_SHOT.width}
-          height={WIZARD_SHOT.height}
-          unoptimized
-          className={cn(imgClass, "hidden dark:block")}
-        />
-      </Div>
-      <P className="mt-3 px-1 text-sm leading-relaxed text-muted-foreground">
-        {t("power.shot.caption", { appName })}
-      </P>
-    </Div>
-  );
-}
-
 function PlanRow({
   locale,
   account,
@@ -447,7 +394,7 @@ function PlanRow({
         {models.map(({ name, icon }) => (
           <Span
             key={name}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]"
           >
             <Icon icon={icon} className="h-3 w-3 shrink-0" />
             {name}
@@ -480,7 +427,7 @@ function PowerSection({
       title={t("power.title")}
       intro={t("power.intro")}
     >
-      <Div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
+      <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-8">
         <Div className="min-w-0">
           <H3 className="text-xl font-semibold tracking-tight">
             {t("power.plans.title")}
@@ -488,12 +435,7 @@ function PowerSection({
           <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
             {t("power.plans.body")}
           </P>
-          <Div className="mt-6">
-            <WizardShot locale={locale} appName={appName} />
-          </Div>
-        </Div>
-        <Div className="min-w-0">
-          <Div className="flex flex-col gap-3">
+          <Div className="mt-4 flex flex-col gap-2">
             {SUBSCRIPTION_ACCOUNTS.map((account) => (
               <PlanRow
                 key={account}
@@ -520,51 +462,51 @@ function PowerSection({
             />
           </Div>
         </Div>
-      </Div>
 
-      <Div className="mt-12 grid gap-4 lg:grid-cols-2">
-        <Div
-          id="account"
-          className="flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-xs ring-1 ring-primary/15 md:p-6"
-        >
-          <Div className="flex items-center gap-3">
-            <IconTile icon={ShieldOff} />
-            <H3 className="text-base font-semibold tracking-tight">
-              {t("power.account.title", vars)}
-            </H3>
-            <Span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary dark:bg-primary/25 dark:text-foreground">
-              {t("power.account.badge")}
-            </Span>
-          </Div>
-          <P className="text-sm leading-relaxed text-muted-foreground">
-            {t("power.account.body", vars)}
-          </P>
-          <Div className="mt-auto">
-            <CardLink
-              href={`/${locale}/subscription/overview`}
-              label={t("power.account.cta", { subPrice })}
-            />
-          </Div>
-        </Div>
-        <Div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
-          <Div className="flex items-center gap-3">
-            <IconTile icon={Key} muted />
-            <H3 className="text-base font-semibold tracking-tight">
-              {t("power.keys.title")}
-            </H3>
-          </Div>
-          <P className="text-sm leading-relaxed text-muted-foreground">
-            {t("power.keys.body", vars)}
-          </P>
-          <Div className="mt-auto flex flex-wrap gap-1.5 pt-1">
-            {KEY_PROVIDERS.map((key) => (
-              <Span
-                key={key}
-                className="rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium text-foreground"
-              >
-                {t(`power.keys.providers.${key}`)}
+        <Div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <Div
+            id="account"
+            className="flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-xs ring-1 ring-primary/15 md:p-6"
+          >
+            <Div className="flex flex-wrap items-center gap-3">
+              <IconTile icon={ShieldOff} />
+              <H3 className="text-base font-semibold tracking-tight">
+                {t("power.account.title", vars)}
+              </H3>
+              <Span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary dark:bg-primary/25 dark:text-foreground">
+                {t("power.account.badge")}
               </Span>
-            ))}
+            </Div>
+            <P className="text-sm leading-relaxed text-muted-foreground">
+              {t("power.account.body", vars)}
+            </P>
+            <Div className="mt-auto">
+              <CardLink
+                href={`/${locale}/subscription/overview`}
+                label={t("power.account.cta", { subPrice })}
+              />
+            </Div>
+          </Div>
+          <Div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+            <Div className="flex items-center gap-3">
+              <IconTile icon={Key} muted />
+              <H3 className="text-base font-semibold tracking-tight">
+                {t("power.keys.title")}
+              </H3>
+            </Div>
+            <P className="text-sm leading-relaxed text-muted-foreground">
+              {t("power.keys.body", vars)}
+            </P>
+            <Div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+              {KEY_PROVIDERS.map((key) => (
+                <Span
+                  key={key}
+                  className="rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium text-foreground"
+                >
+                  {t(`power.keys.providers.${key}`)}
+                </Span>
+              ))}
+            </Div>
           </Div>
         </Div>
       </Div>
@@ -941,13 +883,9 @@ export function TanstackPage({
         subscriptionModels={subscriptionModels}
       />
 
-      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
-
-      <ControlSection locale={locale} appName={appName} />
-
       <PageSection
         id="download"
-        tone="muted"
+        className="border-t border-border py-8 md:py-12"
         label={downloadT("eyebrow")}
         title={downloadT("title")}
         intro={downloadT("intro")}
@@ -961,6 +899,7 @@ export function TanstackPage({
             copiedLabel={t("hero.copied")}
           />
         </Div>
+        <ProofRow locale={locale} appName={appName} className="mb-5" />
         <InstallerDownload
           locale={locale}
           downloads={downloads}
@@ -969,14 +908,17 @@ export function TanstackPage({
         />
       </PageSection>
 
+      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
+
+      <ControlSection locale={locale} appName={appName} />
+
       <StartSection locale={locale} appName={appName} />
 
       <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
 
       <Section id="help" className="scroll-mt-20 pt-12 pb-16 md:pt-16 md:pb-20">
         <Div className={SITE_CONTAINER}>
-          {/* Always-dark closing band: the one place the page changes surface. */}
-          <Div className="dark rounded-2xl border border-primary/40 bg-zinc-950 px-6 py-12 text-center text-foreground shadow-xl dark:border-primary/60 dark:bg-zinc-900 shadow-primary/10 ring-1 ring-primary/20 md:px-12 md:py-14">
+          <Div className="rounded-2xl border border-border bg-card px-6 py-10 text-center md:px-12 md:py-14">
             <H2 className="mx-auto max-w-2xl border-none pb-0 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
               {t("final.title")}
             </H2>
@@ -984,7 +926,11 @@ export function TanstackPage({
               {t("final.subtitle")}
             </P>
             <CtaRow centered className="mt-8">
-              <HeroDownload label={t("hero.ctaStart")} />
+              <HeroDownload
+                label={t("hero.ctaStart")}
+                copyLabel={t("hero.copyLink")}
+                copiedLabel={t("hero.copied")}
+              />
               <Cta
                 href={GITHUB_REPO_URL}
                 label={t("hero.ctaGithub")}
@@ -993,11 +939,6 @@ export function TanstackPage({
                 external
               />
             </CtaRow>
-            <ProofRow
-              locale={locale}
-              appName={appName}
-              className="mt-5 items-center justify-center"
-            />
             <Div className="mx-auto mt-8 flex max-w-xl flex-col items-center gap-1 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:justify-center sm:gap-3">
               <Span className="inline-flex items-center gap-2">
                 <MessageSquare className="h-4 w-4 shrink-0" />

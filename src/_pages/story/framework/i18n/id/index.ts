@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     stats: {
       endpoints: "endpoint bertipe di seluruh repo",
       languages: "bahasa bawaan",
-      models: "model chat, satu API key",
     },
+    ctaSource: "Lihat endpoint",
     ctaGithub: "Clone di GitHub",
     ctaApi: "Pakai API hosted kami",
     meta: "MIT + GPL-3.0 untuk inti framework. TypeScript, Bun, Drizzle, Zod.",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API hosted",
-    title: "Tanpa setup. {{modelCount}} model, satu key.",
+    title: "{{modelCount}} model chat. Satu kunci API.",
     intro:
       "Model mainstream dan tanpa sensor lewat satu API. API ini mendukung OpenAI Chat Completions dan Responses, serta Anthropic Messages. Kode Anda cukup diubah di tiga tempat: base URL, key, dan model id.",
     step1: {
@@ -119,8 +119,6 @@ export const translations: typeof enTranslations = {
       "Konfirmasi usia 18+ sekali di halaman API keys. Sebelum itu, model tanpa sensor menjawab 403 `uncensored_consent_required`, dan tidak ada biaya.",
     allModels: "Semua model tanpa sensor",
     titleOne: "Model tanpa sensor dengan key yang sama.",
-    introOne:
-      "Key yang sama, endpoint yang sama. Pilih model tanpa sensor per request lewat ID modelnya.",
   },
   agentSubscriptions: {
     title: "Jalankan agen dengan langganan Anda",

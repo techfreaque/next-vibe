@@ -17,8 +17,8 @@ export const translations = {
     stats: {
       endpoints: "typed endpoints across the repo",
       languages: "languages built in",
-      models: "chat models, one API key",
     },
+    ctaSource: "Explore the endpoint",
     ctaGithub: "Clone on GitHub",
     ctaApi: "Use the hosted API",
     meta: "MIT + GPL-3.0 for the framework core. TypeScript, Bun, Drizzle, Zod.",
@@ -49,7 +49,7 @@ export const translations = {
   },
   quickstart: {
     eyebrow: "Hosted API",
-    title: "No setup. {{modelCount}} models, one key.",
+    title: "{{modelCount}} chat models. One API key.",
     intro:
       "Mainstream and uncensored models over one API. It speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code needs three changes: the base URL, the key and a model id.",
     step1: {
@@ -117,8 +117,6 @@ export const translations = {
       "Confirm 18+ once on the API keys page. Until then uncensored models answer 403 `uncensored_consent_required`, and nothing is charged.",
     allModels: "All uncensored models",
     titleOne: "Uncensored models on the same key.",
-    introOne:
-      "Same key, same endpoints. Pick an uncensored model per request with its model id.",
   },
   agentSubscriptions: {
     title: "Run agents on your subscriptions",

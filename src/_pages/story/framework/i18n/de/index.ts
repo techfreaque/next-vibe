@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
     stats: {
       endpoints: "typisierte Endpoints im gesamten Repo",
       languages: "Sprachen eingebaut",
-      models: "Chat-Modelle, ein API-Schlüssel",
     },
+    ctaSource: "Endpunkt ansehen",
     ctaGithub: "Auf GitHub klonen",
     ctaApi: "Gehostete API nutzen",
     meta: "MIT + GPL-3.0 für den Framework-Kern. TypeScript, Bun, Drizzle, Zod.",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Gehostete API",
-    title: "Ohne Einrichtung. {{modelCount}} Modelle, ein Schlüssel.",
+    title: "{{modelCount}} Chatmodelle. Ein API-Schlüssel.",
     intro:
       "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
@@ -118,8 +118,6 @@ export const translations: typeof enTranslations = {
       "18+ einmal auf der API-Schlüssel-Seite bestätigen. Bis dahin antworten unzensierte Modelle mit 403 `uncensored_consent_required`, und nichts wird berechnet.",
     allModels: "Alle unzensierten Modelle",
     titleOne: "Unzensierte Modelle mit demselben Schlüssel.",
-    introOne:
-      "Gleicher Schlüssel, gleiche Endpoints. Das unzensierte Modell wählst du pro Anfrage über die Modell-ID.",
   },
   agentSubscriptions: {
     title: "Agenten mit deinem KI-Abo",
