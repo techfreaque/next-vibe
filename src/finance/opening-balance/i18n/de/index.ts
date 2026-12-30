@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  tag: "Eröffnungsbilanz",
-  title: "Eröffnungsbilanz",
+  tag: "Eröffnungsbilanz (bisherige Kontostände)",
+  title: "Eröffnungsbilanz (bisherige Kontostände)",
   description:
     "Übernimm Salden und offene Posten aus deinem bisherigen System. Du erhältst eine Eröffnungsbuchung zum Stichtag und kannst offene Rechnungen sofort bezahlen.",
   bank: {
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     unavailable: "Die Bank ist noch nicht eingerichtet",
     unavailableHint:
       "Bereite zuerst deine Buchhaltung vor. Danach kannst du den Betrag auf der Bank eintragen.",
-    fullImport: "Vorhandene Kontostände und unbezahlte Rechnungen übernehmen",
+    fullImport: "Alte Kontostände und offene Rechnungen übernehmen",
   },
   previewTitle: "Eröffnungsbilanz prüfen",
   previewDescription:

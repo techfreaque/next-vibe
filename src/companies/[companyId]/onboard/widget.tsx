@@ -78,7 +78,20 @@ function FirstPeriodFields({ existing }: { existing: boolean }): JSX.Element {
   };
 
   return (
-    <SectionGroup title={t("post.period.title")}>
+    <SectionGroup
+      title={t("post.period.title")}
+      subtitle={
+        opening && !existing
+          ? t("post.period.proposal", {
+              name,
+              start: formatDocDate(start, locale),
+              end: formatDocDate(end, locale),
+            })
+          : undefined
+      }
+      collapsible={!existing}
+      defaultOpen={!opening}
+    >
       {existing ? (
         <P className="text-sm text-muted-foreground">{t("post.period.kept")}</P>
       ) : (

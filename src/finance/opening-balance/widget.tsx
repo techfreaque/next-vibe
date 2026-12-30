@@ -387,7 +387,7 @@ export default function OpeningBalanceWidget({
         <Button
           type="button"
           variant="outline"
-          className="self-start"
+          className="min-h-11 max-w-full self-start whitespace-normal text-left"
           disabled={pending}
           onClick={() => {
             reset();

@@ -1,5 +1,6 @@
 "use client";
 
+import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -7,6 +8,7 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
@@ -46,11 +48,26 @@ export function CompanyCreateContainer({
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
+  const form = useWidgetForm<typeof definition.POST>();
   const workspace = useWorkspaceCompany();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const registered = useRef<string | undefined>(undefined);
   const created = Boolean(data?.result?.id);
+
+  useEffect(() => {
+    const country = getCountryFromLocale(locale);
+    if (
+      interactive &&
+      !responseOnly &&
+      !created &&
+      country !== "GLOBAL" &&
+      !form.getValues("details.country") &&
+      !form.getFieldState("details.country").isDirty
+    ) {
+      form.setValue("details.country", country);
+    }
+  }, [created, form, interactive, locale, responseOnly]);
 
   useEffect(() => {
     const company = data?.result;

@@ -18,16 +18,16 @@ export const translations: typeof enTranslations = {
     title: "Buchhaltung einrichten",
     titleShort: "Buchhaltung einrichten",
     description:
-      "Richte den Kontenrahmen ein und bereite Kassen- und Bankkonten für Buchungen vor.",
+      "Bereite Bank, Kasse und Steuern vor, damit du Geld und Rechnungen erfassen kannst.",
     companyId: { label: "Unternehmen", description: "Unternehmen" },
     country: {
       genericPreview:
-        "Legt einen allgemeinen Kontenrahmen an. Richte vor dem Ausstellen von Rechnungen die Steuersätze ein.",
+        "Deine allgemeinen Kategorien für Geld werden vorbereitet. Ergänze vor der ersten Rechnung die Steuersätze.",
       regionalPreview:
-        "Verwendet den Kontenrahmen und die Umsatzsteuersätze des ausgewählten Landes.",
+        "Die Kategorien für dein Geld und die Steuersätze richten sich nach dem Land deiner Firma.",
       label: "Land für deine Buchhaltung",
       description:
-        "Wähle für ein Unternehmen mit Sitz in Österreich oder Deutschland den passenden Kontenrahmen. Für alle anderen Länder verwende den allgemeinen Kontenrahmen.",
+        "Wähle das Land deiner Firma. Ist es hier nicht aufgeführt, wähle „Anderes Land“.",
       placeholder: "Land auswählen",
     },
     period: {
@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
       name: "Name des Zeitraums",
       start: "Startdatum",
       end: "Enddatum",
-      proposal: "Vorgeschlagene Periode {{name}}, {{start}} bis {{end}}",
-      kept: "Der bestehende Buchungskalender bleibt erhalten.",
+      proposal: "{{name}} ({{start}} bis {{end}})",
+      kept: "Deine bisherigen Zeiträume bleiben erhalten.",
       invalid:
         "Gib einen Periodennamen und ein Enddatum am oder nach dem Startdatum ein.",
       opened: "{{name}} ist für Buchungen geöffnet.",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
           "Prüfe den bestehenden Kontenrahmen, bevor du die Vorlage wechselst.",
       },
       profileMismatch:
-        "Wähle den Kontenrahmen passend zum Land im Unternehmensprofil.",
+        "Wähle das Land, das unter der Adresse deiner Firma steht. Fehlt es dort, ergänze es zuerst in den Firmenangaben.",
       server: {
         title: "Serverfehler",
         description: "Einrichtung konnte nicht abgeschlossen werden",

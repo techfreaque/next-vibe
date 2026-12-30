@@ -34,6 +34,7 @@ import accountList from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { pickOwnerContributionAccount } from "@/chart-of-accounts/shared/owner-equity";
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
+import companyDefinition from "@/companies/[companyId]/get/definition";
 
 import type definition from "./definition";
 import { centsToAmount, parseCents } from "./parse";
@@ -63,6 +64,13 @@ export function OpeningBankBalance({
     endpoint: accountList.GET,
     requestData: { companyId, postableOnly: true, pageSize: 2000 },
     options: {},
+    logger,
+    user,
+  });
+  const companyRead = useApiQuery({
+    endpoint: companyDefinition.GET,
+    urlPathParams: { companyId },
+    options: { enabled: !companyCurrency },
     logger,
     user,
   });
@@ -109,7 +117,8 @@ export function OpeningBankBalance({
   };
 
   if (saved) {
-    const currency = bank?.balanceCurrency ?? companyCurrency;
+    const currency =
+      bank?.balanceCurrency ?? companyCurrency ?? companyRead.data?.currency;
     const savedAmount = currency
       ? formatMoney(centsToAmount(cents), currency, locale)
       : formatMoneyAmount(centsToAmount(cents), locale);
