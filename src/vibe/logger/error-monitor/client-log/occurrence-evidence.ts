@@ -1,5 +1,5 @@
 /**
- * What one browser failure looked like, in a few flat signals.
+ * What one browser failure or host diagnostic batch looked like.
  *
  * An error row stores only its newest sample, and the browser groups mix
  * endpoints, browsers and causes under one fingerprint. With one sample a
@@ -34,6 +34,14 @@ const REQUEST_RECEIPT_KEYS = [
   "handlerReceiptCancelled",
   "pendingHandshakeReceiptOutcome",
   "failedHandshakeReceiptOutcome",
+] as const;
+
+const HOST_DIAGNOSTIC_KEYS = [
+  "minioCause",
+  "redisCause",
+  "postgresApplication",
+  "postgresDiagnostic",
+  "postgresColumnContext",
 ] as const;
 
 /** Copied as they are. Ids are ours (request, build), never a person's. */
@@ -206,6 +214,48 @@ export function clientOccurrenceEvidence(
         evidence[key] = id;
         break;
       }
+    }
+  }
+  for (const record of metadata) {
+    const hostReceipt = metadataField(record, "hostRuntimeReceipt");
+    // Keep diagnostic labels with the host's batch before the next batch
+    // replaces the row metadata. Leave raw fields and nested samples there.
+    let hasHostDiagnostic = false;
+    for (const key of HOST_DIAGNOSTIC_KEYS) {
+      const label = metadataField(hostReceipt, key);
+      if (typeof label === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(label)) {
+        evidence[key] = label;
+        hasHostDiagnostic = true;
+      }
+    }
+    const sqlstate = metadataField(hostReceipt, "postgresSqlstate");
+    if (typeof sqlstate === "string" && /^[0-9A-Z]{5}$/.test(sqlstate)) {
+      evidence["postgresSqlstate"] = sqlstate;
+      hasHostDiagnostic = true;
+    }
+    if (hasHostDiagnostic) {
+      const node = metadataField(record, "reportedBy");
+      if (node === "s1" || node === "s2") {
+        evidence["reportedBy"] = node;
+      }
+      for (const key of ["firstSeen", "lastSeen"]) {
+        const time = metadataField(record, key);
+        if (
+          typeof time === "string" &&
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(time)
+        ) {
+          evidence[key] = time;
+        }
+      }
+      const count = metadataField(record, "occurrences");
+      if (
+        typeof count === "number" &&
+        Number.isSafeInteger(count) &&
+        count > 0
+      ) {
+        evidence["occurrences"] = count;
+      }
+      break;
     }
   }
   for (const record of metadata) {

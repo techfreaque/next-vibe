@@ -65,6 +65,47 @@ describe("clientOccurrenceEvidence", () => {
     expect(clientOccurrenceEvidence([{ tabId: "t" }])).toBeNull();
   });
 
+  it("keeps the host batch cause, size and original time without private fields", () => {
+    const firstSeen = "2026-12-29T21:41:50.123456789Z";
+    const lastSeen = "2026-12-29T21:42:04.007Z";
+    for (const { signals, privateFields } of [
+      {
+        signals: { minioCause: "replication-failed" },
+        privateFields: { objectKey: "private-name" },
+      },
+      {
+        signals: { redisCause: "aof-rewrite-failed" },
+        privateFields: { peerAddress: "192.0.2.2" },
+      },
+      {
+        signals: {
+          postgresApplication: "vibe-app",
+          postgresSqlstate: "57014",
+          postgresDiagnostic: "statement-timeout",
+        },
+        privateFields: { postgresBackendSamples: [{ backendPid: 1234 }] },
+      },
+    ]) {
+      const batch = { reportedBy: "s1", firstSeen, lastSeen, occurrences: 6 };
+      expect(
+        clientOccurrenceEvidence([
+          { ...batch, hostRuntimeReceipt: { ...signals, ...privateFields } },
+          { reportedBy: "s2", occurrences: 1, hostRuntimeReceipt: { minioCause: "other" } },
+        ]),
+      ).toEqual({ ...batch, ...signals });
+    }
+    expect(
+      clientOccurrenceEvidence([
+        {
+          hostRuntimeReceipt: {
+            minioCause: "private/path",
+            postgresSqlstate: "not a SQLSTATE",
+          },
+        },
+      ]),
+    ).toBeNull();
+  });
+
   it("keeps the record deadline state before any response headers", () => {
     const deadlineEvidence = {
       failurePhase: "fetch",
