@@ -279,6 +279,11 @@ export interface V1Totals {
   credits: number;
 }
 
+type FailoverBlock =
+  | "no-eligible-route"
+  | "route-refused"
+  | "already-failed-over";
+
 export interface V1Call {
   model: ChatModelOption;
   inference: InferenceRequest;
@@ -321,9 +326,11 @@ export interface V1Call {
    * The same call prepared on the model's next route (same selection as chat
    * turns: another provider, not held), for an upstream availability failure
    * before any output. Absent on a call that already is that failover, so a
-   * request moves at most once. Undefined when no route can take it.
+   * request moves at most once.
    */
-  nextRoute?: (() => Promise<V1Call | undefined>) | undefined;
+  nextRoute?:
+    | (() => Promise<V1Call | Exclude<FailoverBlock, "already-failed-over">>)
+    | undefined;
 }
 
 function requestContextError(locale: CountryLanguage): V1Error {
@@ -765,7 +772,7 @@ export async function prepareV1Call(
       outcome,
       requestSignal: input.request?.signal,
       nextRoute: allowFailover
-        ? async (): Promise<V1Call | undefined> => {
+        ? async () => {
             const next = await nextRouteAfter(
               model,
               payer,
@@ -773,7 +780,7 @@ export async function prepareV1Call(
               needsImageInput,
             );
             if (!next) {
-              return undefined;
+              return "no-eligible-route";
             }
             const prepared = await prepareV1Call(
               { ...input, model: next },
@@ -792,7 +799,7 @@ export async function prepareV1Call(
                   refusalCode: prepared.error.code,
                 },
               );
-              return undefined;
+              return "route-refused";
             }
             return prepared.call;
           }
@@ -1370,6 +1377,7 @@ function logUpstreamRateLimit(
   apiProvider: string,
   rateLimit: UpstreamRateLimit,
   rateLimitPhase: "completion" | "first-stream-event" | "opening-stream",
+  failoverBlockedBy: FailoverBlock | undefined,
 ): boolean {
   const providerAccountHeld =
     rateLimit.providerBudgetExhausted === true &&
@@ -1379,6 +1387,7 @@ function logUpstreamRateLimit(
     apiProvider,
     retryAfter: rateLimit.retryAfter,
     rateLimitPhase,
+    failoverBlockedBy,
     refusalDetail: {
       providerBudgetExhausted: rateLimit.providerBudgetExhausted,
       modelOverloaded: rateLimit.modelOverloaded,
@@ -1452,13 +1461,13 @@ async function failoverCall(
   call: V1Call,
   failureClass: string,
   phase: "completion" | "opening-stream",
-): Promise<V1Call | undefined> {
+): Promise<V1Call | FailoverBlock> {
   if (!call.nextRoute) {
-    return undefined;
+    return "already-failed-over";
   }
   const next = await call.nextRoute();
-  if (!next) {
-    return undefined;
+  if (typeof next === "string") {
+    return next;
   }
   call.logger.info(
     `[${call.logTag}] Route failover after an upstream failure`,
@@ -1621,22 +1630,25 @@ export async function runV1Generate(
       await call.bill(undefined, 0, undefined);
     }
     if (rateLimit) {
+      let failoverBlockedBy: FailoverBlock | undefined;
       if (canFailOverRateLimit(rateLimit, aborted || callerHungUp())) {
         const next = await failoverCall(
           call,
           "upstream_model_overloaded",
           "completion",
         );
-        if (next) {
+        if (typeof next !== "string") {
           await call.release?.();
           return await runV1Generate(next, runner, t);
         }
+        failoverBlockedBy = next;
       }
       const providerAccountHeld = logUpstreamRateLimit(
         call,
         call.inference.model.apiProvider,
         rateLimit,
         "completion",
+        failoverBlockedBy,
       );
       const rateLimitError = upstreamRateLimitError(
         rateLimit,
@@ -1655,6 +1667,7 @@ export async function runV1Generate(
     if (openingHeldRefusal) {
       return { ok: false, error: openingHeldRefusal };
     }
+    let failoverBlockedBy: FailoverBlock | undefined;
     if (
       !aborted &&
       !callerHungUp() &&
@@ -1662,10 +1675,11 @@ export async function runV1Generate(
     ) {
       // What the failed route charged is billed above (OpenUncensored).
       const next = await failoverCall(call, failureClass, "completion");
-      if (next) {
+      if (typeof next !== "string") {
         await call.release?.();
         return await runV1Generate(next, runner, t);
       }
+      failoverBlockedBy = next;
     }
     if (aborted) {
       settleDisconnected();
@@ -1679,7 +1693,7 @@ export async function runV1Generate(
       call.logger.error(`[${call.logTag}] Inference failed`, parsedError, {
         model: call.model.id,
         apiProvider: call.inference.model.apiProvider,
-        refusalDetail: { failureClass, aborted },
+        refusalDetail: { failureClass, aborted, failoverBlockedBy },
       });
     }
     return {
@@ -1854,23 +1868,26 @@ export async function runV1Stream(
     if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
       await call.bill(undefined, 0, undefined);
     }
+    let failoverBlockedBy: FailoverBlock | undefined;
     if (canFailOverRateLimit(openingRateLimit, abort.signal.aborted)) {
       const next = await failoverCall(
         call,
         "upstream_model_overloaded",
         "opening-stream",
       );
-      if (next) {
+      if (typeof next !== "string") {
         await call.release?.();
         requestSignal?.removeEventListener("abort", onRequestAbort);
         return await runV1Stream(next, runner, encoder, options);
       }
+      failoverBlockedBy = next;
     }
     const providerAccountHeld = logUpstreamRateLimit(
       call,
       run.model.apiProvider,
       openingRateLimit,
       rateLimitPhase,
+      failoverBlockedBy,
     );
     await call.release?.();
     complete();
@@ -1901,6 +1918,7 @@ export async function runV1Stream(
       requestContextError(call.locale ?? defaultLocale),
     );
   }
+  let failoverBlockedBy: FailoverBlock | undefined;
   if (
     openingFailure?.errorClass !== undefined &&
     !abort.signal.aborted &&
@@ -1914,7 +1932,7 @@ export async function runV1Stream(
       openingFailure.errorClass,
       "opening-stream",
     );
-    if (next) {
+    if (typeof next !== "string") {
       void iterator?.return?.().catch(() => undefined);
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);
@@ -1923,6 +1941,7 @@ export async function runV1Stream(
       requestSignal?.removeEventListener("abort", onRequestAbort);
       return await runV1Stream(next, runner, encoder, options);
     }
+    failoverBlockedBy = next;
   }
 
   const body = new ReadableStream<Uint8Array>({
@@ -2129,6 +2148,7 @@ export async function runV1Stream(
               disconnectSource,
               failureSource: failure.source,
               upstreamFailureClass: failure.errorClass,
+              failoverBlockedBy,
               rateLimitReported: failure.rateLimit !== undefined,
               providerBudgetExhausted:
                 failure.rateLimit?.providerBudgetExhausted ?? null,
@@ -2139,6 +2159,14 @@ export async function runV1Stream(
               providerRequestId,
               providerCut: cutByProvider,
               creditsBilled: totals.credits,
+            },
+            occurrenceEvidence: {
+              model: call.model.id,
+              apiProvider: run.model.apiProvider,
+              providerModel: run.model.providerModel,
+              upstreamFailureClass: failure.errorClass ?? null,
+              providerRequestId,
+              failoverBlockedBy: failoverBlockedBy ?? null,
             },
             error: failure.message,
           };

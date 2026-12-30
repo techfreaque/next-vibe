@@ -123,7 +123,7 @@ function fixtureLogger(): {
 function fixtureCall(
   model: ChatModelOption,
   logger: EndpointLogger,
-  nextRoute: V1Call["nextRoute"],
+  nextRoute: (() => Promise<V1Call | "route-refused" | undefined>) | undefined,
 ): V1Call & { bill: ReturnType<typeof mock<V1Call["bill"]>> } {
   return {
     model,
@@ -151,7 +151,9 @@ function fixtureCall(
       credits: 0,
     }),
     billCutOff: mock<V1Call["billCutOff"]>(),
-    nextRoute,
+    nextRoute: nextRoute
+      ? async () => (await nextRoute()) ?? "no-eligible-route"
+      : undefined,
   };
 }
 
@@ -451,6 +453,49 @@ it("never fails over once output reached the caller", async () => {
   );
 });
 
+it.each([
+  { route: undefined, reason: "no-eligible-route" },
+  { route: "route-refused", reason: "route-refused" },
+] satisfies { route: "route-refused" | undefined; reason: string }[])(
+  "retains the failed stream receipt when failover is blocked by $reason",
+  async ({ route: alternate, reason }) => {
+    const { runV1Stream } = await import("./execution");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const { logger, error } = fixtureLogger();
+    const nextRoute = mock(async () => alternate);
+    const primary = route(ApiProvider.NANO_GPT);
+    const call = fixtureCall(primary, logger, nextRoute);
+    const runner = streamRunner(() => [{
+      type: "error",
+      message: UNAVAILABLE,
+      errorClass: "upstream_model_unavailable",
+      upstreamReceipt: { requestId: "provider-fixture-123", logged: false },
+    }]);
+
+    const output = await runV1Stream(call, runner, encoder, {
+      renderError: openAiErrorResponse,
+      t,
+    });
+
+    expect(await output.response.text()).toBe(`|error:${UNAVAILABLE}`);
+    expect(nextRoute).toHaveBeenCalledTimes(1);
+    expect(runner.routes).toEqual([ApiProvider.NANO_GPT]);
+    expect(error).toHaveBeenCalledWith(
+      "[v1/chat/completions] Stream failed",
+      expect.objectContaining({
+        occurrenceEvidence: {
+          model: MODEL_ID,
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: primary.providerModel,
+          upstreamFailureClass: "upstream_model_unavailable",
+          providerRequestId: "provider-fixture-123",
+          failoverBlockedBy: reason,
+        },
+      }),
+    );
+  },
+);
+
 it("keeps the Stream failed error when the next route fails as well", async () => {
   const { runV1Stream } = await import("./execution");
   const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -483,6 +528,7 @@ it("keeps the Stream failed error when the next route fails as well", async () =
       streamFailureEvidence: expect.objectContaining({
         apiProvider: ApiProvider.NANO_GPT,
         upstreamFailureClass: "upstream_http_503",
+        failoverBlockedBy: "already-failed-over",
       }),
     }),
   );
