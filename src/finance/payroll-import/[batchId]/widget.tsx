@@ -1,7 +1,6 @@
 "use client";
 
 import { Div } from "next-vibe/ui/components/div";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -19,7 +18,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import type { JSX } from "react";
 
 import {
   payrollBatchStatusLabelKey,
@@ -27,9 +26,9 @@ import {
   payrollLegLabelKey,
   type PayrollPostAction,
 } from "../enum";
-import { formatCentsDecimal, payrollPaymentAmounts } from "../parser";
+import { formatCentsDecimal } from "../parser";
 import type definition from "./definition";
-import { PayrollPaymentCheck } from "./payment-check";
+import { PayrollPayments } from "./payments/widget";
 
 export function PayrollBatchWidget(): JSX.Element {
   const batch = useWidgetValue<typeof definition.GET>();
@@ -37,7 +36,6 @@ export function PayrollBatchWidget(): JSX.Element {
   const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
-  const [checkedBatchId, setCheckedBatchId] = useState<string>();
   if (!batch) {
     return (
       <AdminRecordDetail
@@ -77,13 +75,6 @@ export function PayrollBatchWidget(): JSX.Element {
   };
   const month = formatDocMonth(batch.payrollPeriod, locale);
   const canManage = interactive && batch.canManage;
-  const amounts = payrollPaymentAmounts(batch);
-  const canCheck =
-    interactive &&
-    batch.isBalanced &&
-    batch.status !== "REVERSED" &&
-    Object.values(amounts).some((amount) => amount > 0);
-  const checking = canCheck && checkedBatchId === batch.id;
   const bookAction =
     canManage && batch.status === "RECONCILED"
       ? batch.mappingConfigured
@@ -105,23 +96,19 @@ export function PayrollBatchWidget(): JSX.Element {
       subtitle={batch.sourceFileName ?? undefined}
       status={{
         status: batch.status,
-        label: t(payrollBatchStatusLabelKey(batch.status)),
+        label: t(
+          batch.status === "RECONCILED"
+            ? "import.widget.reconciledTitle"
+            : payrollBatchStatusLabelKey(batch.status),
+        ),
         variant: payrollBatchStatusVariant(batch.status),
       }}
-      primaryAction={
-        canCheck && !checking
-          ? {
-              key: "payments",
-              label: t("statement.checkPayments"),
-              onClick: () => setCheckedBatchId(batch.id),
-            }
-          : canCheck
-            ? undefined
-            : bookAction
-      }
-      secondaryActions={canCheck && bookAction ? [bookAction] : undefined}
-      moreActions={
-        canManage && batch.status === "POSTED"
+      moreActions={[
+        ...(bookAction ? [bookAction] : []),
+        ...(interactive
+          ? [{ key: "bank", label: t("statement.viewBank"), onClick: openBank }]
+          : []),
+        ...(canManage && batch.status === "POSTED"
           ? [
               {
                 key: "reverse",
@@ -129,8 +116,8 @@ export function PayrollBatchWidget(): JSX.Element {
                 onClick: () => post("REVERSE"),
               },
             ]
-          : undefined
-      }
+          : []),
+      ]}
       facts={[
         {
           key: "date",
@@ -186,80 +173,7 @@ export function PayrollBatchWidget(): JSX.Element {
           </ResultBanner>
         )}
 
-        <Div className="grid items-start gap-3 @3xl:grid-cols-2">
-          {batch.people.length > 0 && (
-            <SectionGroup
-              title={t("statement.people")}
-              className={checking ? "order-2 @3xl:order-1" : undefined}
-            >
-              <RecordTable
-                plain
-                compact={
-                  <Div className="divide-y">
-                    {batch.people.map((person) => (
-                      <Div
-                        key={person.employeeRef}
-                        className="flex flex-col gap-1 py-2 text-sm"
-                      >
-                        <Span className="font-medium">
-                          {person.employeeRef}
-                        </Span>
-                        <Div className="flex flex-wrap justify-between gap-x-3">
-                          <Span className="text-muted-foreground">
-                            {t("statement.employerCost")}
-                          </Span>
-                          <Span className="tabular-nums">
-                            {money(person.employerCostCents, batch.currency)}
-                          </Span>
-                        </Div>
-                        <Div className="flex flex-wrap justify-between gap-x-3">
-                          <Span className="text-muted-foreground">
-                            {t("statement.staffPayment")}
-                          </Span>
-                          <Span className="tabular-nums">
-                            {money(person.netPayableCents, batch.currency)}
-                          </Span>
-                        </Div>
-                      </Div>
-                    ))}
-                  </Div>
-                }
-                label={t("statement.people")}
-                columns={[
-                  { id: "person", label: t("list.response.employeeRef") },
-                  {
-                    id: "cost",
-                    label: t("statement.employerCost"),
-                    numeric: true,
-                  },
-                  {
-                    id: "net",
-                    label: t("statement.staffPayment"),
-                    numeric: true,
-                  },
-                ]}
-                rows={batch.people.map((person) => ({
-                  id: person.employeeRef,
-                  cells: {
-                    person: person.employeeRef,
-                    cost: money(person.employerCostCents, batch.currency),
-                    net: money(person.netPayableCents, batch.currency),
-                  },
-                }))}
-              />
-            </SectionGroup>
-          )}
-          <PayrollPaymentCheck
-            key={batch.id}
-            amounts={amounts}
-            currency={batch.currency}
-            companyId={batch.companyId}
-            bookedFrom={`${batch.payrollPeriod}-01`}
-            checking={checking}
-            people={batch.people}
-            openBank={interactive ? openBank : undefined}
-          />
-        </Div>
+        <PayrollPayments key={batch.id} batch={batch} canManage={canManage} />
         <SectionGroup
           title={t("statement.otherDetails")}
           collapsible

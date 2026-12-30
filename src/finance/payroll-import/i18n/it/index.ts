@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Importo da pagare per persona",
-    provisionalTotal: "Importo provvisorio da pagare {{amount}}",
-    findTransfer: "Cerca un bonifico",
-    removeTransfer: "Rimuovi",
-    otherTransfers: "Altri bonifici ({{recipient}})",
-    transfersOverAmount:
-      "I bonifici scelti superano questo importo. Rimuovi un bonifico.",
     exampleFileName: "esempio-stipendi.csv",
     nameColumn: "Nome (facoltativo)",
     personColumn: "Matricola o nome",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Mancano questi importi: {{columns}}. Impostali a zero solo se in questo prospetto non sono dovuti.",
     acceptZeroColumns: "Usa le colonne e gli importi a zero",
-    checkPayments: "Calcola quanto resta da pagare",
-    checkInstructions:
-      "Cerca per nome o importo e scegli i bonifici relativi a questi stipendi. Puoi anche inserire gli importi a mano. La verifica non viene salvata.",
-    alreadyPaid: "Già versato ({{recipient}})",
     paidRange: "Inserisci un importo da zero a {{amount}}.",
-    openAmount: "Resta da pagare {{amount}}",
-    openTotal: "Totale da pagare {{amount}}",
-    fillUnpaid: "Usa zero per i campi vuoti",
     people: "Costi per persona",
     employerCost: "Costo per la tua impresa",
     staffPayment: "Da versare al personale",
-    payments: "Pagamenti da prospetto paga",
-    paymentExplanation:
-      "Gli importi provengono dal prospetto paga. Controlla in banca quali bonifici restano da fare.",
     viewStatement: "Vedi il prospetto paga",
     savedSummary:
       "Hai salvato le paghe di {{month}} con {{employees}} righe. Controlla il costo per persona e gli importi ancora da pagare.",
-    otherInput: "Altri modi di inserire le paghe",
     otherDetails: "Altri dati",
     unreadableFile: "Impossibile leggere il file. Selezionalo di nuovo.",
     viewBank: "Apri tutti i movimenti bancari",
@@ -42,6 +24,37 @@ export const translations: typeof enTranslations = {
       "Le paghe sono state registrate. Controlla in banca quali bonifici sono già partiti.",
     reversedNext:
       "La registrazione è stata annullata. Controlla i bonifici che hai già fatto.",
+  },
+  payments: {
+    open: "Da pagare",
+    paid: "Pagato",
+    mark: "Segna come pagato",
+    options: "Opzioni di pagamento",
+    partial: "Importo già pagato",
+    record: "Registra pagamento",
+    linkBank: "Cerca un bonifico",
+    recordLinked: "Registra pagamento collegato",
+    bankLinked: "Bonifico collegato",
+    undo: "Annulla registrazione",
+    saved: "Pagamento registrato",
+    undone: "Registrazione rimossa",
+    conflict:
+      "L’importo supera il saldo residuo o il bonifico è già collegato. Controlla il prospetto e riprova.",
+    collective: "Versamenti cumulativi degli stipendi",
+    collectiveNote:
+      "I versamenti cumulativi riducono il totale residuo. Ogni riga mostra i pagamenti assegnati alla persona.",
+    otherRecipients: "Altri beneficiari",
+    recognised: "Persone riconosciute nel file",
+    payout: "Netto da versare",
+    totalCost: "Costo totale per la tua impresa",
+    more: "Altro",
+    paymentId: "Identificativo del pagamento",
+    recipient: "Beneficiario",
+    amountCents: "Importo in centesimi",
+    help: "Registra i pagamenti effettuati nel prospetto mensile.",
+    missingColumns:
+      "Mancano queste colonne: {{columns}}. Scegli un file completo.",
+    reviewColumns: "Controlla gli importi mancanti",
   },
   tags: {
     finance: "finanza",

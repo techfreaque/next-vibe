@@ -25,6 +25,7 @@ import type { z } from "zod";
 
 import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
+import { bankStatementLines } from "@/finance/bank/db";
 
 import { PAYROLL_BATCH_STATUSES, PAYROLL_IMPORT_FORMATS } from "./enum";
 
@@ -274,6 +275,29 @@ export const payrollImportLines = pgTable(
       "ck_payroll_import_lines_net_nonneg",
       sql`${table.netPayableCents} >= 0`,
     ),
+  ],
+);
+
+export const payrollPayments = pgTable(
+  "payroll_payments",
+  {
+    id: uuid("id").primaryKey(),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => payrollImportBatches.id, { onDelete: "cascade" }),
+    recipient: text("recipient").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    bankLineId: uuid("bank_line_id")
+      .unique()
+      .references(() => bankStatementLines.id, { onDelete: "restrict" }),
+    recordedByUserId: uuid("recorded_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    recordedAt: timestamp("recorded_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_payroll_payments_batch").on(table.batchId),
+    check("ck_payroll_payments_positive", sql`${table.amountCents} > 0`),
   ],
 );
 

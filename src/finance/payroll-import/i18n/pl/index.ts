@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Wypłata dla każdej osoby",
-    provisionalTotal: "Wstępnie do zapłaty {{amount}}",
-    findTransfer: "Znajdź przelew",
-    removeTransfer: "Usuń",
-    otherTransfers: "Inne przelewy ({{recipient}})",
-    transfersOverAmount:
-      "Wybrane przelewy przekraczają tę kwotę. Usuń jeden z nich.",
     exampleFileName: "przyklad-wyplat.csv",
     nameColumn: "Imię i nazwisko (opcjonalnie)",
     personColumn: "Numer pracownika lub imię i nazwisko",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Brakuje następujących kwot: {{columns}}. Wstaw zera tylko wtedy, gdy te kwoty rzeczywiście nie występują na liście płac.",
     acceptZeroColumns: "Użyj kolumn i wstaw zera",
-    checkPayments: "Oblicz pozostałą kwotę do zapłaty",
-    checkInstructions:
-      "Szukaj po nazwie lub kwocie i wybierz przelewy dotyczące tej listy płac. Możesz też wpisać kwoty ręcznie. Wynik sprawdzenia nie zostanie zapisany.",
-    alreadyPaid: "Już przelano ({{recipient}})",
     paidRange: "Podaj kwotę od zera do {{amount}}.",
-    openAmount: "Do zapłaty {{amount}}",
-    openTotal: "Razem do zapłaty {{amount}}",
-    fillUnpaid: "Wstaw zero w pustych polach",
     people: "Koszty według osób",
     employerCost: "Koszt dla Twojej firmy",
     staffPayment: "Do wypłaty pracownikom",
-    payments: "Płatności z listy płac",
-    paymentExplanation:
-      "To kwoty z listy płac. Sprawdź w banku, które przelewy zostały do zrobienia.",
     viewStatement: "Zobacz listę płac",
     savedSummary:
       "Zapisano listę płac za {{month}} z {{employees}} pozycjami. Sprawdź koszty poszczególnych osób i kwoty do zapłaty.",
-    otherInput: "Inne sposoby wprowadzania listy płac",
     otherDetails: "Pozostałe dane",
     unreadableFile: "Nie udało się odczytać pliku. Wybierz go ponownie.",
     viewBank: "Otwórz wszystkie operacje bankowe",
@@ -42,6 +24,36 @@ export const translations: typeof enTranslations = {
       "Płace są w księgach. Sprawdź w banku, które przelewy już wyszły.",
     reversedNext:
       "Cofnięto wpis w księgach. Sprawdź przelewy, które już wyszły.",
+  },
+  payments: {
+    open: "Do zapłaty",
+    paid: "Zapłacono",
+    mark: "Oznacz jako zapłacone",
+    options: "Opcje płatności",
+    partial: "Już zapłacona kwota",
+    record: "Zapisz płatność",
+    linkBank: "Znajdź przelew",
+    recordLinked: "Zapisz powiązaną płatność",
+    bankLinked: "Powiązano przelew",
+    undo: "Cofnij zapis płatności",
+    saved: "Zapisano płatność",
+    undone: "Usunięto zapis płatności",
+    conflict:
+      "Kwota przekracza saldo lub przelew jest już powiązany. Sprawdź rozliczenie i spróbuj ponownie.",
+    collective: "Zbiorcze wypłaty",
+    collectiveNote:
+      "Zbiorcze wypłaty zmniejszają łączne saldo. Przy każdej osobie są widoczne przypisane jej wpłaty.",
+    otherRecipients: "Pozostali odbiorcy",
+    recognised: "Osoby rozpoznane w pliku",
+    payout: "Kwota do wypłaty",
+    totalCost: "Łączny koszt dla firmy",
+    more: "Więcej",
+    paymentId: "Identyfikator płatności",
+    recipient: "Odbiorca",
+    amountCents: "Kwota w setnych częściach waluty",
+    help: "Zapisuj wykonane płatności w rozliczeniu miesięcznym.",
+    missingColumns: "W pliku brakuje kolumn: {{columns}}. Wybierz pełny plik.",
+    reviewColumns: "Sprawdź brakujące kwoty",
   },
   tags: {
     finance: "finanse",

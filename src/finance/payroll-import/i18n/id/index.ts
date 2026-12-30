@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Pembayaran terencana per orang",
-    provisionalTotal: "Perkiraan sisa pembayaran {{amount}}",
-    findTransfer: "Cari transfer",
-    removeTransfer: "Hapus",
-    otherTransfers: "Transfer lain ({{recipient}})",
-    transfersOverAmount:
-      "Jumlah transfer yang dipilih melebihi tagihan ini. Hapus salah satu transfer.",
     exampleFileName: "contoh-penggajian.csv",
     nameColumn: "Nama (opsional)",
     personColumn: "Nomor karyawan atau nama",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Jumlah ini tidak tersedia: {{columns}}. Isi dengan nol hanya jika memang tidak berlaku pada daftar gaji ini.",
     acceptZeroColumns: "Gunakan kolom dan jumlah nol",
-    checkPayments: "Hitung jumlah yang masih harus dibayar",
-    checkInstructions:
-      "Cari berdasarkan nama atau nominal, lalu pilih transfer untuk penggajian ini. Kamu juga bisa memasukkan nominal sendiri. Hasil pemeriksaan tidak disimpan.",
-    alreadyPaid: "Sudah ditransfer ({{recipient}})",
     paidRange: "Masukkan jumlah dari nol hingga {{amount}}.",
-    openAmount: "Masih harus dibayar {{amount}}",
-    openTotal: "Total yang masih harus dibayar {{amount}}",
-    fillUnpaid: "Isi nominal yang kosong dengan nol",
     people: "Biaya per orang",
     employerCost: "Biaya untuk perusahaanmu",
     staffPayment: "Dibayarkan kepada karyawan",
-    payments: "Pembayaran menurut daftar gaji",
-    paymentExplanation:
-      "Jumlah ini berasal dari daftar gaji. Periksa di bank mana yang masih perlu ditransfer.",
     viewStatement: "Lihat daftar gaji",
     savedSummary:
       "Penggajian untuk {{month}} sudah disimpan dengan {{employees}} baris. Periksa biaya per orang dan pembayaran yang masih tersisa.",
-    otherInput: "Cara lain mengisi daftar gaji",
     otherDetails: "Rincian lainnya",
     unreadableFile: "Berkas tidak dapat dibaca. Pilih lagi.",
     viewBank: "Buka semua transaksi bank",
@@ -42,6 +24,37 @@ export const translations: typeof enTranslations = {
       "Gaji sudah masuk pembukuan. Periksa di bank pembayaran mana yang sudah dikirim.",
     reversedNext:
       "Pencatatan di pembukuan telah dibatalkan. Periksa transfer yang sudah kamu kirim.",
+  },
+  payments: {
+    open: "Belum dibayar",
+    paid: "Dibayar",
+    mark: "Tandai sudah dibayar",
+    options: "Opsi pembayaran",
+    partial: "Jumlah yang sudah dibayar",
+    record: "Catat pembayaran",
+    linkBank: "Cari transfer bank",
+    recordLinked: "Catat pembayaran tertaut",
+    bankLinked: "Transfer bank ditautkan",
+    undo: "Batalkan pencatatan",
+    saved: "Pembayaran tersimpan",
+    undone: "Catatan pembayaran dihapus",
+    conflict:
+      "Jumlah melebihi sisa tagihan atau transfer sudah tertaut. Periksa laporan dan coba lagi.",
+    collective: "Pembayaran gaji gabungan",
+    collectiveNote:
+      "Pembayaran gabungan mengurangi total yang belum dibayar. Setiap baris menampilkan pembayaran yang dialokasikan kepada orang tersebut.",
+    otherRecipients: "Penerima lain",
+    recognised: "Nama yang dikenali dalam berkas",
+    payout: "Gaji bersih",
+    totalCost: "Total biaya perusahaanmu",
+    more: "Lainnya",
+    paymentId: "ID pembayaran",
+    recipient: "Penerima",
+    amountCents: "Jumlah dalam sen",
+    help: "Catat pembayaran yang sudah dilakukan di laporan bulanan.",
+    missingColumns:
+      "Kolom berikut belum ada: {{columns}}. Pilih berkas yang lengkap.",
+    reviewColumns: "Periksa jumlah yang belum tercantum",
   },
   tags: {
     finance: "keuangan",

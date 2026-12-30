@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Pago previsto por persona",
-    provisionalTotal: "Importe provisional pendiente {{amount}}",
-    findTransfer: "Buscar un pago",
-    removeTransfer: "Quitar",
-    otherTransfers: "Otros pagos ({{recipient}})",
-    transfersOverAmount:
-      "Los pagos seleccionados superan este importe. Quita uno de ellos.",
     exampleFileName: "ejemplo-nomina.csv",
     nameColumn: "Nombre (opcional)",
     personColumn: "Número de empleado o nombre",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Faltan estos importes: {{columns}}. Ponlos a cero solo si no corresponden a esta nómina.",
     acceptZeroColumns: "Usar las columnas y los importes a cero",
-    checkPayments: "Calcular lo que falta por pagar",
-    checkInstructions:
-      "Busca por nombre o importe y elige los pagos que correspondan a esta nómina. También puedes escribir los importes. La comprobación no se guarda.",
-    alreadyPaid: "Ya transferido ({{recipient}})",
     paidRange: "Introduce un importe entre cero y {{amount}}.",
-    openAmount: "Falta por pagar {{amount}}",
-    openTotal: "Total pendiente {{amount}}",
-    fillUnpaid: "Poner cero en los campos vacíos",
     people: "Coste por persona",
     employerCost: "Coste para tu empresa",
     staffPayment: "A pagar al personal",
-    payments: "Pagos según la nómina",
-    paymentExplanation:
-      "Estos importes aparecen en la nómina. Consulta tu banco para ver qué transferencias quedan pendientes.",
     viewStatement: "Ver nómina",
     savedSummary:
       "Nómina de {{month}} guardada con {{employees}} filas. Revisa el coste por persona y los pagos que quedan pendientes.",
-    otherInput: "Otras formas de añadir la nómina",
     otherDetails: "Otros datos",
     unreadableFile: "No se ha podido leer el archivo. Vuelve a seleccionarlo.",
     viewBank: "Abrir todos los movimientos bancarios",
@@ -42,6 +24,37 @@ export const translations: typeof enTranslations = {
       "La nómina ya figura en tus cuentas. Comprueba en tu banco qué pagos se han hecho.",
     reversedNext:
       "Se ha anulado el asiento en tus cuentas. Comprueba las transferencias que ya hiciste.",
+  },
+  payments: {
+    open: "Pendiente de pago",
+    paid: "Pagado",
+    mark: "Marcar como pagado",
+    options: "Opciones de pago",
+    partial: "Importe ya pagado",
+    record: "Registrar pago",
+    linkBank: "Buscar transferencia",
+    recordLinked: "Registrar pago vinculado",
+    bankLinked: "Transferencia vinculada",
+    undo: "Deshacer el registro",
+    saved: "Pago guardado",
+    undone: "Registro de pago eliminado",
+    conflict:
+      "El importe supera el saldo pendiente o la transferencia ya está vinculada. Revisa la nómina y vuelve a intentarlo.",
+    collective: "Pagos agrupados de salarios",
+    collectiveNote:
+      "Los pagos agrupados reducen el saldo total. Cada fila muestra los importes asignados a esa persona.",
+    otherRecipients: "Otros destinatarios",
+    recognised: "Personas reconocidas en el archivo",
+    payout: "Neto a pagar",
+    totalCost: "Coste total para tu empresa",
+    more: "Más",
+    paymentId: "Identificador del pago",
+    recipient: "Destinatario",
+    amountCents: "Importe en céntimos",
+    help: "Registra los pagos realizados en el resumen mensual.",
+    missingColumns:
+      "Faltan estas columnas: {{columns}}. Elige un archivo completo.",
+    reviewColumns: "Revisar los importes que faltan",
   },
   tags: {
     finance: "finanzas",

@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Pagamento previsto por pessoa",
-    provisionalTotal: "Valor provisório por pagar {{amount}}",
-    findTransfer: "Procurar uma transferência",
-    removeTransfer: "Remover",
-    otherTransfers: "Outras transferências ({{recipient}})",
-    transfersOverAmount:
-      "As transferências escolhidas ultrapassam este valor. Remove uma transferência.",
     exampleFileName: "exemplo-folha-de-pagamento.csv",
     nameColumn: "Nome (opcional)",
     personColumn: "Matrícula ou nome",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Faltam estes valores: {{columns}}. Preencha com zero somente se os valores realmente não se aplicarem a esta folha.",
     acceptZeroColumns: "Usar as colunas e os valores zerados",
-    checkPayments: "Calcular o que falta pagar",
-    checkInstructions:
-      "Procura pelo nome ou pelo valor e escolhe as transferências desta folha de pagamento. Também podes introduzir os valores. Esta verificação não é guardada.",
-    alreadyPaid: "Já transferido ({{recipient}})",
     paidRange: "Informe um valor de zero a {{amount}}.",
-    openAmount: "Falta pagar {{amount}}",
-    openTotal: "Total a pagar {{amount}}",
-    fillUnpaid: "Preenche os campos vazios com zero",
     people: "Custo por pessoa",
     employerCost: "Custo para sua empresa",
     staffPayment: "A pagar à equipe",
-    payments: "Pagamentos da folha salarial",
-    paymentExplanation:
-      "Os valores vêm da folha salarial. Confira no banco quais transferências ainda faltam.",
     viewStatement: "Ver folha salarial",
     savedSummary:
       "Guardaste a folha de pagamento de {{month}} com {{employees}} linhas. Confere o custo por pessoa e os valores por pagar.",
-    otherInput: "Outras formas de preencher a folha",
     otherDetails: "Outros dados",
     unreadableFile: "Não foi possível ler o arquivo. Selecione-o novamente.",
     viewBank: "Abrir todos os movimentos bancários",
@@ -42,6 +24,37 @@ export const translations: typeof enTranslations = {
       "A folha foi registrada na contabilidade. Confira no banco quais pagamentos já saíram.",
     reversedNext:
       "O registro na contabilidade foi desfeito. Confira as transferências que já foram feitas.",
+  },
+  payments: {
+    open: "A pagar",
+    paid: "Pago",
+    mark: "Marcar como pago",
+    options: "Opções de pagamento",
+    partial: "Valor já pago",
+    record: "Registrar pagamento",
+    linkBank: "Buscar transferência",
+    recordLinked: "Registrar pagamento vinculado",
+    bankLinked: "Transferência vinculada",
+    undo: "Desfazer registro",
+    saved: "Pagamento salvo",
+    undone: "Registro de pagamento removido",
+    conflict:
+      "O valor supera o saldo pendente ou a transferência já está vinculada. Confira a folha e tente de novo.",
+    collective: "Pagamentos agrupados de salários",
+    collectiveNote:
+      "Os pagamentos agrupados reduzem o saldo total. Cada linha mostra os valores atribuídos àquela pessoa.",
+    otherRecipients: "Outros destinatários",
+    recognised: "Pessoas reconhecidas no arquivo",
+    payout: "Valor líquido a pagar",
+    totalCost: "Custo total para sua empresa",
+    more: "Mais",
+    paymentId: "Identificador do pagamento",
+    recipient: "Destinatário",
+    amountCents: "Valor em centavos",
+    help: "Registre os pagamentos realizados no demonstrativo mensal.",
+    missingColumns:
+      "Faltam estas colunas: {{columns}}. Selecione um arquivo completo.",
+    reviewColumns: "Conferir os valores ausentes",
   },
   tags: {
     finance: "finanças",

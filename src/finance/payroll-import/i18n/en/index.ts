@@ -1,12 +1,5 @@
 export const translations = {
   statement: {
-    staffAmounts: "Planned payout per person",
-    provisionalTotal: "Provisional amount due {{amount}}",
-    findTransfer: "Find a transfer",
-    removeTransfer: "Remove",
-    otherTransfers: "Other transfers ({{recipient}})",
-    transfersOverAmount:
-      "Your selected transfers exceed this amount. Remove a transfer.",
     exampleFileName: "payroll-example.csv",
     nameColumn: "Name (optional)",
     personColumn: "Employee number or name",
@@ -14,24 +7,13 @@ export const translations = {
     zeroColumns:
       "Missing amounts count as zero only if you confirm that none apply. Check these columns: {{columns}}.",
     acceptZeroColumns: "Use columns and zero amounts",
-    checkPayments: "Calculate what is still due",
-    checkInstructions:
-      "Search for a transfer by name or amount and select it if it belongs to this payroll. You can also enter amounts from your bank. This check is not saved.",
-    alreadyPaid: "Already sent ({{recipient}})",
     paidRange: "Enter an amount between zero and {{amount}}.",
-    openAmount: "Still due {{amount}}",
-    openTotal: "Total still due {{amount}}",
-    fillUnpaid: "Use zero for unfilled amounts",
     people: "Costs per person",
     employerCost: "Cost to your company",
     staffPayment: "Pay directly to the team",
-    payments: "Payments from this payroll",
-    paymentExplanation:
-      "These are the amounts on the payroll statement. Check your bank to see which transfers are still due.",
     viewStatement: "See payroll statement",
     savedSummary:
       "Saved payroll for {{month}} with {{employees}} employee records. Review person-by-person costs and any unpaid amounts.",
-    otherInput: "More ways to enter payroll",
     otherDetails: "Other details",
     unreadableFile: "The file could not be read. Choose it again.",
     viewBank: "Open all bank transactions",
@@ -40,6 +22,37 @@ export const translations = {
       "Payroll is in your books. Check which payments have been made in banking.",
     reversedNext:
       "The entry has been undone in your books. Check any transfers you already made.",
+  },
+  payments: {
+    open: "Still to pay",
+    paid: "Paid",
+    mark: "Mark as paid",
+    options: "Payment options",
+    partial: "Amount already paid",
+    record: "Record payment",
+    linkBank: "Find bank transfer",
+    recordLinked: "Record linked payment",
+    bankLinked: "Bank transfer linked",
+    undo: "Undo payment record",
+    saved: "Payment saved",
+    undone: "Payment record removed",
+    conflict:
+      "This payment no longer fits the open amount, or the bank transfer is already linked. Check the statement and try again.",
+    collective: "Combined wage payments",
+    collectiveNote:
+      "Combined payments reduce the open total. The individual rows show payments assigned to each person.",
+    otherRecipients: "Other recipients",
+    recognised: "People found in the file",
+    payout: "Take-home pay",
+    totalCost: "Total cost to your business",
+    more: "More",
+    paymentId: "Payment ID",
+    recipient: "Recipient",
+    amountCents: "Amount in cents",
+    help: "Record completed payments on the monthly statement.",
+    missingColumns:
+      "The file is missing these columns: {{columns}}. Choose a complete file.",
+    reviewColumns: "Review missing amounts",
   },
   tags: {
     finance: "finance",

@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Versement prévu par personne",
-    provisionalTotal: "Reste provisoire à payer {{amount}}",
-    findTransfer: "Chercher un virement",
-    removeTransfer: "Retirer",
-    otherTransfers: "Autres virements ({{recipient}})",
-    transfersOverAmount:
-      "Les virements choisis dépassent ce montant. Retire un virement.",
     exampleFileName: "exemple-paie.csv",
     nameColumn: "Nom (facultatif)",
     personColumn: "Matricule ou nom",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Ces montants manquent : {{columns}}. Mets-les à zéro seulement s’ils ne s’appliquent pas à cette paie.",
     acceptZeroColumns: "Utiliser les colonnes et les montants à zéro",
-    checkPayments: "Calculer le reste à payer",
-    checkInstructions:
-      "Cherche par nom ou par montant et choisis les virements qui concernent cette paie. Tu peux aussi saisir les montants. Cette vérification n’est pas enregistrée.",
-    alreadyPaid: "Déjà versé ({{recipient}})",
     paidRange: "Saisis un montant entre zéro et {{amount}}.",
-    openAmount: "Reste à payer {{amount}}",
-    openTotal: "Total restant à payer {{amount}}",
-    fillUnpaid: "Mettre zéro dans les champs vides",
     people: "Coût par personne",
     employerCost: "Coût pour ton entreprise",
     staffPayment: "À verser au personnel",
-    payments: "Paiements selon la paie",
-    paymentExplanation:
-      "Ces montants viennent du relevé de paie. Consulte ta banque pour savoir quels virements restent à faire.",
     viewStatement: "Voir le relevé de paie",
     savedSummary:
       "La paie de {{month}} est enregistrée avec {{employees}} lignes. Vérifie le coût par personne et les montants à payer.",
-    otherInput: "Autres façons de saisir la paie",
     otherDetails: "Autres renseignements",
     unreadableFile: "Impossible de lire le fichier. Sélectionne-le à nouveau.",
     viewBank: "Ouvrir toutes les opérations bancaires",
@@ -42,6 +24,37 @@ export const translations: typeof enTranslations = {
       "La paie figure dans tes comptes. Vérifie auprès de ta banque quels paiements sont partis.",
     reversedNext:
       "L’écriture a été annulée dans tes comptes. Vérifie les virements que tu as déjà faits.",
+  },
+  payments: {
+    open: "Reste à payer",
+    paid: "Payé",
+    mark: "Marquer comme payé",
+    options: "Options de paiement",
+    partial: "Montant déjà payé",
+    record: "Enregistrer le paiement",
+    linkBank: "Rechercher un virement",
+    recordLinked: "Enregistrer le paiement lié",
+    bankLinked: "Virement associé",
+    undo: "Annuler la saisie du paiement",
+    saved: "Paiement enregistré",
+    undone: "Saisie du paiement supprimée",
+    conflict:
+      "Le montant dépasse le solde restant ou le virement est déjà associé. Vérifiez le relevé et réessayez.",
+    collective: "Versements groupés des salaires",
+    collectiveNote:
+      "Les versements groupés réduisent le solde total. Chaque ligne affiche les paiements affectés à la personne.",
+    otherRecipients: "Autres bénéficiaires",
+    recognised: "Personnes reconnues dans le fichier",
+    payout: "Net à verser",
+    totalCost: "Coût total pour votre entreprise",
+    more: "Plus",
+    paymentId: "Identifiant du paiement",
+    recipient: "Bénéficiaire",
+    amountCents: "Montant en centimes",
+    help: "Enregistrez les règlements effectués dans le relevé mensuel.",
+    missingColumns:
+      "Colonnes manquantes : {{columns}}. Choisissez un fichier complet.",
+    reviewColumns: "Vérifier les montants manquants",
   },
   tags: {
     finance: "finance",

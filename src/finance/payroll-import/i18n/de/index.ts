@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Auszahlung pro Person",
-    provisionalTotal: "Vorläufig noch zu zahlen {{amount}}",
-    findTransfer: "Überweisung suchen",
-    removeTransfer: "Entfernen",
-    otherTransfers: "Weitere Überweisungen ({{recipient}})",
-    transfersOverAmount:
-      "Die gewählten Überweisungen sind höher als dieser Betrag. Entferne eine Überweisung.",
     exampleFileName: "lohn-beispieltabelle.csv",
     nameColumn: "Name (optional)",
     personColumn: "Personalnummer oder Name",
@@ -17,24 +10,13 @@ export const translations: typeof enTranslations = {
       "Diese Beträge fehlen: {{columns}}. Setze sie nur auf null, wenn sie in der Abrechnung tatsächlich nicht anfallen.",
     acceptZeroColumns:
       "Spalten übernehmen und fehlende Beträge auf null setzen",
-    checkPayments: "Offenen Betrag berechnen",
-    checkInstructions:
-      "Suche nach einem Namen oder Betrag und wähle nur Überweisungen, die zu dieser Abrechnung gehören. Du kannst Beträge auch eintippen. Diese Prüfung wird nicht gespeichert.",
-    alreadyPaid: "Schon überwiesen ({{recipient}})",
     paidRange: "Gib einen Betrag von null bis {{amount}} ein.",
-    openAmount: "Noch zu zahlen {{amount}}",
-    openTotal: "Insgesamt noch zu zahlen {{amount}}",
-    fillUnpaid: "Für leere Felder null übernehmen",
     people: "Kosten pro Person",
     employerCost: "Kosten für deine Firma",
     staffPayment: "An Mitarbeiter auszahlen",
-    payments: "Zahlungen laut Abrechnung",
-    paymentExplanation:
-      "Prüfe deine Überweisungen, um zu sehen, was noch offen ist.",
     viewStatement: "Abrechnung ansehen",
     savedSummary:
       "Deine Abrechnung für {{month}} ist gespeichert. Sie enthält {{employees}} Lohnzeilen. Schau dir die Kosten pro Person und die noch offenen Zahlungen an.",
-    otherInput: "Lohn anders eingeben",
     otherDetails: "Weitere Angaben",
     unreadableFile: "Die Datei ließ sich nicht lesen. Wähle sie erneut aus.",
     viewBank: "Alle Bankumsätze öffnen",
@@ -43,6 +25,37 @@ export const translations: typeof enTranslations = {
       "Der Lohn steht in deinen Büchern. Prüfe bei deiner Bank, was schon überwiesen wurde.",
     reversedNext:
       "Der Eintrag wurde in deinen Büchern aufgehoben. Prüfe Überweisungen, die du schon gemacht hast.",
+  },
+  payments: {
+    open: "Noch zu zahlen",
+    paid: "Bezahlt",
+    mark: "Als bezahlt markieren",
+    options: "Zahlungsoptionen",
+    partial: "Bereits gezahlter Betrag",
+    record: "Zahlung erfassen",
+    linkBank: "Banküberweisung suchen",
+    recordLinked: "Verknüpfte Zahlung erfassen",
+    bankLinked: "Banküberweisung verknüpft",
+    undo: "Zahlung zurücknehmen",
+    saved: "Zahlung gespeichert",
+    undone: "Zahlungseintrag entfernt",
+    conflict:
+      "Die Zahlung passt nicht mehr zum offenen Betrag oder die Überweisung ist schon verknüpft. Prüfe die Abrechnung und versuch es erneut.",
+    collective: "Sammelzahlungen für Löhne",
+    collectiveNote:
+      "Sammelzahlungen senken die offene Gesamtsumme. Bei jeder Person stehen die ihr zugeordneten Zahlungen.",
+    otherRecipients: "Weitere Empfänger",
+    recognised: "Personen in deiner Datei",
+    payout: "Auszahlung",
+    totalCost: "Gesamtkosten für deine Firma",
+    more: "Mehr",
+    paymentId: "Zahlungskennung",
+    recipient: "Empfänger",
+    amountCents: "Betrag in Cent",
+    help: "Erfasse erledigte Zahlungen in deiner Monatsabrechnung.",
+    missingColumns:
+      "Diese Spalten fehlen: {{columns}}. Wähle eine vollständige Datei.",
+    reviewColumns: "Fehlende Beträge prüfen",
   },
   tags: {
     finance: "finanzen",

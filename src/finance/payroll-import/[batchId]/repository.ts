@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,14 +12,20 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { bankStatementLines } from "@/finance/bank/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
-import { payrollImportBatches, payrollImportLines } from "../db";
+import {
+  payrollImportBatches,
+  payrollImportLines,
+  payrollPayments,
+} from "../db";
 import { scopedTranslation } from "../i18n";
 import {
   buildPayrollGlPreview,
   type PayrollBatchTotals,
   payrollEmployerCostCents,
+  payrollPeople,
 } from "../parser";
 import {
   loadCompanyAccounts,
@@ -86,17 +92,27 @@ export class PayrollBatchRepository {
             )
             .orderBy(payrollImportLines.employeeRef)
         : [];
-      const people = new Map<string, PayrollBatchRecord["people"][number]>();
-      for (const line of personLines) {
-        const previous = people.get(line.employeeRef);
-        people.set(line.employeeRef, {
-          employeeRef: line.employeeRef,
-          employerCostCents:
-            (previous?.employerCostCents ?? 0) + payrollEmployerCostCents(line),
-          netPayableCents:
-            (previous?.netPayableCents ?? 0) + line.netPayableCents,
-        });
-      }
+      const payments = await db
+        .select({
+          id: payrollPayments.id,
+          recipient: payrollPayments.recipient,
+          amountCents: payrollPayments.amountCents,
+          bankLineId: payrollPayments.bankLineId,
+          bankBookedDate: bankStatementLines.bookedDate,
+          bankCounterparty: sql<
+            string | null
+          >`coalesce(${bankStatementLines.counterparty}, ${bankStatementLines.description})`,
+        })
+        .from(payrollPayments)
+        .leftJoin(
+          bankStatementLines,
+          and(
+            eq(bankStatementLines.id, payrollPayments.bankLineId),
+            eq(bankStatementLines.companyId, row.companyId),
+          ),
+        )
+        .where(eq(payrollPayments.batchId, batchId))
+        .orderBy(asc(payrollPayments.recordedAt), asc(payrollPayments.id));
       const employerCostCents = payrollEmployerCostCents({
         grossCents: row.totalGrossCents,
         employerSocialCents: row.totalEmployerSocialCents,
@@ -143,7 +159,12 @@ export class PayrollBatchRepository {
         companyName: access.companyName,
         canManage: access.canManage,
         mappingConfigured: mapping !== null,
-        people: [...people.values()],
+        people: payrollPeople(personLines),
+        payments: access.canManage ? payments : [],
+        paidCents: payments.reduce(
+          (total, payment) => total + payment.amountCents,
+          0,
+        ),
         discrepantLines,
         glPreview: legs.map((leg) => {
           const account = accountById.get(leg.accountId);

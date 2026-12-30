@@ -34,15 +34,17 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
 import { FileDropArea } from "@/finance/file-drop-area";
 
+import batchDefinition from "../[batchId]/definition";
 import { payrollCsvLabels } from "../csv-columns";
 import {
   formatCentsDecimal,
   inspectPayrollCsv,
   parsePayrollImportPayload,
+  payrollPeople,
   SAMPLE_SYNTHETIC_PAYROLL_CSV,
   translateParseFailure,
 } from "../parser";
@@ -57,7 +59,7 @@ export function PayrollImportWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const { push, pop, canGoBack } = useWidgetNavigation();
+  const { push, replace, pop, canGoBack } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
@@ -69,11 +71,22 @@ export function PayrollImportWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
 
   const [unreadableFile, setUnreadableFile] = useState(false);
+  const fileRead = useRef(0);
   const companyId = form.watch("companyId");
   const sourceFormat = form.watch("sourceFormat") ?? "CSV_STANDARD";
   const rawPayload = form.watch("rawPayload");
+  const sourceFileName = form.watch("sourceFileName");
   const manualLines = form.watch("manualLines");
   const currency = form.watch("currency");
+
+  const openedBatch = useRef<string>(undefined);
+  useEffect(() => {
+    if (!interactive || !data?.id || openedBatch.current === data.id) {
+      return;
+    }
+    openedBatch.current = data.id;
+    replace(batchDefinition.GET, { urlPathParams: { batchId: data.id } });
+  }, [data?.id, interactive, replace]);
 
   // Live client-side verification with the same pure engine as the server.
   const livePreview = useMemo(() => {
@@ -83,11 +96,14 @@ export function PayrollImportWidget({
       }
       return parsePayrollImportPayload({ sourceFormat, manualLines });
     }
-    if (typeof rawPayload !== "string" || rawPayload.trim().length === 0) {
+    if (
+      typeof rawPayload !== "string" ||
+      (!sourceFileName && rawPayload.trim().length === 0)
+    ) {
       return null;
     }
     return parsePayrollImportPayload({ sourceFormat, rawPayload });
-  }, [manualLines, rawPayload, sourceFormat]);
+  }, [manualLines, rawPayload, sourceFormat, sourceFileName]);
 
   const csvForMapping =
     web &&
@@ -107,6 +123,7 @@ export function PayrollImportWidget({
     formatMoney(formatCentsDecimal(cents), code, locale);
 
   const insertSample = (): void => {
+    fileRead.current += 1;
     setUnreadableFile(false);
     form.setValue("sourceFormat", "CSV_STANDARD", { shouldDirty: true });
     form.setValue("sourceFileName", undefined);
@@ -119,8 +136,12 @@ export function PayrollImportWidget({
     if (!file) {
       return;
     }
+    const version = ++fileRead.current;
     setUnreadableFile(false);
     const text = await file.text().catch(() => undefined);
+    if (version !== fileRead.current) {
+      return;
+    }
     if (text === undefined) {
       setUnreadableFile(true);
       form.setValue("rawPayload", undefined, { shouldDirty: true });
@@ -171,18 +192,7 @@ export function PayrollImportWidget({
     <AdminForm
       title={t("import.title")}
       description={data?.id ? undefined : t("import.description")}
-      stickyPrimaryAction
       backButton={backButton}
-      primaryAction={
-        data?.id ||
-        !interactive ||
-        livePreview?.ok === false ||
-        (web && sourceFormat !== "MANUAL_SUMMARY" && !rawPayload) ? null : (
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "import.widget.submit" as const }}
-          />
-        )
-      }
     >
       {data?.id ? (
         <Div className="flex flex-col gap-3">
@@ -249,7 +259,7 @@ export function PayrollImportWidget({
               chooseLabel={t("import.widget.chooseFile")}
               replaceLabel={t("import.widget.otherFile")}
               hint={t("import.widget.dropHint")}
-              fileName={form.watch("sourceFileName") || undefined}
+              fileName={sourceFileName || undefined}
               error={
                 unreadableFile
                   ? t("statement.unreadableFile")
@@ -263,34 +273,6 @@ export function PayrollImportWidget({
               }
               onFile={(file) => void readFile(file)}
             />
-          )}
-          {interactive && sourceFormat === "CSV_STANDARD" && (
-            <Div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={insertSample}
-              >
-                {t("import.widget.insertSample")}
-              </Button>
-              {supportsTextFileDownload && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    downloadFile(
-                      t("statement.exampleFileName"),
-                      `﻿${sample()}`,
-                      "text/csv;charset=utf-8",
-                    )
-                  }
-                >
-                  {t("import.widget.downloadSample")}
-                </Button>
-              )}
-            </Div>
           )}
           {csvForMapping && (
             <PayrollCsvMapping
@@ -318,11 +300,105 @@ export function PayrollImportWidget({
               field={field.children.payDate}
             />
           </Div>
+          {sourceFormat === "MANUAL_SUMMARY" && (
+            <ManualPayrollLines
+              locale={locale}
+              currency={currency}
+              onChange={(value) => {
+                form.setValue("manualLines", value, { shouldDirty: true });
+                form.setValue("sourceFileName", undefined);
+              }}
+            />
+          )}
+          {livePreview?.ok && (
+            <SectionGroup title={t("payments.recognised")}>
+              <Div className="flex flex-col divide-y">
+                {payrollPeople(livePreview.data.lines).map((person) => (
+                  <Div
+                    key={person.employeeRef}
+                    className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm first:pt-0 last:pb-0"
+                  >
+                    <Span className="font-medium break-words">
+                      {person.employeeRef}
+                    </Span>
+                    <Div className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+                      <Span>
+                        {`${t("statement.employerCost")} · ${money(person.employerCostCents, currency)}`}
+                      </Span>
+                      <Span>
+                        {`${t("payments.payout")} · ${money(person.netPayableCents, currency)}`}
+                      </Span>
+                    </Div>
+                  </Div>
+                ))}
+              </Div>
+              <P className="text-base font-semibold">
+                {`${t("payments.totalCost")} · ${money(livePreview.data.totals.totalEmployerCostCents, currency)}`}
+              </P>
+              {!livePreview.data.totals.isBalanced && (
+                <ResultBanner
+                  variant="warning"
+                  title={t("import.widget.liveUnbalanced")}
+                  message={t("list.widget.discrepancyMessage", {
+                    amount: money(
+                      Math.abs(livePreview.data.totals.discrepancyCents),
+                      currency,
+                    ),
+                  })}
+                />
+              )}
+              {interactive && (
+                <SubmitButtonWidget<typeof definition.POST>
+                  field={{ text: "import.widget.submit" as const }}
+                />
+              )}
+            </SectionGroup>
+          )}
+          {livePreview?.ok === false && sourceFormat === "MANUAL_SUMMARY" && (
+            <ResultBanner
+              variant="danger"
+              title={t("import.widget.liveInvalid")}
+              message={translateParseFailure(
+                t,
+                livePreview.code,
+                livePreview.lineNumber,
+              )}
+            />
+          )}
           <SectionGroup
-            title={t("statement.otherInput")}
+            title={t("payments.more")}
             collapsible
             defaultOpen={!web || sourceFormat === "MANUAL_SUMMARY"}
           >
+            {interactive && sourceFormat === "CSV_STANDARD" && (
+              <Div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={insertSample}
+                >
+                  {t("import.widget.insertSample")}
+                </Button>
+                {supportsTextFileDownload && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      downloadFile(
+                        t("statement.exampleFileName"),
+                        `﻿${sample()}`,
+                        "text/csv;charset=utf-8",
+                      )
+                    }
+                  >
+                    {t("import.widget.downloadSample")}
+                  </Button>
+                )}
+              </Div>
+            )}
+
             <SelectFieldWidget
               fieldName="sourceFormat"
               field={field.children.sourceFormat}
@@ -340,60 +416,6 @@ export function PayrollImportWidget({
                 )}
               </>
             )}
-          </SectionGroup>
-          {sourceFormat === "MANUAL_SUMMARY" && (
-            <ManualPayrollLines
-              locale={locale}
-              currency={currency}
-              onChange={(value) => {
-                form.setValue("manualLines", value, { shouldDirty: true });
-                form.setValue("sourceFileName", undefined);
-              }}
-            />
-          )}
-          {livePreview &&
-            (livePreview.ok || sourceFormat === "MANUAL_SUMMARY") &&
-            (livePreview.ok ? (
-              <ResultBanner
-                variant={
-                  livePreview.data.totals.isBalanced ? "success" : "warning"
-                }
-                title={
-                  livePreview.data.totals.isBalanced
-                    ? t("import.widget.liveBalanced")
-                    : t("import.widget.liveUnbalanced")
-                }
-                message={t("import.widget.liveSummary", {
-                  employees: livePreview.data.totals.employeeCount,
-                  gross: money(
-                    livePreview.data.totals.totalGrossCents,
-                    currency,
-                  ),
-                  net: money(
-                    livePreview.data.totals.totalNetPayableCents,
-                    currency,
-                  ),
-                  discrepancy: money(
-                    Math.abs(livePreview.data.totals.discrepancyCents),
-                    currency,
-                  ),
-                })}
-              />
-            ) : (
-              <ResultBanner
-                variant="danger"
-                title={t("import.widget.liveInvalid")}
-                message={t("import.widget.liveInvalidMessage", {
-                  line: livePreview.lineNumber ?? 0,
-                })}
-              />
-            ))}
-
-          <SectionGroup
-            title={t("statement.otherDetails")}
-            collapsible
-            defaultOpen={false}
-          >
             <CurrencySelectFieldWidget
               emptyIsCompanyCurrency
               fieldName="currency"

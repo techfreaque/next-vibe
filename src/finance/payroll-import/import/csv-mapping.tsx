@@ -49,12 +49,32 @@ export function PayrollCsvMapping({
         ? t("statement.personColumn")
         : (labels[PAYROLL_CSV_COLUMNS.indexOf(field)] ?? "");
   const missing = missingPayrollCsvFields(assignments);
+  const originalMissing = missingPayrollCsvFields(csv.fields);
+  const originalOmitted = missingPayrollCsvAmounts(csv.fields);
+  const hasUnknown = csv.fields.includes(undefined);
+  const optional = (["employeeName", "costCentreCode"] as const).filter(
+    (field) => !csv.fields.includes(field),
+  );
+  const editable = hasUnknown
+    ? [...originalMissing, ...originalOmitted, ...optional]
+    : [];
   const omitted = missingPayrollCsvAmounts(assignments);
 
   return (
-    <AdminFormSection title={t("import.widget.mapColumns")}>
+    <AdminFormSection
+      title={t(
+        hasUnknown ? "import.widget.mapColumns" : "payments.reviewColumns",
+      )}
+    >
+      {originalMissing.length > 0 && !hasUnknown && (
+        <P className="text-sm text-destructive">
+          {t("payments.missingColumns", {
+            columns: originalMissing.map(labelFor).join(", "),
+          })}
+        </P>
+      )}
       <Div className="grid gap-3 @md:grid-cols-2">
-        {PAYROLL_CSV_COLUMNS.map((field) => {
+        {editable.map((field) => {
           const label = labelFor(field);
           const chosen = assignments.indexOf(field);
           const inputId = `${id}-${field}`;
@@ -87,46 +107,51 @@ export function PayrollCsvMapping({
                   <SelectItem value="-">
                     {t("import.widget.noColumn")}
                   </SelectItem>
-                  {csv.headers.map((header, at) => (
-                    <SelectItem
-                      key={at}
-                      value={String(at)}
-                      disabled={
-                        assignments[at] !== undefined &&
-                        assignments[at] !== field
-                      }
-                    >
-                      {t("import.widget.sourceColumn", {
-                        index: at + 1,
-                        header,
-                      })}
-                    </SelectItem>
-                  ))}
+                  {csv.headers.map(
+                    (header, at) =>
+                      csv.fields[at] === undefined && (
+                        <SelectItem
+                          key={at}
+                          value={String(at)}
+                          disabled={
+                            assignments[at] !== undefined &&
+                            assignments[at] !== field
+                          }
+                        >
+                          {t("import.widget.sourceColumn", {
+                            index: at + 1,
+                            header,
+                          })}
+                        </SelectItem>
+                      ),
+                  )}
                 </SelectContent>
               </Select>
             </Div>
           );
         })}
       </Div>
-      {omitted.length > 0 && (
+      {omitted.length > 0 && missing.length === 0 && (
         <P className="text-sm text-muted-foreground">
           {t("statement.zeroColumns", {
             columns: omitted.map(labelFor).join(", "),
           })}
         </P>
       )}
-      <Button
-        type="button"
-        className="h-auto min-h-9 self-start whitespace-normal text-left"
-        disabled={missing.length > 0}
-        onClick={() => onApply(applyPayrollCsvMapping(csv, assignments))}
-      >
-        {t(
-          omitted.length > 0
-            ? "statement.acceptZeroColumns"
-            : "import.widget.useColumns",
-        )}
-      </Button>
+      {(hasUnknown || missing.length === 0) && (
+        <Button
+          type="button"
+          className="h-auto min-h-9 self-start whitespace-normal text-left"
+          disabled={missing.length > 0}
+          onClick={() => onApply(applyPayrollCsvMapping(csv, assignments))}
+        >
+          {t(
+            omitted.length > 0
+              ? "statement.acceptZeroColumns"
+              : "import.widget.useColumns",
+          )}
+        </Button>
+      )}
     </AdminFormSection>
   );
 }

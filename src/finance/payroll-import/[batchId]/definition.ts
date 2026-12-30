@@ -1,12 +1,10 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
-  EndpointErrorTypes,
   FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -24,66 +22,17 @@ import {
   PAYROLL_LEG_KEYS,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  allowedRoles,
+  errorTypes,
+  EXAMPLE_BATCH_ID,
+  EXAMPLE_COMPANY_ID,
+  tags,
+} from "./endpoint-options";
 
 const PayrollBatchWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PayrollBatchWidget })),
 );
-
-const errorTypes = {
-  [EndpointErrorTypes.VALIDATION_FAILED]: {
-    title: "errors.validation.title" as const,
-    description: "errors.validation.description" as const,
-  },
-  [EndpointErrorTypes.NETWORK_ERROR]: {
-    title: "errors.network.title" as const,
-    description: "errors.network.description" as const,
-  },
-  [EndpointErrorTypes.UNAUTHORIZED]: {
-    title: "errors.unauthorized.title" as const,
-    description: "errors.unauthorized.description" as const,
-  },
-  [EndpointErrorTypes.FORBIDDEN]: {
-    title: "errors.forbidden.title" as const,
-    description: "errors.forbidden.description" as const,
-  },
-  [EndpointErrorTypes.NOT_FOUND]: {
-    title: "errors.notFound.title" as const,
-    description: "errors.notFound.description" as const,
-  },
-  [EndpointErrorTypes.SERVER_ERROR]: {
-    title: "errors.server.title" as const,
-    description: "errors.server.description" as const,
-  },
-  [EndpointErrorTypes.UNKNOWN_ERROR]: {
-    title: "errors.unknown.title" as const,
-    description: "errors.unknown.description" as const,
-  },
-  [EndpointErrorTypes.UNSAVED_CHANGES]: {
-    title: "errors.unsavedChanges.title" as const,
-    description: "errors.unsavedChanges.description" as const,
-  },
-  [EndpointErrorTypes.CONFLICT]: {
-    title: "errors.conflict.title" as const,
-    description: "errors.conflict.description" as const,
-  },
-} as const;
-
-const tags = [
-  "tags.finance" as const,
-  "tags.payroll" as const,
-  "tags.import" as const,
-  "tags.reconciliation" as const,
-];
-
-const allowedRoles = [
-  UserRole.ADMIN,
-  UserRole.CUSTOMER,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
-
-const EXAMPLE_COMPANY_ID = "11111111-1111-4111-8111-111111111111";
-const EXAMPLE_BATCH_ID = "33333333-3333-4333-8333-333333333333";
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -260,6 +209,25 @@ const { GET } = createEndpoint({
         label: "list.response.reversedAt" as const,
         schema: z.coerce.date().nullable(),
       }),
+      paidCents: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "payments.paid",
+        schema: z.number().int().nonnegative(),
+      }),
+      payments: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(
+          z.object({
+            id: z.uuid(),
+            recipient: z.string(),
+            amountCents: z.number().int().positive(),
+            bankLineId: z.uuid().nullable(),
+            bankBookedDate: z.string().nullable(),
+            bankCounterparty: z.string().nullable(),
+          }),
+        ),
+      }),
       people: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -382,6 +350,8 @@ const { GET } = createEndpoint({
         createdAt: new Date("2026-02-01T09:00:00.000Z"),
         postedAt: null,
         reversedAt: null,
+        paidCents: 0,
+        payments: [],
         people: [
           {
             employeeRef: "Alex Meyer",

@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "हर कर्मचारी का तय भुगतान",
-    provisionalTotal: "फ़िलहाल चुकाने बाकी {{amount}}",
-    findTransfer: "भुगतान खोजें",
-    removeTransfer: "हटाएँ",
-    otherTransfers: "अन्य भुगतान ({{recipient}})",
-    transfersOverAmount:
-      "चुने गए भुगतानों का जोड़ इस राशि से ज़्यादा है। एक भुगतान हटाएँ।",
     exampleFileName: "vetan-udaharan.csv",
     nameColumn: "नाम (वैकल्पिक)",
     personColumn: "कर्मचारी संख्या या नाम",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "ये रकमें नहीं मिलीं: {{columns}}। वेतन विवरण पर लागू न होने पर ही इन्हें शून्य रखें।",
     acceptZeroColumns: "कॉलम इस्तेमाल करें और बाकी रकम शून्य रखें",
-    checkPayments: "बकाया रकम की गणना करें",
-    checkInstructions:
-      "नाम या राशि से खोजें और इसी वेतन विवरण से जुड़े भुगतान चुनें। आप राशि खुद भी दर्ज कर सकते हैं। यह जाँच सहेजी नहीं जाएगी।",
-    alreadyPaid: "पहले भेजी गई रकम ({{recipient}})",
     paidRange: "शून्य से {{amount}} तक की रकम दर्ज करें।",
-    openAmount: "देना बाकी है {{amount}}",
-    openTotal: "कुल बकाया {{amount}}",
-    fillUnpaid: "खाली राशियों में शून्य भरें",
     people: "हर व्यक्ति पर खर्च",
     employerCost: "आपकी कंपनी का खर्च",
     staffPayment: "कर्मचारियों को देने की रकम",
-    payments: "वेतन विवरण के अनुसार भुगतान",
-    paymentExplanation:
-      "ये रकमें वेतन विवरण से ली गई हैं। कौन से भुगतान बाकी हैं, यह अपने बैंक में देखें।",
     viewStatement: "वेतन विवरण देखें",
     savedSummary:
       "{{month}} का वेतन विवरण सहेज लिया गया है। इसमें {{employees}} प्रविष्टियाँ हैं। हर कर्मचारी की लागत और बाकी भुगतान देखें।",
-    otherInput: "वेतन दर्ज करने के दूसरे तरीके",
     otherDetails: "अन्य जानकारी",
     unreadableFile: "फ़ाइल पढ़ी नहीं जा सकी। उसे फिर से चुनें।",
     viewBank: "सभी बैंक लेन-देन खोलें",
@@ -41,6 +23,36 @@ export const translations: typeof enTranslations = {
     postedNext: "वेतन हिसाब में दर्ज है। कौन से भुगतान हो चुके हैं, यह अपने बैंक में देखें।",
     reversedNext:
       "हिसाब की प्रविष्टि वापस ले ली गई है। जो रकम आप पहले भेज चुके हैं, उसे जाँचें।",
+  },
+  payments: {
+    open: "बकाया",
+    paid: "भुगतान हो गया",
+    mark: "भुगतान हुआ चिह्नित करें",
+    options: "भुगतान विकल्प",
+    partial: "पहले से चुकाई गई राशि",
+    record: "भुगतान दर्ज करें",
+    linkBank: "बैंक ट्रांसफ़र खोजें",
+    recordLinked: "लिंक किया हुआ भुगतान दर्ज करें",
+    bankLinked: "बैंक ट्रांसफ़र जुड़ गया",
+    undo: "भुगतान की एंट्री हटाएँ",
+    saved: "भुगतान दर्ज हो गया",
+    undone: "भुगतान की एंट्री हट गई",
+    conflict:
+      "राशि बकाया से ज़्यादा है या ट्रांसफ़र पहले से जुड़ा है। विवरण देखें और फिर कोशिश करें।",
+    collective: "सामूहिक वेतन भुगतान",
+    collectiveNote:
+      "सामूहिक भुगतान कुल बकाया घटाते हैं। हर पंक्ति में उस व्यक्ति के लिए दर्ज भुगतान दिखते हैं।",
+    otherRecipients: "अन्य प्राप्तकर्ता",
+    recognised: "फ़ाइल में मिले लोग",
+    payout: "हाथ में मिलने वाला वेतन",
+    totalCost: "आपके कारोबार की कुल लागत",
+    more: "और विकल्प",
+    paymentId: "भुगतान आईडी",
+    recipient: "प्राप्तकर्ता",
+    amountCents: "सौवें हिस्सों में राशि",
+    help: "किए गए भुगतान मासिक विवरण में दर्ज करें।",
+    missingColumns: "ये कॉलम मौजूद नहीं हैं: {{columns}}। पूरी फ़ाइल चुनें।",
+    reviewColumns: "गायब राशियाँ जाँचें",
   },
   tags: {
     finance: "फ़ाइनेंस",

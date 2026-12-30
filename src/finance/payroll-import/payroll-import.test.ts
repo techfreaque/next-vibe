@@ -47,6 +47,7 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
 let PayrollBatchRepository: (typeof import("./[batchId]/repository"))["PayrollBatchRepository"];
+let PayrollPaymentsRepository: (typeof import("./[batchId]/payments/repository"))["PayrollPaymentsRepository"];
 let PayrollImportRepository: (typeof import("./import/repository"))["PayrollImportRepository"];
 let PayrollImportListRepository: (typeof import("./list/repository"))["PayrollImportListRepository"];
 let PayrollPostRepository: (typeof import("./[batchId]/post/repository"))["PayrollPostRepository"];
@@ -92,15 +93,11 @@ const mappingInput = {
 };
 
 function payrollMigrationSql(): string {
-  for (const sqlText of readTestMigrations()) {
-    if (sqlText.includes('CREATE TABLE "payroll_import_batches"')) {
-      return sqlText
-        .split("--> statement-breakpoint")
-        .filter((statement) => statement.includes("payroll_"))
-        .join(";\n");
-    }
-  }
-  return "";
+  return readTestMigrations()
+    .filter((migration) => migration.includes('CREATE TABLE "payroll_'))
+    .flatMap((migration) => migration.split("--> statement-breakpoint"))
+    .filter((statement) => statement.includes("payroll_"))
+    .join(";\n");
 }
 
 beforeAll(async () => {
@@ -171,7 +168,12 @@ beforeAll(async () => {
     CREATE TABLE bank_statement_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL,
-      matched_journal_line_id uuid
+      matched_journal_line_id uuid,
+      booked_date date,
+      counterparty text,
+      description text,
+      amount numeric(14,4),
+      currency text
     );
     CREATE TABLE bank_statement_line_splits (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -179,6 +181,7 @@ beforeAll(async () => {
       journal_line_id uuid
     );
   `);
+  ({ PayrollPaymentsRepository } = await import("./[batchId]/payments/repository"));
   await pg.exec(payrollMigrationSql());
 
   await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
@@ -479,6 +482,35 @@ describe("payroll import, posting and reversal (PGlite)", () => {
     expect(viewer.success && viewer.data.people).toEqual([]);
     const outside = await PayrollBatchRepository.get(batchId, accountantB, logger, defaultLocale);
     expect(outside.success).toBe(false);
+  });
+
+  it("persists individual and bank payments, rejects duplicate or foreign links, and restores the balance on undo", async () => {
+    const bankLineId = crypto.randomUUID();
+    const wrongCompanyLine = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO bank_statement_lines (id, company_id, booked_date, amount, currency)
+       VALUES ($1, $2, '2026-02-28', -1000, 'EUR'), ($3, $4, '2026-02-28', -1000, 'EUR')`,
+      [bankLineId, companyA, wrongCompanyLine, companyB],
+    );
+    const partial = { paymentId: crypto.randomUUID(), recipient: "person:Anna Berger (EMP-001)", amountCents: 100_000, bankLineId };
+    const save = (data: { paymentId: string; recipient?: string; amountCents?: number; bankLineId?: string; undo?: boolean }, user = accountantA) =>
+      PayrollPaymentsRepository.save(batchId, data, user, logger, defaultLocale);
+    expect((await save(partial, viewerA)).success).toBe(false);
+    expect((await save(partial, accountantB)).success).toBe(false);
+    expect((await save({ ...partial, bankLineId: wrongCompanyLine })).success).toBe(false);
+    expect((await save(partial)).success).toBe(true);
+    expect((await save(partial)).success).toBe(true);
+    expect((await save({ ...partial, paymentId: crypto.randomUUID(), recipient: "person:Robin Klein (EMP-002)" })).success).toBe(false);
+    expect((await save({ ...partial, paymentId: crypto.randomUUID(), bankLineId: undefined, amountCents: 118_001 })).success).toBe(false);
+
+    const reopened = await PayrollBatchRepository.get(batchId, accountantA, logger, defaultLocale);
+    expect(reopened.success && reopened.data.paidCents).toBe(100_000);
+    expect(reopened.success && reopened.data.payments).toEqual([{ id: partial.paymentId, recipient: partial.recipient, amountCents: partial.amountCents, bankLineId, bankBookedDate: "2026-02-28", bankCounterparty: null }]);
+    const viewer = await PayrollBatchRepository.get(batchId, viewerA, logger, defaultLocale);
+    expect(viewer.success && viewer.data.payments).toEqual([]);
+    expect((await save({ paymentId: partial.paymentId, undo: true })).success).toBe(true);
+    const undone = await PayrollBatchRepository.get(batchId, accountantA, logger, defaultLocale);
+    expect(undone.success && undone.data.paidCents).toBe(0);
   });
 
   it("refuses the same payload under a new key as a duplicate", async () => {

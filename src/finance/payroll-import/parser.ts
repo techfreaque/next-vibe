@@ -115,6 +115,38 @@ export function payrollPaymentAmounts(
   };
 }
 
+export const PAYROLL_PERSON_PREFIX = "person:";
+
+export function payrollPeople(
+  lines: readonly Pick<
+    ParsedPayrollLine,
+    | "employeeRef"
+    | "grossCents"
+    | "employerSocialCents"
+    | "employerHealthCents"
+    | "netPayableCents"
+  >[],
+): {
+  employeeRef: string;
+  employerCostCents: number;
+  netPayableCents: number;
+}[] {
+  const people = new Map<
+    string,
+    { employeeRef: string; employerCostCents: number; netPayableCents: number }
+  >();
+  for (const line of lines) {
+    const previous = people.get(line.employeeRef);
+    people.set(line.employeeRef, {
+      employeeRef: line.employeeRef,
+      employerCostCents:
+        (previous?.employerCostCents ?? 0) + payrollEmployerCostCents(line),
+      netPayableCents: (previous?.netPayableCents ?? 0) + line.netPayableCents,
+    });
+  }
+  return [...people.values()];
+}
+
 export interface ParsedPayrollResult {
   lines: ParsedPayrollLine[];
   totals: PayrollBatchTotals;

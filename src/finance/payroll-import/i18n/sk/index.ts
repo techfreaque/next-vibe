@@ -2,13 +2,6 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
-    staffAmounts: "Výplata pre každú osobu",
-    provisionalTotal: "Predbežne zostáva zaplatiť {{amount}}",
-    findTransfer: "Nájdi prevod",
-    removeTransfer: "Odstrániť",
-    otherTransfers: "Ďalšie prevody ({{recipient}})",
-    transfersOverAmount:
-      "Vybrané prevody presahujú túto sumu. Odstráň jeden prevod.",
     exampleFileName: "priklad-miezd.csv",
     nameColumn: "Meno (nepovinné)",
     personColumn: "Osobné číslo alebo meno",
@@ -16,24 +9,13 @@ export const translations: typeof enTranslations = {
     zeroColumns:
       "Chýbajú tieto sumy: {{columns}}. Nastav ich na nulu, iba ak v tomto výkaze naozaj nevznikli.",
     acceptZeroColumns: "Použiť stĺpce a nulové sumy",
-    checkPayments: "Vypočítať zvyšok na úhradu",
-    checkInstructions:
-      "Vyhľadaj podľa mena alebo sumy a vyber prevody, ktoré patria k týmto mzdám. Sumy môžeš aj zadať. Kontrola sa neuloží.",
-    alreadyPaid: "Už odoslané ({{recipient}})",
     paidRange: "Zadaj sumu od nuly do {{amount}}.",
-    openAmount: "Zostáva zaplatiť {{amount}}",
-    openTotal: "Spolu zostáva zaplatiť {{amount}}",
-    fillUnpaid: "Do prázdnych polí doplň nulu",
     people: "Náklady na jednotlivých ľudí",
     employerCost: "Náklad pre tvoju firmu",
     staffPayment: "Na výplatu zamestnancom",
-    payments: "Platby podľa mzdového výkazu",
-    paymentExplanation:
-      "Sumy sú z mzdového výkazu. V banke si over, ktoré prevody ešte treba poslať.",
     viewStatement: "Zobraziť mzdový výkaz",
     savedSummary:
       "Mzdy za {{month}} sú uložené. Majú {{employees}} riadkov. Pozri si náklady na každého človeka a sumy, ktoré ešte treba zaplatiť.",
-    otherInput: "Iné spôsoby zadania miezd",
     otherDetails: "Ďalšie údaje",
     unreadableFile: "Súbor sa nepodarilo prečítať. Vyber ho znova.",
     viewBank: "Otvoriť všetky pohyby na účte",
@@ -42,6 +24,36 @@ export const translations: typeof enTranslations = {
       "Mzdy sú v účtovníctve. V banke si over, ktoré platby už odišli.",
     reversedNext:
       "Zápis v účtovníctve bol zrušený. Skontroluj prevody, ktoré si už poslal.",
+  },
+  payments: {
+    open: "Zostáva zaplatiť",
+    paid: "Zaplatené",
+    mark: "Označiť ako zaplatené",
+    options: "Možnosti platby",
+    partial: "Už zaplatená suma",
+    record: "Zaznamenať platbu",
+    linkBank: "Vyhľadať prevod",
+    recordLinked: "Zaznamenať prepojenú platbu",
+    bankLinked: "Prevod prepojený",
+    undo: "Zrušiť záznam platby",
+    saved: "Platba zaznamenaná",
+    undone: "Záznam platby odstránený",
+    conflict:
+      "Suma presahuje zostatok alebo je prevod už prepojený. Skontroluj výkaz a skús to znova.",
+    collective: "Hromadné výplaty miezd",
+    collectiveNote:
+      "Hromadné výplaty znižujú celkový zostatok. Pri každej osobe sú uvedené jej priradené platby.",
+    otherRecipients: "Ďalší príjemcovia",
+    recognised: "Osoby rozpoznané v súbore",
+    payout: "Čistá výplata",
+    totalCost: "Celkové náklady tvojej firmy",
+    more: "Viac",
+    paymentId: "Identifikátor platby",
+    recipient: "Príjemca",
+    amountCents: "Suma v centoch",
+    help: "Vykonané platby zaznamenaj v mesačnom výkaze.",
+    missingColumns: "V súbore chýbajú stĺpce: {{columns}}. Vyber úplný súbor.",
+    reviewColumns: "Skontrolovať chýbajúce sumy",
   },
   tags: {
     finance: "financie",
