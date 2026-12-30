@@ -71,7 +71,13 @@ import {
   haScriptCommand,
   loadHaDeployConfig,
 } from "./ha-config";
-import { HOST_TOOLS_INSTALL, readHostTools } from "./host-tools";
+import {
+  HOST_EDGE_INSTALL,
+  HOST_FILES_COMPARE,
+  HOST_TOOLS_INSTALL,
+  parseHostDifference,
+  readHostTools,
+} from "./host-tools";
 import type { ImagePushT } from "./i18n";
 import {
   type HaNode,
@@ -289,6 +295,30 @@ export class ImagePushRepository {
     ];
   }
 
+  private static haBoxes(config: HaDeployConfig): Record<HaNode, DrainBox> {
+    const [s1, s2] = ImagePushRepository.haLockTargets();
+    return {
+      s1: {
+        node: "s1",
+        settings: config.s1,
+        target: s1.target,
+        password: s1.password,
+        projectDir: ImagePushRepository.projectDirOf(
+          imagePushEnv.SSH_DEPLOY_SCRIPT,
+        ),
+      },
+      s2: {
+        node: "s2",
+        settings: config.s2,
+        target: s2.target,
+        password: s2.password,
+        projectDir: ImagePushRepository.projectDirOf(
+          imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
+        ),
+      },
+    };
+  }
+
   /** True when the local docker store holds `ref` built from `sha`. */
   static builtImageMatches(ref: string, sha: string): boolean {
     if (!ref) {
@@ -383,8 +413,18 @@ export class ImagePushRepository {
             logger.error("Post-deploy browser failure rollback failed", {
               node: box.node,
             });
+            return false;
           }
-          return restored.success;
+          const previous = await readRunningNode(box.node, box.settings ?? "");
+          if (previous) {
+            await ImagePushRepository.installHostFiles(
+              [box],
+              previous.revision,
+              HOST_EDGE_INSTALL,
+              logger,
+            );
+          }
+          return true;
         }),
     );
     if (outcome === "passed") {
@@ -426,9 +466,10 @@ export class ImagePushRepository {
     );
     if (verified.success) {
       ImagePushRepository.recordDeployedSha(sha, shortSha, logger, t);
-      await ImagePushRepository.installHostTools(
+      await ImagePushRepository.installHostFiles(
         prior.map(({ box }) => box),
         sha,
+        HOST_TOOLS_INSTALL,
         logger,
       );
     }
@@ -436,42 +477,101 @@ export class ImagePushRepository {
   }
 
   /**
-   * Brings the collectors of `revision` onto its nodes. The app serves without
+   * Brings host files of `revision` onto its nodes. The app serves without
    * them, so a failure only warns; the installer keeps the previous files and
    * the node's own file check keeps reporting the difference.
    */
-  private static async installHostTools(
+  private static async installHostFiles(
+    boxes: DrainBox[],
+    revision: string,
+    command: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const results = await ImagePushRepository.runHostTools(
+      boxes,
+      revision,
+      command,
+    );
+    for (const { node, exitCode, error } of results) {
+      if (exitCode === 0 && !error) {
+        logger.info("Host files match the release", { node, revision });
+      } else {
+        logger.warn("Could not install the release's host files", {
+          node,
+          revision,
+          exitCode,
+          error,
+        });
+      }
+    }
+  }
+
+  /** Says before a rollout which host files of its release a node lacks. */
+  private static async nameHostDifferences(
     boxes: DrainBox[],
     revision: string,
     logger: EndpointLogger,
   ): Promise<void> {
+    const results = await ImagePushRepository.runHostTools(
+      boxes,
+      revision,
+      HOST_FILES_COMPARE,
+      true,
+    );
+    for (const { node, exitCode, error, stdout } of results) {
+      const difference = exitCode === 0 ? parseHostDifference(stdout) : null;
+      if (!difference) {
+        logger.warn("Could not compare the host files with the release", {
+          node,
+          revision,
+          exitCode,
+          error,
+        });
+        continue;
+      }
+      const { behindRelease, notInRelease, siteDiffers } = difference;
+      if (behindRelease || notInRelease) {
+        logger.info("The rollout installs these host files", {
+          node,
+          behindRelease,
+          notInRelease,
+        });
+      }
+      if (siteDiffers) {
+        logger.warn(
+          "Install the edge site of this release by hand, the rollout does not",
+          { node, siteDiffers },
+        );
+      }
+    }
+  }
+
+  private static async runHostTools(
+    boxes: DrainBox[],
+    revision: string,
+    command: string,
+    captureStdout = false,
+  ): Promise<
+    { node: HaNode; exitCode: number; error?: string; stdout: string }[]
+  > {
     const tools = readHostTools(
       ImagePushRepository.buildPaths().repoRoot,
       revision,
     );
+    const results = [];
     for (const box of boxes) {
       const result = tools
         ? await runRemote(
             box.target,
-            haScriptCommand(box.node, box.settings, HOST_TOOLS_INSTALL),
+            haScriptCommand(box.node, box.settings, command),
             Readable.from([tools]),
             box.password,
+            captureStdout,
           )
-        : { exitCode: -1, error: "The release has no host tools" };
-      if (result.exitCode === 0 && !result.error) {
-        logger.info("Host tools match the release", {
-          node: box.node,
-          revision,
-        });
-      } else {
-        logger.warn("Could not install the release's host tools", {
-          node: box.node,
-          revision,
-          exitCode: result.exitCode,
-          error: result.error,
-        });
-      }
+        : { exitCode: -1, error: "The release has no host tools", stdout: "" };
+      results.push({ node: box.node, ...result });
     }
+    return results;
   }
 
   /** The committed HA scripts of `revision` in a fresh directory. */
@@ -539,24 +639,7 @@ export class ImagePushRepository {
     const plan: DrainPlan = {
       stall: 900,
       maxWait: 7200,
-      s1: {
-        node: "s1",
-        settings: config.s1,
-        target: imagePushEnv.SSH_SERVER ?? "",
-        password: imagePushEnv.SSH_SERVER_PWD,
-        projectDir: ImagePushRepository.projectDirOf(
-          imagePushEnv.SSH_DEPLOY_SCRIPT,
-        ),
-      },
-      s2: {
-        node: "s2",
-        settings: config.s2,
-        target: imagePushEnv.SSH_SERVER2 ?? "",
-        password: imagePushEnv.SSH_SERVER2_PWD,
-        projectDir: ImagePushRepository.projectDirOf(
-          imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
-        ),
-      },
+      ...ImagePushRepository.haBoxes(config),
     };
     const passed = (step: ResponseType<void>): boolean => {
       if (!step.success) {
@@ -605,22 +688,33 @@ export class ImagePushRepository {
         t,
       ),
       read: () => inspectPair(config, scriptsDir),
-      restore: async (node, step) =>
-        passed(
+      restore: async (node, step) => {
+        const restored = passed(
           await ImagePushRepository.drainStep(
             plan[node],
             `rollback ${shellQuote(step.fromRevision)} ${shellQuote(step.fromImage)} ${shellQuote(step.toImage)}`,
             t,
             "HA_HANDOFF_WAIT=1",
           ),
-        ),
+        );
+        if (restored) {
+          await ImagePushRepository.installHostFiles(
+            [plan[node]],
+            revision,
+            HOST_EDGE_INSTALL,
+            logger,
+          );
+        }
+        return restored;
+      },
     });
     if (failure) {
       return ROLLBACK_FAILURES[failure];
     }
-    await ImagePushRepository.installHostTools(
+    await ImagePushRepository.installHostFiles(
       [plan.s1, plan.s2],
       revision,
+      HOST_TOOLS_INSTALL,
       logger,
     );
     return null;
@@ -971,6 +1065,13 @@ export class ImagePushRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+      await ImagePushRepository.nameHostDifferences(
+        Object.values(ImagePushRepository.haBoxes(ha)).filter(({ node }) =>
+          node === "s1" ? data.primary : data.secondary || !data.primary,
+        ),
+        sha,
+        logger,
+      );
     }
 
     // Older release archives also contain the old deploy drivers. Installing
@@ -2324,6 +2425,12 @@ export class ImagePushRepository {
           );
           if (done) {
             release.deployed(node);
+            await ImagePushRepository.installHostFiles(
+              [plan[node]],
+              sha,
+              HOST_EDGE_INSTALL,
+              logger,
+            );
           } else {
             undeployed = node;
           }

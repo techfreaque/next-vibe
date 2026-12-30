@@ -92,10 +92,14 @@ keeps its result and is not tested again.
 
 A rollback needs none of this.
 
-Once the browser check has passed, the rollout installs the evidence set of the
-same commit on its nodes. A rollback installs the set of the restored release.
-A failure there only warns: the node keeps its previous collectors, and its
-file check reports the difference.
+A release brings its own host files. Before the build the rollout logs which of
+them each node lacks. It installs the routing snippets and the `edge` set
+(readiness, load shedding, tools) while the node is drained, so the canary of
+the undrain passes through them first. Once the browser check has passed it
+installs the `evidence` set. A rollback installs the files of the restored
+release. A failure there only warns: the node keeps its previous files, and its
+file check reports the difference. The S1 site section and the S2 label carrier
+stay manual, and the log names them when they differ.
 
 `vibe ops-deploy --mode=resume` reads both nodes and brings the drained node
 back before replacing the serving peer. `vibe ops-deploy --mode=rollback`
@@ -104,7 +108,7 @@ migrations remain applied. For manual recovery of a stopped app, use
 `bash scripts/ha-node-drain.sh rollback` on its host checkout.
 
 Apply host configuration changes one drained node at a time. Save its prior
-configuration, image and unit files first. For Caddy snippets, use
+configuration, image and unit files first. For Caddy snippets outside a release, use
 `bash ha/install.sh routing s1` or `bash ha/install.sh routing s2` on that
 node. The installer validates the assembled settings, reloads and reads them
 back. It restores the prior snippets if a step fails. Check pinned public

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -14,7 +15,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { haScriptCommand } from "./ha-config";
-import { HOST_TOOLS_INSTALL, readHostTools } from "./host-tools";
+import {
+  HOST_EDGE_INSTALL,
+  HOST_FILES_COMPARE,
+  HOST_TOOLS_INSTALL,
+  parseHostDifference,
+  readHostTools,
+} from "./host-tools";
 
 const COLLECTOR = "usr/local/lib/tools/host-evidence.py";
 
@@ -32,18 +39,41 @@ describe("host tools of a release", () => {
     expect(result.status).toBe(0);
     return result.stdout.trim();
   };
-  const install = (tools: Buffer | null): number | null => {
+  const run = (
+    tools: Buffer | null,
+    script: string,
+  ): { status: number | null; stdout: string } => {
     expect(tools).not.toBeNull();
     const command = haScriptCommand(
       "s2",
-      "export HA_DOMAIN=example.com",
-      HOST_TOOLS_INSTALL,
+      [
+        "export HA_NODE=s2 HA_DOMAIN=example.com HA_APP_CONTAINER=app",
+        "export HA_PEER_PUBLIC=203.0.113.1 HA_PEER_WG=192.0.2.1",
+        `export HA_LIB_DIR=${join(host, "usr/local/lib/tools")}`,
+        `export HA_ROUTING_INSTALL_LOCK=${join(root, "routing.lock")}`,
+      ].join("\n"),
+      script,
     );
-    return spawnSync("bash", ["-c", command], {
+    const result = spawnSync("bash", ["-c", command], {
       input: tools ?? undefined,
-      env: { ...process.env, STAGE_ROOT: host, TMPDIR: join(root, "tmp") },
-    }).status;
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        STAGE_ROOT: host,
+        TMPDIR: join(root, "tmp"),
+      },
+    });
+    return { status: result.status, stdout: result.stdout };
   };
+  const install = (tools: Buffer | null): number | null =>
+    run(tools, HOST_TOOLS_INSTALL).status;
+  const difference = (
+    revision: string,
+  ): ReturnType<typeof parseHostDifference> =>
+    parseHostDifference(
+      run(readHostTools(repo, revision), HOST_FILES_COMPARE).stdout,
+    );
   const collector = (): string => readFileSync(join(host, COLLECTOR), "utf8");
 
   beforeEach(() => {
@@ -56,13 +86,34 @@ describe("host tools of a release", () => {
     }
     writeFileSync(
       join(host, "etc/ha-failover/ha.env"),
-      "HA_NODE=s2\nHA_LIB_DIR=/usr/local/lib/tools\n",
+      "HA_NODE=s2\nHA_LIB_DIR=/usr/local/lib/tools\nHA_APP_CONTAINER=app\n",
     );
     writeFileSync(join(host, "usr/local/sbin/ha-mail"), "", { mode: 0o755 });
     cpSync("ha/edge-lb", join(repo, "ha/edge-lb"), { recursive: true });
     for (const file of ["install.sh", "render-config.py"]) {
       cpSync(`ha/${file}`, join(repo, "ha", file));
     }
+    cpSync("ha/failover/witness.py", join(repo, "ha/failover/witness.py"));
+    // Stands in for the node's edge: its snippets are files, reloads pass.
+    mkdirSync(join(root, "bin"));
+    mkdirSync(join(root, "data/ha-routing"), { recursive: true });
+    const docker = join(root, "bin/docker");
+    writeFileSync(
+      docker,
+      `#!/bin/bash
+echo "$*" >> "${root}/calls"
+case "$1" in
+  compose) echo '{"services":{"unbottled-edge":{"labels":{}}}}'; exit ;;
+  inspect) echo '{}'; exit ;;
+esac
+shift; [ "$1" = -i ] && shift; shift
+case "$1" in
+  cat) cat "${root}$2" ;;
+  sh) bash -c "$3" sh "${root}$5" ;;
+esac
+`,
+    );
+    chmodSync(docker, 0o755);
     git("init", "-q");
     git("add", "-A");
     git("commit", "-q", "--no-verify", "-m", "old");
@@ -85,6 +136,47 @@ describe("host tools of a release", () => {
     expect(collector()).toBe(before);
     expect(readdirSync(join(root, "tmp"))).toEqual([]);
   });
+
+  it("names what a node lacks, installs it and names it no more", () => {
+    const old = git("rev-parse", "HEAD");
+    const snippet = "ha/edge-lb/routing/select.caddy";
+    const readiness = "ha/edge-lb/readiness.cjs";
+    for (const file of [snippet, readiness]) {
+      writeFileSync(
+        join(repo, file),
+        `${readFileSync(file, "utf8")}\n${file === snippet ? "# newer" : "// newer"}\n`,
+      );
+    }
+    git("commit", "-qam", "new", "--no-verify");
+
+    // The collectors come last, but routing reads the edge back with them.
+    expect(install(readHostTools(repo, old))).toBe(0);
+    writeFileSync(join(host, COLLECTOR), 'print("matches")\n');
+    expect(run(readHostTools(repo, old), HOST_EDGE_INSTALL).status).toBe(0);
+    expect(difference("HEAD")?.behindRelease).toBe(
+      "lib/readiness.cjs, routing/select.caddy",
+    );
+
+    const edge = (revision: string): number | null =>
+      run(readHostTools(repo, revision), HOST_EDGE_INSTALL).status;
+    expect(edge("HEAD")).toBe(0);
+    expect(difference("HEAD")?.behindRelease).toBeUndefined();
+    expect(
+      readFileSync(join(root, "data/ha-routing/select.caddy"), "utf8"),
+    ).toEndWith("# newer\n");
+
+    // An unchanged edge is not reloaded.
+    const reloads = (): number =>
+      readFileSync(join(root, "calls"), "utf8").split("caddy reload").length;
+    const before = reloads();
+    expect(edge("HEAD")).toBe(0);
+    expect(reloads()).toBe(before);
+
+    expect(difference(old)?.notInRelease).toContain("routing/select.caddy");
+    expect(edge(old)).toBe(0);
+    expect(difference(old)?.notInRelease).not.toContain("routing/");
+    expect(readdirSync(join(root, "tmp"))).toEqual([]);
+  }, 60_000);
 
   it("changes nothing when the archive is cut off", () => {
     const tools = readHostTools(repo, "HEAD");

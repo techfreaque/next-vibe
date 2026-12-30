@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'HELP'
-Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence|rollout-recovery]
+Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-evidence|evidence|edge|rollout-recovery]
                           [--dry-run] [--no-dns-follow]
        bash ha/install.sh routing <s1|s2> [--stock | <file.caddy>...]
        bash ha/install.sh dns <s1|s2> [--dry-run]
@@ -12,6 +12,8 @@ Usage: bash ha/install.sh <install|check|uninstall> [monitoring|edge-smoke|path-
 
 The default monitoring set installs browser smoke and network path evidence.
 Use the evidence set for the host collector and edge failure reporter.
+The edge set holds readiness, load shedding and the edge tools. Installing it
+restarts readiness, so drain the node first.
 The node role comes from /etc/ha-failover/ha.env. Uninstall preserves state.
 Set STAGE_ROOT to exercise managed file operations without systemd or Docker.
 HELP
@@ -73,17 +75,19 @@ case "$action" in
 esac
 group=monitoring
 case "${1:-}" in
-  monitoring|edge-smoke|path-evidence|evidence|rollout-recovery) group="$1"; shift ;;
+  monitoring|edge-smoke|path-evidence|evidence|edge|rollout-recovery) group="$1"; shift ;;
 esac
 smoke=0
 path_evidence=0
 evidence=0
+edge_tools=0
 rollout_recovery=0
 case "$group" in
   monitoring) smoke=1; path_evidence=1 ;;
   edge-smoke) smoke=1 ;;
   path-evidence) path_evidence=1 ;;
   evidence) evidence=1 ;;
+  edge) edge_tools=1 ;;
   rollout-recovery) rollout_recovery=1 ;;
 esac
 dry_run=0
@@ -184,6 +188,18 @@ if (( evidence )); then
     stop_units+=("$service.service")
   done
 fi
+if (( edge_tools )); then
+  edge="$here/edge-lb"
+  for source in drill-db-path.sh install-routing.sh prewarm-s2.py switchover-gate.py; do
+    add "$edge/$source" "$lib_dir/$source" 755
+  done
+  add "$here/failover/witness.py" "$lib_dir/witness.py" 755
+  add "$edge/readiness.cjs" "$lib_dir/readiness.cjs" 644
+  add "$edge/steal-shed.py" "$lib_dir/steal-shed.py" 644
+  unit "$edge" ha-app-readiness@.service
+  unit "$edge" ha-steal-shed.service
+  units+=("ha-app-readiness@${HA_APP_CONTAINER:?set HA_APP_CONTAINER in $ha_env}.service" ha-steal-shed.service)
+fi
 if (( rollout_recovery )); then
   for source in ha-rollout-lock.sh ha-node-drain.sh; do
     add "$here/../scripts/$source" "$lib_dir/$source" 644
@@ -197,7 +213,7 @@ fi
 content() {
   if [ "${1##*/}" = ha-edge-smoke.timer ]; then
     sed "s|^OnCalendar=.*|OnCalendar=$calendar|" "$1"
-  elif [[ "${1##*/}" =~ ^(ha-host-evidence|ha-edge-503-report|ha-rollout-recover)\.service$ ]]; then
+  elif [[ "${1##*/}" =~ ^(ha-host-evidence|ha-edge-503-report|ha-rollout-recover|ha-app-readiness@|ha-steal-shed)\.service$ ]]; then
     HA_LIB_DIR="$lib_dir" python3 "$here/render-config.py" "$1"
   else
     cat -- "$1"
@@ -351,8 +367,9 @@ if [ "$dry_run" = 0 ]; then
       cp -a -- "${files[i]}" "$snapshot/$i"
     fi
   done
-  if (( evidence || rollout_recovery )) && [ -z "$stage" ]; then
-    # A timed run that starts between two writes loads files of two versions.
+  if (( evidence || edge_tools || rollout_recovery )) && [ -z "$stage" ]; then
+    # A timed run that starts between two writes loads files of two versions,
+    # and a running service keeps the version it was started with.
     for name in "${units[@]}"; do
       if systemctl is-active --quiet "$name"; then
         paused+=("$name")

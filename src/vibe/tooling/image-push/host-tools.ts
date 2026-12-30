@@ -1,34 +1,92 @@
 import "server-only";
 
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { z } from "zod";
+
+import { EDGE_MANIFEST, writeEdgeManifest } from "./edge-manifest";
+
+/** The release archive on stdin, in a folder that goes away with the shell. */
+const UNPACK = [
+  "set -e",
+  `dir=$(mktemp -d "\${TMPDIR:-/tmp}/ha-host-tools.XXXXXX")`,
+  `trap 'find "$dir" -delete' EXIT`,
+  `tar -xf - -C "$dir"`,
+];
+
+/** The collector's own comparison, with the settings its timer runs with. */
+const COMPARE =
+  `env $(systemctl show -p Environment --value ha-host-evidence.service 2>/dev/null || true) ` +
+  `python3 -I -B "$dir/ha/edge-lb/host-evidence.py" --release-difference "$dir/ha/ha-edge-release.json"`;
+
+const installSet = (set: "edge" | "evidence"): string =>
+  `bash "$dir/ha/install.sh" check ${set} >/dev/null 2>&1 || bash "$dir/ha/install.sh" install ${set}`;
+
+/** Prints how a node differs from the release and changes nothing. */
+export const HOST_FILES_COMPARE = [...UNPACK, COMPARE].join("\n");
 
 /**
  * Installs the collectors from the release archive on stdin. A node that
  * already has them is left alone.
  */
-export const HOST_TOOLS_INSTALL = [
-  "set -e",
-  `dir=$(mktemp -d "\${TMPDIR:-/tmp}/ha-host-tools.XXXXXX")`,
-  `trap 'find "$dir" -delete' EXIT`,
-  `tar -xf - -C "$dir"`,
-  `bash "$dir/ha/install.sh" check evidence >/dev/null 2>&1 || bash "$dir/ha/install.sh" install evidence`,
+export const HOST_TOOLS_INSTALL = [...UNPACK, installSet("evidence")].join(
+  "\n",
+);
+
+/**
+ * Installs the routing and edge tools of the release on a drained node. The
+ * undrain that follows sends its canary through them before any visitor.
+ */
+export const HOST_EDGE_INSTALL = [
+  ...UNPACK,
+  installSet("edge"),
+  `difference=$(${COMPARE})`,
+  `case "$difference" in *routing/*) bash "$dir/ha/install.sh" routing "$HA_NODE" ;; esac`,
 ].join("\n");
 
-/** The host installer and its collectors as committed in `revision`. */
+const differenceSchema = z.object({
+  behindRelease: z.string().optional(),
+  notInRelease: z.string().optional(),
+  siteDiffers: z.string().optional(),
+});
+
+export function parseHostDifference(
+  output: string,
+): z.infer<typeof differenceSchema> | null {
+  try {
+    return differenceSchema.parse(JSON.parse(output));
+  } catch {
+    return null;
+  }
+}
+
+/** The host installer, its files and their list as committed in `revision`. */
 export function readHostTools(
   repoRoot: string,
   revision: string,
 ): Buffer | null {
-  const result = spawnSync(
-    "bash",
-    [
-      "-c",
-      // Use the system Git for release exports, as the image builder does.
-      'command -p git archive --format=tar "$1" -- ha/install.sh ha/render-config.py ha/edge-lb',
-      "release-host-tools",
-      revision,
-    ],
-    { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 },
-  );
-  return result.status === 0 ? result.stdout : null;
+  const dir = mkdtempSync(join(tmpdir(), "host-tools-"));
+  try {
+    if (!writeEdgeManifest(repoRoot, revision, dir)) {
+      return null;
+    }
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        // Use the system Git for release exports, as the image builder does.
+        'command -p git archive --format=tar --prefix=ha/ --add-file="$2" --prefix= "$1" -- ha/install.sh ha/render-config.py ha/edge-lb ha/failover/witness.py',
+        "release-host-tools",
+        revision,
+        join(dir, EDGE_MANIFEST),
+      ],
+      { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 },
+    );
+    return result.status === 0 ? result.stdout : null;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }

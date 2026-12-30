@@ -570,8 +570,7 @@ def config_lines(text):
 
 
 def release_difference(env, cfg):
-    """How the edge files on this box differ from the live release. A release
-    replaces the app only; these files are installed by hand."""
+    """How the edge files on this box differ from the live release."""
     scripts = Path(env["HA_APP_DIR"]) / "scripts"
     legacy = scripts / "ha-edge-release.json"
     releases = scripts / "ha-edge-releases"
@@ -596,6 +595,12 @@ def release_difference(env, cfg):
     if running != release["commit"]:
         # An older rollout may have overwritten the unversioned manifest.
         return {"listOfAnotherRelease": release["commit"][:10]}
+    return manifest_difference(release, env, cfg)
+
+
+def manifest_difference(release, env, cfg):
+    """How the edge files on this box differ from the release's file list. A
+    rollout asks this for the release it is about to install."""
     caddy = cfg["caddy"]
     behind, changed_here, site = [], [], None
     for name, file in sorted(release["files"].items()):
@@ -2644,6 +2649,10 @@ def main():
         problem = drift(env, cfg)
         print(problem or "Running configuration matches disk")
         return int(bool(problem))
+    if len(sys.argv) == 3 and sys.argv[1] == "--release-difference":
+        release = json.loads(Path(sys.argv[2]).read_text())
+        print(json.dumps(manifest_difference(release, env, cfg)))
+        return 0
     path = Path(cfg["state"]).with_suffix(".sqlite3")
     if sys.argv[1:] == ["--public-disconnect-ids"]:
         return export_public_disconnect_ids(
