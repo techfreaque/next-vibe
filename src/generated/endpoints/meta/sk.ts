@@ -10952,6 +10952,18 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "contracts-price-check",
+            title: "Price check",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            blocks: [],
+            actions: [],
+            links: [],
+          },
           overpaid: 120,
           underbilled: 0,
           differences: [
@@ -11007,6 +11019,18 @@ const chunk0: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "contracts-profitability",
+            title: "Contract profitability",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            blocks: [],
+            actions: [],
+            links: [],
+          },
           currency: "EUR",
           totalRevenue: 12000,
           totalCost: 7500,
@@ -12480,6 +12504,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Management",
     tags: ["public-cap", "admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           spendToday: 123,
@@ -48394,6 +48419,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["Prehľad publikovania"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           summary: {
@@ -67894,8 +67920,21 @@ const chunk6: EndpointMeta[] = [
     subCategory: "",
     tags: ["Prehľad prevádzky"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
+          view: {
+            dashboard: "operations-summary",
+            title: "Operations overview",
+            companyId: null,
+            origin: "default",
+            canShare: true,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           summary: {
             from: "2026-11-25",
             to: "2026-11-25",

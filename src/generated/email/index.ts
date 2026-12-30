@@ -267,6 +267,7 @@ export const templateMetadataMap: Record<
       firstModel: "glm-5.3-uncensored",
       topModel: "glm-5.3-uncensored (412 credits)",
       abuse: "",
+      highPaymentRisk: false,
       adminUserUrl:
         "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
       adminBillingUrl: "",
@@ -308,6 +309,7 @@ export const templateMetadataMap: Record<
       firstModel: "glm-5.3-uncensored",
       topModel: "glm-5.3-uncensored (412 credits)",
       abuse: "",
+      highPaymentRisk: false,
       adminUserUrl:
         "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
       adminBillingUrl: "",
@@ -349,6 +351,7 @@ export const templateMetadataMap: Record<
       firstModel: "glm-5.3-uncensored",
       topModel: "glm-5.3-uncensored (412 credits)",
       abuse: "",
+      highPaymentRisk: false,
       adminUserUrl:
         "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
       adminBillingUrl:
@@ -406,6 +409,7 @@ export const templateMetadataMap: Record<
       firstModel: "glm-5.3-uncensored",
       topModel: "glm-5.3-uncensored (412 credits)",
       abuse: "",
+      highPaymentRisk: false,
       adminUserUrl:
         "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
       adminBillingUrl:
@@ -956,6 +960,7 @@ export const templateMetadataMap: Record<
       firstModel: "glm-5.3-uncensored",
       topModel: "glm-5.3-uncensored (412 credits)",
       abuse: "",
+      highPaymentRisk: false,
       adminUserUrl:
         "https://unbottled.ai/en-GLOBAL/tools/users-view?arg.userId=3f6b2a1e-9c4d-4e8a-b7f2-5d1c0a9e8b47",
       adminBillingUrl: "",
