@@ -283,10 +283,9 @@ export class SignupRepository {
           codeCheck.errorType.errorCode !==
             ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
-          const urlCode =
-            signupPage && referrer
-              ? referrer.searchParams.get("ref")?.trim()
-              : undefined;
+          const urlCode = sameOrigin
+            ? referrer?.searchParams.get("ref")?.trim()
+            : undefined;
           const signupReferralContext = {
             ...formEvidence,
             lookupErrorKey: codeCheck.errorType.errorKey,
@@ -317,7 +316,7 @@ export class SignupRepository {
           );
           // A person who entered a code can correct the optional field and
           // resubmit. An invalid prefilled code may point to a broken link.
-          if (signupForm && !urlCode) {
+          if (signupForm && !(signupPage && urlCode)) {
             logger.info(OperationalOutcome.SIGNUP_REFERRAL_REFUSED, {
               signupReferralContext,
             });

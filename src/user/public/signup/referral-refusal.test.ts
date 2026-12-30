@@ -28,7 +28,7 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
       method: "POST",
       headers: {
         accept: "application/json",
-        referer: `${appOrigin}/en-US/user/signup${referrer}`,
+        referer: referrer,
         "sec-fetch-site": "same-origin",
       },
     });
@@ -54,9 +54,10 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
       async () => "ok",
     );
   };
+  const signupPage = `${appOrigin}/en-US/user/signup`;
 
   try {
-    const mistyped = await register(incorrect, "");
+    const mistyped = await register(incorrect, signupPage);
     expect(mistyped.success).toBe(false);
     if (!mistyped.success) {
       expect(mistyped.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
@@ -75,7 +76,7 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
     );
     expect(warn).not.toHaveBeenCalled();
 
-    const prefilled = await register(incorrect, `?ref=${incorrect}`);
+    const prefilled = await register(incorrect, `${signupPage}?ref=${incorrect}`);
     expect(prefilled.success).toBe(false);
     if (!prefilled.success) {
       expect(hasReportedHttpRefusal(prefilled)).toBe(false);
@@ -88,9 +89,43 @@ it("counts a mistyped optional code and keeps a broken referral link visible", a
         }),
       }),
     );
+
+    warn.mockClear();
+    const fromStory = await register(
+      incorrect,
+      `${appOrigin}/en-US/story?ref=${incorrect}`,
+    );
+    expect(fromStory.success).toBe(false);
+    if (!fromStory.success) {
+      expect(hasReportedHttpRefusal(fromStory)).toBe(false);
+    }
+    expect(warn).toHaveBeenCalledWith(
+      "Signup referral code rejected",
+      expect.objectContaining({
+        signupReferralContext: expect.objectContaining({
+          signupPage: false,
+          urlCodePresent: true,
+          urlCodeMatchesSubmission: true,
+        }),
+      }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(incorrect);
+
+    warn.mockClear();
+    await register(incorrect, `https://example.test/?ref=${incorrect}`);
+    expect(warn).toHaveBeenCalledWith(
+      "Signup referral code rejected",
+      expect.objectContaining({
+        signupReferralContext: expect.objectContaining({
+          referrerRelationship: "cross-origin",
+          urlCodePresent: false,
+          urlCodeMatchesSubmission: null,
+        }),
+      }),
+    );
     expect(deliver).not.toHaveBeenCalled();
 
-    expect((await register(undefined, "")).success).toBe(true);
+    expect((await register(undefined, signupPage)).success).toBe(true);
     expect(deliver).toHaveBeenCalledTimes(1);
   } finally {
     mock.restore();
