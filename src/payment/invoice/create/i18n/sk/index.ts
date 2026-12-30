@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       description: "Faktúra bola uložená ako koncept.",
     },
     widget: {
-      sendNow: "Poslať zákazníkovi",
+      sendNow: "Vystaviť faktúru",
       customerMissing: "Vyberte, kto dostane túto faktúru.",
       closeDefaults: "Hotovo",
       changeDefaults: "Zmeniť",

@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "Fattura salvata come bozza",
     },
     widget: {
-      sendNow: "Invia al cliente",
+      sendNow: "Emetti la fattura",
       customerMissing: "Scegli chi riceve questa fattura.",
       closeDefaults: "Fatto",
       changeDefaults: "Modifica",

@@ -94,6 +94,7 @@ export const translations: typeof enTranslations = {
     },
     customFilters: "अपने फ़ील्ड के फ़िल्टर",
     response: {
+      defaultTaxRate: "उत्पाद की कर दर",
       custom: "अपने फ़ील्ड",
       customFields: "अपने फ़ील्ड की परिभाषाएँ",
       id: "प्रोडक्ट ID",

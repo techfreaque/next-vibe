@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "Faktura utworzona w trybie szkicu",
     },
     widget: {
-      sendNow: "Wyślij do klienta",
+      sendNow: "Wystaw fakturę",
       customerMissing: "Wybierz, kto dostanie tę fakturę.",
       closeDefaults: "Gotowe",
       changeDefaults: "Zmień",

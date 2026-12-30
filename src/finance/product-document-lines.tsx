@@ -193,6 +193,11 @@ export function ProductDocumentLines({
                     productId: product.id,
                     description: product.name,
                     unitPrice: undefined,
+                    taxRate: vatFree
+                      ? 0
+                      : selling
+                        ? (product.defaultTaxRate ?? line.taxRate)
+                        : line.taxRate,
                   })
                 }
               />

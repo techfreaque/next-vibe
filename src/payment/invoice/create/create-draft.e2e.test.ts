@@ -25,6 +25,8 @@ import { contactPartners } from "@/contacts/db";
 import { scopedTranslation as contactCopy } from "@/contacts/i18n";
 import invoiceDetail from "@/payment/invoice/[invoiceId]/get/definition";
 import { scopedTranslation as invoiceListTranslation } from "@/payment/invoice/list/i18n";
+import { catalogProducts } from "@/products/db";
+import { ProductType } from "@/products/enum";
 import { scopedTranslation as productsTranslation } from "@/products/i18n";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
@@ -73,6 +75,7 @@ describe("E2E: invoice draft save and retry", () => {
         const customerName = `${customer} ${marker}`;
         let ownerId: string | undefined;
         const partnerId = crypto.randomUUID();
+        const productId = crypto.randomUUID();
         cleanup(async () => {
           // Deleting drafts cascades to their lines.
           await db
@@ -84,6 +87,7 @@ describe("E2E: invoice draft save and retry", () => {
           await db
             .delete(contactPartners)
             .where(eq(contactPartners.companyId, companyId));
+          await db.delete(catalogProducts).where(eq(catalogProducts.id, productId));
           await db.delete(companies).where(eq(companies.id, companyId));
           if (ownerId) await deleteTestUser(ownerId);
         });
@@ -121,6 +125,17 @@ describe("E2E: invoice draft save and retry", () => {
           companyId,
           name: customerName,
           isCustomer: true,
+        });
+
+        await db.insert(catalogProducts).values({
+          id: productId,
+          ownerUserId: ownerId,
+          companyId,
+          name: item,
+          type: ProductType.SERVICE,
+          basePrice: 45,
+          defaultTaxRate: 0.19,
+          currency: "EUR",
         });
 
         const { t } = scopedTranslation.scopedT(locale);
@@ -210,7 +225,10 @@ describe("E2E: invoice draft save and retry", () => {
           name: lineT("documentLine.item"),
           exact: true,
         });
-        await description.fill(item);
+        await page.getByRole("button", { name: lineT("documentLine.pick"), exact: true }).click();
+        await page.getByPlaceholder(lineT("documentLine.searchProduct"), { exact: true }).fill(item);
+        await page.getByRole("option", { name: new RegExp(item) }).click();
+        expect(await description.inputValue()).toBe(item);
         await page
           .getByLabel(lineT("documentLine.quantity"), { exact: true })
           .fill("2");
@@ -219,7 +237,7 @@ describe("E2E: invoice draft save and retry", () => {
           .fill("45");
         await description.focus();
         const total = page
-          .getByText(formatMoney(90, "EUR", locale), { exact: true })
+          .getByText(formatMoney(107.10, "EUR", locale), { exact: true })
           .last();
         await total.waitFor();
 
@@ -285,7 +303,7 @@ describe("E2E: invoice draft save and retry", () => {
         await retry.click();
         expect((await saved).ok()).toBe(true);
         await page.getByText(t("post.widget.draftNext", {
-          amount: formatMoney(90, "EUR", locale),
+          amount: formatMoney(107.10, "EUR", locale),
         }), { exact: true }).waitFor();
         const opened = await captureCall(invoiceDetail.GET, () =>
           page.getByRole("button", {
@@ -302,7 +320,7 @@ describe("E2E: invoice draft save and retry", () => {
         const invoice = invoices[0];
         if (!invoice) return;
         expect(invoice).toMatchObject({
-          amount: "90.00",
+          amount: "107.10",
           currency: "EUR",
           status: InvoiceStatus.DRAFT,
           partnerId,
@@ -313,6 +331,7 @@ describe("E2E: invoice draft save and retry", () => {
           .where(eq(paymentInvoiceLines.invoiceId, invoice.id));
         expect(lines).toHaveLength(1);
         expect(lines[0]?.description).toBe(item);
+        expect(Number(lines[0]?.taxRate)).toBe(0.19);
         await saveAdminViewMatrix(
           page,
           "invoice-draft-save",
@@ -324,7 +343,7 @@ describe("E2E: invoice draft save and retry", () => {
               .first()
               .waitFor();
             await page
-              .getByText(formatMoney(90, "EUR", locale), { exact: true })
+              .getByText(formatMoney(107.10, "EUR", locale), { exact: true })
               .filter({ visible: true })
               .first()
               .waitFor();

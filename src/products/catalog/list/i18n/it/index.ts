@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
     customFilters: "Filtri dei campi personalizzati",
     response: {
+      defaultTaxRate: "Aliquota IVA del prodotto",
       custom: "Campi personalizzati",
       customFields: "Definizioni dei campi personalizzati",
       id: "Prodotto ID",

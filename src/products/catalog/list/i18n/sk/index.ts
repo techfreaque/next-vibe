@@ -96,6 +96,7 @@ export const translations: typeof enTranslations = {
     },
     customFilters: "Filtre vlastných polí",
     response: {
+      defaultTaxRate: "Sadzba DPH produktu",
       custom: "Vlastné polia",
       customFields: "Definície vlastných polí",
       id: "ID produktu",

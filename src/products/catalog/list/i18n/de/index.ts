@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
     customFilters: "Filter für eigene Felder",
     response: {
+      defaultTaxRate: "Umsatzsteuer für dieses Produkt",
       custom: "Eigene Felder",
       customFields: "Definitionen eigener Felder",
       id: "Produkt-ID",

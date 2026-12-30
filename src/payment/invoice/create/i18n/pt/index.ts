@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "A fatura está em rascunho",
     },
     widget: {
-      sendNow: "Enviar ao cliente",
+      sendNow: "Emitir fatura",
       customerMissing: "Escolha quem recebe esta fatura.",
       closeDefaults: "Pronto",
       changeDefaults: "Alterar",

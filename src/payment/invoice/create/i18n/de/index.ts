@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "Rechnung im Entwurfsstatus erstellt",
     },
     widget: {
-      sendNow: "An den Kunden senden",
+      sendNow: "Rechnung ausstellen",
       customerMissing: "Wähle, wer die Rechnung bekommt.",
       closeDefaults: "Fertig",
       changeDefaults: "Ändern",

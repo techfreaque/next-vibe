@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       description: "Faktur dibuat sebagai draf",
     },
     widget: {
-      sendNow: "Kirim ke pelanggan",
+      sendNow: "Terbitkan faktur",
       customerMissing: "Pilih siapa yang menerima faktur ini.",
       closeDefaults: "Selesai",
       changeDefaults: "Ubah",

@@ -200,6 +200,12 @@ const fields = customWidgetObject({
             fieldType: FieldDataType.NUMBER,
             schema: z.number(),
           }),
+          defaultTaxRate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.defaultTaxRate",
+            hidden: true,
+            schema: z.number().nullable().optional(),
+          }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.currency",

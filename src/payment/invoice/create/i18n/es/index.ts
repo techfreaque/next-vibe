@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       description: "Se ha guardado la factura como borrador",
     },
     widget: {
-      sendNow: "Enviar al cliente",
+      sendNow: "Emitir factura",
       customerMissing: "Elige quién recibe esta factura.",
       closeDefaults: "Listo",
       changeDefaults: "Cambiar",

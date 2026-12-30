@@ -143,6 +143,7 @@ export class CatalogListRepository {
           type: catalogProducts.type,
           sku: catalogProducts.sku,
           basePrice: catalogProducts.basePrice,
+          defaultTaxRate: catalogProducts.defaultTaxRate,
           previewPrice:
             data.priceChangeRate === undefined
               ? sql<number | null>`null`

@@ -41,7 +41,11 @@ export function ProductPicker({
   disabled?: boolean;
   /** The sales price means nothing on an order to a supplier. */
   showSalesPrice?: boolean;
-  onSelect: (product: { id: string; name: string }) => void;
+  onSelect: (product: {
+    id: string;
+    name: string;
+    defaultTaxRate?: number | null;
+  }) => void;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = productsTranslation.scopedT(locale);
@@ -107,7 +111,11 @@ export function ProductPicker({
                     onSelect={() => {
                       setOpen(false);
                       setText("");
-                      onSelect({ id: product.id, name: product.name });
+                      onSelect({
+                        id: product.id,
+                        name: product.name,
+                        defaultTaxRate: product.defaultTaxRate,
+                      });
                     }}
                   >
                     <Div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">

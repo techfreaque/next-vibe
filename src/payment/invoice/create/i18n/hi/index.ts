@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       description: "इनवॉइस ड्राफ़्ट स्थिति में बना",
     },
     widget: {
-      sendNow: "ग्राहक को भेजें",
+      sendNow: "बिल जारी करें",
       customerMissing: "चुनें कि यह बिल किसे मिलेगा।",
       closeDefaults: "हो गया",
       changeDefaults: "बदलें",

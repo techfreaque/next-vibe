@@ -95,6 +95,7 @@ export const translations: typeof enTranslations = {
     },
     customFilters: "Filter kolom khusus",
     response: {
+      defaultTaxRate: "Tarif pajak produk",
       custom: "Kolom khusus",
       customFields: "Definisi kolom khusus",
       id: "ID produk",

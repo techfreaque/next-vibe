@@ -92,6 +92,7 @@ export const translations = {
     },
     customFilters: "Custom field filters",
     response: {
+      defaultTaxRate: "Default VAT rate",
       custom: "Custom fields",
       customFields: "Custom field definitions",
       id: "Product ID",

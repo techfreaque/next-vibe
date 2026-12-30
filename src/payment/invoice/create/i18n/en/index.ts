@@ -75,7 +75,7 @@ export const translations = {
       description: "Invoice created in draft status",
     },
     widget: {
-      sendNow: "Send to customer",
+      sendNow: "Issue invoice",
       customerMissing: "Choose who gets this invoice.",
       closeDefaults: "Done",
       changeDefaults: "Change",

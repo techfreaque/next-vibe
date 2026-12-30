@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
       description: "Facture créée à l'état de brouillon",
     },
     widget: {
-      sendNow: "Envoyer au client",
+      sendNow: "Émettre la facture",
       customerMissing: "Choisissez qui reçoit cette facture.",
       closeDefaults: "Terminé",
       changeDefaults: "Modifier",
