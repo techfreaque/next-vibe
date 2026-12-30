@@ -94,10 +94,6 @@ export const translations = {
           title:
             "{{picked}} is the model the user picked for this, and only the user can switch to another one. Nothing ran and nothing was charged. Nobody can approve a switch here, so stop and use no other model: your answer says what {{picked}} cannot do, and that {{requested}} could do it for about {{credits}} credits if the user picks it.",
         },
-        paidSubstituteApproval: {
-          title:
-            "The requested source could not be retrieved. Ask the user to approve {{toolName}} as an alternative before spending credits.",
-        },
         emptyInput: {
           title:
             '{{error}} Your call sent no input. Put the arguments of {{toolName}} inside input: {"toolName": "{{toolName}}", "input": { ... }}.',

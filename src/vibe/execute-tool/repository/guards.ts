@@ -46,9 +46,8 @@ import type {
   RouteExecuteResponseOutput,
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
-import { asksForApproval, needsApproval } from "../needs-approval";
+import { asksForApproval } from "../needs-approval";
 import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
-import { needsPaidSubstituteApproval } from "./paid-substitute";
 import { pickedMediaModelRefusal } from "./picked-media-model";
 import type { RouteExecuteContext } from "./types";
 
@@ -79,42 +78,11 @@ const REFUSAL_ALLOWED_IDS_LIMIT = 20;
 const REFUSAL_NAMED_TOOLS_LIMIT = 20;
 
 export class ExecuteToolGuards {
-  static async requirePaidSubstituteApproval(
-    ctx: RouteExecuteContext,
-    input: Record<string, WidgetData>,
-  ): Promise<ResponseType<{
-    result: { status: string; toolName: string; hint: string };
-  }> | null> {
-    const { toolName, toolExecutionContext, logger, t, platform, user } = ctx;
-    if (
-      platform !== Platform.AI ||
-      !needsPaidSubstituteApproval(toolExecutionContext, toolName) ||
-      !(await ExecuteToolGuards.isToolCallable({
-        toolName,
-        toolExecutionContext,
-        user,
-        logger,
-      }))
-    ) {
-      return null;
-    }
-    const hint = t("executeTool.post.errors.paidSubstituteApproval.title", {
-      toolName,
-    });
-    const asked = await ExecuteToolGuards.askOrRefuse({
-      ctx,
-      input,
-      refusal: needsApproval(hint, "paid-substitute-approval"),
-    });
-    return asked.success ? success({ result: { ...asked.data, hint } }) : asked;
-  }
-
   /**
    * The one place where a refusal the user can lift becomes the approval card.
    *
    * Whoever decides about a change refuses with `needsApproval`: the Cortex
-   * store for every tool that writes files, the paid substitute rule. Nothing
-   * was changed at that point, so the call can run again once it is approved.
+   * store uses it before writing files, so the call can run again once approved.
    * Every other refusal, and one nobody can answer, goes back as it is.
    */
   static async askOrRefuse(params: {

@@ -96,10 +96,6 @@ export const translations: typeof enTranslations = {
           title:
             "{{picked}} é o modelo que o usuário escolheu, e só ele pode trocar. Nada foi executado nem cobrado. Aqui ninguém pode aprovar a troca, então pare e não use outro modelo: diga na resposta o que o {{picked}} não consegue fazer e que o {{requested}} faria isso por cerca de {{credits}} créditos se o usuário o escolher.",
         },
-        paidSubstituteApproval: {
-          title:
-            "Não foi possível acessar a fonte solicitada. Peça ao usuário que aprove {{toolName}} como alternativa antes de gastar créditos.",
-        },
         emptyInput: {
           title:
             '{{error}} Sua chamada não enviou entrada. Coloque os argumentos de {{toolName}} dentro de input: {"toolName": "{{toolName}}", "input": { ... }}.',

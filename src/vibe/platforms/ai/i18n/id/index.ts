@@ -96,10 +96,6 @@ export const translations: typeof enTranslations = {
           title:
             "{{picked}} adalah model yang dipilih pengguna, dan hanya pengguna yang bisa menggantinya. Tidak ada yang dijalankan dan tidak ada kredit yang dipotong. Di sini tidak ada yang bisa menyetujui penggantian, jadi berhentilah dan jangan pakai model lain: jelaskan dalam jawaban apa yang tidak bisa dilakukan {{picked}}, dan bahwa {{requested}} bisa melakukannya dengan sekitar {{credits}} kredit jika pengguna memilihnya.",
         },
-        paidSubstituteApproval: {
-          title:
-            "Sumber yang diminta tidak dapat diambil. Minta persetujuan pengguna untuk memakai {{toolName}} sebagai alternatif sebelum membelanjakan kredit.",
-        },
         emptyInput: {
           title:
             '{{error}} Panggilan Anda tidak mengirim input. Letakkan argumen {{toolName}} di dalam input: {"toolName": "{{toolName}}", "input": { ... }}.',

@@ -96,10 +96,6 @@ export const translations: typeof enTranslations = {
           title:
             "{{picked}} hat der Nutzer dafür selbst ausgewählt, und nur er kann das Modell wechseln. Es ist nichts gelaufen und nichts berechnet worden. Hier kann niemand einem Wechsel zustimmen. Hör also auf und nimm kein anderes Modell: Sag in deiner Antwort, was {{picked}} nicht kann und dass {{requested}} es für etwa {{credits}} Credits könnte, wenn der Nutzer es auswählt.",
         },
-        paidSubstituteApproval: {
-          title:
-            "Die angeforderte Quelle konnte nicht abgerufen werden. Lass {{toolName}} als Alternative bestätigen, bevor Guthaben verbraucht wird.",
-        },
         emptyInput: {
           title:
             '{{error}} Dein Aufruf hatte kein input. Die Argumente für {{toolName}} gehören in input: {"toolName": "{{toolName}}", "input": { ... }}.',

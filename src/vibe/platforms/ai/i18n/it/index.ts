@@ -96,10 +96,6 @@ export const translations: typeof enTranslations = {
           title:
             "{{picked}} è il modello scelto dall’utente, e solo lui può cambiarlo. Non è stato eseguito né addebitato nulla. Qui nessuno può approvare un cambio, quindi fermati e non usare altri modelli: spiega nella risposta che cosa {{picked}} non sa fare e che {{requested}} potrebbe farlo per circa {{credits}} crediti se l’utente lo sceglie.",
         },
-        paidSubstituteApproval: {
-          title:
-            "Non è stato possibile recuperare la fonte richiesta. Chiedi all’utente di approvare {{toolName}} come alternativa prima di spendere crediti.",
-        },
         emptyInput: {
           title:
             '{{error}} La chiamata non aveva il campo input. Metti gli argomenti di {{toolName}} dentro input: {"toolName": "{{toolName}}", "input": { ... }}.',
