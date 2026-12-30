@@ -146,6 +146,12 @@ const { GET } = createEndpoint({
         label: "response.originalBillOpen" as const,
         schema: z.number().nullable(),
       }),
+      originalBillCost: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        fieldType: FieldDataType.NUMBER,
+        label: "get.widget.actualCost" as const,
+        schema: z.number().optional(),
+      }),
       originalBillNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.originalBillNumber" as const,

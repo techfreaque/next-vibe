@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     },
     allocationKind: {
       bill: "Von einer Rechnung abgezogen",
-      refund: "Erstattung",
+      refund: "Rückzahlung",
     },
   },
   errors: {
@@ -389,6 +389,8 @@ export const translations: typeof enTranslations = {
       description: "Die Rückzahlung ist auf dem gewählten Konto erfasst.",
     },
     widget: {
+      reference: "Verwendungszweck vom Kontoauszug (freiwillig)",
+      amountLimit: "Gib höchstens {{amount}} ein.",
       account: "Wo ist das Geld angekommen?",
       chooseAccount: "Bankkonto oder Kasse wählen",
       consequence:
@@ -463,7 +465,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Einzelpreis",
       colTax: "Umsatzsteuer",
       colTotal: "Gesamt",
-      accountFromBill: "Konto aus der Rechnung",
+      actualCost: "Tatsächliche Kosten der Rechnung",
+      returned:
+        "Du hast {{amount}} zurückbekommen. Noch als Guthaben verfügbar: {{remaining}}.",
+      accountFromBill: "Kostenart wie auf der Rechnung",
       noValue: "-",
       stockHint: "Eine Gutschrift ändert den Lagerbestand nicht.",
     },

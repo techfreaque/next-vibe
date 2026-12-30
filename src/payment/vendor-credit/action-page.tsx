@@ -152,7 +152,7 @@ export function VendorCreditActionPage({
     >
       {!note && loading ? <LoadingBlock /> : null}
       {note && status ? (
-        <Div className="grid grid-cols-2 gap-3 rounded-sm border bg-card p-3 @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <Div className="grid grid-cols-2 gap-3 rounded-sm border bg-card p-3 @md:grid-cols-[minmax(0,1fr)_repeat(3,auto)]">
           <Div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @md:col-span-1">
             <Span className="font-semibold [overflow-wrap:anywhere]">
               {note.creditNoteNumber}
@@ -181,6 +181,16 @@ export function VendorCreditActionPage({
               </Span>
               <Span className="text-lg font-semibold tabular-nums">
                 {formatMoney(note.remaining, note.currency, locale)}
+              </Span>
+            </Div>
+          )}
+          {done && note.originalBillCost !== undefined && (
+            <Div className="flex flex-col @md:items-end">
+              <Span className="text-xs text-muted-foreground">
+                {t("get.widget.actualCost")}
+              </Span>
+              <Span className="text-lg font-semibold tabular-nums">
+                {formatMoney(note.originalBillCost, note.currency, locale)}
               </Span>
             </Div>
           )}

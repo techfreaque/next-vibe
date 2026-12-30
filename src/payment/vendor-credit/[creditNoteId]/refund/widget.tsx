@@ -1,13 +1,17 @@
 "use client";
 
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
@@ -29,11 +33,21 @@ export function VendorCreditRefundWidget({
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const creditNoteId = form?.watch("creditNoteId") ?? "";
   const { note: current } = useVendorCredit(creditNoteId);
   const companyId = current?.companyId;
+  const amount = form?.watch("amount");
+  const aboveRemaining =
+    current !== undefined && amount !== undefined && amount > current.remaining;
+  const amountLimit =
+    current && aboveRemaining
+      ? t("refund.widget.amountLimit", {
+          amount: formatMoney(current.remaining, current.currency, locale),
+        })
+      : undefined;
   const refundRecorded =
     current?.remaining === 0 &&
     current.allocations.some(
@@ -87,7 +101,9 @@ export function VendorCreditRefundWidget({
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "refund.widget.submit" }}
-          disabled={!accounts?.some(({ id }) => id === accountId)}
+          disabled={
+            aboveRemaining || !accounts?.some(({ id }) => id === accountId)
+          }
         />
       }
       done={data?.note !== undefined || refundRecorded}
@@ -102,6 +118,11 @@ export function VendorCreditRefundWidget({
             currency={note.currency}
             field={withValue(field.children.amount, undefined, null)}
           />
+          {amountLimit && (
+            <P role="alert" className="text-sm text-destructive">
+              {amountLimit}
+            </P>
+          )}
           <AccountFieldWidget
             fieldName="accountNodeId"
             field={{
@@ -119,6 +140,10 @@ export function VendorCreditRefundWidget({
             utcCalendarDay
             localizedDate
             field={withValue(field.children.refundDate, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="reference"
+            field={withValue(field.children.reference, undefined, null)}
           />
         </>
       )}

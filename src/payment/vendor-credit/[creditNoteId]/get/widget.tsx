@@ -4,14 +4,16 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "next-vibe/ui/components/tabs";
-import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import {
+  type AdminRecordAction,
+  AdminRecordDetail,
+} from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
   formatDocDate,
   formatMoney,
@@ -27,15 +29,12 @@ import {
 import {
   RecordFieldGroup,
   RecordFieldGroups,
-  RecordFormView,
   RecordSheet,
-  RecordSheetTitle,
 } from "next-vibe/unified-ui/templates/record/form-view";
-import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
@@ -59,7 +58,6 @@ export function VendorCreditGetWidget({
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const interactive = isInteractive && !responseOnly;
-  const recordPage = useRecordPage();
 
   if (!note?.id) {
     return (
@@ -153,50 +151,78 @@ export function VendorCreditGetWidget({
     );
   };
 
-  const buttons: ReactNode =
-    interactive && note.canWrite ? (
-      <>
-        {isDraft && (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              disabled={note.lines.length === 0}
-              onClick={openPost}
-            >
-              {t("get.widget.post")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={openEdit}
-            >
-              {t("get.widget.edit")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={openLineAdd}
-            >
-              {t("get.widget.addLine")}
-            </Button>
-          </>
-        )}
-        {(isDraft || (isPosted && live.length === 0)) && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-destructive"
-            onClick={openVoid}
-          >
-            {t("get.widget.void")}
-          </Button>
-        )}
-      </>
-    ) : null;
+  const refunded = liveRefunds.reduce((sum, refund) => sum + refund.amount, 0);
+  const canWrite = interactive && note.canWrite;
+  const hasCredit = isPosted && note.remaining > 0;
+  const paidBill = note.originalBillOpen === 0;
+  const originalBillId = note.originalBillId;
+  const billAction: AdminRecordAction | undefined =
+    originalBillId && interactive
+      ? {
+          key: "bill",
+          label: t(isPosted ? "get.widget.viewCost" : "get.widget.openBill"),
+          onClick: () => openBill(originalBillId),
+        }
+      : undefined;
+  const nextAction: AdminRecordAction | undefined =
+    canWrite && isDraft
+      ? {
+          key: "post",
+          label: t("get.widget.post"),
+          onClick: openPost,
+          disabled: note.lines.length === 0,
+        }
+      : canWrite && hasCredit
+        ? paidBill
+          ? {
+              key: "refund",
+              label: t("get.widget.moneyReturned"),
+              onClick: openRefund,
+            }
+          : {
+              key: "allocate",
+              label: t("get.widget.creditApplied"),
+              onClick: openAllocate,
+            }
+        : billAction;
+  const journalEntryId = note.journalEntryId;
+  const moreActions: AdminRecordAction[] = [
+    ...(canWrite && isDraft
+      ? [
+          { key: "edit", label: t("get.widget.edit"), onClick: openEdit },
+          { key: "line", label: t("get.widget.addLine"), onClick: openLineAdd },
+        ]
+      : []),
+    ...(canWrite && hasCredit
+      ? paidBill
+        ? [
+            {
+              key: "allocate",
+              label: t("get.widget.creditApplied"),
+              onClick: openAllocate,
+            },
+          ]
+        : [
+            {
+              key: "refund",
+              label: t("get.widget.moneyReturned"),
+              onClick: openRefund,
+            },
+          ]
+      : []),
+    ...(interactive && journalEntryId
+      ? [
+          {
+            key: "journal",
+            label: t("get.widget.openJournal"),
+            onClick: () => openJournal(journalEntryId),
+          },
+        ]
+      : []),
+    ...(canWrite && (isDraft || (isPosted && live.length === 0))
+      ? [{ key: "void", label: t("get.widget.void"), onClick: openVoid }]
+      : []),
+  ];
 
   const stages =
     note.status === VendorCreditStatus.VOIDED
@@ -355,89 +381,12 @@ export function VendorCreditGetWidget({
 
   const sheet = (
     <RecordSheet>
-      <RecordSheetTitle
-        title={note.creditNoteNumber}
-        subtitle={note.supplierName}
-        badges={
-          <StatusPill
-            status={note.status}
-            label={status.label}
-            variant={status.variant}
-          />
-        }
-      />
       {note.hasStockedLines && isDraft ? (
         <ResultBanner
           variant="info"
           title={t("get.widget.stockHint")}
           message={t("post.widget.stockHint")}
         />
-      ) : null}
-      {interactive && note.canWrite && isPosted && note.remaining > 0 && (
-        <Div className="flex flex-col gap-3 rounded-sm border p-4">
-          <Span className="font-semibold">
-            {t("get.widget.supplierAction")}
-          </Span>
-          {note.originalBillOpen === 0 && (
-            <Span className="text-sm text-muted-foreground">
-              {t("get.widget.billSettled")}
-            </Span>
-          )}
-          <Div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={note.originalBillOpen === 0 ? "default" : "outline"}
-              onClick={openRefund}
-            >
-              {t("get.widget.moneyReturned")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={openAllocate}
-            >
-              {t("get.widget.creditApplied")}
-            </Button>
-          </Div>
-        </Div>
-      )}
-      {interactive && (note.originalBillId || note.journalEntryId) ? (
-        <Div className="flex flex-wrap gap-2">
-          {note.originalBillId && (
-            <Button
-              type="button"
-              variant={
-                liveRefunds.length > 0 && note.remaining === 0
-                  ? "default"
-                  : "outline"
-              }
-              size="sm"
-              onClick={() =>
-                note.originalBillId && openBill(note.originalBillId)
-              }
-            >
-              {t(
-                liveRefunds.length > 0
-                  ? "get.widget.viewCost"
-                  : "get.widget.openBill",
-              )}
-            </Button>
-          )}
-          {note.journalEntryId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                note.journalEntryId && openJournal(note.journalEntryId)
-              }
-            >
-              {t("get.widget.openJournal")}
-            </Button>
-          )}
-        </Div>
       ) : null}
       <RecordFieldGroups>
         <RecordFieldGroup
@@ -555,39 +504,71 @@ export function VendorCreditGetWidget({
     </Div>
   ) : null;
 
-  if (recordPage) {
-    return (
-      <RecordFormView
-        locale={locale}
-        title={note.creditNoteNumber}
-        buttons={buttons}
-        statusbar={statusbar}
-      >
-        {sheet}
-        {documents}
-      </RecordFormView>
-    );
-  }
-
   return (
-    <WidgetShell layout="page" className="mx-auto w-full max-w-5xl gap-3">
-      {interactive && navigation.canGoBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="self-start"
-          onClick={() => navigation.pop()}
-        >
-          {t("get.widget.back")}
-        </Button>
-      )}
-      <Div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
-        {buttons && <Div className="flex flex-wrap gap-1.5">{buttons}</Div>}
-        {statusbar}
-      </Div>
+    <AdminRecordDetail
+      locale={locale}
+      wideBody
+      title={note.creditNoteNumber}
+      subtitle={note.supplierName}
+      status={{ status: status.label, variant: status.variant }}
+      primaryAction={nextAction}
+      secondaryActions={
+        billAction && nextAction !== billAction ? [billAction] : []
+      }
+      moreActions={moreActions}
+      feedback={
+        isPosted ? (
+          <ResultBanner
+            variant="success"
+            title={t(
+              refunded > 0 ? "refund.success.title" : "post.success.title",
+            )}
+            message={
+              refunded > 0
+                ? t("get.widget.returned", {
+                    amount: money(refunded),
+                    remaining: money(note.remaining),
+                  })
+                : paidBill && hasCredit
+                  ? t("get.widget.billSettled")
+                  : t("post.success.description")
+            }
+          />
+        ) : isDraft ? (
+          <ResultBanner
+            variant="success"
+            title={t("create.success.title")}
+            message={t("create.success.description")}
+          />
+        ) : undefined
+      }
+      summary={
+        note.originalBillCost === undefined
+          ? undefined
+          : [
+              {
+                key: "cost",
+                label: t("get.widget.actualCost"),
+                value: money(note.originalBillCost),
+              },
+            ]
+      }
+      backButton={
+        interactive && navigation.canGoBack ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => navigation.pop()}
+          >
+            {t("get.widget.back")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {statusbar}
       {sheet}
       {documents}
-    </WidgetShell>
+    </AdminRecordDetail>
   );
 }

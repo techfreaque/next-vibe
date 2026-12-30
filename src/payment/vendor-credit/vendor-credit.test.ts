@@ -495,6 +495,12 @@ describe("supplier credit notes", () => {
     const { readBillCreditHeadroom } = await import("./shared");
     const { db } = await import("next-vibe/database");
     expect(await readBillCreditHeadroom(db, companyId, billId)).toBe(595_000);
+    const { VendorCreditGetRepository } = await import("./[creditNoteId]/get/repository");
+    const detail = () => VendorCreditGetRepository.get(creditNoteId, accountantId, logger);
+    expect(await detail()).toMatchObject({
+      success: true,
+      data: { originalBillCost: 59.5, remaining: 59.5 },
+    });
     const before = await amounts();
     expect(before).toEqual({ costCreditUnits: 595_000, refundedUnits: 0 });
 
@@ -502,11 +508,20 @@ describe("supplier credit notes", () => {
     const refund = await VendorCreditRefundRepository.run(
       creditNoteId,
       accountantId,
-      { accountNodeId: bankId, refundDate: issueDate },
+      { accountNodeId: bankId, refundDate: issueDate, reference: "Proof transfer" },
       logger,
     );
     expect(refund).toMatchObject({ success: true, data: { note: { remaining: 0 } } });
     expect(await readBillCreditHeadroom(db, companyId, billId)).toBe(595_000);
+    expect(await detail()).toMatchObject({
+      success: true,
+      data: { originalBillCost: 59.5, remaining: 0 },
+    });
+    const refundEntry = await pg.query<{ description: string }>(
+      "SELECT description FROM journal_entries WHERE source_type = $1 AND source_id = $2",
+      [JournalSourceType.AP_CREDIT_REFUND, creditNoteId],
+    );
+    expect(refundEntry.rows[0]?.description).toEndWith(" · Proof transfer");
     const after = await amounts();
     expect(after).toEqual({ costCreditUnits: 595_000, refundedUnits: 595_000 });
     const writeOffs = await readBillWriteOffUnits([billId, firstBill]);

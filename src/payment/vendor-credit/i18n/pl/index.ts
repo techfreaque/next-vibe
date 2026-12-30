@@ -371,6 +371,8 @@ export const translations: typeof enTranslations = {
       description: "Zwrot jest zapisany na wybranym koncie.",
     },
     widget: {
+      reference: "Tytuł z wyciągu bankowego (opcjonalnie)",
+      amountLimit: "Wpisz maksymalnie {{amount}}.",
       account: "Gdzie wpłynęły pieniądze?",
       chooseAccount: "Wybierz rachunek bankowy lub kasę",
       consequence:
@@ -444,7 +446,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Cena jedn.",
       colTax: "VAT",
       colTotal: "Razem",
-      accountFromBill: "Konto z faktury",
+      actualCost: "Rzeczywisty koszt faktury",
+      returned:
+        "Otrzymujesz zwrot {{amount}}. Do wykorzystania pozostaje {{remaining}}.",
+      accountFromBill: "Ta sama kategoria kosztu co na fakturze",
       noValue: "-",
       stockHint: "Korekta nie zmienia stanu magazynu.",
     },

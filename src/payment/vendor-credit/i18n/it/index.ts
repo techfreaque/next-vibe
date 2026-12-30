@@ -381,6 +381,8 @@ export const translations: typeof enTranslations = {
       description: "Il rimborso è registrato sul conto che hai scelto.",
     },
     widget: {
+      reference: "Riferimento dell’estratto conto (facoltativo)",
+      amountLimit: "Inserisci al massimo {{amount}}.",
       account: "Dove hai ricevuto il denaro?",
       chooseAccount: "Scegli il conto bancario o la cassa",
       consequence:
@@ -455,7 +457,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Prezzo unitario",
       colTax: "IVA",
       colTotal: "Totale",
-      accountFromBill: "Conto della fattura",
+      actualCost: "Costo effettivo della fattura",
+      returned:
+        "Hai ricevuto {{amount}} di rimborso. Ti restano {{remaining}} di credito.",
+      accountFromBill: "Stessa categoria di spesa della fattura",
       noValue: "-",
       stockHint: "Una nota di credito non modifica il magazzino.",
     },

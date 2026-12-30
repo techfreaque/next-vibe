@@ -19,7 +19,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
 
+import {
+  billActualCost,
+  billCreditAmounts,
+  readBillCreditNotes,
+  readBillWriteOffUnits,
+} from "../../../bill/shared/credit-cost";
 import { paymentBillLines, paymentBills } from "../../../db";
+import { decimalToUnits } from "../../../settlement";
 import {
   vendorCreditAllocations,
   vendorCreditNoteLines,
@@ -135,13 +142,31 @@ export class VendorCreditGetRepository {
                   ),
                 )
                 .limit(1)
-                .then(
-                  async ([row]) =>
-                    row && {
-                      billNumber: row.billNumber,
-                      open: Math.max(0, await billOpenUnits(db, row)) / 10_000,
-                    },
-                )
+                .then(async ([row]) => {
+                  if (!row) {
+                    return undefined;
+                  }
+                  const [open, notes, writeOffs] = await Promise.all([
+                    billOpenUnits(db, row),
+                    note.status === VendorCreditStatus.POSTED
+                      ? readBillCreditNotes([row.id])
+                      : [],
+                    note.status === VendorCreditStatus.POSTED
+                      ? readBillWriteOffUnits([row.id])
+                      : undefined,
+                  ]);
+                  return {
+                    billNumber: row.billNumber,
+                    open: Math.max(0, open) / 10_000,
+                    cost: writeOffs
+                      ? billActualCost(
+                          decimalToUnits(row.total),
+                          billCreditAmounts(row, notes).costCreditUnits,
+                          writeOffs.get(row.id) ?? 0,
+                        )
+                      : undefined,
+                  };
+                })
             : undefined,
           note.journalEntryId
             ? db
@@ -172,6 +197,7 @@ export class VendorCreditGetRepository {
         originalBillId: note.originalBillId,
         originalBillNumber: bill?.billNumber ?? null,
         originalBillOpen: bill?.open ?? null,
+        originalBillCost: bill?.cost,
         issueDate: note.issueDate,
         currency: note.currency,
         subtotal: note.subtotal,

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     },
     allocationKind: {
       bill: "बिल में समायोजित",
-      refund: "रिफ़ंड",
+      refund: "वापस मिली रकम",
     },
   },
   errors: {
@@ -361,6 +361,8 @@ export const translations: typeof enTranslations = {
       description: "रकम की वापसी आपके चुने खाते में दर्ज हो गई है।",
     },
     widget: {
+      reference: "बैंक स्टेटमेंट का संदर्भ (वैकल्पिक)",
+      amountLimit: "अधिकतम {{amount}} डालें।",
       account: "पैसे कहाँ मिले?",
       chooseAccount: "बैंक खाता या नकद चुनें",
       consequence: "वापस मिली रकम इस सप्लायर के पास बचे क्रेडिट से घट जाएगी।",
@@ -432,7 +434,9 @@ export const translations: typeof enTranslations = {
       colPrice: "यूनिट कीमत",
       colTax: "टैक्स",
       colTotal: "कुल",
-      accountFromBill: "बिल वाला अकाउंट",
+      actualCost: "बिल की वास्तविक लागत",
+      returned: "आपको {{amount}} वापस मिले। इस्तेमाल के लिए {{remaining}} बचे हैं।",
+      accountFromBill: "बिल वाली खर्च की श्रेणी",
       noValue: "-",
       stockHint: "क्रेडिट नोट से स्टॉक नहीं बदलता।",
     },

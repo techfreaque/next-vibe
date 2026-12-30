@@ -377,6 +377,8 @@ export const translations: typeof enTranslations = {
       description: "O reembolso foi registado na conta que escolheu.",
     },
     widget: {
+      reference: "Referência do extrato bancário (opcional)",
+      amountLimit: "Indica no máximo {{amount}}.",
       account: "Onde recebeu o dinheiro?",
       chooseAccount: "Escolha a conta bancária ou a caixa",
       consequence:
@@ -451,7 +453,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Preço unitário",
       colTax: "Imposto",
       colTotal: "Total",
-      accountFromBill: "Conta da fatura",
+      actualCost: "Custo efetivo da fatura",
+      returned:
+        "Recebeste {{amount}} de volta. Ainda tens {{remaining}} de crédito.",
+      accountFromBill: "Mesma categoria de despesa da fatura",
       noValue: "-",
       stockHint: "A nota de crédito não mexe no estoque.",
     },

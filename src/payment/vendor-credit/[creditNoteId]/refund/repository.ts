@@ -190,7 +190,12 @@ export class VendorCreditRefundRepository {
                 {
                   companyId: note.companyId,
                   date: refundDate,
-                  description: `AP credit refund: ${note.supplierName} ${note.creditNoteNumber}`,
+                  description: [
+                    `AP credit refund: ${note.supplierName} ${note.creditNoteNumber}`,
+                    data.reference,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
                   sourceType: JournalSourceType.AP_CREDIT_REFUND,
                   sourceId: note.id,
                   postedByUserId: userId,

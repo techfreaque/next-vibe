@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     },
     allocationKind: {
       bill: "Započítaný s faktúrou",
-      refund: "Vrátenie peňazí",
+      refund: "Vrátená platba",
     },
   },
   errors: {
@@ -372,6 +372,8 @@ export const translations: typeof enTranslations = {
       description: "Vrátené peniaze sú zaevidované na vybranom účte.",
     },
     widget: {
+      reference: "Referencia z bankového výpisu (nepovinná)",
+      amountLimit: "Zadaj najviac {{amount}}.",
       account: "Kam prišli peniaze?",
       chooseAccount: "Vyber bankový účet alebo pokladňu",
       consequence: "Vrátená suma sa odpočíta z dobropisu u tohto dodávateľa.",
@@ -445,7 +447,9 @@ export const translations: typeof enTranslations = {
       colPrice: "Jedn. cena",
       colTax: "DPH",
       colTotal: "Spolu",
-      accountFromBill: "Účet z faktúry",
+      actualCost: "Skutočná cena faktúry",
+      returned: "Dostal si späť {{amount}}. Z dobropisu ostáva {{remaining}}.",
+      accountFromBill: "Rovnaká kategória nákladov ako na faktúre",
       noValue: "-",
       stockHint: "Dobropis nemení stav zásob.",
     },

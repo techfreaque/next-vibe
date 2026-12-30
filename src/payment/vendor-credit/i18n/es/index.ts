@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     },
     allocationKind: {
       bill: "Aplicado a una factura de proveedor",
-      refund: "Reembolso",
+      refund: "Devolución",
     },
   },
   errors: {
@@ -384,6 +384,8 @@ export const translations: typeof enTranslations = {
       description: "La devolución se ha registrado en la cuenta que elegiste.",
     },
     widget: {
+      reference: "Referencia del extracto bancario (opcional)",
+      amountLimit: "Introduce como máximo {{amount}}.",
       account: "¿Dónde recibiste el dinero?",
       chooseAccount: "Elige la cuenta bancaria o la caja",
       consequence:
@@ -458,7 +460,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Precio unitario",
       colTax: "IVA",
       colTotal: "Total",
-      accountFromBill: "Cuenta de la factura",
+      actualCost: "Coste real de la factura",
+      returned:
+        "Has recibido {{amount}} de vuelta. Te quedan {{remaining}} de saldo.",
+      accountFromBill: "Misma categoría de gasto que en la factura",
       noValue: "-",
       stockHint: "Una nota de crédito no cambia las existencias.",
     },

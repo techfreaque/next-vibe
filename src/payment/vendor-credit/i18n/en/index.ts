@@ -370,6 +370,8 @@ export const translations = {
       description: "The refund is recorded on the account you chose.",
     },
     widget: {
+      reference: "Bank statement reference (optional)",
+      amountLimit: "Enter no more than {{amount}}.",
       account: "Where did the money arrive?",
       chooseAccount: "Choose the bank account or cash",
       consequence:
@@ -443,7 +445,10 @@ export const translations = {
       colPrice: "Unit price",
       colTax: "VAT",
       colTotal: "Total",
-      accountFromBill: "Account from the bill",
+      actualCost: "Actual bill cost",
+      returned:
+        "You received {{amount}} back. Credit still available: {{remaining}}.",
+      accountFromBill: "Same cost category as the bill",
       noValue: "-",
       stockHint: "Stock is not changed by a credit note.",
     },

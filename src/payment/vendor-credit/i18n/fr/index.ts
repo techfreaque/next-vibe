@@ -380,6 +380,8 @@ export const translations: typeof enTranslations = {
       description: "Le remboursement est enregistré sur le compte choisi.",
     },
     widget: {
+      reference: "Référence du relevé bancaire (facultatif)",
+      amountLimit: "Saisis un montant inférieur ou égal à {{amount}}.",
       account: "Où avez-vous reçu l’argent ?",
       chooseAccount: "Choisissez le compte bancaire ou la caisse",
       consequence:
@@ -454,7 +456,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Prix unitaire",
       colTax: "TVA",
       colTotal: "Total",
-      accountFromBill: "Compte de la facture",
+      actualCost: "Coût réel de la facture",
+      returned:
+        "Tu as reçu {{amount}} en remboursement. Il te reste {{remaining}} à utiliser.",
+      accountFromBill: "Même catégorie de dépense que sur la facture",
       noValue: "-",
       stockHint: "Un avoir ne modifie pas le stock.",
     },

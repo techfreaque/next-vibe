@@ -108,6 +108,13 @@ const { POST } = createEndpoint({
         schema: accountingDateSchema.optional(),
       }),
 
+      reference: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "refund.widget.reference" as const,
+        schema: z.string().trim().max(140).optional(),
+      }),
+
       note: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         layoutType: LayoutType.STACKED,

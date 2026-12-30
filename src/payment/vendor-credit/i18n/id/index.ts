@@ -373,6 +373,8 @@ export const translations: typeof enTranslations = {
       description: "Pengembalian uang tercatat di akun yang kamu pilih.",
     },
     widget: {
+      reference: "Referensi pada rekening koran (opsional)",
+      amountLimit: "Masukkan paling banyak {{amount}}.",
       account: "Uangnya diterima di mana?",
       chooseAccount: "Pilih rekening bank atau kas",
       consequence:
@@ -447,7 +449,10 @@ export const translations: typeof enTranslations = {
       colPrice: "Harga satuan",
       colTax: "PPN",
       colTotal: "Total",
-      accountFromBill: "Akun dari tagihan",
+      actualCost: "Biaya sebenarnya dari tagihan",
+      returned:
+        "Dana sebesar {{amount}} sudah kembali. Kredit yang masih bisa dipakai: {{remaining}}.",
+      accountFromBill: "Kategori biaya yang sama dengan tagihan",
       noValue: "-",
       stockHint: "Nota kredit tidak mengubah persediaan.",
     },
