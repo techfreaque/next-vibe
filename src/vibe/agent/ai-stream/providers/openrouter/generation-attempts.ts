@@ -569,24 +569,30 @@ export class OpenRouterGenerationAttempts {
                 providerName ?? attempt.upstreamProvider;
               const status = error["code"];
               const message = error["message"];
-              if (
+              const errorStatus =
+                typeof status === "number" &&
+                status >= 400 &&
+                status <= 599 &&
+                Number.isInteger(status)
+                  ? status
+                  : response.status;
+              reason =
                 typeof message === "string" &&
                 isOpenRouterMetaPolicyRefusal(
                   response.status,
-                  typeof status === "number" &&
-                    status >= 400 &&
-                    status <= 599 &&
-                    Number.isInteger(status)
-                    ? status
-                    : response.status,
+                  errorStatus,
                   providerName,
                   message,
                 )
+                  ? ImageProviderFailureKind.CONTENT_POLICY
+                  : mediaRejectionReason(error);
+              // Keep transport failures in route health when the body and HTTP status disagree.
+              if (
+                reason === ImageProviderFailureKind.CONTENT_POLICY &&
+                (response.status === 400 || response.status === 422) &&
+                (errorStatus === 400 || errorStatus === 422)
               ) {
                 attempt.finishReason = "content_filter";
-                reason = ImageProviderFailureKind.CONTENT_POLICY;
-              } else {
-                reason = mediaRejectionReason(error);
               }
             }
           } catch {

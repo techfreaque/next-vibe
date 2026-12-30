@@ -990,6 +990,49 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     },
   );
 
+  it.each([
+    { status: 400, code: 400, finishReason: "content_filter" },
+    { status: 400, code: 503, finishReason: null },
+    { status: 503, code: 400, finishReason: null },
+  ])(
+    "records an upstream image policy rejection only when both statuses indicate caller rejection ($status/$code)",
+    async ({ status, code, finishReason }) => {
+      const rec = recorder();
+      const attempts = new OpenRouterGenerationAttempts({
+        recorder: rec.recorder,
+        modelId: "flux-2-pro",
+      });
+      const envelope = {
+        error: {
+          code,
+          message: "Provider returned error",
+          metadata: {
+            provider_name: "Black Forest Labs",
+            raw: { detail: "The image was flagged by the safety system." },
+          },
+        },
+      };
+      const fetchImpl = attempts.scope(
+        replay([() => Response.json(envelope, { status })]),
+      );
+      const response = await fetchImpl(
+        "https://openrouter.ai/api/v1/images",
+        post({ model: "black-forest-labs/flux.2-pro" }),
+      );
+      expect(await response.json()).toEqual(envelope);
+      await attempts.flush();
+      expect(rec.ended).toHaveLength(1);
+      expect(rec.ended[0]).toMatchObject({
+        httpStatus: status,
+        endedBy: "http-error",
+        generationId: null,
+        upstreamProvider: "Black Forest Labs",
+        finishReason,
+        reportedCostUsd: null,
+      });
+    },
+  );
+
   it("records an oversized rejection and leaves the original response readable", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
