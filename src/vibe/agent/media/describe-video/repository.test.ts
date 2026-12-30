@@ -1,3 +1,4 @@
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -19,6 +20,7 @@ import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
 import { createNanoGPT } from "../../ai-stream/providers/nano-gpt/nano-gpt";
+import { OpenRouterGenerationAttempts } from "../../ai-stream/providers/openrouter/generation-attempts";
 import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
 import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
 import {
@@ -202,12 +204,13 @@ it("samples frames in the middle of evenly spaced segments", () => {
 });
 
 /**
- * describe_video against a mocked NanoGPT transport: the first call answers
+ * describe_video against a mocked provider transport: the first call answers
  * `firstResponse`, later calls describe the clip.
  */
 async function describeClip(
   firstResponse: () => Response,
   signal?: AbortSignal,
+  transport: "nano" | "openrouter" = "nano",
 ) {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
@@ -259,7 +262,10 @@ async function describeClip(
     return Response.json({
       choices: [
         {
-          message: { content: "A colour test pattern with a moving counter." },
+          message: {
+            role: "assistant",
+            content: "A colour test pattern with a moving counter.",
+          },
           finish_reason: "stop",
         },
       ],
@@ -271,12 +277,21 @@ async function describeClip(
       },
     });
   });
-  spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
-    createNanoGPT(
-      logger,
-      Object.assign(send, { preconnect: fetch.preconnect }),
-    ),
-  );
+  const fetchImpl = Object.assign(send, { preconnect: fetch.preconnect });
+  const provider =
+    transport === "openrouter"
+      ? {
+          chat: createOpenRouter({ apiKey: "fixture", fetch: fetchImpl }).chat,
+          generationAttempts: new OpenRouterGenerationAttempts({
+            modelId: videoModel.id,
+            recorder: {
+              started: () => Promise.resolve(),
+              ended: () => Promise.resolve(),
+            },
+          }),
+        }
+      : createNanoGPT(logger, fetchImpl);
+  spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(provider);
   const mp4 = testPatternMp4();
   spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
     ok: true,
@@ -434,6 +449,56 @@ it("a clip the video model fails on is described from still frames by the same m
   // Only the call that produced the description is billed.
   expect(deduct).toHaveBeenCalledTimes(1);
   expect(deduct.mock.calls[0]?.[2]).toBe(ImageVisionModelId.QWEN_3_8_FLASH);
+});
+
+it("disables OpenRouter reasoning on both video and frame description requests", async () => {
+  const { result, bodies, deduct, error } = await describeClip(
+    () =>
+      Response.json({
+        choices: [
+          {
+            message: { role: "assistant", content: null },
+            finish_reason: "error",
+          },
+        ],
+        usage: {
+          prompt_tokens: 9341,
+          completion_tokens: 148,
+          total_tokens: 9489,
+          completion_tokens_details: { reasoning_tokens: 148 },
+        },
+      }),
+    undefined,
+    "openrouter",
+  );
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      model: VideoVisionModelId.QWEN_3_8_FLASH,
+      text: expect.stringContaining("A colour test pattern with a moving counter."),
+    },
+  });
+  expect(bodies).toHaveLength(2);
+  for (const body of bodies) {
+    expect(JSON.parse(body)).toMatchObject({
+      model: "qwen/qwen3.8-flash",
+      reasoning: { enabled: false },
+    });
+  }
+  expect(bodies[0]).toContain("data:video/mp4;base64,");
+  expect(bodies[1]?.match(/data:image\/jpeg;base64,/g)).toHaveLength(
+    VIDEO_FRAME_COUNT,
+  );
+  expect(error).toHaveBeenCalledWith(
+    "[DescribeVideo] Vision model failed",
+    expect.objectContaining({
+      visionAttempt: expect.objectContaining({
+        rawFinishReason: "error",
+        reasoningTokens: 148,
+      }),
+    }),
+  );
+  expect(deduct).toHaveBeenCalledTimes(1);
 });
 
 it("sends still frames alone when the prepared clip exceeds the inline budget", async () => {

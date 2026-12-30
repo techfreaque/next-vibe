@@ -34,6 +34,7 @@ import {
 } from "../../ai-stream/repository/attachments/vision-describe";
 import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
 import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
+import { describeMediaOptions } from "../../ai-stream/repository/setup/description-options";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import {
   filterImageVisionModels,
@@ -420,6 +421,7 @@ export class DescribeVideoRepository {
       const callVision = async (
         model: DescribeVisionModel,
         abortSignal: AbortSignal | undefined,
+        mediaType: string,
         content: UserContent,
       ): Promise<Awaited<ReturnType<typeof aiGenerateText>>> => {
         const languageModel = ProviderFactory.getProviderForModel(
@@ -439,6 +441,7 @@ export class DescribeVideoRepository {
             model: languageModel,
             abortSignal,
             messages: [{ role: "user" as const, content }],
+            ...describeMediaOptions(model, mediaType),
           });
           responseHeaders = result.response.headers;
           requestId = extractLanguageModelRequestId(
@@ -521,7 +524,7 @@ export class DescribeVideoRepository {
                 continuesWith: "still frames",
                 callerSignal: toolExecutionContext.abortSignal,
                 run: (model, abortSignal) =>
-                  callVision(model, abortSignal, [
+                  callVision(model, abortSignal, declaredMimeType, [
                     {
                       type: "file" as const,
                       data: mediaData,
@@ -695,6 +698,7 @@ export class DescribeVideoRepository {
     callVision: (
       model: DescribeVisionModel,
       abortSignal: AbortSignal | undefined,
+      mediaType: string,
       content: UserContent,
     ) => Promise<Awaited<ReturnType<typeof aiGenerateText>>>;
   }): Promise<VisionDescribeOutcome<DescribeVisionModel>> {
@@ -743,7 +747,7 @@ export class DescribeVideoRepository {
       logTag: "[DescribeVideo] Frames",
       callerSignal: params.callerSignal,
       run: (model, abortSignal) =>
-        params.callVision(model, abortSignal, [
+        params.callVision(model, abortSignal, "image/jpeg", [
           ...frames.frames.map((frame) => ({
             type: "file" as const,
             data: frame.bytes,

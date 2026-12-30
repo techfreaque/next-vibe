@@ -9,15 +9,16 @@ const DEEPSEEK_IMAGE_MODEL_ID: string =
   ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED;
 
 /** OpenRouter models that spend a media description on thinking. */
-const DESCRIBES_WITHOUT_THINKING: Readonly<Record<string, string>> = {
-  // 1,760 reasoning tokens delayed the receiving chat model (Dec 2026).
-  [VideoVisionModelId.QWEN_3_8_FLASH]: "video/",
-  // Prod Dec 24-26: MiMo Flash returned 22 audio descriptions with no text.
-  // The sampled one spent 2,332 of its 2,333 output tokens on reasoning.
-  // OpenRouter billed them and no customer was charged.
-  [AudioVisionModelId.MIMO_V2_6_FLASH]: "audio/",
-  [AudioVisionModelId.MIMO_V2_6_PRO]: "audio/",
-};
+const DESCRIBES_WITHOUT_THINKING: Readonly<Record<string, readonly string[]>> =
+  {
+    // Both the clip and its JPEG frames came back with only reasoning tokens.
+    [VideoVisionModelId.QWEN_3_8_FLASH]: ["video/", "image/"],
+    // Prod Dec 24-26: MiMo Flash returned 22 audio descriptions with no text.
+    // The sampled one spent 2,332 of its 2,333 output tokens on reasoning.
+    // OpenRouter billed them and no customer was charged.
+    [AudioVisionModelId.MIMO_V2_6_FLASH]: ["audio/"],
+    [AudioVisionModelId.MIMO_V2_6_PRO]: ["audio/"],
+  };
 
 /**
  * Call options of a media description: thinking off where it eats the answer,
@@ -30,11 +31,12 @@ export function describeMediaOptions(
   >,
   mediaType: string | undefined,
 ): Pick<Parameters<typeof generateText>[0], "providerOptions"> {
-  const media = DESCRIBES_WITHOUT_THINKING[model.id];
   if (
     model.apiProvider === ApiProvider.OPENROUTER &&
-    media !== undefined &&
-    mediaType?.startsWith(media)
+    mediaType &&
+    DESCRIBES_WITHOUT_THINKING[model.id]?.some((prefix) =>
+      mediaType.startsWith(prefix),
+    )
   ) {
     return {
       providerOptions: {

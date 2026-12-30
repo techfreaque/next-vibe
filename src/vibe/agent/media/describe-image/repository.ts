@@ -37,6 +37,7 @@ import {
 } from "../../ai-stream/repository/context/image-media-type";
 import { ProviderFactory } from "../../ai-stream/repository/model-choice/infra";
 import { ModalityResolver } from "../../ai-stream/repository/model-choice/modality-resolver";
+import { describeMediaOptions } from "../../ai-stream/repository/setup/description-options";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { getEnvAvailability } from "../../availability/env-availability";
 import { mimeFromUrl } from "../../chat/storage/url-utils";
@@ -687,6 +688,10 @@ export class DescribeImageRepository {
             const result = await aiGenerateText({
               model: languageModel,
               abortSignal,
+              ...describeMediaOptions(
+                model,
+                inlineImage?.mimeType ?? visionImage.mimeType,
+              ),
               messages: [
                 {
                   role: "user" as const,
