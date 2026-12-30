@@ -10,6 +10,13 @@ import type { Subscription } from "./db";
 import { NON_CHURN_CANCELLATION_TRIGGERS, SubscriptionStatus } from "./enum";
 import { isOneTimePlan } from "./one-time-plan";
 
+/**
+ * Does the credits page show a button that takes a cancellation back? Whoever
+ * adds the button sets this to true in the same commit: from then on the mails
+ * that point to it start (leads/lifecycle).
+ */
+export const KEEP_PLAN_ON_PAGE = false;
+
 export function canKeepPlan(
   row: Pick<
     Subscription,
