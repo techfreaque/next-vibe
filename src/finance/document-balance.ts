@@ -4,6 +4,7 @@ import {
   and,
   eq,
   gte,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -313,10 +314,11 @@ export function getInvoicePaymentsSubquery(
  */
 export function getBillPaymentsSubquery(
   client: Pick<typeof db, "select">,
-  companyId: string,
+  companyId: string | readonly string[],
   currency?: string,
   asOfExclusive?: Date,
 ): BillPaymentsSubquery {
+  const companies = typeof companyId === "string" ? [companyId] : companyId;
   const ledgerRows = client
     .select({
       billId: sql<string>`${journalEntries.sourceId}`.as("pay_bill_id"),
@@ -331,13 +333,13 @@ export function getBillPaymentsSubquery(
     .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
     .where(
       and(
-        eq(journalEntries.companyId, companyId),
+        inArray(journalEntries.companyId, companies),
         currency ? eq(journalEntryLines.currency, currency) : undefined,
         asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
         eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
         isNull(journalEntries.reversalOfId),
         liveJournalEntry(asOfExclusive),
-        eq(accountNodes.companyId, companyId),
+        inArray(accountNodes.companyId, companies),
         eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
         eq(journalEntryLines.type, LineType.DEBIT),
       ),
@@ -359,12 +361,12 @@ export function getBillPaymentsSubquery(
     )
     .where(
       and(
-        eq(bankStatementLineSplits.companyId, companyId),
+        inArray(bankStatementLineSplits.companyId, companies),
         currency ? eq(bankStatementLines.currency, currency) : undefined,
         asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
         eq(bankStatementLineSplits.targetType, "bill"),
         isNotNull(bankStatementLineSplits.billId),
-        eq(journalEntries.companyId, companyId),
+        inArray(journalEntries.companyId, companies),
         isNull(journalEntries.reversalOfId),
         liveJournalEntry(asOfExclusive),
       ),
@@ -382,8 +384,8 @@ export function getBillPaymentsSubquery(
     )
     .where(
       and(
-        eq(vendorCreditAllocations.companyId, companyId),
-        eq(vendorCreditNotes.companyId, companyId),
+        inArray(vendorCreditAllocations.companyId, companies),
+        inArray(vendorCreditNotes.companyId, companies),
         currency ? sql`${vendorCreditNotes.currency} = ${currency}` : undefined,
         asOfExclusive
           ? lt(vendorCreditAllocations.allocatedAt, asOfExclusive)

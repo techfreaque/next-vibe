@@ -62,6 +62,7 @@ export const translations = {
   next: "Next",
   pageCount: "{{count}} on this page",
   recordTotal: "{{count}} records",
+  currency: "Currency",
   filteredTotal: "Filtered total",
   previousMonth: "Previous month",
   nextMonth: "Next month",

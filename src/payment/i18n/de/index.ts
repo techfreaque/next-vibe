@@ -1312,6 +1312,7 @@ export const translations: typeof enTranslations = {
       other: "Sonstige",
     },
     billStatus: {
+      AWAITING_BANK: "Bezahlt, wartet auf den Bankabgleich",
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
       APPROVED: "Freigegeben",

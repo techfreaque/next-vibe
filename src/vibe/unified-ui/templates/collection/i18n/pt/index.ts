@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
   next: "Próximo",
   pageCount: "{{count}} nesta página",
   recordTotal: "Registros: {{count}}",
+  currency: "Moeda",
   filteredTotal: "Total filtrado",
   previousMonth: "Mês anterior",
   nextMonth: "Próximo mês",

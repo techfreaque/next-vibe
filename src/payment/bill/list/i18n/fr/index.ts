@@ -39,6 +39,7 @@ export const translations: typeof enTranslations = {
     next: "Page suivante",
   },
   collection: {
+    total: "Total",
     dateFrom: "Date de facture à partir du",
     dateTo: "Date de facture jusqu’au",
     unpaid: "Impayées",
@@ -104,7 +105,7 @@ export const translations: typeof enTranslations = {
       currency: "Devise",
       billTotal: "Montant initial de la facture",
       actualCost: "Coût réel",
-      openAmount: "Reste dû",
+      openAmount: "Reste à payer",
       openShort: "{{amount}} restant dû",
       status: "Statut",
       createdAt: "Créée le",
@@ -129,6 +130,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "Par page", description: "Résultats par page" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Payé, en attente du relevé bancaire",
       DRAFT: "Brouillon",
       RECEIVED: "Reçue",
       APPROVED: "Approuvée",

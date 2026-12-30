@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Liczba opłaconych dokumentów od {{supplier}}, które czekają na powiązanie z wyciągiem: {{count}}. Najstarszy jest z {{since}}.",
+    action:
+      "Sprawdź połączenie z bankiem i operacje oczekujące na zatwierdzenie.",
+  },
   alertMail: {
     review: "Sprawdź salda i progi w sekcji Finanse.",
     evidence: "Dane diagnostyczne",
@@ -433,6 +439,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Skok zwrotów",
       disputeSpike: "Skok sporów",
       cancellationSpike: "Wzrost liczby wygasających płatnych subskrypcji",
+      supplierBankGap: "Zapłacone dokumenty dostawców bez operacji bankowej",
       billingGap: "Luka w rozliczeniu",
       checkoutStall: "Płatności nie dochodzą do skutku",
     },

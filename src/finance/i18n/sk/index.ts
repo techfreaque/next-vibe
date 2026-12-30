@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Počet zaplatených dokladov od {{supplier}} čakajúcich na spárovanie s výpisom: {{count}}. Najstarší je z {{since}}.",
+    action: "Skontroluj pripojenie banky a pohyby čakajúce na schválenie.",
+  },
   alertMail: {
     review: "Skontroluj zostatky a limity v sekcii Financie.",
     evidence: "Diagnostické údaje",
@@ -438,6 +443,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Náhly nárast vrátených platieb",
       disputeSpike: "Náhly nárast sporov o platby",
       cancellationSpike: "Nárast počtu ukončených platených predplatných",
+      supplierBankGap: "Doklady dodávateľov bez bankovej platby",
       billingGap: "Rozdiel vo fakturácii",
       checkoutStall: "Platby sa nedokončujú",
     },

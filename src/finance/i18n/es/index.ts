@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Hay {{count}} recibos pagados de {{supplier}} pendientes de conciliar. El más antiguo es del {{since}}.",
+    action:
+      "Revisa la conexión bancaria y los movimientos pendientes de aprobar.",
+  },
   alertMail: {
     review: "Revisa los saldos y umbrales en Finanzas.",
     evidence: "Datos de diagnóstico",
@@ -442,6 +448,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Pico de reembolsos",
       disputeSpike: "Pico de disputas",
       cancellationSpike: "Aumento de bajas en planes de pago",
+      supplierBankGap: "Recibos de proveedores sin cargo bancario",
       billingGap: "Desfase de facturación",
       checkoutStall: "Pagos que no se completan",
     },

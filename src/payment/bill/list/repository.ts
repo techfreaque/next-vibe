@@ -55,9 +55,14 @@ import {
   documentPage,
   documentSearchPattern,
 } from "@/finance/document-list";
+import {
+  awaitingSupplierBankPayment,
+  readSupplierBankGaps,
+  supplierPaymentReceipt,
+} from "@/finance/supplier-evidence/awaiting-bank";
 
 import { paymentBills } from "../../db";
-import { BillStatus } from "../../enum";
+import { BillListStatus, BillStatus } from "../../enum";
 import { decimalToUnits } from "../../settlement";
 import { BillDuplicateReviewRepository } from "../duplicate-review/repository";
 import {
@@ -132,9 +137,8 @@ export class BillListRepository {
         collectionSummaryResult({
           locale,
           labels: {
-            billTotal: t("get.response.billTotal"),
+            billTotal: t("collection.total"),
             openAmount: t("get.response.openAmount"),
-            pageBilled: t("get.response.billTotal"),
           },
           range,
           amounts: collectionSummaryAmounts(result.bills, result.totalCount, [
@@ -143,12 +147,10 @@ export class BillListRepository {
               currency: "currency",
               server: result.collectionTotals,
             },
-            { id: "openAmount", currency: "currency" },
             {
-              id: "billTotal",
-              key: "pageBilled",
+              id: "openAmount",
               currency: "currency",
-              pageOnly: true,
+              server: result.collectionOpenTotals,
             },
           ]),
         }),
@@ -278,10 +280,25 @@ export class BillListRepository {
       weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
       const dueFrom = today.toISOString().slice(0, 10);
       const dueToExclusive = weekEnd.toISOString().slice(0, 10);
-      const payable = inArray(paymentBills.status, [
-        BillStatus.RECEIVED,
-        BillStatus.APPROVED,
-      ]);
+      const companyIds = [...companyNames.keys()];
+      const receipt = supplierPaymentReceipt();
+      const awaitingBank = awaitingSupplierBankPayment();
+      const payable = and(
+        inArray(paymentBills.status, [
+          BillStatus.RECEIVED,
+          BillStatus.APPROVED,
+        ]),
+        sql`not ${receipt}`,
+      );
+      const status =
+        data.status === BillListStatus.AWAITING_BANK
+          ? awaitingBank
+          : data.status
+            ? and(
+                eq(paymentBills.status, data.status),
+                sql`not ${awaitingBank}`,
+              )
+            : undefined;
       const dueThisWeek = sql`${paymentBills.dueDate} >= ${dueFrom}::date and ${paymentBills.dueDate} < ${dueToExclusive}::date`;
       const priority = sql`case
         when ${payable} and ${paymentBills.dueDate} < ${dueFrom}::date then 0
@@ -290,15 +307,20 @@ export class BillListRepository {
         else 3
       end`;
       const where = and(
-        inArray(paymentBills.companyId, [...companyNames.keys()]),
-        data.status ? eq(paymentBills.status, data.status) : undefined,
+        inArray(paymentBills.companyId, companyIds),
+        status,
         data.billIds ? inArray(paymentBills.id, data.billIds) : undefined,
-        data.unpaid ? inArray(paymentBills.status, UNPAID_BILL) : undefined,
+        data.unpaid
+          ? and(inArray(paymentBills.status, UNPAID_BILL), sql`not ${receipt}`)
+          : undefined,
         data.needsReview
-          ? inArray(paymentBills.status, [
-              BillStatus.DRAFT,
-              BillStatus.RECEIVED,
-            ])
+          ? and(
+              inArray(paymentBills.status, [
+                BillStatus.DRAFT,
+                BillStatus.RECEIVED,
+              ]),
+              sql`not ${awaitingBank}`,
+            )
           : undefined,
         data.dateFrom
           ? gte(paymentBills.billDate, accountingDay(new Date(data.dateFrom)))
@@ -317,13 +339,26 @@ export class BillListRepository {
             )
           : undefined,
       );
+      const payments = getBillPaymentsSubquery(db, companyIds);
+      const paymentJoin = and(
+        eq(payments.billId, paymentBills.id),
+        eq(payments.currency, paymentBills.currency),
+      );
+      const openAmount = sql<string>`case
+        when ${receipt} or ${paymentBills.status} = ${BillStatus.PAID} then 0
+        when ${inArray(paymentBills.status, UNPAID_BILL)}
+          then greatest(0, ${paymentBills.total} - coalesce(${payments.paid}, 0))
+        else null
+      end`;
       const currencyRows = await db
         .select({
           count: count(),
           currency: paymentBills.currency,
           amount: sql<string>`sum(${paymentBills.total})::text`,
+          open: sql<string>`coalesce(sum(${openAmount}), 0)::text`,
         })
         .from(paymentBills)
+        .leftJoin(payments, paymentJoin)
         .where(where)
         .groupBy(paymentBills.currency)
         .orderBy(paymentBills.currency);
@@ -359,25 +394,31 @@ export class BillListRepository {
             supplierName: paymentBills.supplierName,
             billNumber: paymentBills.billNumber,
             billDate: paymentBills.billDate,
-            dueDate: paymentBills.dueDate,
+            dueDate: sql<Date | null>`case
+              when ${receipt} or ${paymentBills.status} = ${BillStatus.PAID} then null
+              else ${paymentBills.dueDate}
+            end`.mapWith({
+              mapFromDriverValue: (value: string): Date => new Date(value),
+            }),
             currency: paymentBills.currency,
             totalExact: sql<string>`${paymentBills.total}::text`,
             status: paymentBills.status,
+            awaitingBank,
+            openExact: sql<string | null>`(${openAmount})::text`,
             createdAt: paymentBills.createdAt,
           })
           .from(paymentBills)
+          .leftJoin(payments, paymentJoin)
           .where(where)
           .orderBy(primary, paymentBills.id);
       const collection = data.collection;
-      const [rows, exportRows] = await Promise.all([
+      const [rows, exportRows, supplierBankGaps] = await Promise.all([
         billRows().limit(pageSize).offset(offset),
         collection?.export
           ? billRows().limit(COLLECTION_EXPORT_LIMIT + 1)
           : undefined,
+        readSupplierBankGaps(today, companyIds),
       ]);
-      // Open amount per approved/paid bill on this page, read through the
-      // shared payment helper so partial payments and bank splits count.
-      const paidByBill = new Map<string, number>();
       const settlingRows = rows.filter(
         (row) =>
           row.status === BillStatus.APPROVED || row.status === BillStatus.PAID,
@@ -402,32 +443,6 @@ export class BillListRepository {
           ),
         ]),
       );
-      for (const companyId of new Set(settlingRows.map((r) => r.companyId))) {
-        const payments = getBillPaymentsSubquery(db, companyId);
-        const ids = settlingRows
-          .filter((row) => row.companyId === companyId)
-          .map((row) => row.id);
-        const paidRows = await db
-          .select({
-            billId: payments.billId,
-            currency: payments.currency,
-            paid: payments.paid,
-          })
-          .from(payments)
-          .where(
-            sql`${payments.billId} in (${sql.join(
-              ids.map((id) => sql`${id}`),
-              sql`, `,
-            )})`,
-          );
-        for (const paidRow of paidRows) {
-          const bill = settlingRows.find((row) => row.id === paidRow.billId);
-          if (bill && bill.currency === paidRow.currency) {
-            paidByBill.set(bill.id, Math.round(Number(paidRow.paid) * 10_000));
-          }
-        }
-      }
-
       return success({
         totalCount: total,
         canReviewDuplicates,
@@ -437,12 +452,20 @@ export class BillListRepository {
           currency,
           amount,
         })),
+        collectionOpenTotals: currencyRows.map(({ currency, open }) => ({
+          currency,
+          amount: open,
+        })),
+        supplierBankGaps,
         collectionExport:
           exportRows && collection
             ? collectionExport(
                 exportRows.map((row) =>
                   billCollectionRow({
                     ...row,
+                    status: row.awaitingBank
+                      ? BillListStatus.AWAITING_BANK
+                      : row.status,
                     billTotal: row.totalExact,
                     companyName: companyNames.get(row.companyId) ?? null,
                   }),
@@ -467,31 +490,25 @@ export class BillListRepository {
         hasFilters,
         selectedCompanyId: selectedCompanyId ?? null,
         selectedCompanyName,
-        bills: rows.map(({ totalExact, ...row }) => ({
-          ...row,
-          approvalIntent:
-            canReviewDuplicates && row.status === BillStatus.RECEIVED
-              ? BillStatus.RECEIVED
-              : null,
-          billTotal: Number(totalExact),
-          actualCost: costs.get(row.id),
-          openAmount:
-            row.status === BillStatus.RECEIVED ||
-            row.status === BillStatus.APPROVED ||
-            row.status === BillStatus.PAID
-              ? Math.max(
-                  0,
-                  Math.round(Number(totalExact) * 10_000) -
-                    (paidByBill.get(row.id) ?? 0),
-                ) / 10_000
-              : null,
-          companyName: companyNames.get(row.companyId) ?? null,
-          isOverdue:
-            (row.status === BillStatus.RECEIVED ||
-              row.status === BillStatus.APPROVED) &&
-            row.dueDate !== null &&
-            row.dueDate < today,
-        })),
+        bills: rows.map(
+          ({ totalExact, awaitingBank: waiting, openExact, ...row }) => ({
+            ...row,
+            status: waiting ? BillListStatus.AWAITING_BANK : row.status,
+            approvalIntent:
+              canReviewDuplicates && row.status === BillStatus.RECEIVED
+                ? BillStatus.RECEIVED
+                : null,
+            billTotal: Number(totalExact),
+            actualCost: costs.get(row.id),
+            openAmount: openExact === null ? null : Number(openExact),
+            companyName: companyNames.get(row.companyId) ?? null,
+            isOverdue:
+              (row.status === BillStatus.RECEIVED ||
+                row.status === BillStatus.APPROVED) &&
+              row.dueDate !== null &&
+              row.dueDate < today,
+          }),
+        ),
       });
     } catch (error) {
       logger.error("Failed to list AP bills", parseError(error));

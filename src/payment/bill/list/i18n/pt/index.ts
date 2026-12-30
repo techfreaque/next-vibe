@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     next: "Página seguinte",
   },
   collection: {
+    total: "Total",
     dateFrom: "Data da fatura a partir de",
     dateTo: "Data da fatura até",
     unpaid: "A pagar",
@@ -125,6 +126,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "Por página", description: "Resultados por página" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Pago, aguardando o lançamento bancário",
       DRAFT: "Rascunho",
       RECEIVED: "Recebida",
       APPROVED: "Aprovada",

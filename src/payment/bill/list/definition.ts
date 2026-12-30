@@ -32,7 +32,12 @@ import {
 } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
-import { BillStatus, BillStatusDB, BillStatusOptions } from "../../enum";
+import {
+  BillListStatus,
+  BillListStatuses,
+  BillListStatusOptions,
+  BillStatus,
+} from "../../enum";
 import billApprove from "../[billId]/approve/definition";
 import billDetail from "../[billId]/get/definition";
 import {
@@ -80,8 +85,8 @@ const fields = customWidgetObject({
       label: "status.label" as const,
       description: "status.description" as const,
       placeholder: "status.placeholder" as const,
-      options: BillStatusOptions,
-      schema: z.enum(BillStatusDB).optional(),
+      options: BillListStatusOptions,
+      schema: z.enum(BillListStatuses).optional(),
     }),
 
     dateFrom: requestField(scopedTranslation, {
@@ -205,6 +210,24 @@ const fields = customWidgetObject({
       hidden: true,
       schema: z.array(collectionAmountSchema).optional(),
     }),
+    collectionOpenTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+    supplierBankGaps: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z
+        .array(
+          z.object({
+            supplier: z.string(),
+            receiptCount: z.number(),
+            oldest: z.iso.date(),
+          }),
+        )
+        .optional(),
+    }),
     hasFilters: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       hidden: true,
@@ -320,8 +343,8 @@ const fields = customWidgetObject({
           status: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
             label: "get.response.status" as const,
-            enumOptions: BillStatusOptions,
-            schema: z.enum(BillStatusDB),
+            enumOptions: BillListStatusOptions,
+            schema: z.enum(BillListStatuses),
           }),
           createdAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -397,6 +420,17 @@ const { GET } = createEndpoint({
         ],
       },
       {
+        id: "awaiting-bank",
+        title: BillListStatus.AWAITING_BANK,
+        filters: [
+          {
+            column: "status",
+            operator: "equals",
+            value: BillListStatus.AWAITING_BANK,
+          },
+        ],
+      },
+      {
         id: "paid",
         title: BillStatus.PAID,
         filters: [
@@ -455,7 +489,11 @@ const { GET } = createEndpoint({
           currency: "currency",
           total: "collectionTotals",
         },
-        { field: "openAmount", currency: "currency" },
+        {
+          field: "openAmount",
+          currency: "currency",
+          total: "collectionOpenTotals",
+        },
       ],
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status", "needsReview"],

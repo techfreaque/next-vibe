@@ -282,6 +282,11 @@ const { GET } = createEndpoint({
         enumOptions: BillStatusOptions,
         schema: z.enum(BillStatusDB),
       }),
+      awaitingBank: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       notes: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.notes" as const,

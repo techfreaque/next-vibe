@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     next: "Halaman berikutnya",
   },
   collection: {
+    total: "Total",
     dateFrom: "Tanggal tagihan mulai",
     dateTo: "Tanggal tagihan sampai",
     unpaid: "Belum dibayar",
@@ -103,7 +104,7 @@ export const translations: typeof enTranslations = {
       currency: "Mata uang",
       billTotal: "Total awal tagihan",
       actualCost: "Biaya sebenarnya",
-      openAmount: "Terbuka",
+      openAmount: "Belum dibayar",
       openShort: "{{amount}} terbuka",
       status: "Status",
       createdAt: "Dibuat",
@@ -128,6 +129,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "Per halaman", description: "Hasil per halaman" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Sudah dibayar, menunggu mutasi bank",
       DRAFT: "Draf",
       RECEIVED: "Diterima",
       APPROVED: "Disetujui",

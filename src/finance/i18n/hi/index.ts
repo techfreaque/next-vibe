@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "{{supplier}} की {{count}} भुगतान रसीदों का बैंक रिकॉर्ड से मिलान बाकी है। सबसे पुरानी रसीद {{since}} की है।",
+    action: "बैंक कनेक्शन और मंज़ूरी के लिए रुके लेनदेन देखें।",
+  },
   alertMail: {
     review: "वित्त अनुभाग में बैलेंस और सीमाएँ जाँचें।",
     evidence: "जाँच का डेटा",
@@ -409,6 +414,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "रिफ़ंड में उछाल",
       disputeSpike: "डिस्प्यूट में उछाल",
       cancellationSpike: "समाप्त हुए सशुल्क सब्सक्रिप्शन में बढ़ोतरी",
+      supplierBankGap: "आपूर्तिकर्ता की रसीदों के बैंक रिकॉर्ड नहीं मिले",
       billingGap: "बिलिंग गैप",
       checkoutStall: "चेकआउट पूरे नहीं हो रहे",
     },

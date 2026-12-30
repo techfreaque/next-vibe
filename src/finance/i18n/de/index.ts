@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Für {{supplier}} warten {{count}} bezahlte Belege auf den Bankabgleich. Der älteste ist vom {{since}}.",
+    action:
+      "Prüf deine Bankverbindung und die Umsätze, die zur Freigabe anstehen.",
+  },
   alertMail: {
     review: "Prüfe Guthaben und Grenzwerte im Finanzbereich.",
     evidence: "Diagnosedaten",
@@ -443,6 +449,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Erstattungsspitze",
       disputeSpike: "Rückbuchungsspitze",
       cancellationSpike: "Mehr bezahlte Abos enden",
+      supplierBankGap: "Lieferantenbelege ohne Bankabgleich",
       billingGap: "Abrechnungslücke",
       checkoutStall: "Checkouts ohne Zahlung",
     },

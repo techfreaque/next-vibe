@@ -1,4 +1,9 @@
 export const translations = {
+  supplierBankGap: {
+    message:
+      "{{supplier}} has {{count}} paid receipts waiting for a bank match. The oldest is from {{since}}.",
+    action: "Check the bank feed and review any withheld transactions.",
+  },
   alertMail: {
     review: "Review the balances and thresholds in Finance.",
     evidence: "Diagnostic data",
@@ -426,6 +431,7 @@ export const translations = {
       refundSpike: "Refund spike",
       disputeSpike: "Dispute spike",
       cancellationSpike: "Paid subscription exit spike",
+      supplierBankGap: "Supplier receipts missing bank payments",
       billingGap: "Billing gap",
       checkoutStall: "Checkouts not completing",
     },

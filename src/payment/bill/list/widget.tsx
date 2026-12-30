@@ -56,9 +56,10 @@ import {
   DocumentStatusTabs,
 } from "@/finance/document-list-ui";
 import { documentStatusVariant } from "@/finance/document-status";
+import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { scopedTranslation as uploadTranslation } from "@/finance/supplier-evidence/upload/i18n";
 
-import { BillStatus, BillStatusDB } from "../../enum";
+import { BillListStatuses, BillStatus } from "../../enum";
 import { scopedTranslation as paymentBatchTranslation } from "../payment-batch/i18n";
 import { BillDuplicateEvidence } from "../shared/duplicate-evidence";
 import { billCollectionDestination } from "./collection";
@@ -114,6 +115,33 @@ function BillListAmount({
         {costLabel} {cost}
       </Span>
       <Span className="text-xs text-muted-foreground">{original}</Span>
+    </Div>
+  );
+}
+
+function SupplierBankGapNotice({
+  gaps,
+}: {
+  gaps: NonNullable<
+    (typeof definition.GET.types.ResponseOutput)["supplierBankGaps"]
+  >;
+}): JSX.Element | null {
+  const locale = useWidgetLocale();
+  const { t } = financeTranslation.scopedT(locale);
+  if (!gaps.length) {
+    return null;
+  }
+  return (
+    <Div className="flex flex-col gap-1 rounded-md border px-3 py-2 text-sm">
+      {gaps.map(({ supplier, receiptCount, oldest }, index) => (
+        <P key={`${supplier}:${oldest}:${index}`}>
+          {t("supplierBankGap.message", {
+            supplier,
+            count: receiptCount,
+            since: formatDocDate(oldest, locale),
+          })}
+        </P>
+      ))}
     </Div>
   );
 }
@@ -468,8 +496,13 @@ export function BillListWidget(): JSX.Element {
       )}
       scopeSummary={data?.selectedCompanyName}
       summary={
-        !onPick && data?.dashboardView ? (
-          <SenseDashboardWidget inline filters={<></>} />
+        !onPick ? (
+          <>
+            <SupplierBankGapNotice gaps={data?.supplierBankGaps ?? []} />
+            {data?.dashboardView && (
+              <SenseDashboardWidget inline filters={<></>} />
+            )}
+          </>
         ) : undefined
       }
       selecting={Boolean(onPick)}
@@ -478,7 +511,7 @@ export function BillListWidget(): JSX.Element {
           <DocumentStatusTabs
             allLabel={t("status.placeholder")}
             selected={statusField.value}
-            options={BillStatusDB.map((option) => ({
+            options={BillListStatuses.map((option) => ({
               status: option,
               label: t(option),
             }))}
@@ -576,9 +609,7 @@ export function BillListWidget(): JSX.Element {
           >
             {formatDocDate(row.dueDate, locale)}
           </Span>
-        ) : (
-          "-"
-        );
+        ) : undefined;
         return {
           id: row.id,
           title: reference,
@@ -683,6 +714,7 @@ export function BillCollectionControls({
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
+      header={<SupplierBankGapNotice gaps={data?.supplierBankGaps ?? []} />}
       selectionActions={(keys) => {
         if (!companyId || !data?.canReviewDuplicates || !keys.length) {
           return [];
@@ -775,7 +807,7 @@ export function BillCollectionControls({
               >
                 {formatDocDate(bill.dueDate, locale)}
               </Span>
-            ) : undefined;
+            ) : null;
           case "status":
             return (
               <StatusPill

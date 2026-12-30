@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     next: "Ďalšia strana",
   },
   collection: {
+    total: "Spolu",
     dateFrom: "Dátum faktúry od",
     dateTo: "Dátum faktúry do",
     unpaid: "Neuhradené",
@@ -99,7 +100,7 @@ export const translations: typeof enTranslations = {
       currency: "Mena",
       billTotal: "Pôvodná suma faktúry",
       actualCost: "Skutočné náklady",
-      openAmount: "Neuhradené",
+      openAmount: "Zostáva zaplatiť",
       openShort: "{{amount}} neuhradené",
       status: "Stav",
       createdAt: "Vytvorené",
@@ -127,6 +128,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Zaplatené, čaká na výpis z banky",
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
       APPROVED: "Schválená",

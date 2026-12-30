@@ -64,6 +64,7 @@ export const translations: typeof enTranslations = {
   next: "अगला",
   pageCount: "इस पेज पर {{count}}",
   recordTotal: "रिकॉर्ड की संख्या: {{count}}",
+  currency: "मुद्रा",
   filteredTotal: "फ़िल्टर किए गए नतीजों का कुल",
   previousMonth: "पिछला महीना",
   nextMonth: "अगला महीना",

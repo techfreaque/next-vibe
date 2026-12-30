@@ -1281,6 +1281,7 @@ export const translations: typeof enTranslations = {
       other: "अन्य",
     },
     billStatus: {
+      AWAITING_BANK: "भुगतान हुआ, बैंक रिकॉर्ड का इंतज़ार",
       DRAFT: "ड्राफ़्ट",
       RECEIVED: "प्राप्त",
       APPROVED: "मंज़ूर",

@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
   next: "Berikutnya",
   pageCount: "{{count}} di halaman ini",
   recordTotal: "Jumlah entri: {{count}}",
+  currency: "Mata uang",
   filteredTotal: "Total hasil filter",
   previousMonth: "Bulan sebelumnya",
   nextMonth: "Bulan berikutnya",

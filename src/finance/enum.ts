@@ -154,6 +154,7 @@ export const {
   DISPUTE_SPIKE: "enums.alertType.disputeSpike",
   CANCELLATION_SPIKE: "enums.alertType.cancellationSpike",
   BILLING_GAP: "enums.alertType.billingGap",
+  SUPPLIER_BANK_GAP: "enums.alertType.supplierBankGap",
   /** Checkouts open but none get paid (payment/checkout-health cron). */
   CHECKOUT_STALL: "enums.alertType.checkoutStall",
 });
@@ -168,6 +169,7 @@ export const FinanceAlertTypeDB = [
   FinanceAlertType.DISPUTE_SPIKE,
   FinanceAlertType.CANCELLATION_SPIKE,
   FinanceAlertType.BILLING_GAP,
+  FinanceAlertType.SUPPLIER_BANK_GAP,
   FinanceAlertType.CHECKOUT_STALL,
 ] as const;
 

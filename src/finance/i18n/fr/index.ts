@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "{{count}} reçus payés de {{supplier}} attendent un rapprochement bancaire. Le plus ancien date du {{since}}.",
+    action: "Vérifiez la connexion bancaire et les opérations à valider.",
+  },
   alertMail: {
     review: "Vérifiez les soldes et les seuils dans Finances.",
     evidence: "Données de diagnostic",
@@ -440,6 +445,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Pic de remboursements",
       disputeSpike: "Pic de litiges",
       cancellationSpike: "Hausse des fins d’abonnements payants",
+      supplierBankGap: "Reçus fournisseurs sans débit bancaire",
       billingGap: "Écart de facturation",
       checkoutStall: "Paiements qui n’aboutissent pas",
     },

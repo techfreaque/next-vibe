@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
     next: "Nächste Seite",
   },
   collection: {
+    total: "Gesamt",
     dateFrom: "Rechnungsdatum ab",
     dateTo: "Rechnungsdatum bis",
     unpaid: "Unbezahlt",
@@ -100,7 +101,7 @@ export const translations: typeof enTranslations = {
       currency: "Währung",
       billTotal: "Ursprünglicher Rechnungsbetrag",
       actualCost: "Tatsächliche Kosten",
-      openAmount: "Offen",
+      openAmount: "Noch offen",
       openShort: "{{amount}} offen",
       status: "Status",
       createdAt: "Erstellt",
@@ -125,6 +126,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "Pro Seite", description: "Ergebnisse pro Seite" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Bezahlt, wartet auf den Bankabgleich",
       DRAFT: "Entwurf",
       RECEIVED: "Erhalten",
       APPROVED: "Freigegeben",

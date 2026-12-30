@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Ada {{count}} kuitansi lunas dari {{supplier}} yang menunggu pencocokan bank. Kuitansi terlama bertanggal {{since}}.",
+    action: "Periksa koneksi bank dan transaksi yang menunggu persetujuan.",
+  },
   alertMail: {
     review: "Periksa saldo dan ambang batas di Keuangan.",
     evidence: "Data diagnostik",
@@ -436,6 +441,7 @@ export const translations: typeof enTranslations = {
       refundSpike: "Lonjakan pengembalian dana",
       disputeSpike: "Lonjakan sengketa",
       cancellationSpike: "Lonjakan langganan berbayar yang berakhir",
+      supplierBankGap: "Kuitansi pemasok tanpa mutasi bank",
       billingGap: "Selisih tagihan",
       checkoutStall: "Pembayaran yang tidak selesai",
     },

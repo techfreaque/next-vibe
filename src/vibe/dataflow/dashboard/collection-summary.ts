@@ -141,7 +141,12 @@ export function collectionSummaryResult({
   return {
     kind: "records",
     columns: [
-      textColumn("label", t("filteredTotal")),
+      textColumn(
+        "label",
+        withCurrency && counts.length === 0
+          ? t("currency")
+          : t("filteredTotal"),
+      ),
       ...(showScope ? [textColumn("scope", t("totalAll"))] : []),
       ...sums.map(([metric, { sums: values }]) => ({
         ...numberColumn(`sum.${metric}`, labels?.[metric] ?? metric),

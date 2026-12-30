@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     next: "अगला पेज",
   },
   collection: {
+    total: "कुल",
     dateFrom: "इस तारीख से",
     dateTo: "इस तारीख तक",
     unpaid: "भुगतान बाकी",
@@ -90,7 +91,7 @@ export const translations: typeof enTranslations = {
       currency: "करेंसी",
       billTotal: "बिल की मूल रकम",
       actualCost: "वास्तविक लागत",
-      openAmount: "बकाया",
+      openAmount: "भुगतान बाकी",
       openShort: "{{amount}} बकाया",
       status: "स्टेटस",
       createdAt: "बनाया गया",
@@ -115,6 +116,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "प्रति पेज", description: "प्रति पेज नतीजे" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "भुगतान हुआ, बैंक रिकॉर्ड का इंतज़ार",
       DRAFT: "ड्राफ़्ट",
       RECEIVED: "प्राप्त",
       APPROVED: "मंज़ूर",

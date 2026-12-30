@@ -5,7 +5,16 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -45,6 +54,10 @@ import {
   canManageCompanyDocuments,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
+import {
+  awaitingSupplierBankPayment,
+  supplierPaymentReceipt,
+} from "@/finance/supplier-evidence/awaiting-bank";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { BillStatus } from "@/payment/enum";
 import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
@@ -216,7 +229,11 @@ export class BillGetRepository {
 
     try {
       const [bill] = await db
-        .select()
+        .select({
+          ...getTableColumns(paymentBills),
+          supplierPaid: supplierPaymentReceipt(),
+          awaitingBank: awaitingSupplierBankPayment(),
+        })
         .from(paymentBills)
         .where(eq(paymentBills.id, urlPathParams.billId))
         .limit(1);
@@ -581,7 +598,11 @@ export class BillGetRepository {
         supplierVatNumber: bill.supplierVatNumber,
         billNumber: bill.billNumber,
         billDate: bill.billDate,
-        dueDate: bill.dueDate,
+        dueDate:
+          bill.supplierPaid || bill.status === BillStatus.PAID
+            ? null
+            : bill.dueDate,
+        awaitingBank: bill.awaitingBank,
         currency: bill.currency,
         lineSettlement: getLineSettlementPolicy(bill.currency, bill.metadata),
         canEditLines:

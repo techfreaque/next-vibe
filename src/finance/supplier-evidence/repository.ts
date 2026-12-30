@@ -935,9 +935,12 @@ export class SupplierEvidenceRepository {
             ? {}
             : {
                 billDate: date,
-                dueDate:
-                  billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ??
-                  null,
+                dueDate: funding
+                  ? null
+                  : (billDueDateFromTerms(
+                      date,
+                      vendor.vendorPaymentTermsDays,
+                    ) ?? null),
                 subtotal: amount.net,
                 taxAmount: amount.tax,
               }),
@@ -964,8 +967,9 @@ export class SupplierEvidenceRepository {
         supplierVatNumber: vendor.vatNumber,
         billNumber: invoiceNumber,
         billDate: date,
-        dueDate:
-          billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ?? null,
+        dueDate: funding
+          ? null
+          : (billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ?? null),
         currency,
         metadata: {
           vendorId,

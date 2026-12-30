@@ -300,6 +300,21 @@ export const BillStatusDB = [
 
 export type BillStatusDBType = (typeof BillStatusDB)[number];
 
+export const { enum: BillListStatus, options: BillListStatusOptions } =
+  createEnumOptions(
+    scopedTranslation,
+    {
+      ...BillStatus,
+      AWAITING_BANK: "enums.billStatus.AWAITING_BANK",
+    },
+    { RECEIVED: "info", AWAITING_BANK: "info" },
+  );
+
+export const BillListStatuses = [
+  ...BillStatusDB,
+  BillListStatus.AWAITING_BANK,
+] as const;
+
 /**
  * Estimate status enum
  * Tracks the lifecycle of sales estimates/quotes

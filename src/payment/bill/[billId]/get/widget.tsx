@@ -42,7 +42,8 @@ import { BillOriginalPreview } from "@/finance/document-archive/widget-parts";
 import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
-import { BillStatus } from "@/payment/enum";
+import { BillListStatus, BillStatus } from "@/payment/enum";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import {
   VendorCreditStatus,
   VendorCreditStatusDB,
@@ -504,7 +505,9 @@ export function BillGetWidget({
         title={title}
         subtitle={subtitle}
         status={{
-          status: getStatusLabel(data.status),
+          status: data.awaitingBank
+            ? paymentTranslation.scopedT(locale).t(BillListStatus.AWAITING_BANK)
+            : getStatusLabel(data.status),
           variant: getStatusVariant(data.status),
         }}
         backButton={

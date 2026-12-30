@@ -1302,6 +1302,7 @@ export const translations: typeof enTranslations = {
       other: "Iné",
     },
     billStatus: {
+      AWAITING_BANK: "Zaplatené, čaká na výpis z banky",
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
       APPROVED: "Schválená",

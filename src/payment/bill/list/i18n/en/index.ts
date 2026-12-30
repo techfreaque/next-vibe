@@ -35,6 +35,7 @@ export const translations = {
     next: "Next page",
   },
   collection: {
+    total: "Total",
     dateFrom: "Bill date from",
     dateTo: "Bill date through",
     unpaid: "Unpaid",
@@ -88,7 +89,7 @@ export const translations = {
       currency: "Currency",
       billTotal: "Original bill total",
       actualCost: "Actual cost",
-      openAmount: "Open",
+      openAmount: "Still open",
       openShort: "{{amount}} open",
       status: "Status",
       createdAt: "Created",
@@ -113,6 +114,7 @@ export const translations = {
   pageSize: { label: "Per page", description: "Results per page" },
   enums: {
     billStatus: {
+      AWAITING_BANK: "Paid, waiting for the bank",
       DRAFT: "Draft",
       RECEIVED: "Received",
       APPROVED: "Approved",

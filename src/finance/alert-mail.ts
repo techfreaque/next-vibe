@@ -54,6 +54,42 @@ export function composeFinanceAlertMail(
     dateStyle: "medium",
     timeZone: "UTC",
   });
+  if (candidate.type === FinanceAlertType.SUPPLIER_BANK_GAP) {
+    const headline = `${t(candidate.type)} · ${candidate.subject}`;
+    const oldest = candidate.metadata.oldest;
+    const count = candidate.metadata.receiptCount;
+    return {
+      subject: `[finance] ${headline}`,
+      ...renderInternalMail({
+        locale,
+        headline,
+        figures:
+          typeof oldest === "string" && typeof count === "number"
+            ? [
+                {
+                  label: "",
+                  value: t("supplierBankGap.message", {
+                    supplier: candidate.subject,
+                    count,
+                    since: date.format(new Date(oldest)),
+                  }),
+                },
+              ]
+            : [],
+        action: { title: mailT("action"), text: t("supplierBankGap.action") },
+        buttons: [
+          {
+            label: t("category"),
+            href: adminToolUrl(
+              coreEnv.NEXT_PUBLIC_APP_URL,
+              locale,
+              "payment-bill-list",
+            ),
+          },
+        ],
+      }),
+    };
+  }
   const spendAlert =
     candidate.type === FinanceAlertType.SPEND_SPIKE ||
     candidate.type === FinanceAlertType.BALANCE_DRAIN;

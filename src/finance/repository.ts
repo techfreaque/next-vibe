@@ -191,6 +191,7 @@ import {
 } from "./spend-evidence";
 import type { FinanceStatusResponseOutput } from "./status/definition";
 import { financeStatusRange } from "./status/range";
+import { readSupplierBankGaps } from "./supplier-evidence/awaiting-bank";
 import type {
   FinanceThresholdSetRequestOutput,
   FinanceThresholdSetResponseOutput,
@@ -848,6 +849,24 @@ export class FinanceRepository {
         if (candidate) {
           candidates.push(candidate);
         }
+      }
+
+      if (data.scope !== IngestScope.REVENUE) {
+        const supplierGaps = await readSupplierBankGaps(now);
+        candidates.push(
+          ...supplierGaps.map((gap): AlertCandidate => ({
+            type: FinanceAlertType.SUPPLIER_BANK_GAP,
+            severity: AlertSeverity.WARNING,
+            subject: gap.supplier,
+            dedupKey: `${FinanceAlertType.SUPPLIER_BANK_GAP}:${gap.companyId}:${gap.supplierKey}:${gap.oldest}`,
+            message: t("supplierBankGap.message", {
+              supplier: gap.supplier,
+              count: gap.receiptCount,
+              since: gap.oldest,
+            }),
+            metadata: { oldest: gap.oldest, receiptCount: gap.receiptCount },
+          })),
+        );
       }
 
       const raised = await FinanceRepository.raiseAlerts(
@@ -3244,6 +3263,7 @@ export class FinanceRepository {
         c.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX);
       if (
         overdueHold ||
+        c.type === FinanceAlertType.SUPPLIER_BANK_GAP ||
         (c.type === FinanceAlertType.BILLING_GAP &&
           (c.subject === FinanceSource.OPEN_UNCENSORED ||
             c.metadata.provider === FinanceSource.OPENROUTER))

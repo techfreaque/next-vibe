@@ -1291,6 +1291,7 @@ export const translations: typeof enTranslations = {
       other: "Lainnya",
     },
     billStatus: {
+      AWAITING_BANK: "Sudah dibayar, menunggu mutasi bank",
       DRAFT: "Draf",
       RECEIVED: "Diterima",
       APPROVED: "Disetujui",

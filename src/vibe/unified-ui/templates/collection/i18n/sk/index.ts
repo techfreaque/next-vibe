@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
   next: "Ďalej",
   pageCount: "Na tejto stránke: {{count}}",
   recordTotal: "Počet záznamov: {{count}}",
+  currency: "Mena",
   filteredTotal: "Súčet po filtrovaní",
   previousMonth: "Predchádzajúci mesiac",
   nextMonth: "Nasledujúci mesiac",

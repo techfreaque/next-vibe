@@ -1290,6 +1290,7 @@ export const translations = {
       other: "Other",
     },
     billStatus: {
+      AWAITING_BANK: "Paid, waiting for the bank",
       DRAFT: "Draft",
       RECEIVED: "Received",
       APPROVED: "Approved",

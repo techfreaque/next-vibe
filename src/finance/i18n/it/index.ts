@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  supplierBankGap: {
+    message:
+      "Le ricevute pagate di {{supplier}} da riconciliare sono {{count}}. La più vecchia è del {{since}}.",
+    action: "Controlla il collegamento bancario e i movimenti da approvare.",
+  },
   alertMail: {
     review: "Controlla saldi e soglie in Finanze.",
     evidence: "Dati diagnostici",
@@ -445,6 +450,7 @@ export const translations: typeof enTranslations = {
       disputeSpike: "Picco di contestazioni",
       cancellationSpike:
         "Aumento delle cessazioni degli abbonamenti a pagamento",
+      supplierBankGap: "Ricevute fornitori senza addebito bancario",
       billingGap: "Scostamento di fatturazione",
       checkoutStall: "Pagamenti non completati",
     },
