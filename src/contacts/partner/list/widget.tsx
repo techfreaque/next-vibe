@@ -235,7 +235,9 @@ export function PartnerListWidget(
       <WidgetHeader
         size="page"
         title={t("list.title")}
-        subtitle={t("list.description")}
+        subtitle={
+          isPickerMode ? t("fields.search.placeholder") : t("list.description")
+        }
         backButton={back}
         actions={
           isPickerMode || !data?.canCreate ? undefined : (
@@ -356,15 +358,15 @@ export function PartnerListWidget(
                     {[
                       partner.parentName,
                       partner.parentId ? t(partner.addressType) : null,
-                      partner.code,
-                      partner.vatNumber
+                      isPickerMode ? null : partner.code,
+                      !isPickerMode && partner.vatNumber
                         ? `${t("widget.vatLabel")} ${partner.vatNumber}`
                         : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </Span>
-                  {partner.openBalance && (
+                  {!isPickerMode && partner.openBalance && (
                     <Span className="block text-xs text-muted-foreground">
                       {partner.openBalance}
                     </Span>

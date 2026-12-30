@@ -107,9 +107,8 @@ export function ContractCreateWidget({
         data ? (
           <ResultBanner
             variant="success"
-            title={t("create.draftSaved")}
+            title={`${t("create.draftSaved")} · ${data.titleOut}`}
             message={[
-              data.titleOut,
               data.monthlyAmountOut !== null
                 ? t("create.savedAmount", {
                     amount: formatMoney(
