@@ -216,12 +216,13 @@ export function CrmOpportunityGetWidget({
       });
   };
 
-  const nextCallDate = data.activities.find(
+  const nextCall = data.activities.find(
     (activity) =>
       activity.kind === CrmActivityKind.CALL &&
       activity.doneAt === null &&
       activity.dueDate !== null,
-  )?.dueDate;
+  );
+  const nextCallDate = nextCall?.dueDate;
   const next =
     !canWrite || data.status === OpportunityStatus.LOST
       ? undefined
@@ -243,11 +244,27 @@ export function CrmOpportunityGetWidget({
             }
           : undefined;
 
+  const quoteAction = next ? (
+    <Button type="button" size="sm" variant="outline" onClick={next.onClick}>
+      {next.label}
+    </Button>
+  ) : null;
   const buttons: ReactNode = canWrite ? (
     <>
       {isOpen && (
         <>
-          <Button type="button" size="sm" onClick={() => recordCall()}>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              const today = new Date().toISOString().slice(0, 10);
+              recordCall(
+                nextCall?.overdue || nextCallDate === today
+                  ? nextCall?.id
+                  : undefined,
+              );
+            }}
+          >
             {t("inquiry.recordCall")}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={markWon}>
@@ -266,6 +283,7 @@ export function CrmOpportunityGetWidget({
       <Button type="button" size="sm" variant="ghost" onClick={edit}>
         {t("opportunityGet.widget.edit")}
       </Button>
+      {nextCallDate && quoteAction}
     </>
   ) : null;
 
@@ -428,13 +446,7 @@ export function CrmOpportunityGetWidget({
                 })
               : next?.detail
           }
-          action={
-            next && (
-              <Button type="button" variant="outline" onClick={next.onClick}>
-                {next.label}
-              </Button>
-            )
-          }
+          action={nextCallDate ? null : quoteAction}
         />
       )}
       <SaleTrail recordType={SaleStepKind.DEAL} recordId={data.id} />
