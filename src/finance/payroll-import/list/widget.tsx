@@ -157,7 +157,10 @@ export function PayrollListControls({
       footer={mapping}
       rowTitle={({ id }) => {
         const batch = typeof id === "string" ? rows.get(id) : undefined;
-        return batch ? formatDocMonth(batch.payrollPeriod, locale) : undefined;
+        return batch
+          ? (batch.sourceFileName ??
+              formatDocMonth(batch.payrollPeriod, locale))
+          : undefined;
       }}
       renderCell={(...[column, , { id }]) => {
         const row = typeof id === "string" ? rows.get(id) : undefined;

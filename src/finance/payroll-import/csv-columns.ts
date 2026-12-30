@@ -13,7 +13,12 @@ export const PAYROLL_CSV_FIELDS = [
   "netPayable",
 ] as const;
 
-export type PayrollCsvField = (typeof PAYROLL_CSV_FIELDS)[number];
+export const PAYROLL_CSV_COLUMNS = [
+  ...PAYROLL_CSV_FIELDS,
+  "employeeName",
+] as const;
+
+export type PayrollCsvField = (typeof PAYROLL_CSV_COLUMNS)[number];
 
 export const payrollCsvLabels = {
   en: [
@@ -155,15 +160,29 @@ export const payrollCsvLabels = {
 const aliases: Partial<Record<PayrollCsvField, readonly string[]>> = {
   employeeRef: [
     "Employee number",
-    "Employee name",
     "Personnel number",
     "Mitarbeiternummer",
     "Nº de empleado",
     "Matricule salarié",
     "NIP",
   ],
+  employeeName: [
+    "Name",
+    "Employee name",
+    "Full name",
+    "Name des Mitarbeiters",
+    "Mitarbeitername",
+    "Imię i nazwisko",
+    "Nombre",
+    "Nom",
+    "Nome",
+    "Meno",
+    "कर्मचारी का नाम",
+    "Nama karyawan",
+  ],
   costCentreCode: ["Cost centre", "Cost center code", "Centro de costos"],
   gross: [
+    "Brutto",
     "Gross wages",
     "Gross earnings",
     "Total gross",
@@ -186,6 +205,7 @@ const aliases: Partial<Record<PayrollCsvField, readonly string[]>> = {
     "IRRF",
   ],
   netPayable: [
+    "Netto",
     "Net wages",
     "Take home pay",
     "Net amount",
@@ -204,7 +224,7 @@ function headerKey(value: string): string {
 }
 
 const columnNames = new Map(
-  PAYROLL_CSV_FIELDS.flatMap((field, index) =>
+  PAYROLL_CSV_COLUMNS.flatMap((field, index) =>
     [
       field,
       ...(aliases[field] ?? []),
@@ -224,10 +244,38 @@ export function matchPayrollCsvFields(
   );
 }
 
+export function missingPayrollCsvFields(
+  fields: readonly (PayrollCsvField | undefined)[],
+): PayrollCsvField[] {
+  return [
+    ...(!fields.includes("employeeRef") && !fields.includes("employeeName")
+      ? ["employeeRef" as const]
+      : []),
+    ...(["gross", "netPayable"] as const).filter(
+      (field) => !fields.includes(field),
+    ),
+  ];
+}
+
+/** Monetary columns omitted from the source need an explicit zero on review. */
+export function missingPayrollCsvAmounts(
+  fields: readonly (PayrollCsvField | undefined)[],
+): PayrollCsvField[] {
+  return PAYROLL_CSV_FIELDS.filter(
+    (field) =>
+      field !== "employeeRef" &&
+      field !== "costCentreCode" &&
+      field !== "gross" &&
+      field !== "netPayable" &&
+      !fields.includes(field),
+  );
+}
+
 export function hasPayrollCsvFields(
   fields: readonly (PayrollCsvField | undefined)[],
 ): boolean {
-  return PAYROLL_CSV_FIELDS.every(
-    (field) => field === "costCentreCode" || fields.includes(field),
+  return (
+    missingPayrollCsvFields(fields).length === 0 &&
+    missingPayrollCsvAmounts(fields).length === 0
   );
 }

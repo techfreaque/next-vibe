@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -30,6 +29,7 @@ import {
 } from "../enum";
 import { formatCentsDecimal, payrollPaymentAmounts } from "../parser";
 import type definition from "./definition";
+import { PayrollPaymentCheck } from "./payment-check";
 
 export function PayrollBatchWidget(): JSX.Element {
   const batch = useWidgetValue<typeof definition.GET>();
@@ -59,7 +59,14 @@ export function PayrollBatchWidget(): JSX.Element {
   const openBank = (): void => {
     void import("@/finance/bank/list/definition").then(
       ({ default: endpoint }) =>
-        push(endpoint.GET, { data: { companyId: batch.companyId } }),
+        push(endpoint.GET, {
+          data: {
+            companyId: batch.companyId,
+            bookedFrom: `${batch.payrollPeriod}-01`,
+            status: "all",
+            statementId: "all",
+          },
+        }),
     );
   };
   const openPayrollList = (): void => {
@@ -67,16 +74,6 @@ export function PayrollBatchWidget(): JSX.Element {
       push(endpoint.GET, { data: { companyId: batch.companyId } }),
     );
   };
-  const paymentAmounts = payrollPaymentAmounts(batch);
-  const paymentRows = (
-    [
-      "NET_WAGES_PAYABLE",
-      "INCOME_TAX_PAYABLE",
-      "SOCIAL_FUND_PAYABLE",
-      "HEALTH_FUND_PAYABLE",
-      "OTHER_DEDUCTIONS_PAYABLE",
-    ] as const
-  ).filter((key) => paymentAmounts[key] > 0);
   const month = formatDocMonth(batch.payrollPeriod, locale);
   const canManage = interactive && batch.canManage;
   return (
@@ -173,42 +170,15 @@ export function PayrollBatchWidget(): JSX.Element {
         )}
 
         <Div className="grid items-start gap-3 @3xl:grid-cols-2">
-          <SectionGroup
-            title={t("statement.payments")}
-            className="@3xl:order-2"
-          >
-            <P className="text-sm text-muted-foreground">
-              {t("statement.paymentExplanation")}
-            </P>
-            <Div className="divide-y">
-              {paymentRows.map((key) => (
-                <Div
-                  key={key}
-                  className="flex items-start justify-between gap-3 py-2 text-sm"
-                >
-                  <Span>
-                    {key === "NET_WAGES_PAYABLE"
-                      ? t("statement.staffPayment")
-                      : t(payrollLegLabelKey(key))}
-                  </Span>
-                  <Span className="shrink-0 font-medium tabular-nums">
-                    {money(paymentAmounts[key], batch.currency)}
-                  </Span>
-                </Div>
-              ))}
-            </Div>
-            {interactive && batch.status !== "POSTED" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={openBank}
-              >
-                {t("statement.viewBank")}
-              </Button>
-            )}
-          </SectionGroup>
+          <PayrollPaymentCheck
+            key={batch.id}
+            amounts={payrollPaymentAmounts(batch)}
+            currency={batch.currency}
+            canCheck={
+              interactive && batch.isBalanced && batch.status !== "REVERSED"
+            }
+            openBank={interactive ? openBank : undefined}
+          />
           {batch.people.length > 0 && (
             <SectionGroup
               title={t("statement.people")}

@@ -2,6 +2,20 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    nameColumn: "नाम (वैकल्पिक)",
+    personColumn: "कर्मचारी संख्या या नाम",
+    columnRequired: "इस जानकारी वाला कॉलम चुनें।",
+    zeroColumns:
+      "ये रकमें नहीं मिलीं: {{columns}}। वेतन विवरण पर लागू न होने पर ही इन्हें शून्य रखें।",
+    acceptZeroColumns: "कॉलम इस्तेमाल करें और बाकी रकम शून्य रखें",
+    checkPayments: "बकाया रकम की गणना करें",
+    checkInstructions:
+      "बैंक लेनदेन देखकर पहले भेजी गई रकमें दर्ज करें। इनका इस्तेमाल सिर्फ़ इस गणना के लिए होगा।",
+    alreadyPaid: "पहले भेजी गई रकम ({{recipient}})",
+    paidRange: "शून्य से {{amount}} तक की रकम दर्ज करें।",
+    openAmount: "देना बाकी है {{amount}}",
+    openTotal: "कुल बकाया {{amount}}",
+    fillUnpaid: "खाली खाने शून्य से भरें",
     people: "हर व्यक्ति पर खर्च",
     employerCost: "आपकी कंपनी का खर्च",
     staffPayment: "कर्मचारियों को देने की रकम",

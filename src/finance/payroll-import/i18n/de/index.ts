@@ -2,6 +2,21 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    nameColumn: "Name (optional)",
+    personColumn: "Personalnummer oder Name",
+    columnRequired: "Wähle die Spalte mit dieser Angabe.",
+    zeroColumns:
+      "Diese Beträge fehlen: {{columns}}. Setze sie nur auf null, wenn sie in der Abrechnung tatsächlich nicht anfallen.",
+    acceptZeroColumns:
+      "Spalten übernehmen und fehlende Beträge auf null setzen",
+    checkPayments: "Offenen Betrag berechnen",
+    checkInstructions:
+      "Schau in deine Bankumsätze und trage ein, was du schon überwiesen hast. Die Eingaben gelten nur für diese Rechnung und werden nicht gespeichert.",
+    alreadyPaid: "Schon überwiesen ({{recipient}})",
+    paidRange: "Gib einen Betrag von null bis {{amount}} ein.",
+    openAmount: "Noch zu zahlen {{amount}}",
+    openTotal: "Insgesamt noch zu zahlen {{amount}}",
+    fillUnpaid: "Leere Beträge auf null setzen",
     people: "Kosten pro Person",
     employerCost: "Kosten für deine Firma",
     staffPayment: "An Mitarbeiter auszahlen",
@@ -126,7 +141,7 @@ export const translations: typeof enTranslations = {
     parse: {
       emptyPayload: "Wähle eine Datei aus oder füge den Inhalt ein.",
       invalidHeader:
-        "Ordne jedem Lohnfeld die passende Spalte zu. Die Kostenstelle kann leer bleiben.",
+        "Ordne Namen oder Nummer, Lohn vor Abzügen und Auszahlung den passenden Spalten zu.",
       invalidJson:
         "Die Datendatei ist nicht lesbar. Wähle eine neue Datei oder verwende die Beispieltabelle.",
       invalidRowColumnCount:
@@ -199,7 +214,7 @@ export const translations: typeof enTranslations = {
       totalIncomeTax: "Einbehaltene Lohnsteuer",
       totalOtherDeductions: "Sonstige Abzüge",
       totalNetPayable: "Auszahlung an Mitarbeiter",
-      isBalanced: "Ausgeglichen",
+      isBalanced: "Prüfung der Beträge",
       discrepancy: "Differenz",
       status: "Status",
       notes: "Notizen",
@@ -232,8 +247,8 @@ export const translations: typeof enTranslations = {
       emptyTitle: "Noch keine Lohnabrechnung",
       emptyMessage:
         "Lade die Datei deiner Steuerberatung hoch oder tippe die Lohnzettel ab.",
-      balancedYes: "Ausgeglichen",
-      balancedNo: "Nicht ausgeglichen",
+      balancedYes: "Die Abrechnung geht auf",
+      balancedNo: "Die Beträge weichen ab",
       details: "Details",
       postAction: "In die Buchhaltung übernehmen",
       reverseAction: "Eintrag in den Büchern aufheben",
@@ -326,7 +341,8 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Auszahlungstag",
-        description: "An diesem Tag zahlst du den Lohn aus.",
+        description:
+          "Trag den Tag ein, an dem du den Lohn tatsächlich auszahlen möchtest.",
         placeholder: "2026-02-10",
       },
       currency: {

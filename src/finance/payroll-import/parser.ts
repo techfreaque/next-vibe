@@ -17,6 +17,7 @@ import { z } from "zod";
 import {
   hasPayrollCsvFields,
   matchPayrollCsvFields,
+  missingPayrollCsvAmounts,
   PAYROLL_CSV_FIELDS,
   type PayrollCsvField,
 } from "./csv-columns";
@@ -441,6 +442,22 @@ export function inspectPayrollCsv(raw: string):
   };
 }
 
+export function applyPayrollCsvMapping(
+  csv: NonNullable<ReturnType<typeof inspectPayrollCsv>>,
+  fields: readonly (PayrollCsvField | undefined)[],
+): string {
+  const absentAmounts = missingPayrollCsvAmounts(fields);
+  const header = [...fields.map((field) => field ?? ""), ...absentAmounts].join(
+    csv.separator,
+  );
+  const zeros = absentAmounts.map(() => `${csv.separator}0`).join("");
+  const body = csv.body
+    .split(/\r?\n/)
+    .map((line) => (line.trim() ? line + zeros : line))
+    .join("\n");
+  return `${header}\n${body}`;
+}
+
 function buildLine(input: {
   employeeRef: string;
   costCentreCode: string | null;
@@ -499,10 +516,14 @@ export function parsePayrollCsv(rawCsv: string): ParsePayrollOutcome {
     const amount = (field: PayrollCsvField): number | null =>
       parseMajorToCents(value(field).replace(",", "."));
 
-    const employeeRef = value("employeeRef");
+    const ref = value("employeeRef");
+    const name = value("employeeName");
+    const employeeRef =
+      name && ref && name !== ref ? `${name} (${ref})` : name || ref;
     if (
-      employeeRef.length === 0 ||
-      employeeRef.length > MAX_EMPLOYEE_REF_LENGTH
+      !employeeRef ||
+      ref.length > MAX_EMPLOYEE_REF_LENGTH ||
+      name.length > MAX_EMPLOYEE_REF_LENGTH
     ) {
       return { ok: false, code: "INVALID_EMPLOYEE_REF", lineNumber };
     }

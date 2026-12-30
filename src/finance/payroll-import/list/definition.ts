@@ -341,20 +341,19 @@ const { GET } = createEndpoint({
     view: {
       rows: "batches",
       identity: "id",
-      title: "payrollPeriod",
+      title: "sourceFileName",
       columns: [
+        "sourceFileName",
         "payrollPeriod",
         "batchNumber",
         "payDate",
-        "sourceFileName",
         "employeeCount",
         "totalGross",
         "totalNetPayable",
         "status",
       ],
       presentation: {
-        reference: "sourceFileName",
-        priority: ["totalNetPayable", "status", "payDate"],
+        priority: ["payrollPeriod", "totalNetPayable", "status", "payDate"],
       },
       filters: ["status"],
       paging: {

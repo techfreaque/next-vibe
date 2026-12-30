@@ -2,6 +2,20 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    nameColumn: "Nome (facoltativo)",
+    personColumn: "Matricola o nome",
+    columnRequired: "Scegli la colonna che contiene questo dato.",
+    zeroColumns:
+      "Mancano questi importi: {{columns}}. Impostali a zero solo se in questo prospetto non sono dovuti.",
+    acceptZeroColumns: "Usa le colonne e gli importi a zero",
+    checkPayments: "Calcola quanto resta da pagare",
+    checkInstructions:
+      "Controlla i movimenti bancari e inserisci i bonifici già fatti. Gli importi servono solo per questo calcolo.",
+    alreadyPaid: "Già versato ({{recipient}})",
+    paidRange: "Inserisci un importo da zero a {{amount}}.",
+    openAmount: "Resta da pagare {{amount}}",
+    openTotal: "Totale da pagare {{amount}}",
+    fillUnpaid: "Metti a zero i campi vuoti",
     people: "Costi per persona",
     employerCost: "Costo per la tua impresa",
     staffPayment: "Da versare al personale",

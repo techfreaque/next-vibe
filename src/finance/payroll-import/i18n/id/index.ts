@@ -2,6 +2,20 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    nameColumn: "Nama (opsional)",
+    personColumn: "Nomor karyawan atau nama",
+    columnRequired: "Pilih kolom yang memuat informasi ini.",
+    zeroColumns:
+      "Jumlah ini tidak tersedia: {{columns}}. Isi dengan nol hanya jika memang tidak berlaku pada daftar gaji ini.",
+    acceptZeroColumns: "Gunakan kolom dan jumlah nol",
+    checkPayments: "Hitung jumlah yang masih harus dibayar",
+    checkInstructions:
+      "Periksa transaksi bank dan masukkan jumlah yang sudah kamu kirim. Angka ini hanya untuk perhitungan ini.",
+    alreadyPaid: "Sudah ditransfer ({{recipient}})",
+    paidRange: "Masukkan jumlah dari nol hingga {{amount}}.",
+    openAmount: "Masih harus dibayar {{amount}}",
+    openTotal: "Total yang masih harus dibayar {{amount}}",
+    fillUnpaid: "Isi kolom kosong dengan nol",
     people: "Biaya per orang",
     employerCost: "Biaya untuk perusahaanmu",
     staffPayment: "Dibayarkan kepada karyawan",

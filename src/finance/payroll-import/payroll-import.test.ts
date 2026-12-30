@@ -32,7 +32,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { payrollImportBatches, payrollImportLines } from "./db";
 import {
+  applyPayrollCsvMapping,
   buildPayrollGlPreview,
+  inspectPayrollCsv,
   parseMajorToCents,
   parsePayrollCsv,
   parsePayrollJson,
@@ -250,6 +252,28 @@ afterAll(async () => {
 });
 
 describe("payroll parser", () => {
+  it("keeps the name and staff number and uses absent deductions only after confirmation", () => {
+    const file = [
+      "Personalnummer;Name;Brutto;Netto;Lohnsteuer;Sozialversicherung Arbeitnehmer;Sozialversicherung Arbeitgeber",
+      "AT831;Mira Muster;3000,00;1900,00;350,00;750,00;600,00",
+    ].join("\n");
+    expect(parsePayrollCsv(file)).toEqual({ ok: false, code: "INVALID_HEADER", lineNumber: 1 });
+    const csv = inspectPayrollCsv(file);
+    expect(csv).toBeDefined();
+    if (!csv) {
+      return;
+    }
+    const result = parsePayrollCsv(applyPayrollCsvMapping(csv, csv.fields));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.data.lines).toMatchObject([
+      { employeeRef: "Mira Muster (AT831)", grossCents: 300_000, employerSocialCents: 60_000, employerHealthCents: 0, netPayableCents: 190_000 },
+    ]);
+    expect(result.data.totals).toMatchObject({ isBalanced: true, totalEmployerCostCents: 360_000 });
+  });
+
   it("parses the sample CSV into exact cents and balances it", () => {
     const outcome = parsePayrollCsv(BALANCED_CSV);
     expect(outcome.ok).toBe(true);

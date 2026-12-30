@@ -2,6 +2,20 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   statement: {
+    nameColumn: "Meno (nepovinné)",
+    personColumn: "Osobné číslo alebo meno",
+    columnRequired: "Vyber stĺpec s týmto údajom.",
+    zeroColumns:
+      "Chýbajú tieto sumy: {{columns}}. Nastav ich na nulu, iba ak v tomto výkaze naozaj nevznikli.",
+    acceptZeroColumns: "Použiť stĺpce a nulové sumy",
+    checkPayments: "Vypočítať zvyšok na úhradu",
+    checkInstructions:
+      "Skontroluj pohyby na účte a zadaj, koľko si už poslal. Údaje slúžia len na tento výpočet.",
+    alreadyPaid: "Už odoslané ({{recipient}})",
+    paidRange: "Zadaj sumu od nuly do {{amount}}.",
+    openAmount: "Zostáva zaplatiť {{amount}}",
+    openTotal: "Spolu zostáva zaplatiť {{amount}}",
+    fillUnpaid: "Prázdne polia vyplniť nulou",
     people: "Náklady na jednotlivých ľudí",
     employerCost: "Náklad pre tvoju firmu",
     staffPayment: "Na výplatu zamestnancom",

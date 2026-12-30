@@ -1,5 +1,19 @@
 export const translations = {
   statement: {
+    nameColumn: "Name (optional)",
+    personColumn: "Employee number or name",
+    columnRequired: "Choose the column with this information.",
+    zeroColumns:
+      "Missing amounts count as zero only if you confirm that none apply. Check these columns: {{columns}}.",
+    acceptZeroColumns: "Use columns and zero amounts",
+    checkPayments: "Calculate what is still due",
+    checkInstructions:
+      "Check your bank and enter how much you already sent to each recipient. These entries are used for this calculation only.",
+    alreadyPaid: "Already sent ({{recipient}})",
+    paidRange: "Enter an amount between zero and {{amount}}.",
+    openAmount: "Still due {{amount}}",
+    openTotal: "Total still due {{amount}}",
+    fillUnpaid: "Fill blanks with zero",
     people: "Costs per person",
     employerCost: "Cost to your company",
     staffPayment: "Pay directly to the team",

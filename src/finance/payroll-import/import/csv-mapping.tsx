@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetLocale,
   useWidgetTranslation,
@@ -19,11 +20,13 @@ import { AdminFormSection } from "next-vibe/unified-ui/widgets/containers/admin-
 import { type JSX, useId, useState } from "react";
 
 import {
-  hasPayrollCsvFields,
-  PAYROLL_CSV_FIELDS,
+  missingPayrollCsvAmounts,
+  missingPayrollCsvFields,
+  PAYROLL_CSV_COLUMNS,
+  type PayrollCsvField,
   payrollCsvLabels,
 } from "../csv-columns";
-import type { inspectPayrollCsv } from "../parser";
+import { applyPayrollCsvMapping, type inspectPayrollCsv } from "../parser";
 import type definition from "./definition";
 
 export function PayrollCsvMapping({
@@ -37,18 +40,32 @@ export function PayrollCsvMapping({
   const t = useWidgetTranslation<typeof definition.POST>();
   const id = useId();
   const [assignments, setAssignments] = useState(csv.fields);
-  const labels = payrollCsvLabels[getLanguageFromLocale(locale)];
+  const labels: readonly string[] =
+    payrollCsvLabels[getLanguageFromLocale(locale)];
+  const labelFor = (field: PayrollCsvField): string =>
+    field === "employeeName"
+      ? t("statement.nameColumn")
+      : field === "employeeRef"
+        ? t("statement.personColumn")
+        : (labels[PAYROLL_CSV_COLUMNS.indexOf(field)] ?? "");
+  const missing = missingPayrollCsvFields(assignments);
+  const omitted = missingPayrollCsvAmounts(assignments);
 
   return (
     <AdminFormSection title={t("import.widget.mapColumns")}>
       <Div className="grid gap-3 @md:grid-cols-2">
-        {PAYROLL_CSV_FIELDS.map((field, index) => {
-          const label = labels[index];
+        {PAYROLL_CSV_COLUMNS.map((field) => {
+          const label = labelFor(field);
           const chosen = assignments.indexOf(field);
           const inputId = `${id}-${field}`;
           return (
             <Div key={field} className="flex min-w-0 flex-col gap-1">
               <Label htmlFor={inputId}>{label}</Label>
+              {missing.includes(field) && (
+                <P className="text-sm text-destructive">
+                  {t("statement.columnRequired")}
+                </P>
+              )}
               <Select
                 value={chosen < 0 ? "-" : String(chosen)}
                 onValueChange={(value) =>
@@ -91,19 +108,24 @@ export function PayrollCsvMapping({
           );
         })}
       </Div>
+      {omitted.length > 0 && (
+        <P className="text-sm text-muted-foreground">
+          {t("statement.zeroColumns", {
+            columns: omitted.map(labelFor).join(", "),
+          })}
+        </P>
+      )}
       <Button
         type="button"
-        className="self-start"
-        disabled={!hasPayrollCsvFields(assignments)}
-        onClick={() =>
-          onApply(
-            `${assignments.map((field) => field ?? "").join(csv.separator)}\n${
-              csv.body
-            }`,
-          )
-        }
+        className="h-auto min-h-9 self-start whitespace-normal text-left"
+        disabled={missing.length > 0}
+        onClick={() => onApply(applyPayrollCsvMapping(csv, assignments))}
       >
-        {t("import.widget.useColumns")}
+        {t(
+          omitted.length > 0
+            ? "statement.acceptZeroColumns"
+            : "import.widget.useColumns",
+        )}
       </Button>
     </AdminFormSection>
   );
