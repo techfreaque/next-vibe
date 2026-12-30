@@ -30,6 +30,7 @@ import { z } from "zod";
 import type { UsageRequestType } from "@/credits/db";
 
 import { resolveWalletProviderApiKey } from "../../../env";
+import { nanoGptEndUserHeader } from "../../../media/shared/nano-gpt-end-user";
 import { readProviderResponseDate } from "../../../media/shared/provider-job-id";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import {
@@ -836,8 +837,9 @@ export interface NanoGptFailoverRoute {
   readonly alternates?: readonly RouteFailoverDestination[];
 }
 
-function nanoGptHeaders(): Record<string, string> {
+function nanoGptHeaders(endUserId: string | undefined): Record<string, string> {
   return {
+    ...nanoGptEndUserHeader(endUserId),
     "Content-Type": "application/json",
     // eslint-disable-next-line i18next/no-literal-string
     Authorization: `Bearer ${resolveWalletProviderApiKey("nanoGPT")}`,
@@ -861,6 +863,8 @@ export function createNanoGPT(
   failoverRoute?: NanoGptFailoverRoute,
   /** The caller can switch to a different provider on overload. */
   preferAlternateOnOverload = false,
+  /** Hashed end user, so a safety hold can hit one user, not our account. */
+  endUserId?: string,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -1151,6 +1155,8 @@ export function createNanoGPT(
       const familyHold = activeProviderFamilyHold(
         ApiProvider.NANO_GPT,
         requestModel,
+        Date.now(),
+        endUserId,
       );
       if (familyHold) {
         clearTimeout(retryArrivalTimer);
@@ -1160,10 +1166,16 @@ export function createNanoGPT(
           source: "provider-request",
           model: requestModel,
           holdReason: "model-family-restricted",
+          holdScope:
+            familyHold.endUserId === undefined ? "account" : "end-user",
           family: familyHold.family,
           heldUntil: new Date(familyHold.until).toISOString(),
         });
-        return heldRefusalResponse(familyHold);
+        // Nothing else knows a hold on one end user: its first refusal has
+        // the error row, and each later request is an outcome of that row.
+        return familyHold.endUserId === undefined
+          ? heldRefusalResponse(familyHold)
+          : markResponseFailureLogged(heldRefusalResponse(familyHold));
       }
       // The provider reported this model down: answer from its recorded
       // refusal until the hold ends (the chat error names the model and when
@@ -1545,6 +1557,7 @@ export function createNanoGPT(
             {
               until,
               familyLabel: familyRestriction.familyLabel,
+              endUserId,
               refusal: {
                 status: response.status,
                 statusText: response.statusText,
@@ -1555,8 +1568,10 @@ export function createNanoGPT(
           );
           clearTimeout(retryArrivalTimer);
           heldFailures = [];
+          const heldForAll = hold.endUserId === undefined;
           const familyEvidence = {
             provider: "NanoGPT",
+            holdScope: heldForAll ? "account" : "end-user",
             status: response.status,
             upstreamErrorCode: "account_temporarily_restricted",
             family: hold.family,
@@ -1573,7 +1588,9 @@ export function createNanoGPT(
             // The provider failure itself, once per family episode; every
             // refused request's failover outcome is logged by the caller.
             logger.error(
-              "[NanoGPT] Provider paused a model family for our account",
+              heldForAll
+                ? "[NanoGPT] Provider paused a model family for our account"
+                : "[NanoGPT] Provider paused a model family for one end user",
               familyEvidence,
             );
           } else {
@@ -1583,7 +1600,10 @@ export function createNanoGPT(
               ...familyEvidence,
             });
           }
-          return upstreamErrorResponse(response, upstreamError);
+          const pausedResponse = upstreamErrorResponse(response, upstreamError);
+          return heldForAll
+            ? pausedResponse
+            : markResponseFailureLogged(pausedResponse);
         }
         const contentPolicyRefusal =
           response.status === 400 &&
@@ -2041,7 +2061,7 @@ export function createNanoGPT(
         `${NANO_GPT_BASE_URL}/chat/completions`,
         {
           method: "POST",
-          headers: nanoGptHeaders(),
+          headers: nanoGptHeaders(endUserId),
           body,
           signal,
         },
@@ -2061,7 +2081,7 @@ export function createNanoGPT(
         modelId,
         {
           provider: ApiProvider.NANO_GPT,
-          headers: nanoGptHeaders,
+          headers: () => nanoGptHeaders(endUserId),
           includeUsage: true,
           supportedUrls: () => NANO_GPT_SUPPORTED_IMAGE_URLS,
           errorStructure: nanoGptErrorStructure(preferAlternateOnOverload),

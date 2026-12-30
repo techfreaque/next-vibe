@@ -48,6 +48,7 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../skills/favorites/repository";
+import { withEndUserIdentifier } from "../shared/aimlapi-safety-identifier";
 import {
   compactImageForVision,
   toVisionImageFormat,
@@ -646,7 +647,7 @@ export class DescribeImageRepository {
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
-            toolExecutionContext,
+            withEndUserIdentifier(toolExecutionContext, user),
             undefined,
             "bridge",
           ).chat(model.providerModel);

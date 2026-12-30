@@ -66,6 +66,7 @@ export function mediaToolContext(
   return {
     ...makeHeadlessContext(signal, threadId, "UTC"),
     fixtureScopeId: outer.fixtureScopeId,
+    aimlapiSafetyIdentifier: outer.aimlapiSafetyIdentifier,
   };
 }
 

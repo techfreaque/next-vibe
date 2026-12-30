@@ -24,6 +24,7 @@ import type {
   ImageGenModelOption,
 } from "next-vibe/agent/media/image-generation/models";
 import { ImageGenerationRepository } from "next-vibe/agent/media/image-generation/repository";
+import { withEndUserIdentifier } from "next-vibe/agent/media/shared/aimlapi-safety-identifier";
 import { MEDIA_ASPECT_RATIO_PRESETS } from "next-vibe/agent/media/shared/aspect-ratio-presets";
 import { isModelOptionImageBased } from "next-vibe/agent/models/models";
 import { retiredModelMessage } from "next-vibe/agent/models/selection/unavailable-model-message";
@@ -196,6 +197,8 @@ interface ImageCall {
   size: string | undefined;
   aspectRatio: ImageAspectRatio | undefined;
   quality: string | undefined;
+  /** the customer's own end user */
+  endUserId: string | undefined;
   responseFormat: "url" | "b64_json" | undefined;
   /** edits: the reference image as a data: URI or http(s) URL */
   inputMediaUrl: string | undefined;
@@ -213,6 +216,7 @@ export class V1ImagesRepository {
       size: data.size,
       aspectRatio: data.aspect_ratio,
       quality: data.quality,
+      endUserId: data.user,
       responseFormat: data.response_format,
       inputMediaUrl: undefined,
     });
@@ -301,6 +305,7 @@ export class V1ImagesRepository {
       size: data.size,
       aspectRatio: data.aspect_ratio,
       quality: data.quality,
+      endUserId: data.user,
       responseFormat: data.response_format,
       inputMediaUrl,
     });
@@ -376,7 +381,11 @@ export class V1ImagesRepository {
 
     // One storage namespace per call, owned by the key's account.
     const toolContext = mediaToolContext(
-      params.toolExecutionContext,
+      withEndUserIdentifier(
+        params.toolExecutionContext,
+        gate.user,
+        call.endUserId,
+      ),
       params.toolExecutionContext.abortSignal,
       crypto.randomUUID(),
     );

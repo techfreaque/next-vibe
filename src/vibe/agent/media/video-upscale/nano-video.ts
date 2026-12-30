@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import type { ProviderJobIdRecorder } from "../media-studio/repository";
 import { isRetryablePollStatus, MediaJobPoll } from "../shared/media-job-poll";
+import { nanoGptEndUserHeader } from "../shared/nano-gpt-end-user";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { VIDEO_UPSCALE_ROUTE, type VideoUpscaleResolution } from "./pricing";
 
@@ -36,6 +37,7 @@ function readJob(body: string): z.infer<typeof responseSchema> | undefined {
 
 export async function upscaleWithNano({
   apiKey,
+  endUserId,
   source,
   resolution,
   fetchImpl,
@@ -44,6 +46,7 @@ export async function upscaleWithNano({
   recordProviderJobId,
 }: {
   apiKey: string;
+  endUserId: string | undefined;
   source: string;
   resolution: VideoUpscaleResolution;
   fetchImpl: typeof fetch;
@@ -55,7 +58,11 @@ export async function upscaleWithNano({
   jobId: string | undefined;
   costUsd: number | undefined;
 } | null> {
-  const headers = { "x-api-key": apiKey, "Content-Type": "application/json" };
+  const headers = {
+    ...nanoGptEndUserHeader(endUserId),
+    "x-api-key": apiKey,
+    "Content-Type": "application/json",
+  };
   let jobId: string | undefined;
   try {
     let response = await fetchImpl(`${NANO_API}/generate-video`, {

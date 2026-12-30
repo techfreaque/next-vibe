@@ -321,6 +321,55 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Id model dari alat models (modelType text). Tanpa model, skill, dan favoriteId, model bawaan yang menjawab.",
+    get: {
+      title: "Alat untuk kunci API Anda",
+      titleShort: "Alat v1",
+      description:
+        "Menampilkan alat media dan ai-run beserta kolom isiannya. Tidak perlu kunci.",
+      response: { object: "Jenis objek" },
+      success: {
+        title: "Daftar alat siap",
+        description: "Setiap alat dengan deskripsi dan skema masukan",
+      },
+    },
+    post: {
+      title: "Jalankan alat dengan kunci API",
+      titleShort: "Panggilan alat v1",
+      description:
+        "Membuat atau mengedit gambar, video, musik, dan suara, atau bertanya ke model lewat ai-run. Biaya ditagih ke akun pemilik kunci.",
+      fields: {
+        tool: {
+          label: "Alat",
+          description: "Nama dari GET /v1/tools, misalnya generate_image",
+        },
+        input: {
+          label: "Masukan",
+          description: "Kolom alat sesuai input_schema miliknya",
+        },
+        maxCredits: {
+          label: "Kredit maksimum",
+          description:
+            "Panggilan media yang lebih mahal tidak dijalankan dan pesan galat menyebut harganya. Biaya ai-run baru diketahui setelah selesai.",
+        },
+      },
+      response: { object: "Jenis objek" },
+      success: {
+        title: "Alat selesai",
+        description: "Hasil dan kredit yang terpakai",
+      },
+    },
+    errors: {
+      listFailed:
+        "Daftar alat sedang tidak tersedia. Coba lagi satu menit lagi.",
+      unknownTool:
+        "Tidak ada alat '{{tool}}' untuk kunci API. Lihat daftarnya dengan GET /v1/tools.",
+      unknownField:
+        "{{tool}} tidak punya kolom '{{field}}'. Kolom yang ada: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "Embedding yang kompatibel dengan OpenAI",
@@ -547,7 +596,8 @@ export const translations: typeof enTranslations = {
       },
       user: {
         label: "Pengguna",
-        description: "ID pengguna akhir Anda. Diterima untuk kompatibilitas.",
+        description:
+          "ID pengguna akhir Anda. Penyedia model hanya menerima hash-nya, sehingga mereka bisa memblokir satu pengguna itu, bukan seluruh akun Anda.",
       },
       image: {
         label: "Gambar",

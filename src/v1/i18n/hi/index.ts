@@ -300,6 +300,50 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "models टूल से मिली मॉडल id (modelType text)। मॉडल, skill और favoriteId न देने पर डिफ़ॉल्ट मॉडल जवाब देता है।",
+    get: {
+      title: "आपकी API key के टूल",
+      titleShort: "v1 टूल",
+      description:
+        "मीडिया टूल और ai-run को उनके इनपुट फ़ील्ड के साथ दिखाता है। इसके लिए key नहीं चाहिए।",
+      response: { object: "ऑब्जेक्ट का प्रकार" },
+      success: {
+        title: "टूल की सूची तैयार",
+        description: "हर टूल का विवरण और इनपुट स्कीमा",
+      },
+    },
+    post: {
+      title: "अपनी API key से टूल चलाएँ",
+      titleShort: "v1 टूल कॉल",
+      description:
+        "तस्वीर, वीडियो, संगीत और आवाज़ बनाता या बदलता है, या ai-run से किसी मॉडल से पूछता है। खर्च key वाले खाते से कटता है।",
+      fields: {
+        tool: {
+          label: "टूल",
+          description: "GET /v1/tools से मिला नाम, जैसे generate_image",
+        },
+        input: {
+          label: "इनपुट",
+          description: "टूल के फ़ील्ड, जैसा उसके input_schema में लिखा है",
+        },
+        maxCredits: {
+          label: "अधिकतम क्रेडिट",
+          description:
+            "इससे महँगी मीडिया कॉल शुरू नहीं होती और त्रुटि में उसकी कीमत मिलती है। ai-run का खर्च पूरा होने पर ही पता चलता है।",
+        },
+      },
+      response: { object: "ऑब्जेक्ट का प्रकार" },
+      success: { title: "टूल पूरा हुआ", description: "नतीजा और खर्च हुए क्रेडिट" },
+    },
+    errors: {
+      listFailed: "टूल की सूची अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें।",
+      unknownTool:
+        "API key के लिए '{{tool}}' नाम का कोई टूल नहीं है। पूरी सूची: GET /v1/tools.",
+      unknownField: "{{tool}} में '{{field}}' फ़ील्ड नहीं है। इसके फ़ील्ड: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "OpenAI-संगत एम्बेडिंग",
@@ -508,7 +552,8 @@ export const translations: typeof enTranslations = {
       },
       user: {
         label: "यूज़र",
-        description: "आपके एंड-यूज़र की ID। कम्पैटिबिलिटी के लिए स्वीकार।",
+        description:
+          "आपके एंड-यूज़र की ID। मॉडल प्रदाताओं को इसका सिर्फ़ हैश मिलता है, ताकि वे आपके पूरे खाते की जगह उसी एक यूज़र को ब्लॉक कर सकें।",
       },
       image: {
         label: "इमेज",

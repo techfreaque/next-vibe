@@ -1898,6 +1898,8 @@ export function createOpenUncensored(
   failoverRoute?: NextRoute,
   /** Stores provider-cut attempts as absorbed provider cost. */
   recordAbsorbedCharge?: AbsorbedChargeRecorder,
+  /** Hashed end user for a request that fails over to NanoGPT. */
+  endUserId?: string,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -2586,8 +2588,15 @@ export function createOpenUncensored(
               (route) => {
                 const send =
                   route.apiProvider === ApiProvider.NANO_GPT
-                    ? createNanoGPT(logger, fetchImpl, undefined, route.id)
-                        .chatCompletionRequest
+                    ? createNanoGPT(
+                        logger,
+                        fetchImpl,
+                        undefined,
+                        route.id,
+                        undefined,
+                        false,
+                        endUserId,
+                      ).chatCompletionRequest
                     : route.apiProvider === ApiProvider.COMPUTE_CHEAP
                       ? createComputeCheap(logger, fetchImpl)
                           .chatCompletionRequest

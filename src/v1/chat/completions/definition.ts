@@ -219,6 +219,20 @@ const { POST } = createEndpoint({
         description: "completions.post.fields.parallelToolCalls.description",
         schema: z.boolean().nullish(),
       }),
+      safety_identifier: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "media.fields.user.label",
+        description: "media.fields.user.description",
+        schema: z.string().nullish(),
+      }),
+      user: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "media.fields.user.label",
+        description: "media.fields.user.description",
+        schema: z.string().nullish(),
+      }),
       object: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "completions.post.response.object",

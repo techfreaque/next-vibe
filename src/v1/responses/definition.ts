@@ -326,6 +326,20 @@ const { POST } = createEndpoint({
         description: "responses.post.fields.include.description",
         schema: z.array(z.string()).nullable().optional(),
       }),
+      safety_identifier: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "media.fields.user.label",
+        description: "media.fields.user.description",
+        schema: z.string().nullish(),
+      }),
+      user: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "media.fields.user.label",
+        description: "media.fields.user.description",
+        schema: z.string().nullish(),
+      }),
       object: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "responses.post.response.object",

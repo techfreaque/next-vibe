@@ -9,6 +9,7 @@
 
 import "server-only";
 
+import { withEndUserIdentifier } from "next-vibe/agent/media/shared/aimlapi-safety-identifier";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
@@ -120,7 +121,11 @@ export class V1ResponsesRepository {
       locale,
       logger,
       t,
-      toolExecutionContext,
+      toolExecutionContext: withEndUserIdentifier(
+        toolExecutionContext,
+        payer,
+        data.safety_identifier || data.user,
+      ),
       logTag: "v1/responses",
     });
     if (!prepared.ok) {

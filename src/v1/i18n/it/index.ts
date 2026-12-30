@@ -321,6 +321,57 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Id del modello preso dallo strumento models (modelType text). Senza modello, skill e favoriteId risponde il modello predefinito.",
+    get: {
+      title: "Strumenti per la tua chiave API",
+      titleShort: "Strumenti v1",
+      description:
+        "Elenca gli strumenti multimediali e ai-run con i loro campi. Non serve una chiave.",
+      response: { object: "Tipo di oggetto" },
+      success: {
+        title: "Strumenti elencati",
+        description: "Ogni strumento con descrizione e schema di input",
+      },
+    },
+    post: {
+      title: "Esegui uno strumento con la tua chiave API",
+      titleShort: "Chiamata v1",
+      description:
+        "Crea o modifica immagini, video, musica e voce, oppure interroga un modello con ai-run. Paga l'account della chiave.",
+      fields: {
+        tool: {
+          label: "Strumento",
+          description:
+            "Nome preso da GET /v1/tools, per esempio generate_image",
+        },
+        input: {
+          label: "Input",
+          description:
+            "I campi dello strumento, descritti nel suo input_schema",
+        },
+        maxCredits: {
+          label: "Crediti massimi",
+          description:
+            "Una chiamata multimediale più cara non parte e l'errore ne indica il prezzo. Il costo di ai-run si conosce solo alla fine.",
+        },
+      },
+      response: { object: "Tipo di oggetto" },
+      success: {
+        title: "Strumento completato",
+        description: "Il risultato e i crediti spesi",
+      },
+    },
+    errors: {
+      listFailed:
+        "L'elenco degli strumenti non è disponibile al momento. Riprova tra un minuto.",
+      unknownTool:
+        "Lo strumento '{{tool}}' non esiste per le chiavi API. Elenco completo: GET /v1/tools.",
+      unknownField:
+        "{{tool}} non ha il campo '{{field}}'. Campi disponibili: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "Embedding compatibili con OpenAI",
@@ -546,7 +597,8 @@ export const translations: typeof enTranslations = {
       },
       user: {
         label: "Utente",
-        description: "Il tuo utente finale ID. Accettato per la compatibilità.",
+        description:
+          "ID del tuo utente finale. I fornitori dei modelli ne ricevono solo un hash, così possono bloccare quel singolo utente e non tutto il tuo account.",
       },
       image: {
         label: "Immagine",

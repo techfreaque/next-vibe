@@ -424,6 +424,8 @@ export interface ProviderFamilyHold {
   readonly episodeStartedAt: number;
   /** Set when the hold covers this one model of the family only. */
   readonly providerModel?: string;
+  /** Set when the provider refused this one hashed end user only. */
+  readonly endUserId?: string;
   /** The refusal as the provider sent it, replayed to held requests. */
   readonly refusal: ProviderAccountHold["refusal"];
 }
@@ -451,6 +453,15 @@ function familyModelKey(apiProvider: string, providerModel: string): string {
   return `${apiProvider}\u0000model\u0000${providerModel}`;
 }
 
+/** Key of a hold on one end user of a family. Never equal to a family key. */
+function familyUserKey(
+  apiProvider: string,
+  providerModel: string,
+  endUserId: string,
+): string {
+  return `${familyKey(apiProvider, providerModel)}\u0000user\u0000${endUserId}`;
+}
+
 /**
  * Record a model-family refusal seen on `providerModel`. `opened` is true when
  * no episode of the same family was running.
@@ -460,6 +471,12 @@ function familyModelKey(apiProvider: string, providerModel: string): string {
  * 2026-12-26 it refused GPT-6.1 Terra at 08:35, 11:06 and 21:37 and served
  * GPT Image 2.6 of the same family at 10:03 and 22:06. A family hold took the
  * working image models down for 15 minutes after every refused chat request.
+ *
+ * `endUserId` is the hashed end user the refused request named. NanoGPT can
+ * pause one end user or our whole account and documents no field that tells
+ * them apart, so the refusal holds that user only. An account pause states the
+ * same end to everyone (2026-12-12: 00:33 UTC on every refusal): the second
+ * end user with the same stated end holds the family for all.
  */
 export function recordProviderFamilyHold(
   apiProvider: string,
@@ -468,50 +485,76 @@ export function recordProviderFamilyHold(
     readonly until: number;
     readonly familyLabel: string | null;
     readonly modelOnly?: boolean;
+    readonly endUserId?: string;
     readonly refusal: ProviderAccountHold["refusal"];
   },
   now: number = Date.now(),
 ): { readonly hold: ProviderFamilyHold; readonly opened: boolean } {
+  const family = providerModelFamily(providerModel);
+  const pausedForOthers = [...familyHolds.values()].some(
+    (other) =>
+      other.apiProvider === apiProvider &&
+      other.family === family &&
+      other.endUserId !== undefined &&
+      other.endUserId !== hold.endUserId &&
+      other.until === hold.until,
+  );
+  const endUserId = pausedForOthers ? undefined : hold.endUserId;
   const key = hold.modelOnly
     ? familyModelKey(apiProvider, providerModel)
-    : familyKey(apiProvider, providerModel);
+    : endUserId === undefined
+      ? familyKey(apiProvider, providerModel)
+      : familyUserKey(apiProvider, providerModel, endUserId);
   const previous = familyHolds.get(key);
   const continues =
     previous !== undefined &&
     now - Math.max(previous.until, previous.heldAt) < PROVIDER_HOLD_EPISODE_MS;
   const record: ProviderFamilyHold = {
     apiProvider,
-    family: providerModelFamily(providerModel),
+    family,
     familyLabel: hold.familyLabel ?? previous?.familyLabel ?? null,
     heldAt: now,
     until: Math.max(hold.until, now + 1_000),
     episodeStartedAt: continues ? previous.episodeStartedAt : now,
     ...(hold.modelOnly && { providerModel }),
+    ...(endUserId !== undefined && { endUserId }),
     refusal: hold.refusal,
   };
+  for (const [heldKey, held] of familyHolds) {
+    if (
+      held.endUserId !== undefined &&
+      now - held.until >= PROVIDER_HOLD_EPISODE_MS
+    ) {
+      familyHolds.delete(heldKey);
+    }
+  }
   familyHolds.set(key, record);
   return { hold: record, opened: !continues };
 }
 
-/** The active family hold covering this route, if any. */
+/** The active family hold covering this route (for this end user), if any. */
 export function activeProviderFamilyHold(
   apiProvider: string,
   providerModel: string,
   now: number = Date.now(),
+  endUserId?: string,
 ): ProviderFamilyHold | undefined {
   return [
     familyHolds.get(familyKey(apiProvider, providerModel)),
     familyHolds.get(familyModelKey(apiProvider, providerModel)),
+    endUserId === undefined
+      ? undefined
+      : familyHolds.get(familyUserKey(apiProvider, providerModel, endUserId)),
   ].find((hold) => hold !== undefined && now < hold.until);
 }
 
-/** Active family holds, without the provider's raw refusal or account details. */
+/** Active family holds for everyone, without the provider's raw refusal or account details. */
 export function activeProviderFamilyRouteHolds(
   now: number = Date.now(),
 ): HeldRoute[] {
   const holds: HeldRoute[] = [];
   for (const hold of familyHolds.values()) {
-    if (now < hold.until) {
+    if (now < hold.until && hold.endUserId === undefined) {
       holds.push({
         apiProvider: hold.apiProvider,
         ...(hold.providerModel !== undefined && {

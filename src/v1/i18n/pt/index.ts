@@ -324,6 +324,55 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Id do modelo informado pela ferramenta models (modelType text). Sem modelo, skill e favoriteId, responde o modelo padrão.",
+    get: {
+      title: "Ferramentas para a sua chave de API",
+      titleShort: "Ferramentas v1",
+      description:
+        "Lista as ferramentas de mídia e o ai-run com os campos de entrada. Não precisa de chave.",
+      response: { object: "Tipo de objeto" },
+      success: {
+        title: "Ferramentas listadas",
+        description: "Cada ferramenta com descrição e esquema de entrada",
+      },
+    },
+    post: {
+      title: "Execute uma ferramenta com a sua chave de API",
+      titleShort: "Chamada v1",
+      description:
+        "Cria ou edita imagens, vídeo, música e voz, ou pergunta a um modelo pelo ai-run. A conta da chave paga.",
+      fields: {
+        tool: {
+          label: "Ferramenta",
+          description: "Nome de GET /v1/tools, por exemplo generate_image",
+        },
+        input: {
+          label: "Entrada",
+          description: "Os campos da ferramenta, conforme o input_schema dela",
+        },
+        maxCredits: {
+          label: "Máximo de créditos",
+          description:
+            "Uma chamada de mídia mais cara não começa, e o erro informa o preço. O custo do ai-run só é conhecido no fim.",
+        },
+      },
+      response: { object: "Tipo de objeto" },
+      success: {
+        title: "Ferramenta concluída",
+        description: "O resultado e os créditos gastos",
+      },
+    },
+    errors: {
+      listFailed:
+        "A lista de ferramentas está indisponível agora. Tente de novo em um minuto.",
+      unknownTool:
+        "A ferramenta '{{tool}}' não existe para chaves de API. Veja a lista com GET /v1/tools.",
+      unknownField:
+        "{{tool}} não tem o campo '{{field}}'. Campos disponíveis: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "Embeddings compatíveis com OpenAI",
@@ -550,7 +599,8 @@ export const translations: typeof enTranslations = {
       },
       user: {
         label: "Usuário",
-        description: "ID do seu usuário final. Aceito por compatibilidade.",
+        description:
+          "ID do seu usuário final. Os fornecedores de modelos recebem apenas um hash dele e assim podem bloquear só esse usuário, não a sua conta inteira.",
       },
       image: {
         label: "Imagem",

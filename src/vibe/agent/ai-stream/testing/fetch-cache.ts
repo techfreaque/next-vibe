@@ -546,7 +546,7 @@ async function readFixtureFolder(
  * Credentials and provider diagnostics belong to the live exchange only.
  */
 const PRIVATE_FIXTURE_HEADER =
-  /^(authorization|cookie|set-cookie|x-api-key|x-subscription-token|cf-ray|(?:x-)?request-id|x-openrouter-request-id|x-generation-id)$/i;
+  /^(authorization|cookie|set-cookie|x-api-key|x-subscription-token|cf-ray|(?:x-)?request-id|x-openrouter-request-id|x-generation-id|x-end-user-id)$/i;
 /** Query params that carry API keys (Scrappey's "key", "api_key", "token"). */
 const SECRET_QUERY_PARAM = /^(key|api_?key|token|access_token)$/i;
 

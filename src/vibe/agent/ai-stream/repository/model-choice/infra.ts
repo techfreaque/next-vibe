@@ -272,6 +272,7 @@ export class ProviderFactory {
               modelOption.id,
               undefined,
               failoverRoute !== undefined,
+              toolExecutionContext.aimlapiSafetyIdentifier,
             ),
           );
         }
@@ -321,6 +322,7 @@ export class ProviderFactory {
                 }
               : undefined,
             mode === "chat-stream" && failoverRoute !== undefined,
+            toolExecutionContext.aimlapiSafetyIdentifier,
           ),
         );
       }
@@ -335,6 +337,7 @@ export class ProviderFactory {
             rawFetchImpl,
             failoverRoute,
             recordAbsorbedCharge,
+            toolExecutionContext.aimlapiSafetyIdentifier,
           ),
         );
 

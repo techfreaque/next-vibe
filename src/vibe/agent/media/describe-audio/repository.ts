@@ -42,6 +42,7 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../../skills/favorites/repository";
+import { withEndUserIdentifier } from "../shared/aimlapi-safety-identifier";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { DescribeBilling } from "../shared/describe-billing";
 import {
@@ -367,7 +368,7 @@ export class DescribeAudioRepository {
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
-            toolExecutionContext,
+            withEndUserIdentifier(toolExecutionContext, user),
             undefined,
             "bridge",
           ).chat(model.providerModel);

@@ -19,6 +19,7 @@ import {
   type ProviderJobIdRecorder,
   type StudioRunCallbacks,
 } from "../media-studio/repository";
+import { withEndUserIdentifier } from "../shared/aimlapi-safety-identifier";
 import {
   isStillImageProbe,
   type MediaProbe,
@@ -197,6 +198,8 @@ async function upscaleVideo(
     try {
       const result = await upscaleWithNano({
         apiKey,
+        endUserId: withEndUserIdentifier(toolExecutionContext, user)
+          .aimlapiSafetyIdentifier,
         source: `data:${mime};base64,${source.bytes.toString("base64")}`,
         resolution: data.resolution,
         fetchImpl,

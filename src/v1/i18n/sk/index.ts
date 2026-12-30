@@ -322,6 +322,55 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Id modelu z nástroja models (modelType text). Bez modelu, skill a favoriteId odpovie predvolený model.",
+    get: {
+      title: "Nástroje pre tvoj API kľúč",
+      titleShort: "Nástroje v1",
+      description:
+        "Vypíše nástroje na médiá a ai-run aj s ich poľami. Kľúč netreba.",
+      response: { object: "Typ objektu" },
+      success: {
+        title: "Zoznam nástrojov je hotový",
+        description: "Každý nástroj s popisom a schémou vstupu",
+      },
+    },
+    post: {
+      title: "Spusti nástroj s API kľúčom",
+      titleShort: "Volanie v1",
+      description:
+        "Vytvorí alebo upraví obrázky, video, hudbu a reč, alebo sa cez ai-run opýta modelu. Platí účet, ktorému kľúč patrí.",
+      fields: {
+        tool: {
+          label: "Nástroj",
+          description: "Názov z GET /v1/tools, napríklad generate_image",
+        },
+        input: {
+          label: "Vstup",
+          description: "Polia nástroja podľa jeho input_schema",
+        },
+        maxCredits: {
+          label: "Najviac kreditov",
+          description:
+            "Drahšie volanie sa nespustí a chyba uvedie jeho cenu. Cenu ai-run poznáme až po skončení.",
+        },
+      },
+      response: { object: "Typ objektu" },
+      success: {
+        title: "Nástroj skončil",
+        description: "Výsledok a minuté kredity",
+      },
+    },
+    errors: {
+      listFailed:
+        "Zoznam nástrojov teraz nie je dostupný. Skús to znova o minútu.",
+      unknownTool:
+        "Nástroj '{{tool}}' pre API kľúče neexistuje. Celý zoznam: GET /v1/tools.",
+      unknownField:
+        "{{tool}} nemá pole '{{field}}'. Dostupné polia: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "Embeddingy kompatibilné s OpenAI",
@@ -557,7 +606,7 @@ export const translations: typeof enTranslations = {
       user: {
         label: "Používateľ",
         description:
-          "ID koncového používateľa. Parameter sa prijíma pre kompatibilitu.",
+          "ID tvojho koncového používateľa. Poskytovatelia modelov dostanú iba jeho hash, takže môžu zablokovať tohto jedného používateľa a nie celý tvoj účet.",
       },
       image: {
         label: "Obrázok",

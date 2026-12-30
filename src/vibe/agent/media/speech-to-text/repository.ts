@@ -52,6 +52,7 @@ import {
   type ProviderJobIdRecorder,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
+import { withEndUserIdentifier } from "../shared/aimlapi-safety-identifier";
 import {
   EDEN_AI_URLS,
   edenAiErrorMessage,
@@ -73,6 +74,7 @@ import {
   type MediaBalanceCheckResult,
 } from "../shared/media-generation";
 import { mediaToolProgress } from "../shared/media-tool-timing";
+import { nanoGptEndUserHeader } from "../shared/nano-gpt-end-user";
 import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
 import { pollDelay } from "../shared/poll-delay";
 import {
@@ -465,6 +467,8 @@ export class SpeechToTextRepository {
     signal: AbortSignal,
     task: SttCallOptions["task"],
     onProviderJobId?: ProviderJobIdRecorder,
+    /** NanoGPT: the hashed end user. */
+    endUserId?: string,
   ): Promise<SttChunkResponse> {
     if (
       task === "translate" &&
@@ -511,6 +515,11 @@ export class SpeechToTextRepository {
           modelOption.apiProvider === ApiProvider.OPENROUTER
             ? "openRouter"
             : "nanoGPT",
+          "transcribe",
+          false,
+          modelOption.apiProvider === ApiProvider.NANO_GPT
+            ? endUserId
+            : undefined,
         );
       case ApiProvider.EDEN_AI_STT:
         return SpeechToTextRepository.transcribeWithEdenAI(
@@ -908,6 +917,8 @@ export class SpeechToTextRepository {
             toolExecutionContext.abortSignal,
             options.task,
             onProviderJobId,
+            withEndUserIdentifier(toolExecutionContext, user)
+              .aimlapiSafetyIdentifier,
           ).catch((error: Error): SttChunkResponse => {
             const elapsedMs = Math.round(performance.now() - chunkStartedAt);
             const {
@@ -1308,6 +1319,7 @@ export class SpeechToTextRepository {
     target: "openAiStt" | "nanoGPT" | "openRouter",
     task: SttCallOptions["task"] = "transcribe",
     compactRetry = false,
+    endUserId?: string,
   ): Promise<SttChunkResponse> {
     const info = PROVIDER_SETUP_INSTRUCTIONS[target];
     const { envKey, url, label, apiKey } =
@@ -1421,6 +1433,7 @@ export class SpeechToTextRepository {
     const response = await fetchImpl(endpoint, {
       method: "POST",
       headers: {
+        ...nanoGptEndUserHeader(endUserId),
         // eslint-disable-next-line i18next/no-literal-string
         Authorization: `Bearer ${apiKey}`,
       },
@@ -1535,6 +1548,7 @@ export class SpeechToTextRepository {
             target,
             task,
             true,
+            endUserId,
           );
         }
       }

@@ -308,6 +308,55 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Identyfikator modelu z narzędzia models (modelType text). Bez modelu, skill i favoriteId odpowiada model domyślny.",
+    get: {
+      title: "Narzędzia dla twojego klucza API",
+      titleShort: "Narzędzia v1",
+      description:
+        "Pokazuje narzędzia do mediów i ai-run wraz z polami wejściowymi. Klucz nie jest potrzebny.",
+      response: { object: "Typ obiektu" },
+      success: {
+        title: "Lista gotowa",
+        description: "Każde narzędzie z opisem i schematem danych wejściowych",
+      },
+    },
+    post: {
+      title: "Uruchom narzędzie kluczem API",
+      titleShort: "Wywołanie v1",
+      description:
+        "Tworzy i edytuje obrazy, wideo, muzykę i mowę albo pyta model przez ai-run. Koszt pokrywa konto, do którego należy klucz.",
+      fields: {
+        tool: {
+          label: "Narzędzie",
+          description: "Nazwa z GET /v1/tools, na przykład generate_image",
+        },
+        input: {
+          label: "Dane wejściowe",
+          description: "Pola narzędzia opisane w jego input_schema",
+        },
+        maxCredits: {
+          label: "Maksymalna liczba kredytów",
+          description:
+            "Droższe wywołanie nie wystartuje, a błąd poda jego cenę. Koszt ai-run znamy dopiero po fakcie.",
+        },
+      },
+      response: { object: "Typ obiektu" },
+      success: {
+        title: "Narzędzie skończyło pracę",
+        description: "Wynik i zużyte kredyty",
+      },
+    },
+    errors: {
+      listFailed:
+        "Lista narzędzi jest chwilowo niedostępna. Spróbuj ponownie za minutę.",
+      unknownTool:
+        "Klucze API nie mają narzędzia '{{tool}}'. Pełna lista: GET /v1/tools.",
+      unknownField:
+        "{{tool}} nie ma pola '{{field}}'. Dostępne pola: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "Embeddingi zgodne z OpenAI",
@@ -533,7 +582,7 @@ export const translations: typeof enTranslations = {
       user: {
         label: "Użytkownik",
         description:
-          "ID Twojego użytkownika końcowego. Przyjmowany dla zgodności.",
+          "ID Twojego użytkownika końcowego. Dostawcy modeli dostają tylko jego hash, dzięki czemu mogą zablokować tego jednego użytkownika zamiast całego Twojego konta.",
       },
       image: {
         label: "Obraz",

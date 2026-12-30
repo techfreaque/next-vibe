@@ -23,6 +23,7 @@ import { agentEnv } from "../../env";
 import { ApiProvider, filterRoleModels } from "../../models/models";
 import { ModelSelectionType } from "../../skills/enum";
 import { concatMp3, parseMp3 } from "../audio-concat/mp3";
+import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
 import { isDeliveredMediaUrl } from "../shared/delivered-media";
 import {
   EDEN_AI_URLS,
@@ -34,6 +35,7 @@ import {
 import { recordUndeliveredEdenReceipt } from "../shared/eden-ai-receipts";
 import { parseBase64DataUri } from "../shared/media-generation";
 import type { MediaProviderAttempt } from "../shared/media-tool-timing";
+import { nanoGptEndUserHeader } from "../shared/nano-gpt-end-user";
 import { resolveOpenRouterUsageCost } from "../shared/openrouter-usage-cost";
 import {
   extractHeaderRequestId,
@@ -860,6 +862,8 @@ export class TtsSynthesis {
           "nanoGPT",
           params.signal,
           receipt,
+          undefined,
+          aimlapiSafetyIdentifier(params.user),
         );
       case ApiProvider.OPENROUTER: {
         const synthesize = (
@@ -1161,6 +1165,8 @@ export class TtsSynthesis {
     receipt: { fetchImpl: TtsFetchImpl; defer: boolean },
     /** Cloned voice: the reference clip (+ transcript) rides along. */
     reference?: Pick<VoiceForSynthesis, "referenceAudio" | "transcript">,
+    /** NanoGPT: the hashed end user. */
+    endUserId?: string,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     const info = PROVIDER_SETUP_INSTRUCTIONS[target];
     const { envKey, url, label, apiKey } =
@@ -1201,6 +1207,7 @@ export class TtsSynthesis {
         method: "POST",
         signal,
         headers: {
+          ...nanoGptEndUserHeader(endUserId),
           // eslint-disable-next-line i18next/no-literal-string
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",

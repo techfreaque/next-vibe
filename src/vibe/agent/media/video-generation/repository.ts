@@ -1296,7 +1296,9 @@ export class VideoGenerationRepository {
             generationResult = await generateVideoWithAimlapi({
               providerModel: videoModel.providerModel,
               prompt: data.prompt,
-              safetyIdentifier: aimlapiSafetyIdentifier(user),
+              safetyIdentifier:
+                toolExecutionContext.aimlapiSafetyIdentifier ??
+                aimlapiSafetyIdentifier(user),
               durationSeconds,
               resolution: routeResolution,
               generateAudio: videoModel.generateAudio ?? false,

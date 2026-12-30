@@ -981,7 +981,9 @@ export class ImageGenerationRepository {
             return await generateWithAimlapi({
               providerModel: target.providerModel,
               prompt: data.prompt,
-              safetyIdentifier: aimlapiSafetyIdentifier(user),
+              safetyIdentifier:
+                toolExecutionContext.aimlapiSafetyIdentifier ??
+                aimlapiSafetyIdentifier(user),
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
               nextRouteAvailable,

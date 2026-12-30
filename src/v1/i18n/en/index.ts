@@ -300,6 +300,55 @@ export const translations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Model id from the models tool (modelType text). Without a model, skill and favoriteId the default model answers.",
+    get: {
+      title: "Tools for your API key",
+      titleShort: "v1 tools",
+      description:
+        "Lists the media tools and ai-run with their input fields. No key needed.",
+      response: { object: "Object type" },
+      success: {
+        title: "Tools listed",
+        description: "Each tool with its description and input schema",
+      },
+    },
+    post: {
+      title: "Run a tool with your API key",
+      titleShort: "v1 tool call",
+      description:
+        "Makes or edits pictures, video, music and speech, or asks a model through ai-run. Billed to the account of the key.",
+      fields: {
+        tool: {
+          label: "Tool",
+          description: "Name from GET /v1/tools, for example generate_image",
+        },
+        input: {
+          label: "Input",
+          description: "The tool's fields, as its input_schema describes them",
+        },
+        maxCredits: {
+          label: "Maximum credits",
+          description:
+            "A media call that costs more is refused before it starts, and the error names its price. ai-run has no price in advance.",
+        },
+      },
+      response: { object: "Object type" },
+      success: {
+        title: "Tool finished",
+        description: "The result and the credits it cost",
+      },
+    },
+    errors: {
+      listFailed:
+        "The tool list is unavailable right now. Try again in a minute.",
+      unknownTool:
+        "There is no tool '{{tool}}' for API keys. List them with GET /v1/tools.",
+      unknownField:
+        "{{tool}} has no field '{{field}}'. Its fields: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "OpenAI-compatible embeddings",
@@ -514,7 +563,8 @@ export const translations = {
       },
       user: {
         label: "User",
-        description: "Your end-user ID. Accepted for compatibility.",
+        description:
+          "Your end user's ID. Model providers get only a hash of it, so they can block that one user instead of your whole account.",
       },
       image: {
         label: "Image",

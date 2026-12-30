@@ -314,6 +314,56 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  tools: {
+    aiRunModel:
+      "Modell-ID aus dem Tool models (modelType text). Ohne Modell, Skill und favoriteId antwortet das Standardmodell.",
+    get: {
+      title: "Tools für deinen API-Schlüssel",
+      titleShort: "v1 Tools",
+      description:
+        "Listet die Medien-Tools und ai-run mit ihren Eingabefeldern. Dafür brauchst du keinen Schlüssel.",
+      response: { object: "Objekttyp" },
+      success: {
+        title: "Tools aufgelistet",
+        description: "Jedes Tool mit Beschreibung und Eingabeschema",
+      },
+    },
+    post: {
+      title: "Tool mit API-Schlüssel ausführen",
+      titleShort: "v1 Tool-Aufruf",
+      description:
+        "Erstellt oder bearbeitet Bilder, Videos, Musik und Sprache oder fragt über ai-run ein Modell. Abgerechnet wird über das Konto des Schlüssels.",
+      fields: {
+        tool: {
+          label: "Tool",
+          description: "Name aus GET /v1/tools, zum Beispiel generate_image",
+        },
+        input: {
+          label: "Eingabe",
+          description:
+            "Die Felder des Tools, wie sein input_schema sie beschreibt",
+        },
+        maxCredits: {
+          label: "Höchstpreis in Credits",
+          description:
+            "Kostet ein Medienaufruf mehr, startet er nicht, und der Fehler nennt den Preis. Bei ai-run steht der Preis erst danach fest.",
+        },
+      },
+      response: { object: "Objekttyp" },
+      success: {
+        title: "Tool fertig",
+        description: "Das Ergebnis und die verbrauchten Credits",
+      },
+    },
+    errors: {
+      listFailed:
+        "Die Tool-Liste ist gerade nicht verfügbar. Versuche es in einer Minute noch einmal.",
+      unknownTool:
+        "Das Tool '{{tool}}' gibt es für API-Schlüssel nicht. Alle Tools: GET /v1/tools.",
+      unknownField:
+        "{{tool}} hat kein Feld '{{field}}'. Vorhandene Felder: {{fields}}.",
+    },
+  },
   embeddings: {
     post: {
       title: "OpenAI-kompatible Embeddings",
@@ -536,7 +586,7 @@ export const translations: typeof enTranslations = {
       user: {
         label: "Nutzer",
         description:
-          "ID deines Endnutzers. Aus Kompatibilitätsgründen akzeptiert.",
+          "ID deines Endnutzers. Modellanbieter erhalten nur einen Hash davon und können so diesen einen Nutzer sperren statt dein ganzes Konto.",
       },
       image: {
         label: "Bild",
