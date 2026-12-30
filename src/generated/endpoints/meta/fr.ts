@@ -17176,6 +17176,18 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-budget-variance",
+            title: "Budget and actual figures",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           reportCompanyId: "00000000-0000-4000-8000-000000000001",
           reportCompanyName: "Example company",
           reportCurrency: "EUR",
@@ -18137,6 +18149,18 @@ const chunk1: EndpointMeta[] = [
       },
       responses: {
         default: {
+          view: {
+            dashboard: "finance-trends",
+            title: "Revenue and expense trends",
+            companyId: "00000000-0000-4000-8000-000000000001",
+            origin: "default",
+            canShare: false,
+            period: null,
+            range: null,
+            actions: [],
+            links: [],
+            blocks: [],
+          },
           reportCompanyName: "Example s.r.o.",
           reportCurrency: "EUR",
           fromMonth: "2025-12",
