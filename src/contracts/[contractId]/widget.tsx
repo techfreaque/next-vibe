@@ -100,6 +100,10 @@ export function ContractDetailWidget(): JSX.Element {
           endDate: contract.endDate ?? undefined,
           noticeDays: contract.noticeDays,
           reminderDays: contract.reminderDays,
+          monthlyAmount:
+            contract.monthlyAmount === null
+              ? null
+              : Number(contract.monthlyAmount),
           autoRenew: contract.autoRenew,
           renewalMonths: contract.renewalMonths ?? undefined,
           totalValue:
@@ -219,7 +223,7 @@ export function ContractDetailWidget(): JSX.Element {
       : undefined;
   };
 
-  const heading = contract.contractNumber;
+  const heading = contract.title;
   const canRenew =
     canSign &&
     contract.endDate !== null &&
@@ -285,6 +289,13 @@ export function ContractDetailWidget(): JSX.Element {
         title={contract.title}
         subtitle={`${t(contract.kind)} · ${contract.contractNumber}`}
       />
+      {contract.noticeDeadline && !decide && running ? (
+        <P className="font-medium">
+          {t("create.savedDeadline", {
+            date: formatDocDate(contract.noticeDeadline, locale),
+          })}
+        </P>
+      ) : null}
       {decide ? (
         <ResultBanner
           variant="warning"
@@ -370,6 +381,14 @@ export function ContractDetailWidget(): JSX.Element {
         <RecordFieldGroup
           title={t("create.money")}
           fields={[
+            {
+              id: "monthlyAmount",
+              label: t("fields.monthlyAmount"),
+              value:
+                contract.monthlyAmount === null
+                  ? null
+                  : money(contract.monthlyAmount),
+            },
             {
               id: "totalValue",
               label: t("fields.totalValue"),

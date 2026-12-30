@@ -64,7 +64,7 @@ const { POST } = createEndpoint({
   title: "create.title" as const,
   titleShort: "create.titleShort" as const,
   description: "create.description" as const,
-  category: "sales",
+  category: "contracts",
   icon: "file-plus" as const,
   tags: ["tags.contracts" as const],
   ui: { kind: "action", scope: "company" },
@@ -72,11 +72,8 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async ({ logger }) => {
-        const [{ apiClient }, listDef] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(listDef.default.GET, logger);
+        const { refreshContractViews } = await import("../shared/refresh");
+        await refreshContractViews(logger);
       },
     },
   },
@@ -172,6 +169,13 @@ const { POST } = createEndpoint({
         label: "fields.currency" as const,
         description: "fields.currencyHint" as const,
         schema: currencySchema.optional(),
+      }),
+      monthlyAmount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        presentation: "money",
+        label: "fields.monthlyAmount",
+        schema: amountSchema.optional(),
       }),
       totalValue: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -273,6 +277,26 @@ const { POST } = createEndpoint({
         label: "fields.contractNumber" as const,
         schema: z.string(),
       }),
+      titleOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.title",
+        schema: z.string(),
+      }),
+      monthlyAmountOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.monthlyAmount",
+        schema: z.string().nullable(),
+      }),
+      currencyOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.currency",
+        schema: z.string(),
+      }),
+      noticeDeadline: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.noticeDeadline",
+        schema: z.string().nullable(),
+      }),
       statusOut: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.status" as const,
@@ -311,6 +335,10 @@ const { POST } = createEndpoint({
         contractId: EXAMPLE_CONTRACT_ID,
         contractNumber: "CT-2027-0001",
         statusOut: ContractStatus.DRAFT,
+        titleOut: "Hosting and support 2027",
+        monthlyAmountOut: null,
+        currencyOut: "EUR",
+        noticeDeadline: "2027-12-01",
       },
     },
   },

@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Vypovedaná",
   },
   fields: {
+    monthlyAmount: "Mesačná suma",
     search: "Hľadať zmluvy",
     companyId: "Firma",
     kind: "Druh",
@@ -155,6 +156,13 @@ export const translations: typeof enTranslations = {
     suppliers: "S dodávateľmi",
   },
   create: {
+    moreDetails: "Ďalšie údaje o zmluve",
+    draftSaved: "Zmluva je uložená ako koncept",
+    openContract: "Otvoriť zmluvu",
+    noDeadline:
+      "Bez dátumu skončenia sa posledný deň na podanie výpovede nedá určiť.",
+    savedAmount: "Mesačná suma: {{amount}}.",
+    savedDeadline: "Výpoveď podaj do {{date}}.",
     title: "Nová zmluva",
     titleShort: "Nová zmluva",
     description:

@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Résilié",
   },
   fields: {
+    monthlyAmount: "Montant par mois",
     search: "Rechercher des contrats",
     companyId: "Entreprise",
     kind: "Type",
@@ -156,6 +157,13 @@ export const translations: typeof enTranslations = {
     suppliers: "Avec les fournisseurs",
   },
   create: {
+    moreDetails: "Autres informations du contrat",
+    draftSaved: "Contrat enregistré comme brouillon",
+    openContract: "Ouvrir le contrat",
+    noDeadline:
+      "Sans date de fin, aucune date limite de résiliation ne peut être calculée.",
+    savedAmount: "Montant par mois : {{amount}}.",
+    savedDeadline: "Envoie le préavis au plus tard le {{date}}.",
     title: "Nouveau contrat",
     titleShort: "Nouveau contrat",
     description:

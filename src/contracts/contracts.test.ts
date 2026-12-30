@@ -123,7 +123,7 @@ beforeAll(async () => {
       ('${otherCustomer}', '${company}', 'Other Ltd', true, true, false),
       ('${supplier}', '${company}', 'Supply Co', true, false, true);
   `);
-  await applyTestMigrations(pg, "20261211171628_contracts");
+  await applyTestMigrations(pg, "20261211171628_contracts", "20261230023135_jittery_hellion");
 });
 afterAll(() => pg.close());
 
@@ -259,6 +259,7 @@ describe("contracts on the database", () => {
       autoRenew: false,
       priceTolerancePercent: 0,
       totalValue: 10000,
+      monthlyAmount: 1234.56,
       prices: [{ description: "Support hour", unit: "h", unitPrice: 80 }],
       milestones: [{ title: "Setup", dueDate: day(-5), amount: 2000 }],
     };
@@ -295,6 +296,9 @@ describe("contracts on the database", () => {
     }
     expect(created.data.contractNumber).toMatch(/^CT-\d{4}-0001$/);
     expect(created.data.statusOut).toBe(ContractStatus.DRAFT);
+    expect(created.data.monthlyAmountOut).toBe("1234.56");
+    expect(created.data.currencyOut).toBe("EUR");
+    expect(created.data.noticeDeadline).toBe(day(10));
     customerContract = created.data.contractId;
 
     const supplierCreated = await ContractCreateRepository.create(
@@ -549,6 +553,7 @@ describe("contracts on the database", () => {
       {
         prices: [{ description: "Support hour", unitPrice: 70 }],
         note: "Agreed discount",
+        monthlyAmount: null,
       },
       owner,
       logger,
@@ -556,12 +561,18 @@ describe("contracts on the database", () => {
     );
     expect(changed.success && changed.data.version).toBe(2);
     const { rows } = await pg.query<{
-      snapshot: { prices: { unitPrice: string }[] };
+      snapshot: { monthlyAmount: string; prices: { unitPrice: string }[] };
     }>(
       `select snapshot from contract_revisions where contract_id = $1 and event = 'revisions.termsChanged'`,
       [customerContract],
     );
     expect(rows[0]?.snapshot.prices[0]?.unitPrice).toBe("80.0000");
+    expect(rows[0]?.snapshot.monthlyAmount).toBe("1234.56");
+    const { rows: updated } = await pg.query<{ monthly_amount: string | null }>(
+      "select monthly_amount from contracts where id = $1",
+      [customerContract],
+    );
+    expect(updated[0]?.monthly_amount).toBeNull();
     const { PriceCheckRepository } = await import("./price-check/repository");
     const after = await PriceCheckRepository.check(
       { companyId: company, kind: ContractKind.CUSTOMER },

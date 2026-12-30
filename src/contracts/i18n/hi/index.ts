@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "रद्द किया गया",
   },
   fields: {
+    monthlyAmount: "हर महीने की रकम",
     search: "अनुबंध खोजें",
     companyId: "कंपनी",
     kind: "प्रकार",
@@ -151,6 +152,12 @@ export const translations: typeof enTranslations = {
     suppliers: "सप्लायर के साथ",
   },
   create: {
+    moreDetails: "अनुबंध की बाकी जानकारी",
+    draftSaved: "अनुबंध मसौदे के तौर पर सहेजा गया",
+    openContract: "अनुबंध खोलें",
+    noDeadline: "समाप्ति की तारीख के बिना सूचना देने की आखिरी तारीख तय नहीं हो सकती।",
+    savedAmount: "हर महीने की रकम: {{amount}}।",
+    savedDeadline: "{{date}} तक अनुबंध खत्म करने की सूचना दें।",
     title: "नया कॉन्ट्रैक्ट",
     titleShort: "नया कॉन्ट्रैक्ट",
     description:

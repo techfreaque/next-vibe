@@ -64,6 +64,7 @@ export const translations = {
     terminated: "Terminated",
   },
   fields: {
+    monthlyAmount: "Monthly amount",
     search: "Search contracts",
     companyId: "Company",
     kind: "Type",
@@ -150,6 +151,12 @@ export const translations = {
     suppliers: "With suppliers",
   },
   create: {
+    moreDetails: "More contract details",
+    draftSaved: "Contract saved as a draft",
+    openContract: "Open contract",
+    noDeadline: "No cancellation date without an end date.",
+    savedAmount: "Monthly amount: {{amount}}.",
+    savedDeadline: "Give notice by {{date}}.",
     title: "New contract",
     titleShort: "New contract",
     description:

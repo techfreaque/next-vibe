@@ -111,6 +111,13 @@ const { POST } = createEndpoint({
         label: "fields.renewalMonths" as const,
         schema: z.number().int().min(1).max(120).optional(),
       }),
+      monthlyAmount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        presentation: "money",
+        label: "fields.monthlyAmount",
+        schema: amountSchema.nullable().optional(),
+      }),
       totalValue: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,

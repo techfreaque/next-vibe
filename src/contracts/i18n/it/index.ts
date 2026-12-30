@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Disdetto",
   },
   fields: {
+    monthlyAmount: "Importo mensile",
     search: "Cerca contratti",
     companyId: "Azienda",
     kind: "Tipo",
@@ -156,6 +157,13 @@ export const translations: typeof enTranslations = {
     suppliers: "Con fornitori",
   },
   create: {
+    moreDetails: "Altri dati del contratto",
+    draftSaved: "Contratto salvato come bozza",
+    openContract: "Apri il contratto",
+    noDeadline:
+      "Senza una data di fine non c’è un ultimo giorno per dare disdetta.",
+    savedAmount: "Importo mensile: {{amount}}.",
+    savedDeadline: "Dai disdetta entro il {{date}}.",
     title: "Nuovo contratto",
     titleShort: "Nuovo contratto",
     description:

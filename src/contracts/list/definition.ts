@@ -211,6 +211,11 @@ const fields = customWidgetObject({
             label: "fields.currency",
             schema: contractHeaderSchema.shape.currency,
           }),
+          monthlyAmount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.monthlyAmount",
+            schema: contractHeaderSchema.shape.monthlyAmount,
+          }),
           totalValue: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.totalValue",
@@ -236,7 +241,7 @@ const { GET } = createEndpoint({
   title: "list.title" as const,
   titleShort: "list.titleShort" as const,
   description: "list.description" as const,
-  category: "sales",
+  category: "contracts",
   icon: "handshake" as const,
   tags: ["tags.contracts" as const],
   ui: {
@@ -249,7 +254,13 @@ const { GET } = createEndpoint({
       title: "title",
       presentation: {
         reference: "partnerName",
-        priority: ["endDate", "status", "totalValue"],
+        priority: [
+          "noticeDeadline",
+          "monthlyAmount",
+          "status",
+          "endDate",
+          "totalValue",
+        ],
       },
       columns: [
         "contractNumber",
@@ -258,11 +269,15 @@ const { GET } = createEndpoint({
         "kind",
         "endDate",
         "noticeDeadline",
+        "monthlyAmount",
         "expiry",
         "totalValue",
         "status",
       ],
-      money: [{ field: "totalValue", currency: "currency" }],
+      money: [
+        { field: "monthlyAmount", currency: "currency" },
+        { field: "totalValue", currency: "currency" },
+      ],
       filters: ["search", "kind", "status", "needsAction"],
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId" },
@@ -337,6 +352,7 @@ const { GET } = createEndpoint({
             autoRenew: true,
             currency: "EUR",
             totalValue: "24000.00",
+            monthlyAmount: null,
             version: 2,
           },
         ],

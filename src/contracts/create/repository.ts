@@ -14,6 +14,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { contractMilestones, contractPriceLines, contracts } from "../db";
 import { ContractStatus } from "../enum";
+import { expiryFacts, isoToday } from "../shared/logic";
 import {
   contractCompany,
   contractFail,
@@ -108,6 +109,7 @@ export class ContractCreateRepository {
             autoRenew: data.autoRenew,
             renewalMonths: data.renewalMonths ?? null,
             currency: data.currency ?? company.data.currency,
+            monthlyAmount: data.monthlyAmount?.toFixed(2) ?? null,
             totalValue:
               data.totalValue === undefined ? null : data.totalValue.toFixed(2),
             priceTolerancePercent: data.priceTolerancePercent.toFixed(2),
@@ -165,6 +167,10 @@ export class ContractCreateRepository {
         contractId: created.id,
         contractNumber: created.contractNumber,
         statusOut: created.status,
+        titleOut: created.title,
+        monthlyAmountOut: created.monthlyAmount,
+        currencyOut: created.currency,
+        noticeDeadline: expiryFacts(created, isoToday()).noticeDeadline,
       });
     } catch (error) {
       logger.error("Failed to create contract", parseError(error));

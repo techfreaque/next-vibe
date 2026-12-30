@@ -1,11 +1,19 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -21,7 +29,7 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect } from "react";
 
 import { PartnerRoleFilter } from "@/contacts/enum";
 
@@ -41,10 +49,36 @@ export function ContractCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.POST>();
   const { push } = useWidgetNavigation();
   const c = field.children;
-  const renews = !useWidgetIsInteractive() || form.watch("autoRenew");
+  const response = useWidgetResponse();
+  const refused = response?.success === false ? response.message : undefined;
+  const endError = t("errors.endBeforeStart");
+  const renewalError = t("errors.renewalNeedsEnd");
+  const partnerError = t("errors.partnerNotFound");
+  const projectError = t("errors.projectNotFound");
+  const { setError } = form;
+  const errorField =
+    refused === endError
+      ? "endDate"
+      : refused === renewalError
+        ? form.watch("endDate")
+          ? "renewalMonths"
+          : "endDate"
+        : refused === partnerError
+          ? "partnerId"
+          : refused === projectError
+            ? "projectId"
+            : undefined;
+  useEffect(() => {
+    if (errorField && refused) {
+      setError(errorField, { message: refused }, { shouldFocus: true });
+    }
+  }, [errorField, refused, setError]);
+  const interactive = useWidgetIsInteractive();
+  const renews = !interactive || form.watch("autoRenew");
   const companyId = form?.watch("companyId");
   const kind = form?.watch("kind") ?? ContractKind.CUSTOMER;
   const prices: EditablePrice[] = form?.watch("prices") ?? [];
@@ -59,7 +93,8 @@ export function ContractCreateWidget({
 
   return (
     <AdminForm
-      width="wide"
+      stickyPrimaryAction
+      alert={errorField ? <></> : undefined}
       title={t("create.title")}
       description={t("create.description")}
       primaryAction={
@@ -72,21 +107,37 @@ export function ContractCreateWidget({
         data ? (
           <ResultBanner
             variant="success"
-            title={`${t("create.success")}: ${data.contractNumber}`}
-            message={t("create.next")}
+            title={t("create.draftSaved")}
+            message={[
+              data.titleOut,
+              data.monthlyAmountOut !== null
+                ? t("create.savedAmount", {
+                    amount: formatMoney(
+                      data.monthlyAmountOut,
+                      data.currencyOut,
+                      locale,
+                    ),
+                  })
+                : null,
+              data.noticeDeadline
+                ? t("create.savedDeadline", {
+                    date: formatDocDate(data.noticeDeadline, locale),
+                  })
+                : t("create.noDeadline"),
+              t("create.next"),
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(): void => openOne(data.contractId)}
-            >
-              {t("list.open")}
+            <Button size="sm" onClick={(): void => openOne(data.contractId)}>
+              {t("create.openContract")}
             </Button>
           </ResultBanner>
         ) : undefined
       }
     >
       <AdminFormSection title={t("create.who")} columns={2}>
+        <TextFieldWidget fieldName="title" field={c.title} />
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <SelectFieldWidget fieldName="kind" field={c.kind} />
         <EntityPickerFieldWidget
@@ -100,11 +151,11 @@ export function ContractCreateWidget({
                 : PartnerRoleFilter.CUSTOMER,
           }}
         />
-        <TextFieldWidget fieldName="title" field={c.title} />
-        <EntityPickerFieldWidget
-          fieldName="projectId"
-          field={c.projectId}
-          listData={{ companyId }}
+        <NumberFieldWidget
+          presentation="money"
+          fieldName="monthlyAmount"
+          field={c.monthlyAmount}
+          currency={form.watch("currency")}
         />
       </AdminFormSection>
       <AdminFormSection title={t("create.term")} columns={2}>
@@ -115,69 +166,88 @@ export function ContractCreateWidget({
           fieldName="noticeDays"
           field={c.noticeDays}
         />
-        <NumberFieldWidget
-          presentation="quantity"
-          fieldName="reminderDays"
-          field={c.reminderDays}
-        />
-        <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
-        {renews ? (
-          <NumberFieldWidget
-            presentation="quantity"
-            fieldName="renewalMonths"
-            field={c.renewalMonths}
-          />
-        ) : null}
       </AdminFormSection>
-      <AdminFormSection title={t("create.money")} columns={2}>
-        <CurrencySelectFieldWidget
-          emptyIsCompanyCurrency
-          fieldName="currency"
-          field={c.currency}
-        />
-        <NumberFieldWidget
-          presentation="money"
-          fieldName="totalValue"
-          field={c.totalValue}
-        />
-        <NumberFieldWidget
-          presentation="quantity"
-          fieldName="priceTolerancePercent"
-          field={c.priceTolerancePercent}
-        />
-        <TextareaFieldWidget fieldName="terms" field={c.terms} />
-      </AdminFormSection>
-      <AdminFormSection title={t("fields.prices")}>
-        <PricesEditor
-          prices={prices}
-          onChange={(next): void => {
-            form?.setValue("prices", next, { shouldDirty: true });
-          }}
-          labels={{
-            item: t("fields.item"),
-            unit: t("fields.unit"),
-            price: t("fields.unitPrice"),
-            add: t("create.addPrice"),
-            remove: t("create.remove"),
-          }}
-        />
-      </AdminFormSection>
-      <AdminFormSection title={t("fields.milestones")}>
-        <MilestonesEditor
-          milestones={milestones}
-          onChange={(next): void => {
-            form?.setValue("milestones", next, { shouldDirty: true });
-          }}
-          labels={{
-            title: t("fields.milestoneTitle"),
-            dueDate: t("fields.dueDate"),
-            datePlaceholder: t("fields.datePlaceholder"),
-            amount: t("fields.amount"),
-            add: t("create.addMilestone"),
-            remove: t("create.remove"),
-          }}
-        />
-      </AdminFormSection>
+      <SectionGroup
+        title={t("create.moreDetails")}
+        collapsible={interactive}
+        key={errorField ?? "details"}
+        defaultOpen={
+          !interactive ||
+          errorField === "projectId" ||
+          errorField === "renewalMonths"
+        }
+      >
+        <Div className="flex flex-col gap-4">
+          <AdminFormSection title={t("create.term")} columns={2}>
+            <NumberFieldWidget
+              presentation="quantity"
+              fieldName="reminderDays"
+              field={c.reminderDays}
+            />
+            <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
+            {renews ? (
+              <NumberFieldWidget
+                presentation="quantity"
+                fieldName="renewalMonths"
+                field={c.renewalMonths}
+              />
+            ) : null}
+          </AdminFormSection>
+          <AdminFormSection title={t("create.money")} columns={2}>
+            <EntityPickerFieldWidget
+              fieldName="projectId"
+              field={c.projectId}
+              listData={{ companyId }}
+            />
+            <CurrencySelectFieldWidget
+              emptyIsCompanyCurrency
+              fieldName="currency"
+              field={c.currency}
+            />
+            <NumberFieldWidget
+              presentation="money"
+              fieldName="totalValue"
+              field={c.totalValue}
+            />
+            <NumberFieldWidget
+              presentation="quantity"
+              fieldName="priceTolerancePercent"
+              field={c.priceTolerancePercent}
+            />
+            <TextareaFieldWidget fieldName="terms" field={c.terms} />
+          </AdminFormSection>
+          <AdminFormSection title={t("fields.prices")}>
+            <PricesEditor
+              prices={prices}
+              onChange={(next): void => {
+                form?.setValue("prices", next, { shouldDirty: true });
+              }}
+              labels={{
+                item: t("fields.item"),
+                unit: t("fields.unit"),
+                price: t("fields.unitPrice"),
+                add: t("create.addPrice"),
+                remove: t("create.remove"),
+              }}
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("fields.milestones")}>
+            <MilestonesEditor
+              milestones={milestones}
+              onChange={(next): void => {
+                form?.setValue("milestones", next, { shouldDirty: true });
+              }}
+              labels={{
+                title: t("fields.milestoneTitle"),
+                dueDate: t("fields.dueDate"),
+                amount: t("fields.amount"),
+                add: t("create.addMilestone"),
+                remove: t("create.remove"),
+              }}
+            />
+          </AdminFormSection>
+        </Div>
+      </SectionGroup>
     </AdminForm>
   );
 }

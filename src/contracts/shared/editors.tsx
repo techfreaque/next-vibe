@@ -1,11 +1,15 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { parseFormDate } from "next-vibe/unified-ui/widgets/form-fields/_shared/date-value";
+import { isoDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/text-field/iso-date";
 import type { JSX } from "react";
 
 /** One agreed price as edited in a form. */
@@ -149,12 +153,12 @@ export function MilestonesEditor({
   labels: {
     title: string;
     dueDate: string;
-    datePlaceholder: string;
     amount: string;
     add: string;
     remove: string;
   };
 }): JSX.Element {
+  const locale = useWidgetLocale();
   const update = (index: number, patch: Partial<EditableMilestone>): void => {
     onChange(
       milestones.map((milestone, position) =>
@@ -179,11 +183,12 @@ export function MilestonesEditor({
           </Div>
           <Div className="flex flex-col gap-1">
             <Label>{labels.dueDate}</Label>
-            <Input
-              placeholder={labels.datePlaceholder}
-              value={milestone.dueDate ?? ""}
-              onChangeText={(value): void =>
-                update(index, { dueDate: value.trim() || undefined })
+            <DatePicker
+              aria-label={labels.dueDate}
+              locale={locale}
+              value={parseFormDate(milestone.dueDate)}
+              onChange={(value) =>
+                update(index, { dueDate: isoDayFromPickerDate(value) })
               }
             />
           </Div>

@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Diputus",
   },
   fields: {
+    monthlyAmount: "Jumlah per bulan",
     search: "Cari kontrak",
     companyId: "Perusahaan",
     kind: "Jenis",
@@ -157,6 +158,14 @@ export const translations: typeof enTranslations = {
     suppliers: "Dengan pemasok",
   },
   create: {
+    moreDetails: "Rincian kontrak lainnya",
+    draftSaved: "Kontrak disimpan sebagai draf",
+    openContract: "Buka kontrak",
+    noDeadline:
+      "Tanpa tanggal berakhir, batas pemberitahuan pengakhiran tidak dapat ditentukan.",
+    savedAmount: "Jumlah per bulan: {{amount}}.",
+    savedDeadline:
+      "Sampaikan pemberitahuan pengakhiran paling lambat {{date}}.",
     title: "Kontrak baru",
     titleShort: "Kontrak baru",
     description:

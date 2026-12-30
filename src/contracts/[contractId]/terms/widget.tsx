@@ -1,9 +1,11 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -31,12 +33,23 @@ export function ContractTermsWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const prices: EditablePrice[] = form?.watch("prices") ?? [];
   const c = field.children;
+  const { push } = useWidgetNavigation();
+  const contractId = form.watch("contractId");
+  const openContract = (): void => {
+    if (typeof contractId !== "string") {
+      return;
+    }
+    void import("../definition").then(({ default: contract }) =>
+      push(contract.GET, { urlPathParams: { contractId } }),
+    );
+  };
   const renews = !useWidgetIsInteractive() || form.watch("autoRenew") === true;
   return (
     <AdminForm
       width="wide"
       title={t("terms.title")}
       description={t("terms.description")}
+      saved={data !== undefined}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "terms.submit" }}
@@ -48,7 +61,13 @@ export function ContractTermsWidget({
             variant="success"
             title={`${data.contractNumber}: ${t("terms.success")}`}
             message={`${t("fields.version")} ${data.version}`}
-          />
+          >
+            {typeof contractId === "string" ? (
+              <Button size="sm" onClick={openContract}>
+                {t("create.openContract")}
+              </Button>
+            ) : null}
+          </ResultBanner>
         ) : undefined
       }
     >
@@ -76,6 +95,11 @@ export function ContractTermsWidget({
         ) : null}
       </AdminFormSection>
       <AdminFormSection title={t("create.money")} columns={2}>
+        <NumberFieldWidget
+          presentation="money"
+          fieldName="monthlyAmount"
+          field={c.monthlyAmount}
+        />
         <NumberFieldWidget
           presentation="money"
           fieldName="totalValue"

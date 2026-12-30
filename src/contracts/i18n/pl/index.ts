@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Wypowiedziano",
   },
   fields: {
+    monthlyAmount: "Kwota miesięczna",
     search: "Szukaj umów",
     companyId: "Firma",
     kind: "Rodzaj",
@@ -153,6 +154,13 @@ export const translations: typeof enTranslations = {
     suppliers: "Z dostawcami",
   },
   create: {
+    moreDetails: "Pozostałe dane umowy",
+    draftSaved: "Umowa zapisana jako wersja robocza",
+    openContract: "Otwórz umowę",
+    noDeadline:
+      "Bez daty zakończenia nie ma ostatniego dnia na złożenie wypowiedzenia.",
+    savedAmount: "Kwota miesięczna: {{amount}}.",
+    savedDeadline: "Złóż wypowiedzenie do {{date}}.",
     title: "Nowa umowa",
     titleShort: "Nowa umowa",
     description:

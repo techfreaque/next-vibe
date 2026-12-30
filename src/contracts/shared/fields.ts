@@ -32,6 +32,7 @@ export const contractHeaderSchema = z.object({
   autoRenew: z.boolean(),
   currency: z.string(),
   totalValue: z.string().nullable(),
+  monthlyAmount: z.string().nullable(),
   version: z.number().int(),
 });
 export type ContractHeader = z.infer<typeof contractHeaderSchema>;

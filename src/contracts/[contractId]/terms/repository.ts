@@ -97,6 +97,10 @@ export class ContractTermsRepository {
             reminderDays: data.reminderDays ?? contract.reminderDays,
             autoRenew,
             renewalMonths,
+            monthlyAmount:
+              data.monthlyAmount === undefined
+                ? contract.monthlyAmount
+                : (data.monthlyAmount?.toFixed(2) ?? null),
             totalValue:
               data.totalValue === undefined
                 ? contract.totalValue

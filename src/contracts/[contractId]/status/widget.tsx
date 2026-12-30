@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -32,10 +34,21 @@ export function ContractStatusWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const action = form?.watch("action");
   const c = field.children;
+  const { push } = useWidgetNavigation();
+  const contractId = form.watch("contractId");
+  const openContract = (): void => {
+    if (typeof contractId !== "string") {
+      return;
+    }
+    void import("../definition").then(({ default: contract }) =>
+      push(contract.GET, { urlPathParams: { contractId } }),
+    );
+  };
   return (
     <AdminForm
       title={t("status.title")}
       description={t("status.description")}
+      saved={data !== undefined}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: action ?? "status.submit" }}
@@ -51,7 +64,13 @@ export function ContractStatusWidget({
                 ? `${t("fields.endDate")}: ${formatDocDate(data.endDate, locale)} · ${t("fields.version")} ${data.version}`
                 : undefined
             }
-          />
+          >
+            {typeof contractId === "string" ? (
+              <Button size="sm" onClick={openContract}>
+                {t("create.openContract")}
+              </Button>
+            ) : null}
+          </ResultBanner>
         ) : undefined
       }
     >

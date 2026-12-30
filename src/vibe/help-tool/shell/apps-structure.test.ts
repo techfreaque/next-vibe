@@ -121,6 +121,7 @@ test("launcher sections group apps by subject, with no platform split", () => {
     "newsletter",
     "publishing",
     "purchasing",
+    "contracts",
     "inventory",
     "products",
     "projects",

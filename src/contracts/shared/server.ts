@@ -356,6 +356,7 @@ export async function loadContractHeaders(
       autoRenew: contract.autoRenew,
       currency: contract.currency,
       totalValue: contract.totalValue,
+      monthlyAmount: contract.monthlyAmount,
       version: contract.version,
     };
   });
@@ -560,6 +561,7 @@ export async function snapshotOf(
     autoRenew: contract.autoRenew,
     renewalMonths: contract.renewalMonths,
     totalValue: contract.totalValue,
+    monthlyAmount: contract.monthlyAmount,
     priceTolerancePercent: contract.priceTolerancePercent,
     terms: contract.terms,
     prices: prices.map((price) => ({

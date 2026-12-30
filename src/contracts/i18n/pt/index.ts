@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
     terminated: "Rescindido",
   },
   fields: {
+    monthlyAmount: "Valor por mês",
     search: "Buscar contratos",
     companyId: "Empresa",
     kind: "Tipo",
@@ -154,6 +155,13 @@ export const translations: typeof enTranslations = {
     suppliers: "Com fornecedores",
   },
   create: {
+    moreDetails: "Outros dados do contrato",
+    draftSaved: "Contrato guardado como rascunho",
+    openContract: "Abrir contrato",
+    noDeadline:
+      "Sem data de fim, não há um último dia para avisar da rescisão.",
+    savedAmount: "Valor por mês: {{amount}}.",
+    savedDeadline: "Comunique a rescisão até {{date}}.",
     title: "Novo contrato",
     titleShort: "Novo contrato",
     description:
