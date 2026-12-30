@@ -34,10 +34,10 @@ import type { StepToolCalls } from "../tools/step-tool-calls";
 import type { ToolInputPreviews } from "../tools/tool-input-previews";
 import { abortReasonAsError, runAbortHandler } from "./abort-turn";
 import type { ConsumedSteps } from "./consumed-steps";
+import { onFinishStep } from "./finish-stream-step";
 import type { ModelRun } from "./model-run";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { SentPrompt } from "./state";
-import { onFinishStep } from "./steps";
 import type { AnswerText } from "./text-parts";
 
 /** The first part of an answer that a reader can use: text or a tool call. */

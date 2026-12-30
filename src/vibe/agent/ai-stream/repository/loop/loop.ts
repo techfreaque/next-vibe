@@ -6,7 +6,7 @@
  * - admit-turn.ts: may the first request go out
  * - stream-parts.ts: reads the answer stream
  * - turn-stop.ts, turn-end.ts: does the turn go on after a tool step
- * - next-step.ts, steps.ts: the next request
+ * - next-step.ts, prepare-next-step.ts: the next request
  * - retry-empty-answer.ts: one more step when no answer came
  * - abort-turn.ts, finalize.ts: the end of the turn
  */

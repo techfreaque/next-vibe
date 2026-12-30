@@ -20,7 +20,7 @@ import { abortInterruptionMessage } from "../errors/abort-message";
 import { StreamErrorType } from "../run-state/constants";
 import type { StreamLoopParams, StreamLoopState } from "./state";
 import type { StepBudget } from "./step-budget";
-import { sanitizeStepMessages } from "./steps";
+import { sanitizeStepMessages } from "./step-message-normalization";
 import { expectedStepOutputTokens, stepCredits } from "./turn-end";
 import type { TurnRoute } from "./turn-route";
 import { answerUnansweredToolCalls } from "./unanswered-tool-calls";

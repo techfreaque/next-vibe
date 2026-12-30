@@ -78,7 +78,7 @@ export interface FinishedStepFacts {
   answerStepUsed: boolean;
   /** The output limit cut the same tool's call in two steps in a row. */
   truncatedTwice: boolean;
-  /** ai-run maxTurns: its own final step is prepared in steps.ts. */
+  /** ai-run maxTurns: its own final step is prepared in prepare-next-step.ts. */
   explicitCap: { done: number; cap: number } | null;
   /** The person's step limit; null with an explicit cap. */
   stepLimit: { done: number; limit: number } | null;

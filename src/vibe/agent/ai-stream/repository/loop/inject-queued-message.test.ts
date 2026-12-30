@@ -176,7 +176,7 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
 
 describe("takeForcedAnswerStep", () => {
   it("forces the answer step once when nobody waits", async () => {
-    const { takeForcedAnswerStep } = await import("./steps");
+    const { takeForcedAnswerStep } = await import("./prepare-next-step");
     const ctx = { forceAnswerNextStep: true };
     expect(takeForcedAnswerStep(ctx, false)).toBe("answer");
     expect(ctx.forceAnswerNextStep).toBe(false);
@@ -184,7 +184,7 @@ describe("takeForcedAnswerStep", () => {
   });
 
   it("gives the step to a message sent during the reply (T-165)", async () => {
-    const { takeForcedAnswerStep } = await import("./steps");
+    const { takeForcedAnswerStep } = await import("./prepare-next-step");
     const ctx = { forceAnswerNextStep: true };
     expect(takeForcedAnswerStep(ctx, true)).toBe("yield-to-queue");
     expect(ctx.forceAnswerNextStep).toBe(false);
