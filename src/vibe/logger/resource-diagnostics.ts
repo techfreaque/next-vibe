@@ -942,6 +942,7 @@ export function chunkLoadDiagnostics(
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
   failedAtMonotonic?: number,
   onChunkDeployment?: (deploymentId: string) => void,
+  startedAtMonotonic?: number,
 ): Partial<ResourceTimingEvidence> & {
   chunkId?: string | null;
   chunkUrl?: string | null;
@@ -982,7 +983,11 @@ export function chunkLoadDiagnostics(
       undefined,
       settledAt === undefined
         ? undefined
-        : { settledAt, initiators: ["script", "link", "css"] },
+        : {
+            settledAt,
+            startedAt: startedAtMonotonic,
+            initiators: ["script", "link", "css"],
+          },
       onUniqueEntry,
     ),
   };

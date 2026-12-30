@@ -168,21 +168,72 @@ describe("chunk load retry", () => {
     }
   });
 
-  it("rejects with the second failure and records it when the retry also fails", async () => {
+  it.each([true, false])("records only the failed retry's own timing (timing published: %s)", async (published) => {
     const second = chunkError("error");
-    const flaky = flakyEnsureChunk([chunkError("error"), second]);
-    const ensure = withChunkLoadRetry(flaky.ensureChunk, readyEnvironment());
-
-    await expect(ensure(111787)).rejects.toBe(second);
-    expect(flaky.calls()).toBe(2);
-    const record = chunkRetryFor(CHUNK_PATH);
-    expect(await record?.settlement).toBe(false);
-    // The report states how the retry's own download failed.
-    expect(record?.retryFailure).toMatchObject({
-      attempts: 1,
-      failKind: "error",
-      failedAt: expect.any(Number),
+    const edgeRequestId = "2035bc99-b7b3-47e8-92c7-db5c8c325d60";
+    const original = Object.getOwnPropertyDescriptor(globalThis, "PerformanceResourceTiming");
+    class Sample {
+      readonly name = CHUNK_URL;
+      readonly entryType = "resource";
+      readonly initiatorType = "script";
+      readonly duration = 10;
+      readonly responseStart: number;
+      readonly responseEnd: number;
+      constructor(
+        readonly startTime: number,
+        readonly responseStatus: number,
+        readonly serverTiming: PerformanceServerTiming[],
+      ) {
+        this.responseStart = startTime + 5;
+        this.responseEnd = startTime + this.duration;
+      }
+      toJSON(): string { return ""; }
+    }
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: Sample,
     });
+    const first = new Sample(100, 0, []);
+    const retry = new Sample(125, 503, [
+      { name: "vibe-edge-request", description: edgeRequestId, duration: 0, toJSON: () => "" },
+    ]);
+    const timings = spyOn(performance, "getEntriesByName").mockReturnValue([first]);
+    const now = spyOn(performance, "now").mockReturnValue(120);
+    try {
+      let downloads = 0;
+      const ensure = withChunkLoadRetry(async () => {
+        downloads += 1;
+        if (downloads === 1) {
+          return Promise.reject(chunkError("error"));
+        }
+        now.mockReturnValue(140);
+        if (published) {
+          timings.mockReturnValue([first, retry]);
+        }
+        return Promise.reject(second);
+      }, readyEnvironment());
+
+      await expect(ensure(111787)).rejects.toBe(second);
+      expect(downloads).toBe(2);
+      const record = chunkRetryFor(CHUNK_PATH);
+      expect(await record?.settlement).toBe(false);
+      expect(record?.retryFailure).toMatchObject({
+        attempts: 1,
+        failKind: "error",
+        failedAt: expect.any(Number),
+        responseStatus: published ? 503 : null,
+        resourceTimingPhase: published ? "response" : "unavailable",
+      });
+      expect(record?.retryFailure?.edgeRequestId).toBe(published ? edgeRequestId : undefined);
+    } finally {
+      timings.mockRestore();
+      now.mockRestore();
+      if (original) {
+        Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+    }
   });
 
   it("loads once more after the network answers when the retry never left the browser either (prod UKPfGQ4O2Dx4ztjM)", async () => {

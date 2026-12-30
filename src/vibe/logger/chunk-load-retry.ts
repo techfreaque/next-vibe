@@ -196,6 +196,10 @@ export interface ChunkRetryFailure {
   resourceFailureKind: string | null;
   transferSize: number | null;
   encodedBodySize: number | null;
+  resourceTimingPhase?: ReturnType<
+    typeof chunkLoadDiagnostics
+  >["resourceTimingPhase"];
+  edgeRequestId?: string;
 }
 
 export interface ChunkRetryRecord {
@@ -210,8 +214,15 @@ export interface ChunkRetryRecord {
 function describeRetryFailure(
   error: Error,
   attempts: number,
+  startedAtMonotonic: number,
 ): ChunkRetryFailure {
-  const diagnostics = chunkLoadDiagnostics(error.message);
+  const diagnostics = chunkLoadDiagnostics(
+    error.message,
+    undefined,
+    undefined,
+    undefined,
+    startedAtMonotonic,
+  );
   return {
     failedAt: Date.now(),
     attempts,
@@ -221,6 +232,10 @@ function describeRetryFailure(
     resourceFailureKind: diagnostics.resourceFailureKind ?? null,
     transferSize: diagnostics.transferSize ?? null,
     encodedBodySize: diagnostics.encodedBodySize ?? null,
+    resourceTimingPhase: diagnostics.resourceTimingPhase,
+    ...(diagnostics.edgeRequestId && {
+      edgeRequestId: diagnostics.edgeRequestId,
+    }),
   };
 }
 
@@ -431,12 +446,14 @@ export function withChunkLoadRetry(
           isUnregisteredScript(diagnostics) ||
           // The first request can still hang and hold this URL in the cache.
           diagnostics.chunkFailKind === "timeout";
+        let lastRetryStartedAtMonotonic = 0;
         const downloadAgain = (freshUrl = bypassCache): Promise<void> => {
           // A suspended retry did not replace the bad cache entry. Keep
           // bypassing it when the existing recovery resumes. webpack reads
           // the URL synchronously, so this applies to this download alone.
           const restoreUrl = freshUrl ? bustNextLoad?.(key) : undefined;
           try {
+            lastRetryStartedAtMonotonic = performance.now();
             return ensureChunk(chunkId);
           } finally {
             restoreUrl?.();
@@ -488,7 +505,11 @@ export function withChunkLoadRetry(
           (retryError: Error) => {
             if (retryError instanceof Error) {
               failedAttempts.set(retryError, evidence);
-              record.retryFailure = describeRetryFailure(retryError, attempts);
+              record.retryFailure = describeRetryFailure(
+                retryError,
+                attempts,
+                lastRetryStartedAtMonotonic,
+              );
             }
             settle(false);
             return Promise.reject(retryError);

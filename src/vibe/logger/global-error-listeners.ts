@@ -278,6 +278,10 @@ function describeChunkRetry(
             resourceFailureKind: failure.resourceFailureKind,
             transferSize: failure.transferSize,
             encodedBodySize: failure.encodedBodySize,
+            resourceTimingPhase: failure.resourceTimingPhase,
+            ...(failure.edgeRequestId && {
+              edgeRequestId: failure.edgeRequestId,
+            }),
           },
         }),
   };
