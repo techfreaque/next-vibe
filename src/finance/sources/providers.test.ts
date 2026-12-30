@@ -58,6 +58,7 @@ async function readBalance(
     | typeof FinanceSource.AIMLAPI
     | typeof FinanceSource.EDEN_AI
     | typeof FinanceSource.GAB
+    | typeof FinanceSource.NANO_GPT
     | typeof FinanceSource.MOJEEK
     | typeof FinanceSource.YEP
     | typeof FinanceSource.KAGI
@@ -71,6 +72,24 @@ async function readBalance(
     ? await found.fetchBalance(http, apiKey, ledger)
     : { status: "failed", reason: "no adapter" };
 }
+
+describe("NanoGPT balance", () => {
+  it("reads the USD balance from NanoGPT's direct API host", async () => {
+    const { http, calls } = fakeHttp(200, { usd_balance: "12.50" });
+    expect(await readBalance(FinanceSource.NANO_GPT, http, "fixture")).toMatchObject({
+      status: "ok",
+      balanceUsd: 12.5,
+      unit: "usd",
+    });
+    expect(calls).toEqual([
+      {
+        method: "POST",
+        url: "https://api.nano-gpt.com/api/check-balance",
+        headers: { "x-api-key": "fixture" },
+      },
+    ]);
+  });
+});
 
 describe("Gab AI balance", () => {
   it("uses the combined balance returned by /v1/credits", async () => {

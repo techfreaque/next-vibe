@@ -206,6 +206,7 @@ const openRouter: ProviderAdapter = {
 };
 
 const nanoSchema = z.object({ usd_balance: numeric });
+const nanoBalanceEndpoint = "https://api.nano-gpt.com/api/check-balance";
 
 const nanoDayUsageSchema = z.object({
   object: z.literal("usage"),
@@ -215,17 +216,16 @@ const nanoDayUsageSchema = z.object({
 const nanoGpt: ProviderAdapter = {
   source: FinanceSource.NANO_GPT,
   label: "NanoGPT",
-  endpoint: "https://nano-gpt.com/api/check-balance",
+  endpoint: nanoBalanceEndpoint,
   noEndpointReason: null,
   spendBasis: "provider-api",
   reconcileWalletTopUps: true,
   apiProviders: [ApiProvider.NANO_GPT],
   async fetchBalance(http, apiKey) {
     const res = await http({
-      url: "https://nano-gpt.com/api/check-balance",
+      url: nanoBalanceEndpoint,
       method: "POST",
       headers: { "x-api-key": apiKey },
-      body: {},
     });
     if (res.status !== 200) {
       return httpFailure(res.status);
