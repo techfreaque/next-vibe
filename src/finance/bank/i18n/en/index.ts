@@ -1,6 +1,7 @@
 export const translations = {
   workList: {
-    start: "Go through them one by one ({{count}})",
+    start: "Review payments ({{count}})",
+    process: "Review or book",
     accepted: "Accepted: {{count}}",
     overview: "Open: {{open}} · Assigned: {{done}} · Total: {{total}}",
     check: "Check",
@@ -16,7 +17,7 @@ export const translations = {
       "Each ticked transaction is linked to the entry shown. What is already booked is not booked again. Untick what is wrong. You can undo this right afterwards.",
     partial: "{{count}} accepted. {{remaining}} changed and still need review.",
     target: {
-      journal_line: "Link to existing entry: {{target}}",
+      journal_line: "Existing record: {{target}}",
       invoice: "Pays invoice {{target}}",
       bill: "Pays supplier bill {{target}}",
     },
@@ -421,6 +422,7 @@ export const translations = {
     success: "Bank line matched",
   },
   reconcile: {
+    undoBooking: "Undo booking",
     chooseDocument: "Choose an invoice or split the payment",
     moreOptions: "More options",
     others: "Show other open documents ({{count}})",

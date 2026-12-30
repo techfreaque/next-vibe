@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "Periksa satu per satu ({{count}})",
+    start: "Periksa pembayaran ({{count}})",
+    process: "Periksa atau catat",
     accepted: "Diterima: {{count}}",
     overview:
       "{{open}} belum dicocokkan · {{done}} sudah dicocokkan · {{total}} total",
@@ -20,7 +21,7 @@ export const translations: typeof enTranslations = {
     partial:
       "{{count}} diterima. {{remaining}} berubah dan masih perlu ditinjau.",
     target: {
-      journal_line: "Tautkan ke catatan yang sudah ada: {{target}}",
+      journal_line: "Catatan yang sudah ada: {{target}}",
       invoice: "Pembayaran faktur {{target}}",
       bill: "Pembayaran tagihan pemasok {{target}}",
     },
@@ -432,6 +433,7 @@ export const translations: typeof enTranslations = {
     success: "Transaksi bank sudah dicocokkan",
   },
   reconcile: {
+    undoBooking: "Batalkan pencatatan",
     chooseDocument: "Pilih faktur atau bagi pembayaran",
     moreOptions: "Pilihan lain",
     others: "Tampilkan dokumen terbuka lain ({{count}})",

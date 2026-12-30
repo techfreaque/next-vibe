@@ -101,23 +101,25 @@ export class BankFiguresRepository {
             note: formatStatementPeriod(statement, locale),
           }
         : undefined;
-    const rows = (accountStatuses ?? []).map((account) => ({
-      key: account.accountId,
-      cells: {
-        account: `${account.accountCode} ${account.accountName}`,
-        open: account.unmatchedLines,
-        matched: account.matchedLines,
-        total: account.totalLines,
-      },
-      link: {
-        tool: BANK_LIST_ALIAS,
-        label: t("ui.selectAccount"),
-        data: {
-          ...(data.companyId ? { companyId: data.companyId } : {}),
-          accountId: account.accountId,
+    const rows = (accountStatuses ?? [])
+      .toSorted((left, right) => right.unmatchedLines - left.unmatchedLines)
+      .map((account) => ({
+        key: account.accountId,
+        cells: {
+          account: `${account.accountName} (${account.accountCode})`,
+          open: account.unmatchedLines,
+          matched: account.matchedLines,
+          total: account.totalLines,
         },
-      },
-    }));
+        link: {
+          tool: BANK_LIST_ALIAS,
+          label: t("ui.selectAccount"),
+          data: {
+            ...(data.companyId ? { companyId: data.companyId } : {}),
+            accountId: account.accountId,
+          },
+        },
+      }));
     return success({
       open:
         wants("open") && open !== undefined

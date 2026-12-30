@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "Prejsť po jednej ({{count}})",
+    start: "Skontroluj platby ({{count}})",
+    process: "Skontroluj alebo zaúčtuj",
     accepted: "Prijaté: {{count}}",
     overview: "{{open}} na priradenie · {{done}} priradených · {{total}} spolu",
     check: "Skontrolovať",
@@ -19,7 +20,7 @@ export const translations: typeof enTranslations = {
     partial:
       "Prijaté: {{count}}. Po zmene ešte treba skontrolovať: {{remaining}}.",
     target: {
-      journal_line: "Prepojte s existujúcim zápisom: {{target}}",
+      journal_line: "Existujúci záznam: {{target}}",
       invoice: "Úhrada faktúry {{target}}",
       bill: "Úhrada dodávateľskej faktúry {{target}}",
     },
@@ -425,6 +426,7 @@ export const translations: typeof enTranslations = {
     success: "Riadok bankového výpisu spárovaný",
   },
   reconcile: {
+    undoBooking: "Zrušiť zaúčtovanie",
     chooseDocument: "Vyber faktúru alebo rozdeľ platbu",
     moreOptions: "Ďalšie možnosti",
     others: "Zobraziť ďalšie otvorené doklady ({{count}})",

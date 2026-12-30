@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "एक-एक करके देखें ({{count}})",
+    start: "भुगतान जाँचें ({{count}})",
+    process: "जाँचें या दर्ज करें",
     accepted: "स्वीकार किए गए: {{count}}",
     overview: "{{open}} बाकी · {{done}} जोड़े गए · कुल {{total}}",
     check: "जाँचें",
@@ -19,7 +20,7 @@ export const translations: typeof enTranslations = {
     partial:
       "{{count}} स्वीकार किए गए। {{remaining}} में बदलाव हुआ है और उनकी जाँच बाकी है।",
     target: {
-      journal_line: "पहले से दर्ज लेन-देन से जोड़ें: {{target}}",
+      journal_line: "पहले से दर्ज: {{target}}",
       invoice: "इनवॉइस {{target}} का भुगतान",
       bill: "सप्लायर बिल {{target}} का भुगतान",
     },
@@ -405,6 +406,7 @@ export const translations: typeof enTranslations = {
     success: "बैंक लाइन मिलाई गई",
   },
   reconcile: {
+    undoBooking: "दर्ज भुगतान वापस लें",
     chooseDocument: "बिल चुनें या भुगतान बाँटें",
     moreOptions: "और विकल्प",
     others: "दूसरे खुले दस्तावेज़ देखें ({{count}})",

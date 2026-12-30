@@ -1,6 +1,5 @@
 "use client";
 
-import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -43,7 +42,6 @@ import {
 import { scopedTranslation as frameworkCopy } from "next-vibe/unified-ui/hooks/i18n";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useToolTrail } from "next-vibe/unified-ui/templates/control-panel/context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
@@ -80,11 +78,6 @@ export function BankCandidatesWidget(): JSX.Element {
   const lineId = form.watch("lineId");
   const read = useWidgetEndpointMutations()?.read;
   const loadingLine = Boolean(lineId && (read?.isLoading || read?.isFetching));
-  const previousTool = useToolTrail()?.items.at(-1);
-  const backToList =
-    previousTool?.id === endpointToUrlSegment(listDefinition.GET)
-      ? previousTool.onClick
-      : undefined;
 
   const openBankLines = (): void => {
     void import("../list/definition").then(({ default: routes }) =>
@@ -120,12 +113,8 @@ export function BankCandidatesWidget(): JSX.Element {
 
   return (
     <WidgetShell layout="page">
-      <BankPageHeader title={t("fields.line")} onBack={backToList} />
-      <ReconcileLine
-        data={data}
-        interactive={interactive}
-        showListLink={!backToList}
-      />
+      <BankPageHeader title={t("fields.line")} />
+      <ReconcileLine data={data} interactive={interactive} />
     </WidgetShell>
   );
 }
@@ -152,17 +141,15 @@ const allStatements = "all" as const;
 function ReconcileLine({
   data,
   interactive,
-  showListLink,
 }: {
   data: Candidates;
   interactive: boolean;
-  showListLink: boolean;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const { push } = useWidgetNavigation();
+  const { push, canGoBack } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const reread = useWidgetEndpointMutations()?.read?.refetch;
@@ -182,6 +169,12 @@ function ReconcileLine({
   const releaseMutation = useApiMutation(followupDefinition.POST, logger, user);
   const [undoing, setUndoing] = useState(false);
   const busy = matchMutation.isPending || splitMutation.isPending || undoing;
+  const undoLabel = t(
+    hasAccountSplit &&
+      data.splits?.every(({ targetType }) => targetType === "account")
+      ? "reconcile.undoBooking"
+      : "adjustment.release",
+  );
   const [releasing, setReleasing] = useState(false);
   const [settled, setSettled] = useState<{
     id: string;
@@ -574,7 +567,7 @@ function ReconcileLine({
             <Span className="tabular-nums">
               {t("workList.overview", { open: total - done, done, total })}
             </Span>
-            {interactive && showListLink && (
+            {interactive && !canGoBack && (
               <Button
                 type="button"
                 variant="link"
@@ -626,7 +619,7 @@ function ReconcileLine({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("adjustment.release")}</AlertDialogTitle>
+            <AlertDialogTitle>{undoLabel}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("reconcile.undoHint", { line: lineName })}
             </AlertDialogDescription>
@@ -636,7 +629,7 @@ function ReconcileLine({
               {frameworkT("widgets.endpointRenderer.cancel")}
             </AlertDialogCancel>
             <Button type="button" disabled={busy} onClick={() => void undo()}>
-              {t(undoing ? "reconcile.undoing" : "adjustment.release")}
+              {undoing ? t("reconcile.undoing") : undoLabel}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -716,7 +709,6 @@ function ReconcileLine({
                 <Span className="min-w-0 [overflow-wrap:anywhere]">
                   {t("reconcile.linkedTo", {
                     entry: [
-                      data.linkedEntry.entryNumber,
                       data.linkedEntry.description,
                       formatDocDate(data.linkedEntry.journalDate, locale),
                     ]
@@ -804,7 +796,7 @@ function ReconcileLine({
                     disabled={busy}
                     onClick={() => setReleasing(true)}
                   >
-                    {t("adjustment.release")}
+                    {undoLabel}
                   </Button>
                 )}
               </Div>

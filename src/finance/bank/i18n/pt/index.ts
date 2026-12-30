@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "Rever uma a uma ({{count}})",
+    start: "Rever pagamentos ({{count}})",
+    process: "Rever ou registar",
     accepted: "Aceitas: {{count}}",
     overview:
       "{{open}} por associar · {{done}} associadas · {{total}} no total",
@@ -20,7 +21,7 @@ export const translations: typeof enTranslations = {
     partial:
       "{{count}} aceitas. {{remaining}} mudaram e ainda precisam de revisão.",
     target: {
-      journal_line: "Associar a um lançamento existente: {{target}}",
+      journal_line: "Registo existente: {{target}}",
       invoice: "Recebimento da fatura {{target}}",
       bill: "Pagamento da conta do fornecedor {{target}}",
     },
@@ -431,6 +432,7 @@ export const translations: typeof enTranslations = {
     success: "Transação bancária conciliada",
   },
   reconcile: {
+    undoBooking: "Anular o registo",
     chooseDocument: "Escolher uma fatura ou dividir o pagamento",
     moreOptions: "Mais opções",
     others: "Mostrar outros documentos em aberto ({{count}})",

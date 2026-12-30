@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "Revisar uno por uno ({{count}})",
+    start: "Revisar pagos ({{count}})",
+    process: "Revisar o registrar",
     accepted: "Aceptadas: {{count}}",
     overview: "{{open}} pendientes · {{done}} asignados · {{total}} en total",
     check: "Revisar",
@@ -19,7 +20,7 @@ export const translations: typeof enTranslations = {
     partial:
       "Se aceptaron {{count}}. Hay {{remaining}} que han cambiado y siguen pendientes de revisión.",
     target: {
-      journal_line: "Vincular al registro existente: {{target}}",
+      journal_line: "Registro existente: {{target}}",
       invoice: "Cobro de la factura {{target}}",
       bill: "Pago de la factura de proveedor {{target}}",
     },
@@ -429,6 +430,7 @@ export const translations: typeof enTranslations = {
     success: "Movimiento bancario conciliado",
   },
   reconcile: {
+    undoBooking: "Deshacer el registro",
     chooseDocument: "Elegir una factura o dividir el pago",
     moreOptions: "Más opciones",
     others: "Ver otros documentos pendientes ({{count}})",

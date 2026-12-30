@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   workList: {
-    start: "Einzeln durchgehen ({{count}})",
+    start: "Umsätze prüfen ({{count}})",
+    process: "Prüfen oder buchen",
     accepted: "Übernommen: {{count}}",
     overview: "{{open}} offen · {{done}} zugeordnet · {{total}} insgesamt",
     check: "Prüfen",
@@ -19,7 +20,7 @@ export const translations: typeof enTranslations = {
     partial:
       "{{count}} übernommen. {{remaining}} haben sich geändert und müssen geprüft werden.",
     target: {
-      journal_line: "Noch mit Buchung verknüpfen: {{target}}",
+      journal_line: "Vorhandener Eintrag: {{target}}",
       invoice: "Zahlung für Rechnung {{target}}",
       bill: "Zahlung für Lieferantenrechnung {{target}}",
     },
@@ -424,6 +425,7 @@ export const translations: typeof enTranslations = {
     success: "Bankzeile abgeglichen",
   },
   reconcile: {
+    undoBooking: "Buchung rückgängig machen",
     chooseDocument: "Rechnung wählen oder Zahlung aufteilen",
     moreOptions: "Weitere Möglichkeiten",
     others: "Andere offene Belege zeigen ({{count}})",

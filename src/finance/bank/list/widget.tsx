@@ -4,6 +4,10 @@ import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashbo
 import { useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
 import { senseTableCsv } from "next-vibe/dataflow/views/table/csv";
 import {
+  toolAliasFromPathname,
+  withEndpointSearchParams,
+} from "next-vibe/help-tool/shell/initial-state";
+import {
   filterUserPermissionRoles,
   UserRole,
 } from "next-vibe/identity/roles/enum";
@@ -36,7 +40,13 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { downloadFile } from "next-vibe/ui/lib/download";
+import {
+  getCurrentPathname,
+  getCurrentSearch,
+  getHistoryNavState,
+} from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
@@ -51,6 +61,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/unified-ui/hooks/i18n";
+import { serializeNavigationData } from "next-vibe/unified-ui/hooks/navigation-data";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
@@ -85,6 +96,7 @@ export function BankListWidget(): JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const { push } = useWidgetNavigation();
+  const { replaceState } = useSilentHistory();
   const companyId = form.watch("companyId");
   const requestedAccountId = form.watch("accountId");
   const bookedFrom = form.watch("bookedFrom");
@@ -244,6 +256,28 @@ export function BankListWidget(): JSX.Element {
     const appliedCompany = data.selectedCompanyId;
     void (async (): Promise<void> => {
       const { default: candidates } = await import("../candidates/definition");
+      const pathname = getCurrentPathname();
+      // The detail breadcrumb returns to this history entry, so keep its applied filters.
+      if (toolAliasFromPathname(pathname) === BANK_LIST_ALIAS) {
+        const previous = getCurrentSearch();
+        const params = withEndpointSearchParams(
+          new URLSearchParams(previous),
+          serializeNavigationData({
+            companyId: appliedCompany,
+            accountId: data.selectedAccountId ?? undefined,
+            statementId:
+              form.getValues("statementId") ?? data.statementComparison?.id,
+            bookedFrom,
+            bookedThrough,
+            status: activeStatus,
+            search: data.appliedSearch,
+            page: data.currentPage,
+          }),
+        ).toString();
+        if (params !== previous.replace(/^\?/u, "")) {
+          replaceState(`${pathname}?${params}`, getHistoryNavState() ?? "");
+        }
+      }
       push(candidates.GET, {
         data: { companyId: appliedCompany, lineId, advance },
       });
@@ -509,7 +543,7 @@ export function BankListWidget(): JSX.Element {
           open();
         }}
       >
-        {t(suggestion ? "workList.review" : "ui.matchRow")}
+        {t(suggestion ? "workList.review" : "workList.process")}
       </Button>
     );
     const day = <Span className="whitespace-nowrap">{date}</Span>;
@@ -542,7 +576,8 @@ export function BankListWidget(): JSX.Element {
   const firstOpen = companyWide
     ? undefined
     : lines.find((line) => !isMatchedLine(line));
-  const acceptAll = Boolean(data?.canManage) && acceptable.length > 1;
+  const canAcceptSuggestions =
+    Boolean(data?.canManage) && acceptable.length > 0;
   const startMatching =
     data?.canManage && firstOpen && !data.appliedSearch
       ? {
@@ -624,7 +659,7 @@ export function BankListWidget(): JSX.Element {
                   <Button
                     type="button"
                     size="sm"
-                    variant={acceptAll || startMatching ? "outline" : "default"}
+                    variant={startMatching ? "outline" : "default"}
                     onClick={openImport}
                     aria-label={t("ui.importAction")}
                   >
@@ -636,20 +671,11 @@ export function BankListWidget(): JSX.Element {
                     </Span>
                   </Button>
                 )}
-              {!companyWide &&
-                (acceptAll ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => beginAccept(acceptable)}
-                  >
-                    {t("workList.acceptMany", { count: acceptable.length })}
-                  </Button>
-                ) : startMatching ? (
-                  <Button type="button" size="sm" onClick={startMatching.run}>
-                    {startMatching.label}
-                  </Button>
-                ) : null)}
+              {!companyWide && startMatching && (
+                <Button type="button" size="sm" onClick={startMatching.run}>
+                  {startMatching.label}
+                </Button>
+              )}
               <ControlPanelActionsMenu
                 locale={locale}
                 actions={[
@@ -671,17 +697,19 @@ export function BankListWidget(): JSX.Element {
                         },
                       ]
                     : []),
-                  ...(!companyWide && data?.canManage && acceptable.length === 1
+                  ...(!companyWide && canAcceptSuggestions
                     ? [
                         {
-                          id: "accept-suggestion",
-                          label: t("workList.accept"),
+                          id: "accept-suggestions",
+                          label:
+                            acceptable.length === 1
+                              ? t("workList.accept")
+                              : t("workList.acceptMany", {
+                                  count: acceptable.length,
+                                }),
                           run: () => beginAccept(acceptable),
                         },
                       ]
-                    : []),
-                  ...(!companyWide && acceptAll && startMatching
-                    ? [{ id: "start", ...startMatching }]
                     : []),
                   ...(!companyWide && platformAdmin && data?.selectedCompanyId
                     ? [
@@ -1093,7 +1121,7 @@ export function BankListWidget(): JSX.Element {
               : undefined
           }
         />
-      ) : (
+      ) : bankFigures && (data?.accountStatuses?.length ?? 0) > 1 ? null : (
         <EmptyBlock
           size="compact"
           className="rounded-lg border border-dashed"
