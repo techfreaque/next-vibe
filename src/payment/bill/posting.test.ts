@@ -21,6 +21,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 
 import { BillStatus } from "../enum";
 import {
@@ -69,6 +70,7 @@ beforeAll(async () => {
     );
     CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
     ${looseTable(billMailboxReview)}
+    ${looseTable(supplierEvidenceRecords)}
     CREATE TABLE payment_bill_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text,
       product_id uuid, expense_account_id uuid, quantity numeric(12,4),
