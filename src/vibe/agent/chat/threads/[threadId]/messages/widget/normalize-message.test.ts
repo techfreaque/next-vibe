@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
+import { splitThinking } from "./details-display";
 import { normalizeMessage } from "./normalize-message";
 
 function cached(id: string, content: string): ChatMessage {
@@ -42,5 +43,16 @@ describe("normalizeMessage", () => {
     const next = normalizeMessage({ ...message, content: "Hello" });
     expect(next).not.toBe(first);
     expect(next.content).toBe("Hello");
+  });
+
+  it("ends the reasoning of an answer that was stopped while it thought", () => {
+    const open = cached("a3", "<think>GUI r\n");
+    const stopped = { ...open, metadata: { finishReason: "stopped" } };
+    expect(normalizeMessage(open).content).toBe("<think>GUI r\n");
+    expect(splitThinking(normalizeMessage(stopped).content ?? "")).toEqual({
+      thinking: ["GUI r"],
+      thinkingOpen: false,
+      text: "",
+    });
   });
 });

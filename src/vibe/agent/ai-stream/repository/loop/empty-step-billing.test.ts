@@ -1578,7 +1578,7 @@ describe("cut-off step on abort", () => {
       ctx.lastAssistantMessageId = messageId;
       if (activePartial) {
         ctx.currentAssistantMessageId = messageId;
-        ctx.currentAssistantContent = content;
+        ctx.currentAssistantContent = `<think>${content}`;
       }
       const partial = spyOn(ctx.dbWriter, "emitContentDone");
       const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
@@ -1640,7 +1640,8 @@ describe("cut-off step on abort", () => {
       if (activePartial) {
         expect(partial.mock.calls.at(-1)?.[0]).toMatchObject({
           messageId,
-          content,
+          // Left open, the stopped answer reads as still thinking (T-281).
+          content: `<think>${content}</think>`,
           totalTokens: 51_133,
           promptTokens: 51_000,
           completionTokens: 133,

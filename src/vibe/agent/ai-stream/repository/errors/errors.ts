@@ -45,6 +45,7 @@ import {
   createCreditRefusalEmitter,
   createMessagesEmitter,
 } from "../../../chat/threads/[threadId]/messages/emitter";
+import { closeOpenReasoning } from "../../../chat/threads/[threadId]/messages/reasoning-content";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider } from "../../../models/models";
 import {
@@ -922,7 +923,7 @@ export class AbortErrorHandler {
             cleanupPhase = "finalize-partial-message";
             await ctx.dbWriter.emitContentDone({
               messageId: partialMessageId,
-              content: ctx.currentAssistantContent,
+              content: closeOpenReasoning(ctx.currentAssistantContent),
               finishReason: cutOffFinish(streamAbort),
               totalTokens,
               promptTokens: usage.promptTokens,
@@ -942,7 +943,7 @@ export class AbortErrorHandler {
             cleanupPhase = "emit-content-done";
             ctx.dbWriter.emitContentDoneRaw({
               messageId: partialMessageId,
-              content: ctx.currentAssistantContent,
+              content: closeOpenReasoning(ctx.currentAssistantContent),
               totalTokens: null,
               finishReason: cutOffFinish(streamAbort),
             });

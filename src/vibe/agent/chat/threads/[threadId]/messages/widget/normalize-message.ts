@@ -1,5 +1,6 @@
 import type { ChatMessage } from "../../../../db";
 import type messagesDefinition from "../definition";
+import { closeOpenReasoning } from "../reasoning-content";
 
 type CachedMessage =
   (typeof messagesDefinition.GET)["types"]["ResponseOutput"]["messages"][number];
@@ -21,6 +22,11 @@ export function normalizeMessage(message: CachedMessage): ChatMessage {
   }
   const next: ChatMessage = {
     ...message,
+    // Answers stopped before 2026-12-31 were stored with their reasoning open.
+    content:
+      message.content && message.metadata?.finishReason
+        ? closeOpenReasoning(message.content)
+        : message.content,
     createdAt:
       message.createdAt instanceof Date
         ? message.createdAt

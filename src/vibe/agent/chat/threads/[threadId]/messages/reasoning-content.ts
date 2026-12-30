@@ -9,6 +9,16 @@ export function encodeReasoningDelta(text: string): string {
   );
 }
 
+/**
+ * An answer cut off while the model was still thinking ends inside its
+ * reasoning. Without the closing tag every reader takes it for running.
+ */
+export function closeOpenReasoning(content: string): string {
+  return content.lastIndexOf("<think>") > content.lastIndexOf("</think>")
+    ? `${content}</think>`
+    : content;
+}
+
 /** Call only on the payload of an already separated reasoning block. */
 export function decodeReasoningText(text: string): string {
   return text.replaceAll(/&vibe-reasoning-(lt|amp);/g, (escape) =>
