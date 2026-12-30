@@ -412,6 +412,63 @@ function buildUserModes(params: {
   return modes;
 }
 
+/**
+ * The mode that answers now, and the modes to choose from. A model picked
+ * without a saved mode (a model link, "use without saving") can belong to no
+ * mode of the companion: then the card names that model and marks no mode.
+ */
+function resolveActiveMode(params: {
+  modes: ModeView[];
+  /** The favorite in use, null when the model was picked on its own. */
+  activeFavoriteId: string | null;
+  /** The skill as sent with the next message. */
+  selectedSkillId: string;
+  activeModel: ChatModelOption | null;
+  t: ThreadsT;
+}): { modes: ModeView[]; active: ModeView | null } {
+  const { modes, activeFavoriteId, selectedSkillId, activeModel, t } = params;
+  const marked = modes.find((m) => m.isActive) ?? modes[0] ?? null;
+  if (
+    !marked ||
+    !activeModel ||
+    marked.modelId === activeModel.id ||
+    (activeFavoriteId !== null && marked.favoriteId !== null)
+  ) {
+    return { modes, active: marked };
+  }
+  const { variantId } = parseSkillId(selectedSkillId);
+  // Without a variant in the skill, the model alone names the mode.
+  const byModel =
+    variantId === null
+      ? modes.find((m) => m.modelId === activeModel.id)
+      : undefined;
+  if (byModel) {
+    return {
+      modes: modes.map((m) => ({ ...m, isActive: m === byModel })),
+      active: { ...byModel, isActive: true },
+    };
+  }
+  const use: Use = USE_BY_MODEL[activeModel.id] ?? "general";
+  return {
+    modes: modes.map((m) => ({ ...m, isActive: false })),
+    active: {
+      variantId: activeModel.id,
+      composite: selectedSkillId,
+      name: activeModel.name,
+      modelId: activeModel.id,
+      modelName: activeModel.name,
+      modelIcon: activeModel.icon,
+      use,
+      summary: null,
+      good: t(`widget.emptyState.use.${use}.good`),
+      weak: t(`widget.emptyState.use.${use}.weak`),
+      isDefault: false,
+      isActive: true,
+      favoriteId: null,
+    },
+  };
+}
+
 /** The mode to route a use to: the default for everyday, else the first match. */
 function modeForUse(modes: ModeView[], use: Use): ModeView | null {
   if (use === "everyday") {
@@ -1180,7 +1237,7 @@ export function SpotlightEmptyState({
   }
 
   const buildCompanionView = (target: Skill): CompanionView | null => {
-    const modes = buildUserModes({
+    const listed = buildUserModes({
       skill: target,
       favorites,
       activeFavoriteId: settings?.activeFavoriteId ?? null,
@@ -1191,7 +1248,15 @@ export function SpotlightEmptyState({
       user,
       availability,
     });
-    const active = modes.find((m) => m.isActive) ?? modes[0];
+    const { modes, active } = resolveActiveMode({
+      modes: listed,
+      activeFavoriteId: settings?.activeFavoriteId ?? null,
+      selectedSkillId: formatSkillId(parsed.skillId, parsed.variantId),
+      activeModel: settings?.selectedModel
+        ? getChatModelById(settings.selectedModel)
+        : null,
+      t,
+    });
     if (!active) {
       return null;
     }

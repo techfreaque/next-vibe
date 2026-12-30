@@ -309,4 +309,46 @@ describe("new-chat spotlight", () => {
       settingsStub = null;
     }
   });
+
+  it("names a model picked without a mode and marks no mode as current", () => {
+    favoritesStub = [
+      {
+        id: "open-smart",
+        skillId: "thea__cheap",
+        position: 0,
+        modelId: ChatModelId.KIMI_K3,
+      },
+    ];
+    settingsStub = {
+      activeFavoriteId: null,
+      selectedSkill: "thea__cheap",
+      selectedModel: ChatModelId.UNCENSORED_LM_V1_2,
+    };
+    try {
+      const markup = renderSpotlight("thea__cheap");
+      expect(markup).toContain("Current mode: UncensoredLM v1.2");
+      expect(markup).toContain('aria-label="Open &amp; Smart, Kimi K3.');
+      expect(markup).not.toContain('aria-current="true"');
+    } finally {
+      favoritesStub = [];
+      settingsStub = null;
+    }
+  });
+
+  it("marks the companion's own mode when a linked model is that mode", () => {
+    settingsStub = {
+      activeFavoriteId: null,
+      selectedSkill: "thea",
+      selectedModel: ChatModelId.UNCENSORED_LM_V1_2,
+    };
+    try {
+      const markup = renderSpotlight("thea");
+      expect(markup).toContain("Current mode: Uncensored");
+      expect(markup).toMatch(
+        /<button[^>]*aria-current="true"[^>]*aria-label="Uncensored,/,
+      );
+    } finally {
+      settingsStub = null;
+    }
+  });
 });
