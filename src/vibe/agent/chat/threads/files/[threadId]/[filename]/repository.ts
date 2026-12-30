@@ -55,7 +55,7 @@ import { mayOpenGuestFile } from "../../../../storage/chat-pass";
 import {
   attachmentDisposition,
   DOWNLOAD_NAME_PARAM,
-  sanitizeDownloadName,
+  requestedDownloadName,
 } from "../../../../storage/download-name";
 import {
   serveStoredFile,
@@ -1754,10 +1754,7 @@ export class ChatFileRepository {
       // ?download=<name>: the Media Studio download button asks for a
       // readable name; without it browsers keep `<uuid>.mp4` or a temp name.
       const query = new URL(request.url).searchParams;
-      const requestedName = query.get(DOWNLOAD_NAME_PARAM);
-      const downloadName = requestedName
-        ? sanitizeDownloadName(requestedName, source.filename)
-        : null;
+      const downloadName = requestedDownloadName(query, source.filename);
       const pcmPreview =
         !query.has(DOWNLOAD_NAME_PARAM) &&
         source.contentType === "audio/pcm" &&

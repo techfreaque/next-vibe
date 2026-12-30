@@ -388,6 +388,17 @@ test("?download= names the file as an attachment with the stored extension", asy
   expect(stranger?.status).toBe(404);
 });
 
+test("a download flag without a usable name still serves an attachment", async () => {
+  const plain = await requestFile("GET");
+  const disposition = (await requestFile("GET", {}, true, "?download"))
+    ?.headers.get("Content-Disposition");
+  expect(disposition).toContain("attachment; filename=");
+  expect(plain?.headers.get("Content-Disposition")).toBeNull();
+  const invalid = await requestFile("GET", {}, true, "?download=%2F%2F");
+  expect(invalid?.headers.get("Content-Disposition")).toBe(disposition);
+  expect(await invalid?.bytes()).toEqual(new Uint8Array(bytes));
+});
+
 test("HEAD returns full-file headers and no body", async () => {
   const response = await requestFile("HEAD", { Range: "bytes=0-1" });
   expect(response?.status).toBe(200);

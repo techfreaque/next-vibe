@@ -78,6 +78,56 @@ export function sanitizeDownloadName(
   return base ? `${base}.${ext}` : null;
 }
 
+/** An explicit download always has a safe filename, even without a usable hint. */
+export function requestedDownloadName(
+  query: URLSearchParams,
+  storedFilename: string,
+  labelName?: string | null,
+): string | null {
+  const hint = query.get(DOWNLOAD_NAME_PARAM);
+  return hint === null
+    ? (labelName ?? null)
+    : (sanitizeDownloadName(hint, storedFilename) ??
+        labelName ??
+        sanitizeDownloadName(storedFilename, storedFilename) ??
+        "download");
+}
+
+/** A file-labelled chat link can carry the name even when its query was lost. */
+export function namedMediaDownloadLink(
+  href: string,
+  label?: string,
+): { href: string; name: string } | null {
+  const file = parseStorageFileRef(href);
+  if (!file) {
+    return null;
+  }
+  const queryIndex = href.split("#", 1)[0]?.indexOf("?") ?? -1;
+  const query = new URLSearchParams(
+    queryIndex === -1 ? "" : href.slice(queryIndex + 1).split("#", 1)[0],
+  );
+  const name = label?.trim();
+  const labelName =
+    name &&
+    fileExtension(name) === fileExtension(file.filename) &&
+    !/[\\/:*?"<>|\r\n]/.test(name) &&
+    name !== file.filename
+      ? sanitizeDownloadName(name, file.filename)
+      : null;
+  const download = requestedDownloadName(query, file.filename, labelName);
+  if (!download) {
+    return null;
+  }
+  const hint = query.get(DOWNLOAD_NAME_PARAM);
+  return {
+    href:
+      hint && sanitizeDownloadName(hint, file.filename)
+        ? href
+        : mediaDownloadHref(href, download),
+    name: download,
+  };
+}
+
 /** `unbottled-<model>-<YYYY-MM-DD>.<ext>` for a generated file URL. */
 export function mediaDownloadName(params: {
   url: string;

@@ -1,8 +1,8 @@
 "use client";
 
-import { displayReasoningText } from "next-vibe/agent/chat/threads/[threadId]/messages/reasoning-content";
 import {
   mediaDownloadHref,
+  namedMediaDownloadLink,
   sanitizeDownloadName,
 } from "next-vibe/agent/chat/storage/download-name";
 import { withAttachmentLinkVia } from "next-vibe/agent/chat/storage/signed-file-url-params";
@@ -11,6 +11,7 @@ import {
   parseStorageFileRef,
 } from "next-vibe/agent/chat/storage/storage-url";
 import { SignedChatFileLink } from "next-vibe/agent/chat/storage/use-signed-file-url";
+import { displayReasoningText } from "next-vibe/agent/chat/threads/[threadId]/messages/reasoning-content";
 import { useImageLoadRetry } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/use-image-load-retry";
 import { scopedTranslation as mediaHistoryTranslation } from "next-vibe/agent/media/media-studio/history/i18n";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
@@ -206,6 +207,18 @@ function MarkdownFileLink({
 const MARKDOWN_LINK_CLASS =
   "text-primary dark:text-primary hover:text-primary/80 dark:hover:text-primary/80 inline-flex items-center gap-1 underline underline-offset-2 decoration-2 hover:decoration-primary dark:hover:decoration-primary transition-all duration-200 font-medium";
 
+function linkLabel(children: ReactNode): string {
+  return React.Children.toArray(children)
+    .map((child) =>
+      typeof child === "string"
+        ? child
+        : React.isValidElement<{ children?: ReactNode }>(child)
+          ? linkLabel(child.props.children)
+          : "",
+    )
+    .join("");
+}
+
 /** A markdown link; a chat file link renders as text until its link is ready. */
 const MarkdownLink = memo(function MarkdownLink({
   href,
@@ -215,8 +228,12 @@ const MarkdownLink = memo(function MarkdownLink({
   children?: ReactNode;
 }): JSX.Element {
   const { locale } = useTranslation();
+  const isChat = useContext(MarkdownFileLinkContext);
+  const download =
+    href && isChat ? namedMediaDownloadLink(href, linkLabel(children)) : null;
+  const destination = download?.href ?? href;
   return (
-    <MarkdownFileLink src={href}>
+    <MarkdownFileLink src={destination}>
       {(fileLink) =>
         fileLink === null ? (
           <span className="text-muted-foreground">
@@ -227,8 +244,9 @@ const MarkdownLink = memo(function MarkdownLink({
           <span className={MARKDOWN_LINK_CLASS}>{children}</span>
         ) : (
           <ExternalLinkComponent
-            href={fileLink ?? href ?? "#"}
-            target="_blank"
+            href={fileLink ?? destination ?? "#"}
+            download={download?.name}
+            target={download ? undefined : "_blank"}
             rel="noopener noreferrer"
             className={MARKDOWN_LINK_CLASS}
           >

@@ -110,6 +110,18 @@ it("renders an assistant's named download from a bare WebP alias as a signed lin
   }
 });
 
+it("downloads a file named in the link label even without a query", async () => {
+  signingState = "signed";
+  const html = await render(
+    `[My clip.mp4](${signedVideo}) [Preview](${signedVideo})`,
+  );
+  expect(html).toContain(
+    `href="${signedVideo.replaceAll("&", "&amp;")}&amp;download=my-clip.mp4"`,
+  );
+  expect(html).toContain('download="my-clip.mp4"');
+  expect(html).toContain(`href="${signedVideo.replaceAll("&", "&amp;")}"`);
+});
+
 it("renders no file link or video source while the signed link is pending", async () => {
   signingState = "pending";
   const html = await render(`[the file](${chatVideo}) ![clip](${chatVideo})`);
