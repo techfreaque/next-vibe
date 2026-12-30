@@ -421,6 +421,8 @@ export const translations = {
     success: "Bank line matched",
   },
   reconcile: {
+    chooseDocument: "Choose an invoice or split the payment",
+    moreOptions: "More options",
     others: "Show other open documents ({{count}})",
     progress: "{{done}} of {{total}} matched",
     list: "Open transactions",

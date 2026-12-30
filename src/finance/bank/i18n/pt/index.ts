@@ -431,6 +431,8 @@ export const translations: typeof enTranslations = {
     success: "Transação bancária conciliada",
   },
   reconcile: {
+    chooseDocument: "Escolher uma fatura ou dividir o pagamento",
+    moreOptions: "Mais opções",
     others: "Mostrar outros documentos em aberto ({{count}})",
     progress: "{{done}} de {{total}} conciliadas",
     list: "Movimentações por associar",

@@ -506,20 +506,10 @@ export function BankListWidget(): JSX.Element {
         variant="outline"
         onClick={(event) => {
           event.stopPropagation();
-          if (suggestion?.canAccept) {
-            beginAccept([suggestion]);
-          } else {
-            open();
-          }
+          open();
         }}
       >
-        {t(
-          suggestion?.canAccept
-            ? "workList.review"
-            : suggestion
-              ? "workList.check"
-              : "ui.matchRow",
-        )}
+        {t(suggestion ? "workList.review" : "ui.matchRow")}
       </Button>
     );
     const day = <Span className="whitespace-nowrap">{date}</Span>;
@@ -542,6 +532,7 @@ export function BankListWidget(): JSX.Element {
   const matches = data?.statementCounts?.matched ?? recon?.matchedLines ?? 0;
   const count = data?.statementCounts?.total ?? recon?.totalLines ?? 0;
   const openCount = count - matches;
+  const tabCounts = { open: openCount, matched: matches, all: count };
   const hasBankActivity = count > 0 || Boolean(data?.statementPeriods?.length);
   const isEmptyAccount = Boolean(recon) && !hasBankActivity;
   const noBankAccounts =
@@ -555,7 +546,9 @@ export function BankListWidget(): JSX.Element {
   const startMatching =
     data?.canManage && firstOpen && !data.appliedSearch
       ? {
-          label: t("workList.start", { count: openCount }),
+          label: t("workList.start", {
+            count: data.reconciliationStatus?.unmatchedLines ?? openCount,
+          }),
           run: (): void => openCandidates(firstOpen.id, true),
         }
       : undefined;
@@ -675,6 +668,15 @@ export function BankListWidget(): JSX.Element {
                           id: "download",
                           label: t("ui.downloadPage"),
                           run: exportPage,
+                        },
+                      ]
+                    : []),
+                  ...(!companyWide && data?.canManage && acceptable.length === 1
+                    ? [
+                        {
+                          id: "accept-suggestion",
+                          label: t("workList.accept"),
+                          run: () => beginAccept(acceptable),
                         },
                       ]
                     : []),
@@ -897,6 +899,9 @@ export function BankListWidget(): JSX.Element {
                     onClick={() => submitStatus(status)}
                   >
                     {statusLabels[status]}
+                    <Span className="ms-0.5 tabular-nums text-muted-foreground">
+                      {tabCounts[status].toLocaleString(locale)}
+                    </Span>
                   </Button>
                 ))}
               </Div>

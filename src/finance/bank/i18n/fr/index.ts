@@ -427,6 +427,8 @@ export const translations: typeof enTranslations = {
     success: "Ligne bancaire rapprochée",
   },
   reconcile: {
+    chooseDocument: "Choisir une facture ou répartir le paiement",
+    moreOptions: "Autres options",
     others: "Voir les autres documents ouverts ({{count}})",
     progress: "{{done}} sur {{total}} rapprochées",
     list: "Opérations à attribuer",

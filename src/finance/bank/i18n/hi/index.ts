@@ -405,6 +405,8 @@ export const translations: typeof enTranslations = {
     success: "बैंक लाइन मिलाई गई",
   },
   reconcile: {
+    chooseDocument: "बिल चुनें या भुगतान बाँटें",
+    moreOptions: "और विकल्प",
     others: "दूसरे खुले दस्तावेज़ देखें ({{count}})",
     progress: "{{total}} में से {{done}} मिलाए गए",
     list: "बाकी लेन-देन",

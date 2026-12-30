@@ -15,10 +15,12 @@ export function BankPageHeader({
   title,
   subtitle,
   actions,
+  onBack,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  onBack?: () => void;
 }): JSX.Element {
   const { canGoBack, pop } = useWidgetNavigation();
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
@@ -29,8 +31,13 @@ export function BankPageHeader({
       subtitle={subtitle}
       actions={actions}
       backButton={
-        canGoBack ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
+        canGoBack || onBack ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onBack ?? (() => pop())}
+          >
             <ChevronLeft className="h-4 w-4" />
             {t("ui.back")}
           </Button>

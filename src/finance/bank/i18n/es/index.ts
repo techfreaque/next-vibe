@@ -429,6 +429,8 @@ export const translations: typeof enTranslations = {
     success: "Movimiento bancario conciliado",
   },
   reconcile: {
+    chooseDocument: "Elegir una factura o dividir el pago",
+    moreOptions: "Más opciones",
     others: "Ver otros documentos pendientes ({{count}})",
     progress: "{{done}} de {{total}} conciliados",
     list: "Movimientos pendientes",

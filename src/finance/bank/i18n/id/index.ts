@@ -432,6 +432,8 @@ export const translations: typeof enTranslations = {
     success: "Transaksi bank sudah dicocokkan",
   },
   reconcile: {
+    chooseDocument: "Pilih faktur atau bagi pembayaran",
+    moreOptions: "Pilihan lain",
     others: "Tampilkan dokumen terbuka lain ({{count}})",
     progress: "{{done}} dari {{total}} cocok",
     list: "Transaksi yang belum dicocokkan",

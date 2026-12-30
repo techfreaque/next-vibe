@@ -420,6 +420,8 @@ export const translations: typeof enTranslations = {
     success: "Pozycja bankowa dopasowana",
   },
   reconcile: {
+    chooseDocument: "Wybierz fakturę lub podziel płatność",
+    moreOptions: "Więcej opcji",
     others: "Pokaż inne otwarte dokumenty ({{count}})",
     progress: "Dopasowano {{done}} z {{total}}",
     list: "Transakcje do przypisania",

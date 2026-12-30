@@ -424,6 +424,8 @@ export const translations: typeof enTranslations = {
     success: "Bankzeile abgeglichen",
   },
   reconcile: {
+    chooseDocument: "Rechnung wählen oder Zahlung aufteilen",
+    moreOptions: "Weitere Möglichkeiten",
     others: "Andere offene Belege zeigen ({{count}})",
     progress: "{{done}} von {{total}} zugeordnet",
     list: "Offene Umsätze",

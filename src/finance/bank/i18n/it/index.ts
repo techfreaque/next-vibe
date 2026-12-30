@@ -426,6 +426,8 @@ export const translations: typeof enTranslations = {
     success: "Riga bancaria riconciliata",
   },
   reconcile: {
+    chooseDocument: "Scegli una fattura o ripartisci il pagamento",
+    moreOptions: "Altre opzioni",
     others: "Mostra altri documenti da saldare ({{count}})",
     progress: "{{done}} di {{total}} abbinati",
     list: "Movimenti da abbinare",

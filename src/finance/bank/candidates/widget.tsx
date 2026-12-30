@@ -18,6 +18,7 @@ import { Kbd } from "next-vibe/ui/components/kbd";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -79,6 +80,11 @@ export function BankCandidatesWidget(): JSX.Element {
   const lineId = form.watch("lineId");
   const read = useWidgetEndpointMutations()?.read;
   const loadingLine = Boolean(lineId && (read?.isLoading || read?.isFetching));
+  const previousTool = useToolTrail()?.items.at(-1);
+  const backToList =
+    previousTool?.id === endpointToUrlSegment(listDefinition.GET)
+      ? previousTool.onClick
+      : undefined;
 
   const openBankLines = (): void => {
     void import("../list/definition").then(({ default: routes }) =>
@@ -114,11 +120,12 @@ export function BankCandidatesWidget(): JSX.Element {
 
   return (
     <WidgetShell layout="page">
-      <BankPageHeader
-        title={t("candidates.title")}
-        subtitle={t("candidates.description")}
+      <BankPageHeader title={t("fields.line")} onBack={backToList} />
+      <ReconcileLine
+        data={data}
+        interactive={interactive}
+        showListLink={!backToList}
       />
-      <ReconcileLine data={data} interactive={interactive} />
     </WidgetShell>
   );
 }
@@ -145,9 +152,11 @@ const allStatements = "all" as const;
 function ReconcileLine({
   data,
   interactive,
+  showListLink,
 }: {
   data: Candidates;
   interactive: boolean;
+  showListLink: boolean;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -157,11 +166,6 @@ function ReconcileLine({
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const reread = useWidgetEndpointMutations()?.read?.refetch;
-  const previousTool = useToolTrail()?.items.at(-1);
-  const backToList =
-    previousTool?.id === endpointToUrlSegment(listDefinition.GET)
-      ? previousTool.onClick
-      : undefined;
   const advance = form.watch("advance");
   const { t: accountT } = accountCopy.scopedT(locale);
   const { t: frameworkT } = frameworkCopy.scopedT(locale);
@@ -170,6 +174,9 @@ function ReconcileLine({
   const accountId = statementLine.accountId;
   const matched = Boolean(data.matchedJournalLineId || data.matchedAt);
   const canAct = interactive && data.canMatch && !matched;
+  const hasAccountSplit = data.splits?.some(
+    ({ targetType }) => targetType === "account",
+  );
   const matchMutation = useApiMutation(matchDefinition.POST, logger, user);
   const splitMutation = useApiMutation(splitDefinition.POST, logger, user);
   const releaseMutation = useApiMutation(followupDefinition.POST, logger, user);
@@ -207,11 +214,13 @@ function ReconcileLine({
     () => ({
       read: {
         initialState: { companyId, postableOnly: true, page: 1, pageSize: 200 },
-        queryOptions: { enabled: canAct },
+        queryOptions: {
+          enabled: canAct || Boolean(interactive && hasAccountSplit),
+        },
         formOptions: { persistForm: false },
       },
     }),
-    [companyId, canAct],
+    [companyId, canAct, interactive, hasAccountSplit],
   );
   const ledger = useEndpoint(
     accountsDefinition,
@@ -421,7 +430,9 @@ function ReconcileLine({
       t("reconcile.booked", {
         line: lineName,
         target:
-          bookingOptions.find(({ value }) => value === targetId)?.label ?? "",
+          bookingOptions.find(({ value }) => value === targetId)?.label ??
+          bookable.find(({ id }) => id === targetId)?.name ??
+          t("reconcile.ownerDrawings"),
       }),
     );
   };
@@ -561,36 +572,36 @@ function ReconcileLine({
         <Div className="flex flex-col gap-2">
           <Div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <Span className="tabular-nums">
-              {t("reconcile.progress", { done, total })}
+              {t("workList.overview", { open: total - done, done, total })}
             </Span>
-            {interactive && (
+            {interactive && showListLink && (
               <Button
                 type="button"
                 variant="link"
                 className="h-auto px-0"
-                onClick={
-                  backToList ??
-                  (() =>
-                    push(listDefinition.GET, {
-                      data: {
-                        companyId,
-                        accountId,
-                        status: "open",
-                        statementId: allStatements,
-                      },
-                    }))
+                onClick={() =>
+                  push(listDefinition.GET, {
+                    data: {
+                      companyId,
+                      accountId,
+                      status: openStatus,
+                      statementId: allStatements,
+                    },
+                  })
                 }
               >
-                {t(backToList ? "reconcile.backToList" : "reconcile.list")}
+                {t("reconcile.list")}
               </Button>
             )}
           </Div>
-          <ProgressBlock
-            value={done}
-            max={total}
-            showPercentage={false}
-            variant={done >= total ? "success" : "default"}
-          />
+          {advance && (
+            <ProgressBlock
+              value={done}
+              max={total}
+              showPercentage={false}
+              variant={done >= total ? "success" : "default"}
+            />
+          )}
         </Div>
       )}
       {settled && settled.id !== statementLine.id && (
@@ -634,9 +645,7 @@ function ReconcileLine({
         ref={card}
         tabIndex={canAct ? 0 : undefined}
         data-reconcile-line={statementLine.id}
-        aria-keyshortcuts={
-          canAct ? "Enter ArrowUp ArrowDown A P S N" : undefined
-        }
+        aria-keyshortcuts={canAct ? "Enter ArrowUp ArrowDown P S N" : undefined}
         onKeyDown={(event) => {
           if (
             !canAct ||
@@ -746,7 +755,12 @@ function ReconcileLine({
                   >
                     <Span className="min-w-0 [overflow-wrap:anywhere]">
                       {[
-                        split.accountName ??
+                        (split.targetType === "account"
+                          ? bookingOptions.find(
+                              ({ value }) => value === split.targetId,
+                            )?.label
+                          : undefined) ??
+                          split.accountName ??
                           t(`split.types.${split.targetType}`),
                         split.documentNumber ??
                           (split.accountName ? undefined : split.description),
@@ -768,7 +782,11 @@ function ReconcileLine({
             {interactive && (
               <Div className="flex flex-wrap gap-2">
                 {next ? (
-                  <Button type="button" onClick={() => goTo(next.id)}>
+                  <Button
+                    type="button"
+                    variant={advance ? "default" : "outline"}
+                    onClick={() => goTo(next.id)}
+                  >
                     {t("reconcile.nextLine")}
                   </Button>
                 ) : (
@@ -782,7 +800,7 @@ function ReconcileLine({
                 {data.canMatch && (
                   <Button
                     type="button"
-                    variant="outline"
+                    variant={advance ? "outline" : "default"}
                     disabled={busy}
                     onClick={() => setReleasing(true)}
                   >
@@ -922,8 +940,8 @@ function ReconcileLine({
                     />
                     <Button
                       type="button"
-                      variant="outline"
                       className="min-h-11"
+                      variant={suggestions.length > 0 ? "outline" : "default"}
                       disabled={
                         busy || currentResult?.kind === "saved" || !bookTo
                       }
@@ -942,60 +960,61 @@ function ReconcileLine({
                       {t("reconcile.chooseCategory")}
                     </P>
                   )}
-                  <Div className="flex flex-wrap gap-2">
-                    {drawing ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        aria-label={t("reconcile.private", {
-                          account: drawing.name,
-                        })}
-                        disabled={busy}
-                        onClick={() => void book(drawing.id, true)}
-                      >
-                        {t("reconcile.private", { account: drawing.name })}
-                        <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
-                          P
-                        </Kbd>
-                      </Button>
-                    ) : (
-                      ledger?.data && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto justify-start self-start px-0"
+                    onClick={openSplit}
+                  >
+                    {t("reconcile.chooseDocument")}
+                  </Button>
+                  <SectionGroup
+                    title={t("reconcile.moreOptions")}
+                    collapsible
+                    defaultOpen={false}
+                    wrapTitle
+                  >
+                    <Div className="flex flex-wrap gap-2">
+                      {drawing ? (
                         <Button
                           type="button"
                           variant="outline"
                           className="min-h-11"
-                          onClick={createDrawingAccount}
+                          aria-label={t("reconcile.private", {
+                            account: drawing.name,
+                          })}
+                          disabled={busy}
+                          onClick={() => void book(drawing.id, true)}
                         >
-                          {t("reconcile.createDrawing")}
+                          {t("reconcile.private", { account: drawing.name })}
+                          <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
+                            P
+                          </Kbd>
                         </Button>
-                      )
-                    )}
-                    {(!selected || selected.confirm) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        aria-label={t("split.openAction")}
-                        onClick={openSplit}
-                      >
-                        {t("split.openAction")}
-                        <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
-                          S
-                        </Kbd>
-                      </Button>
-                    )}
-                    {outgoing && !statementLine.supplierBillId && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        onClick={draftBill}
-                      >
-                        {t("adjustment.draft")}
-                      </Button>
-                    )}
-                  </Div>
+                      ) : (
+                        ledger?.data && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            onClick={createDrawingAccount}
+                          >
+                            {t("reconcile.createDrawing")}
+                          </Button>
+                        )
+                      )}
+                      {outgoing && !statementLine.supplierBillId && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          onClick={draftBill}
+                        >
+                          {t("adjustment.draft")}
+                        </Button>
+                      )}
+                    </Div>
+                  </SectionGroup>
                 </Div>
                 {suggestions.length === 0 && (
                   <Div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">

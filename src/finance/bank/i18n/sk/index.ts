@@ -425,6 +425,8 @@ export const translations: typeof enTranslations = {
     success: "Riadok bankového výpisu spárovaný",
   },
   reconcile: {
+    chooseDocument: "Vyber faktúru alebo rozdeľ platbu",
+    moreOptions: "Ďalšie možnosti",
     others: "Zobraziť ďalšie otvorené doklady ({{count}})",
     progress: "Priradené {{done}} z {{total}}",
     list: "Pohyby na priradenie",
