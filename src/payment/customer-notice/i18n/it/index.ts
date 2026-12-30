@@ -128,11 +128,13 @@ export const translations: typeof enTranslations = {
       next: "Aggiorna il metodo di pagamento nel tuo account entro quella data per tenere il piano e i crediti mensili.",
       cta: "Aggiorna il metodo di pagamento",
     },
+    planCreditExpiry:
+      "I crediti inclusi nel piano scadono alla fine del periodo per cui li hai ricevuti. Nei piani annuali, i crediti di ogni mese scadono alla fine del relativo mese di abbonamento. I crediti del piano che non usi non passano al periodo successivo. I crediti permanenti, compresi quelli dei pacchetti acquistati a parte, restano sul tuo account e non scadono mai.",
     cancelScheduled: {
       subject: "Il tuo piano {{appName}} non si rinnoverà",
       previewText: "{{itemName}} resta attivo fino al {{date}}.",
       headline: "Il tuo piano è disdetto",
-      body: "{{itemName}} non si rinnoverà e non ti addebiteremo più nulla. Piano e crediti restano attivi fino al {{date}}.",
+      body: "{{itemName}} non si rinnoverà e non ti addebiteremo più nulla. Il piano resta attivo fino al {{date}}.",
       next: "Puoi scegliere di nuovo un piano quando vuoi con lo stesso account.",
       cta: "Apri il tuo account",
     },

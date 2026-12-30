@@ -505,7 +505,10 @@ describe("Billing notices (Whop)", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.subject).toContain("verlängert sich nicht mehr");
     const html = await renderMail(0);
-    expect(html).toContain("bis zum");
+    expect(html).toContain("Dein Abo bleibt bis zum");
+    expect(html).toContain("Abo-Credits verfallen");
+    expect(html).toContain("nicht in den nächsten Zeitraum mitnehmen");
+    expect(html).toContain("bleiben auf deinem Konto und verfallen nie");
     expect(html).not.toContain("—");
 
     expect(

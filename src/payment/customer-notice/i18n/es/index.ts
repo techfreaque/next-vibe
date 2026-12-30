@@ -128,11 +128,13 @@ export const translations: typeof enTranslations = {
       next: "Actualiza tu método de pago en tu cuenta antes de esa fecha para conservar tu plan y tus créditos mensuales.",
       cta: "Actualizar método de pago",
     },
+    planCreditExpiry:
+      "Los créditos del plan caducan al terminar el periodo para el que se asignaron. En los planes anuales, los créditos de cada mes caducan al final de ese mes del plan. Los créditos del plan que no uses no pasan al siguiente periodo. Los créditos permanentes, incluidos los de paquetes comprados por separado, se quedan en tu cuenta y nunca caducan.",
     cancelScheduled: {
       subject: "Tu plan de {{appName}} no se renovará",
       previewText: "{{itemName}} sigue activo hasta el {{date}}.",
       headline: "Tu plan está cancelado",
-      body: "{{itemName}} no se renovará y no te cobraremos nada más. Tu plan y tus créditos siguen activos hasta el {{date}}.",
+      body: "{{itemName}} no se renovará y no te cobraremos nada más. Tu plan sigue activo hasta el {{date}}.",
       next: "Puedes volver a elegir un plan cuando quieras con la misma cuenta.",
       cta: "Ir a mi cuenta",
     },

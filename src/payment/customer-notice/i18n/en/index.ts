@@ -126,11 +126,13 @@ export const translations = {
       next: "Update your payment method in your account before then to keep your plan and your monthly credits.",
       cta: "Update payment method",
     },
+    planCreditExpiry:
+      "Plan credits expire at the end of the period they cover. On yearly plans, each monthly grant expires at the end of its own month. Unused plan credits do not roll over. Permanent credits, including credits from packs you bought separately, stay in your account and never expire.",
     cancelScheduled: {
       subject: "Your {{appName}} plan will not renew",
       previewText: "{{itemName}} stays active until {{date}}.",
       headline: "Your plan is canceled",
-      body: "{{itemName}} will not renew and nothing more will be charged. Your plan and credits stay active until {{date}}.",
+      body: "{{itemName}} will not renew and nothing more will be charged. Your plan stays active until {{date}}.",
       next: "You can pick a plan again at any time with the same account.",
       cta: "Open your account",
     },

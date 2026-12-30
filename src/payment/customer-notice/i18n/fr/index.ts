@@ -130,11 +130,13 @@ export const translations: typeof enTranslations = {
       next: "Mettez à jour votre moyen de paiement dans votre compte avant cette date pour garder votre abonnement et vos crédits mensuels.",
       cta: "Mettre à jour le moyen de paiement",
     },
+    planCreditExpiry:
+      "Les crédits inclus dans l’abonnement expirent à la fin de la période pour laquelle ils ont été accordés. Avec un abonnement annuel, les crédits de chaque mois expirent à la fin du mois d’abonnement correspondant. Les crédits d’abonnement inutilisés ne sont pas reportés. Vos crédits permanents, dont ceux des packs achetés séparément, restent sur votre compte et n’expirent jamais.",
     cancelScheduled: {
       subject: "Votre abonnement {{appName}} ne sera pas renouvelé",
       previewText: "{{itemName}} reste actif jusqu'au {{date}}.",
       headline: "Votre abonnement est résilié",
-      body: "{{itemName}} ne sera pas renouvelé et plus rien ne sera prélevé. Votre abonnement et vos crédits restent actifs jusqu'au {{date}}.",
+      body: "{{itemName}} ne sera pas renouvelé et plus rien ne sera prélevé. Votre abonnement reste actif jusqu’au {{date}}.",
       next: "Vous pouvez reprendre un abonnement à tout moment avec le même compte.",
       cta: "Ouvrir mon compte",
     },

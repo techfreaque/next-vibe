@@ -187,6 +187,11 @@ function CustomerNoticeEmail({
             : t(`email.${kind}.body`, params)}
         </Span>
       )}
+      {(kind === CustomerNoticeKind.CANCEL_SCHEDULED ||
+        kind === CustomerNoticeKind.PLAN_ENDED ||
+        kind === CustomerNoticeKind.PLAN_ENDS_SOON) && (
+        <Span style={text}>{t("email.planCreditExpiry")}</Span>
+      )}
       {props.partialCrypto ? (
         <Span style={text}>
           {t("email.partialCryptoCredit.reference", params)}

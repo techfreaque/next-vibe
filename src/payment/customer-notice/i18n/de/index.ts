@@ -129,11 +129,13 @@ export const translations: typeof enTranslations = {
       next: "Hinterlege bis dahin in deinem Konto eine gültige Zahlungsmethode, damit Abo und monatliche Credits weiterlaufen.",
       cta: "Zahlungsmethode aktualisieren",
     },
+    planCreditExpiry:
+      "Abo-Credits verfallen am Ende des Zeitraums, für den du sie erhalten hast. Im Jahresabo gilt jede monatliche Gutschrift bis zum Ende des jeweiligen Abomonats. Du kannst ungenutzte Abo-Credits nicht in den nächsten Zeitraum mitnehmen. Dauerhafte Credits, etwa aus separat gekauften Paketen, bleiben auf deinem Konto und verfallen nie.",
     cancelScheduled: {
       subject: "Dein {{appName}}-Abo verlängert sich nicht mehr",
       previewText: "{{itemName}} bleibt bis zum {{date}} aktiv.",
       headline: "Dein Abo ist gekündigt",
-      body: "{{itemName}} verlängert sich nicht mehr, wir buchen nichts mehr ab. Abo und Credits bleiben bis zum {{date}} aktiv.",
+      body: "{{itemName}} verlängert sich nicht mehr, wir buchen nichts mehr ab. Dein Abo bleibt bis zum {{date}} aktiv.",
       next: "Du kannst jederzeit mit demselben Konto wieder ein Abo abschließen.",
       cta: "Zum Konto",
     },

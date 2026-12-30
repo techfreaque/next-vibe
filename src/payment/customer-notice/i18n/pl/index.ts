@@ -128,11 +128,13 @@ export const translations: typeof enTranslations = {
       next: "Zaktualizuj metodę płatności na swoim koncie przed tym dniem, żeby zachować plan i miesięczne kredyty.",
       cta: "Zaktualizuj metodę płatności",
     },
+    planCreditExpiry:
+      "Kredyty z planu wygasają z końcem okresu, na który je przyznano. W planie rocznym każda miesięczna pula wygasa z końcem swojego miesiąca rozliczeniowego. Niewykorzystane kredyty z planu nie przechodzą na kolejny okres. Stałe kredyty, w tym te z osobno kupionych pakietów, zostają na Twoim koncie i nigdy nie wygasają.",
     cancelScheduled: {
       subject: "Twój plan {{appName}} nie zostanie odnowiony",
       previewText: "{{itemName}} pozostaje aktywny do {{date}}.",
       headline: "Plan anulowany",
-      body: "{{itemName}} nie zostanie odnowiony i nie pobierzemy już żadnych opłat. Plan i kredyty pozostają aktywne do {{date}}.",
+      body: "{{itemName}} nie zostanie odnowiony i nie pobierzemy już żadnych opłat. Plan pozostaje aktywny do {{date}}.",
       next: "W każdej chwili możesz ponownie wybrać plan na tym samym koncie.",
       cta: "Przejdź do konta",
     },

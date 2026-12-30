@@ -128,11 +128,13 @@ export const translations: typeof enTranslations = {
       next: "Perbarui metode pembayaran di akunmu sebelum tanggal itu agar paket dan kredit bulananmu tetap jalan.",
       cta: "Perbarui metode pembayaran",
     },
+    planCreditExpiry:
+      "Kredit yang termasuk dalam paket berlaku sampai akhir periode pemberiannya. Untuk paket tahunan, kredit yang diberikan tiap bulan kedaluwarsa pada akhir bulan paket tersebut. Sisa kredit paket tidak dibawa ke periode berikutnya. Kredit permanen, termasuk kredit dari paket kredit yang dibeli terpisah, tetap ada di akunmu dan tidak pernah kedaluwarsa.",
     cancelScheduled: {
       subject: "Paket {{appName}} kamu tidak akan diperpanjang",
       previewText: "{{itemName}} tetap aktif sampai {{date}}.",
       headline: "Paketmu sudah dibatalkan",
-      body: "{{itemName}} tidak akan diperpanjang dan tidak ada tagihan lagi. Paket dan kreditmu tetap aktif sampai {{date}}.",
+      body: "{{itemName}} tidak akan diperpanjang dan tidak ada tagihan lagi. Paketmu tetap aktif sampai {{date}}.",
       next: "Kamu bisa memilih paket lagi kapan saja dengan akun yang sama.",
       cta: "Buka akunmu",
     },

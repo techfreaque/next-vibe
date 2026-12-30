@@ -129,11 +129,13 @@ export const translations: typeof enTranslations = {
       next: "Atualize a forma de pagamento na sua conta até essa data para manter o plano e os créditos mensais.",
       cta: "Atualizar forma de pagamento",
     },
+    planCreditExpiry:
+      "Os créditos do plano expiram no fim do período para o qual foram concedidos. Nos planos anuais, os créditos de cada mês expiram no fim daquele mês do plano. Os créditos do plano que você não usar não passam para o próximo período. Os créditos permanentes, incluindo os de pacotes comprados à parte, ficam na sua conta e nunca expiram.",
     cancelScheduled: {
       subject: "Seu plano da {{appName}} não será renovado",
       previewText: "{{itemName}} continua ativo até {{date}}.",
       headline: "Seu plano foi cancelado",
-      body: "O {{itemName}} não será renovado e nada mais será cobrado. Seu plano e seus créditos continuam ativos até {{date}}.",
+      body: "O {{itemName}} não será renovado e nada mais será cobrado. Seu plano continua ativo até {{date}}.",
       next: "Você pode escolher um plano de novo quando quiser, com a mesma conta.",
       cta: "Abrir minha conta",
     },

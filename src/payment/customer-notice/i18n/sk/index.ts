@@ -128,11 +128,13 @@ export const translations: typeof enTranslations = {
       next: "Do tohto dňa si vo svojom účte aktualizuj spôsob platby, aby ti zostal plán aj mesačné kredity.",
       cta: "Aktualizovať spôsob platby",
     },
+    planCreditExpiry:
+      "Kredity z plánu vypršia na konci obdobia, na ktoré si ich dostal. Pri ročnom pláne vypršia kredity za každý mesiac na konci príslušného mesiaca predplatného. Nevyužité kredity z plánu sa neprenášajú do ďalšieho obdobia. Trvalé kredity vrátane kreditov zo samostatne kúpených balíkov zostávajú na tvojom účte a nikdy nevypršia.",
     cancelScheduled: {
       subject: "Tvoj plán {{appName}} sa už neobnoví",
       previewText: "{{itemName}} zostáva aktívny do {{date}}.",
       headline: "Tvoj plán je zrušený",
-      body: "{{itemName}} sa už neobnoví a nič ďalšie ti nestrhneme. Plán a kredity zostávajú aktívne do {{date}}.",
+      body: "{{itemName}} sa už neobnoví a nič ďalšie ti nestrhneme. Plán zostáva aktívny do {{date}}.",
       next: "Plán si môžeš kedykoľvek znova vybrať v tom istom účte.",
       cta: "Otvoriť účet",
     },
