@@ -151,9 +151,13 @@ export function BankLinePicker({
               >
                 <SelectValue placeholder={t("fields.line")} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="w-[var(--radix-select-trigger-width)]">
                 {lines.map((line) => (
-                  <SelectItem key={line.id} value={line.id}>
+                  <SelectItem
+                    key={line.id}
+                    value={line.id}
+                    className="whitespace-normal break-words [&>span:last-child]:min-w-0"
+                  >
                     {bankLineLabel(line, locale, !searchScope)}
                   </SelectItem>
                 ))}
