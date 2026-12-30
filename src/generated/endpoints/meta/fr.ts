@@ -37008,7 +37008,6 @@ const chunk3: EndpointMeta[] = [
             id: "unpaid",
             title: "unpaid",
             request: { status: "enums.invoiceStatus.open" },
-            default: true,
           },
           {
             id: "overdue",
