@@ -10,6 +10,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -25,6 +26,7 @@ export default function NotificationRecord(): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
+  const navigation = useWidgetNavigation();
   const { markRead, pending, error } = useMarkNotificationRead();
   const [markedId, setMarkedId] = useState<string>();
 
@@ -34,7 +36,7 @@ export default function NotificationRecord(): JSX.Element | null {
 
   const read = item.read || markedId === item.id;
   const type = NotificationTypeOptions.find(({ value }) => value === item.type);
-  const link = item.contractLink ?? item.link;
+  const contractId = item.contractId;
   const mark = async (): Promise<void> => {
     if (await markRead({ id: item.id })) {
       setMarkedId(item.id);
@@ -58,16 +60,28 @@ export default function NotificationRecord(): JSX.Element | null {
       {item.body && <Div className="whitespace-pre-wrap">{item.body}</Div>}
       {interactive && (
         <Div className="flex flex-wrap items-center gap-3">
-          {link && (
-            <Button asChild>
-              <Link href={`/${locale}${link}`}>
-                {t(
-                  item.contractLink
-                    ? "record.openContract"
-                    : "record.openResult",
-                )}
-              </Link>
+          {contractId ? (
+            <Button
+              type="button"
+              onClick={() => {
+                void import("@/contracts/[contractId]/definition").then(
+                  ({ default: contract }) =>
+                    navigation.push(contract.GET, {
+                      urlPathParams: { contractId },
+                    }),
+                );
+              }}
+            >
+              {t("record.openContract")}
             </Button>
+          ) : (
+            item.link && (
+              <Button asChild>
+                <Link href={`/${locale}${item.link}`}>
+                  {t("record.openResult")}
+                </Link>
+              </Button>
+            )
           )}
           {!read && (
             <Button

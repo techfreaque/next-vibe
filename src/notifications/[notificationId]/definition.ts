@@ -48,10 +48,10 @@ const { GET } = createEndpoint({
         schema: z.uuid(),
       }),
       ...notificationFields,
-      contractLink: responseField(scopedTranslation, {
+      contractId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "record.openContract",
-        schema: z.string().optional(),
+        schema: z.uuid().optional(),
       }),
     },
   }),

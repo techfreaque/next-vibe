@@ -316,7 +316,7 @@ describe("Notifications", () => {
       body,
       link: null,
       read: false,
-      contractLink: `/tools/contract?app=contracts&catalogCompanyId=${companyId}&arg.contractId=${contractId}`,
+      contractId,
     });
     const inaccessible = await NotificationRecordRepository.get(newerId, other.user, logger, t);
     expect(inaccessible.success).toBe(false);

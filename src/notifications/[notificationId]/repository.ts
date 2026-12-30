@@ -68,13 +68,7 @@ export class NotificationRecordRepository {
         notificationGroupTypes.team.some((type) => type === item.type) &&
         contract.success
       ) {
-        const { contractId, companyId } = contract.data;
-        const query = new URLSearchParams({
-          app: "contracts",
-          catalogCompanyId: companyId,
-          "arg.contractId": contractId,
-        });
-        return success({ ...item, contractLink: `/tools/contract?${query}` });
+        return success({ ...item, contractId: contract.data.contractId });
       }
       return success(item);
     } catch (error) {
