@@ -148,6 +148,37 @@ class ReleaseAssetsTest(unittest.TestCase):
               self.assertRaises(ValueError)):
             assets.main("fixture-app", "fixture:candidate", folder)
 
+    def test_rollback_prestaging_keeps_chunks_for_open_tabs(self):
+        raw = b'value:"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"'
+        patched_env = b'value:"https://example.com"'
+
+        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None, dedup_roots=()):
+            files = {NEW_CHUNK: raw} if command[1] == "run" else {OLD_CHUNK: b"current"}
+            return assets.stage(bundle(files), root, patched, authoritative, shared_media, dedup_roots)
+
+        for deployment in ("", NEW_RELEASE):
+            with (self.subTest(deployment=deployment),
+                  tempfile.TemporaryDirectory() as folder,
+                  patch.object(assets, "stage_release", staged),
+                  patch.object(assets, "stage_running_public_images", return_value=0),
+                  patch.object(assets, "running_deployment", return_value=""),
+                  patch.object(assets, "image_deployment", return_value=deployment),
+                  patch.object(assets.subprocess, "check_output", return_value=NEW_RELEASE + "\n")):
+                root = Path(folder) / "ha-public"
+                if deployment:
+                    root = root / "releases" / deployment
+                root = root / "_next" / "static"
+                assets.stage(bundle({NEW_CHUNK: patched_env}), root)
+                chunk = root / NEW_CHUNK
+                files = [chunk, *(p for p in assets.sidecar_paths(chunk) if p.is_file())]
+                recorded = {p: p.read_bytes() for p in files}
+
+                assets.main("fixture-app", "fixture:rollback", folder)
+
+                for path, data in recorded.items():
+                    self.assertTrue(path.is_file(), path)
+                    self.assertEqual(path.read_bytes(), data)
+
     def test_runtime_env_sentinels_never_reach_the_edge_unpatched(self):
         raw_env = b'value:"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"'
         patched_env = b'value:"https://example.com"'
@@ -157,11 +188,14 @@ class ReleaseAssetsTest(unittest.TestCase):
             # A raw image copy poisoned by an earlier run must not survive.
             (root / "chunks").mkdir()
             (root / NEW_CHUNK).write_bytes(raw_env)
+            for sidecar in assets.sidecar_paths(root / NEW_CHUNK):
+                sidecar.write_bytes(b"stale")
             names = assets.stage(
                 bundle({NEW_CHUNK: raw_env, OLD_CHUNK: guard}), root, patched=False
             )
             self.assertEqual(names, {OLD_CHUNK})
             self.assertFalse((root / NEW_CHUNK).exists())
+            self.assertFalse(any(p.exists() for p in assets.sidecar_paths(root / NEW_CHUNK)))
             self.assertEqual((root / OLD_CHUNK).read_bytes(), guard)
 
             # The running container's patched copy replaces a differing cache entry.

@@ -144,9 +144,10 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
     is what browsers must get, so it replaces a differing cached copy.
     patched=False (the raw image): a file with a sentinel is never staged (it
     would crash every page for a year of immutable browser caching, prod
-    2026-11-25 23:02 .. 11-26 07:45 UTC); an older cached copy of it is dropped
-    unless this run's running container supplied it (`authoritative`), so the
-    edge falls through to the patched origin.
+    2026-11-25 23:02 .. 11-26 07:45 UTC). An already patched copy stays
+    available to open tabs even when staging a rollback candidate. Remove
+    stale raw copies unless this run's running container supplied the file
+    (`authoritative`).
     """
     staged = set()
     recognized = 0
@@ -162,7 +163,11 @@ def stage(source, root, patched=True, authoritative=frozenset(), shared_media=No
                 data = stream.read()
             if not patched and RUNTIME_ENV_SENTINEL.search(data):
                 if name not in authoritative:
-                    dest.unlink(missing_ok=True)
+                    if dest.is_file() and not RUNTIME_ENV_SENTINEL.search(dest.read_bytes()):
+                        os.utime(dest, None)
+                    else:
+                        drop_sidecars(dest)
+                        dest.unlink(missing_ok=True)
                 continue
             if dest.is_file() and (not patched or dest.read_bytes() == data):
                 # Same release content: only refresh the retention clock.
