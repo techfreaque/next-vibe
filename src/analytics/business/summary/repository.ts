@@ -436,7 +436,7 @@ export class PlatformSummaryRepository {
           range: AnalyticsRange.LAST_30_DAYS,
           granularity: AnalyticsGranularity.AUTO,
         });
-    const report = await this.get(
+    const reportRead = this.get(
       logger,
       t,
       locale,
@@ -444,36 +444,42 @@ export class PlatformSummaryRepository {
       data.profile,
       win,
     );
+    if (data.figures?.length) {
+      const report = await reportRead;
+      return report.success
+        ? success({
+            ...report.data,
+            ...platformSummaryFigures(
+              report.data.summary,
+              new Set(data.figures),
+              t,
+              locale,
+              win,
+            ),
+          })
+        : report;
+    }
+    const [report, dashboard] = await Promise.all([
+      reportRead,
+      SenseDashboardRepository.open({
+        shipped: platformSummaryDashboard(data.section, data.profile),
+        actor: { user, locale },
+        title: t("platformSummary.title"),
+        companyId: null,
+        canShare: true,
+        editing: data.editing,
+        period: data.period,
+        defaultRange: { from: win.from, to: win.to },
+        sourceParams: {
+          ...(data.section ? { section: data.section } : {}),
+          ...(data.profile ? { profile: data.profile } : {}),
+        },
+        logger,
+      }),
+    ]);
     if (!report.success) {
       return report;
     }
-    if (data.figures?.length) {
-      return success({
-        ...report.data,
-        ...platformSummaryFigures(
-          report.data.summary,
-          new Set(data.figures),
-          t,
-          locale,
-          win,
-        ),
-      });
-    }
-    const dashboard = await SenseDashboardRepository.open({
-      shipped: platformSummaryDashboard(data.section, data.profile),
-      actor: { user, locale },
-      title: t("platformSummary.title"),
-      companyId: null,
-      canShare: true,
-      editing: data.editing,
-      period: data.period,
-      defaultRange: { from: win.from, to: win.to },
-      sourceParams: {
-        ...(data.section ? { section: data.section } : {}),
-        ...(data.profile ? { profile: data.profile } : {}),
-      },
-      logger,
-    });
     return dashboard.success
       ? success({ ...report.data, ...dashboard.data })
       : dashboard;
