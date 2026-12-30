@@ -65,6 +65,7 @@ export const translations = {
         description: "Posted income, costs and profit per month",
       },
       receivablesByAge: {
+        customer: "Customer",
         label: "Open invoices by age",
         description: "What customers owe, by days overdue",
         age: "Overdue",

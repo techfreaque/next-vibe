@@ -322,6 +322,9 @@ const { GET } = createEndpoint({
         label: "get.figures.equity.label",
         description: "get.figures.equity.description",
       }),
+      receivablesByCustomer: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.receivablesByAge.customer",
+      }),
       receivablesAgingTotal: senseFigureField(scopedTranslation, "scalar", {
         label: "get.figures.receivablesByAge.amount",
       }),

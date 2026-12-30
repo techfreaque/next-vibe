@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
         description: "Pendapatan, biaya, dan laba yang dibukukan per bulan",
       },
       receivablesByAge: {
+        customer: "Pelanggan",
         label: "Faktur terbuka menurut umur",
         description: "Utang pelanggan menurut hari keterlambatan",
         age: "Terlambat",

@@ -68,6 +68,7 @@ export const translations: typeof enTranslations = {
         description: "Gebuchte Erträge, Kosten und Gewinn je Monat",
       },
       receivablesByAge: {
+        customer: "Kunde",
         label: "Offene Rechnungen nach Alter",
         description: "Was Kunden schulden, nach Tagen überfällig",
         age: "Überfällig",

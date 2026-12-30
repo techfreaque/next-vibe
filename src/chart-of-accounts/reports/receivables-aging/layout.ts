@@ -18,10 +18,13 @@ export const receivablesAgingDashboard: DashboardDefault = {
       width: 4,
     },
     {
-      id: "receivables-by-age",
-      source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "receivablesByAge" },
+      id: "receivables-by-customer",
+      source: {
+        tool: ACCOUNTING_FIGURES_ALIAS,
+        figure: "receivablesByCustomer",
+      },
       display: "table",
-      width: 8,
+      width: 12,
     },
   ],
 };

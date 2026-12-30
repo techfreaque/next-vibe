@@ -24,6 +24,7 @@ import type { PayablesAgingResponse } from "../reports/payables-aging/definition
 import { scopedTranslation as payablesTranslation } from "../reports/payables-aging/i18n";
 import { agingBuckets } from "../reports/payables-aging/model";
 import { PayablesAgingRepository } from "../reports/payables-aging/repository";
+import { receivablesCustomers } from "../reports/receivables-aging/figures";
 import { ReceivablesAgingRepository } from "../reports/receivables-aging/repository";
 import { nextAccountingDay } from "../shared/journal-validation";
 import { accountingRecordsPage } from "./records-page";
@@ -40,7 +41,11 @@ import {
 
 export const openItemReaders: readonly FigureReader[] = [
   {
-    figures: ["receivablesByAge", "receivablesAgingTotal"],
+    figures: [
+      "receivablesByAge",
+      "receivablesAgingTotal",
+      "receivablesByCustomer",
+    ],
     read: readReceivablesByAge,
   },
   {
@@ -139,6 +144,15 @@ async function readReceivablesByAge(
         Math.round(data.totalsCurrent * 100)) /
       100;
   return success({
+    receivablesByCustomer: receivablesCustomers(
+      data,
+      currency,
+      includeCurrent,
+      locale,
+      companyId,
+      scope.recordsPage ?? 1,
+      range,
+    ),
     receivablesAgingTotal: moneyFigure([{ currency, amount }], currency, {
       link,
       range,

@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
         description: "Receitas, custos e lucro efetivados por mês",
       },
       receivablesByAge: {
+        customer: "Cliente",
         label: "Faturas em aberto por atraso",
         description: "O que os clientes devem, por dias de atraso",
         age: "Atraso",

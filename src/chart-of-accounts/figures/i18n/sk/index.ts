@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
         description: "Zaúčtované výnosy, náklady a zisk za každý mesiac",
       },
       receivablesByAge: {
+        customer: "Odberateľ",
         label: "Neuhradené faktúry podľa omeškania",
         description: "Koľko dlhujú zákazníci, podľa dní po splatnosti",
         age: "Po splatnosti",

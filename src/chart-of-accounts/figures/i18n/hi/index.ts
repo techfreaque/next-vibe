@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
         description: "हर महीने की पोस्ट की गई आय, खर्च और मुनाफ़ा",
       },
       receivablesByAge: {
+        customer: "कस्टमर",
         label: "देरी के अनुसार बकाया इनवॉइस",
         description: "ग्राहकों पर कितना बकाया है, देरी के दिनों के अनुसार",
         age: "देरी",

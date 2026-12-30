@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
         description: "Produits, charges et résultat comptabilisés par mois",
       },
       receivablesByAge: {
+        customer: "Client",
         label: "Factures ouvertes par ancienneté",
         description: "Ce que doivent les clients, par jours de retard",
         age: "Retard",

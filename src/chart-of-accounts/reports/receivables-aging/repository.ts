@@ -63,6 +63,7 @@ export class ReceivablesAgingRepository {
       sourceParams: {
         agingCurrency: report.data.reportCurrency,
         agingUsePeriod: true,
+        ...(data.recordsPage ? { recordsPage: data.recordsPage } : {}),
         receivablesIncludeCurrent: data.includeCurrent ?? false,
       },
       defaultSourceParams: {

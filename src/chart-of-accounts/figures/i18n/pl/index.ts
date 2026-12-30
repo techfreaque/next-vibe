@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
         description: "Zaksięgowane przychody, koszty i zysk w każdym miesiącu",
       },
       receivablesByAge: {
+        customer: "Klient",
         label: "Nieopłacone faktury według wieku",
         description: "Ile są winni klienci, według dni po terminie",
         age: "Po terminie",

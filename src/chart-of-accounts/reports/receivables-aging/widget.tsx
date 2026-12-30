@@ -9,8 +9,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
-import { ListItem } from "next-vibe/ui/components/list-item";
-import { RecordTable } from "next-vibe/ui/components/record-table";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
@@ -22,10 +20,6 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import {
-  formatDocDate,
-  formatMoney,
-} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -52,9 +46,9 @@ import { reportDay } from "@/finance/report-period";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
+import { AccountingRecordsPager } from "../../figures/records-pager";
 import { ReportMenu } from "../balance-sheet/report-controls";
 import type definition from "./definition";
-import type { ReceivablesAgingResponseOutput } from "./definition";
 
 export function ReceivablesAgingWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -77,7 +71,6 @@ export function ReceivablesAgingWidget(): JSX.Element {
   const currencyValue = currency || data?.reportCurrency || undefined;
   const date = form.watch("asOfDate");
   const asOf = form.watch("asOf");
-  const [expanded, setExpanded] = useState<string>();
   const submit = useWidgetOnSubmit();
   const overdueOnly = !form.watch("includeCurrent");
   const reportDate = data?.asOfDateResponse
@@ -93,73 +86,7 @@ export function ReceivablesAgingWidget(): JSX.Element {
           ? asOf === data.balancesAsOf
           : !data.balancesAsOf &&
             (!date || date === reportDate?.toISOString().slice(0, 10)))));
-  const bands = [
-    {
-      key: "current",
-      items: data?.bucketsCurrentItems ?? [],
-      total: data?.totalsCurrent ?? 0,
-    },
-    {
-      key: "days1to30",
-      items: data?.bucketsDays1to30Items ?? [],
-      total: data?.totalsDays1to30 ?? 0,
-    },
-    {
-      key: "days31to60",
-      items: data?.bucketsDays31to60Items ?? [],
-      total: data?.totalsDays31to60 ?? 0,
-    },
-    {
-      key: "days61to90",
-      items: data?.bucketsDays61to90Items ?? [],
-      total: data?.totalsDays61to90 ?? 0,
-    },
-    {
-      key: "over90",
-      items: data?.bucketsOver90Items ?? [],
-      total: data?.totalsOver90 ?? 0,
-    },
-  ] as const;
-  type Item = ReceivablesAgingResponseOutput["bucketsCurrentItems"][number];
-  const customers = new Map<
-    string,
-    { id: string; name: string; bands: number[]; total: number; items: Item[] }
-  >();
-  for (const [index, band] of bands.entries()) {
-    if (overdueOnly && index === 0) {
-      continue;
-    }
-    for (const item of band.items) {
-      const id = item.customerKey ?? item.customerId ?? item.invoiceId;
-      const customer = customers.get(id) ?? {
-        id,
-        name:
-          item.customerName ??
-          item.invoiceNumber ??
-          t("receivablesAging.response.invoiceId"),
-        bands: [0, 0, 0, 0, 0],
-        total: 0,
-        items: [],
-      };
-      const cents = Math.round(item.amount * 100);
-      customer.bands[index] += cents;
-      customer.total += cents;
-      customer.items.push(item);
-      customers.set(id, customer);
-    }
-  }
-  const ordered = [...customers.values()].toSorted(
-    (a, b) => b.total - a.total || a.name.localeCompare(b.name, locale),
-  );
-
   const denomination = data?.reportCurrency;
-  const money = (amount: number): string =>
-    denomination ? formatMoney(amount, denomination, locale) : "";
-  const openInvoice = (id: string): void => {
-    void import("@/payment/invoice/[invoiceId]/get/definition").then((mod) =>
-      navigation.push(mod.default.GET, { urlPathParams: { invoiceId: id } }),
-    );
-  };
   const openInvoices = (): void => {
     void import("@/payment/invoice/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
@@ -170,28 +97,6 @@ export function ReceivablesAgingWidget(): JSX.Element {
       }),
     );
   };
-  const toggleCustomer = (id: string): void =>
-    setExpanded((previous) => (previous === id ? undefined : id));
-  const invoices = (items: Item[]): JSX.Element => (
-    <Div className="flex flex-col gap-1">
-      {items.map((item, index) => (
-        <ListItem
-          key={`${item.invoiceId}:${index}`}
-          className="border-0"
-          wrapTitle
-          wrapSubtitle
-          title={item.invoiceNumber ?? t("receivablesAging.response.invoiceId")}
-          subtitle={
-            item.dueDate
-              ? `${t("receivablesAging.response.dueDate")} ${formatDocDate(item.dueDate, locale)}`
-              : undefined
-          }
-          meta={<Span className="tabular-nums">{money(item.amount)}</Span>}
-          onClick={interactive ? () => openInvoice(item.invoiceId) : undefined}
-        />
-      ))}
-    </Div>
-  );
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const visibleDate = date || reportDate?.toISOString().slice(0, 10) || today;
   return (
@@ -341,7 +246,7 @@ export function ReceivablesAgingWidget(): JSX.Element {
                 label={t("receivablesAging.title")}
                 value={overdueOnly ? "overdue" : "all"}
                 onSelect={(next) => {
-                  setExpanded(undefined);
+                  form.setValue("recordsPage", 1, { shouldDirty: true });
                   form.setValue("includeCurrent", next === "all", {
                     shouldDirty: true,
                   });
@@ -357,124 +262,23 @@ export function ReceivablesAgingWidget(): JSX.Element {
               />
             )}
           </Div>
-          {data.view && <SenseDashboardWidget inline />}
-          {ordered.length === 0 ? (
-            <EmptyBlock
-              size="compact"
-              className="rounded-md border border-dashed"
-              title={
-                overdueOnly
-                  ? t("receivablesAging.widget.empty")
-                  : t("receivablesAging.widget.noData")
-              }
-              action={
-                showInputs
-                  ? {
-                      label: t("receivablesAging.widget.viewInvoices"),
-                      onClick: openInvoices,
-                      variant: "outline",
-                    }
-                  : undefined
+          {data.view && (
+            <SenseDashboardWidget
+              inline
+              footer={
+                showInputs ? (
+                  <AccountingRecordsPager
+                    view={data.view}
+                    figures={["receivablesByCustomer"]}
+                    page={form.watch("recordsPage") ?? 1}
+                    onPage={(page) => {
+                      form.setValue("recordsPage", page, { shouldDirty: true });
+                      submit?.();
+                    }}
+                  />
+                ) : undefined
               }
             />
-          ) : (
-            <>
-              <RecordTable
-                label={t("receivablesAging.title")}
-                columns={[
-                  {
-                    id: "customer",
-                    label: t("receivablesAging.response.customerId"),
-                  },
-                  ...bands
-                    .filter((band) => !overdueOnly || band.key !== "current")
-                    .map((band) => ({
-                      id: band.key,
-                      label: t(`receivablesAging.response.${band.key}`),
-                      numeric: true,
-                    })),
-                  {
-                    id: "total",
-                    label: t("receivablesAging.response.total"),
-                    numeric: true,
-                  },
-                ]}
-                rows={ordered.map((customer) => {
-                  const name = (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-expanded={expanded === customer.id}
-                      className="h-auto min-h-8 whitespace-normal text-start"
-                      onClick={() => toggleCustomer(customer.id)}
-                    >
-                      {customer.name}
-                    </Button>
-                  );
-                  const amounts = Object.fromEntries(
-                    bands.map((band, i) => [
-                      band.key,
-                      money(customer.bands[i] / 100),
-                    ]),
-                  );
-                  return {
-                    id: customer.id,
-                    cells: {
-                      customer: name,
-                      ...amounts,
-                      total: money(customer.total / 100),
-                    },
-                    expanded:
-                      expanded === customer.id
-                        ? invoices(customer.items)
-                        : undefined,
-                  };
-                })}
-                footer={{
-                  customer: t("receivablesAging.widget.totalRow"),
-                  ...Object.fromEntries(
-                    bands.map((band) => [band.key, money(band.total)]),
-                  ),
-                  total: money(
-                    overdueOnly
-                      ? data.totalsTotal - data.totalsCurrent
-                      : data.totalsTotal,
-                  ),
-                }}
-                compact={
-                  <Div className="flex flex-col divide-y rounded-lg border bg-card">
-                    {ordered.map((customer) => (
-                      <Div key={customer.id}>
-                        <ListItem
-                          title={customer.name}
-                          wrapTitle
-                          wrapSubtitle
-                          selected={expanded === customer.id}
-                          trailing={
-                            <Span className="font-medium tabular-nums">
-                              {money(customer.total / 100)}
-                            </Span>
-                          }
-                          subtitle={bands
-                            .flatMap((band, i) =>
-                              customer.bands[i]
-                                ? [
-                                    `${t(`receivablesAging.response.${band.key}`)} · ${money(customer.bands[i] / 100)}`,
-                                  ]
-                                : [],
-                            )
-                            .join(" / ")}
-                          onClick={() => toggleCustomer(customer.id)}
-                        />
-                        {(!interactive || expanded === customer.id) &&
-                          invoices(customer.items)}
-                      </Div>
-                    ))}
-                  </Div>
-                }
-              />
-            </>
           )}
         </>
       )}

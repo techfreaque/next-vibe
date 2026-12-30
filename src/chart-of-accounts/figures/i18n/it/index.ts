@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
         description: "Ricavi, costi e utile registrati per mese",
       },
       receivablesByAge: {
+        customer: "Cliente",
         label: "Fatture aperte per scadenza",
         description: "Quanto devono i clienti, per giorni di ritardo",
         age: "Ritardo",

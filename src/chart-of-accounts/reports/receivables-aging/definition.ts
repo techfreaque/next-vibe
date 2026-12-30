@@ -105,6 +105,14 @@ const { GET } = createEndpoint({
     render: ReceivablesAgingWidget,
     children: {
       ...dashboard,
+      recordsPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "receivablesAging.title",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
       view: { ...view, schema: view.schema.optional() },
       includeCurrent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

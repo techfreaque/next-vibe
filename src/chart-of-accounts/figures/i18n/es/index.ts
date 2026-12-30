@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
         description: "Ingresos, gastos y resultado contabilizados por mes",
       },
       receivablesByAge: {
+        customer: "Cliente",
         label: "Facturas abiertas por antigüedad",
         description: "Lo que deben los clientes, por días de retraso",
         age: "Retraso",
