@@ -6,7 +6,10 @@
 
 import { z } from "zod";
 
-import { isEarlyBankMatch } from "@/finance/supplier-evidence/upload/bank-match";
+import {
+  dayDistance,
+  isEarlyBankMatch,
+} from "@/finance/supplier-evidence/upload/bank-match";
 
 import type { paymentBills } from "../../db";
 
@@ -19,6 +22,8 @@ export const existingBookingLinkSchema = z.object({
   currency: z.string(),
   linkedAt: z.iso.datetime(),
   linkedBy: z.uuid(),
+  /** The payment this bill documented before its supplier's payments were put in order. */
+  replacedBankLineId: z.uuid().optional(),
   vatReviews: z
     .array(
       z.object({
@@ -133,11 +138,46 @@ export function pickExistingBooking(
   }
   if (
     next &&
-    (sorted.some(({ dayDistance }) => isEarlyBankMatch(dayDistance)) ||
+    (sorted.some((candidate) => isEarlyBankMatch(candidate.dayDistance)) ||
       (next.rank === best.rank &&
         Math.abs(next.dayDistance) === Math.abs(best.dayDistance)))
   ) {
     return { kind: "choose", candidates: sorted };
   }
   return { kind: "one", candidate: best };
+}
+
+/** A card payment reaches the bank within these days of its receipt. */
+export const RECEIPT_PAYMENT_DAYS = 5;
+
+/**
+ * Pairs repeated identical charges of one supplier in the order they happened:
+ * each payment settles the oldest receipt still waiting. Both lists are sorted
+ * by day. A payment without a waiting receipt, and a receipt without a payment
+ * in time, stay unpaired. Nearness alone cannot do this: one missing payment
+ * makes every later receipt take its neighbour's.
+ */
+export function pairReceiptsInOrder<
+  Receipt extends { date: string },
+  Payment extends { bookedDate: string },
+>(
+  receipts: readonly Receipt[],
+  payments: readonly Payment[],
+  fits: (receipt: Receipt, payment: Payment) => boolean,
+): Map<Receipt, Payment> {
+  const waiting = [...receipts];
+  const pairs = new Map<Receipt, Payment>();
+  for (const payment of payments) {
+    const index = waiting.findIndex((receipt) => {
+      const days = dayDistance(receipt.date, payment.bookedDate);
+      return (
+        days >= 0 && days <= RECEIPT_PAYMENT_DAYS && fits(receipt, payment)
+      );
+    });
+    const [receipt] = index < 0 ? [] : waiting.splice(index, 1);
+    if (receipt) {
+      pairs.set(receipt, payment);
+    }
+  }
+  return pairs;
 }

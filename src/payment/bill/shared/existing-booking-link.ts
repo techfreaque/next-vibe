@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -19,12 +19,17 @@ import {
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { readBankBillOrigin } from "@/finance/bank/followup/bill-provenance";
+import { supplierPaymentReceipt } from "@/finance/supplier-evidence/awaiting-bank";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
+import { DAYS_AFTER_INVOICE } from "@/finance/supplier-evidence/upload/bank-match";
 
 import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
 import { hasPostedBillDuplicate } from "./duplicates";
-import { findExistingBankBookings } from "./existing-booking";
+import {
+  findExistingBankBookings,
+  pairRepeatedReceipts,
+} from "./existing-booking";
 import {
   type ExistingBookingCandidate,
   type ExistingBookingLink,
@@ -38,6 +43,7 @@ export async function attachBillToExistingBooking(
   billId: string,
   candidate: ExistingBookingCandidate,
   userId: string,
+  replacedBankLineId?: string,
 ): Promise<ExistingBookingLink> {
   const link: ExistingBookingLink = {
     bankStatementLineId: candidate.lineId,
@@ -47,6 +53,7 @@ export async function attachBillToExistingBooking(
     currency: candidate.currency,
     linkedAt: new Date().toISOString(),
     linkedBy: userId,
+    ...(replacedBankLineId ? { replacedBankLineId } : {}),
   };
   await tx
     .update(paymentBills)
@@ -77,10 +84,136 @@ export interface EvidenceLinkRun {
   unmatched: number;
 }
 
+type Bill = typeof paymentBills.$inferSelect;
+
+/** Unpaid, unposted and unlinked, with nothing left for a person to settle. */
+function awaitsBankEvidence(bill: Bill): boolean {
+  return (
+    (bill.status === BillStatus.DRAFT || bill.status === BillStatus.RECEIVED) &&
+    !bill.journalEntryId &&
+    !mailboxTaxPending(bill.metadata) &&
+    !readBankBillOrigin(bill) &&
+    !readExistingBookingLink(bill.metadata)
+  );
+}
+
+/**
+ * Top-ups repeat: the same supplier charges the same amount several times a
+ * day, so no single receipt has a unique payment. In order, they do. Reads
+ * each such series that has an open receipt, or one linked to a payment made
+ * before it, and pairs all of it again: a link that slipped to a neighbour's
+ * payment moves back. Nothing is posted, the cost stays where the bank booked
+ * it. Returns the open receipts it decided about.
+ */
+async function linkRepeatedReceipts(
+  input: { companyId: string; actorId: string; logger: EndpointLogger },
+  run: EvidenceLinkRun,
+): Promise<Set<string>> {
+  const vendorKey = sql<string>`coalesce(${paymentBills.vendorId}::text, ${paymentBills.metadata}->>'vendorId')`;
+  const receipt = and(
+    eq(paymentBills.companyId, input.companyId),
+    isNull(paymentBills.journalEntryId),
+    or(
+      inArray(paymentBills.status, [BillStatus.DRAFT, BillStatus.RECEIVED]),
+      and(
+        eq(paymentBills.status, BillStatus.PAID),
+        sql`${paymentBills.metadata} ? 'settledByExistingBooking'`,
+      ),
+    ),
+    supplierPaymentReceipt(),
+  );
+  const unsettled = sql`(${paymentBills.status} <> ${BillStatus.PAID} or ${paymentBills.paidAt}::date < ${paymentBills.billDate}::date)`;
+  const series = await db
+    .select({
+      vendor: vendorKey,
+      currency: paymentBills.currency,
+      total: paymentBills.total,
+      since: sql<string>`(min(${paymentBills.billDate}) filter (where ${unsettled})::date - ${DAYS_AFTER_INVOICE}::int)::text`,
+    })
+    .from(paymentBills)
+    .where(and(receipt, sql`${vendorKey} is not null`))
+    .groupBy(vendorKey, paymentBills.currency, paymentBills.total)
+    .having(sql`count(*) > 1 and bool_or(${unsettled})`);
+
+  const decided = new Set<string>();
+  for (const { vendor, currency, total, since } of series) {
+    await ledgerTransaction<null>(async (tx) => {
+      await lockLedgerCompany(tx, input.companyId);
+      const rows = await tx
+        .select()
+        .from(paymentBills)
+        .where(
+          and(
+            receipt,
+            eq(vendorKey, vendor),
+            eq(paymentBills.currency, currency),
+            eq(paymentBills.total, total),
+            gte(paymentBills.billDate, new Date(`${since}T00:00:00.000Z`)),
+          ),
+        )
+        .orderBy(paymentBills.billDate, paymentBills.createdAt, paymentBills.id)
+        .for("update");
+      const bills: Bill[] = [];
+      for (const bill of rows) {
+        const link = readExistingBookingLink(bill.metadata);
+        // A reviewed VAT decision belongs to the payment it was made for.
+        const movable = link
+          ? !link.vatReviews?.length
+          : awaitsBankEvidence(bill) &&
+            !(await hasPostedBillDuplicate(tx, bill.companyId, bill.id));
+        if (movable) {
+          bills.push(bill);
+        }
+      }
+      if (bills.length < 2) {
+        return success(null);
+      }
+      const pairs = await pairRepeatedReceipts(tx, bills);
+      const used = new Set([...pairs.values()].map(({ lineId }) => lineId));
+      // A linked receipt whose own payment is still missing would lose its
+      // link: the series waits until that payment is imported.
+      const incomplete = bills.some((bill) => {
+        const link = readExistingBookingLink(bill.metadata);
+        return link && !pairs.has(bill) && used.has(link.bankStatementLineId);
+      });
+      let moved = 0;
+      for (const bill of bills) {
+        const link = readExistingBookingLink(bill.metadata);
+        const candidate = incomplete ? undefined : pairs.get(bill);
+        if (!link) {
+          decided.add(bill.id);
+          run.checked++;
+          run[candidate ? "linked" : incomplete ? "ambiguous" : "unmatched"]++;
+        }
+        if (candidate && candidate.lineId !== link?.bankStatementLineId) {
+          await attachBillToExistingBooking(
+            tx,
+            bill.id,
+            candidate,
+            input.actorId,
+            link?.bankStatementLineId,
+          );
+          moved += link ? 1 : 0;
+        }
+      }
+      if (moved > 0) {
+        input.logger.info("Supplier receipts put back in payment order", {
+          companyId: input.companyId,
+          vendorId: vendor,
+          moved,
+        });
+      }
+      return success(null);
+    });
+  }
+  return decided;
+}
+
 /**
  * Links unpaid supplier bills that came with a supplier document (mailbox
  * receipt or supplier evidence) to their already booked bank payment, but
- * only when exactly one payment fits. Tax-pending mail bills, bills created
+ * only when exactly one payment fits or a series of identical receipts pairs
+ * up in order. Tax-pending mail bills, bills created
  * from a bank line and bills already posted or linked are left alone, and
  * nothing is ever approved or posted here: a bill without a unique booked
  * payment stays as it is for a person.
@@ -96,8 +229,9 @@ export async function linkEvidenceBillsToBankBookings(input: {
     ambiguous: 0,
     unmatched: 0,
   };
+  const decided = await linkRepeatedReceipts(input, run);
   const bills = await db
-    .select({ id: paymentBills.id, metadata: paymentBills.metadata })
+    .select()
     .from(paymentBills)
     .where(
       and(
@@ -112,11 +246,7 @@ export async function linkEvidenceBillsToBankBookings(input: {
     )
     .orderBy(paymentBills.billDate, paymentBills.id);
   for (const candidateBill of bills) {
-    if (
-      mailboxTaxPending(candidateBill.metadata) ||
-      readBankBillOrigin(candidateBill) ||
-      readExistingBookingLink(candidateBill.metadata)
-    ) {
+    if (decided.has(candidateBill.id) || !awaitsBankEvidence(candidateBill)) {
       continue;
     }
     run.checked++;
@@ -138,12 +268,7 @@ export async function linkEvidenceBillsToBankBookings(input: {
           .for("update");
         if (
           !bill ||
-          (bill.status !== BillStatus.DRAFT &&
-            bill.status !== BillStatus.RECEIVED) ||
-          bill.journalEntryId ||
-          mailboxTaxPending(bill.metadata) ||
-          readBankBillOrigin(bill) ||
-          readExistingBookingLink(bill.metadata) ||
+          !awaitsBankEvidence(bill) ||
           (await hasPostedBillDuplicate(tx, bill.companyId, bill.id))
         ) {
           return success("none");

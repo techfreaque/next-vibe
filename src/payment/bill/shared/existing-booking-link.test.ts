@@ -180,6 +180,9 @@ beforeAll(async () => {
       total numeric NOT NULL DEFAULT 0, notes text, journal_entry_id uuid, paid_at timestamp,
       metadata jsonb, created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE supplier_evidence_records (
+      id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_id uuid, kind text NOT NULL
+    );
     CREATE TABLE accounting_originals (
       id uuid, company_id uuid, bill_id uuid, mime_type text, contents bytea,
       sha256 text, sequence integer
@@ -464,5 +467,75 @@ describe("linkEvidenceBillsToBankBookings", () => {
     expect(
       await linkEvidenceBillsToBankBookings({ companyId, actorId, logger }),
     ).toEqual({ checked: 5, linked: 0, ambiguous: 2, unmatched: 3 });
+  });
+
+  it("pairs repeated top-ups in order and moves a slipped link back", async () => {
+    const { linkEvidenceBillsToBankBookings } =
+      await import("./existing-booking-link");
+    const vendorId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO contact_partners (id, company_id, name, bank_counterparty_names, is_vendor) VALUES ($1, $2, 'Top-up', '["topup"]', true)`,
+      [vendorId, companyId],
+    );
+    const payment = async (day: string): Promise<string> => {
+      const id = crypto.randomUUID();
+      await bookedLine(id, day, -10, "TOPUP");
+      return id;
+    };
+    const receipt = async (day: string): Promise<string> => {
+      const id = crypto.randomUUID();
+      await bill(id, vendorId, 10, { supplierEvidenceId: actorId });
+      await pg.query(
+        "UPDATE payment_bills SET bill_date = $2, created_at = now() WHERE id = $1",
+        [id, day],
+      );
+      await pg.query(
+        "INSERT INTO supplier_evidence_records VALUES ($1, $2, $3, 'fundBill')",
+        [crypto.randomUUID(), companyId, id],
+      );
+      return id;
+    };
+    const run = () =>
+      linkEvidenceBillsToBankBookings({ companyId, actorId, logger });
+    const paidDays = async (ids: string[]): Promise<(string | null)[]> =>
+      (await Promise.all(ids.map(status))).map(({ paid }) => paid);
+
+    // The nearest payment was taken while the receipt's own was missing.
+    const slipped = await payment("2026-04-02");
+    const later = await receipt("2026-04-03");
+    await run();
+    expect((await status(later)).line).toBe(slipped);
+
+    const earlier = [await receipt("2026-04-01"), await receipt("2026-04-01")];
+    await payment("2026-04-01");
+    // `later` would lose its link, so the series waits for its own payment.
+    expect(await run()).toMatchObject({ linked: 0, ambiguous: 4 });
+    expect(await paidDays([...earlier, later])).toEqual([
+      null,
+      null,
+      "2026-04-02",
+    ]);
+
+    const own = await payment("2026-04-03");
+    expect(await run()).toMatchObject({ linked: 2, ambiguous: 2 });
+    expect(await paidDays([...earlier, later])).toEqual([
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+    ]);
+    expect((await status(later)).line).toBe(own);
+    const replaced = await pg.query<{ line: string }>(
+      "SELECT metadata->'settledByExistingBooking'->>'replacedBankLineId' AS line FROM payment_bills WHERE id = $1",
+      [later],
+    );
+    expect(replaced.rows[0]?.line).toBe(slipped);
+
+    // The next receipt waits for its payment instead of taking another's.
+    const next = await receipt("2026-04-04");
+    expect(await run()).toMatchObject({ linked: 0 });
+    expect((await status(next)).line).toBeNull();
+    await payment("2026-04-05");
+    expect(await run()).toMatchObject({ linked: 1 });
+    expect(await paidDays([next])).toEqual(["2026-04-05"]);
   });
 });

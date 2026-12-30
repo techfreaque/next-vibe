@@ -12,6 +12,7 @@ import { getCountryProfile } from "@/tax/compliance/profiles";
 import {
   costBookingEntries,
   type ExistingBookingCandidate,
+  pairReceiptsInOrder,
   pickExistingBooking,
   readExistingBookingLink,
 } from "./existing-booking-match";
@@ -332,6 +333,24 @@ describe("existing bank booking rules", () => {
       kind: "one",
       candidate: far,
     });
+  });
+
+  it("pairs repeated charges in order and leaves the odd ones out", () => {
+    const receipts = ["03-01", "03-01", "03-02", "03-09"].map((day) => ({
+      date: `2026-${day}`,
+    }));
+    const payments = ["02-28", "03-01", "03-02", "03-02", "03-20"].map(
+      (day) => ({ bookedDate: `2026-${day}` }),
+    );
+    const pairs = pairReceiptsInOrder(receipts, payments, () => true);
+    // Neither the payment before the first receipt nor the late one is used.
+    expect(receipts.map((receipt) => pairs.get(receipt)?.bookedDate)).toEqual([
+      "2026-03-01",
+      "2026-03-02",
+      "2026-03-02",
+      undefined,
+    ]);
+    expect(pairReceiptsInOrder(receipts, payments, () => false).size).toBe(0);
   });
 
   it("reads the stored link only when it is complete", () => {
