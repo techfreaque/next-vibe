@@ -853,18 +853,23 @@ export class FinanceRepository {
 
       if (data.scope !== IngestScope.REVENUE) {
         const supplierGaps = await readSupplierBankGaps(now);
+        const observedOn = now.toISOString().slice(0, 10);
         candidates.push(
           ...supplierGaps.map((gap): AlertCandidate => ({
             type: FinanceAlertType.SUPPLIER_BANK_GAP,
             severity: AlertSeverity.WARNING,
             subject: gap.supplier,
-            dedupKey: `${FinanceAlertType.SUPPLIER_BANK_GAP}:${gap.companyId}:${gap.supplierKey}:${gap.oldest}`,
+            dedupKey: `${FinanceAlertType.SUPPLIER_BANK_GAP}:${gap.companyId}:${gap.supplierKey}`,
             message: t("supplierBankGap.message", {
               supplier: gap.supplier,
               count: gap.receiptCount,
               since: gap.oldest,
             }),
-            metadata: { oldest: gap.oldest, receiptCount: gap.receiptCount },
+            metadata: {
+              oldest: gap.oldest,
+              receiptCount: gap.receiptCount,
+              observedOn,
+            },
           })),
         );
       }
@@ -3414,6 +3419,7 @@ export class FinanceRepository {
       }
       const [last] = await tx
         .select({
+          id: financeAlerts.id,
           createdAt: financeAlerts.createdAt,
           severity: financeAlerts.severity,
           message: financeAlerts.message,
@@ -3424,7 +3430,28 @@ export class FinanceRepository {
         .where(eq(financeAlerts.dedupKey, candidate.dedupKey))
         .orderBy(desc(financeAlerts.createdAt))
         .limit(1);
-      const duplicate = repeats(last);
+      const { observedOn, oldest } = candidate.metadata;
+      const previousObservation = last?.metadata.observedOn;
+      const supplierGap = candidate.type === FinanceAlertType.SUPPLIER_BANK_GAP;
+      const continuingGap =
+        supplierGap &&
+        typeof previousObservation === "string" &&
+        typeof oldest === "string" &&
+        oldest <= previousObservation;
+      if (
+        continuingGap &&
+        last &&
+        !dryRun &&
+        typeof observedOn === "string" &&
+        observedOn >= previousObservation
+      ) {
+        // Partial reconciliation refreshes the same item while older receipts remain outstanding.
+        await tx
+          .update(financeAlerts)
+          .set({ metadata: candidate.metadata, message: candidate.message })
+          .where(eq(financeAlerts.id, last.id));
+      }
+      const duplicate = supplierGap ? continuingGap : repeats(last);
       if (duplicate || dryRun) {
         return { id: null, delivery: duplicate ? "suppressed" : "dry-run" };
       }

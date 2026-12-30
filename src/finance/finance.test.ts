@@ -4240,6 +4240,45 @@ describe("finance ingest (mocked externals)", () => {
     expect(mails.every(({ text }) => text.includes("No further action"))).toBe(true);
   });
 
+  it("keeps a supplier receipt alert together through partial reconciliation", async () => {
+    const dedupKey = `supplier-bank-gap:${crypto.randomUUID()}`;
+    const candidate = {
+      type: FinanceAlertType.SUPPLIER_BANK_GAP,
+      severity: AlertSeverity.WARNING,
+      subject: "Fixture supplier",
+      dedupKey,
+      message: "Three receipts await the bank",
+      metadata: { oldest: "2026-12-10", receiptCount: 3, observedOn: "2026-12-18" },
+    };
+    await db.insert(financeAlerts).values({
+      ...candidate,
+      delivery: "sent",
+      createdAt: new Date("2026-12-18T00:00:00Z"),
+    });
+    try {
+      const updated = {
+        ...candidate,
+        message: "Two receipts await the bank",
+        metadata: { oldest: "2026-12-12", receiptCount: 2, observedOn: "2026-12-19" },
+      };
+      const [continuing] = await FinanceRepository.raiseAlerts(
+        [updated], DEFAULT_THRESHOLDS, false, new Date("2026-12-19T00:00:00Z"),
+        undefined, logger, defaultLocale,
+      );
+      expect(continuing?.delivery).toBe("suppressed");
+      const stored = await db.select().from(financeAlerts).where(eq(financeAlerts.dedupKey, dedupKey));
+      expect(stored).toMatchObject([{ message: updated.message, metadata: updated.metadata }]);
+
+      const [next] = await FinanceRepository.raiseAlerts(
+        [{ ...candidate, metadata: { oldest: "2026-12-20", receiptCount: 1, observedOn: "2026-12-26" } }],
+        DEFAULT_THRESHOLDS, true, new Date("2026-12-26T00:00:00Z"), undefined, logger, defaultLocale,
+      );
+      expect(next?.delivery).toBe("dry-run");
+    } finally {
+      await db.delete(financeAlerts).where(eq(financeAlerts.dedupKey, dedupKey));
+    }
+  });
+
   it("logs alerts under a stable title per type, severity, subject and ledger state", async () => {
     const infoTitles: string[] = [];
     const errorTitles: string[] = [];

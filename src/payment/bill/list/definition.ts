@@ -369,6 +369,11 @@ const presets: BillListPreset[] = [
     request: { unpaid: true },
   },
   {
+    id: "awaiting-bank",
+    title: BillListStatus.AWAITING_BANK,
+    request: { status: BillListStatus.AWAITING_BANK },
+  },
+  {
     id: "due-week",
     title: "collection.dueWeek",
     request: { dueInSevenDays: true },
