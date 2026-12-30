@@ -19,10 +19,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import { sensePeriodRange } from "next-vibe/dataflow/dashboard/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { formatAccountingDateInput } from "@/chart-of-accounts/shared/calendar-date";
+import { nextAccountingDay } from "@/chart-of-accounts/shared/journal-validation";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -38,9 +42,11 @@ import {
   computeCommissions,
 } from "../shared/model";
 import type {
+  CommissionDashboardResponse,
   CommissionReportRequest,
   CommissionReportResponse,
 } from "./definition";
+import { commissionDashboard } from "./layout";
 
 const SEES_ALL = new Set<string>([
   CompanyMemberRole.OWNER,
@@ -49,6 +55,43 @@ const SEES_ALL = new Set<string>([
 ]);
 
 export class CommissionReportRepository {
+  static async openDashboard(
+    data: CommissionReportRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CommissionDashboardResponse>> {
+    const period = data.period ? sensePeriodRange(data.period) : undefined;
+    const report = await this.calculate(
+      period
+        ? { ...data, from: period.from, to: new Date(period.to.getTime() - 1) }
+        : data,
+      user.id,
+      logger,
+      locale,
+    );
+    if (!report.success) {
+      return report;
+    }
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: commissionDashboard,
+      title: scopedTranslation.scopedT(locale).t("report.title"),
+      companyId: data.companyId,
+      canShare: !report.data.ownOnly,
+      defaultRange: {
+        from: new Date(report.data.fromResponse),
+        to: nextAccountingDay(new Date(report.data.toResponse)),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async calculate(
     data: CommissionReportRequest,
     userId: string,

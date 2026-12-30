@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       figures: "Len tieto čísla",
     },
     figures: {
+      commissionAttribution: "Provízie podľa obchodníkov",
+      commissionSummary: "Spolu",
       productRevenue: {
         label: "Tržby z predaja pred daňou po odpočítaní dobropisov",
         description:

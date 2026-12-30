@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Alle ohne eigenen Satz",
   },
   fields: {
+    currency: "Währung",
+    invoiceCount: "Rechnungen",
+    creditNoteCount: "Gutschriften",
+    plan: "Provisionsplan",
     companyId: "Unternehmen",
     from: "Von",
     fromHelp: "Leer: erster Tag dieses Monats.",

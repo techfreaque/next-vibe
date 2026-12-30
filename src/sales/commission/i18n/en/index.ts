@@ -49,6 +49,10 @@ export const translations = {
     everyone: "Everyone without their own rate",
   },
   fields: {
+    currency: "Currency",
+    invoiceCount: "Invoice count",
+    creditNoteCount: "Credit note count",
+    plan: "Commission plan",
     companyId: "Company",
     from: "From",
     fromHelp: "Empty: first day of this month.",

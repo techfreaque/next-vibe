@@ -9,6 +9,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -28,6 +29,7 @@ import {
   EXAMPLE_INVOICE_ID,
   EXAMPLE_USER_ID,
 } from "../shared/endpoint-basics";
+import { COMMISSION_REPORT_ALIAS } from "./layout";
 
 const CommissionReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CommissionReportWidget })),
@@ -66,7 +68,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["sales", "commission", "report"],
-  aliases: ["sales-commissions", "commission-report"],
+  aliases: [COMMISSION_REPORT_ALIAS, "commission-report"],
   allowedRoles: accountingAllowedRoles,
   title: "report.title" as const,
   titleShort: "report.titleShort" as const,
@@ -81,6 +83,7 @@ const { POST } = createEndpoint({
     render: CommissionReportWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      ...dashboardFields(scopedTranslation, { period: "fields.from" }),
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -172,6 +175,18 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
+        view: {
+          dashboard: COMMISSION_REPORT_ALIAS,
+          title: "Sales commission",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          actions: [],
+          links: [],
+          blocks: [],
+        },
         reportCompanyName: "Example s.r.o.",
         fromResponse: "2026-11-01",
         toResponse: "2026-11-30",
@@ -216,6 +231,10 @@ const { POST } = createEndpoint({
 });
 
 export type CommissionReportRequest = typeof POST.types.RequestOutput;
-export type CommissionReportResponse = typeof POST.types.ResponseOutput;
+export type CommissionReportResponse = Omit<
+  typeof POST.types.ResponseOutput,
+  "view"
+>;
+export type CommissionDashboardResponse = typeof POST.types.ResponseOutput;
 
 export default { POST };

@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Todos los que no tienen porcentaje propio",
   },
   fields: {
+    currency: "Moneda",
+    invoiceCount: "Número de facturas",
+    creditNoteCount: "Número de abonos",
+    plan: "Plan de comisiones",
     companyId: "Empresa",
     from: "Desde",
     fromHelp: "Vacío: primer día de este mes.",

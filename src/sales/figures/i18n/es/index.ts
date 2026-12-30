@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       figures: "Solo estas cifras",
     },
     figures: {
+      commissionAttribution: "Comisión por comercial",
+      commissionSummary: "Total",
       productRevenue: {
         label: "Ingresos por ventas antes de impuestos y después de abonos",
         description:

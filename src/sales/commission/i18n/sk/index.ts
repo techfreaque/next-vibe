@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Všetci bez vlastnej sadzby",
   },
   fields: {
+    currency: "Mena",
+    invoiceCount: "Počet faktúr",
+    creditNoteCount: "Počet dobropisov",
+    plan: "Provízny plán",
     companyId: "Firma",
     from: "Od",
     fromHelp: "Prázdne: prvý deň tohto mesiaca.",

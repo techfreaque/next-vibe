@@ -16,6 +16,8 @@ export const translations = {
       figures: "Only these figures",
     },
     figures: {
+      commissionAttribution: "Commission by salesperson",
+      commissionSummary: "Total",
       productRevenue: {
         label: "Money from sales before tax and after credits",
         description:

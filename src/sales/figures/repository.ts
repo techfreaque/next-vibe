@@ -158,7 +158,7 @@ export class SalesFiguresRepository {
           : undefined,
         wants("latestDocuments") ? readLatest(scope) : undefined,
         // A viewer may not see what others earn.
-        wants("commission", "commissionByPerson") &&
+        wants("commission", "commissionByPerson", "commissionSummary", "commissionAttribution", "commissionWarnings") &&
         role !== CompanyMemberRole.VIEWER
           ? readCommission(scope, userId, logger)
           : success({}),

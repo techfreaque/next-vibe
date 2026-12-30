@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       figures: "Hanya angka ini",
     },
     figures: {
+      commissionAttribution: "Komisi per sales",
+      commissionSummary: "Total",
       productRevenue: {
         label: "Pendapatan penjualan sebelum pajak setelah dikurangi kredit",
         description:

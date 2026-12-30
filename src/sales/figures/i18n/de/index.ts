@@ -19,6 +19,8 @@ export const translations: typeof enTranslations = {
       figures: "Nur diese Zahlen",
     },
     figures: {
+      commissionAttribution: "Provision je Verkäufer",
+      commissionSummary: "Summe",
       productRevenue: {
         label: "Verkaufserlöse vor Steuern nach Gutschriften",
         description:

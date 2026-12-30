@@ -100,6 +100,15 @@ const { GET } = createEndpoint({
         label: "get.figures.commission.label",
         description: "get.figures.commission.description",
       }),
+      commissionSummary: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.commissionSummary",
+      }),
+      commissionWarnings: senseFigureField(scopedTranslation, "status", {
+        label: "get.figures.commission.label",
+      }),
+      commissionAttribution: senseFigureField(scopedTranslation, "records", {
+        label: "get.figures.commissionAttribution",
+      }),
       commissionByPerson: senseFigureField(scopedTranslation, "groups", {
         label: "get.figures.commissionByPerson.label",
         description: "get.figures.commissionByPerson.description",

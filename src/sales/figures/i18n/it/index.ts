@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       figures: "Solo questi dati",
     },
     figures: {
+      commissionAttribution: "Provvigioni per venditore",
+      commissionSummary: "Totale",
       productRevenue: {
         label:
           "Ricavi dalle vendite prima delle imposte e al netto delle note di credito",

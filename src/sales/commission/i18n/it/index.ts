@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Tutti quelli senza una percentuale propria",
   },
   fields: {
+    currency: "Valuta",
+    invoiceCount: "Numero di fatture",
+    creditNoteCount: "Numero di note di credito",
+    plan: "Piano commissioni",
     companyId: "Azienda",
     from: "Dal",
     fromHelp: "Vuoto: primo giorno del mese corrente.",

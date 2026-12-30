@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Todos que não têm taxa própria",
   },
   fields: {
+    currency: "Moeda",
+    invoiceCount: "Número de faturas",
+    creditNoteCount: "Número de notas de crédito",
+    plan: "Plano de comissões",
     companyId: "Empresa",
     from: "De",
     fromHelp: "Vazio: primeiro dia deste mês.",

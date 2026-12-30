@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "Semua yang belum punya tarif sendiri",
   },
   fields: {
+    currency: "Mata uang",
+    invoiceCount: "Jumlah faktur",
+    creditNoteCount: "Jumlah nota kredit",
+    plan: "Skema komisi",
     companyId: "Perusahaan",
     from: "Dari",
     fromHelp: "Kosong: tanggal 1 bulan ini.",

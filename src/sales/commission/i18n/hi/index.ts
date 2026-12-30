@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
     everyone: "जिनकी अपनी दर नहीं है, वे सभी",
   },
   fields: {
+    currency: "करेंसी",
+    invoiceCount: "चालानों की संख्या",
+    creditNoteCount: "क्रेडिट नोट की संख्या",
+    plan: "कमीशन योजना",
     companyId: "कंपनी",
     from: "से",
     fromHelp: "ख़ाली: इस महीने का पहला दिन।",

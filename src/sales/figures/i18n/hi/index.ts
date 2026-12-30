@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       figures: "केवल ये आँकड़े",
     },
     figures: {
+      commissionAttribution: "सेल्सपर्सन के हिसाब से कमीशन",
+      commissionSummary: "कुल",
       productRevenue: {
         label: "कर से पहले और क्रेडिट घटाने के बाद बिक्री से मिली रकम",
         description:
