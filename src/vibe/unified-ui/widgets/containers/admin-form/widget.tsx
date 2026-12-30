@@ -68,6 +68,7 @@ export function AdminForm({
   const inTools = useActionPage();
   const inDialog = useWidgetNavigation().current?.renderInModal === true;
   const done = useWidgetIsInteractive() && saved;
+  const compactWidth = width === "compact" && "mx-auto w-full max-w-2xl";
   const fields = (
     <CompactFieldHelpContext.Provider value="informative">
       {children}
@@ -98,7 +99,7 @@ export function AdminForm({
       className={cn(
         // In /tools the page frame sets the one sheet width for every form.
         !inTools && width === "form" && "mx-auto max-w-3xl",
-        width === "compact" && "mx-auto w-full max-w-2xl",
+        !inTools && compactWidth,
         className,
       )}
     >
@@ -116,7 +117,10 @@ export function AdminForm({
       {done ? null : inTools ? (
         <Div
           data-action-surface
-          className="flex min-w-0 flex-col rounded-xl border bg-card"
+          className={cn(
+            "flex min-w-0 flex-col rounded-xl border bg-card",
+            compactWidth,
+          )}
         >
           <Div className="flex min-w-0 flex-col gap-4 p-4 @3xl/page:p-6">
             {fields}
@@ -129,7 +133,11 @@ export function AdminForm({
           {footer}
         </>
       )}
-      {result}
+      {result && inTools && compactWidth ? (
+        <Div className={compactWidth}>{result}</Div>
+      ) : (
+        result
+      )}
     </WidgetShell>
   );
 }

@@ -113,7 +113,7 @@ const taskQueries = [
     "Fehlerprotokolle",
     "Fehlerprotokolle",
   ],
-  ["users-list", "users", "Users", "Benutzer", "Benutzer"],
+  ["users-list", "users", "Users", "Benutzer", "Nutzer"],
   [
     "grant-credits",
     "grant credits",
