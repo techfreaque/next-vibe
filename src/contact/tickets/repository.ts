@@ -15,7 +15,6 @@ import "server-only";
 import {
   and,
   count,
-  countDistinct,
   desc,
   eq,
   exists,
@@ -1102,15 +1101,45 @@ export class SupportTicketRepository {
         'lead:' || ${contacts.leadId}::text,
         'ticket:' || ${contacts.id}::text
       )`;
-      const [rows, [total], summary, replyTimes] = await Promise.all([
+      const waitingSinceExpr =
+        sql<Date>`case when ${needsReplyCondition} then ${firstUnansweredAt} end`.mapWith(
+          contacts.createdAt,
+        );
+      const matchedPeople = db
+        .selectDistinct({ key: requesterKey })
+        .from(contacts)
+        .where(where);
+      const waitingRequests = data.needsReply
+        ? db
+            .select({
+              key: requesterKey,
+              name: contacts.name,
+              ticketNumber: contacts.ticketNumber,
+              message: contacts.message,
+              subject: contacts.subject,
+              status: contacts.status,
+              waitingSince: waitingSinceExpr,
+              matches: sql<boolean>`(${where})`,
+            })
+            .from(contacts)
+            .where(
+              and(
+                inArray(contacts.status, OPEN_TICKET_STATUSES),
+                inArray(requesterKey, matchedPeople),
+              ),
+            )
+            .orderBy(
+              sql`${waitingSinceExpr} asc nulls last`,
+              contacts.createdAt,
+              contacts.ticketNumber,
+            )
+        : undefined;
+      const [rows, [total], summary, replyTimes, requests] = await Promise.all([
         db
           .select({
             contact: contacts,
             needsReply: needsReplyCondition,
-            waitingSince:
-              sql<Date>`case when ${needsReplyCondition} then ${firstUnansweredAt} end`.mapWith(
-                contacts.createdAt,
-              ),
+            waitingSince: waitingSinceExpr,
           })
           .from(contacts)
           .where(where)
@@ -1119,32 +1148,55 @@ export class SupportTicketRepository {
               ? [desc(contacts.createdAt), desc(contacts.ticketNumber)]
               : [
                   desc(needsReplyCondition),
-                  sql`case when ${needsReplyCondition} then ${firstUnansweredAt} end asc nulls last`,
+                  sql`${waitingSinceExpr} asc nulls last`,
                   desc(contacts.lastActivityAt),
                   desc(contacts.ticketNumber),
                 ]),
           )
           .limit(limit)
           .offset(offset),
-        db
-          .select({
-            value: count(),
-            waitingPeople: data.needsReply
-              ? countDistinct(requesterKey)
-              : sql<null>`null`,
-          })
-          .from(contacts)
-          .where(where),
+        data.needsReply
+          ? []
+          : db
+              .select({
+                value: count(),
+              })
+              .from(contacts)
+              .where(where),
         summarize(),
         times(),
+        waitingRequests,
       ]);
+      type Person = NonNullable<
+        SupportTicketsAdminListResponseOutput["waitingByPerson"]
+      >[number];
+      const people = new Map<string, Person>();
+      for (const request of requests ?? []) {
+        const { key, name, waitingSince } = request;
+        let person = people.get(key);
+        if (!person) {
+          if (!waitingSince) {
+            continue;
+          }
+          person = { name, waitingSince, tickets: [] };
+          people.set(key, person);
+        }
+        person.tickets.push({
+          ticketRef: formatTicketRef(request.ticketNumber),
+          title: ticketTitle(request, t),
+          status: request.status,
+          waitingSince,
+        });
+      }
       const tickets = rows.map(({ contact }) => contact);
       const [stats, names, details] = await Promise.all([
         messageStats(tickets.map((row) => row.id)),
         assigneeNames(tickets.map((row) => row.assignedToUserId)),
         feedbackDetails(tickets),
       ]);
-      const totalCount = total?.value ?? 0;
+      const totalCount = requests
+        ? requests.filter(({ matches }) => matches).length
+        : (total?.value ?? 0);
       return success({
         tickets: rows.map(({ contact: row, needsReply, waitingSince }) => {
           return {
@@ -1159,7 +1211,8 @@ export class SupportTicketRepository {
           };
         }),
         ...summary,
-        waitingPeople: total?.waitingPeople ?? undefined,
+        waitingPeople: requests ? people.size : undefined,
+        waitingByPerson: requests ? [...people.values()] : undefined,
         firstReplyTime: replyTimes?.summary,
         longestReplyTimes: replyTimes?.longest,
         paginationInfo: {

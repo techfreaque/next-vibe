@@ -213,6 +213,27 @@ const fields = customWidgetObject({
       hidden: true,
       schema: z.number().optional(),
     }),
+    waitingByPerson: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "admin.workflow.byPerson",
+      hidden: true,
+      schema: z
+        .array(
+          z.object({
+            name: z.string(),
+            waitingSince: z.coerce.date(),
+            tickets: z.array(
+              z.object({
+                ticketRef: z.string(),
+                title: z.string(),
+                status: z.enum(ContactStatus),
+                waitingSince: z.coerce.date().nullable(),
+              }),
+            ),
+          }),
+        )
+        .optional(),
+    }),
     countsByStatus: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "admin.list.countsByStatus",

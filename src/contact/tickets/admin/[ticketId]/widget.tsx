@@ -9,6 +9,7 @@ import {
   formatSimpleDate,
   formatTimestamp,
 } from "next-vibe/core/i18n/core/localization-utils";
+import { parseJsonData } from "next-vibe/core/utils/json";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -32,6 +33,11 @@ import {
   downloadFile,
   supportsTextFileDownload,
 } from "next-vibe/ui/lib/download";
+import {
+  getSessionItem,
+  removeSessionItem,
+  setSessionItem,
+} from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
@@ -61,7 +67,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useState, useSyncExternalStore } from "react";
 
 import type { UploadedMailAttachment } from "@/messenger/system-mailbox/attachment-fields";
 import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
@@ -327,6 +333,10 @@ function TicketCustomerFacts({
   );
 }
 
+type ReplyReceipt = typeof replyDefinitions.POST.types.ResponseOutput;
+
+const subscribeNever = (): (() => void) => () => undefined;
+
 export function SupportTicketAdminWidget(): JSX.Element {
   const value = useWidgetValue<typeof definitions.GET>();
   const t = useWidgetTranslation<typeof definitions.GET>();
@@ -348,10 +358,17 @@ export function SupportTicketAdminWidget(): JSX.Element {
   const [solveWithReply, setSolveWithReply] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [reasonError, setReasonError] = useState(false);
-  const [savedReply, setSavedReply] = useState<
-    typeof replyDefinitions.POST.types.ResponseOutput | null
-  >(null);
+  const [savedReply, setSavedReply] = useState<ReplyReceipt | null>(null);
   const [updated, setUpdated] = useState(false);
+  const receiptKey =
+    !user.isPublic && value
+      ? `support-receipt:${user.id}:${value.ticket.id}`
+      : undefined;
+  const storedReceipt = useSyncExternalStore(
+    subscribeNever,
+    () => (receiptKey ? getSessionItem(receiptKey, logger) : null),
+    () => null,
+  );
 
   if (!value) {
     return (
@@ -363,6 +380,24 @@ export function SupportTicketAdminWidget(): JSX.Element {
     );
   }
   const { ticket, requester, messages, supportAgents, attachedChat } = value;
+  const receipt = ((): ReplyReceipt | null => {
+    if (savedReply || !storedReceipt) {
+      return savedReply;
+    }
+    try {
+      const result = replyDefinitions.POST.responseSchema.safeParse(
+        parseJsonData(storedReceipt),
+      );
+      const lastMessage = messages.at(-1);
+      return result.success &&
+        result.data.messageId === lastMessage?.id &&
+        result.data.ticketStatus === ticket.status
+        ? result.data
+        : null;
+    } catch {
+      return null;
+    }
+  })();
   const isCli = isCliPlatform(platform) || platform === Platform.MCP;
   const editable = interactive && !responseOnly && !isCli;
   const replyWillWait =
@@ -377,9 +412,10 @@ export function SupportTicketAdminWidget(): JSX.Element {
   };
 
   const refreshQueue = async (): Promise<void> => {
-    await read?.refetch();
-    const { default: list } = await import("../list/definition");
-    await apiClient.refetchEndpointVariants(list.GET, logger);
+    await Promise.all([
+      read?.refetch(),
+      apiClient.refetchEndpointVariants(listDefinitions.GET, logger, "all"),
+    ]);
   };
 
   const update = async (
@@ -388,6 +424,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
     setUpdateError(null);
     setUpdated(false);
     setSavedReply(null);
+    if (receiptKey) {
+      removeSessionItem(receiptKey, logger);
+    }
     setUpdating(true);
     const { default: adminDefinitions } = await import("./definition");
     const response = await apiClient.mutate(
@@ -420,6 +459,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
     attachments: UploadedMailAttachment[],
   ): Promise<string | null> => {
     setSavedReply(null);
+    if (receiptKey) {
+      removeSessionItem(receiptKey, logger);
+    }
     setUpdated(false);
     const response = await apiClient.mutate(
       replyDefinitions.POST,
@@ -447,6 +489,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
     setSecondReplyReason("");
     setSolveWithReply(false);
     await refreshQueue();
+    if (receiptKey) {
+      setSessionItem(receiptKey, JSON.stringify(response.data), logger);
+    }
     setSavedReply(response.data);
     return null;
   };
@@ -715,80 +760,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
               </Label>
             </Div>
           )}
-          <Details className="text-sm">
-            <Summary className="cursor-pointer text-muted-foreground">
-              {replyKind === TicketReplyKind.REPLY
-                ? t("admin.workflow.more")
-                : t(replyKind)}
-            </Summary>
-            <Span className="block font-medium">
-              {t("admin.workflow.otherMessages")}
-            </Span>
-            <Div className="flex flex-row flex-wrap gap-1">
-              {REPLY_KINDS.map((kind) => (
-                <Button
-                  key={kind}
-                  type="button"
-                  size="sm"
-                  variant={kind === replyKind ? "secondary" : "ghost"}
-                  aria-pressed={kind === replyKind}
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => {
-                    setReplyKind(kind);
-                    setReasonError(false);
-                  }}
-                >
-                  {t(kind)}
-                </Button>
-              ))}
-            </Div>
-            {replyKind === TicketReplyKind.REPLY && (
-              <Div className="flex flex-col gap-2">
-                <Div className="mt-2 flex flex-row items-center gap-2">
-                  <Checkbox
-                    id="ticket-second-reply"
-                    checked={allowSecondReply}
-                    onCheckedChange={(checked) => {
-                      setAllowSecondReply(checked);
-                      setReasonError(false);
-                    }}
-                  />
-                  <Label htmlFor="ticket-second-reply">
-                    {t("replyProtection.allowSecondReply")}
-                  </Label>
-                </Div>
-                {allowSecondReply && (
-                  <Div className="flex flex-col gap-1">
-                    <Label htmlFor="ticket-second-reply-reason">
-                      {t("replyProtection.secondReplyReason")}
-                    </Label>
-                    <Input
-                      id="ticket-second-reply-reason"
-                      value={secondReplyReason}
-                      onChangeText={(text) => {
-                        setSecondReplyReason(text);
-                        setReasonError(false);
-                      }}
-                      aria-invalid={reasonError}
-                      aria-describedby={
-                        reasonError ? "ticket-reply-reason-error" : undefined
-                      }
-                      maxLength={1000}
-                    />
-                    {reasonError && (
-                      <Span
-                        id="ticket-reply-reason-error"
-                        role="alert"
-                        className="text-sm text-destructive"
-                      >
-                        {t("admin.workflow.reasonRequired")}
-                      </Span>
-                    )}
-                  </Div>
-                )}
-              </Div>
-            )}
-          </Details>
         </Div>
       }
     />
@@ -814,7 +785,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
   };
 
   const latest =
-    messages.find(({ id }) => id === savedReply?.messageId) ??
+    messages.find(({ id }) => id === receipt?.messageId) ??
     messages.findLast(
       ({ authorType }) => authorType !== TicketAuthorType.NOTE,
     ) ??
@@ -872,8 +843,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
           footer={messageNote}
         />
       )}
-      {savedReply && (
-        <ReplyConfirmation reply={savedReply} t={t}>
+      {receipt && (
+        <ReplyConfirmation reply={receipt} t={t}>
           <Button type="button" onClick={openQueue}>
             {t("widget.backToList")}
           </Button>
@@ -1010,11 +981,82 @@ export function SupportTicketAdminWidget(): JSX.Element {
   );
 
   const more = (
-    <Details className="min-w-0">
+    <Details className="min-w-0" open={reasonError || undefined}>
       <Summary className="cursor-pointer text-sm font-semibold">
         {t("admin.workflow.more")}
       </Summary>
       <Div className="mt-3 flex flex-col gap-3">
+        {editable && (
+          <Div className="flex flex-col gap-1">
+            <Span className="block font-medium">
+              {t("admin.workflow.otherMessages")}
+            </Span>
+            <Div className="flex flex-row flex-wrap gap-1">
+              {REPLY_KINDS.map((kind) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  size="sm"
+                  variant={kind === replyKind ? "secondary" : "ghost"}
+                  aria-pressed={kind === replyKind}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => {
+                    setReplyKind(kind);
+                    setReasonError(false);
+                  }}
+                >
+                  {t(kind)}
+                </Button>
+              ))}
+            </Div>
+            {replyKind === TicketReplyKind.REPLY && (
+              <Div className="flex flex-col gap-2">
+                <Div className="mt-2 flex flex-row items-center gap-2">
+                  <Checkbox
+                    id="ticket-second-reply"
+                    checked={allowSecondReply}
+                    onCheckedChange={(checked) => {
+                      setAllowSecondReply(checked);
+                      setReasonError(false);
+                    }}
+                  />
+                  <Label htmlFor="ticket-second-reply">
+                    {t("replyProtection.allowSecondReply")}
+                  </Label>
+                </Div>
+                {allowSecondReply && (
+                  <Div className="flex flex-col gap-1">
+                    <Label htmlFor="ticket-second-reply-reason">
+                      {t("replyProtection.secondReplyReason")}
+                    </Label>
+                    <Input
+                      id="ticket-second-reply-reason"
+                      value={secondReplyReason}
+                      onChangeText={(text) => {
+                        setSecondReplyReason(text);
+                        setReasonError(false);
+                      }}
+                      aria-invalid={reasonError}
+                      aria-describedby={
+                        reasonError ? "ticket-reply-reason-error" : undefined
+                      }
+                      maxLength={1000}
+                    />
+                    {reasonError && (
+                      <Span
+                        id="ticket-reply-reason-error"
+                        role="alert"
+                        className="text-sm text-destructive"
+                      >
+                        {t("admin.workflow.reasonRequired")}
+                      </Span>
+                    )}
+                  </Div>
+                )}
+              </Div>
+            )}
+          </Div>
+        )}
         {transcript && (
           <Details className="rounded-lg border p-3">
             <Summary className="cursor-pointer text-sm font-semibold">

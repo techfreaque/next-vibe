@@ -72,6 +72,7 @@ export function SupportQueueControls({
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const [showTickets, setShowTickets] = useState(false);
   const [showTimes, setShowTimes] = useState(false);
   const [showAllFigures, setShowAllFigures] = useState(false);
   const embedded = Boolean(
@@ -84,7 +85,9 @@ export function SupportQueueControls({
     waiting && (form?.watch("paginationInfo.page") ?? 1) === 1
       ? value?.tickets[0]
       : undefined;
-  const oldest = first?.waitingSince;
+  const people = waiting ? value?.waitingByPerson : undefined;
+  const oldest = people?.[0]?.waitingSince ?? first?.waitingSince;
+  const oldestTicket = people?.[0]?.tickets[0]?.ticketRef ?? first?.ticketRef;
   const count = new Intl.NumberFormat(stableIntlLocale(locale));
   const openTicket = (ticketId: string): void => {
     void import("../[ticketId]/definition").then(({ default: detail }) =>
@@ -114,6 +117,52 @@ export function SupportQueueControls({
           </Span>
         ) : undefined;
       }}
+      body={
+        people?.length && !showTickets ? (
+          <Div className="divide-y overflow-hidden rounded-xl border bg-card">
+            {people.map((person) => (
+              <Div
+                key={person.tickets[0]?.ticketRef}
+                className="flex flex-col gap-1 px-4 py-3"
+              >
+                <Div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <Span className="font-semibold">{person.name}</Span>
+                  <Span className="text-sm text-muted-foreground">
+                    {t("admin.list.waitingSince")}{" "}
+                    {elapsedWait(person.waitingSince, locale)}
+                  </Span>
+                </Div>
+                {person.tickets.map((ticket) => (
+                  <Div
+                    key={ticket.ticketRef}
+                    className="flex flex-wrap items-center gap-x-2"
+                  >
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto min-h-8 max-w-full justify-start whitespace-normal px-0 text-start"
+                      onClick={() => openTicket(ticket.ticketRef)}
+                    >
+                      {`${ticket.ticketRef} · ${ticket.title}`}
+                    </Button>
+                    <TicketStatusPill
+                      status={ticket.status}
+                      t={t}
+                      audience="support"
+                    />
+                    {person.tickets.length > 1 && ticket.waitingSince && (
+                      <Span className="text-sm text-muted-foreground">
+                        {t("admin.list.waitingSince")}{" "}
+                        {elapsedWait(ticket.waitingSince, locale)}
+                      </Span>
+                    )}
+                  </Div>
+                ))}
+              </Div>
+            ))}
+          </Div>
+        ) : undefined
+      }
       toolbarLeading={
         !embedded &&
         value?.view && (
@@ -157,14 +206,27 @@ export function SupportQueueControls({
                   </Span>
                 )}
               </Div>
-              {first && (
-                <Button
-                  type="button"
-                  onClick={() => openTicket(first.ticketRef)}
-                >
-                  {t("admin.workflow.answerOldest")}
-                </Button>
-              )}
+              <Div className="flex flex-wrap gap-2">
+                {oldestTicket && (
+                  <Button
+                    type="button"
+                    onClick={() => openTicket(oldestTicket)}
+                  >
+                    {t("admin.workflow.answerOldest")}
+                  </Button>
+                )}
+                {Boolean(people?.length) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowTickets(!showTickets)}
+                  >
+                    {showTickets
+                      ? t("admin.workflow.byPerson")
+                      : t("admin.workflow.byTicket")}
+                  </Button>
+                )}
+              </Div>
             </Div>
           )}
           {showTimes && (

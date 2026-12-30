@@ -317,6 +317,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Czas oczekiwania każdej osoby",
+      byTicket: "Pokaż poszczególne zgłoszenia",
       waitingPeople: "Osoby czekające na odpowiedź: {{count}}",
       replyHistory: "Dotychczasowe czasy odpowiedzi",
       allFigures: "Pokaż wszystkie liczby",
@@ -442,7 +444,7 @@ export const translations: typeof enTranslations = {
       response: {
         mailed: "Odpowiedź zapisana w {{ticketRef}} i wysłana klientowi.",
         noAddress:
-          "Odpowiedź zapisana w {{ticketRef}}. Klient nie podał adresu e-mail, więc zobaczy ją tylko w zgłoszeniu.",
+          "Zapisano odpowiedź na zgłoszenie {{ticketRef}}. Nie wysłano e-maila.",
         mailFailed:
           "Odpowiedź zapisana w {{ticketRef}}, ale mail do klienta nie doszedł. Sprawdź log błędów i wyślij ponownie.",
         note: "Notatka wewnętrzna zapisana w {{ticketRef}}.",
@@ -522,7 +524,8 @@ export const translations: typeof enTranslations = {
         placeholder: "Odpowiedz klientowi…",
         send: "Wyślij odpowiedź",
         hint: "Trafi na {{email}} i do zgłoszenia.",
-        noEmail: "Brak e-maila: klient zobaczy to tylko w zgłoszeniu.",
+        noEmail:
+          "Brakuje adresu e-mail. Twoja odpowiedź zostanie zapisana tutaj.",
       },
       note: {
         placeholder: "Notatka dla zespołu supportu…",

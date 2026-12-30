@@ -313,6 +313,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Čakanie podľa osoby",
+      byTicket: "Zobraziť jednotlivé požiadavky",
       waitingPeople: "Ľudia čakajúci na odpoveď: {{count}}",
       replyHistory: "Doterajšie časy odpovedí",
       allFigures: "Zobraziť všetky údaje",
@@ -439,7 +441,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Odpoveď je uložená v {{ticketRef}} a odoslaná zákazníkovi e-mailom.",
         noAddress:
-          "Odpoveď je uložená v {{ticketRef}}. Zákazník nezadal e-mail, uvidí ju len pri tikete.",
+          "Tvoja odpoveď na {{ticketRef}} je uložená. E-mail sa neodoslal.",
         mailFailed:
           "Odpoveď je uložená v {{ticketRef}}, ale e-mail zákazníkovi sa neodoslal. Pozrite sa do logu chýb a pošlite ho znova.",
         note: "Interná poznámka je uložená v {{ticketRef}}.",
@@ -519,7 +521,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Odpoveď zákazníkovi…",
         send: "Odoslať odpoveď",
         hint: "Pôjde na {{email}} a uloží sa k tiketu.",
-        noEmail: "Žiadny e-mail: zákazník to uvidí len pri tikete.",
+        noEmail: "Chýba e-mailová adresa. Tvoja odpoveď sa uloží sem.",
       },
       note: {
         placeholder: "Poznámka pre tím podpory…",

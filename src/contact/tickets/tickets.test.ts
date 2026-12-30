@@ -1048,10 +1048,11 @@ describe("support tickets", () => {
   it("counts people across every page of the waiting requests", async () => {
     const search = `Waiting population ${stamp}`;
     const rows = await db.insert(contacts).values([
-      { userId: owner.user.id },
-      { userId: owner.user.id, email: "alternate@example.com" },
-      { email: "person@example.com" },
-      { email: " Person@Example.com " },
+      { userId: owner.user.id, createdAt: new Date("2024-01-02T00:00:00Z") },
+      { userId: owner.user.id, email: "alternate@example.com", createdAt: new Date("2024-01-01T00:00:00Z") },
+      { userId: owner.user.id, name: "Other open request", message: "Other open request", status: ContactStatus.WAITING_FOR_USER },
+      { email: `person-${stamp}@example.com` },
+      { email: ` Person-${stamp}@Example.com ` },
       {},
       { status: ContactStatus.RESOLVED },
     ].map((request) => ({
@@ -1061,6 +1062,14 @@ describe("support tickets", () => {
       ...request,
     }))).returning({ id: contacts.id });
     createdContactIds.push(...rows.map(({ id }) => id));
+    const answered = rows[2];
+    if (answered) {
+      await db.insert(contactTicketMessages).values({
+        contactId: answered.id,
+        authorType: TicketAuthorType.SUPPORT,
+        body: "Waiting for the customer to reply.",
+      });
+    }
     const queue = await SupportTicketRepository.listAdmin({
       search,
       needsReply: true,
@@ -1069,6 +1078,14 @@ describe("support tickets", () => {
     expect(queue.success && queue.data.tickets).toHaveLength(1);
     expect(queue.success && queue.data.paginationInfo.totalCount).toBe(5);
     expect(queue.success && queue.data.waitingPeople).toBe(3);
+    const groups = queue.success ? queue.data.waitingByPerson : undefined;
+    expect(groups).toHaveLength(3);
+    expect(groups?.[0]?.waitingSince).toEqual(new Date("2024-01-01T00:00:00Z"));
+    expect(groups?.[0]?.tickets).toContainEqual(expect.objectContaining({
+      title: "Other open request",
+      waitingSince: null,
+    }));
+    expect(groups?.slice(1).map((person) => person.tickets.length).sort()).toEqual([1, 2]);
   });
 
   it("support assigns tickets to admins; a reply takes an unassigned ticket", async () => {

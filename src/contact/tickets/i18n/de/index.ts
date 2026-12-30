@@ -319,6 +319,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Wartezeit je Person",
+      byTicket: "Einzelne Anfragen ansehen",
       waitingPeople: "Personen ohne Antwort: {{count}}",
       replyHistory: "Bisherige Antwortzeiten",
       allFigures: "Alle Zahlen anzeigen",
@@ -450,7 +452,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Deine Antwort zu {{ticketRef}} wurde gespeichert und per E-Mail verschickt.",
         noAddress:
-          "Deine Antwort zu {{ticketRef}} wurde gespeichert. Der Kunde kann sie in seiner Anfrage lesen.",
+          "Deine Antwort zu {{ticketRef}} wurde gespeichert. Es wurde keine E-Mail verschickt.",
         mailFailed:
           "Deine Antwort steht in {{ticketRef}}. Die E-Mail ist fehlgeschlagen. Prüfe die Zustellung.",
         note: "Interne Notiz in {{ticketRef}} gespeichert.",
@@ -532,7 +534,7 @@ export const translations: typeof enTranslations = {
         send: "Antwort senden",
         hint: "Deine Antwort geht an {{email}} und bleibt im Verlauf.",
         noEmail:
-          "Der Kunde liest deine Antwort in der Anfrage. Eine E-Mail-Adresse fehlt.",
+          "Eine E-Mail-Adresse fehlt. Deine Antwort wird hier gespeichert.",
       },
       note: {
         placeholder: "Notiz für dein Team…",

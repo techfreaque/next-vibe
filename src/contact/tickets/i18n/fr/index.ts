@@ -320,6 +320,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Attente par personne",
+      byTicket: "Voir chaque demande séparément",
       waitingPeople: "Personnes en attente de réponse : {{count}}",
       replyHistory: "Délais de réponse passés",
       allFigures: "Afficher tous les chiffres",
@@ -448,7 +450,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Réponse enregistrée sur {{ticketRef}} et envoyée au client par e-mail.",
         noAddress:
-          "Réponse enregistrée sur {{ticketRef}}. Le client n'a pas laissé d'adresse e-mail : il ne la verra que sur le ticket.",
+          "Ta réponse à {{ticketRef}} a été enregistrée. Aucun e-mail n’a été envoyé.",
         mailFailed:
           "Réponse enregistrée sur {{ticketRef}}, mais l'e-mail au client a échoué. Consultez le journal des erreurs et renvoyez-le.",
         note: "Note interne enregistrée sur {{ticketRef}}.",
@@ -529,7 +531,7 @@ export const translations: typeof enTranslations = {
         send: "Envoyer la réponse",
         hint: "Part à {{email}} et sur le ticket.",
         noEmail:
-          "Aucun e-mail enregistré : le client ne la verra que sur le ticket.",
+          "Il manque une adresse e-mail. Ta réponse sera enregistrée ici.",
       },
       note: {
         placeholder: "Note pour l'équipe support…",

@@ -309,6 +309,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "हर व्यक्ति का इंतज़ार",
+      byTicket: "अलग-अलग अनुरोध देखें",
       waitingPeople: "जवाब का इंतज़ार कर रहे लोग: {{count}}",
       replyHistory: "पहले दिए गए जवाबों का समय",
       allFigures: "सभी आँकड़े दिखाएँ",
@@ -433,7 +435,7 @@ export const translations: typeof enTranslations = {
       response: {
         mailed: "जवाब {{ticketRef}} पर सेव हुआ और ग्राहक को ईमेल हो गया।",
         noAddress:
-          "जवाब {{ticketRef}} पर सेव हुआ। ग्राहक ने ईमेल नहीं दिया, इसलिए वे इसे सिर्फ़ टिकट पर देखेंगे।",
+          "{{ticketRef}} पर आपका जवाब सहेज दिया गया। कोई ईमेल नहीं भेजा गया।",
         mailFailed:
           "जवाब {{ticketRef}} पर सेव हुआ, लेकिन ग्राहक को ईमेल नहीं जा सका। एरर लॉग देखें और फिर से भेजें।",
         note: "इंटरनल नोट {{ticketRef}} पर सेव हुआ।",
@@ -513,7 +515,7 @@ export const translations: typeof enTranslations = {
         placeholder: "ग्राहक को जवाब लिखें…",
         send: "जवाब भेजें",
         hint: "{{email}} पर जाएगा और टिकट पर भी दिखेगा।",
-        noEmail: "कोई ईमेल नहीं है: ग्राहक इसे सिर्फ़ टिकट पर देखेगा।",
+        noEmail: "ईमेल पता उपलब्ध नहीं है। आपका जवाब यहीं सहेजा जाएगा।",
       },
       note: {
         placeholder: "सपोर्ट टीम के लिए नोट…",

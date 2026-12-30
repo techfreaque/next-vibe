@@ -105,6 +105,10 @@ describe("E2E: support queue", () => {
         name: t("widget.composer.reply.placeholder"),
       });
       const body = "Here is the requested checklist.";
+      await draft.waitFor();
+      const more = page.getByText(t("admin.workflow.more"), { exact: true }).and(page.locator("summary"));
+      await more.waitFor();
+      expect(await more.count()).toBe(1);
       await draft.fill(body);
       await page.reload();
       await draft.waitFor();
@@ -120,13 +124,16 @@ describe("E2E: support queue", () => {
       expect(await draft.inputValue()).toBe(body);
       await page.getByRole("checkbox", { name: t("resolve.titleShort") }).check();
       await page.getByRole("button", { name: t("admin.workflow.sendAndSolve") }).click();
-      await page.getByText(t("admin.workflow.currentStatus", {
-        status: t(ContactStatus.RESOLVED),
-      }), { exact: true }).waitFor();
+      const confirmation = page.locator('[aria-live="polite"]').filter({
+        hasText: t("admin.workflow.currentStatus", { status: t(ContactStatus.RESOLVED) }),
+      });
+      await confirmation.waitFor();
+      await page.getByRole("button", { name: t("widget.backToList") }).waitFor();
       await page.getByRole("link", { name: "checklist.txt" }).waitFor();
 
       await page.reload();
       await draft.waitFor();
+      await confirmation.waitFor();
       expect(await draft.inputValue()).toBe("");
       await page.getByRole("link", { name: "checklist.txt" }).waitFor();
     },

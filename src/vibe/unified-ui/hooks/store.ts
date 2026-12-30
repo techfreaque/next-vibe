@@ -632,9 +632,11 @@ export const apiClient = {
   refetchEndpointVariants: async (
     endpoint: CreateApiEndpointAny,
     logger: EndpointLogger,
+    refetchType: "active" | "all" = "active",
   ): Promise<void> => {
     const key = buildKey("query", endpoint, undefined, logger, undefined);
     await queryClient.invalidateQueries({
+      refetchType,
       predicate: ({ queryKey: [candidate] }) =>
         typeof candidate === "string" &&
         (matchesCollectionQueryScope(candidate, key) ||

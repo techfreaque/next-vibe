@@ -318,6 +318,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Espera por persona",
+      byTicket: "Ver solicitudes por separado",
       waitingPeople: "Personas que esperan respuesta: {{count}}",
       replyHistory: "Tiempos de respuesta anteriores",
       allFigures: "Mostrar todas las cifras",
@@ -445,7 +447,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Respuesta guardada en {{ticketRef}} y enviada al cliente por correo.",
         noAddress:
-          "Respuesta guardada en {{ticketRef}}. El cliente no dejó correo, así que solo la verá en el ticket.",
+          "Se guardó tu respuesta a {{ticketRef}}. No se envió ningún correo.",
         mailFailed:
           "Respuesta guardada en {{ticketRef}}, pero el correo al cliente falló. Revisa el registro de errores y vuelve a enviarlo.",
         note: "Nota interna guardada en {{ticketRef}}.",
@@ -525,8 +527,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Responde al cliente…",
         send: "Enviar respuesta",
         hint: "Se envía a {{email}} y queda en el ticket.",
-        noEmail:
-          "No hay correo registrado: el cliente solo lo verá en el ticket.",
+        noEmail: "Falta la dirección de correo. Tu respuesta se guardará aquí.",
       },
       note: {
         placeholder: "Nota para el equipo de soporte…",

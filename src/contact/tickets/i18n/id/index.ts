@@ -318,6 +318,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Waktu tunggu per orang",
+      byTicket: "Lihat setiap permintaan",
       waitingPeople: "Orang yang menunggu jawaban: {{count}}",
       replyHistory: "Riwayat waktu tanggapan",
       allFigures: "Tampilkan semua angka",
@@ -445,7 +447,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Balasan tersimpan di {{ticketRef}} dan sudah dikirim ke email pelanggan.",
         noAddress:
-          "Balasan tersimpan di {{ticketRef}}. Pelanggan tidak memberikan email, jadi mereka hanya melihatnya di tiket.",
+          "Balasanmu untuk {{ticketRef}} sudah disimpan. Tidak ada email yang dikirim.",
         mailFailed:
           "Balasan tersimpan di {{ticketRef}}, tetapi email ke pelanggan gagal terkirim. Periksa log error lalu kirim ulang.",
         note: "Catatan internal tersimpan di {{ticketRef}}.",
@@ -525,7 +527,8 @@ export const translations: typeof enTranslations = {
         placeholder: "Balas pelanggan…",
         send: "Kirim balasan",
         hint: "Dikirim ke {{email}} dan disimpan di tiket.",
-        noEmail: "Tidak ada email: pelanggan hanya melihat ini di tiket.",
+        noEmail:
+          "Alamat email belum tercatat. Balasanmu akan disimpan di sini.",
       },
       note: {
         placeholder: "Catatan untuk tim dukungan…",

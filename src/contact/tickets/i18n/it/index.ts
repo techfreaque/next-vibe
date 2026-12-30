@@ -319,6 +319,8 @@ export const translations: typeof enTranslations = {
   },
   admin: {
     workflow: {
+      byPerson: "Attesa per persona",
+      byTicket: "Vedi le singole richieste",
       waitingPeople: "Persone in attesa di risposta: {{count}}",
       replyHistory: "Tempi di risposta passati",
       allFigures: "Mostra tutti i dati",
@@ -446,7 +448,7 @@ export const translations: typeof enTranslations = {
         mailed:
           "Risposta salvata in {{ticketRef}} e inviata al cliente via email.",
         noAddress:
-          "Risposta salvata in {{ticketRef}}. Il cliente non ha lasciato un indirizzo email, quindi la vede solo nel ticket.",
+          "La tua risposta a {{ticketRef}} è stata salvata. Non è stata inviata alcuna email.",
         mailFailed:
           "La risposta è stata salvata in {{ticketRef}}, ma l’email al cliente non è partita. Controlla il registro degli errori e inviala di nuovo.",
         note: "Nota interna salvata in {{ticketRef}}.",
@@ -526,8 +528,7 @@ export const translations: typeof enTranslations = {
         placeholder: "Rispondi al cliente…",
         send: "Invia risposta",
         hint: "Va a {{email}} e resta nel ticket.",
-        noEmail:
-          "Nessuna email registrata: il cliente lo vede solo nel ticket.",
+        noEmail: "Manca l’indirizzo email. La tua risposta sarà salvata qui.",
       },
       note: {
         placeholder: "Nota per il team di assistenza…",

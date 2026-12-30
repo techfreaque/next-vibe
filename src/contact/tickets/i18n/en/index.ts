@@ -309,6 +309,8 @@ export const translations = {
   },
   admin: {
     workflow: {
+      byPerson: "Waiting by person",
+      byTicket: "View individual requests",
       waitingPeople: "People waiting for a reply: {{count}}",
       replyHistory: "Past response times",
       allFigures: "Show all figures",
@@ -433,8 +435,7 @@ export const translations = {
       },
       response: {
         mailed: "Reply saved on {{ticketRef}} and mailed to the customer.",
-        noAddress:
-          "Reply saved on {{ticketRef}}. The customer left no email address, so they only see it on the ticket.",
+        noAddress: "Your reply to {{ticketRef}} was saved. No email was sent.",
         mailFailed:
           "Reply saved on {{ticketRef}}, but the mail to the customer failed. Check the error log and send it again.",
         note: "Internal note saved on {{ticketRef}}.",
@@ -514,7 +515,7 @@ export const translations = {
         placeholder: "Reply to the customer…",
         send: "Send reply",
         hint: "Goes to {{email}} and onto the ticket.",
-        noEmail: "No email on file: the customer sees this on the ticket only.",
+        noEmail: "No email address is on file. Your reply will be saved here.",
       },
       note: {
         placeholder: "Note for the support team…",
