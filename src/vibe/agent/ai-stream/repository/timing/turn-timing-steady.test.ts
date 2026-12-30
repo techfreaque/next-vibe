@@ -3551,6 +3551,74 @@ it("names why the text was held in the held-output warning", () => {
   }
 });
 
+it.each([true, false])(
+  "distinguishes terminal provider reads from a local hold before final tool output (%s)",
+  (waitedForUpstream) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const attempt = timing.startAttempt();
+      now = 1_584;
+      attempt?.headers(200, "req_terminal_tool_output");
+      now = 10_748;
+      attempt?.observeRead(512, 1_584, "chunk");
+      attempt?.wireOutput("reasoning");
+      timing.recordSdkOutput(false);
+      now = 11_747;
+      timing.recordSdkOutput(false);
+      now = 11_979;
+      attempt?.wireOutput("text");
+      now = 26_977;
+      attempt?.observeRead(64, waitedForUpstream ? 11_979 : now, "chunk");
+      now = 37_386;
+      attempt?.observeRead(0, waitedForUpstream ? 26_977 : now, "eof");
+      attempt?.end("eof");
+      timing.recordSdkOutput(true);
+      timing.sdkStepEnded(0, now, now, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          hasText: true,
+          finishReason: "tool-calls",
+          outputTokens: 327,
+          reasoningTokens: 115,
+          firstOutputMs: 10_622,
+          longestOutputGapMs: 25_639,
+        },
+      });
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+        ChatModelId.GAB_AI_ARYA,
+        "gab-ai",
+        "run-fixture",
+      );
+      if (waitedForUpstream) {
+        expect(warn).toHaveBeenCalledWith(
+          "[AI Stream] Slow upstream wait: gab-ai",
+          expect.objectContaining({
+            slowPhase: "provider-output-gap",
+            upstreamMs: 25_407,
+          }),
+        );
+        expect(warn).not.toHaveBeenCalledWith(
+          "[AI Stream] Slow turn phase",
+          expect.objectContaining({ slowPhase: "held-output" }),
+        );
+      } else {
+        expect(warn).toHaveBeenCalledWith(
+          "[AI Stream] Slow turn phase",
+          expect.objectContaining({ slowPhase: "held-output" }),
+        );
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
 it("counts a new assistant message's content in message-created as the turn's first delta", () => {
   const timing = new TurnTiming(performance.now());
   // A tool row's creation carries no answer content: not a delta.

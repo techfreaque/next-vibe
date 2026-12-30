@@ -148,6 +148,7 @@ export type WireOutputTiming = {
   events: number;
   toolInputEvents: number;
   toolInputTailAtMs?: number;
+  eofReadWaitMs?: number;
   longestGap?: {
     startingAtMs: number;
     ms: number;

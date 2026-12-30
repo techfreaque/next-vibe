@@ -665,10 +665,27 @@ function considerOutput(
     // with at most 1.1 s between them, but its `<tool_calls>` text was
     // held as a markup candidate, so the SDK saw a 23 s gap and the
     // warning blamed uncensored-ai.
-    const wireGapMs = singleWire ? (singleWire.longestGap?.ms ?? 0) : undefined;
+    const sdkGap = timedStep
+      ? evidence.sdkOutputWindows.get(timedStep)?.longest
+      : undefined;
+    const wireGapMs = singleWire?.longestGap?.ms ?? 0;
+    // The last tool call can reach the SDK only after the provider's final
+    // frame. Keep the part of its terminal read wait inside this SDK gap.
+    // Time between reads and time after EOF can still be our own buffering.
+    const eofWaitInGapMs =
+      singleWire?.eofReadWaitMs !== undefined &&
+      singleAttempt?.endedAtMs !== undefined &&
+      sdkGap?.endsAtToolCall
+        ? Math.max(
+            0,
+            singleWire.eofReadWaitMs -
+              Math.max(0, sdkGap.startAtMs - singleWire.lastOutputAtMs) -
+              Math.max(0, singleAttempt.endedAtMs - sdkGap.endAtMs),
+          )
+        : 0;
     const vendorOutputGapMs =
-      outputGapMs !== undefined && wireGapMs !== undefined
-        ? Math.min(outputGapMs, wireGapMs)
+      outputGapMs !== undefined && singleWire
+        ? Math.min(outputGapMs, Math.max(wireGapMs, eofWaitInGapMs))
         : outputGapMs;
     const heldGapMs =
       outputGapMs !== undefined && vendorOutputGapMs !== undefined
@@ -683,13 +700,10 @@ function considerOutput(
     const nativeTailStart =
       completion?.finishReason === "tool-calls" &&
       singleWire?.toolInputTailAtMs !== undefined &&
-      (wireGapMs ?? 0) < SLOW_PHASE_MS
+      wireGapMs < SLOW_PHASE_MS
         ? singleWire.toolInputTailAtMs
         : undefined;
     const nativeTailEnd = singleWire?.lastOutputAtMs;
-    const sdkGap = timedStep
-      ? evidence.sdkOutputWindows.get(timedStep)?.longest
-      : undefined;
     let nativeHeldUpperBound = heldGapMs;
     if (nativeTailStart !== undefined && nativeTailEnd !== undefined) {
       nativeHeldUpperBound = Math.max(
@@ -698,7 +712,7 @@ function considerOutput(
       );
       if (sdkGap && outputGapMs !== undefined) {
         const sdkGapMs = sdkGap.endAtMs - sdkGap.startAtMs;
-        if (Math.abs(sdkGapMs - outputGapMs) <= (wireGapMs ?? 0)) {
+        if (Math.abs(sdkGapMs - outputGapMs) <= wireGapMs) {
           const overlap = sdkGap.endsAtToolCall
             ? Math.max(
                 0,

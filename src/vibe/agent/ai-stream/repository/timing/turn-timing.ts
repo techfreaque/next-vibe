@@ -357,6 +357,7 @@ export class TurnTiming {
     };
     let readWaitMs = 0;
     let longestReadWaitMs = -1;
+    let tailReadWaitMs = 0;
     let readsAtOutput = 0;
     let bytesAtOutput = 0;
     let gapComments = 0;
@@ -440,6 +441,7 @@ export class TurnTiming {
         }
         readsAtOutput = reads;
         bytesAtOutput = bytes;
+        tailReadWaitMs = 0;
         gapComments = 0;
         gapControlFrames = 0;
       },
@@ -502,6 +504,13 @@ export class TurnTiming {
         }
         const now = performance.now();
         const waitMs = now - startedAt;
+        const wire = this.evidence.providerWireOutput.get(attempt);
+        if (wire) {
+          tailReadWaitMs += Math.max(
+            0,
+            now - Math.max(startedAt, this.startedAt + wire.lastOutputAtMs),
+          );
+        }
         readWaitMs += waitMs;
         attempt.bodyReadCount = (attempt.bodyReadCount ?? 0) + 1;
         attempt.bodyBytes = (attempt.bodyBytes ?? 0) + bytes;
@@ -525,6 +534,10 @@ export class TurnTiming {
           recordOwnStall();
           attempt.endedAtMs = this.offset();
           attempt.endReason = reason;
+          const wire = this.evidence.providerWireOutput.get(attempt);
+          if (reason === "eof" && wire && tailReadWaitMs >= 1) {
+            wire.eofReadWaitMs = Math.round(tailReadWaitMs);
+          }
           if (failure) {
             this.evidence.providerTransportFailures.set(attempt, failure);
           }
