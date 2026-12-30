@@ -50,8 +50,8 @@ const { GET } = createEndpoint({
         figures: "pipelineReport.figures",
       }),
       openCount: scalar("inquiry.openInquiries"),
-      openRevenue: scalar("inquiry.possibleSales"),
-      openWeighted: scalar("inquiry.likelySales"),
+      openRevenue: scalar("response.revenueTotals"),
+      openWeighted: scalar("response.weightedTotals"),
       todayCalls: senseFigureField(scopedTranslation, "groups", {
         label: "inquiry.todayCalls",
       }),

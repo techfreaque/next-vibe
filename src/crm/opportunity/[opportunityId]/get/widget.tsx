@@ -223,6 +223,7 @@ export function CrmOpportunityGetWidget({
       activity.dueDate !== null,
   );
   const nextCallDate = nextCall?.dueDate;
+  const needsFollowUp = isOpen && nextCall === undefined;
   const next =
     !canWrite || data.status === OpportunityStatus.LOST
       ? undefined
@@ -253,9 +254,15 @@ export function CrmOpportunityGetWidget({
     <>
       {isOpen && (
         <>
+          {needsFollowUp && (
+            <Button type="button" size="sm" onClick={scheduleActivity}>
+              {t("inquiry.scheduleCall")}
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
+            variant={needsFollowUp ? "outline" : "default"}
             onClick={() => {
               const today = new Date().toISOString().slice(0, 10);
               recordCall(

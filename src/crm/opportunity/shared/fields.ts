@@ -103,7 +103,7 @@ export const opportunityEditableFields = {
   expectedRevenue: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.NUMBER,
-    label: "fields.expectedRevenue.label" as const,
+    label: "response.expectedRevenue" as const,
     description: "fields.expectedRevenue.description" as const,
     placeholder: "fields.expectedRevenue.placeholder" as const,
     columns: 6,

@@ -238,7 +238,7 @@ export function CrmPipelineWidget(): JSX.Element {
           title={title}
           subtitle={
             data && data.revenueTotals.length > 0
-              ? `${t("opportunityList.widget.expected")} ${totals(data.revenueTotals)} · ${t("opportunityList.widget.weighted")} ${totals(data.weightedTotals)}`
+              ? `${t("response.revenueTotals")} ${totals(data.revenueTotals)} · ${t("response.weightedTotals")} ${totals(data.weightedTotals)}`
               : undefined
           }
           backButton={

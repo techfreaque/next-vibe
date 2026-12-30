@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -12,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
+import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -97,6 +100,14 @@ export function CrmActivityCreateWidget({
   const note = (
     <TextareaFieldWidget fieldName="note" field={field.children.note} />
   );
+  const chooseTomorrow = (): void => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    form.setValue("dueDate", utcDayFromPickerDate(tomorrow), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
   const date = data?.activity.dueDate;
   const title = recordCall ? "inquiry.recordCall" : "activityCreate.title";
   const followup = date
@@ -165,11 +176,22 @@ export function CrmActivityCreateWidget({
           {summary}
           <CrmFields>
             <SelectFieldWidget fieldName="kind" field={field.children.kind} />
-            <DateFieldWidget
-              fieldName="dueDate"
-              field={field.children.dueDate}
-              utcCalendarDay
-            />
+            <Div className="flex min-w-0 flex-col gap-1">
+              <DateFieldWidget
+                fieldName="dueDate"
+                field={field.children.dueDate}
+                utcCalendarDay
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                onClick={chooseTomorrow}
+              >
+                {t("inquiry.tomorrow")}
+              </Button>
+            </Div>
             {assignee}
           </CrmFields>
           {note}
