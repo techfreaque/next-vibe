@@ -44,6 +44,8 @@ interface UserMessageBubbleSharedProps {
   onRetry?: (message: ChatMessage) => Promise<void>;
   onCancelQueued?: (messageId: string, content: string) => void;
   showAuthor?: boolean;
+  /** For a picture of the message. */
+  hideActions?: boolean;
   rootFolderId: DefaultFolderId;
   currentUserId?: string;
 }
@@ -59,6 +61,7 @@ function UserMessageBubbleInner({
   onRetry,
   onCancelQueued,
   showAuthor,
+  hideActions,
   rootFolderId,
   currentUserId,
 }: UserMessageBubbleSharedProps & { message: ChatMessage }): JSX.Element {
@@ -181,7 +184,7 @@ function UserMessageBubbleInner({
               </Button>
             )}
           </Div>
-        ) : (
+        ) : hideActions ? null : (
           <Div className="h-10 sm:h-8 flex items-center justify-end">
             <UserMessageActions
               message={message}
