@@ -14,6 +14,7 @@ import {
   Methods,
   WidgetType,
 } from "../../../core/definition/enums";
+import { collectionSummaryFields } from "../../../dataflow/dashboard/fields";
 import { UserRole } from "../../../identity/roles/enum";
 import { lazyWidget } from "../../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../../unified-ui/_shared/utils";
@@ -51,6 +52,10 @@ const { GET } = createEndpoint({
     render: HealthCheckWidget,
     usage: { request: "data", response: true },
     children: {
+      ...collectionSummaryFields(
+        scopedTranslation,
+        "get.response.checks.title",
+      ),
       // === REQUEST FIELDS ===
       detailed: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

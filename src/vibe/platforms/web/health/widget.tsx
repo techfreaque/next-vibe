@@ -1,11 +1,11 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
-import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX } from "react";
@@ -25,16 +25,6 @@ import { BooleanFieldWidget } from "../../../unified-ui/widgets/form-fields/bool
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
 import type definition from "./definition";
-import type { ServerHealthTranslationKey } from "./i18n";
-
-const checkLabels: Record<string, ServerHealthTranslationKey> = {
-  drain: "get.widget.checks.traffic",
-  basic: "get.widget.checks.process",
-  database: "get.response.database.title",
-  tasks: "get.response.tasks.title",
-  system: "get.response.system.title",
-};
-
 const healthVariants = {
   healthy: "success",
   warning: "warning",
@@ -121,48 +111,7 @@ export function HealthCheckWidget({
       )}
       {data && (
         <>
-          <SectionGroup title={t("get.response.checks.title")}>
-            <Div className="grid divide-y">
-              {data.checks.map((check) => {
-                const title = checkLabels[check.name];
-                return (
-                  <Div
-                    key={check.name}
-                    className="flex min-w-0 items-start justify-between gap-3 px-4 py-3"
-                  >
-                    <Div className="min-w-0">
-                      <P className="text-sm font-medium">
-                        {title ? t(title) : check.name}
-                      </P>
-                      {check.message &&
-                        (detailed || check.status !== "pass") && (
-                          <P className="mt-0.5 break-words text-xs text-muted-foreground">
-                            {check.message}
-                          </P>
-                        )}
-                    </Div>
-                    <Div className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusPill
-                        status={t(`get.widget.results.${check.status}`)}
-                        variant={
-                          check.status === "pass"
-                            ? "success"
-                            : check.status === "warn"
-                              ? "warning"
-                              : "danger"
-                        }
-                      />
-                      {detailed && check.duration !== undefined && (
-                        <P className="text-xs tabular-nums text-muted-foreground">
-                          {formatDuration(check.duration, locale)}
-                        </P>
-                      )}
-                    </Div>
-                  </Div>
-                );
-              })}
-            </Div>
-          </SectionGroup>
+          {data.dashboardView && <SenseDashboardWidget inline />}
           <SectionGroup title={t("get.response.environment.title")}>
             <DetailGrid columns={3} className="p-4">
               <DetailField

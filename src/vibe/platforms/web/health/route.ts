@@ -13,7 +13,7 @@ import { HealthCheckRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.GET]: {
-    handler: ({ data, locale, logger, t }) =>
-      HealthCheckRepository.checkHealth(data, logger, t, locale),
+    handler: ({ data, user, locale, logger, t }) =>
+      HealthCheckRepository.open(data, { user, locale }, logger, t),
   },
 });

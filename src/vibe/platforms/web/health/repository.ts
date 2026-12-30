@@ -18,19 +18,92 @@ import {
 import { parseError } from "../../../core/utils/parse-error";
 import { readProcMeminfo } from "../../../database/health/repository";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
+import { openCollectionSummary } from "../../../dataflow/dashboard/collection-summary";
+import {
+  numberColumn,
+  statusColumn,
+  textColumn,
+} from "../../../dataflow/dashboard/figures";
+import type { SenseActor } from "../../../dataflow/engine/executor";
 import type { EndpointLogger } from "../../../logger/types";
 import { getCurrentEnvironmentInfo } from "../environment";
-import { healthRevisionSchema } from "./constants";
-import type {
-  HealthCheckRequestOutput,
-  HealthCheckResponseOutput,
+import { HEALTH_ALIAS, healthRevisionSchema } from "./constants";
+import endpoints, {
+  type HealthCheckRequestOutput,
+  type HealthCheckResponseOutput,
 } from "./definition";
-import type { ServerHealthT } from "./i18n";
+import type { ServerHealthT, ServerHealthTranslationKey } from "./i18n";
+
+const checkLabels: Record<string, ServerHealthTranslationKey> = {
+  drain: "get.widget.checks.traffic",
+  basic: "get.widget.checks.process",
+  database: "get.response.database.title",
+  tasks: "get.response.tasks.title",
+  system: "get.response.system.title",
+};
+
+const checkTones = {
+  pass: "good",
+  warn: "warning",
+  fail: "critical",
+} as const;
 
 /**
  * Health Check Repository
  */
 export class HealthCheckRepository {
+  static open(
+    data: HealthCheckRequestOutput,
+    actor: SenseActor,
+    logger: EndpointLogger,
+    t: ServerHealthT,
+  ): Promise<ResponseType<HealthCheckResponseOutput>> {
+    const { detailed, includeDatabase, includeTasks, includeSystem } = data;
+    return openCollectionSummary({
+      read: () => this.checkHealth(data, logger, t, actor.locale),
+      responseSchema: endpoints.GET.responseSchema,
+      request: data,
+      alias: HEALTH_ALIAS,
+      title: t("get.title"),
+      actor,
+      companyId: () => null,
+      sourceParams: { detailed, includeDatabase, includeTasks, includeSystem },
+      logger,
+      result: ({ checks }) => ({
+        kind: "records",
+        columns: [
+          textColumn("check", t("get.response.checks.item.name.title")),
+          statusColumn("status", t("get.response.checks.item.status.title")),
+          textColumn("message", t("get.response.checks.item.message.title")),
+          ...(detailed
+            ? [
+                numberColumn(
+                  "duration",
+                  t("get.response.checks.item.duration.title"),
+                  { kind: "duration", scale: "ms" },
+                ),
+              ]
+            : []),
+        ],
+        rows: checks.map(({ name, status, message, duration }) => {
+          const label = checkLabels[name];
+          return {
+            key: name,
+            cells: {
+              check: label ? t(label) : name,
+              status: t(`get.widget.results.${status}`),
+              message: detailed || status !== "pass" ? (message ?? null) : null,
+              duration: detailed ? (duration ?? null) : null,
+            },
+            tone: checkTones[status],
+          };
+        }),
+        filteredTotal: checks.length,
+        nextCursor: null,
+      }),
+    });
+  }
+
   static async checkHealth(
     data: HealthCheckRequestOutput,
     logger: EndpointLogger,
