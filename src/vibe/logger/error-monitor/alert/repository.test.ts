@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { PGlite } from "@electric-sql/pglite";
 import {
   afterAll,
@@ -12,13 +16,17 @@ import { drizzle } from "drizzle-orm/pglite";
 
 import { CampaignType } from "@/messenger/accounts/enum";
 
+import { platformKv } from "../../../agent/cortex/db";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
 } from "../../../core/route/response.schema";
+import { openLocalSqlite } from "../../../core/utils/local-sqlite";
 import { finishedRuns } from "../../../tasks/watchdog/phase-tracker";
 import { createLogger } from "../../create-logger";
+import * as dbPersist from "../../db-persist";
+import { openOutcomeSpool, OUTCOME_SPOOL_FILE } from "../../error-spool";
 import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
@@ -32,7 +40,10 @@ import {
 import { createEndpointLogger } from "../../server";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
-import { recordOperationalOutcome } from "../operational-outcome-counter";
+import {
+  recordOperationalOutcome,
+  replayOperationalOutcomes,
+} from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
 import type {
   checkErrorLogAlert as CheckErrorLogAlert,
@@ -42,6 +53,9 @@ import type {
 
 const pg = new PGlite();
 const db = drizzle(pg);
+const spoolDirectory = mkdtempSync(join(tmpdir(), "outcome-alert-test-"));
+const previousSpoolDirectory = process.env["VIBE_ERROR_SPOOL_DIR"];
+process.env["VIBE_ERROR_SPOOL_DIR"] = spoolDirectory;
 const sendEmail = mock<
   (params: {
     subject: string;
@@ -106,6 +120,10 @@ beforeAll(async () => {
       occurrences integer NOT NULL,
       PRIMARY KEY (hour, outcome)
     );
+    CREATE TABLE platform_kv (
+      key text PRIMARY KEY, value text NOT NULL,
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
     CREATE TABLE cron_tasks (enabled boolean, last_executed_at timestamp, id text);
     CREATE TABLE cron_task_executions (
       id text, task_id text, triggered_by text, started_at timestamp
@@ -125,6 +143,12 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  if (previousSpoolDirectory === undefined) {
+    delete process.env["VIBE_ERROR_SPOOL_DIR"];
+  } else {
+    process.env["VIBE_ERROR_SPOOL_DIR"] = previousSpoolDirectory;
+  }
+  rmSync(spoolDirectory, { recursive: true, force: true });
   await pg.close();
 });
 
@@ -594,5 +618,52 @@ it("reports once when no scheduled task starts for five minutes", async () => {
   } finally {
     errors.mockRestore();
     await pg.exec("DELETE FROM cron_tasks");
+  }
+});
+
+it("replays weighted outcomes in their original hour after checkout failure and lost acknowledgement", async () => {
+  const hour = new Date("2026-11-29T08:00:00Z");
+  const outcome = OperationalOutcome.CHUNK_RELOAD;
+  const rejected = new Error("Connection terminated unexpectedly");
+  const transaction = spyOn(db, "transaction").mockRejectedValueOnce(rejected);
+  const persist = spyOn(dbPersist, "persistErrorLog").mockImplementation(() => {});
+  const local = openOutcomeSpool(spoolDirectory);
+  const clock = spyOn(Date, "now").mockReturnValue(startedAt.getTime());
+  try {
+    await recordOperationalOutcome(outcome, 7, hour.getTime() + 1);
+    await recordOperationalOutcome(outcome, 3, hour.getTime() + 2);
+    expect(await db.select().from(operationalOutcomeHourly)).toEqual([]);
+    expect(persist).toHaveBeenCalledTimes(1);
+
+    const pending = local.oldest();
+    expect(pending?.row).toEqual({ outcome, occurrences: 7 });
+    expect(pending?.at).toEqual(hour);
+    expect(pending).not.toBeNull();
+    if (!pending) {
+      return;
+    }
+    clock.mockReturnValue(startedAt.getTime() + dbPersist.LOG_REPLAY_INTERVAL_MS);
+    await replayOperationalOutcomes();
+    expect(local.oldest()).toBeNull();
+
+    // Reproduce a committed PostgreSQL write whose local deletion did not land.
+    const file = openLocalSqlite(spoolDirectory, OUTCOME_SPOOL_FILE);
+    try {
+      file.prepare("INSERT INTO events(seq,at,payload) VALUES (?,?,?)")
+        .run(pending.seq, pending.at.getTime(), JSON.stringify(pending.row));
+    } finally {
+      file.close();
+    }
+    await replayOperationalOutcomes();
+    expect(local.oldest()).toBeNull();
+    expect(await db.select().from(operationalOutcomeHourly)).toEqual([
+      { hour, outcome, occurrences: 10 },
+    ]);
+    expect(await db.select().from(platformKv)).toHaveLength(1);
+  } finally {
+    local.close();
+    clock.mockRestore();
+    persist.mockRestore();
+    transaction.mockRestore();
   }
 });

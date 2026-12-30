@@ -31,24 +31,31 @@ const entrySchema = z.object({
 
 export type PendingLog = NewErrorLog & { occurrences: number };
 
-interface StoredEntry {
+interface StoredEntry<Row> {
   seq: number;
   at: Date;
-  row: z.infer<typeof storedRow>;
+  row: Row;
 }
 
-interface ErrorSpool {
+interface LogSpool<Row> {
   source: string;
-  append(row: PendingLog): void;
-  coalesce(row: PendingLog): void;
-  publishCoalesced(): void;
-  oldest(): StoredEntry | null;
+  append(row: Row, at?: number): void;
+  oldest(): StoredEntry<Row> | null;
   acknowledge(seq: number): void;
   close(): void;
 }
 
-export function openErrorSpool(directory: string): ErrorSpool {
-  const db = openLocalSqlite(directory, "events.sqlite");
+interface ErrorSpool extends LogSpool<PendingLog> {
+  coalesce(row: PendingLog): void;
+  publishCoalesced(): void;
+}
+
+function openSpool<Row>(
+  directory: string,
+  filename: string,
+  schema: z.ZodType<Row>,
+): LogSpool<Row> & { db: ReturnType<typeof openLocalSqlite> } {
+  const db = openLocalSqlite(directory, filename);
   let ready = false;
   try {
     db.exec("PRAGMA busy_timeout=1000");
@@ -71,6 +78,48 @@ export function openErrorSpool(directory: string): ErrorSpool {
     const { source } = z
       .object({ source: z.uuid() })
       .parse(db.prepare("SELECT source FROM identity WHERE id=1").get());
+    const append = db.prepare("INSERT INTO events(at,payload) VALUES (?,?)");
+    const oldest = db.prepare(
+      "SELECT seq,at,payload FROM events ORDER BY seq LIMIT 1",
+    );
+    const remove = db.prepare("DELETE FROM events WHERE seq=?");
+    ready = true;
+    return {
+      db,
+      source,
+      append(row: Row, at = Date.now()): void {
+        append.run(at, JSON.stringify(row));
+      },
+      oldest(): StoredEntry<Row> | null {
+        const value = oldest.get();
+        if (!value) {
+          return null;
+        }
+        const { seq, at, payload } = entrySchema.parse(value);
+        return {
+          seq,
+          at: new Date(at),
+          row: schema.parse(JSON.parse(payload)),
+        };
+      },
+      acknowledge(seq: number): void {
+        remove.run(seq);
+      },
+      close(): void {
+        db.close();
+      },
+    };
+  } finally {
+    if (!ready) {
+      db.close();
+    }
+  }
+}
+
+export function openErrorSpool(directory: string): ErrorSpool {
+  const { db, ...spool } = openSpool(directory, "events.sqlite", storedRow);
+  let ready = false;
+  try {
     db.exec(
       "CREATE TABLE IF NOT EXISTS coalesced (fingerprint TEXT, day TEXT, at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(fingerprint,day))",
     );
@@ -93,17 +142,9 @@ export function openErrorSpool(directory: string): ErrorSpool {
             )
           )))
     `);
-    const append = db.prepare("INSERT INTO events(at,payload) VALUES (?,?)");
-    const oldest = db.prepare(
-      "SELECT seq,at,payload FROM events ORDER BY seq LIMIT 1",
-    );
-    const remove = db.prepare("DELETE FROM events WHERE seq=?");
     ready = true;
     return {
-      source,
-      append(row: PendingLog): void {
-        append.run(Date.now(), JSON.stringify(row));
-      },
+      ...spool,
       coalesce(row: PendingLog): void {
         const at = new Date();
         merge.run(
@@ -129,28 +170,29 @@ export function openErrorSpool(directory: string): ErrorSpool {
           }
         }
       },
-      oldest(): StoredEntry | null {
-        const value = oldest.get();
-        if (!value) {
-          return null;
-        }
-        const { seq, at, payload } = entrySchema.parse(value);
-        return {
-          seq,
-          at: new Date(at),
-          row: storedRow.parse(JSON.parse(payload)),
-        };
-      },
-      acknowledge(seq: number): void {
-        remove.run(seq);
-      },
-      close(): void {
-        db.close();
-      },
     };
   } finally {
     if (!ready) {
-      db.close();
+      spool.close();
     }
   }
+}
+
+const storedOutcome = z.object({
+  outcome: z.string(),
+  occurrences: z.int32(),
+});
+export const OUTCOME_SPOOL_FILE = "outcomes.sqlite";
+
+export function openOutcomeSpool(
+  directory: string,
+): LogSpool<z.infer<typeof storedOutcome>> {
+  // An older renderer can still drain its error queue during a rolling release.
+  const spool = openSpool(directory, OUTCOME_SPOOL_FILE, storedOutcome);
+  return {
+    ...spool,
+    append(row, at): void {
+      spool.append(storedOutcome.parse(row), at);
+    },
+  };
 }

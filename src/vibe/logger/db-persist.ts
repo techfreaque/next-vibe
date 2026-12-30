@@ -14,6 +14,7 @@ import {
   databaseUnavailableEvidence,
 } from "../database/error-diagnostics";
 import { pgCancellationEvidence } from "../database/pg-result-diagnostics";
+import type { DbTransaction } from "../database/utils/repository-helpers";
 import { RunningTaskRegistry } from "../tasks/watchdog/registry";
 import {
   errorLogs,
@@ -355,7 +356,7 @@ let spool: ReturnType<typeof openErrorSpool> | undefined;
 let draining = false;
 let replayTimer: ReturnType<typeof setInterval> | undefined;
 let nextAttempt = 0;
-const REPLAY_INTERVAL = 30_000;
+export const LOG_REPLAY_INTERVAL_MS = 30_000;
 
 /** Per-database directory on the volume that outlives the container. */
 export function spoolDirectory(): string {
@@ -425,7 +426,7 @@ async function drainStoredLogs(): Promise<void> {
       spool.acknowledge(entry.seq);
     }
   } catch (error) {
-    nextAttempt = Date.now() + REPLAY_INTERVAL;
+    nextAttempt = Date.now() + LOG_REPLAY_INTERVAL_MS;
     evidenceFailure(
       "replay pending",
       error instanceof Error ? error : "storage unavailable",
@@ -453,6 +454,11 @@ function publishCoalesced(): void {
     endPublish();
   }
   void drainStoredLogs();
+  void import("./error-monitor/operational-outcome-counter")
+    .then(({ replayOperationalOutcomes }) => replayOperationalOutcomes())
+    .catch((error: Error) =>
+      evidenceFailure("outcome replay unavailable", error),
+    );
 }
 
 // Shared DOM typings can describe the server interval as a numeric handle.
@@ -464,10 +470,32 @@ function unrefTimer(handle: number | { unref(): void }): void {
 
 export function startErrorLogReplay(): void {
   if (!replayTimer) {
-    replayTimer = setInterval(publishCoalesced, REPLAY_INTERVAL);
+    replayTimer = setInterval(publishCoalesced, LOG_REPLAY_INTERVAL_MS);
     unrefTimer(replayTimer);
     publishCoalesced();
   }
+}
+
+// The oldest entry is shared by all processes on the volume. Commit the
+// watermark with the write so a lost acknowledgement cannot double-count it.
+export async function claimSpoolEntry(
+  tx: Pick<DbTransaction, "insert">,
+  source: string,
+  seq: number,
+): Promise<boolean> {
+  const { platformKv } = await import("../agent/cortex/db");
+  const { sql } = await import("drizzle-orm");
+  const sequence = String(seq);
+  const [claimed] = await tx
+    .insert(platformKv)
+    .values({ key: `error-log-spool:${source}`, value: sequence })
+    .onConflictDoUpdate({
+      target: platformKv.key,
+      set: { value: sequence, updatedAt: sql`now()` },
+      setWhere: sql`CAST(${platformKv.value} AS bigint) < ${seq}`,
+    })
+    .returning({ key: platformKv.key });
+  return Boolean(claimed);
 }
 
 const lastWriteAt = new Map<string, number>();
@@ -922,24 +950,8 @@ async function upsertErrorLog(
       ) END`;
 
   await db.transaction(async (tx) => {
-    if (replay) {
-      const { platformKv } = await import("../agent/cortex/db");
-      const sequence = String(replay.seq);
-      // Oldest-first SQLite delivery is shared by all processes on this
-      // volume. Advancing its watermark in this transaction makes retries
-      // safe even when the process lost the acknowledgement after COMMIT.
-      const [claimed] = await tx
-        .insert(platformKv)
-        .values({ key: `error-log-spool:${replay.source}`, value: sequence })
-        .onConflictDoUpdate({
-          target: platformKv.key,
-          set: { value: sequence, updatedAt: sql`now()` },
-          setWhere: sql`CAST(${platformKv.value} AS bigint) < ${replay.seq}`,
-        })
-        .returning({ key: platformKv.key });
-      if (!claimed) {
-        return;
-      }
+    if (replay && !(await claimSpoolEntry(tx, replay.source, replay.seq))) {
+      return;
     }
     let fingerprint = row.fingerprint;
     const visited = new Set<string>();
