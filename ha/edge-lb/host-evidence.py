@@ -1684,6 +1684,19 @@ def runtime_diagnostic(role, line, domain):
     return (receipt[0], receipt[1]) if receipt else None
 
 
+def is_rollout_swap_probe(message, details):
+    """The edge's readiness probe of its own app, answered by a stopped renderer.
+
+    Expected while a rollout replaces that app. A slow answer stays reportable,
+    and a crash is reported by the container state monitor."""
+    return (
+        message.startswith("Caddy health or drain check returned ")
+        and details.get("edgePhase") == "readiness"
+        and details.get("upstreamReadinessDetail")
+        in tuple("renderer-" + probe for probe in READINESS_STOPPING_PROBES)
+    )
+
+
 def local_drain_active(cfg):
     return cfg["node"] in reporter.drain_state(cfg).split(",")
 
@@ -1730,7 +1743,7 @@ def container_log_lines(text):
         start = end + 1
 
 
-def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, archive_only=False, peer_env=None):
+def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, archive_only=False, peer_env=None, rolling=False):
     # Tail discovery already reads the requested Docker window. Consume
     # that result directly. Applying --until during tail discovery would
     # let entries newer than end fill the tail and hide an incomplete read.
@@ -1740,6 +1753,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     postgres_samples = {}
     postgres_statements = {}
     docker_errors = []
+    swap_probes = 0
     # Docker preserves stream order within stdout and stderr separately.
     stdout = (
         line for line in container_log_lines(result.stdout)
@@ -1793,6 +1807,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 if cfg and not archive_only
                 else None
             )
+            if rolling and receipt and is_rollout_swap_probe(receipt[1], receipt[2]):
+                swap_probes += 1
+                continue  # The edge's failure archive keeps the line.
             pg_line = PG_LEVEL.match(clean_content) if role == "postgres" else None
             if pg_line and pg_line["pid"] and pg_line["severity"] == "STATEMENT":
                 # PostgreSQL prints STATEMENT as part of the same error with
@@ -1863,6 +1880,11 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 )
         elif stderr and line.strip():
             docker_errors.append(line.rstrip())
+    if swap_probes:
+        print(
+            f"rollout: {swap_probes} readiness probes met the app being replaced, not reported",
+            flush=True,
+        )
     code = result.returncode
     if code:
         error = "\n".join(docker_errors).strip()
@@ -2493,6 +2515,9 @@ def monitor(env, cfg, db, private, start, end, replacement):
     roster = monitored_containers(env, cfg)
     events = container_events([name for _, name, _ in roster], start, end)
     present_for_logs = []
+    # Collection pauses during the swap itself, so the window that reads its
+    # lines can start after the rollout let go of the node.
+    rolling = rollout_running(env)
     for role, name, required in roster:
         new = snapshot(name)
         old = reporter.load_setting(db, "container:" + name, None)
@@ -2516,6 +2541,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
             and not failures
             and clean_replacement(old, new, replacement)
         ):
+            rolling = True
             private.execute(
                 "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
                 (
@@ -2604,7 +2630,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
             continue
         current = snapshot(name)
         if current["status"] != "missing":
-            collect_logs(private, name, start, end, role, cfg, current, peer_env=env)
+            collect_logs(private, name, start, end, role, cfg, current, peer_env=env, rolling=rolling)
         elif role == "app":
             record_log_gap(private, name, start, end, "app container is missing")
     collect_journald(db, private, env, cfg, start, end)

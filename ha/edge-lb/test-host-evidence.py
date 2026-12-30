@@ -285,6 +285,36 @@ class Evidence(unittest.TestCase):
             for window in windows
         ])
 
+    def test_readiness_probes_of_an_app_being_replaced_are_no_failure(self):
+        def line(detail, **fields):
+            return "2026-12-30T14:07:29.696159693Z " + json.dumps({
+                "level": "error", "logger": edge.FAILURE_LOGGER, "msg": "handled request",
+                "status": 503, "edge_phase": "readiness", "edge_path": "/_ha/ready",
+                "edge_method": "GET", "upstream_readiness": "v1-renderer-not-listening",
+                "upstream_readiness_detail": detail, **fields,
+            })
+        lines = [
+            line("renderer-connection-refused"),
+            line("renderer-socket-error"),
+            line("renderer-deadline"),
+            line("renderer-connection-refused", edge_phase="peer-relay"),
+        ]
+
+        def reported(rolling):
+            proc = MagicMock(stdout=io.StringIO(""), stderr=io.StringIO("\n".join(lines)),
+                             **{"wait.return_value": 0})
+            with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                host.collect_logs(db, "caddy", 1, 2, "caddy",
+                                  {"node": "s1", "domain": "example.test"}, rolling=rolling)
+                rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports")]
+            return sorted(row["metadata"][0]["hostRuntimeReceipt"]["upstreamReadinessDetail"]
+                          for row in rows)
+
+        self.assertEqual(reported(True), ["renderer-connection-refused", "renderer-deadline"])
+        self.assertEqual(len(reported(False)), 4)
+
     def test_drift_check_defers_only_while_a_routing_install_holds_its_lock(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = {"HA_ROUTING_INSTALL_LOCK": str(Path(tmp) / "routing.lock")}
