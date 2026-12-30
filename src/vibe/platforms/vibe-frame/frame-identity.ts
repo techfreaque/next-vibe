@@ -134,20 +134,29 @@ function comesFromFrame(headers: Headers, pathname: string): boolean {
   );
 }
 
-/** Translate a frame's request in place. Returns whether anything changed. */
-export function applyFrameIdentity(
+/** Return the replacement only when the request actually needs a cookie rewrite. */
+export function frameIdentityCookieHeader(
   headers: Headers,
   pathname: string,
-): boolean {
+): string | null {
   const cookieHeader = headers.get("cookie");
   if (
     !cookieHeader?.includes(`${FRAME_LEAD_ID_COOKIE_NAME}=`) ||
     !comesFromFrame(headers, pathname)
   ) {
-    return false;
+    return null;
   }
   const translated = withFrameIdentity(cookieHeader);
-  if (translated === cookieHeader) {
+  return translated === cookieHeader ? null : translated;
+}
+
+/** Translate a frame's request in place. Returns whether anything changed. */
+export function applyFrameIdentity(
+  headers: Headers,
+  pathname: string,
+): boolean {
+  const translated = frameIdentityCookieHeader(headers, pathname);
+  if (translated === null) {
     return false;
   }
   headers.set("cookie", translated);

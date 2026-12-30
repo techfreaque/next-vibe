@@ -24,8 +24,8 @@ import {
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
 import {
-  applyFrameIdentity,
   FRAME_LEAD_ID_COOKIE_NAME,
+  frameIdentityCookieHeader,
 } from "./vibe/platforms/vibe-frame/frame-identity";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
@@ -69,13 +69,19 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
     return NextResponseClass.next();
   }
   // Identity of an embedded frame, resolved before anything reads a cookie.
-  const incomingHeaders = new Headers(incoming.headers);
-  const request = applyFrameIdentity(incomingHeaders, incoming.nextUrl.pathname)
-    ? new NextRequestClass(incoming.url, {
-        headers: incomingHeaders,
-        method: incoming.method,
-      })
-    : incoming;
+  const frameCookie = frameIdentityCookieHeader(
+    incoming.headers,
+    incoming.nextUrl.pathname,
+  );
+  let request = incoming;
+  if (frameCookie !== null) {
+    const headers = new Headers(incoming.headers);
+    headers.set("cookie", frameCookie);
+    request = new NextRequestClass(incoming.url, {
+      headers,
+      method: incoming.method,
+    });
+  }
   const nativeForm = answerNativeForm(request);
   if (nativeForm) {
     return nativeForm;
@@ -105,53 +111,28 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       requestHeaders,
       response.headers.getSetCookie(),
     );
-    const withPathname = NextResponseClass.next({
-      request: { headers: requestHeaders },
-    });
-    if (typeof response.cookies?.getAll === "function") {
-      response.cookies.getAll().forEach((cookie) => {
-        withPathname.cookies.set(cookie);
-      });
-    } else {
-      // TanStack/Bun: response.cookies is not a Next.js RequestCookies instance.
-      // Copy Set-Cookie headers manually via the standard Headers API.
-      response.headers.forEach((value, key) => {
-        if (key.toLowerCase() === "set-cookie") {
-          withPathname.headers.append("set-cookie", value);
-        }
-      });
-    }
-    response.headers.forEach((value, key) => {
-      if (key !== "set-cookie") {
-        withPathname.headers.set(key, value);
-      }
-    });
-    if (degraded) {
-      markDegradedPublicDocument(withPathname);
-    }
     if (!/^\/api(?:\/|$)/.test(request.nextUrl.pathname)) {
       // The Bun proxy sizes anonymous render admission from this and strips it.
-      withPathname.headers.set(
+      response.headers.set(
         LEAD_CHECKOUT_DELAY_HEADER,
         String(guestLeadCheckoutDelayMs()),
       );
     }
     if (verifiedCrawler) {
-      markVerifiedCrawlerDocument(withPathname);
       // Static pages cannot render the crawler meta per request: the root
       // head script adds it from this navigation timing entry.
-      withPathname.headers.append(
+      response.headers.append(
         "Server-Timing",
         `${VERIFIED_CRAWLER_TIMING_METRIC};desc="1"`,
       );
     } else if (
       !degraded &&
       !/^\/api(?:\/|$)/.test(request.nextUrl.pathname) &&
-      typeof withPathname.cookies?.set === "function"
+      typeof response.cookies?.set === "function"
     ) {
       // Static pages render once for everyone: the readable hint lets the
       // head script show a signed-in visitor's chrome before first paint.
-      applySessionHint(request, withPathname);
+      applySessionHint(request, response);
     }
     const navigation = request.headers.get("sec-fetch-mode") === "navigate";
     const guestRenewal =
@@ -167,13 +148,13 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       // later request can tell us whether the browser returned the cookie.
       const state = degraded
         ? "degraded"
-        : withPathname.cookies.get(LEAD_ID_COOKIE_NAME) ||
-            withPathname.cookies.get(FRAME_LEAD_ID_COOKIE_NAME)
+        : response.cookies.get(LEAD_ID_COOKIE_NAME) ||
+            response.cookies.get(FRAME_LEAD_ID_COOKIE_NAME)
           ? "cookie-set"
           : request.cookies.has(LEAD_ID_COOKIE_NAME)
             ? "cookie-present"
             : "no-cookie";
-      withPathname.headers.append(
+      response.headers.append(
         "Server-Timing",
         `${DOCUMENT_LEAD_TIMING_METRIC};desc="${state}"`,
       );
@@ -184,13 +165,24 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
         permitsGuestDocumentProof(request.nextUrl.pathname)
       ) {
         const proof = issueGuestDocumentProof(request.nextUrl.pathname);
-        withPathname.headers.append(
+        response.headers.append(
           "Server-Timing",
           `${GUEST_DOCUMENT_PROOF_TIMING_METRIC};desc="${proof}"`,
         );
       }
     }
-    return privateWhenSettingCookies(withPathname);
+    // Next encodes the whole forwarded request again on each cookie write.
+    const withPathname = NextResponseClass.next({
+      headers: privateWhenSettingCookies(response).headers,
+      request: { headers: requestHeaders },
+    });
+    if (degraded) {
+      markDegradedPublicDocument(withPathname);
+    }
+    if (verifiedCrawler) {
+      markVerifiedCrawlerDocument(withPathname);
+    }
+    return withPathname;
   }
 
   return privateWhenSettingCookies(response);
