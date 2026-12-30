@@ -132,29 +132,32 @@ export function reportDeliveredPage({
       recoveryLane,
       laneMemory: result.laneMemory,
       requestModePreference: result.requestModePreference,
+      // The occurrence ring retains only scalar fields.
       occurrenceEvidence: {
         failedMode: firstFailure.mode,
-        failedAttempts: failedAttempts.map((failed) => ({
-          mode: failed.mode,
-          pool:
-            failed.providerStepEvidence?.premiumProxy === true
-              ? "premium"
-              : "normal",
-          code:
-            failed.proxyErrorCode ??
-            scraperFailureKind(
-              failed,
-              failed.deadlineFired ||
-                failed.transportErrorName === "TimeoutError",
-            ),
-        })),
+        failedAttemptCount: failedAttempts.length,
+        failedPool: firstFailure.providerStepEvidence?.premiumProxy
+          ? "premium"
+          : "normal",
+        failedStage: firstFailure.failureStage,
         failedProxyCode: firstFailure.proxyErrorCode,
+        failedUpstreamStatus: firstFailure.upstreamStatus,
+        failedElapsedMs: firstFailure.elapsedMs,
+        failedSupplierElapsedMs: firstFailure.proxyReportedElapsedMs,
         failedSupplierRequestId: firstFailure.supplierRequestId,
+        failedSupplierSession:
+          firstFailure.providerStepEvidence?.supplierSession,
         recoveredBy,
+        recoveredElapsedMs:
+          recoveredBy === "direct"
+            ? directSuccess?.elapsedMs
+            : recoveryLane?.elapsedMs,
         recoveredSupplierRequestId: recoveryLane?.supplierRequestId,
-        verifiedTargetStatus: recoveryLane?.solutionVerified
-          ? statusCode
-          : null,
+        recoveredTargetUrlRelation: recoveryLane?.targetUrlRelation,
+        verifiedTargetStatus:
+          recoveryLane?.solutionVerified || recoveredBy === "direct"
+            ? statusCode
+            : null,
         laneMemory: result.laneMemory,
         requestPreferenceSaved: result.requestModePreference?.saved,
       },

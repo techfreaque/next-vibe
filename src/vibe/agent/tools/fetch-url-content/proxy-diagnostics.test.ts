@@ -13,6 +13,7 @@ import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import { VibeMode } from "next-vibe/env/env-util";
+import { takeOccurrenceEvidence } from "next-vibe/logger/db-persist";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpFailureSource,
@@ -3329,14 +3330,24 @@ describe("Scrappey proxy failures", () => {
           failureKind: "http-500-CODE-0031",
           scraperMode: "browser",
           failedAttemptCount: 2,
-          occurrenceEvidence: expect.objectContaining({
-            failedAttempts: [
-              { mode: "browser", pool: "normal", code: "CODE-0031" },
-              { mode: "request", pool: "normal", code: "CODE-0031" },
-            ],
-          }),
+          failedAttempts: [
+            expect.objectContaining({ mode: "browser", proxyErrorCode: "CODE-0031" }),
+            expect.objectContaining({ mode: "request", proxyErrorCode: "CODE-0031" }),
+          ],
         }),
       );
+      const directRecovery = error.mock.calls[0]?.[1];
+      expect(takeOccurrenceEvidence([directRecovery]).evidence).toMatchObject({
+        failedAttemptCount: 2,
+        failedMode: "browser",
+        failedPool: "normal",
+        failedStage: "proxy-status",
+        failedProxyCode: "CODE-0031",
+        failedUpstreamStatus: 500,
+        recoveredBy: "direct",
+        recoveredElapsedMs: expect.any(Number),
+        verifiedTargetStatus: 200,
+      });
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.FETCH_DIRECT,
         expect.objectContaining({
@@ -6339,17 +6350,29 @@ describe("Quiet browser hedge", () => {
             targetUrlRelation: "same-url",
             supplierRequestId: "fixture-success-request",
           }),
-          occurrenceEvidence: expect.objectContaining({
-            failedMode: "browser",
-            failedProxyCode: "CODE-0053",
-            recoveredBy: "request",
-            recoveredSupplierRequestId: "fixture-success-request",
-            verifiedTargetStatus: 200,
-            requestPreferenceSaved: true,
-          }),
           targetHost: host,
         }),
       );
+      const scraperRecovery = error.mock.calls[0]?.[1];
+      const { evidence } = takeOccurrenceEvidence([scraperRecovery]);
+      expect(evidence).toMatchObject({
+        failedAttemptCount: 1,
+        failedMode: "browser",
+        failedPool: "normal",
+        failedStage: "proxy-status",
+        failedProxyCode: "CODE-0053",
+        failedUpstreamStatus: 500,
+        failedElapsedMs: expect.any(Number),
+        failedSupplierElapsedMs: 14,
+        failedSupplierSession: "returned",
+        recoveredBy: "request",
+        recoveredElapsedMs: expect.any(Number),
+        recoveredSupplierRequestId: "fixture-success-request",
+        recoveredTargetUrlRelation: "same-url",
+        verifiedTargetStatus: 200,
+        requestPreferenceSaved: true,
+      });
+      expect(JSON.stringify(evidence)).not.toContain(sessionId);
 
       // Restore production 12 s hedge mark: sibling page on the same host must
       // start both lanes immediately via quiet-browser-host memory.
