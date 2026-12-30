@@ -150,13 +150,21 @@ export function recordVerifiedCrawlerVisit(
     return;
   }
 
-  if (state.timer === null) {
-    state.timer = setTimeout(() => {
-      state.timer = null;
-      void flushCrawlerVisits(logger);
-    }, FLUSH_INTERVAL_MS);
-    allowProcessExit(state.timer);
+  scheduleFlush(state, logger);
+}
+
+function scheduleFlush(
+  state: CrawlerVisitBufferState,
+  logger: EndpointLogger | undefined,
+): void {
+  if (state.timer !== null) {
+    return;
   }
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    void flushCrawlerVisits(logger);
+  }, FLUSH_INTERVAL_MS);
+  allowProcessExit(state.timer);
 }
 
 /** Flush buffered crawler increments into `crawler_visits` and `crawler_page_visits`. */
@@ -164,12 +172,12 @@ export async function flushCrawlerVisits(
   logger?: EndpointLogger,
 ): Promise<void> {
   const state = bufferState();
+  while (state.flushing) {
+    await state.flushing;
+  }
   if (state.timer !== null) {
     clearTimeout(state.timer);
     state.timer = null;
-  }
-  if (state.flushing) {
-    await state.flushing;
   }
   if (state.pending.size === 0 && state.pendingPages.size === 0) {
     return;
@@ -196,8 +204,10 @@ export async function flushCrawlerVisits(
       await prunePageBuckets(now, logger);
     }
   })().finally(() => {
-    if (state.flushing === run) {
-      state.flushing = null;
+    state.flushing = null;
+    // Checkout failures can leave unsent buckets even when traffic stops.
+    if (state.pending.size > 0 || state.pendingPages.size > 0) {
+      scheduleFlush(state, logger);
     }
   });
 
