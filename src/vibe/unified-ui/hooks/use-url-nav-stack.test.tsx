@@ -44,15 +44,35 @@ describe("replacing the current view in the tool pane", () => {
     await act(async () => root.render(<Probe />));
 
     await act(async () =>
+      navigation?.push(definition.GET, { data: { query: "draft" } }),
+    );
+    await act(async () =>
       navigation?.push(definition.GET, { renderInModal: true }),
     );
-    expect(calls).toEqual([]);
-    await act(async () => navigation?.replace(definition.GET));
+    await act(async () =>
+      navigation?.replace(definition.GET, {
+        data: { query: "create in picker" },
+        renderInModal: true,
+      }),
+    );
     expect(calls).toEqual(["push"]);
+    expect(navigation?.stack.map(({ params }) => params.data?.query)).toEqual([
+      "draft",
+      "create in picker",
+    ]);
+    await act(async () => navigation?.pop());
+    expect(navigation?.current?.params.data?.query).toBe("draft");
+    expect(calls).toEqual(["push"]);
+
+    await act(async () =>
+      navigation?.push(definition.GET, { renderInModal: true }),
+    );
+    await act(async () => navigation?.replace(definition.GET));
+    expect(calls).toEqual(["push", "push"]);
     expect(navigation?.stack).toHaveLength(1);
 
     await act(async () => navigation?.replace(definition.GET));
-    expect(calls).toEqual(["push", "replace"]);
+    expect(calls).toEqual(["push", "push", "replace"]);
     await act(async () => root.unmount());
   });
 

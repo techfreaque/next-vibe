@@ -327,10 +327,18 @@ export function useUrlNavStack(
     (endpoint: CreateApiEndpointAny, opts?: NavPushOptions): void => {
       navigationRestore.cancel();
       const entry = stackEntry(endpoint, opts);
+      const current = stackRef.current;
+      const overModal = current.at(-1)?.renderInModal;
+      // Replacing a picker with another modal keeps the form and its draft below.
+      if (entry.renderInModal) {
+        const next = [...(overModal ? current.slice(0, -1) : current), entry];
+        stackRef.current = next;
+        setStack(next);
+        return;
+      }
       const url = buildUrlRef.current(serializeEntry(entry));
-      // A modal has no history entry of its own: replacing one there would
-      // take away the page below it, and Back would skip that page.
-      const overModal = stackRef.current.at(-1)?.renderInModal;
+      // A modal has no history entry of its own: replacing one with a page
+      // must keep the page below it in Back history.
       const origin = overModal
         ? openPage(stackRef.current)
         : openedFromRef.current;
