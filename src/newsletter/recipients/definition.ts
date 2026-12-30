@@ -6,7 +6,6 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { Languages } from "next-vibe/core/i18n/core/config";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -16,6 +15,11 @@ import {
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
 
+import {
+  newsletterCompanyField,
+  newsletterWorkspaceRoles,
+  platformNewsletterField,
+} from "../scope-field";
 import { scopedTranslation } from "./i18n";
 
 const render = lazyWidget(() =>
@@ -35,13 +39,15 @@ const { GET } = createEndpoint({
   subCategory: "Subscriptions",
   icon: "users",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
-  ui: { scope: "platform" },
+  allowedRoles: [...newsletterWorkspaceRoles],
+  ui: { scope: "company" },
   options: { formOptions: { autoSubmit: true, debounceMs: 250 } },
   fields: customWidgetObject({
     render,
     usage: { request: "data", response: true },
     children: {
+      companyId: newsletterCompanyField(scopedTranslation, "title"),
+      platformNewsletter: platformNewsletterField(scopedTranslation, "title"),
       search: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -52,7 +58,15 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "title",
+        includeInCacheKey: true,
         schema: z.enum(Languages).optional(),
+      }),
+      sender: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "title",
+        schema: z
+          .object({ name: z.string(), email: z.string().nullable() })
+          .optional(),
       }),
       byLanguage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -103,8 +117,77 @@ const { GET } = createEndpoint({
   },
 });
 
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["newsletter", "recipients"],
+  aliases: ["newsletter-reader-preference"],
+  title: "savePreference",
+  titleShort: "savePreference",
+  description: "preferenceHelp",
+  category: "newsletter",
+  subCategory: "Subscriptions",
+  icon: "user-check",
+  tags: ["title"],
+  allowedRoles: [...newsletterWorkspaceRoles],
+  ui: { scope: "company" },
+  fields: customWidgetObject({
+    render: lazyWidget(() =>
+      import("./widget").then((m) => ({
+        default: m.NewsletterReaderPreference,
+      })),
+    ),
+    usage: { request: "data", response: true },
+    children: {
+      companyId: newsletterCompanyField(scopedTranslation, "title"),
+      email: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.EMAIL,
+        label: "email",
+        schema: z.string().trim().pipe(z.email()),
+      }),
+      consent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "consent",
+        schema: z.boolean().default(false),
+      }),
+      savedEmail: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "email",
+        schema: z.email(),
+      }),
+    },
+  }),
+  errorTypes: {
+    [EndpointErrorTypes.UNAUTHORIZED]: failure,
+    [EndpointErrorTypes.FORBIDDEN]: failure,
+    [EndpointErrorTypes.SERVER_ERROR]: failure,
+    [EndpointErrorTypes.UNKNOWN_ERROR]: failure,
+    [EndpointErrorTypes.VALIDATION_FAILED]: failure,
+    [EndpointErrorTypes.NOT_FOUND]: failure,
+    [EndpointErrorTypes.CONFLICT]: failure,
+    [EndpointErrorTypes.NETWORK_ERROR]: failure,
+    [EndpointErrorTypes.UNSAVED_CHANGES]: failure,
+  },
+  successTypes: { title: "savePreference", description: "preferenceHelp" },
+  examples: {
+    requests: {
+      default: {
+        companyId: "10000000-0000-4000-8000-000000000033",
+        email: "reader@example.test",
+        consent: true,
+      },
+    },
+    responses: { default: { savedEmail: "reader@example.test" } },
+  },
+});
+
+export type NewsletterReaderPreferenceInput = typeof POST.types.RequestOutput;
+export type NewsletterReaderPreferenceOutput = typeof POST.types.ResponseOutput;
+
 export type NewsletterRecipientsInput = typeof GET.types.RequestOutput;
 export type NewsletterRecipientsOutput = typeof GET.types.ResponseOutput;
 
-const definitions = { GET };
+const definitions = { GET, POST };
 export default definitions;

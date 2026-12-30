@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  companyAudience:
+    "Ini daftar orang yang setuju menerima buletin dari perusahaanmu.",
+  companyReaders: "Semua pelanggan",
+  senderMissing:
+    "Tambahkan alamat email di profil perusahaan agar terlihat sebagai pengirim.",
+  companySendUnavailable:
+    "Pengiriman dari perusahaanmu belum tersedia. Kamu bisa melihat pratinjau dan memeriksa penerimanya.",
   title: "Tulis buletin",
   description: "Kirim uji coba ke alamat email terverifikasi di akunmu.",
   subject: "Subjek",

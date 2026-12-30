@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  companyAudience:
+    "Aqui estão as pessoas que aceitaram receber os boletins da tua empresa.",
+  companyReaders: "Todos os inscritos",
+  senderMissing:
+    "Adiciona o e-mail ao perfil da empresa para o mostrar como remetente.",
+  companySendUnavailable:
+    "O envio pela tua empresa ainda está indisponível. Podes ver a mensagem e conferir os destinatários.",
   title: "Escrever um boletim",
   description: "Envie um teste para o endereço verificado da sua conta.",
   subject: "Assunto",

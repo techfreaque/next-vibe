@@ -56,7 +56,10 @@ import {
 } from "@/credits/usage-channel";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { growthJourneys } from "@/leads/growth/db";
-import { newsletterSubscriptions } from "@/newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentKindSql } from "@/payment/analytics/money-sql";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
@@ -974,7 +977,12 @@ export class UserViewRepository {
     const [newsletter] = await db
       .select()
       .from(newsletterSubscriptions)
-      .where(eq(newsletterSubscriptions.email, email))
+      .where(
+        and(
+          platformNewsletterSubscription,
+          eq(newsletterSubscriptions.email, email),
+        ),
+      )
       .limit(1);
 
     if (!newsletter) {

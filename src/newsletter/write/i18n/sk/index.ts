@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  companyAudience:
+    "Tu sú ľudia, ktorí súhlasili s odberom noviniek tvojej firmy.",
+  companyReaders: "Všetci odberatelia",
+  senderMissing:
+    "Pridaj e-mail do profilu firmy, aby sa zobrazoval ako adresa odosielateľa.",
+  companySendUnavailable:
+    "Odosielanie z tvojej firmy ešte nie je dostupné. Správu si môžeš prezrieť a skontrolovať príjemcov.",
   title: "Napíš newsletter",
   description: "Pošli skúšku na overenú e-mailovú adresu svojho účtu.",
   subject: "Predmet",

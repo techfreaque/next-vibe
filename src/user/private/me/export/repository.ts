@@ -59,7 +59,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { contacts } from "../../../../contact/db";
 import { creditTransactions, creditWallets } from "../../../../credits/db";
 import { growthJourneys } from "../../../../leads/growth/db";
-import { newsletterSubscriptions } from "../../../../newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "../../../../newsletter/db";
 import { paymentTransactions } from "../../../../payment/db";
 import {
   payoutRequests,
@@ -309,9 +312,12 @@ export class ExportMyDataRepository {
     );
     const referralEarningsOwner = eq(referralEarnings.earnerUserId, userId);
     const payoutRequestsOwner = eq(payoutRequests.userId, userId);
-    const newsletterOwner = or(
-      eq(newsletterSubscriptions.userId, userId),
-      eq(newsletterSubscriptions.email, account.email),
+    const newsletterOwner = and(
+      platformNewsletterSubscription,
+      or(
+        eq(newsletterSubscriptions.userId, userId),
+        eq(newsletterSubscriptions.email, account.email),
+      ),
     );
     const subscriptionsOwner = eq(subscriptions.userId, userId);
     const paymentsOwner = eq(paymentTransactions.userId, userId);

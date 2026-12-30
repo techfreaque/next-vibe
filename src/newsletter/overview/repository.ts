@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CAMPAIGN_FIGURES_ALIAS } from "@/leads/campaigns/figures/constants";
 import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
 
+import { readNewsletterScope } from "../scope";
 import {
   NEWSLETTER_OVERVIEW_ALIAS,
   type NewsletterOverviewInput,
@@ -41,16 +42,29 @@ export async function openNewsletterOverview(
   const { t } = scopedTranslation.scopedT(locale);
 
   try {
+    const scope = await readNewsletterScope(
+      data.platformNewsletter ? undefined : data.companyId,
+      user,
+      locale,
+      logger,
+      t("failed"),
+    );
+    if (!scope.success) {
+      return scope;
+    }
+    const companyId = scope.data?.id ?? null;
     return await SenseDashboardRepository.open({
       shipped: newsletterDashboard,
       title: t("title"),
       actor: { user, locale },
-      companyId: null,
+      companyId,
       canShare: false,
       period: data.period,
       editing: data.editing,
       actions: [],
-      links: [{ tool: CAMPAIGN_STATS_ALIAS, label: t("allResults") }],
+      links: companyId
+        ? []
+        : [{ tool: CAMPAIGN_STATS_ALIAS, label: t("allResults") }],
       logger,
     });
   } catch (error) {

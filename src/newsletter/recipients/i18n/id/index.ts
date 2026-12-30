@@ -1,9 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  savePreference: "Simpan pilihan pembaca",
+  email: "Alamat email",
+  consent: "Orang ini setuju menerima buletinmu",
+  preferenceHelp:
+    "Centang hanya jika mereka sudah memberi izin. Kosongkan untuk menghentikan buletin ke alamat ini.",
+  preferenceSaved: "Pilihan untuk {{email}} disimpan.",
+  companyRequired: "Pilih perusahaan dulu.",
+  companyDescription:
+    "Orang-orang ini setuju menerima buletin dari perusahaanmu.",
   title: "Penerima buletin",
-  description:
-    "Ini daftar pelanggan bersama di platform. Daftar ini berisi alamat terverifikasi yang setuju menerima buletin.",
+  description: "Lihat siapa yang setuju menerima buletin.",
   search: "Cari alamat email",
   loading: "Memuat penerima…",
   total: "Alamat yang menyetujui: {{total}}",

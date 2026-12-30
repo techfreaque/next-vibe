@@ -30,7 +30,7 @@ import {
   ownsNewsletterSubscription,
   readNewsletterCreditBalance,
 } from "../credit-bonus/balance";
-import { newsletterSubscriptions } from "../db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import {
   NewsletterCreditBonus,
   type NewsletterCreditBonusValue,
@@ -146,7 +146,12 @@ export class NewsletterSubscribeRepository {
       const [existingSubscription] = await db
         .select()
         .from(newsletterSubscriptions)
-        .where(eq(newsletterSubscriptions.email, data.email))
+        .where(
+          and(
+            platformNewsletterSubscription,
+            eq(newsletterSubscriptions.email, data.email),
+          ),
+        )
         .limit(1);
 
       if (existingSubscription) {
@@ -198,7 +203,12 @@ export class NewsletterSubscribeRepository {
             source: "website",
             updatedAt: new Date(),
           })
-          .where(eq(newsletterSubscriptions.email, data.email));
+          .where(
+            and(
+              platformNewsletterSubscription,
+              eq(newsletterSubscriptions.email, data.email),
+            ),
+          );
 
         return success({
           success: true,

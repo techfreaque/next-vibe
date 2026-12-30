@@ -1,9 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  savePreference: "पाठक की पसंद सहेजें",
+  email: "ईमेल पता",
+  consent: "इस व्यक्ति ने आपका न्यूज़लेटर पाने की सहमति दी है",
+  preferenceHelp:
+    "सहमति मिलने पर ही बॉक्स चुनें। इस पते पर न्यूज़लेटर रोकने के लिए बॉक्स खाली छोड़ें।",
+  preferenceSaved: "{{email}} की पसंद सहेज दी गई है।",
+  companyRequired: "पहले कोई कंपनी चुनें।",
+  companyDescription: "इन लोगों ने आपकी कंपनी का न्यूज़लेटर पाने की सहमति दी है।",
   title: "समाचार पत्र के प्राप्तकर्ता",
-  description:
-    "यह प्लेटफ़ॉर्म की साझा सूची है। इसमें सत्यापित पते हैं जिन्होंने समाचार पत्र पाने की सहमति दी है।",
+  description: "देखें कि न्यूज़लेटर पाने के लिए किसने सहमति दी है।",
   search: "ईमेल पते से खोजें",
   loading: "प्राप्तकर्ता लोड हो रहे हैं…",
   total: "सहमति वाले पते: {{total}}",

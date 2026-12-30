@@ -12,7 +12,7 @@
 
 import "server-only";
 
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -36,7 +36,7 @@ import { userPoolLeadIdsSql } from "@/credits/pool-members";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
-import { newsletterSubscriptions } from "../db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
 import type { SubscribePostResponseOutput } from "../subscribe/definition";
 import { newsletterWelcomeEmailTemplate } from "../subscribe/email";
@@ -379,13 +379,16 @@ export class NewsletterCreditBonusRepository {
       })
       .from(newsletterSubscriptions)
       .where(
-        or(
-          eq(
-            sql`lower(${newsletterSubscriptions.email})`,
-            account.email.toLowerCase(),
+        and(
+          platformNewsletterSubscription,
+          or(
+            eq(
+              sql`lower(${newsletterSubscriptions.email})`,
+              account.email.toLowerCase(),
+            ),
+            eq(newsletterSubscriptions.userId, account.userId),
+            inArray(newsletterSubscriptions.leadId, account.leadIds),
           ),
-          eq(newsletterSubscriptions.userId, account.userId),
-          inArray(newsletterSubscriptions.leadId, account.leadIds),
         ),
       );
     const offer = decideCreditOffer({

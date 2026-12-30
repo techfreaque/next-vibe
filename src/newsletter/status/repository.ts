@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -19,7 +19,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { db } from "../../vibe/database";
-import { newsletterSubscriptions } from "../db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
 import type { StatusGetResponseOutput } from "./definition";
 import type { NewsletterStatusT } from "./i18n";
@@ -122,7 +122,7 @@ export class NewsletterStatusRepository {
         userId: newsletterSubscriptions.userId,
       })
       .from(newsletterSubscriptions)
-      .where(or(...conditions));
+      .where(and(platformNewsletterSubscription, or(...conditions)));
 
     const ownsRow = (row: StatusRow): boolean =>
       !user.isPublic && (row.userId === user.id || row.email === accountEmail);

@@ -51,6 +51,7 @@ import { MessageStatus } from "../../../../messenger/messages/enum";
 import {
   newsletterCampaigns,
   newsletterSubscriptions,
+  platformNewsletterSubscription,
 } from "../../../../newsletter/db";
 import { NewsletterSubscriptionStatus } from "../../../../newsletter/enum";
 import type { CampaignSchedulingOptions } from "../types";
@@ -799,11 +800,14 @@ export class CampaignSchedulerService {
         .select({ email: newsletterSubscriptions.email })
         .from(newsletterSubscriptions)
         .where(
-          inArray(newsletterSubscriptions.status, [
-            NewsletterSubscriptionStatus.UNSUBSCRIBED,
-            NewsletterSubscriptionStatus.BOUNCED,
-            NewsletterSubscriptionStatus.COMPLAINED,
-          ]),
+          and(
+            platformNewsletterSubscription,
+            inArray(newsletterSubscriptions.status, [
+              NewsletterSubscriptionStatus.UNSUBSCRIBED,
+              NewsletterSubscriptionStatus.BOUNCED,
+              NewsletterSubscriptionStatus.COMPLAINED,
+            ]),
+          ),
         ),
       db
         .select({ email: leads.email })
@@ -871,6 +875,7 @@ export class CampaignSchedulerService {
           .from(newsletterSubscriptions)
           .where(
             and(
+              platformNewsletterSubscription,
               eq(
                 newsletterSubscriptions.status,
                 NewsletterSubscriptionStatus.SUBSCRIBED,

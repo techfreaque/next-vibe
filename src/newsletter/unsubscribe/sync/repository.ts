@@ -21,7 +21,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { campaignSchedulerService } from "@/leads/campaigns/emails/services/scheduler";
 
-import { newsletterSubscriptions } from "../../db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "../../db";
 import { NewsletterSubscriptionStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
@@ -53,7 +56,10 @@ export class NewsletterUnsubscribeSyncRepository {
         .from(leads)
         .innerJoin(
           newsletterSubscriptions,
-          eq(leads.email, newsletterSubscriptions.email),
+          and(
+            platformNewsletterSubscription,
+            eq(leads.email, newsletterSubscriptions.email),
+          ),
         )
         .where(
           and(
@@ -104,7 +110,10 @@ export class NewsletterUnsubscribeSyncRepository {
         .from(leads)
         .innerJoin(
           newsletterSubscriptions,
-          eq(leads.email, newsletterSubscriptions.email),
+          and(
+            platformNewsletterSubscription,
+            eq(leads.email, newsletterSubscriptions.email),
+          ),
         )
         .where(
           and(

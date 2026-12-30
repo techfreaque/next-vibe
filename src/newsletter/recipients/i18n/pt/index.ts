@@ -1,9 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  savePreference: "Guardar a escolha do leitor",
+  email: "Endereço de e-mail",
+  consent: "Esta pessoa aceitou receber os teus boletins",
+  preferenceHelp:
+    "Marca a caixa apenas com a autorização da pessoa. Deixa-a vazia para parar os envios para este endereço.",
+  preferenceSaved: "Escolha guardada para {{email}}.",
+  companyRequired: "Escolhe primeiro uma empresa.",
+  companyDescription:
+    "Estas pessoas aceitaram receber os boletins da tua empresa.",
   title: "Destinatários do boletim",
-  description:
-    "Esta é a lista compartilhada da plataforma. Ela contém endereços verificados que aceitaram receber boletins.",
+  description: "Confere quem aceitou receber o boletim.",
   search: "Buscar por endereço de e-mail",
   loading: "Carregando destinatários…",
   total: "Endereços com consentimento: {{total}}",

@@ -29,7 +29,10 @@ import { users } from "next-vibe/identity/user/db";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
-import { newsletterSubscriptions } from "@/newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
@@ -144,6 +147,7 @@ export async function listCandidateEmails(
     .from(newsletterSubscriptions)
     .where(
       and(
+        platformNewsletterSubscription,
         eq(
           newsletterSubscriptions.status,
           NewsletterSubscriptionStatus.SUBSCRIBED,
@@ -356,7 +360,12 @@ export async function loadSnapshots(
         marketingConsent: newsletterSubscriptions.marketingConsent,
       })
       .from(newsletterSubscriptions)
-      .where(inArray(sql`lower(${newsletterSubscriptions.email})`, batch));
+      .where(
+        and(
+          platformNewsletterSubscription,
+          inArray(sql`lower(${newsletterSubscriptions.email})`, batch),
+        ),
+      );
 
     const leadRows = await db
       .select({

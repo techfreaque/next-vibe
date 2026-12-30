@@ -1,10 +1,14 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import { EndpointErrorTypes, Methods } from "next-vibe/core/definition/enums";
 import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 
+import {
+  newsletterCompanyField,
+  newsletterWorkspaceRoles,
+  platformNewsletterField,
+} from "../scope-field";
 import { scopedTranslation } from "./i18n";
 
 export const NEWSLETTER_OVERVIEW_ALIAS = "newsletter-overview";
@@ -27,12 +31,16 @@ const { GET } = createEndpoint({
   subCategory: "emailCampaignsStats",
   icon: "mail",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
-  ui: { scope: "platform" },
+  allowedRoles: [...newsletterWorkspaceRoles],
+  ui: { scope: "company" },
   fields: customWidgetObject({
     render,
     usage: { request: "data", response: true },
-    children: dashboardFields(scopedTranslation, { period: "period" }),
+    children: {
+      companyId: newsletterCompanyField(scopedTranslation, "title"),
+      platformNewsletter: platformNewsletterField(scopedTranslation, "title"),
+      ...dashboardFields(scopedTranslation, { period: "period" }),
+    },
   }),
   errorTypes: {
     [EndpointErrorTypes.UNAUTHORIZED]: failure,

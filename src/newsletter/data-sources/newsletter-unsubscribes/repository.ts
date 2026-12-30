@@ -20,7 +20,10 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 
-import { newsletterSubscriptions } from "../../db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "../../db";
 
 export class QueryNewsletterUnsubscribesRepository {
   static async queryNewsletterUnsubscribes(data: {
@@ -45,6 +48,7 @@ export class QueryNewsletterUnsubscribesRepository {
       .from(newsletterSubscriptions)
       .where(
         and(
+          platformNewsletterSubscription,
           isNotNull(newsletterSubscriptions.unsubscribedDate),
           gte(newsletterSubscriptions.unsubscribedDate, range.from),
           lte(newsletterSubscriptions.unsubscribedDate, range.to),

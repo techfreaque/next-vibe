@@ -66,7 +66,16 @@ import definition from "./definition";
 import { useNewsletterDraft } from "./use-draft";
 
 export function WriteNewsletterWidget(): JSX.Element {
-  return <NewsletterCompose />;
+  const form = useWidgetForm<typeof definition.POST>();
+  return (
+    <NewsletterCompose
+      key={
+        form?.watch("platformNewsletter")
+          ? "platform"
+          : (form?.watch("companyId") ?? "platform")
+      }
+    />
+  );
 }
 
 export function NewsletterCompose({
@@ -84,7 +93,9 @@ export function NewsletterCompose({
   const submitTest = useWidgetOnSubmit();
   const testing = useWidgetIsSubmitting();
   const navigate = useRelatedEntityNavigation();
-  const [draftSaved, getEditionId, clearDraft] = useNewsletterDraft();
+  const platformNewsletter = form?.watch("platformNewsletter");
+  const companyId = platformNewsletter ? undefined : form?.watch("companyId");
+  const [draftSaved, getEditionId, clearDraft] = useNewsletterDraft(companyId);
   const [step, setStep] = useState<"write" | "preview" | "recipients">("write");
   const [audienceChoice, setAudienceChoice] = useState<
     Languages | "all" | "individual"
@@ -135,8 +146,17 @@ export function NewsletterCompose({
     recipientDefinition,
     {
       read: {
-        initialState: { paginationInfo: { page: 1, limit: 6 } },
-        queryOptions: { enabled: interactive && step === "recipients" },
+        initialState: {
+          companyId,
+          platformNewsletter,
+          paginationInfo: { page: 1, limit: 6 },
+        },
+        queryOptions: {
+          enabled:
+            interactive &&
+            (step === "recipients" ||
+              (Boolean(companyId) && step === "preview")),
+        },
       },
     },
     logger,
@@ -145,6 +165,7 @@ export function NewsletterCompose({
   const audience = recipientRead?.response?.success
     ? recipientRead.response.data
     : undefined;
+  const sender = audience?.sender;
   const release = useEndpoint(definition, {}, logger, user).create;
   const subject = form?.watch("subject") ?? "";
   const body = form?.watch("body") ?? "";
@@ -177,7 +198,7 @@ export function NewsletterCompose({
   }
 
   async function sendEdition(): Promise<void> {
-    if (!release || !count || activeSend.current || localTest) {
+    if (!release || !count || activeSend.current || localTest || companyId) {
       return;
     }
     activeSend.current = true;
@@ -193,6 +214,7 @@ export function NewsletterCompose({
       release.form.reset({
         subject,
         body,
+        platformNewsletter,
         confirmation: {
           editionId,
           language: selectedLanguage,
@@ -214,7 +236,7 @@ export function NewsletterCompose({
             count: responseData.queuedCount,
           });
           clearDraft();
-          form.reset({ subject: "", body: "" });
+          form.reset({ subject: "", body: "", platformNewsletter });
           setStep("write");
           setShowSend(false);
           setAudienceChoice("all");
@@ -313,7 +335,12 @@ export function NewsletterCompose({
             )}
           </SectionGroup>
         </Div>
-        <Div ref={previewSection} tabIndex={-1} ariaLabel={t("previewTitle")}>
+        <Div
+          ref={previewSection}
+          tabIndex={-1}
+          ariaLabel={t("previewTitle")}
+          className="scroll-mt-24"
+        >
           <SectionGroup title={t("previewTitle")}>
             {step === "write" ? (
               <P className="text-sm text-muted-foreground">
@@ -335,7 +362,17 @@ export function NewsletterCompose({
                       {subject.trim()}
                     </H2>
                     <P className="text-sm text-muted-foreground">
-                      {t("from", { sender: configT("appName") })}
+                      {companyId
+                        ? sender &&
+                          t("from", {
+                            sender: sender.email
+                              ? `${sender.name} <${sender.email}>`
+                              : sender.name,
+                          })
+                        : t("from", { sender: configT("appName") })}
+                      {sender && !sender.email && (
+                        <Span className="block">{t("senderMissing")}</Span>
+                      )}
                     </P>
                   </Div>
                   <P className="whitespace-pre-wrap p-4 [overflow-wrap:anywhere]">
@@ -348,13 +385,15 @@ export function NewsletterCompose({
                         {mailT("components.email.footer.unsubscribeLink")}
                       </Span>
                     </P>
-                    <P>
-                      {mailT("components.email.footer.legalOperator", {
-                        companyName: configT("group.name"),
-                        owner: configT("group.responsiblePerson.name"),
-                        address: configT("group.address.addressIn1Line"),
-                      })}
-                    </P>
+                    {!companyId && (
+                      <P>
+                        {mailT("components.email.footer.legalOperator", {
+                          companyName: configT("group.name"),
+                          owner: configT("group.responsiblePerson.name"),
+                          address: configT("group.address.addressIn1Line"),
+                        })}
+                      </P>
+                    )}
                   </Div>
                 </Div>
                 <Div className="flex flex-wrap items-center gap-3">
@@ -365,39 +404,41 @@ export function NewsletterCompose({
                     {t("nothingSent")}
                   </P>
                 </Div>
-                <SectionGroup
-                  title={t("testOptions")}
-                  collapsible
-                  defaultOpen={false}
-                >
-                  <Div className="flex flex-col items-start gap-2">
-                    <P className="text-sm text-muted-foreground">
-                      {t(localTest ? "localOnly" : "description")}
-                    </P>
-                    <FormAlertWidget field={{}} />
-                    {result?.recipient && (
-                      <Alert>
-                        <AlertTitle>
-                          {t(result.captured ? "capturedTitle" : "complete")}
-                        </AlertTitle>
-                        <AlertDescription>
-                          {t(result.captured ? "captured" : "sent", {
-                            email: result.recipient,
-                            subject: result.sentSubject,
-                          })}
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={testing}
-                      onClick={submitTest}
-                    >
-                      {t(testing ? "sending" : "send")}
-                    </Button>
-                  </Div>
-                </SectionGroup>
+                {(!companyId || (localTest && sender?.email)) && (
+                  <SectionGroup
+                    title={t("testOptions")}
+                    collapsible
+                    defaultOpen={false}
+                  >
+                    <Div className="flex flex-col items-start gap-2">
+                      <P className="text-sm text-muted-foreground">
+                        {t(localTest ? "localOnly" : "description")}
+                      </P>
+                      <FormAlertWidget field={{}} />
+                      {result?.recipient && (
+                        <Alert>
+                          <AlertTitle>
+                            {t(result.captured ? "capturedTitle" : "complete")}
+                          </AlertTitle>
+                          <AlertDescription>
+                            {t(result.captured ? "captured" : "sent", {
+                              email: result.recipient,
+                              subject: result.sentSubject,
+                            })}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={testing}
+                        onClick={submitTest}
+                      >
+                        {t(testing ? "sending" : "send")}
+                      </Button>
+                    </Div>
+                  </SectionGroup>
+                )}
               </Div>
             )}
           </SectionGroup>
@@ -405,6 +446,7 @@ export function NewsletterCompose({
         {step !== "preview" && (
           <Div
             ref={recipientsSection}
+            className="scroll-mt-24"
             tabIndex={-1}
             ariaLabel={t("chooseRecipients")}
           >
@@ -416,7 +458,7 @@ export function NewsletterCompose({
               ) : (
                 <Div className="flex flex-col items-start gap-3">
                   <P className="text-sm text-muted-foreground">
-                    {t("sharedAudience")}
+                    {t(companyId ? "companyAudience" : "sharedAudience")}
                   </P>
                   <Label htmlFor={audienceId} className="sr-only">
                     {t("chooseRecipients")}
@@ -432,11 +474,19 @@ export function NewsletterCompose({
                       <SelectValue>
                         {selectedLanguage
                           ? formatLanguageDisplayName(selectedLanguage, locale)
-                          : t(individual ? "individual" : "everyone")}
+                          : t(
+                              individual
+                                ? "individual"
+                                : companyId
+                                  ? "companyReaders"
+                                  : "everyone",
+                            )}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t("everyone")}</SelectItem>
+                      <SelectItem value="all">
+                        {t(companyId ? "companyReaders" : "everyone")}
+                      </SelectItem>
                       <SelectItem value="individual">
                         {t("individual")}
                       </SelectItem>
@@ -550,7 +600,7 @@ export function NewsletterCompose({
                       )}
                     </Div>
                   )}
-                  {!individual && !!count && (
+                  {!individual && (Boolean(count) || Boolean(companyId)) && (
                     <Button
                       type="button"
                       onClick={() =>
@@ -560,7 +610,11 @@ export function NewsletterCompose({
                               ({ default: recipients }) => recipients.GET,
                             ),
                           {
-                            data: { language: selectedLanguage },
+                            data: {
+                              companyId,
+                              platformNewsletter,
+                              language: selectedLanguage,
+                            },
                             renderInModal: true,
                           },
                         )
@@ -578,12 +632,18 @@ export function NewsletterCompose({
           <SectionGroup title={t("sendTitle")}>
             <Div className="flex flex-col items-start gap-2">
               <P className="text-sm text-muted-foreground">
-                {t(localTest ? "sendUnavailable" : "sendNext")}
+                {t(
+                  localTest
+                    ? "sendUnavailable"
+                    : companyId
+                      ? "companySendUnavailable"
+                      : "sendNext",
+                )}
               </P>
               {release?.response?.success === false && (
                 <P role="alert">{release.response.message}</P>
               )}
-              {!localTest && (
+              {!localTest && !companyId && (
                 <AlertDialog open={showSend} onOpenChange={setShowSend}>
                   <AlertDialogTrigger asChild>
                     <Button

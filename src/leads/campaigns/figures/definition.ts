@@ -13,12 +13,16 @@ import {
 } from "next-vibe/core/definition/enums";
 import { analyticsSourceFields } from "next-vibe/dataflow/dashboard/analytics";
 import { senseFigureField } from "next-vibe/dataflow/dashboard/fields";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
   requestField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import {
+  newsletterCompanyField,
+  newsletterWorkspaceRoles,
+} from "@/newsletter/scope-field";
 
 import statsDefinition from "../stats/definition";
 import { scopedTranslation } from "../stats/i18n";
@@ -36,7 +40,7 @@ const { GET } = createEndpoint({
   category: "newsletter",
   subCategory: "emailCampaignsStats",
   tags: ["figures.title"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [...newsletterWorkspaceRoles],
   ui: { scope: "platform" },
 
   fields: objectField(scopedTranslation, {
@@ -45,6 +49,10 @@ const { GET } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       ...analyticsSourceFields,
+      companyId: newsletterCompanyField(
+        scopedTranslation,
+        "figures.latestNewsletter",
+      ),
       journeyVariant: statsDefinition.GET.fields.children.journeyVariant,
       stage: statsDefinition.GET.fields.children.stage,
       locale: statsDefinition.GET.fields.children.locale,

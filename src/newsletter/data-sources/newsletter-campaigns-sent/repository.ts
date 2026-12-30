@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, count, gte, isNotNull, lte, sql } from "drizzle-orm";
+import { and, count, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import {
   type ResponseType,
   success,
@@ -44,6 +44,7 @@ export class QueryNewsletterCampaignsSentRepository {
       .from(newsletterCampaigns)
       .where(
         and(
+          isNull(newsletterCampaigns.companyId),
           isNotNull(newsletterCampaigns.sentAt),
           gte(newsletterCampaigns.sentAt, range.from),
           lte(newsletterCampaigns.sentAt, range.to),

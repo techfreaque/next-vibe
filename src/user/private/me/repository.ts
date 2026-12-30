@@ -54,7 +54,10 @@ import { recordAntiFarmingEvent } from "../../../credits/anti-farming/events";
 import { growthJourneys } from "../../../leads/growth/db";
 import { csvImportJobs, importBatches } from "../../../leads/import/db";
 import { messengerAccounts } from "../../../messenger/accounts/db";
-import { newsletterSubscriptions } from "../../../newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "../../../newsletter/db";
 import { payoutRequests } from "../../../referral/db";
 import { subscriptions } from "../../../subscription/db";
 import { SubscriptionStatus } from "../../../subscription/enum";
@@ -850,7 +853,12 @@ export class UserProfileRepository {
         if (userEmail) {
           await tx
             .delete(newsletterSubscriptions)
-            .where(eq(newsletterSubscriptions.email, userEmail));
+            .where(
+              and(
+                platformNewsletterSubscription,
+                eq(newsletterSubscriptions.email, userEmail),
+              ),
+            );
         }
 
         // Handle FK constraints with ON DELETE no action before deleting the

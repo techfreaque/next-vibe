@@ -28,7 +28,11 @@ import type {
   SenseResult,
   SenseUnit,
 } from "next-vibe/dataflow/views/contracts/schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { readCompanyNewsletter } from "@/newsletter/overview/results";
+import { readNewsletterScope } from "@/newsletter/scope";
 
 import { CAMPAIGN_QUEUE_ALIAS } from "../queue/constants";
 import { QueueDelivery, type QueueDeliveryValue } from "../queue/enum";
@@ -56,8 +60,33 @@ const COUNT: SenseUnit = { kind: "count" };
 const SHARE: SenseUnit = { kind: "ratio" };
 
 export class CampaignFiguresRepository {
-  /** The same for every viewer, so one read serves all of them. */
-  static readonly read = sharedFigures(
+  static async readScoped(
+    data: CampaignFiguresRequestOutput,
+    user: JwtPrivatePayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<Figures>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const scope = await readNewsletterScope(
+      data.companyId,
+      user,
+      locale,
+      logger,
+      t("get.errors.forbidden.title"),
+    );
+    if (!scope.success) {
+      return scope;
+    }
+    if (scope.data) {
+      return success({
+        latestNewsletter: await readCompanyNewsletter(scope.data.id, locale),
+      });
+    }
+    return this.read({ data, locale, logger });
+  }
+
+  /** The platform report is the same for every authorized operator. */
+  private static readonly read = sharedFigures(
     ({
       data,
       logger,

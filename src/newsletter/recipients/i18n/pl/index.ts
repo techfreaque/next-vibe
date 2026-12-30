@@ -1,9 +1,16 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  savePreference: "Zapisz decyzję odbiorcy",
+  email: "Adres e-mail",
+  consent: "Ta osoba zgodziła się na Twój newsletter",
+  preferenceHelp:
+    "Zaznacz pole tylko za zgodą tej osoby. Pozostaw je puste, aby przestać wysyłać na ten adres.",
+  preferenceSaved: "Zapisano decyzję dla {{email}}.",
+  companyRequired: "Najpierw wybierz firmę.",
+  companyDescription: "Te osoby zgodziły się na newsletter Twojej firmy.",
   title: "Odbiorcy newslettera",
-  description:
-    "To wspólna lista adresów platformy. Zawiera potwierdzone adresy ze zgodą na newsletter.",
+  description: "Sprawdź, kto zgodził się na newsletter.",
   search: "Szukaj po adresie e-mail",
   loading: "Wczytujemy odbiorców…",
   total: "Liczba adresów ze zgodą: {{total}}",

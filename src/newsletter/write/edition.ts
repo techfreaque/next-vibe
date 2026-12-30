@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   getLanguageAndCountryFromLocale,
@@ -83,6 +83,7 @@ export async function prepareNewsletterEdition(
           .where(
             and(
               eq(newsletterCampaigns.id, editionId),
+              isNull(newsletterCampaigns.companyId),
               eq(newsletterCampaigns.subject, data.subject),
               eq(newsletterCampaigns.content, data.body),
               eq(newsletterCampaigns.recipientCount, String(recipientCount)),

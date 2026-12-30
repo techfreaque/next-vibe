@@ -1,4 +1,11 @@
 export const translations = {
+  companyAudience:
+    "Readers who agreed to receive newsletters from your company.",
+  companyReaders: "All subscribers",
+  senderMissing:
+    "Add an email address in your company profile to use it as the sender.",
+  companySendUnavailable:
+    "Sending from your company is not available yet. You can preview the email and check the recipients.",
   title: "Write a newsletter",
   description: "Send a test to the verified address on your account.",
   subject: "Subject",

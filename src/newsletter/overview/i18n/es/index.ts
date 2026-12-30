@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  companyNewsletter: "Boletín de tu empresa",
+  platformNewsletter: "Boletín de unbottled.ai",
   title: "Boletines y correos a clientes",
   description:
     "Escribe un boletín, consulta sus destinatarios o revisa los resultados del último envío.",

@@ -1,4 +1,6 @@
 export const translations = {
+  companyNewsletter: "Company newsletter",
+  platformNewsletter: "unbottled.ai newsletter",
   title: "Newsletters and customer email",
   description:
     "Write a newsletter, check its recipients or see the last issue’s results.",

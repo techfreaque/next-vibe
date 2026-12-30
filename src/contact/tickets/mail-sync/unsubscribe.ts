@@ -7,13 +7,16 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { newsletterSubscriptions } from "@/newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { scopedTranslation as unsubscribeScopedTranslation } from "@/newsletter/unsubscribe/i18n";
 import { NewsletterUnsubscribeRepository } from "@/newsletter/unsubscribe/repository";
@@ -86,7 +89,12 @@ export async function processInboundUnsubscribe(
   const [existing] = await db
     .select({ status: newsletterSubscriptions.status })
     .from(newsletterSubscriptions)
-    .where(eq(newsletterSubscriptions.email, email))
+    .where(
+      and(
+        platformNewsletterSubscription,
+        eq(newsletterSubscriptions.email, email),
+      ),
+    )
     .limit(1);
 
   if (existing?.status === NewsletterSubscriptionStatus.UNSUBSCRIBED) {

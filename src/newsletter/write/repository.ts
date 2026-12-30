@@ -23,6 +23,7 @@ import {
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
+import { readNewsletterScope } from "../scope";
 import type { NewsletterTestInput, NewsletterTestOutput } from "./definition";
 import { prepareNewsletterEdition } from "./edition";
 import { scopedTranslation } from "./i18n";
@@ -34,10 +35,43 @@ export class NewsletterWriteRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<NewsletterTestOutput>> {
-    if (!data.confirmation) {
-      return this.sendTest(data, user, locale, logger);
+    const { t } = scopedTranslation.scopedT(locale);
+    const scope = await readNewsletterScope(
+      data.platformNewsletter ? undefined : data.companyId,
+      user,
+      locale,
+      logger,
+      t("failed"),
+    );
+    if (!scope.success) {
+      return scope;
     }
-    if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
+    const local = coreEnv.NODE_ENV !== Environment.PRODUCTION;
+    if (scope.data && (!local || data.confirmation)) {
+      return fail({
+        message: t("companySendUnavailable"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (!data.confirmation) {
+      const sender = scope.data
+        ? { name: scope.data.name, address: scope.data.email }
+        : {
+            name: configScopedTranslation.scopedT(locale).t("appName"),
+            address: PLATFORM_SENDER,
+          };
+      if (!sender.address) {
+        return fail({
+          message: t("senderMissing"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      return this.sendTest(data, user, locale, logger, {
+        ...sender,
+        address: sender.address,
+      });
+    }
+    if (local) {
       return fail({
         message: scopedTranslation.scopedT(locale).t("sendUnavailable"),
         errorType: ErrorResponseTypes.FORBIDDEN,
@@ -51,6 +85,7 @@ export class NewsletterWriteRepository {
     user: JwtPrivatePayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    sender: { name: string; address: string },
   ): Promise<ResponseType<NewsletterTestOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -73,10 +108,7 @@ export class NewsletterWriteRepository {
         // A test on a development instance must stay local even when other mail can leave it.
         await sinkMail(
           {
-            from: {
-              name: configScopedTranslation.scopedT(locale).t("appName"),
-              address: PLATFORM_SENDER,
-            },
+            from: sender,
             to: account.email,
             subject,
             text: data.body,

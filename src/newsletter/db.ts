@@ -3,19 +3,25 @@
  * Newsletter subscription management
  */
 
+import { isNull, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   jsonb,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
+
+import { companies } from "@/companies/db";
 
 import {
   NewsletterSubscriptionStatus,
@@ -30,7 +36,11 @@ export const newsletterSubscriptions = pgTable(
   "newsletter_subscriptions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    email: text("email").notNull().unique(),
+    companyId: uuid("company_id").references(() => companies.id, {
+      onDelete: "restrict",
+    }),
+    email: text("email").notNull(),
+    language: text("language", { enum: LanguagesArr }),
     name: text("name"),
     userId: uuid("user_id").references(() => users.id, {
       onDelete: "set null",
@@ -68,6 +78,16 @@ export const newsletterSubscriptions = pgTable(
       .defaultNow(),
   },
   (table) => [
+    uniqueIndex("newsletter_subscriptions_platform_email_idx")
+      .on(table.email)
+      .where(isNull(table.companyId)),
+    uniqueIndex("newsletter_subscriptions_company_email_idx")
+      .on(table.companyId, sql`lower(btrim(${table.email}))`)
+      .where(sql`${table.companyId} is not null`),
+    check(
+      "newsletter_subscriptions_company_readers",
+      sql`${table.companyId} is null or (${table.userId} is null and ${table.leadId} is null and ${table.confirmationToken} is null)`,
+    ),
     // Free-credit bonus lookup: "does this pool own a confirmed subscription?"
     index("idx_newsletter_subscriptions_lead_id").on(table.leadId),
     index("idx_newsletter_subscriptions_user_id").on(table.userId),
@@ -80,6 +100,9 @@ export const newsletterSubscriptions = pgTable(
  */
 export const newsletterCampaigns = pgTable("newsletter_campaigns", {
   id: uuid("id").primaryKey().defaultRandom(),
+  companyId: uuid("company_id").references(() => companies.id, {
+    onDelete: "restrict",
+  }),
   name: text("name").notNull(),
   subject: text("subject").notNull(),
   content: text("content").notNull(),
@@ -91,6 +114,11 @@ export const newsletterCampaigns = pgTable("newsletter_campaigns", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+/** Older rows and platform subscriptions belong to the unbottled.ai newsletter. */
+export const platformNewsletterSubscription = isNull(
+  newsletterSubscriptions.companyId,
+);
 
 /**
  * Newsletter campaign events table schema

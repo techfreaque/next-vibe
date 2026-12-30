@@ -10,7 +10,10 @@ import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { lifecycleSends } from "@/leads/lifecycle/db";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
-import { newsletterSubscriptions } from "@/newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { pendingSignups } from "@/user/public/signup/db";
 import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
@@ -126,6 +129,7 @@ export async function loadAutomatedMailSuppression(
         .from(newsletterSubscriptions)
         .where(
           and(
+            platformNewsletterSubscription,
             inArray(caseFoldedEmailSql(newsletterSubscriptions.email), batch),
             inArray(newsletterSubscriptions.status, [
               NewsletterSubscriptionStatus.BOUNCED,

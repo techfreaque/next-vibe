@@ -3,6 +3,7 @@ import { db } from "next-vibe/database";
 import { emailCampaigns, emailSendLog, leads } from "next-vibe/identity/lead/db";
 import { EmailCampaignStage, EmailJourneyVariant, LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { expect, it } from "vitest";
 
 import { readLatestNewsletter } from "@/leads/campaigns/figures/latest-newsletter";
@@ -36,7 +37,7 @@ it("queues the chosen language once and gives each edition its own figures and s
   });
 
   try {
-    const listing = await listNewsletterRecipients({ search: "", language: "sk", paginationInfo: { page: 1, limit: 10 } }, locale, logger);
+    const listing = await listNewsletterRecipients({ search: "", language: "sk", paginationInfo: { page: 1, limit: 10 } }, await resolveTestAdminUser(), locale, logger);
     const audience = listing.success ? listing.data : undefined;
     expect(audience?.byLanguage).toContainEqual({ language: "sk", count: audience?.audience });
     const recipientCount = audience?.audience ?? 0;

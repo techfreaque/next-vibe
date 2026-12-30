@@ -6,7 +6,6 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { Languages } from "next-vibe/core/i18n/core/config";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -15,6 +14,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import {
+  newsletterCompanyField,
+  newsletterWorkspaceRoles,
+  platformNewsletterField,
+} from "../scope-field";
 import { scopedTranslation } from "./i18n";
 
 const render = lazyWidget(() =>
@@ -46,12 +50,14 @@ const { POST } = createEndpoint({
   subCategory: "Subscriptions",
   icon: "mail",
   tags: ["title"],
-  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
-  ui: { scope: "platform" },
+  allowedRoles: [...newsletterWorkspaceRoles],
+  ui: { scope: "company" },
   fields: customWidgetObject({
     render,
     usage: { request: "data", response: true },
     children: {
+      companyId: newsletterCompanyField(scopedTranslation, "title"),
+      platformNewsletter: platformNewsletterField(scopedTranslation, "title"),
       subject: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

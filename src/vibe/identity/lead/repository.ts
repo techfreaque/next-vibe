@@ -17,7 +17,10 @@ import { AcquisitionSourceFilter } from "@/leads/growth/acquisition";
 import { AcquisitionRepository } from "@/leads/growth/acquisition-repository";
 import type { LeadListGetRequestTypeOutput } from "@/leads/list/definition";
 import type { LeadEngagementResponseOutput } from "@/leads/tracking/definition";
-import { newsletterSubscriptions } from "@/newsletter/db";
+import {
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { leadReferrals, referralCodes } from "@/referral/db";
 
@@ -906,7 +909,12 @@ export class LeadsRepository {
       const [subscription] = await db
         .select()
         .from(newsletterSubscriptions)
-        .where(eq(newsletterSubscriptions.email, email))
+        .where(
+          and(
+            platformNewsletterSubscription,
+            eq(newsletterSubscriptions.email, email),
+          ),
+        )
         .limit(1);
 
       if (!subscription) {
@@ -938,7 +946,12 @@ export class LeadsRepository {
             unsubscribedDate: new Date(),
             updatedAt: new Date(),
           })
-          .where(eq(newsletterSubscriptions.email, email));
+          .where(
+            and(
+              platformNewsletterSubscription,
+              eq(newsletterSubscriptions.email, email),
+            ),
+          );
       }
 
       logger.debug("Newsletter opt-out completed", { email });

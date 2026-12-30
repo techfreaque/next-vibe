@@ -2,26 +2,38 @@
 
 import { formatLanguageDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetForm,
+  useWidgetIsSubmitting,
   useWidgetLocale,
+  useWidgetLogger,
+  useWidgetOnSubmit,
+  useWidgetPlatform,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
-import type definition from "./definition";
 import type { NewsletterRecipientsOutput } from "./definition";
+import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export function NewsletterRecipientsWidget({
@@ -34,6 +46,13 @@ export function NewsletterRecipientsWidget({
   const locale = useWidgetLocale();
   const data = useWidgetValue<typeof definition.GET>();
   const search = form.watch("search") ?? "";
+  const language = form.watch("language");
+  const companyId = form.watch("platformNewsletter")
+    ? undefined
+    : form.watch("companyId");
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const platform = useWidgetPlatform();
   const number = new Intl.NumberFormat(toIntlLocale(locale));
 
   return (
@@ -41,10 +60,34 @@ export function NewsletterRecipientsWidget({
       <WidgetHeader
         size="page"
         title={t("title")}
-        subtitle={t("description")}
+        subtitle={t(companyId ? "companyDescription" : "description")}
       />
       <Div className="flex w-full max-w-3xl flex-col gap-3">
         <FormAlertWidget field={{}} />
+        {companyId && !language && (
+          <SectionGroup
+            title={t("savePreference")}
+            collapsible
+            defaultOpen={false}
+          >
+            <EndpointsPage
+              endpoint={{ POST: definition.POST }}
+              user={user}
+              locale={locale}
+              logger={logger}
+              platform={platform}
+              endpointOptions={{
+                create: {
+                  initialState: { companyId },
+                  mutationOptions: {
+                    onSuccess: () =>
+                      apiClient.refetchEndpointVariants(definition.GET, logger),
+                  },
+                },
+              }}
+            />
+          </SectionGroup>
+        )}
         <NewsletterRecipientSearch
           search={search}
           locale={locale}
@@ -81,6 +124,42 @@ export function NewsletterRecipientsWidget({
         )}
       </Div>
     </WidgetShell>
+  );
+}
+
+export function NewsletterReaderPreference(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const result = useWidgetValue<typeof definition.POST>();
+  const submit = useWidgetOnSubmit();
+  const saving = useWidgetIsSubmitting();
+  return (
+    <Div className="flex flex-col gap-3">
+      <Span className="text-sm text-muted-foreground">
+        {t("preferenceHelp")}
+      </Span>
+      <FormAlertWidget field={{}} />
+      <TextFieldWidget
+        fieldName="email"
+        field={definition.POST.fields.children.email}
+      />
+      <BooleanFieldWidget
+        fieldName="consent"
+        field={definition.POST.fields.children.consent}
+      />
+      <Button
+        type="button"
+        className="self-start"
+        disabled={saving}
+        onClick={submit}
+      >
+        {t("savePreference")}
+      </Button>
+      {result?.savedEmail && (
+        <Span aria-live="polite">
+          {t("preferenceSaved", { email: result.savedEmail })}
+        </Span>
+      )}
+    </Div>
   );
 }
 

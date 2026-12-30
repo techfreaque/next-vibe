@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -8,7 +8,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as conversionTranslation } from "@/leads/growth/conversion-mail/i18n";
 
-import { newsletterSubscriptions } from "./db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "./db";
 
 export async function readNewsletterOperatorFacts(
   email: string,
@@ -27,7 +27,12 @@ export async function readNewsletterOperatorFacts(
         unsubscribedAt: newsletterSubscriptions.unsubscribedDate,
       })
       .from(newsletterSubscriptions)
-      .where(eq(newsletterSubscriptions.email, email))
+      .where(
+        and(
+          platformNewsletterSubscription,
+          eq(newsletterSubscriptions.email, email),
+        ),
+      )
       .limit(1);
     const { t } = conversionTranslation.scopedT(locale);
     return {

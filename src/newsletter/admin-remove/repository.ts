@@ -12,7 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { newsletterSubscriptions } from "../db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
 import { NewsletterUnsubscribeRepository } from "../unsubscribe/repository";
 import type { AdminRemoveInput, AdminRemoveOutput } from "./definition";
@@ -42,6 +42,7 @@ export async function removeNewsletterSubscription(
       .from(newsletterSubscriptions)
       .where(
         and(
+          platformNewsletterSubscription,
           data.subscriptionId
             ? eq(newsletterSubscriptions.id, data.subscriptionId)
             : undefined,

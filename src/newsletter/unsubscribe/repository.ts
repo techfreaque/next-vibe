@@ -22,7 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { LifecycleRepository } from "@/leads/lifecycle/repository";
 
 import { db } from "../../vibe/database";
-import { newsletterSubscriptions } from "../db";
+import { newsletterSubscriptions, platformNewsletterSubscription } from "../db";
 import { NewsletterSubscriptionStatus } from "../enum";
 import type {
   UnsubscribePostRequestOutput,
@@ -113,7 +113,7 @@ export class NewsletterUnsubscribeRepository {
     const [updated] = await db
       .update(newsletterSubscriptions)
       .set(patch)
-      .where(and(where, mayChange))
+      .where(and(platformNewsletterSubscription, where, mayChange))
       .returning({ id: newsletterSubscriptions.id });
 
     if (!subscriptionId && !updated) {
@@ -131,6 +131,7 @@ export class NewsletterUnsubscribeRepository {
         })
         .onConflictDoUpdate({
           target: newsletterSubscriptions.email,
+          targetWhere: platformNewsletterSubscription,
           set: patch,
           setWhere: mayChange,
         });

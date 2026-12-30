@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, count, gte, lte, sql } from "drizzle-orm";
+import { and, count, eq, gte, lte, sql } from "drizzle-orm";
 import {
   type ResponseType,
   success,
@@ -20,7 +20,11 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 
-import { newsletterEvents } from "../../db";
+import {
+  newsletterEvents,
+  newsletterSubscriptions,
+  platformNewsletterSubscription,
+} from "../../db";
 
 export class QueryNewsletterEventsTotalRepository {
   static async queryNewsletterEventsTotal(data: {
@@ -42,8 +46,13 @@ export class QueryNewsletterEventsTotalRepository {
         cnt: count(),
       })
       .from(newsletterEvents)
+      .innerJoin(
+        newsletterSubscriptions,
+        eq(newsletterSubscriptions.id, newsletterEvents.subscriptionId),
+      )
       .where(
         and(
+          platformNewsletterSubscription,
           gte(newsletterEvents.createdAt, range.from),
           lte(newsletterEvents.createdAt, range.to),
         ),

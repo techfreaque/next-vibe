@@ -20,7 +20,9 @@ const draftSchema = z.object({ subject: z.string(), body: z.string() });
 
 const editionSchema = z.object({ selection: z.string(), id: z.uuid() });
 
-export function useNewsletterDraft(): [
+export function useNewsletterDraft(
+  companyId: string | undefined,
+): [
   boolean,
   (selection: Record<string, string | number>) => string,
   () => void,
@@ -29,7 +31,10 @@ export function useNewsletterDraft(): [
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const interactive = useWidgetIsInteractive();
-  const key = interactive && user.id ? `newsletter-draft:${user.id}` : null;
+  const key =
+    interactive && user.id
+      ? `newsletter-draft:${user.id}${companyId ? `:${companyId}` : ""}`
+      : null;
   const edition = useRef<z.infer<typeof editionSchema> | undefined>(undefined);
   const [storedKey, setStoredKey] = useState<string | null>(null);
 
@@ -49,7 +54,11 @@ export function useNewsletterDraft(): [
       try {
         const draft = draftSchema.safeParse(JSON.parse(saved));
         if (draft.success) {
-          form.reset(draft.data);
+          form.reset({
+            ...draft.data,
+            companyId,
+            platformNewsletter: form.getValues("platformNewsletter"),
+          });
           setStoredKey(key);
         }
       } catch {
@@ -76,7 +85,7 @@ export function useNewsletterDraft(): [
       active = false;
       subscription.unsubscribe();
     };
-  }, [form, key, logger]);
+  }, [companyId, form, key, logger]);
 
   return [
     key !== null && storedKey === key,

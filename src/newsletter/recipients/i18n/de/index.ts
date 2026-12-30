@@ -1,9 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  savePreference: "An- oder Abmeldung speichern",
+  email: "E-Mail-Adresse",
+  consent: "Die Person möchte deine Rundbriefe bekommen",
+  preferenceHelp:
+    "Setz den Haken nur, wenn die Person zugestimmt hat. Lass das Kästchen leer, wenn sie keine Rundbriefe mehr möchte.",
+  preferenceSaved: "Die Auswahl für {{email}} ist gespeichert.",
+  companyRequired: "Wähl zuerst eine Firma aus.",
+  companyDescription:
+    "Hier stehen die Personen, die Rundbriefe von deiner Firma bekommen möchten.",
   title: "Empfänger des Rundbriefs",
-  description:
-    "Das ist die gemeinsame Rundbriefliste der Plattform. Sie enthält bestätigte E-Mail-Adressen mit Zustimmung zum Rundbrief.",
+  description: "Prüf, wer den Rundbrief bekommen möchte.",
   search: "Nach E-Mail-Adresse suchen",
   loading: "Deine Empfänger werden geladen …",
   total: "{{total}} Adressen mit Zustimmung",
