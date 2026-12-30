@@ -25,6 +25,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { readResourceField } from "next-vibe/unified-ui/templates/collection/projection";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, type ReactNode, useEffect } from "react";
@@ -47,11 +48,18 @@ export function PartnerCollectionControls({
   children: ReactNode;
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   return (
     <CollectionSlots
+      titleForRequest={(request) =>
+        readResourceField(request, "role") === PartnerRoleFilter.CUSTOMER
+          ? t("list.customers")
+          : undefined
+      }
+      compactLabels={["openBalance", "toBill"]}
       renderCell={(key, value) =>
         key === "country" && typeof value === "string"
           ? formatCountryDisplayName(value, locale)

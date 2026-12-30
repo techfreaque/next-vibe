@@ -8,9 +8,12 @@ import type {
 } from "../../../core/definition/custom-columns";
 import type { WidgetData } from "../../../core/utils/json";
 import type { ControlPanelSelectionAction } from "../control-panel";
+import type { ResourceRecord } from "./projection";
 import type { ResourceRowAction } from "./row-actions";
 
 export interface CollectionSlotsProps {
+  /** A collection can name the currently selected section. */
+  titleForRequest?: (request: ResourceRecord) => string | undefined;
   buttons?: ReactNode;
   /** First action for an unfiltered empty collection, e.g. open a prerequisite. */
   emptyAction?: ReactNode;
@@ -24,6 +27,8 @@ export interface CollectionSlotsProps {
   wrapPresetTabs?: true;
   calendarRange?: { start: string; end: string };
   compactRowDetail?: true;
+  /** Keep these facts' column labels visible when the table header is absent. */
+  compactLabels?: readonly string[];
   scope?: readonly string[];
   /** Filters that identify the parent record on a scoped collection. */
   scopeFilters?: readonly string[];

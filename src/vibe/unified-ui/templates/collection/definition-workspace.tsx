@@ -801,6 +801,7 @@ export function DefinitionWorkspace({
       label: label ? ownerT(label) : key,
       align: numeric || sum || money ? "end" : "start",
       labelled:
+        slots.compactLabels?.includes(key) ||
         // A date may be a deadline, a creation date or the next appointment.
         ("fieldType" in field &&
           (field.fieldType === FieldDataType.DATE ||
@@ -1824,7 +1825,7 @@ export function DefinitionWorkspace({
   return (
     <ResourceWorkspace
       locale={locale}
-      title={title}
+      title={slots.titleForRequest?.(read.request) ?? title}
       primary={primary}
       empty={{
         filtered,
