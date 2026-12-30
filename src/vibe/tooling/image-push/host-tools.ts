@@ -33,27 +33,25 @@ const installSet = (set: "edge" | "evidence"): string =>
 export const HOST_FILES_COMPARE = [...UNPACK, COMPARE].join("\n");
 
 /**
- * Installs the collectors and the DNS watcher from the release archive on
- * stdin. A node that already has them is left alone. The watcher stops for a
- * moment, so it comes last, when both nodes serve; its installer puts the
- * previous script back if the new one does not run.
+ * Installs the collectors from the release archive on stdin. A node that
+ * already has them is left alone.
  */
-export const HOST_TOOLS_INSTALL = [
-  ...UNPACK,
-  installSet("evidence"),
-  `difference=$(${COMPARE})`,
-  `case "$difference" in *dns/*) bash "$dir/ha/install.sh" dns-watcher install ;; esac`,
-].join("\n");
+export const HOST_TOOLS_INSTALL = [...UNPACK, installSet("evidence")].join(
+  "\n",
+);
 
 /**
- * Installs the routing and edge tools of the release on a drained node. The
- * undrain that follows sends its canary through them before any visitor.
+ * Installs the routing, edge tools and DNS watcher of the release on a drained
+ * node. The undrain that follows sends its canary through them before any
+ * visitor. The watcher stops for a moment and keeps its previous script if the
+ * new one does not run.
  */
 export const HOST_EDGE_INSTALL = [
   ...UNPACK,
   installSet("edge"),
   `difference=$(${COMPARE})`,
   `case "$difference" in *routing/*) bash "$dir/ha/install.sh" routing "$HA_NODE" ;; esac`,
+  `case "$difference" in *dns/*) bash "$dir/ha/install.sh" dns-watcher install ;; esac`,
 ].join("\n");
 
 const differenceSchema = z.object({

@@ -195,13 +195,18 @@ esac
     const watcher = (file = "watcher"): string =>
       readFileSync(join(root, file), "utf8");
 
+    const edge = (revision: string): number | null =>
+      run(readHostTools(repo, revision), HOST_EDGE_INSTALL).status;
+
+    expect(install(readHostTools(repo, old))).toBe(0);
+    writeFileSync(join(host, COLLECTOR), 'print("matches")\n');
     expect(difference("HEAD")?.behindRelease).toContain("dns/ha-dns-health.sh");
-    expect(install(readHostTools(repo, "HEAD"))).toBe(0);
-    expect(install(readHostTools(repo, "HEAD"))).toBe(0);
+    expect(edge("HEAD")).toBe(0);
+    expect(edge("HEAD")).toBe(0);
     expect(watcher()).toBe("two");
     expect(watcher("watcher-installs")).toBe("1");
     expect(difference("HEAD")?.behindRelease ?? "").not.toContain("dns/");
-    expect(install(readHostTools(repo, old))).toBe(0);
+    expect(edge(old)).toBe(0);
     expect(watcher()).toBe("one");
   });
 

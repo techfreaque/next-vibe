@@ -62,6 +62,9 @@ Caddy checks every 2 seconds and also checks admission before dispatch. The DNS 
 
 ## Update the installed watcher script
 
+A rollout installs the script of its release on each node while that node is
+drained, and the host check names a script that differs. By hand:
+
 Run `bash ha/install.sh dns-watcher check` on each host to compare the
 running watcher's settings with its Compose configuration. Drain one host
 with a healthy peer, then run `bash ha/install.sh dns-watcher install` from
