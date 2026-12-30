@@ -21,7 +21,9 @@ import { createEndpointLogger } from "../../logger/server";
 import { createTestSessionToken } from "../../tooling/testing/e2e/auth";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import { getLocalBroadcast } from "../core/local-broadcast";
+import type { WaitingSubscribe } from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
+import { readWebsocketProgress } from "./request-receipts";
 import type { WebSocketServerHandle } from "./server";
 import * as channelAuth from "./ws-channel-auth";
 
@@ -107,13 +109,14 @@ describe("WS frame order", () => {
   async function connect(
     signedIn: boolean,
     token = sessionToken,
+    query = "",
   ): Promise<TestSocket> {
     const session = signedIn ? `; ${AUTH_TOKEN_COOKIE_NAME}=${token}` : "";
     const options: Bun.WebSocketOptions = {
       headers: { Cookie: `${LEAD_ID_COOKIE_NAME}=${leadId}${session}` },
     };
     const ws: WebSocket = Reflect.construct(WebSocket, [
-      `ws://127.0.0.1:${port}/ws`,
+      `ws://127.0.0.1:${port}/ws${query}`,
       options,
     ]);
     const frames: string[] = [];
@@ -256,6 +259,40 @@ describe("WS frame order", () => {
         socket.frames.filter((f) => f.includes("after-hang")),
       ).toHaveLength(1);
       expect(socket.acks(channel)).toBe(1);
+    } finally {
+      check.restore();
+      socket.ws.close();
+    }
+  }, 90_000);
+
+  it("names what a repeated subscribe waits for", async () => {
+    const channel = `user/${userId}/ws-frame-order-repeat`;
+    const requestId = crypto.randomUUID();
+    const socket = await connect(
+      true,
+      sessionToken,
+      `?requestId=${requestId}&retry=1`,
+    );
+    const check = slowFirstCheck(channel);
+    const waiting = async (): Promise<WaitingSubscribe[] | undefined> =>
+      (await readWebsocketProgress(requestId))?.waitingSubscribes;
+    try {
+      socket.ws.send(subscribe(channel));
+      await delay(50);
+      expect(await waiting()).toBeUndefined();
+
+      socket.ws.send(subscribe(channel));
+      await waitFor(() => socket.acks(channel) === 1);
+      expect(await waiting()).toEqual([
+        { stage: "authorize", waitedMs: expect.any(Number) },
+      ]);
+
+      check.release();
+      await delay(100);
+      // Answered here: a third subscribe means the page did not get the answer.
+      socket.ws.send(subscribe(channel));
+      await delay(100);
+      expect(await waiting()).toEqual([]);
     } finally {
       check.restore();
       socket.ws.close();

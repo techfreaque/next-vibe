@@ -188,8 +188,11 @@ function attemptIds(drop: MetaRecord): string[] {
         str(asRecord(drop["httpAfterClose"])?.["lastFailureRequestId"]),
         str(drop["lastFailedHandshakeRequestId"]),
         str(asRecord(drop["firstFailedRetry"])?.["requestId"]),
-        // The one that got through, too late.
-        str(drop["reconnectRequestId"]),
+        // The one that got through, too late. A report on missing subscriptions
+        // comes from the open connection itself: that attempt has arrived.
+        num(drop["unacknowledgedChannels"]) === null
+          ? str(drop["reconnectRequestId"])
+          : null,
         ...(Array.isArray(retries)
           ? retries.map((retry) => str(asRecord(retry)?.["requestId"]))
           : []),

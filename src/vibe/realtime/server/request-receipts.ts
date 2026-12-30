@@ -209,6 +209,15 @@ const websocketProgressSchema = z.object({
     .nullable(),
   pongCount: z.number(),
   closeCode: z.number().nullable(),
+  /** Set when the page repeated a subscribe: the ones still unanswered here. */
+  waitingSubscribes: z
+    .array(
+      z.object({
+        stage: z.enum(["authorize", "relay", "replay", "write"]),
+        waitedMs: z.number(),
+      }),
+    )
+    .optional(),
 });
 type WebsocketProgress = z.infer<typeof websocketProgressSchema>;
 

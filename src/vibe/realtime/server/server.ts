@@ -144,6 +144,7 @@ import {
   endSubscribe,
   type PendingSubscribe,
   startSubscribe,
+  waitingSubscribes,
 } from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
 import type { PubSubUnsubscribe } from "./pubsub/types";
@@ -583,6 +584,7 @@ async function syncSubscription(
     replayLimit: number | undefined;
     pageRead: PageReadTime;
     readCheckId: number | undefined;
+    pending: PendingSubscribe;
   },
 ): Promise<void> {
   const queues = (ws.data.replayQueues ??= new Map());
@@ -617,8 +619,10 @@ async function syncSubscription(
       // The relay subscription must be live before the buffer is read, or an
       // event published in between is in neither.
       const relayStartedAt = Date.now();
+      subscribeFrame.pending.stage = "relay";
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
+      subscribeFrame.pending.stage = "replay";
       const prepared = await adapter.prepareReplay(
         channel,
         replayAfter ?? readSeq,
@@ -647,6 +651,7 @@ async function syncSubscription(
       return; // unsubscribed (or closed) while the replay was read
     }
 
+    subscribeFrame.pending.stage = "write";
     let last = replayAfter ?? 0;
     const out: WsStoredMessage[] = [];
     for (const entry of result.events) {
@@ -941,6 +946,13 @@ async function handleClientFrame(
       return;
     }
 
+    // A page that got no acknowledgement subscribes again. What still waits
+    // here at that moment tells our delay from a line that lost the answer.
+    const waiting = waitingSubscribes(ws.data, msg.channel);
+    if (waiting !== null || ws.data.channels.has(msg.channel)) {
+      ws.data.waitingSubscribes = waiting ?? [];
+      retainBrowserSocketProgress(ws.data, "inbound");
+    }
     const pending = startSubscribe(ws.data, msg.channel);
     try {
       recordWsSubscribe();
@@ -1134,6 +1146,7 @@ async function handleClientFrame(
           replayLimit: msg.replayLimit,
           pageRead: msg,
           readCheckId: msg.readCheckId,
+          pending,
         });
       }
       if (
@@ -1336,6 +1349,7 @@ function retainBrowserSocketProgress(
     lastInboundFrame: data.lastInboundFrame ?? null,
     pongCount: data.pongCount,
     closeCode,
+    waitingSubscribes: data.waitingSubscribes,
   });
 }
 

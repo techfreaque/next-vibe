@@ -8,6 +8,7 @@
 
 import type { LineCheckAnswer } from "../core/event-stream";
 import type { WsConnectionData } from "../core/types";
+import type { WaitingSubscribe } from "./pending-subscribes";
 import type { WsAuth } from "./ws-channel-auth";
 
 /** Connection data of a hub client (proxied HMR sockets carry `proxyWs`). */
@@ -30,6 +31,8 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   };
   deniedSubscriptions?: number;
   replayWriteReports?: number;
+  /** What was still unanswered when the page last repeated a subscribe. */
+  waitingSubscribes?: WaitingSubscribe[];
   proxyWs?: WebSocket;
   /** A line check asked over a socket: gets this answer, then the page closes it. */
   lineCheckAnswer?: LineCheckAnswer;

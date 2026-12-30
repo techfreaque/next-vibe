@@ -575,6 +575,35 @@ describe("visitor network outage check", () => {
       expect(await judge(404, 36_000)).toBe("visitor-network");
     });
 
+    it("does not take the opened connection itself for a lost attempt (prod yJKYRdxnkxheXjWa 12-30)", async () => {
+      const reopened = "cf8c8b38-2a93-494e-b517-c5fc41157793";
+      const receipt = JSON.stringify({
+        outcome: "websocket-retry-upgraded",
+        at: CLOSED_AT + 1_600,
+        elapsedMs: 7,
+        receivedBytes: null,
+        contentLength: null,
+      });
+      const check = await checkVisitorNetworkOutage(
+        report({
+          httpAcrossClose: null,
+          httpAfterClose: null,
+          reconnectRequestId: reopened,
+          unacknowledgedChannels: 2,
+        }),
+        store(null),
+        {
+          put: () => Promise.resolve(),
+          get: (key) =>
+            Promise.resolve(key === `ws:${reopened}` ? receipt : null),
+        },
+      );
+      expect(check).toMatchObject({
+        verdict: "kept-error",
+        evidence: { reason: "no-http-failure-across-close" },
+      });
+    });
+
     it("stays ours when a live stream was not found, or the post was refused", async () => {
       expect(await judge(404, 6_000)).toBe("no-http-failure-across-close");
       expect(await judge(403, 6_000)).toBe("no-http-failure-across-close");
