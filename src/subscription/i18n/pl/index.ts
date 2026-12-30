@@ -749,6 +749,14 @@ export const translations: typeof enTranslations = {
     title: "Zaplanowane anulowanie subskrypcji",
     description:
       "Twoja subskrypcja zostanie anulowana {{date}}. Do tego czasu zachowasz dostęp.",
+    keep: {
+      button: "Zostaję przy {{plan}}",
+      note: "Jeśli ją zostawisz, dziś nic nie płacisz. Odnowi się {{date}}.",
+      notePrice:
+        "Jeśli ją zostawisz, dziś nic nie płacisz, a {{date}} zapłacisz {{price}}.",
+      failed:
+        "Nie udało się. Plan {{plan}} nadal kończy się w podanym dniu. Spróbuj ponownie.",
+    },
   },
   canceled: {
     title: "Subskrypcja zakończona",

@@ -1,4 +1,5 @@
 import { expect, it, mock } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { JSX } from "react";
@@ -43,24 +44,26 @@ function renderActivePlan(
   overrides?: Partial<SubscriptionGetResponseOutput>,
 ): string {
   return renderToStaticMarkup(
-    <SubscriptionStatusCard
-      locale={defaultLocale}
-      user={{
-        id: "fixture-user",
-        leadId: "fixture-lead",
-        roles: [],
-        isPublic: false,
-      }}
-      logger={createEndpointLogger(false, defaultLocale)}
-      initialSubscription={{
-        hasSubscription: true,
-        status: SubscriptionStatus.ACTIVE,
-        billingInterval: BillingInterval.MONTHLY,
-        plan: SubscriptionPlan.SUBSCRIPTION,
-        provider,
-        ...overrides,
-      }}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <SubscriptionStatusCard
+        locale={defaultLocale}
+        user={{
+          id: "fixture-user",
+          leadId: "fixture-lead",
+          roles: [],
+          isPublic: false,
+        }}
+        logger={createEndpointLogger(false, defaultLocale)}
+        initialSubscription={{
+          hasSubscription: true,
+          status: SubscriptionStatus.ACTIVE,
+          billingInterval: BillingInterval.MONTHLY,
+          plan: SubscriptionPlan.SUBSCRIPTION,
+          provider,
+          ...overrides,
+        }}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -376,4 +379,27 @@ it("renders the past-due notice and checkout tip in every locale without English
     // Western digits only (Hindi copy included).
     expect(markup).not.toMatch(/[०-९]/);
   }
+});
+
+it("offers to keep a canceled plan only where the renewal can be resumed", async () => {
+  const { SubscriptionStatusCard } = await import("./subscription-status-card");
+  const canceled = {
+    cancelAtPeriodEnd: true,
+    currentPeriodEnd: new Date(2027, 0, 17, 12),
+    renewalCharge: { amountMinor: 800, currency: "USD" },
+  };
+  const keepable = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.WHOP,
+    { ...canceled, canKeep: true },
+  );
+  expect(keepable).toContain('data-testid="plan-keep"');
+  expect(keepable).toContain("Keep Starter");
+  expect(keepable).toContain("you pay nothing today, then $8");
+  const ending = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.WHOP,
+    canceled,
+  );
+  expect(ending).not.toContain('data-testid="plan-keep"');
 });

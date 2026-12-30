@@ -15,7 +15,7 @@ import { isOneTimePlan } from "./one-time-plan";
  * adds the button sets this to true in the same commit: from then on the mails
  * that point to it start (leads/lifecycle).
  */
-export const KEEP_PLAN_ON_PAGE = false;
+export const KEEP_PLAN_ON_PAGE = true;
 
 export function canKeepPlan(
   row: Pick<

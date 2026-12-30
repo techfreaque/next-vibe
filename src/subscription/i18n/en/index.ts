@@ -742,6 +742,14 @@ export const translations = {
     title: "Subscription Cancellation Scheduled",
     description:
       "Your subscription will be canceled on {{date}}. You will continue to have access until then.",
+    keep: {
+      button: "Keep {{plan}}",
+      note: "Keep it and you pay nothing today. It then renews on {{date}}.",
+      notePrice:
+        "Keep it and you pay nothing today, then {{price}} on {{date}}.",
+      failed:
+        "That didn’t work. {{plan}} still ends on the date shown. Try again.",
+    },
   },
   canceled: {
     title: "Subscription Ended",

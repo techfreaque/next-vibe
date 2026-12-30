@@ -753,6 +753,15 @@ export const translations: typeof enTranslations = {
     title: "Cancelamento agendado",
     description:
       "Sua assinatura será cancelada em {{date}}. Seu acesso continua até essa data.",
+    keep: {
+      button: "Continuar com {{plan}}",
+      note:
+        "Se você mantiver, hoje não paga nada. Depois ela renova em {{date}}.",
+      notePrice:
+        "Se você mantiver, hoje não paga nada e em {{date}} paga {{price}}.",
+      failed:
+        "Não deu certo. O {{plan}} ainda termina na data indicada. Tente de novo.",
+    },
   },
   canceled: {
     title: "Assinatura encerrada",

@@ -748,6 +748,14 @@ export const translations: typeof enTranslations = {
     title: "Cancelación programada",
     description:
       "Tu suscripción terminará el {{date}}. Conservas el acceso hasta ese día.",
+    keep: {
+      button: "Seguir con {{plan}}",
+      note: "Si la mantienes, hoy no pagas nada y se renovará el {{date}}.",
+      notePrice:
+        "Si la mantienes, hoy no pagas nada y el {{date}} pagarás {{price}}.",
+      failed:
+        "No ha funcionado. {{plan}} sigue terminando en la fecha indicada. Inténtalo de nuevo.",
+    },
   },
   canceled: {
     title: "Suscripción finalizada",

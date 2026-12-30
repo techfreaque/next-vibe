@@ -756,6 +756,13 @@ export const translations: typeof enTranslations = {
     title: "Abonnementkündigung geplant",
     description:
       "Dein Abo endet am {{date}}. Bis dahin hast du vollen Zugriff.",
+    keep: {
+      button: "{{plan}} behalten",
+      note: "Heute kostet das nichts. Verlängert wird erst am {{date}}.",
+      notePrice: "Heute kostet das nichts, am {{date}} dann wieder {{price}}.",
+      failed:
+        "Das hat nicht geklappt. {{plan}} endet weiterhin am genannten Tag. Bitte noch einmal versuchen.",
+    },
   },
   canceled: {
     title: "Abonnement beendet",

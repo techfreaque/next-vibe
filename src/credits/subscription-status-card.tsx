@@ -41,6 +41,7 @@ import { PlannedSubscriptionChange } from "@/subscription/create/plan-timing";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
+import { KeepPlanButton } from "@/subscription/keep-plan-button";
 import { PaidOnceNotice } from "@/subscription/paid-once-notice";
 import { SubscriptionPastDueNotice } from "@/subscription/past-due-notice";
 import providerSwitchDefinitions from "@/subscription/provider-switch/definition";
@@ -333,6 +334,15 @@ export function SubscriptionStatusCard({
                         : appT("common.notAvailable"),
                     })}
                   </Div>
+                  {tier && initialSubscription.canKeep && (
+                    <KeepPlanButton
+                      locale={locale}
+                      user={user}
+                      logger={logger}
+                      subscription={initialSubscription}
+                      planName={productsT(tier.name)}
+                    />
+                  )}
                 </Div>
               </Div>
             </Div>

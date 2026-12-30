@@ -749,6 +749,14 @@ export const translations: typeof enTranslations = {
     title: "Zrušenie predplatného je naplánované",
     description:
       "Predplatné sa zruší {{date}}. Dovtedy budeš mať naďalej prístup.",
+    keep: {
+      button: "Nechať si {{plan}}",
+      note: "Ak si ho necháte, dnes neplatíte nič. Potom sa obnoví {{date}}.",
+      notePrice:
+        "Ak si ho necháte, dnes neplatíte nič a {{date}} zaplatíte {{price}}.",
+      failed:
+        "Nepodarilo sa to. {{plan}} sa stále končí v uvedený deň. Skúste to znova.",
+    },
   },
   canceled: {
     title: "Predplatné sa skončilo",

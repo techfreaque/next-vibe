@@ -759,6 +759,15 @@ export const translations: typeof enTranslations = {
     title: "Résiliation programmée",
     description:
       "Votre abonnement sera résilié le {{date}}. Vous gardez l'accès jusque-là.",
+    keep: {
+      button: "Garder {{plan}}",
+      note:
+        "Si vous le gardez, rien à payer aujourd’hui. Il se renouvellera le {{date}}.",
+      notePrice:
+        "Si vous le gardez, rien à payer aujourd’hui, puis {{price}} le {{date}}.",
+      failed:
+        "Cela n’a pas marché. {{plan}} se termine toujours à la date indiquée. Réessayez.",
+    },
   },
   canceled: {
     title: "Abonnement terminé",

@@ -755,6 +755,14 @@ export const translations: typeof enTranslations = {
     title: "Disdetta programmata",
     description:
       "Il tuo abbonamento terminerà il {{date}}. Fino ad allora avrai ancora accesso.",
+    keep: {
+      button: "Tieni {{plan}}",
+      note: "Se lo tieni, oggi non paghi nulla. Poi si rinnova il {{date}}.",
+      notePrice:
+        "Se lo tieni, oggi non paghi nulla e il {{date}} paghi {{price}}.",
+      failed:
+        "Non ha funzionato. {{plan}} termina ancora alla data indicata. Riprova.",
+    },
   },
   canceled: {
     title: "Abbonamento terminato",

@@ -749,6 +749,15 @@ export const translations: typeof enTranslations = {
     title: "Pembatalan langganan terjadwal",
     description:
       "Langganan Anda akan dibatalkan pada {{date}}. Akses tetap tersedia hingga tanggal tersebut.",
+    keep: {
+      button: "Lanjutkan {{plan}}",
+      note:
+        "Jika Anda lanjutkan, hari ini tidak ada tagihan. Langganan lalu diperpanjang pada {{date}}.",
+      notePrice:
+        "Jika Anda lanjutkan, hari ini tidak ada tagihan, lalu {{price}} pada {{date}}.",
+      failed:
+        "Belum berhasil. {{plan}} masih akan berakhir pada tanggal tersebut. Coba lagi.",
+    },
   },
   canceled: {
     title: "Langganan berakhir",
