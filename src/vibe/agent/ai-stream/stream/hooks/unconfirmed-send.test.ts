@@ -14,12 +14,27 @@ async function pass(ms: number): Promise<void> {
   }
 }
 
+const page = Object.assign(new EventTarget(), {
+  visibilityState: "visible",
+});
+const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+
 beforeEach(() => {
+  page.visibilityState = "visible";
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: page,
+  });
   jest.useFakeTimers();
   useAIStreamStore.getState().reset();
 });
 afterEach(() => {
   jest.useRealTimers();
+  if (previousDocument) {
+    Object.defineProperty(globalThis, "document", previousDocument);
+  } else {
+    Reflect.deleteProperty(globalThis, "document");
+  }
 });
 
 describe("a message without an answer", () => {
@@ -165,6 +180,41 @@ describe("a message without an answer", () => {
     expect(await run([dead])).toBe(1);
     expect(await run([unseen])).toBe(1);
   }, 60_000);
+
+  it("counts only visible time while an unanswered probe spans a tab hide", async () => {
+    const first = Promise.withResolvers<{
+      answered: boolean;
+      requestArrived: null;
+    }>();
+    let queries = 0;
+    let gaveUp = 0;
+    const end = watchUnconfirmedSend({
+      giveUpAfterMs: 10_000,
+      onLineDead: () => undefined,
+      onGiveUp: () => gaveUp++,
+      ask: async () => {
+        queries++;
+        return queries === 1
+          ? first.promise
+          : { answered: false, requestArrived: null };
+      },
+    });
+    try {
+      await pass(5_100);
+      page.visibilityState = "hidden";
+      page.dispatchEvent(new Event("visibilitychange"));
+      await pass(30_000);
+      page.visibilityState = "visible";
+      page.dispatchEvent(new Event("visibilitychange"));
+      first.resolve({ answered: false, requestArrived: null });
+      await pass(100);
+      expect(gaveUp).toBe(0);
+      await pass(6_100);
+      expect(gaveUp).toBe(1);
+    } finally {
+      end();
+    }
+  });
 
   it("lets the person send again when only a part may have arrived", async () => {
     let stuck = 0;

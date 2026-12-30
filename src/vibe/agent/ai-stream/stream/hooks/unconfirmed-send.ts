@@ -12,7 +12,7 @@
  * row means that it is lost, and the send starts a new copy.
  */
 
-import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 
 import {
   askHubOnPageConnection,
@@ -66,19 +66,39 @@ export function watchUnconfirmedSend({
   let begun = false;
   let whole = false;
   let withoutSignMs = 0;
+  let visibleSinceAnswerMs = 0;
+  let watched = isWatched();
   let lastAt = Date.now();
   let timer: ReturnType<typeof setTimeout>;
-  /** Counts the time in which nothing says that the message got through. */
-  const isTimeOver = (noSign: boolean): boolean => {
+  const recordVisibility = (): void => {
     const now = Date.now();
-    if (noSign && isWatched()) {
-      withoutSignMs += now - lastAt;
+    if (watched) {
+      visibleSinceAnswerMs += now - lastAt;
     }
     lastAt = now;
+    watched = isWatched();
+  };
+  // A probe that finishes after the tab returns may have waited in the background.
+  const stopWatchingVisibility = addDocumentListener(
+    "visibilitychange",
+    recordVisibility,
+  );
+  const end = (): void => {
+    ended = true;
+    clearTimeout(timer);
+    stopWatchingVisibility();
+  };
+  /** Counts the visible time in which nothing says that the message got through. */
+  const isTimeOver = (noSign: boolean): boolean => {
+    recordVisibility();
+    if (noSign) {
+      withoutSignMs += visibleSinceAnswerMs;
+    }
+    visibleSinceAnswerMs = 0;
     // Once a whole copy got through the server has the message: its answer may
     // take as long as it takes, and "not delivered" would be untrue.
     whole ||= isConfirmed();
-    const isLong = withoutSignMs >= giveUpAfterMs;
+    const isLong = watched && withoutSignMs >= giveUpAfterMs;
     if (isLong && begun && !whole && !saidStuck) {
       saidStuck = true;
       onStuck();
@@ -113,7 +133,7 @@ export function watchUnconfirmedSend({
             (answer.requestArrived === "whole" ||
               answer.requestArrived === null);
           if (isTimeOver(!isUnderWay)) {
-            ended = true;
+            end();
             onGiveUp();
             return undefined;
           }
@@ -128,8 +148,5 @@ export function watchUnconfirmedSend({
     }, ms);
   };
   askLater(FIRST_QUESTION_AFTER_MS);
-  return () => {
-    ended = true;
-    clearTimeout(timer);
-  };
+  return end;
 }
