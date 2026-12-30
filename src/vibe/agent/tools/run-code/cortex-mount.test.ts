@@ -185,6 +185,55 @@ describe("planMounts native prefix optimization", () => {
     }
   });
 
+  it("mounts a file the code names before the rest of its folder", async () => {
+    const account = await createE2EUser(
+      `run-code-mount-${crypto.randomUUID()}@example.com`,
+    );
+    createdUsers.push(account);
+    const { user } = account;
+    const names = ["a.zip", "b.zip", "c.zip", "report.pdf"];
+    await db.insert(cortexNodes).values(
+      names.map((name) => ({
+        userId: user.id,
+        path: `/documents/project/${name}`,
+        nodeType: CortexNodeType.FILE,
+        content: "",
+        frontmatter: {
+          mediaUrl: `/api/en-US/vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/${name}`,
+        },
+        // The size of the pointer, as in production: it does not tell the file's.
+        size: 500,
+      })),
+    );
+    const bytes = Buffer.alloc(Math.floor(RUN_CODE_LIMITS.inputTotalBytes / 3));
+    const loadSpy = spyOn(
+      workspaceFiles,
+      "loadWorkspaceFileBytes",
+    ).mockResolvedValue({ bytes, mimeType: "application/pdf", stored: true });
+    const report = "/documents/project/report.pdf";
+    try {
+      for (const code of [
+        'base = "/documents/project"; open(base + "/report.pdf")',
+        'os.listdir("/documents/project"); open("/documents/project/report.pdf")',
+      ]) {
+        const plan = await planMounts({
+          user,
+          locale: defaultLocale,
+          code,
+          requested: [],
+          incognito: false,
+          logger,
+        });
+        expect(plan.files[0]?.path).toBe(report);
+        expect(plan.files).toHaveLength(3);
+        expect(plan.mounted.map((file) => file.path)).toContain(report);
+        expect(plan.notLoaded).toHaveLength(1);
+      }
+    } finally {
+      loadSpy.mockRestore();
+    }
+  });
+
   it("loads a stored file whose path the code joins, and names what it left out", async () => {
     const e2eUser = await createE2EUser(
       `run-code-mount-${crypto.randomUUID()}@example.com`,

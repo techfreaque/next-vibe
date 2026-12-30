@@ -723,12 +723,16 @@ export async function planMounts(params: {
   // Counted together with `files`, and reported like them: the result says
   // which of these were loaded and which were not.
   const literalFolders = [...named.keys()].map((path) => `${path}/`);
+  const namedInFolder: string[] = [];
   let free = Math.max(0, RUN_CODE_LIMITS.inputFiles - requested.length);
   for (const path of storedFilesNamedInCode(code, builder.storedPaths)) {
-    if (
-      named.has(path) ||
-      literalFolders.some((folder) => path.startsWith(folder))
-    ) {
+    if (named.has(path)) {
+      continue;
+    }
+    if (literalFolders.some((folder) => path.startsWith(folder))) {
+      if (code.includes(path.slice(path.lastIndexOf("/") + 1))) {
+        namedInFolder.push(path);
+      }
       continue;
     }
     if (free === 0) {
@@ -738,8 +742,18 @@ export async function planMounts(params: {
     free -= 1;
     named.set(path, true);
   }
+  // A whole folder goes last: its other files must not use up the budget of a
+  // file the code opens by name.
+  const isFolder = (path: string): boolean =>
+    builder.storedPaths.some((stored) => stored.startsWith(`${path}/`));
+  const mountOrder = [
+    ...namedInFolder.map((path): [string, boolean] => [path, true]),
+    ...[...named].toSorted(
+      ([left], [right]) => Number(isFolder(left)) - Number(isFolder(right)),
+    ),
+  ];
   const seenNativePaths = new Set<string>();
-  for (const [source, explicit] of named) {
+  for (const [source, explicit] of mountOrder) {
     if (parseStorageFileRef(source)) {
       await mountNamedStorageUrl(source);
       continue;
