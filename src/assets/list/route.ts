@@ -8,7 +8,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, user, logger, locale }) =>
-      AssetRepository.list(data, { userId: user.id, logger, locale }),
+    handler: ({ data, user, logger, locale }) =>
+      AssetRepository.openListDashboard(data, user, logger, locale),
   },
 });

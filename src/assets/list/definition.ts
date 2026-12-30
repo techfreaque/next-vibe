@@ -6,6 +6,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -32,15 +38,33 @@ import {
 import { AssetStatus, AssetStatusDB, AssetStatusOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { assetDateSchema, assetIdSchema } from "../schema";
+import { ASSETS_LIST_ALIAS } from "./layout";
 
 const widget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AssetListWidget })),
 );
 
+const AssetListControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AssetListControls })),
+);
+
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.acquiredOn",
+});
+
 const fields = customWidgetObject({
   render: widget,
   usage: { request: "data", response: true },
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.acquiredOn",
+      figures: "fields.acquisitionCost",
+    }),
+    acquisitionCostByCurrency: senseFigureField(scopedTranslation, "records", {
+      label: "fields.acquisitionCost",
+    }),
     companyId: assetCompanyField(assetIdSchema.optional()),
     search: {
       ...assetTextInput("fields.search", z.string().trim().max(120).optional()),
@@ -110,6 +134,13 @@ const fields = customWidgetObject({
         },
       }),
     }),
+    costWindow: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z
+        .object({ from: z.coerce.date(), to: z.coerce.date() })
+        .optional(),
+    }),
     costTotals: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "fields.acquisitionCost",
@@ -138,7 +169,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["assets", "list"],
-  aliases: ["assets-list"],
+  aliases: [ASSETS_LIST_ALIAS],
   allowedRoles: assetRoles,
   title: "list.title",
   titleShort: "list.title",
@@ -152,6 +183,7 @@ const { GET } = createEndpoint({
     recordOf: "fixed-asset",
     scope: "company",
     view: {
+      controls: AssetListControls,
       rows: "assets",
       identity: "id",
       title: "name",
@@ -177,7 +209,7 @@ const { GET } = createEndpoint({
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status", counts: "statusCounts" },
       sums: [
-        { field: "acquisitionCost", currency: "currency", total: "costTotals" },
+        { field: "acquisitionCost", currency: "currency", selectionOnly: true },
       ],
       calendar: { field: "acquiredOn", basis: "date" },
       savable: ["status"],

@@ -1,6 +1,19 @@
 import "server-only";
 
-import { and, count, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  max,
+  min,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -11,7 +24,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  coveredDays,
+  currencyTable,
+} from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { nextBucket, toDayKey } from "next-vibe/unified-ui/analytics/window";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
@@ -36,6 +56,7 @@ import { AssetStatus, BOOK_POLICY } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { fixedAssetLifecycleEvents } from "./lifecycle/db";
 import type { AssetListRequest, AssetListResponse } from "./list/definition";
+import { assetsListDashboard } from "./list/layout";
 import { recordAssignmentEdit } from "./register/server";
 import { getAssetTaxVerification } from "./tax-depreciation";
 
@@ -316,6 +337,51 @@ function assetBookPlan(
 }
 
 export class AssetRepository {
+  static async openListDashboard(
+    data: AssetListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AssetListResponse>> {
+    const report = await this.list(data, { userId: user.id, logger, locale });
+    if (!report.success || !report.data.selectedCompanyId) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      return success({
+        ...report.data,
+        acquisitionCostByCurrency: {
+          ...currencyTable(report.data.costTotals, {
+            currency: t("fields.currency"),
+            value: t("fields.acquisitionCost"),
+          }),
+          range: data.range && coveredDays(data.range),
+        },
+      });
+    }
+    const { search, status } = data;
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: assetsListDashboard,
+      title: t("list.title"),
+      companyId: report.data.selectedCompanyId,
+      canShare: report.data.canManage,
+      range: data.range,
+      defaultRange: report.data.costWindow,
+      period: data.period,
+      editing: data.editing,
+      sourceParams: {
+        ...(search ? { search } : {}),
+        ...(status ? { status } : {}),
+      },
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async list(
     input: AssetListRequest,
     actor: Actor,
@@ -338,6 +404,12 @@ export class AssetRepository {
       }
       const searchFilter = and(
         eq(fixedAssets.companyId, input.companyId),
+        input.range
+          ? gte(fixedAssets.acquiredOn, toDayKey(input.range.from))
+          : undefined,
+        input.range
+          ? lt(fixedAssets.acquiredOn, toDayKey(input.range.to))
+          : undefined,
         input.search
           ? sql`(strpos(lower(${fixedAssets.name}), lower(${input.search})) > 0
             OR strpos(lower(${fixedAssets.inventoryNumber}), lower(${input.search})) > 0)`
@@ -355,7 +427,14 @@ export class AssetRepository {
           .orderBy(desc(fixedAssets.acquiredOn), desc(fixedAssets.id))
           .limit(input.pageSize)
           .offset((input.page - 1) * input.pageSize),
-        db.select({ count: count() }).from(fixedAssets).where(filter),
+        db
+          .select({
+            count: count(),
+            first: min(fixedAssets.acquiredOn),
+            last: max(fixedAssets.acquiredOn),
+          })
+          .from(fixedAssets)
+          .where(filter),
         db
           .select({
             currency: fixedAssets.currency,
@@ -375,6 +454,13 @@ export class AssetRepository {
       return success({
         assets,
         total: total?.count ?? 0,
+        costWindow:
+          total?.first && total.last
+            ? {
+                from: new Date(total.first),
+                to: nextBucket(new Date(total.last), "day"),
+              }
+            : undefined,
         costTotals: costs,
         statusCounts: Object.fromEntries(
           statuses.map(({ status, count: value }) => [status, value]),

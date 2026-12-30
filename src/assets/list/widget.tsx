@@ -1,5 +1,6 @@
 "use client";
 
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -20,15 +21,29 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
 
 import detail from "../[assetId]/definition";
 import create from "../create/definition";
 import type definitions from "./definition";
 import type { AssetListResponse } from "./definition";
+
+export function AssetListControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const view = useWidgetValue<typeof definitions.GET>()?.view;
+  return (
+    <CollectionSlots header={view && <SenseDashboardWidget inline />}>
+      {children}
+    </CollectionSlots>
+  );
+}
 
 function AssetCreateButton({ companyId }: { companyId: string }): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.GET>();
