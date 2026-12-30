@@ -12,6 +12,7 @@ import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { z } from "zod";
 
+import { switchOnPageChange } from "../../../logger/stale-build";
 import { silentPushState, silentReplaceState } from "../../web/lib/location";
 
 /**
@@ -38,9 +39,15 @@ export function useRouter(): {
     // fns read the CURRENT cookies) and re-render with the fresh data.
     refresh: (): Promise<void> => router.invalidate(),
     push: (url: string, options?: NavigateOptions): void => {
+      if (switchOnPageChange(url)) {
+        return;
+      }
       void navigate({ href: url, resetScroll: options?.scroll !== false });
     },
     replace: (url: string): void => {
+      if (switchOnPageChange(url, "replace")) {
+        return;
+      }
       void navigate({ href: url, replace: true });
     },
     back: (): void => {
@@ -135,7 +142,11 @@ export function useSilentHistory(): {
       }
     };
     return {
-      pushState: (url, navState) => write(silentPushState, url, navState),
+      pushState: (url, navState) => {
+        if (!switchOnPageChange(url)) {
+          write(silentPushState, url, navState);
+        }
+      },
       replaceState: (url, navState) => write(silentReplaceState, url, navState),
     };
   }, []);

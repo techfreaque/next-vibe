@@ -17,6 +17,7 @@ import { Toaster } from "next-vibe/ui/components/toaster";
 import { LoggerProvider } from "next-vibe/ui/hooks/logger-provider";
 import { LocaleQueryRefresh } from "next-vibe/unified-ui/hooks/locale-query-refresh";
 import { QueryProvider } from "next-vibe/unified-ui/hooks/query-provider";
+import { UpdateNotice } from "next-vibe/unified-ui/templates/states/update-notice";
 import type { JSX, ReactNode } from "react";
 
 import { WebVitalsProvider } from "@/analytics/web-vitals/reporter-provider";
@@ -51,6 +52,7 @@ export function RootProviders({
               {reportWebVitals && <WebVitalsProvider locale={locale} />}
               <TabIdentitySync />
               <Toaster />
+              <UpdateNotice locale={locale} />
             </RootAgentAvailability>
           </TranslationProvider>
         </ThemeProvider>

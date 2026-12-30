@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   recordMissing: "Cette fiche n’existe plus",
   failed: "Impossible de charger cette page",
   retry: "Réessayer",
+  outdated: "Cette page n'est plus à jour. Actualisez-la pour continuer.",
+  refresh: "Actualiser",
   cached: "Affichage des données enregistrées",
   cachedAt: "Enregistrées le {{time}}",
   stale: "Cette source a du retard",

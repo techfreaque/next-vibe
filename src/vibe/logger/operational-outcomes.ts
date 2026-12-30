@@ -493,9 +493,16 @@ export const OperationalOutcome = {
   HTTP_RESPONSE_BUILD_SKEW:
     "Endpoint response shaped by another build than the page, reload asked",
   // A tab on an older revision than the server (seen in an API response or a
-  // WebSocket acknowledgement) reloaded itself while idle with no typed text,
-  // or showed the update prompt (logger/stale-build.ts).
+  // WebSocket acknowledgement) switched to the new one: by itself, or by
+  // loading the page the user opened next in full (logger/stale-build.ts).
   STALE_TAB_RELOADED: "Tab on an older build reloaded itself while idle",
+  STALE_TAB_PAGE_CHANGED:
+    "Tab on an older build loaded the next page from the new one",
+  // The old page could not go on: an answer it cannot read, or a file that is
+  // gone after the one recovery reload (logger/update-notice.ts).
+  UPDATE_NOTICE_SHOWN:
+    "Page could not go on, notice with a refresh button shown",
+  // Only tabs on builds before 2026-12-31 still send this one.
   STALE_TAB_UPDATE_PROMPTED:
     "Tab on an older build asked the user to reload (typed text or reload tried)",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
@@ -682,6 +689,8 @@ export type OperationalOutcomeName =
 
 const OUTCOMES = new Set<string>(Object.values(OperationalOutcome));
 const CLIENT_OUTCOMES = new Set<string>([
+  OperationalOutcome.STALE_TAB_PAGE_CHANGED,
+  OperationalOutcome.UPDATE_NOTICE_SHOWN,
   OperationalOutcome.CHUNK_RELOAD,
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
   OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,

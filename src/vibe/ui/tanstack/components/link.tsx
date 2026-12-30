@@ -1,6 +1,7 @@
 import { Link as TanstackLink } from "@tanstack/react-router";
-import type { JSX, ReactNode } from "react";
+import type { JSX, MouseEvent, ReactNode } from "react";
 
+import { switchOnPageChange } from "../../../logger/stale-build";
 import { crawlLinkRel } from "../../crawl-link-rel";
 
 export interface LinkProps {
@@ -18,6 +19,20 @@ export interface LinkProps {
   title?: string;
   exactActiveMatch?: boolean;
   prefetch?: boolean;
+}
+
+function opensInThisTab(
+  event: MouseEvent,
+  target: LinkProps["target"],
+): boolean {
+  return (
+    event.button === 0 &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    (!target || target === "_self")
+  );
 }
 
 /**
@@ -54,16 +69,13 @@ export function Link({
           onClick?.();
           if (
             onNavigate &&
-            !event.defaultPrevented &&
-            event.button === 0 &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !event.shiftKey &&
-            (!target || target === "_self")
+            opensInThisTab(event, target) &&
+            !event.defaultPrevented
           ) {
             event.preventDefault();
-            onNavigate();
+            if (!switchOnPageChange(href)) {
+              onNavigate();
+            }
           }
         }}
         title={title}
@@ -81,7 +93,12 @@ export function Link({
       className={className}
       target={target}
       rel={crawlLinkRel(href, rel)}
-      {...(onClick ? { onClick } : {})}
+      onClick={(event) => {
+        onClick?.();
+        if (opensInThisTab(event, target) && switchOnPageChange(href)) {
+          event.preventDefault();
+        }
+      }}
       title={title}
       activeOptions={
         exactActiveMatch === undefined ? undefined : { exact: exactActiveMatch }

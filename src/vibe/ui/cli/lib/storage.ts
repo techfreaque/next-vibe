@@ -168,6 +168,12 @@ export function removeSessionItem(key: string, logger: EndpointLogger): void {
   removeLocalItem(key, logger);
 }
 
+/** Nothing reloads here, so nothing gets lost. */
+export const survivesReload: (
+  key: string,
+  logger: EndpointLogger,
+) => boolean = () => true;
+
 /**
  * Storage for values that can grow to MBs (web: IndexedDB).
  * The file store has no size cap, so large values use the same store.

@@ -22,6 +22,7 @@ import {
   retriedChunkResourceTiming,
 } from "./resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
+import { registerUpdateNotice, resetUpdateNoticeForTests } from "./update-notice";
 
 interface LoggedCall {
   level: "error" | "warn" | "debug" | "info";
@@ -1827,6 +1828,43 @@ describe("handleChunkLoadFailure", () => {
     } finally {
       navigation.mockRestore();
       clock.mockRestore();
+    }
+  });
+
+  it("shows the refresh notice for a file that is gone after its one reload, never for a lost connection", () => {
+    session.setItem(
+      CHUNK_RELOAD_KEY,
+      JSON.stringify({
+        at: Date.now() - 2_000,
+        reloadRequestedAt: Date.now() - 1_000,
+        source: "test",
+        outcome: "failed",
+        reported: true,
+      }),
+    );
+    resetUpdateNoticeForTests();
+    const unregister = registerUpdateNotice(() => undefined);
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const shown = (): number =>
+      calls.filter(
+        ({ message }) => message === OperationalOutcome.UPDATE_NOTICE_SHOWN,
+      ).length;
+    try {
+      handleChunkLoadFailure(logger, {
+        source: "test",
+        error: chunkError("1"),
+      });
+      expect(shown()).toBe(0);
+      handleChunkLoadFailure(logger, {
+        source: "build-skew",
+        error: chunkError("2"),
+      });
+      expect(shown()).toBe(1);
+      expect(reloads).toBe(0);
+    } finally {
+      unregister();
+      resetUpdateNoticeForTests();
     }
   });
 

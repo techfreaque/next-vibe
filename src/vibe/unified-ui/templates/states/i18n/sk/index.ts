@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   recordMissing: "Tento záznam už neexistuje",
   failed: "Stránku sa nepodarilo načítať",
   retry: "Skúsiť znova",
+  outdated: "Táto stránka je zastaraná. Obnov ju a pokračuj.",
+  refresh: "Obnoviť",
   cached: "Zobrazujú sa uložené údaje",
   cachedAt: "Uložené {{time}}",
   stale: "Údaje z tohto zdroja meškajú",

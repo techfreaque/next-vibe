@@ -6,62 +6,29 @@ import * as location from "next-vibe/ui/lib/location";
 import * as media from "next-vibe/ui/lib/media";
 import * as storage from "next-vibe/ui/lib/storage";
 
-import { getMediaActivity, hasUnsavedTextInput } from "../ui/web/lib/dom";
+import { getMediaActivity, getReloadLosses } from "../ui/web/lib/dom";
 import * as chunkReload from "./chunk-reload";
 import { OperationalOutcome } from "./operational-outcomes";
-import { markPageBusy, resetPageBusyForTests } from "./page-busy";
+import {
+  markPageBusy,
+  registerPageBusyProbe,
+  resetPageBusyForTests,
+} from "./page-busy";
 import {
   evaluateStaleBuild,
   IDLE_MS,
   noteServerBuild,
   resetStaleBuildForTests,
   STALE_CONFIRM_MS,
-  staleBuildAction,
+  switchOnPageChange,
 } from "./stale-build";
-import type { EndpointLogger, LoggerMetadata } from "./types";
+import type { EndpointLogger } from "./types";
 
 const PAGE = "5b53896bdf1e1d58183684069fc0d7de63dcbb5e";
 const SERVER = "e3a38d404f2031a1b309c3d137c6367dda9e7b4a";
-
-describe("staleBuildAction", () => {
-  const base = {
-    staleForMs: STALE_CONFIRM_MS,
-    idleForMs: IDLE_MS,
-    visible: true,
-    online: true,
-    unsavedText: false,
-    busy: false,
-    reloadAlreadyTried: false,
-    prompted: false,
-  };
-
-  it("reloads an idle visible tab with nothing typed", () => {
-    expect(staleBuildAction(base)).toBe("reload");
-  });
-
-  it("waits out a rolling deploy and a hidden tab", () => {
-    expect(
-      staleBuildAction({ ...base, staleForMs: STALE_CONFIRM_MS - 1 }),
-    ).toBe("none");
-    expect(staleBuildAction({ ...base, visible: false })).toBe("none");
-  });
-
-  it("asks instead when the user is busy, typed text, or a reload already ran", () => {
-    expect(staleBuildAction({ ...base, idleForMs: IDLE_MS - 1 })).toBe(
-      "prompt",
-    );
-    expect(staleBuildAction({ ...base, unsavedText: true })).toBe("prompt");
-    expect(staleBuildAction({ ...base, unsavedText: null })).toBe("prompt");
-    // Listening to TTS, a streaming reply, a pending upload, a recording.
-    expect(staleBuildAction({ ...base, busy: true })).toBe("prompt");
-    expect(staleBuildAction({ ...base, reloadAlreadyTried: true })).toBe(
-      "prompt",
-    );
-    expect(
-      staleBuildAction({ ...base, unsavedText: true, prompted: true }),
-    ).toBe("none");
-  });
-});
+const NEWER = "0b2f5a1c9d8e7f60123456789abcdef012345678";
+const HERE = "https://example.com/en-US/threads/private/a?message=1";
+const THERE = "/en-US/story/blog?tag=ai&tag=news#latest";
 
 describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () => {
   const spies: { mockRestore: () => void }[] = [];
@@ -73,32 +40,67 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     }
   });
 
-  function setup(unsavedText: boolean): {
+  function setup(): {
     infos: string[];
-    contexts: LoggerMetadata[];
     reloads: () => number;
-    prompts: () => number;
+    opened: string[];
+    replaced: string[];
     clock: { now: number };
-    setUnsaved: (value: boolean) => void;
+    page: {
+      build: string;
+      visible: boolean;
+      online: boolean;
+      storageLasts: boolean;
+      fieldFocused: boolean;
+      losses: ReturnType<typeof dom.getReloadLosses>;
+    };
     logger: EndpointLogger;
+    /** The next document of this tab: same session, nothing else. */
+    nextDocument: (build: string) => void;
   } {
-    resetStaleBuildForTests();
     const session = new Map<string, string>();
     const infos: string[] = [];
-    const contexts: LoggerMetadata[] = [];
+    const opened: string[] = [];
+    const replaced: string[] = [];
     let reloads = 0;
-    let prompts = 0;
-    let unsaved = unsavedText;
     const clock = { now: Date.now() };
+    const nothing = {
+      typedText: false,
+      openDialog: false,
+      scrolledPanel: false,
+    };
+    const page = {
+      build: PAGE,
+      visible: false,
+      online: true,
+      storageLasts: true,
+      fieldFocused: false,
+      losses: nothing as ReturnType<typeof dom.getReloadLosses>,
+    };
     spies.push(
       spyOn(Date, "now").mockImplementation(() => clock.now),
-      spyOn(chunkReload, "currentBuildId").mockReturnValue(PAGE),
-      spyOn(dom, "getVisibilityState").mockReturnValue("visible"),
-      spyOn(dom, "hasUnsavedTextInput").mockImplementation(() => unsaved),
-      spyOn(media, "isOnline").mockReturnValue(true),
+      spyOn(chunkReload, "currentBuildId").mockImplementation(() => page.build),
+      spyOn(dom, "getVisibilityState").mockImplementation(() =>
+        page.visible ? "visible" : "hidden",
+      ),
+      spyOn(dom, "isTextEntryFocused").mockImplementation(
+        () => page.fieldFocused,
+      ),
+      spyOn(dom, "getReloadLosses").mockImplementation(() => page.losses),
+      spyOn(media, "isOnline").mockImplementation(() => page.online),
+      spyOn(location, "getCurrentUrl").mockReturnValue(HERE),
       spyOn(location, "reloadPage").mockImplementation(() => {
         reloads += 1;
       }),
+      spyOn(location, "assignUrl").mockImplementation((url) => {
+        opened.push(url);
+      }),
+      spyOn(location, "replaceUrl").mockImplementation((url) => {
+        replaced.push(url);
+      }),
+      spyOn(storage, "survivesReload").mockImplementation(
+        () => page.storageLasts,
+      ),
       spyOn(storage, "getSessionItem").mockImplementation(
         (key) => session.get(key) ?? null,
       ),
@@ -110,91 +112,202 @@ describe("stale tab (prod 76VcMk1v9iafeBT3: r1218i tab through 8 deploys)", () =
     const logger: EndpointLogger = {
       isDebugEnabled: false,
       debug: () => undefined,
-      info: (message, context) => {
+      info: (message) => {
         infos.push(message);
-        contexts.push(context);
       },
       warn: () => undefined,
       error: () => undefined,
       vibe: () => undefined,
     };
-    noteServerBuild(SERVER, logger, () => {
-      prompts += 1;
-    });
+    noteServerBuild(SERVER, logger);
     return {
       infos,
-      contexts,
       reloads: () => reloads,
-      prompts: () => prompts,
+      opened,
+      replaced,
       clock,
-      setUnsaved: (value) => {
-        unsaved = value;
-      },
+      page,
       logger,
+      nextDocument: (build) => {
+        resetStaleBuildForTests();
+        page.build = build;
+      },
     };
   }
 
-  it("reloads once when idle with nothing typed, then only asks", () => {
-    const t = setup(false);
+  function confirmed(): ReturnType<typeof setup> {
+    const t = setup();
+    t.clock.now += STALE_CONFIRM_MS;
+    return t;
+  }
+
+  it("reloads a hidden tab once the server stayed on the other build", () => {
+    const t = setup();
     t.clock.now += STALE_CONFIRM_MS - 1;
     evaluateStaleBuild(t.clock.now);
     expect(t.reloads()).toBe(0);
     t.clock.now += 1;
     evaluateStaleBuild(t.clock.now);
+    evaluateStaleBuild(t.clock.now);
     expect(t.reloads()).toBe(1);
     expect(t.infos).toEqual([OperationalOutcome.STALE_TAB_RELOADED]);
-    // The reloaded page still runs the old build (the guard survived).
-    evaluateStaleBuild(t.clock.now);
-    expect(t.reloads()).toBe(1);
-    expect(t.prompts()).toBe(1);
   });
 
-  it("asks while text is typed, reloads once it is gone and the tab is idle", () => {
-    const t = setup(true);
+  it("leaves a visible tab alone while it is in use", () => {
+    const t = setup();
+    t.page.visible = true;
     t.clock.now += STALE_CONFIRM_MS;
-    evaluateStaleBuild(t.clock.now);
-    evaluateStaleBuild(t.clock.now);
-    expect(t.prompts()).toBe(1);
+    resetIdle(t);
+    evaluateStaleBuild(t.clock.now + IDLE_MS - 1);
+    t.page.fieldFocused = true;
+    evaluateStaleBuild(t.clock.now + IDLE_MS);
     expect(t.reloads()).toBe(0);
-    t.setUnsaved(false);
+    t.page.fieldFocused = false;
+    evaluateStaleBuild(t.clock.now + IDLE_MS);
+    expect(t.reloads()).toBe(1);
+  });
+
+  /** The state starts over with the tab last used right now. */
+  function resetIdle(t: ReturnType<typeof setup>): void {
+    const { now } = t.clock;
+    resetStaleBuildForTests();
+    t.clock.now = now - STALE_CONFIRM_MS;
+    noteServerBuild(SERVER, t.logger);
+    t.clock.now = now;
+  }
+
+  it.each(["typedText", "openDialog", "scrolledPanel"] as const)(
+    "keeps the page while a reload would lose: %s",
+    (loss) => {
+      const t = confirmed();
+      const nothing = t.page.losses;
+      t.page.losses = {
+        typedText: false,
+        openDialog: false,
+        scrolledPanel: false,
+        [loss]: true,
+      };
+      evaluateStaleBuild(t.clock.now);
+      expect(t.reloads()).toBe(0);
+      t.page.losses = nothing;
+      evaluateStaleBuild(t.clock.now);
+      expect(t.reloads()).toBe(1);
+    },
+  );
+
+  it.each([
+    "request",
+    "ai-stream",
+    "media-playing",
+    "recording",
+    "draft",
+    "incognito",
+  ] as const)("neither reloads nor switches during: %s", (reason) => {
+    const t = confirmed();
+    let active = true;
+    registerPageBusyProbe(reason, () => active);
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(0);
+    expect(switchOnPageChange(THERE)).toBe(false);
+    active = false;
+    expect(switchOnPageChange(THERE)).toBe(true);
+  });
+
+  it("waits for every running write", () => {
+    const t = confirmed();
+    const first = markPageBusy("request");
+    const second = markPageBusy("request");
+    first();
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(0);
+    second();
     evaluateStaleBuild(t.clock.now);
     expect(t.reloads()).toBe(1);
   });
 
-  it("never reloads while the user listens, watches or waits (prod /media-studio/speech)", () => {
-    const t = setup(false);
-    const playing = markPageBusy("media-playing");
+  it("opens the next page in full, with its query and hash", () => {
+    const t = confirmed();
+    expect(switchOnPageChange(THERE)).toBe(true);
+    expect(t.opened).toEqual([`https://example.com${THERE}`]);
+    expect(t.replaced).toEqual([]);
+    expect(t.infos).toEqual([OperationalOutcome.STALE_TAB_PAGE_CHANGED]);
+  });
+
+  it("replaces the history entry when the change does", () => {
+    const t = confirmed();
+    expect(switchOnPageChange(THERE, "replace")).toBe(true);
+    expect(t.opened).toEqual([]);
+    expect(t.replaced).toEqual([`https://example.com${THERE}`]);
+  });
+
+  it("leaves tabs, filters, anchors and other sites to the caller", () => {
+    const t = confirmed();
+    expect(switchOnPageChange("?message=2")).toBe(false);
+    expect(switchOnPageChange("#end")).toBe(false);
+    expect(switchOnPageChange("https://other.example/x")).toBe(false);
+    expect(t.opened).toEqual([]);
+  });
+
+  it("changes the page inside the app on a current, fresh or offline tab", () => {
+    const t = setup();
+    expect(switchOnPageChange(THERE)).toBe(false);
     t.clock.now += STALE_CONFIRM_MS;
-    evaluateStaleBuild(t.clock.now);
-    expect(t.reloads()).toBe(0);
-    expect(t.prompts()).toBe(1);
-    // Counted on prod under its busy-reason combination (outcome-dimension.ts).
-    expect(t.contexts.at(-1)).toMatchObject({
-      busyReasons: ["media-playing"],
-      outcomeDimension: "busy: media-playing",
-    });
-    const upload = markPageBusy("request");
-    playing();
-    evaluateStaleBuild(t.clock.now);
-    expect(t.reloads()).toBe(0);
-    upload();
-    evaluateStaleBuild(t.clock.now);
-    expect(t.reloads()).toBe(1);
+    t.page.online = false;
+    expect(switchOnPageChange(THERE)).toBe(false);
+    t.page.online = true;
+    noteServerBuild(PAGE, t.logger);
+    expect(switchOnPageChange(THERE)).toBe(false);
   });
 
   it("an answer from the page's own build ends the stale state (rolling deploy)", () => {
-    const t = setup(false);
+    const t = setup();
     t.clock.now += 60_000;
     noteServerBuild(PAGE, t.logger);
     t.clock.now += STALE_CONFIRM_MS;
     evaluateStaleBuild(t.clock.now);
     expect(t.reloads()).toBe(0);
-    expect(t.prompts()).toBe(0);
+  });
+
+  it("switches once per server build, also between two servers and after a rollback", () => {
+    const t = confirmed();
+    const seeFor5Minutes = (build: string): void => {
+      noteServerBuild(build, t.logger);
+      t.clock.now += STALE_CONFIRM_MS;
+      evaluateStaleBuild(t.clock.now);
+    };
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(1);
+    // The other server answered the reload with the old page.
+    t.nextDocument(PAGE);
+    seeFor5Minutes(SERVER);
+    expect(t.reloads()).toBe(1);
+    expect(switchOnPageChange(THERE)).toBe(false);
+    // Rolled back while the tab was on the new build: once back.
+    t.nextDocument(SERVER);
+    seeFor5Minutes(PAGE);
+    expect(t.reloads()).toBe(2);
+    // From here the two could send the tab back and forth. They do not.
+    t.nextDocument(PAGE);
+    seeFor5Minutes(SERVER);
+    t.nextDocument(SERVER);
+    seeFor5Minutes(PAGE);
+    expect(t.reloads()).toBe(2);
+    seeFor5Minutes(NEWER);
+    expect(t.reloads()).toBe(3);
+  });
+
+  it("does nothing by itself when the browser blocks storage", () => {
+    const t = confirmed();
+    t.page.storageLasts = false;
+    evaluateStaleBuild(t.clock.now);
+    expect(t.reloads()).toBe(0);
+    expect(switchOnPageChange(THERE)).toBe(false);
+    expect(t.infos).toEqual([]);
   });
 });
 
-describe("hasUnsavedTextInput (web)", () => {
-  it("finds typed text, a focused field, or a filled editable region", () => {
+describe("getReloadLosses (web)", () => {
+  it("finds typed text, a filled editable region and an open form dialog", () => {
     const page = new JSDOM(
       "<!doctype html><html><body><input type='checkbox' checked><input type='text' value=''><textarea></textarea><div contenteditable='true'></div><input type='text' disabled value='x'></body></html>",
     );
@@ -221,12 +334,16 @@ describe("hasUnsavedTextInput (web)", () => {
     }
     try {
       const doc = page.window.document;
-      expect(hasUnsavedTextInput()).toBe(false);
+      const typed = (kept = false): boolean | undefined =>
+        getReloadLosses({ text: () => kept, scroll: () => false })?.typedText;
+      expect(typed()).toBe(false);
       const area = doc.querySelector("textarea");
       if (area) {
         area.value = "draft for the speech page";
       }
-      expect(hasUnsavedTextInput()).toBe(true);
+      expect(typed()).toBe(true);
+      // The chat input stores its text itself.
+      expect(typed(true)).toBe(false);
       if (area) {
         area.value = " ";
       }
@@ -234,12 +351,29 @@ describe("hasUnsavedTextInput (web)", () => {
       if (region) {
         region.textContent = "notes";
       }
-      expect(hasUnsavedTextInput()).toBe(true);
+      expect(typed()).toBe(true);
       if (region) {
         region.textContent = "";
       }
-      doc.querySelector<HTMLInputElement>("input[type='text']")?.focus();
-      expect(hasUnsavedTextInput()).toBe(true);
+      expect(typed()).toBe(false);
+      const losses = (atEndKept: boolean): ReturnType<typeof getReloadLosses> =>
+        getReloadLosses({
+          text: () => false,
+          scroll: ({ id, atEnd }) => atEndKept && atEnd && id === "chat",
+        });
+      const panel = doc.createElement("section");
+      panel.id = "chat";
+      doc.body.append(panel);
+      expect(losses(false)?.scrolledPanel).toBe(false);
+      panel.scrollTop = 40;
+      expect(losses(false)?.scrolledPanel).toBe(true);
+      expect(losses(true)?.scrolledPanel).toBe(false);
+      const dialog = doc.createElement("div");
+      dialog.setAttribute("role", "dialog");
+      doc.body.append(dialog);
+      expect(losses(false)?.openDialog).toBe(false);
+      dialog.innerHTML = "<button role='switch'></button>";
+      expect(losses(false)?.openDialog).toBe(true);
     } finally {
       keys.forEach((key, index) => {
         const descriptor = saved[index];

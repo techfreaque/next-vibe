@@ -156,21 +156,38 @@ export function isTextEntryFocused(): boolean {
   );
 }
 
-/**
- * Whether the page holds text the user typed that a reload would lose: a
- * focused editable element, or a non-empty text field or editable region.
- * Null where there is no document.
- */
-export function hasUnsavedTextInput(): boolean | null {
-  const active = document.activeElement;
-  if (
-    active instanceof HTMLElement &&
-    (active.isContentEditable ||
-      active instanceof HTMLTextAreaElement ||
-      (active instanceof HTMLInputElement && isTextField(active)))
-  ) {
-    return true;
-  }
+/** What a reload would take from the person who has this page open. */
+export interface ReloadLosses {
+  typedText: boolean;
+  /** An open dialog with something to fill in or choose. */
+  openDialog: boolean;
+  /** A panel is scrolled. The browser restores only the page's own scroll. */
+  scrolledPanel: boolean;
+}
+
+/** What the page's own code brings back after a reload. */
+export interface ReloadKeeps {
+  text: (field: { name: string; value: string }) => boolean;
+  scroll: (panel: { id: string; atEnd: boolean }) => boolean;
+}
+
+const DIALOG_CONTROL = ["dialog", "alertdialog"]
+  .map(
+    (role) =>
+      `[role='${role}'] :is(input, textarea, select, [contenteditable='true'], [role='combobox'], [role='checkbox'], [role='switch'], [role='radio'], [role='slider'])`,
+  )
+  .join(", ");
+
+/** Null where there is no document. */
+export function getReloadLosses(keeps: ReloadKeeps): ReloadLosses | null {
+  return {
+    typedText: hasTypedText(keeps.text),
+    openDialog: document.querySelector(DIALOG_CONTROL) !== null,
+    scrolledPanel: hasScrolledPanel(keeps.scroll),
+  };
+}
+
+function hasTypedText(isKept: ReloadKeeps["text"]): boolean {
   for (const field of document.querySelectorAll<
     HTMLInputElement | HTMLTextAreaElement
   >("textarea, input")) {
@@ -178,7 +195,8 @@ export function hasUnsavedTextInput(): boolean | null {
       (field instanceof HTMLTextAreaElement || isTextField(field)) &&
       !field.disabled &&
       !field.readOnly &&
-      field.value.trim() !== ""
+      field.value.trim() !== "" &&
+      !isKept({ name: field.name, value: field.value })
     ) {
       return true;
     }
@@ -188,6 +206,22 @@ export function hasUnsavedTextInput(): boolean | null {
   )) {
     if ((region.textContent ?? "").trim() !== "") {
       return true;
+    }
+  }
+  return false;
+}
+
+function hasScrolledPanel(isKept: ReloadKeeps["scroll"]): boolean {
+  for (const panel of document.body.querySelectorAll<HTMLElement>("*")) {
+    if (
+      panel.scrollTop > 0 &&
+      panel !== document.scrollingElement &&
+      !(panel instanceof HTMLTextAreaElement)
+    ) {
+      const left = panel.scrollHeight - panel.clientHeight - panel.scrollTop;
+      if (!isKept({ id: panel.id, atEnd: left <= 1 })) {
+        return true;
+      }
     }
   }
   return false;

@@ -112,6 +112,7 @@ import {
 } from "../../logger/resource-diagnostics";
 import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { showUpdateNotice } from "../../logger/update-notice";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
 import { isFramePath } from "../../platforms/vibe-frame/frame-identity";
@@ -1394,8 +1395,6 @@ function describeStreamContent(requestData: WidgetData): {
   };
 }
 
-/** The update prompt of a stale tab stays until the user acts on it. */
-const STALE_BUILD_PROMPT_MS = 10 * 60_000;
 /** The page stays unusable until the person acts: the notice stays too. */
 const COOKIES_BLOCKED_NOTICE_MS = 10 * 60_000;
 const CLIENT_LOG_ENDPOINT_PATH = CLIENT_LOG_PATH.join("/");
@@ -2106,14 +2105,15 @@ function reportApiFailure(
 }
 
 /**
- * Every endpoint call. While it runs, the page counts as busy (page-busy.ts):
- * a stale tab never reloads under a pending request or upload. Error-log
- * reports are background work and do not count.
+ * Every endpoint call. While a write or an upload runs, the page counts as
+ * busy (page-busy.ts): a stale tab never reloads under it. A read is asked
+ * again by the next page, and error-log reports are background work.
  */
 export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   ...args: Parameters<typeof callApiTracked<TEndpoint>>
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   const release =
+    args[0].method === Methods.GET ||
     args[0].path.join("/") === CLIENT_LOG_ENDPOINT_PATH
       ? null
       : markPageBusy("request");
@@ -4136,15 +4136,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         serverBuildId,
         diag.reportedPageBuildId,
       );
-      // A tab left on an older build reloads itself once idle (stale-build.ts).
-      noteServerBuild(serverBuildId, logger, () =>
-        toast({
-          description: hooksTranslation
-            .scopedT(locale)
-            .t("apiUtils.errors.appUpdated"),
-          duration: STALE_BUILD_PROMPT_MS,
-        }),
-      );
+      // A tab left on an older build switches by itself (stale-build.ts).
+      noteServerBuild(serverBuildId, logger);
       const validationResponse = validateData(
         json.data,
         endpoint.responseSchema,
@@ -4192,6 +4185,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         // validateData counted it with the failing paths. The page's code is
         // older (or newer) than the API: only a reload fixes it.
         diag.alreadyLogged = true;
+        showUpdateNotice(logger, "unreadable-answer");
         return fail({
           message: hooksTranslation
             .scopedT(locale)

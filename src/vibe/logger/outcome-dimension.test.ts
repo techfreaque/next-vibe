@@ -8,6 +8,7 @@ import {
   busyDimension,
   type DimensionedOutcomeKey,
   dimensionedOutcomeKey,
+  endpointOfDimension,
   outcomeDimensionForSample,
   parseDimensionedOutcome,
   refusedDimension,
@@ -131,7 +132,7 @@ describe("outcome dimension", () => {
     ).toBeNull();
   });
 
-  it("keeps the busy key space bounded at 16 per outcome", () => {
+  it("keeps the busy key space bounded at 64 per outcome", () => {
     const keys = new Set<string>();
     for (let mask = 0; mask < 1 << PAGE_BUSY_REASONS.length; mask++) {
       const reasons = PAGE_BUSY_REASONS.filter((_, i) => mask & (1 << i));
@@ -139,7 +140,7 @@ describe("outcome dimension", () => {
       expect(key).not.toBeNull();
       keys.add(key ?? "");
     }
-    expect(keys.size).toBe(16);
+    expect(keys.size).toBe(64);
   });
 
   it("counts subscription recovery separately by recorded interruption and replacement transport", () => {
@@ -174,6 +175,26 @@ describe("outcome dimension", () => {
         isClientOperationalOutcome,
       ),
     ).toBeNull();
+  });
+
+  it("names the endpoint whose answer an old page could not read, and nothing else", () => {
+    const outcome = OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW;
+    const endpoint = "vibe/agent/chat/threads/[threadId]/messages/GET";
+    const dimension = outcomeDimensionForSample(outcome, { endpoint });
+    const key = dimensionedOutcomeKey(outcome, dimension ?? "");
+    expect(key).toBe(`${outcome} [endpoint: ${endpoint}]`);
+    expect(parseDimensionedOutcome(key ?? "", isClientOperationalOutcome)).toBe(key);
+    expect(endpointOfDimension(dimension ?? "")).toBe(endpoint);
+    expect(outcomeDimensionForSample(outcome, {})).toBeUndefined();
+    for (const wrong of [
+      "endpoint: user/someone@example.com/GET",
+      "endpoint: user/profile",
+      "endpoint: user/profile/GET?email=x",
+      `endpoint: ${"long/".repeat(13)}GET`,
+      "busy: none",
+    ]) {
+      expect(dimensionedOutcomeKey(outcome, wrong)).toBeNull();
+    }
   });
 
   it("counts a search source by result and takes no other name", () => {

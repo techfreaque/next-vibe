@@ -4,6 +4,7 @@ import type { Route } from "next";
 import NextLink from "next/link";
 import * as React from "react";
 
+import { switchOnPageChange } from "../../../logger/stale-build";
 import { crawlLinkRel } from "../../crawl-link-rel";
 
 export interface LinkProps<RouteType extends string> {
@@ -60,14 +61,14 @@ export function Link<RouteType extends string>({
       rel={crawlLinkRel(href, rel)}
       prefetch={prefetch}
       {...(onClick ? { onClick } : {})}
-      onNavigate={
-        onNavigate
-          ? (event) => {
-              event.preventDefault();
-              onNavigate();
-            }
-          : undefined
-      }
+      onNavigate={(event) => {
+        if (switchOnPageChange(href)) {
+          event.preventDefault();
+        } else if (onNavigate) {
+          event.preventDefault();
+          onNavigate();
+        }
+      }}
       download={download}
       title={title}
     >

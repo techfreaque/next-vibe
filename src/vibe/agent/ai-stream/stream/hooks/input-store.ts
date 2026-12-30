@@ -5,8 +5,13 @@
 
 "use client";
 
+import {
+  registerPageBusyProbe,
+  registerReloadKeeps,
+} from "next-vibe/logger/page-busy";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { TextareaRefObject } from "next-vibe/ui/components/textarea";
+import { survivesReload } from "next-vibe/ui/lib/storage";
 import { createRef, type RefObject } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
@@ -74,6 +79,8 @@ export interface ChatInputStore {
   moveDraft: (from: string, to: string) => void;
   /** Clear what this send consumes and return a failure recovery callback. */
   consumeDraft: (key: string, withText: boolean) => () => void;
+  /** Whether a reload would lose something the draft holds. */
+  hasUnsavedDraft: () => boolean;
   setInput: (input: string) => void;
   setAttachments: (attachments: File[] | ((prev: File[]) => File[])) => void;
   setImageSize: (size: ImageSizeValue) => void;
@@ -300,6 +307,22 @@ export function createChatInputStore(
           show(draft);
         };
       },
+      hasUnsavedDraft() {
+        const state = get();
+        return (
+          pending.size > 0 ||
+          state.pendingSubmissions.size > 0 ||
+          // Large files stay out of the stored draft (use-input-autosave.ts).
+          state.attachments.length > 0 ||
+          state.imageSize !== ImageSize.SQUARE_1024 ||
+          state.imageQuality !== ImageQuality.STANDARD ||
+          state.musicDuration !== MusicDuration.MEDIUM ||
+          (state.input !== "" &&
+            (!logger ||
+              state.draftKey === null ||
+              !survivesReload(state.draftKey, logger)))
+        );
+      },
       setInput(input) {
         if (active) {
           updateInput(active, input);
@@ -348,3 +371,12 @@ export function createChatInputStore(
 }
 
 export const useChatInputStore = createChatInputStore();
+
+registerPageBusyProbe("draft", () =>
+  useChatInputStore.getState().hasUnsavedDraft(),
+);
+registerReloadKeeps({
+  text: ({ name, value }) =>
+    name === "prompt" && value === useChatInputStore.getState().input,
+  scroll: () => false,
+});

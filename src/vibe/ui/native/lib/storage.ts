@@ -107,6 +107,12 @@ export const removeSessionItem: (
   logger: EndpointLogger,
 ) => void = (): void => undefined;
 
+/** Nothing reloads here, so nothing gets lost. */
+export const survivesReload: (
+  key: string,
+  logger: EndpointLogger,
+) => boolean = () => true;
+
 /**
  * Storage for values that can grow to MBs (web: IndexedDB).
  * AsyncStorage has no ~5 MB origin cap like web localStorage, so large values use the same store.

@@ -276,6 +276,20 @@ function resolveWebStorage(
   return memory;
 }
 
+/**
+ * Whether what is stored under this key is still there after a reload. A
+ * blocked or full storage keeps values in this page's memory only.
+ */
+export function survivesReload(key: string, logger: EndpointLogger): boolean {
+  resolveWebStorage("localStorage", key, logger);
+  resolveWebStorage("sessionStorage", key, logger);
+  return (
+    memoryFallback.localStorage === null &&
+    memoryFallback.sessionStorage === null &&
+    !quotaOverflow.has(key)
+  );
+}
+
 /** Test hook: forget a previous disabled-storage fallback. */
 export function resetWebStorageFallbackForTests(): void {
   memoryFallback.localStorage = null;

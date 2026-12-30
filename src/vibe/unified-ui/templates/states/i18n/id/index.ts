@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   recordMissing: "Data ini sudah tidak ada",
   failed: "Halaman ini gagal dimuat",
   retry: "Coba lagi",
+  outdated: "Halaman ini sudah usang. Muat ulang untuk melanjutkan.",
+  refresh: "Muat ulang",
   cached: "Menampilkan data yang tersimpan",
   cachedAt: "Disimpan pada {{time}}",
   stale: "Data dari sumber ini terlambat",

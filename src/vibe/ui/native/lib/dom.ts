@@ -113,10 +113,21 @@ export function isTextEntryFocused(): boolean {
   return false;
 }
 
-/** Whether the page holds unsaved typed text; null where there is no document. */
-export function hasUnsavedTextInput(): boolean | null {
-  return null;
+export interface ReloadLosses {
+  typedText: boolean;
+  openDialog: boolean;
+  scrolledPanel: boolean;
 }
+
+export interface ReloadKeeps {
+  text: (field: { name: string; value: string }) => boolean;
+  scroll: (panel: { id: string; atEnd: boolean }) => boolean;
+}
+
+/** No page here that could reload. */
+export const getReloadLosses: (
+  keeps: ReloadKeeps,
+) => ReloadLosses | null = () => null;
 
 /** No browser page here: nothing to key page-lifecycle state on. */
 export function getPageScope(): null {

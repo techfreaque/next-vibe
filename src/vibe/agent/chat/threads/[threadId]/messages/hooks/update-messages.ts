@@ -12,8 +12,12 @@
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
-import { registerPageBusyProbe } from "next-vibe/logger/page-busy";
+import {
+  registerPageBusyProbe,
+  registerReloadKeeps,
+} from "next-vibe/logger/page-busy";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { getCurrentPathname } from "next-vibe/ui/lib/location";
 import { apiClient, queryClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
@@ -21,6 +25,7 @@ import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import messagesDefinition from "../definition";
+import { DOM_IDS } from "../widget/layout";
 
 // ─── Page busy (stale-tab reload) ─────────────────────────────────────────────
 
@@ -52,6 +57,22 @@ export function isAiReplyActive(): boolean {
 }
 
 registerPageBusyProbe("ai-stream", isAiReplyActive);
+
+// An incognito chat lives in this browser only: it never reloads by itself.
+registerPageBusyProbe("incognito", () => {
+  const [, , section, rootFolderId] = getCurrentPathname().split("/");
+  return (
+    section === "threads" &&
+    z.enum(DefaultFolderId).safeParse(rootFolderId).data ===
+      DefaultFolderId.INCOGNITO
+  );
+});
+
+// A chat opens at its newest message.
+registerReloadKeeps({
+  text: () => false,
+  scroll: ({ id, atEnd }) => atEnd && id === DOM_IDS.MESSAGES_CONTAINER,
+});
 
 // ─── Core write ───────────────────────────────────────────────────────────────
 

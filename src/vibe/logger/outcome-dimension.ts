@@ -204,6 +204,11 @@ export function outcomeDimensionForSample(
       ? cause
       : undefined;
   }
+  if (outcome === OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW) {
+    return "endpoint" in sample && typeof sample.endpoint === "string"
+      ? `${ENDPOINT_PREFIX}${sample.endpoint}`
+      : undefined;
+  }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
     const transport =
       "realtimeTransport" in sample ? sample.realtimeTransport : undefined;
@@ -308,6 +313,22 @@ function isSearchSourceDimension(dimension: string): boolean {
   );
 }
 
+const ENDPOINT_PREFIX = "endpoint: ";
+/** `agent/chat/threads/[threadId]/messages/GET`: the route, never a real id. */
+const ENDPOINT_NAME =
+  /^(?:(?:[A-Za-z0-9.-]+|\[[A-Za-z]+\])\/){1,12}(?:GET|POST|PUT|PATCH|DELETE)$/;
+
+/**
+ * The endpoint an outcome was counted for, else null. The shape alone does not
+ * prove that it exists: the server asks its registry before it counts one.
+ */
+export function endpointOfDimension(dimension: string): string | null {
+  const name = dimension.startsWith(ENDPOINT_PREFIX)
+    ? dimension.slice(ENDPOINT_PREFIX.length)
+    : "";
+  return name.length <= 160 && ENDPOINT_NAME.test(name) ? name : null;
+}
+
 export type DimensionedOutcomeKey = `${OperationalOutcomeName} [${string}]`;
 
 function isBusyReason(value: string): value is PageBusyReason {
@@ -348,6 +369,11 @@ export function dimensionedOutcomeKey(
     return isFetchSiteRefusalDimension(dimension)
       ? `${outcome} [${dimension}]`
       : null;
+  }
+  if (outcome === OperationalOutcome.HTTP_RESPONSE_BUILD_SKEW) {
+    return endpointOfDimension(dimension) === null
+      ? null
+      : `${outcome} [${dimension}]`;
   }
   if (outcome === OperationalOutcome.WS_REPLAY_RESTORED) {
     return REALTIME_RECOVERY_CAUSES.some((cause) =>

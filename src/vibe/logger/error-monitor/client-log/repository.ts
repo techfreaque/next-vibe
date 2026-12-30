@@ -9,6 +9,10 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
+import {
+  getFullPath,
+  pathSegmentsToToolName,
+} from "../../../core/core-utils/path";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
@@ -23,7 +27,10 @@ import {
   isClientOperationalOutcome,
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
-import { parseDimensionedOutcome } from "../../outcome-dimension";
+import {
+  endpointOfDimension,
+  parseDimensionedOutcome,
+} from "../../outcome-dimension";
 import { parseReceivedScripts } from "../../received-scripts";
 import { securityClientIp } from "../../security-event";
 import type { EndpointLogger } from "../../types";
@@ -126,6 +133,19 @@ function findOccurrences(
   return undefined;
 }
 
+/** A key that names an endpoint counts only when that endpoint exists here. */
+function namesUnknownEndpoint(key: string): boolean {
+  const endpoint = endpointOfDimension(
+    key.slice(key.lastIndexOf(" [") + 2, -1),
+  );
+  if (endpoint === null) {
+    return false;
+  }
+  const path = endpoint.split("/");
+  const method = path.pop() ?? "";
+  return getFullPath(pathSegmentsToToolName(path, method)) === null;
+}
+
 export class ClientLogRepository {
   static async log(
     data: ClientLogRequestOutput,
@@ -144,10 +164,12 @@ export class ClientLogRepository {
         ? outcome
         : parseDimensionedOutcome(outcome, isClientOperationalOutcome);
       if (key !== null) {
-        await recordOperationalOutcome(
-          key,
-          boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
-        );
+        if (!namesUnknownEndpoint(key)) {
+          await recordOperationalOutcome(
+            key,
+            boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
+          );
+        }
         return success({ ok: true });
       }
     }

@@ -5,6 +5,8 @@ export const translations = {
   recordMissing: "This record no longer exists",
   failed: "Could not load this page",
   retry: "Try again",
+  outdated: "This page is out of date. Refresh to continue.",
+  refresh: "Refresh",
   cached: "Showing saved data",
   cachedAt: "Saved on {{time}}",
   stale: "This source is behind",

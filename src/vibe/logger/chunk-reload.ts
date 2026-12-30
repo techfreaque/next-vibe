@@ -76,6 +76,7 @@ import {
   retriedChunkResourceTiming,
 } from "./resource-diagnostics";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
+import { showUpdateNotice } from "./update-notice";
 
 /**
  * Bound for the recovered document's single prefetch of a lazy chunk: past it
@@ -1541,6 +1542,11 @@ export function handleChunkLoadFailure(
     });
     return true;
   }
+  // Anything else can be the network, which no newer page repairs.
+  const fileGone =
+    source === "build-skew" ||
+    diagnostics.responseStatus === 404 ||
+    diagnostics.responseStatus === 410;
   const previous = readRecord(logger);
   if (
     previous &&
@@ -1565,6 +1571,9 @@ export function handleChunkLoadFailure(
       return false;
     }
     reportedPostReloadChunks.add(dedupKey);
+    if (fileGone) {
+      showUpdateNotice(logger, "file-gone");
+    }
     const navigationType = chunkNavigationType();
     const reloaded = isObservedAutomaticReload(previous, navigationType);
     const message =
@@ -1677,6 +1686,9 @@ export function handleChunkLoadFailure(
         recoveredByReload: false,
       },
     );
+    if (fileGone) {
+      showUpdateNotice(logger, "file-gone");
+    }
     return false;
   }
   pendingReload = record;
