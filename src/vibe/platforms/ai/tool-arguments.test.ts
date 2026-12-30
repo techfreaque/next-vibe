@@ -3041,6 +3041,29 @@ describe("model tool arguments", () => {
     };
     const nativeSchema = asSchema(native.inputSchema);
     const wrappedSchema = asSchema(wrapped.inputSchema);
+    const newImage = { prompt: input.prompt, aspectRatio: "1:1" };
+    const wrongModelField = { ...newImage, modelType: "image" };
+    const modelFieldHint =
+      "Omit modelType from the generation call and keep prompt and aspectRatio";
+    for (const [schema, args, corrected] of [
+      [nativeSchema, wrongModelField, newImage],
+      [
+        wrappedSchema,
+        { toolName: IMAGE_GEN_ALIAS, input: wrongModelField },
+        { toolName: IMAGE_GEN_ALIAS, input: newImage },
+      ],
+    ] as const) {
+      expect(await schema.validate?.(args)).toMatchObject({
+        success: false,
+        error: expect.objectContaining({
+          message: expect.stringContaining(modelFieldHint),
+        }),
+      });
+      expect(await schema.validate?.(corrected)).toMatchObject({ success: true });
+    }
+    expect(await modelTargetIssues(IMAGE_GEN_ALIAS, wrongModelField, user)).toEqual([
+      expect.stringContaining(modelFieldHint),
+    ]);
     expect(native.description).toContain(
       "Leave inputMediaUrl out for a new image.",
     );

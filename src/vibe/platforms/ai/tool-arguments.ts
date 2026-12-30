@@ -873,6 +873,14 @@ export function unknownToolFields(
         );
       } else if (properties && Object.hasOwn(properties, "aspectRatio")) {
         if (
+          key === "modelType" &&
+          Object.hasOwn(properties, "prompt") &&
+          Object.hasOwn(properties, "model")
+        ) {
+          hints.push(
+            `Omit modelType from the generation call and keep prompt and aspectRatio. Keep model if it already holds the requested catalog ID. To find a specific requested model, filter ${MODEL_LIST_ALIAS} by modelType and copy the exact ID into model`,
+          );
+        } else if (
           key === "inputMediaUrls" &&
           Object.hasOwn(properties, "inputMediaUrl")
         ) {
