@@ -18973,6 +18973,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Monitoring",
     tags: ["finance"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           asOf: "2026-11-19T12:00:00.000Z",
@@ -28013,6 +28014,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "emailCampaignsJourneys",
     tags: ["Ciclo de vida"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           paused: true,
@@ -59661,6 +59663,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.mcpOff",
     ],
     aliases: [],
+    ui: { kind: "dashboard", scope: "self" },
     title: "Visão geral da memória",
     titleShort: "Visão geral da memória",
     description:
@@ -59670,6 +59673,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "",
     tags: ["Cortex"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           topics: [
@@ -62169,6 +62173,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Inference",
     tags: ["Modelos"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           scan: {
@@ -65478,6 +65483,7 @@ const chunk6: EndpointMeta[] = [
     tags: ["Uso por fonte"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           sources: [
@@ -71252,6 +71258,7 @@ const chunk7: EndpointMeta[] = [
     tags: ["Infraestrutura"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           overallStatus: "Ready",
@@ -71458,6 +71465,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Status da implantação"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           head: "0123456789abcdef0123456789abcdef01234567",
@@ -71526,6 +71534,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Status das partições de erros"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           partitions: {

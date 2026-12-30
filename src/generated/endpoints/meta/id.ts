@@ -18966,6 +18966,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Monitoring",
     tags: ["keuangan"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           asOf: "2026-11-19T12:00:00.000Z",
@@ -27998,6 +27999,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "emailCampaignsJourneys",
     tags: ["Siklus hidup"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           paused: true,
@@ -59597,6 +59599,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.mcpOff",
     ],
     aliases: [],
+    ui: { kind: "dashboard", scope: "self" },
     title: "Ringkasan memori",
     titleShort: "Ringkasan memori",
     description:
@@ -59606,6 +59609,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "",
     tags: ["Cortex"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           topics: [
@@ -62106,6 +62110,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Inference",
     tags: ["Model"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           scan: {
@@ -65417,6 +65422,7 @@ const chunk6: EndpointMeta[] = [
     tags: ["Penggunaan per sumber"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           sources: [
@@ -71182,6 +71188,7 @@ const chunk7: EndpointMeta[] = [
     tags: ["Infrastruktur"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           overallStatus: "Ready",
@@ -71388,6 +71395,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Status penerapan"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           head: "0123456789abcdef0123456789abcdef01234567",
@@ -71456,6 +71464,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Status partisi galat"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           partitions: {

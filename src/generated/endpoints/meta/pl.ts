@@ -18961,6 +18961,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Monitoring",
     tags: ["finanse"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           asOf: "2026-11-19T12:00:00.000Z",
@@ -27969,6 +27970,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "emailCampaignsJourneys",
     tags: ["Lifecycle"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           paused: true,
@@ -59571,6 +59573,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.mcpOff",
     ],
     aliases: [],
+    ui: { kind: "dashboard", scope: "self" },
     title: "Przegląd pamięci",
     titleShort: "Przegląd pamięci",
     description:
@@ -59580,6 +59583,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "",
     tags: ["Cortex"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           topics: [
@@ -62080,6 +62084,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Inference",
     tags: ["Modele"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           scan: {
@@ -65388,6 +65393,7 @@ const chunk6: EndpointMeta[] = [
     tags: ["Użycie według źródła"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           sources: [
@@ -71154,6 +71160,7 @@ const chunk7: EndpointMeta[] = [
     tags: ["Infrastruktura"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           overallStatus: "Ready",
@@ -71360,6 +71367,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Stan wdrożenia"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           head: "0123456789abcdef0123456789abcdef01234567",
@@ -71428,6 +71436,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Stan partycji błędów"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           partitions: {

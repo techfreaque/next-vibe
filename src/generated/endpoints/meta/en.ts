@@ -18947,6 +18947,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Monitoring",
     tags: ["finance"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           asOf: "2026-11-19T12:00:00.000Z",
@@ -27975,6 +27976,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "emailCampaignsJourneys",
     tags: ["Lifecycle"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           paused: true,
@@ -59549,6 +59551,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.mcpOff",
     ],
     aliases: [],
+    ui: { kind: "dashboard", scope: "self" },
     title: "Memory Overview",
     titleShort: "Memory Overview",
     description:
@@ -59558,6 +59561,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "",
     tags: ["Cortex"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           topics: [
@@ -62057,6 +62061,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Inference",
     tags: ["Models"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           scan: {
@@ -65365,6 +65370,7 @@ const chunk6: EndpointMeta[] = [
     tags: ["Source usage"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           sources: [
@@ -71124,6 +71130,7 @@ const chunk7: EndpointMeta[] = [
     tags: ["Infrastructure"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           overallStatus: "Ready",
@@ -71330,6 +71337,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Deploy status"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           head: "0123456789abcdef0123456789abcdef01234567",
@@ -71398,6 +71406,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["Error partition status"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           partitions: {

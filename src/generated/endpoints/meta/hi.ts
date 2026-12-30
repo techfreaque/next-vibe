@@ -18945,6 +18945,7 @@ const chunk1: EndpointMeta[] = [
     subCategory: "Monitoring",
     tags: ["फ़ाइनेंस"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           asOf: "2026-11-19T12:00:00.000Z",
@@ -27969,6 +27970,7 @@ const chunk2: EndpointMeta[] = [
     subCategory: "emailCampaignsJourneys",
     tags: ["लाइफ़साइकल"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           paused: true,
@@ -59522,6 +59524,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.mcpOff",
     ],
     aliases: [],
+    ui: { kind: "dashboard", scope: "self" },
     title: "याददाश्त एक नज़र में",
     titleShort: "याददाश्त एक नज़र में",
     description:
@@ -59531,6 +59534,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "",
     tags: ["Cortex"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           topics: [
@@ -62031,6 +62035,7 @@ const chunk6: EndpointMeta[] = [
     subCategory: "Inference",
     tags: ["मॉडल"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           scan: {
@@ -65337,6 +65342,7 @@ const chunk6: EndpointMeta[] = [
     tags: ["स्रोत के अनुसार इस्तेमाल"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           sources: [
@@ -71098,6 +71104,7 @@ const chunk7: EndpointMeta[] = [
     tags: ["इंफ़्रास्ट्रक्चर"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           overallStatus: "Ready",
@@ -71304,6 +71311,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["परिनियोजन की स्थिति"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           head: "0123456789abcdef0123456789abcdef01234567",
@@ -71372,6 +71380,7 @@ const chunk7: EndpointMeta[] = [
     subCategory: "serverManagement",
     tags: ["त्रुटि विभाजनों की स्थिति"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           partitions: {
