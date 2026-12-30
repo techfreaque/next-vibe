@@ -139,29 +139,11 @@ export function ToolsAppLauncher({
             )}
           />
         )}
-        {!choices && attention && (
-          <Div
-            className={
-              sections.some(({ group }) => group === "money")
-                ? "order-2 sm:order-0"
-                : undefined
-            }
-          >
-            {attention}
-          </Div>
-        )}
         {sections.map(({ group, apps: groupApps }) => (
           <Div
             key={group}
             data-tools-launcher-group={group}
-            className={cn(
-              "flex flex-col gap-3",
-              !choices && group === "money" && "order-1 sm:order-0",
-              !choices &&
-                group !== "money" &&
-                group !== "team" &&
-                "order-3 sm:order-0",
-            )}
+            className="flex flex-col gap-3"
           >
             {sections.length > 1 ? (
               <Div className="flex items-center gap-3 px-1.5">
@@ -200,6 +182,7 @@ export function ToolsAppLauncher({
             )}
           </Div>
         ))}
+        {!choices && attention}
         {choices && (
           <Div className="sticky bottom-0 flex flex-wrap gap-2 border-t bg-background p-3">
             <Button
