@@ -114,6 +114,15 @@ export function FirstDayLauncher({
     setOpen(true);
   };
 
+  const leave = (): void => {
+    setEditApps(false);
+    removeSessionItem(storageKey, logger);
+    setOpen(false);
+  };
+  const savedSetup = company
+    ? t("savedSetup", { name: company.name })
+    : undefined;
+
   if (!open) {
     return (
       <>
@@ -122,7 +131,9 @@ export function FirstDayLauncher({
             <Div className="flex flex-col gap-1">
               <P className="font-semibold">{t("title")}</P>
               <P className="text-sm text-muted-foreground">
-                {company ? company.name : t("intro")}
+                {company && company.id === workspace?.active?.id
+                  ? savedSetup
+                  : t("intro")}
               </P>
             </Div>
             <Div className="flex flex-wrap gap-2">
@@ -139,6 +150,7 @@ export function FirstDayLauncher({
                 type="button"
                 variant={step === 4 ? "outline" : "default"}
                 disabled={!loaded}
+                title={savedSetup}
                 className="min-h-11"
                 onClick={() => {
                   setSessionItem(storageKey, "open", logger);
@@ -168,15 +180,7 @@ export function FirstDayLauncher({
               <P className="text-sm text-muted-foreground">{company.name}</P>
             )}
           </Div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setEditApps(false);
-              removeSessionItem(storageKey, logger);
-              setOpen(false);
-            }}
-          >
+          <Button type="button" variant="outline" onClick={leave}>
             {t("leave")}
           </Button>
         </Div>
@@ -317,6 +321,7 @@ export function FirstDayLauncher({
             (progress.invoiceId ? (
               <FirstInvoiceReceipt
                 invoiceId={progress.invoiceId}
+                onOpenIssued={leave}
                 locale={locale}
                 user={user}
                 progress={progress}

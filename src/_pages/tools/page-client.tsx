@@ -11,17 +11,12 @@ import {
   usePathname,
   useSearchParams,
 } from "next-vibe/ui/hooks/use-navigation";
-import { type ComponentProps, type JSX, lazy, useState } from "react";
+import { type ComponentProps, type JSX, useState } from "react";
 
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-provider";
+import { FirstDayLauncher } from "@/companies/first-day/launcher";
 import { authPageHref } from "@/user/public/login/callback-url";
-
-const FirstDayLauncher = lazy(() =>
-  import("@/companies/first-day/launcher").then((module) => ({
-    default: module.FirstDayLauncher,
-  })),
-);
 
 export function ToolsSignedOut({
   locale,

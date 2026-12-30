@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Link } from "next-vibe/ui/components/link";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { removeLocalItem } from "next-vibe/ui/lib/storage";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
@@ -86,13 +87,16 @@ export function FirstInvoiceReceipt({
   progress,
   update,
   invoiceId,
+  onOpenIssued,
 }: FirstDayStepProps & {
   invoiceId: string;
+  onOpenIssued: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: draftT } = draftTranslation.scopedT(locale);
   const { t: issueT } = issueTranslation.scopedT(locale);
   const logger = useLogger();
+  const router = useRouter();
   const issue = useApiMutation(issueInvoice.POST, logger, user);
   const [failure, setFailure] = useState<string>();
   const invoice = useApiQuery({
@@ -135,7 +139,15 @@ export function FirstInvoiceReceipt({
       >
         {confirmed ? (
           <Button asChild>
-            <Link href={href}>{t("openInvoice")}</Link>
+            <Link
+              href={href}
+              onNavigate={() => {
+                onOpenIssued();
+                router.push(href);
+              }}
+            >
+              {t("openInvoice")}
+            </Link>
           </Button>
         ) : (
           <Div className="flex flex-wrap gap-2">

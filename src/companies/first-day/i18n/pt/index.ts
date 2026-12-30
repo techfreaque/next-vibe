@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
   intro:
     "Prepare sua loja, registre o que você já tem e emita a primeira fatura.",
   start: "Configurar a loja",
+  savedSetup: "Configuração guardada para {{name}}",
   resume: "Continuar a configuração",
   review: "Revisar a configuração",
   leave: "Voltar aos aplicativos",

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Hari pertama tokomu",
   intro: "Siapkan tokomu, catat apa yang sudah ada, dan buat faktur pertama.",
   start: "Siapkan toko",
+  savedSetup: "Penyiapan tersimpan untuk {{name}}",
   resume: "Lanjutkan penyiapan",
   review: "Lihat penyiapan",
   leave: "Kembali ke aplikasi",

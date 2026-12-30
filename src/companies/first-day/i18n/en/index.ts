@@ -2,6 +2,7 @@ export const translations = {
   title: "Your first day",
   intro: "Set up your shop, record what you have and write your first invoice.",
   start: "Set up your shop",
+  savedSetup: "Saved setup for {{name}}",
   resume: "Continue setup",
   review: "Review setup",
   leave: "Back to apps",

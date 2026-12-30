@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "दुकान में आपका पहला दिन",
   intro: "अपनी दुकान तैयार करें, पैसे और माल का हिसाब दर्ज करें और पहला बिल बनाएं।",
   start: "दुकान तैयार करें",
+  savedSetup: "{{name}} का सहेजा गया सेटअप",
   resume: "तैयारी जारी रखें",
   review: "तैयारी देखें",
   leave: "ऐप पर लौटें",

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   title: "Ton premier jour en boutique",
   intro: "Prépare ta boutique, note ce que tu as et crée ta première facture.",
   start: "Configurer ma boutique",
+  savedSetup: "Configuration enregistrée pour {{name}}",
   resume: "Continuer la configuration",
   review: "Revoir la configuration",
   leave: "Retour aux applications",
