@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { imageBodyLengthTimingHeader } from "../../../realtime/core/proxy-timing";
-import type { ByteRange, StoredFileStat } from "./index";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import {
+  imageBodyLengthTimingHeader,
+  readEdgeRequestId,
+} from "../../../realtime/core/proxy-timing";
+import type { ByteRange, StoredFileContent, StoredFileStat } from "./index";
 import { getStorageAdapter } from "./index";
 
 export interface StoredFileSource {
@@ -9,6 +15,70 @@ export interface StoredFileSource {
   filename: string;
   contentType: string;
   inlineBytes?: Uint8Array<ArrayBuffer>;
+}
+
+function storedResponseBody(
+  file: StoredFileContent,
+  prefix: Uint8Array<ArrayBuffer> | undefined,
+  request: Request | undefined,
+): ReadableStream<Uint8Array<ArrayBuffer>> {
+  const reader = file.body.getReader();
+  let receivedBytes = 0;
+  let cancelled = false;
+  const reportFailure = (errorCode: string): void => {
+    createEndpointLogger(false, defaultLocale).error(
+      "Chat storage read failed",
+      {
+        operation: "stream-stored-file",
+        errorCode,
+        expectedBytes: file.length,
+        receivedBytes,
+        edgeRequestId: readEdgeRequestId(
+          request?.headers.get("x-vibe-edge-request-id") ?? undefined,
+        ),
+      },
+    );
+  };
+  return new ReadableStream(
+    {
+      start(controller): void {
+        if (prefix?.byteLength) {
+          controller.enqueue(prefix);
+        }
+      },
+      async pull(controller): Promise<void> {
+        try {
+          const chunk = await reader.read();
+          if (cancelled) {
+            return;
+          }
+          receivedBytes += chunk.value?.byteLength ?? 0;
+          if (
+            receivedBytes > file.length ||
+            (chunk.done && receivedBytes !== file.length)
+          ) {
+            reportFailure("CONTENT_LENGTH_MISMATCH");
+            controller.error(new Error("Stored file length mismatch"));
+            await reader.cancel().catch(() => undefined);
+          } else if (chunk.done) {
+            controller.close();
+          } else {
+            controller.enqueue(chunk.value);
+          }
+        } catch {
+          if (!cancelled) {
+            reportFailure("BODY_READ_FAILED");
+            controller.error(new Error("Stored file body read failed"));
+          }
+        }
+      },
+      cancel(reason): Promise<void> {
+        cancelled = true;
+        return reader.cancel(reason);
+      },
+    },
+    { highWaterMark: 0 },
+  );
 }
 
 const WAV_HEADER_LENGTH = 44;
@@ -236,14 +306,8 @@ export async function serveStoredFile(
     return null;
   }
   headers.set("Content-Length", String(file.length + responsePrefixLength));
-  const body = prefix?.byteLength
-    ? file.body.pipeThrough(
-        new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-          start(controller): void {
-            controller.enqueue(prefix);
-          },
-        }),
-      )
-    : file.body;
-  return new Response(body, { status, headers });
+  return new Response(storedResponseBody(file, prefix, request), {
+    status,
+    headers,
+  });
 }

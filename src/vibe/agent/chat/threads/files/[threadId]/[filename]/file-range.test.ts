@@ -205,6 +205,27 @@ test("returns the stored bytes to a permitted in-process caller", async () => {
   expect(result.buffer.equals(bytes)).toBe(true);
 });
 
+test("rejects a stored stream that ends before its declared length", async () => {
+  const { getStorageAdapter } = await import("../../../../storage/index");
+  const read = spyOn(getStorageAdapter(), "readFileContent").mockResolvedValue({
+    length: bytes.byteLength,
+    body: new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller): void {
+        controller.enqueue(Uint8Array.of(0, 1));
+        controller.close();
+      },
+    }),
+  });
+  try {
+    const response = await requestFile("GET");
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get("Content-Length")).toBe(String(bytes.length));
+    await expect(response?.bytes()).rejects.toThrow("Stored file length mismatch");
+  } finally {
+    read.mockRestore();
+  }
+});
+
 test.each([
   { range: "bytes=0-1", start: 0, end: 1 },
   { range: "bytes=4-", start: 4, end: 8 },
