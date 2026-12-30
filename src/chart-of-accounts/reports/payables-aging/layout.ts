@@ -4,27 +4,19 @@ import { ACCOUNTING_FIGURES_ALIAS } from "../../figures/constants";
 
 export const PAYABLES_AGING_ALIAS = "coa-payables-aging";
 
+export const PAYABLES_RECORD_FIGURES = [
+  "approvedPayables",
+  "receivedPayables",
+  "disputedPayables",
+] as const;
+
 export const payablesAgingDashboard: DashboardDefault = {
   dashboard: PAYABLES_AGING_ALIAS,
   sources: [ACCOUNTING_FIGURES_ALIAS],
-  blocks: [
-    {
-      id: "approved-bills",
-      source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "approvedPayables" },
-      display: "table",
-      width: 12,
-    },
-    {
-      id: "received-bills",
-      source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "receivedPayables" },
-      display: "table",
-      width: 12,
-    },
-    {
-      id: "disputed-bills",
-      source: { tool: ACCOUNTING_FIGURES_ALIAS, figure: "disputedPayables" },
-      display: "table",
-      width: 12,
-    },
-  ],
+  blocks: PAYABLES_RECORD_FIGURES.map((figure) => ({
+    id: figure,
+    source: { tool: ACCOUNTING_FIGURES_ALIAS, figure },
+    display: "table",
+    width: 12,
+  })),
 };

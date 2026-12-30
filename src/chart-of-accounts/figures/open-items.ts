@@ -26,6 +26,7 @@ import { agingBuckets } from "../reports/payables-aging/model";
 import { PayablesAgingRepository } from "../reports/payables-aging/repository";
 import { ReceivablesAgingRepository } from "../reports/receivables-aging/repository";
 import { nextAccountingDay } from "../shared/journal-validation";
+import { accountingRecordsPage } from "./records-page";
 import {
   type FigureReader,
   type Figures,
@@ -233,15 +234,16 @@ async function readPayablesByAge(scope: Scope): Promise<ResponseType<Figures>> {
 }
 
 function payablesTable(
-  { locale }: Scope,
+  { locale, recordsPage }: Scope,
   kind: "approved" | "received" | "disputed",
   section: PayablesAgingResponse["approved"],
   currency: string,
   range: { from: Date; to: Date } | undefined,
-): Extract<SenseResult, { kind: "records" }> | undefined {
-  if (section.suppliers.length > 1000) {
-    return undefined;
-  }
+): Extract<SenseResult, { kind: "records" }> {
+  const { start, end, currentPage } = accountingRecordsPage(
+    section.suppliers.length,
+    recordsPage ?? 1,
+  );
   const { t } = payablesTranslation.scopedT(locale);
   const unit = moneyUnit(currency);
   const totalColumns = [...agingBuckets, "total"] as const;
@@ -260,7 +262,7 @@ function payablesTable(
         numberColumn(key, t(`columns.${key}`), unit),
       ),
     ],
-    rows: section.suppliers.map((supplier) => {
+    rows: section.suppliers.slice(start, end).map((supplier) => {
       const name = supplier.supplier || t("widget.unknownSupplier");
       return {
         key: supplier.key,
@@ -297,7 +299,7 @@ function payablesTable(
     }),
     footer: { supplier: t("columns.total"), ...amounts(section.totals) },
     filteredTotal: section.suppliers.length,
-    nextCursor: null,
+    nextCursor: end < section.suppliers.length ? String(currentPage + 1) : null,
     ...(range ? { range: interval(range) } : {}),
     ...(section.suppliers.length === 0
       ? { note: `${t(`${kind}.empty`)}. ${t(`${kind}.emptyDescription`)}` }

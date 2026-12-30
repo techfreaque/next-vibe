@@ -46,6 +46,7 @@ export interface Scope {
     usePeriod?: boolean;
     includeCurrent?: boolean;
   };
+  recordsPage?: number;
   cashDeskId?: string;
   forecastAsOfDate?: string;
   forecastCurrency?: string;

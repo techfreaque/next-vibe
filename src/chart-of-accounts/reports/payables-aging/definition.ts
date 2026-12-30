@@ -176,6 +176,14 @@ const { GET } = createEndpoint({
     render: PayablesAgingWidget,
     children: {
       ...dashboard,
+      recordsPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "title",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.coerce.number().int().positive().optional(),
+      }),
       view: { ...view, schema: view.schema.optional() },
       companyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

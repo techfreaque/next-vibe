@@ -91,6 +91,12 @@ const { GET } = createEndpoint({
         label: "get.figures.receivablesByAge.label",
         schema: z.boolean().optional(),
       }),
+      recordsPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "get.fields.figures",
+        schema: z.coerce.number().int().positive().optional(),
+      }),
       cashDeskId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.UUID,

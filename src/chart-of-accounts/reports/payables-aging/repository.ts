@@ -91,6 +91,7 @@ export class PayablesAgingRepository {
       sourceParams: {
         agingCurrency: report.data.reportCurrency,
         agingUsePeriod: true,
+        ...(data.recordsPage ? { recordsPage: data.recordsPage } : {}),
       },
       defaultSourceParams: {
         agingDate: report.data.reportDate,
