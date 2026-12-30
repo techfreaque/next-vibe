@@ -2,6 +2,7 @@
 
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
@@ -466,6 +467,11 @@ export function BillListWidget(): JSX.Element {
         needsReview,
       )}
       scopeSummary={data?.selectedCompanyName}
+      summary={
+        !onPick && data?.dashboardView ? (
+          <SenseDashboardWidget inline filters={<></>} />
+        ) : undefined
+      }
       selecting={Boolean(onPick)}
       statusTabs={
         isInteractive && onSubmit ? (
@@ -598,16 +604,6 @@ export function BillListWidget(): JSX.Element {
             : undefined,
         };
       })}
-      pageAmounts={[
-        {
-          column: "billTotal",
-          label: t("get.response.billTotal"),
-          values: (data?.bills ?? []).map((row) => ({
-            currency: row.currency,
-            amount: row.billTotal,
-          })),
-        },
-      ]}
       pagination={
         data
           ? {

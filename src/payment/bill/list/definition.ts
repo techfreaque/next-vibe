@@ -15,6 +15,7 @@ import {
   type ResourceViewConfig,
   resourceViewRef,
 } from "next-vibe/core/definition/resource-view";
+import { collectionSummaryFields } from "next-vibe/dataflow/dashboard/fields";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -51,6 +52,7 @@ const fields = customWidgetObject({
   render: BillListWidgetLazy,
   usage: { request: "data", response: true },
   children: {
+    ...collectionSummaryFields(scopedTranslation, "get.response.billTotal"),
     // REQUEST FIELDS
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

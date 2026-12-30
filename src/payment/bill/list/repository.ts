@@ -26,6 +26,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import {
+  collectionSummaryAmounts,
+  collectionSummaryDays,
+  collectionSummaryPeriod,
+  collectionSummaryResult,
+  openCollectionSummary,
+} from "next-vibe/dataflow/dashboard/collection-summary";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   COLLECTION_EXPORT_LIMIT,
@@ -69,9 +77,84 @@ import type {
   BillListRequestOutput,
   BillListResponseOutput,
 } from "./definition";
+import summaryDefinition from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export class BillListRepository {
+  static async openDashboard(
+    data: BillListRequestOutput,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<BillListResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const actor = { user, locale };
+    const range = collectionSummaryPeriod(data);
+    const days = range && collectionSummaryDays(range);
+    if (data.duplicateReview || data.collection?.export) {
+      return await BillListRepository.listBills(user.id, data, logger, locale);
+    }
+    return await openCollectionSummary({
+      read: () =>
+        BillListRepository.listBills(
+          user.id,
+          {
+            ...data,
+            ...(days ? { dateFrom: days.from, dateTo: days.to } : {}),
+          },
+          logger,
+          locale,
+        ),
+      responseSchema: summaryDefinition.GET.responseSchema,
+      request: data,
+      alias: "payment-bill-list",
+      title: t("get.title"),
+      actor,
+      companyId: (result) => result.selectedCompanyId ?? null,
+      sourceParams: {
+        ...(data.search === undefined ? {} : { search: data.search }),
+        ...(data.status === undefined ? {} : { status: data.status }),
+        ...(data.unpaid === undefined ? {} : { unpaid: data.unpaid }),
+        ...(data.needsReview === undefined
+          ? {}
+          : { needsReview: data.needsReview }),
+        ...(data.page === undefined ? {} : { page: data.page }),
+        ...(data.pageSize === undefined ? {} : { pageSize: data.pageSize }),
+        ...(data.dueInSevenDays === undefined
+          ? {}
+          : { dueInSevenDays: data.dueInSevenDays }),
+        ...(data.billIds === undefined ? {} : { billIds: data.billIds }),
+        ...(data.dateFrom === undefined ? {} : { dateFrom: data.dateFrom }),
+        ...(data.dateTo === undefined ? {} : { dateTo: data.dateTo }),
+      },
+      logger,
+      result: (result) =>
+        collectionSummaryResult({
+          locale,
+          labels: {
+            billTotal: t("get.response.billTotal"),
+            openAmount: t("get.response.openAmount"),
+            pageBilled: t("get.response.billTotal"),
+          },
+          range,
+          amounts: collectionSummaryAmounts(result.bills, result.totalCount, [
+            {
+              id: "billTotal",
+              currency: "currency",
+              server: result.collectionTotals,
+            },
+            { id: "openAmount", currency: "currency" },
+            {
+              id: "billTotal",
+              key: "pageBilled",
+              currency: "currency",
+              pageOnly: true,
+            },
+          ]),
+        }),
+    });
+  }
+
   static async listBills(
     userId: string,
     data: BillListRequestOutput,
