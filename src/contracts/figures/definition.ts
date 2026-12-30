@@ -15,9 +15,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ContractKindDB } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
   companyPickerEndpoint,
+  contractDateSchema,
   contractErrorTypes,
   contractRoles,
   EXAMPLE_COMPANY_ID,
@@ -53,6 +55,46 @@ const { GET } = createEndpoint({
       ...senseSourceRequestFields(scopedTranslation, {
         range: "figures.range",
         figures: "figures.title",
+      }),
+      priceCheckKind: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.kind",
+        schema: z.enum(ContractKindDB).optional(),
+      }),
+      priceCheckFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.from",
+        schema: contractDateSchema.optional(),
+      }),
+      priceCheckTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.to",
+        schema: contractDateSchema.optional(),
+      }),
+      priceCheckReportDates: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "figures.range",
+        schema: z.boolean().optional(),
+      }),
+      priceCheckOverpaid: senseFigureField(scopedTranslation, "scalar", {
+        label: "priceCheck.overpaid",
+        description: "priceCheck.description",
+      }),
+      priceCheckUnderbilled: senseFigureField(scopedTranslation, "scalar", {
+        label: "priceCheck.underbilled",
+        description: "priceCheck.description",
+      }),
+      priceCheckAudit: senseFigureField(scopedTranslation, "status", {
+        label: "priceCheck.differences",
+        description: "priceCheck.description",
+      }),
+      priceCheckDifferences: senseFigureField(scopedTranslation, "records", {
+        label: "priceCheck.differences",
+        description: "priceCheck.description",
       }),
       monthlyOutgoingCosts: senseFigureField(scopedTranslation, "records", {
         label: "figures.monthlyOutgoingCosts",

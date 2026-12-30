@@ -1,13 +1,8 @@
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Div } from "next-vibe/ui/components/div";
-import { ResultBanner } from "next-vibe/ui/components/result-banner";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { SenseDashboardWidget } from "next-vibe/dataflow/dashboard/widget/dashboard";
 import {
   useWidgetForm,
-  useWidgetLocale,
-  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -17,7 +12,6 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import type { JSX } from "react";
 
-import { PriceDifferenceTable } from "../shared/price-table";
 import type definition from "./definition";
 
 export function PriceCheckWidget({
@@ -27,21 +21,10 @@ export function PriceCheckWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const { push } = useWidgetNavigation();
   const c = field.children;
   const [companyId, from, to, kind] = useWidgetForm<
     typeof definition.GET
   >().watch(["companyId", "from", "to", "kind"]);
-  const currency = data?.differences[0]?.currency ?? "EUR";
-
-  const openOne = (contractId: string): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../[contractId]/definition");
-      push(def.default.GET, { urlPathParams: { contractId } });
-    })();
-  };
-
   return (
     <AdminReport
       title={t("priceCheck.title")}
@@ -61,30 +44,7 @@ export function PriceCheckWidget({
         </>
       }
     >
-      {data ? (
-        <Div className="flex flex-col gap-4">
-          <DetailGrid columns={2}>
-            <DetailField
-              label={t("priceCheck.overpaid")}
-              value={formatMoney(data.overpaid, currency, locale)}
-            />
-            <DetailField
-              label={t("priceCheck.underbilled")}
-              value={formatMoney(data.underbilled, currency, locale)}
-            />
-          </DetailGrid>
-          {data.differences.length > 0 ? (
-            <ResultBanner variant="info" title={t("priceCheck.auditHint")} />
-          ) : null}
-          <PriceDifferenceTable
-            rows={data.differences}
-            t={t}
-            locale={locale}
-            onOpen={(row): void => openOne(row.contractId)}
-            showContract
-          />
-        </Div>
-      ) : null}
+      {data?.view && <SenseDashboardWidget inline />}
     </AdminReport>
   );
 }

@@ -28,6 +28,7 @@ import type {
   ContractFiguresRequest,
   ContractFiguresResponse,
 } from "./definition";
+import { priceCheckFigureKeys, priceCheckFigures } from "./price-check";
 
 export class ContractFiguresRepository {
   static async read(
@@ -47,8 +48,22 @@ export class ContractFiguresRepository {
       if (!company.success) {
         return company;
       }
-      if (!wantsFigure(data.figures, "monthlyOutgoingCosts")) {
-        return success({});
+      const priceCheck = data.figures?.some((key) =>
+        priceCheckFigureKeys.has(key),
+      )
+        ? await priceCheckFigures(
+            data,
+            company.data.currency,
+            userId,
+            logger,
+            locale,
+          )
+        : success({});
+      if (
+        !priceCheck.success ||
+        !wantsFigure(data.figures, "monthlyOutgoingCosts")
+      ) {
+        return priceCheck;
       }
 
       const active = eq(contracts.status, ContractStatus.ACTIVE);
@@ -92,6 +107,7 @@ export class ContractFiguresRepository {
         type: "currency",
       });
       return success({
+        ...priceCheck.data,
         monthlyOutgoingCosts: {
           kind: "records",
           columns: [

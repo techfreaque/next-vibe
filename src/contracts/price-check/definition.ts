@@ -4,6 +4,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { dashboardFields } from "next-vibe/dataflow/dashboard/fields";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -31,6 +32,7 @@ import {
   EXAMPLE_LINE_ID,
 } from "../shared/endpoint-basics";
 import { priceDifferenceSchema } from "../shared/fields";
+import { PRICE_CHECK_ALIAS } from "./layout";
 
 const PriceCheckWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PriceCheckWidget })),
@@ -40,7 +42,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["contracts", "price-check"],
-  aliases: ["contracts-price-check"],
+  aliases: [PRICE_CHECK_ALIAS],
   allowedRoles: contractRoles,
   title: "priceCheck.title" as const,
   titleShort: "priceCheck.titleShort" as const,
@@ -92,6 +94,7 @@ const { GET } = createEndpoint({
         schema: contractDateSchema.optional(),
       }),
 
+      ...dashboardFields(scopedTranslation, { period: "figures.range" }),
       overpaid: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "priceCheck.overpaid" as const,
@@ -118,6 +121,18 @@ const { GET } = createEndpoint({
     requests: { default: { companyId: EXAMPLE_COMPANY_ID } },
     responses: {
       default: {
+        view: {
+          dashboard: PRICE_CHECK_ALIAS,
+          title: "Price check",
+          companyId: EXAMPLE_COMPANY_ID,
+          origin: "default",
+          canShare: false,
+          period: null,
+          range: null,
+          blocks: [],
+          actions: [],
+          links: [],
+        },
         overpaid: 120,
         underbilled: 0,
         differences: [
@@ -148,6 +163,7 @@ const { GET } = createEndpoint({
 });
 
 export type PriceCheckRequest = typeof GET.types.RequestOutput;
-export type PriceCheckResponse = typeof GET.types.ResponseOutput;
+export type PriceCheckDashboardResponse = typeof GET.types.ResponseOutput;
+export type PriceCheckResponse = Omit<PriceCheckDashboardResponse, "view">;
 
 export default { GET };

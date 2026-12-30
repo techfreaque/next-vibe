@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      PriceCheckRepository.check(data, user.id, logger, locale),
+      PriceCheckRepository.openDashboard(data, user, logger, locale),
   },
 });

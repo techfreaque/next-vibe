@@ -473,6 +473,36 @@ describe("contracts on the database", () => {
     expect(result.data.underbilled).toBe(120);
   });
 
+  test("price figures inherit report dates and authorize a block's own period", async () => {
+    const { ContractFiguresRepository } = await import("./figures/repository");
+    const date = new Date(`${day(-10)}T00:00:00.000Z`);
+    const range = {
+      from: date,
+      to: new Date(`${day(-9)}T00:00:00.000Z`),
+    };
+    const request = {
+      companyId: company,
+      figures: ["priceCheckUnderbilled", "priceCheckDifferences"],
+      range,
+    };
+    const read = await ContractFiguresRepository.read(request, member, logger, locale);
+    expect(read.success && read.data.priceCheckUnderbilled?.current.value).toBe(100);
+    expect(read.success && read.data.priceCheckDifferences?.rows).toMatchObject([
+      { link: { tool: "contract", urlPathParams: { contractId: customerContract } }, cells: { impact: -100, currency: "EUR" } },
+    ]);
+
+    const inherited = await ContractFiguresRepository.read(
+      { ...request, priceCheckReportDates: true, priceCheckFrom: day(-3), priceCheckTo: day(-3) },
+      member,
+      logger,
+      locale,
+    );
+    expect(inherited.success && inherited.data.priceCheckUnderbilled?.current.value).toBe(20);
+
+    const denied = await ContractFiguresRepository.read(request, viewer, logger, locale);
+    expect(denied.success).toBe(false);
+  });
+
   test("price differences become audit findings, one per line", async () => {
     const { contractPriceFindings } = await import("./shared/audit");
     const findings = await contractPriceFindings({
