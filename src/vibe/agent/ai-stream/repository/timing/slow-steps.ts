@@ -470,15 +470,22 @@ function considerAttempts(
         },
       );
     }
-    const previousEnd = step.attempts[attemptIndex - 1]?.endedAtMs;
+    const previous = step.attempts[attemptIndex - 1];
+    const previousEnd = previous?.endedAtMs;
     if (previousEnd !== undefined) {
       // The gate wait before the resend is reported on its own.
       const resendPreparationMs =
         attempt.sentAtMs - previousEnd - (attempt.providerGateWaitMs ?? 0);
       hasSlowResendPreparation ||= resendPreparationMs >= SLOW_PHASE_MS;
+      // The provider's Retry-After sets this part of the wait, not our code.
+      const livePrevious = timedStep?.attempts[attemptIndex - 1];
       slow.consider("provider-resend-preparation", resendPreparationMs, {
         stepIndex: step.index,
         attemptIndex,
+        upstreamMs:
+          livePrevious &&
+          evidence.providerResponseTiming.get(livePrevious)?.retryAfterMs,
+        vendor: previous?.apiProvider ?? provider,
       });
     }
     if (observedResend) {

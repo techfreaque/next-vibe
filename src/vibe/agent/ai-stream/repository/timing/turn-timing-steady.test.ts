@@ -2213,6 +2213,46 @@ it("attributes the first output of a resend to its serving provider", () => {
   }
 });
 
+// Prod 2026-12-29: OpenRouter refused with 429 and Retry-After 30.
+it.each([
+  { retryAfterMs: 30_000, message: "[AI Stream] Slow upstream wait: openrouter" },
+  { retryAfterMs: undefined, message: "[AI Stream] Slow turn phase" },
+])("names the provider for a resend wait it asked for ($retryAfterMs ms)", ({ retryAfterMs, message }) => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const refused = timing.startAttempt(undefined, { apiProvider: "openrouter" });
+    now = 500;
+    refused?.headers(429, undefined, {
+      responseClock: {
+        sentAt: "2000-01-01T00:00:00.000Z",
+        receivedAt: "2000-01-01T00:00:00.500Z",
+        responseDate: null,
+      },
+      retryAfterMs,
+    });
+    refused?.end("eof");
+    now = 30_510;
+    const second = timing.startAttempt(undefined, { apiProvider: "openrouter" });
+    now = 31_000;
+    second?.headers(200);
+    second?.observeRead(20, now, "chunk");
+    second?.wireOutput("text");
+    now = 32_000;
+    second?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "openrouter", "fixture");
+    expect(warn.mock.calls).toEqual([
+      [message, expect.objectContaining({ slowPhase: "provider-resend-preparation" })],
+    ]);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it.each([true, false])("reports slow resend preparation (first attempt had output: %s)", (hadOutput) => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

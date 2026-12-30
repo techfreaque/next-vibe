@@ -8,6 +8,7 @@ import {
   extractHeaderRequestId,
   readProviderResponseDate,
 } from "../../../media/shared/provider-job-id";
+import { parseRetryAfterMs } from "../../../media/shared/retry-after";
 import { ApiProvider } from "../../../models/models";
 import {
   type AbortReason,
@@ -73,6 +74,8 @@ export type ProviderResponseTiming = {
     responseDate: string | null;
   };
   serverTiming?: Array<{ metric: string; duration: number }>;
+  /** Wait the provider asked for before the next request. */
+  retryAfterMs?: number;
 };
 
 function readNativeErrorCode(error: Error): string | null {
@@ -150,6 +153,7 @@ function readProviderResponseTiming(
     receivedAt: new Date().toISOString(),
     responseDate: readProviderResponseDate(headers),
   };
+  const retryAfterMs = parseRetryAfterMs(headers);
   const serverTiming: NonNullable<ProviderResponseTiming["serverTiming"]> = [];
   const entries =
     headers
@@ -182,6 +186,7 @@ function readProviderResponseTiming(
     ...(server && { server }),
     responseClock,
     ...(serverTiming.length > 0 && { serverTiming }),
+    ...(retryAfterMs !== null && { retryAfterMs }),
   };
 }
 
