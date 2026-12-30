@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     paymentPlan: "पेमेंट प्लान",
   },
   plan: {
+    noDueDate: "भुगतान की अंतिम तारीख दर्ज नहीं है",
+    batchAmountHint:
+      "यह मौजूदा योजना की राशि है। सहेजी गई राशि देखने के लिए भुगतान समूह खोलें।",
     title: "पेमेंट प्लान",
     titleShort: "पेमेंट प्लान",
     description:
@@ -69,7 +72,7 @@ export const translations: typeof enTranslations = {
     until: "प्लान कब तक",
     untilHint: "इस दिन तक चुकाने वाले बिल दिखाता है। खाली छोड़ें तो चार हफ़्ते आगे तक।",
     totals: "कुल",
-    days: "हर दिन के पेमेंट",
+    days: "भुगतान की तारीख के अनुसार दिखाई गई बिल राशि",
     bills: "बिल",
     billId: "बिल",
     plannedDate: "पेमेंट की तारीख़",

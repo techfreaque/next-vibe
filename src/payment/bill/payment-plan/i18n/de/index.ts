@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     paymentPlan: "Zahlungsplan",
   },
   plan: {
+    noDueDate: "Keine Fälligkeit hinterlegt",
+    batchAmountHint:
+      "Hier siehst du den aktuellen Planbetrag. Den gespeicherten Betrag findest du im Zahlungslauf.",
     title: "Zahlungsplan",
     titleShort: "Zahlungsplan",
     description:
@@ -71,7 +74,7 @@ export const translations: typeof enTranslations = {
     untilHint:
       "Zeigt Rechnungen, die bis zu diesem Tag zu zahlen sind. Leer bedeutet vier Wochen voraus.",
     totals: "Summen",
-    days: "Zahlungen pro Tag",
+    days: "Angezeigte Rechnungen je Zahlungstag",
     bills: "Rechnungen",
     billId: "Rechnung",
     plannedDate: "Zahlen am",

@@ -70,6 +70,11 @@ export class PaymentPlanRepository {
         (row) => row.plannedDate <= until || row.status !== PlanStatus.PLANNED,
       );
 
+      const shown = rows.filter(
+        (row) =>
+          (!data.status || row.status === data.status) &&
+          (!data.blocked || planBlockers(row).length > 0),
+      );
       const totals = new Map<
         string,
         {
@@ -114,7 +119,9 @@ export class PaymentPlanRepository {
           total.discounts += row.discountCents;
         }
         totals.set(row.currency, total);
+      }
 
+      for (const row of shown) {
         if (
           row.status === PlanStatus.PLANNED ||
           row.status === PlanStatus.OVERDUE
@@ -137,11 +144,6 @@ export class PaymentPlanRepository {
       const canManage = canManageCompanyDocuments(member.data.role);
       const withStatus = (status: PlanStatusValue): number =>
         rows.filter((row) => row.status === status).length;
-      const shown = rows.filter(
-        (row) =>
-          (!data.status || row.status === data.status) &&
-          (!data.blocked || planBlockers(row).length > 0),
-      );
       return success({
         today,
         untilOut: until,

@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     paymentPlan: "platobný plán",
   },
   plan: {
+    noDueDate: "Dátum splatnosti nie je zadaný",
+    batchAmountHint:
+      "Suma je z aktuálneho plánu. Uloženú sumu nájdeš v platobnej dávke.",
     title: "Platobný plán",
     titleShort: "Platobný plán",
     description:
@@ -71,7 +74,7 @@ export const translations: typeof enTranslations = {
     untilHint:
       "Zobrazí faktúry na úhradu do tohto dňa. Prázdne znamená štyri týždne dopredu.",
     totals: "Súčty",
-    days: "Úhrady po dňoch",
+    days: "Zobrazené faktúry podľa dňa platby",
     bills: "Faktúry",
     billId: "Faktúra",
     plannedDate: "Uhradiť dňa",

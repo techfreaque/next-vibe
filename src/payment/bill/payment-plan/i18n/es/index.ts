@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     paymentPlan: "plan de pagos",
   },
   plan: {
+    noDueDate: "Sin fecha de vencimiento registrada",
+    batchAmountHint:
+      "El importe corresponde al plan actual. Abre la remesa para ver el importe guardado.",
     title: "Plan de pagos",
     titleShort: "Plan de pagos",
     description:
@@ -71,7 +74,7 @@ export const translations: typeof enTranslations = {
     untilHint:
       "Muestra las facturas a pagar hasta este día. Vacío son cuatro semanas.",
     totals: "Totales",
-    days: "Pagos por día",
+    days: "Facturas visibles por día de pago",
     bills: "Facturas",
     billId: "Factura",
     plannedDate: "Pagar el",

@@ -20,6 +20,9 @@ export const translations: typeof enTranslations = {
     paymentPlan: "rencana pembayaran",
   },
   plan: {
+    noDueDate: "Tanggal jatuh tempo belum dicatat",
+    batchAmountHint:
+      "Jumlah ini berasal dari rencana saat ini. Buka kelompok pembayaran untuk melihat jumlah yang tersimpan.",
     title: "Rencana pembayaran",
     titleShort: "Rencana pembayaran",
     description:
@@ -71,7 +74,7 @@ export const translations: typeof enTranslations = {
     untilHint:
       "Menampilkan tagihan yang harus dibayar sampai hari ini. Kosong berarti empat minggu ke depan.",
     totals: "Total",
-    days: "Pembayaran per hari",
+    days: "Tagihan yang ditampilkan per tanggal bayar",
     bills: "Tagihan",
     billId: "Tagihan",
     plannedDate: "Bayar pada",

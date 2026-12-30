@@ -391,6 +391,15 @@ describe("payment plan", () => {
     const overdue = byNumber.get("B-OVERDUE");
     expect(overdue?.status).toBe(PlanStatus.OVERDUE);
     expect(overdue?.dateSource).toBe(PlanDateSource.DUE_DATE);
+    const overduePlan = await PaymentPlanRepository.plan(
+      { companyId, status: PlanStatus.OVERDUE },
+      viewerId,
+      logger,
+      locale,
+    );
+    expect(overduePlan.success && overduePlan.data.days).toEqual([
+      { date: day(0), currency: "EUR", amount: "300.00", bills: 1 },
+    ]);
 
     expect(byNumber.get("B-RECEIVED")?.approved).toBe(false);
     expect(byNumber.get("B-NOIBAN")?.hasIban).toBe(false);
@@ -551,6 +560,10 @@ describe("payment plan", () => {
     expect(held.data.blockedCount).toBe(2);
     expect(held.data.companyCurrency).toBe("EUR");
     expect(held.data.totals).toEqual(blocked.data.totals);
+    expect(held.data.days).toEqual([]);
+    expect(blocked.data.days).toEqual([
+      { date: day(5), currency: "EUR", amount: "80.00", bills: 1 },
+    ]);
     expect(
       blocked.data.rows.map((row) => row.billId).toSorted(),
     ).toEqual([receivedBill, noIbanBill].toSorted());

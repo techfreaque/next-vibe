@@ -18,6 +18,9 @@ export const translations = {
     paymentPlan: "payment plan",
   },
   plan: {
+    noDueDate: "No due date recorded",
+    batchAmountHint:
+      "The amount shown is from the current plan. Open the run to see its saved amount.",
     title: "Payment plan",
     titleShort: "Payment plan",
     description:
@@ -68,7 +71,7 @@ export const translations = {
     untilHint:
       "Shows bills to pay up to this day. Empty means four weeks ahead.",
     totals: "Totals",
-    days: "Payments per day",
+    days: "Visible bills by payment day",
     bills: "Bills",
     billId: "Bill",
     plannedDate: "Pay on",

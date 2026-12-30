@@ -100,7 +100,7 @@ function PlanDays(): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
   const days = useWidgetValue<typeof definition.GET>()?.days ?? [];
   const { money, day } = usePlanWords();
-  if (days.length < 2) {
+  if (days.length === 0) {
     return null;
   }
   return (
@@ -166,6 +166,7 @@ export function PaymentPlanControls({
   };
   return (
     <CollectionButtons
+      wrapPresetTabs
       allowed={data?.canManage}
       main={{ label: t("plan.release"), onClick: () => createRun() }}
       more={[
@@ -211,6 +212,9 @@ export function PaymentPlanControls({
         if (column === "dateSource") {
           return <Span>{words.why(row)}</Span>;
         }
+        if (column === "dueDate" && row.dueDate === null) {
+          return <Span>{t("plan.noDueDate")}</Span>;
+        }
         if (column !== "status") {
           return undefined;
         }
@@ -225,6 +229,11 @@ export function PaymentPlanControls({
             {obstacles ? (
               <Span className="block text-xs whitespace-normal text-muted-foreground">
                 {obstacles}
+              </Span>
+            ) : null}
+            {row.batchNumber ? (
+              <Span className="block text-xs whitespace-normal text-muted-foreground">
+                {t("plan.batchAmountHint")}
               </Span>
             ) : null}
           </Div>
