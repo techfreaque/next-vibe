@@ -8,6 +8,12 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  dashboardFields,
+  senseFigureField,
+  senseSourceRequestFields,
+} from "next-vibe/dataflow/dashboard/fields";
+import { dashboardViewSchema } from "next-vibe/dataflow/dashboard/schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -23,6 +29,7 @@ import productGet from "@/products/catalog/[productId]/get/definition";
 
 import { EXPIRY_STATUSES, LOT_STATUSES, LOT_TRACKING_TYPES } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { INVENTORY_LOTS_LIST_ALIAS } from "./layout";
 
 const InventoryLotsListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InventoryLotsListWidget })),
@@ -64,10 +71,23 @@ const EXAMPLE_PRODUCT_ID = "00000000-0000-4000-8000-000000000020";
 const EXAMPLE_BIN_ID = "00000000-0000-4000-8000-000000000030";
 const EXAMPLE_LOT_ID = "00000000-0000-4000-8000-000000000040";
 
+const dashboard = dashboardFields(scopedTranslation, {
+  period: "fields.asOfDate",
+});
+
 const fields = customWidgetObject({
   render: InventoryLotsListWidgetLazy,
   usage: { request: "data", response: true } as const,
   children: {
+    ...dashboard,
+    view: { ...dashboard.view, schema: dashboardViewSchema.optional() },
+    ...senseSourceRequestFields(scopedTranslation, {
+      range: "fields.asOfDate",
+      figures: "fields.totalValue",
+    }),
+    lotValueByCurrency: senseFigureField(scopedTranslation, "records", {
+      label: "fields.totalValue",
+    }),
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
@@ -322,7 +342,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["inventory", "lots", "list"],
-  aliases: ["inventory-lots-list"] as const,
+  aliases: [INVENTORY_LOTS_LIST_ALIAS] as const,
   allowedRoles,
   title: "list.title" as const,
   titleShort: "list.titleShort" as const,
@@ -362,7 +382,9 @@ const { GET } = createEndpoint({
         "status",
       ],
       money: [{ field: "unitCost", currency: "currency" }],
-      sums: [{ field: "totalValue", currency: "currency" }],
+      sums: [
+        { field: "totalValue", currency: "currency", selectionOnly: true },
+      ],
       filters: [
         "search",
         "warehouseId",

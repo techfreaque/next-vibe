@@ -11,6 +11,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, user, logger, locale }) =>
-      InventoryLotsListRepository.listLots(data, user.id, logger, locale),
+      InventoryLotsListRepository.openDashboard(data, user, logger, locale),
   },
 });

@@ -11,7 +11,15 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { currencyTable } from "next-vibe/dataflow/dashboard/figures";
+import { SenseDashboardRepository } from "next-vibe/dataflow/dashboard/repository";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { nextBucket } from "next-vibe/unified-ui/analytics/window";
+import {
+  sumResourceColumn,
+  toResourceDecimal,
+} from "next-vibe/unified-ui/templates/collection/list-totals";
 
 import {
   activeCompanyOperationsMembership,
@@ -32,10 +40,74 @@ import type {
   InventoryLotsListRequest,
   InventoryLotsListResponse,
 } from "./definition";
+import { inventoryLotsDashboard } from "./layout";
 
 const DEFAULT_EXPIRY_WARNING_DAYS = 30;
 
 export class InventoryLotsListRepository {
+  static async openDashboard(
+    data: InventoryLotsListRequest,
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<InventoryLotsListResponse>> {
+    const report = await this.listLots(data, user.id, logger, locale);
+    if (!report.success) {
+      return report;
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    if (data.figures?.length) {
+      const totals = sumResourceColumn(
+        report.data.lots.map((lot) => {
+          const amount = toResourceDecimal(lot.totalValue);
+          return amount === undefined
+            ? undefined
+            : { amount, currency: lot.currency };
+        }),
+      );
+      return success({
+        ...report.data,
+        lotValueByCurrency: currencyTable(totals, {
+          currency: t("fields.currency"),
+          value: t("fields.totalValue"),
+        }),
+      });
+    }
+    const {
+      search,
+      warehouseId,
+      productId,
+      binId,
+      status,
+      trackingType,
+      expiringWithinDays,
+    } = data;
+    const asOf = new Date(report.data.asOfDateOut);
+    const dashboard = await SenseDashboardRepository.open({
+      actor: { user, locale },
+      shipped: inventoryLotsDashboard,
+      title: t("list.title"),
+      companyId: report.data.scopeCompanyId,
+      canShare: report.data.scopeCompanyId !== null && report.data.canWrite,
+      defaultRange: { from: asOf, to: nextBucket(asOf, "day") },
+      sourceParams: {
+        ...(search === undefined ? {} : { search }),
+        ...(warehouseId ? { warehouseId } : {}),
+        ...(productId ? { productId } : {}),
+        ...(binId ? { binId } : {}),
+        ...(status ? { status } : {}),
+        ...(trackingType ? { trackingType } : {}),
+        ...(expiringWithinDays === undefined ? {} : { expiringWithinDays }),
+      },
+      period: data.period,
+      editing: data.editing,
+      logger,
+    });
+    return dashboard.success
+      ? success({ ...report.data, ...dashboard.data })
+      : dashboard;
+  }
+
   static async listLots(
     data: InventoryLotsListRequest,
     userId: string,
@@ -101,7 +173,9 @@ export class InventoryLotsListRepository {
         canWrite = canWriteInventory(auth.data.role);
       }
 
-      const asOfDateIso = data.asOfDate ?? toIsoDateUtc(new Date());
+      const asOfDateIso = data.range
+        ? toIsoDateUtc(new Date(data.range.to.getTime() - 1))
+        : (data.asOfDate ?? toIsoDateUtc(new Date()));
       const asOfUtc = parseIsoDateUtc(asOfDateIso);
       if (!asOfUtc) {
         return fail({
