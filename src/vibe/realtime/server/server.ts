@@ -257,6 +257,7 @@ const WS_SERVER_RESTART_CODE = 1012;
 const WS_SERVER_RESTART_REASON = "server-restart";
 /** Reason sent with 1012 when a deploy drains this node (the server stays up). */
 const WS_SERVER_DRAIN_REASON = "server-draining";
+const WS_TRY_AGAIN_LATER_CODE = 1013;
 
 /**
  * Close every open /ws socket with 1012 + `reason`; returns how many. A drain
@@ -901,6 +902,13 @@ async function handleClientFrame(
         ws.data.requestId,
       );
       if (!access.allowed) {
+        if (access.reason === "lead-lookup-unavailable") {
+          // A first subscription has no reconnect watchdog to resend it.
+          if (!pending.cancelled && ws.readyState === 1) {
+            ws.close(WS_TRY_AGAIN_LATER_CODE, "subscription-unavailable");
+          }
+          return;
+        }
         const readyStateAfterAuthorization = ws.readyState;
         const authorizationMs = Date.now() - frameReceivedAt;
         ws.data.deniedSubscriptions = (ws.data.deniedSubscriptions ?? 0) + 1;
@@ -2233,8 +2241,15 @@ export function startWebSocketServer(
             undefined,
             logger,
             upgradeLocale,
+            requestId,
           );
           if (!access.allowed) {
+            if (access.reason === "lead-lookup-unavailable") {
+              recordUpgradeRefusal(503);
+              return new Response("Guest lead lookup unavailable", {
+                status: 503,
+              });
+            }
             if (
               access.reason === "channel-format" ||
               (!browserHandshake && access.reason === "descriptor-missing")

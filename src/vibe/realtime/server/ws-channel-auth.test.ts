@@ -707,6 +707,45 @@ describe("WebSocket browser session authorization", () => {
     }
   });
 
+  it("keeps a failed guest lead lookup distinct from an identity denial and admits the retry", async () => {
+    const leadId = crypto.randomUUID();
+    const publicUser = { ...guest, leadId };
+    const channel = `user/${leadId}/ws-credits-GET`;
+    const requestId = "guest-lead-recovery";
+    const authorize = (): ReturnType<typeof authorizeWsChannel> =>
+      authorizeWsChannel(
+        publicUser,
+        channel,
+        undefined,
+        logger,
+        defaultLocale,
+        requestId,
+      );
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const query = spyOn(pg, "query").mockRejectedValueOnce(
+      new Error("Connection terminated unexpectedly"),
+    );
+    try {
+      expect(await authorize()).toEqual({
+        allowed: false,
+        reason: "lead-lookup-unavailable",
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "[WS] Guest lead lookup failed - user channel denied",
+        expect.objectContaining({ requestId }),
+      );
+      expect(await authorize()).toEqual({
+        allowed: false,
+        reason: "identity-mismatch",
+      });
+      await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+      expect(await authorize()).toEqual({ allowed: true });
+    } finally {
+      query.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("preserves allow and deny decisions for each channel scope", async () => {
     const ownerChannel = buildUserWsChannel(
       endpoint,

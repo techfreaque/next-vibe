@@ -813,16 +813,16 @@ function readLegacyChatDescriptor(
 const knownLeads = new Set<string>();
 const KNOWN_LEADS_MAX = 10_000;
 
-async function isKnownLead(
+async function checkGuestLead(
   leadId: string,
   logger: EndpointLogger,
   requestId?: string,
-): Promise<boolean> {
+): Promise<"known" | "missing" | "unavailable"> {
   if (knownLeads.has(leadId)) {
-    return true;
+    return "known";
   }
   if (!z.uuid().safeParse(leadId).success) {
-    return false;
+    return "missing";
   }
   try {
     const [{ db }, { leads }, { eq }] = await Promise.all([
@@ -836,20 +836,20 @@ async function isKnownLead(
       .where(eq(leads.id, leadId))
       .limit(1);
     if (!row) {
-      return false;
+      return "missing";
     }
     if (knownLeads.size >= KNOWN_LEADS_MAX) {
       knownLeads.clear();
     }
     knownLeads.add(leadId);
-    return true;
+    return "known";
   } catch (error) {
     logger.warn("[WS] Guest lead lookup failed - user channel denied", {
       error: parseError(error).message,
       requestId,
       occurrenceEvidence: { requestId },
     });
-    return false;
+    return "unavailable";
   }
 }
 
@@ -859,6 +859,7 @@ type WsChannelAccess =
       allowed: false;
       reason:
         | "identity-mismatch"
+        | "lead-lookup-unavailable"
         | "channel-format"
         | "descriptor-missing"
         | "resolver-missing"
@@ -956,8 +957,14 @@ async function authorizeChannelAccess(
     // A guest socket's lead id is whatever the upgrade's cookie or query
     // named; nothing signed it. Only a real lead row owns `user/{leadId}/…`,
     // so an account id (author ids are public) never passes as a lead.
-    if (user.isPublic && !(await isKnownLead(user.leadId, logger, requestId))) {
-      return { allowed: false, reason: "identity-mismatch" };
+    if (user.isPublic) {
+      const lead = await checkGuestLead(user.leadId, logger, requestId);
+      if (lead === "unavailable") {
+        return { allowed: false, reason: "lead-lookup-unavailable" };
+      }
+      if (lead === "missing") {
+        return { allowed: false, reason: "identity-mismatch" };
+      }
     }
     const entries = await getEndpointChannels();
     const chatChannel = entries.find(({ entry }) => {
