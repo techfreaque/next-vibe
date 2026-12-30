@@ -46,11 +46,12 @@ export function ReplyConfirmation({
   t: SupportTicketsT;
   children?: ReactNode;
 }): JSX.Element {
+  const saved = reply.emailDelivered !== false || reply.emailWaiting;
   return (
     <Div className="flex flex-col items-start gap-2 rounded-lg border bg-card p-3">
       <Div aria-live="polite" className="flex flex-col gap-1">
         <Div className="flex items-start gap-2">
-          {reply.emailDelivered !== false && (
+          {saved && (
             <CheckCircle
               className="mt-0.5 size-4 shrink-0 text-primary"
               aria-hidden="true"
@@ -59,8 +60,7 @@ export function ReplyConfirmation({
           <Span className="font-semibold">{reply.success}</Span>
         </Div>
         <Span className="text-sm">
-          {reply.ticketStatus === ContactStatus.WAITING_FOR_USER &&
-          reply.emailDelivered !== false
+          {reply.ticketStatus === ContactStatus.WAITING_FOR_USER && saved
             ? t("admin.workflow.nowWaiting")
             : t("admin.workflow.currentStatus", {
                 status: t(reply.ticketStatus),

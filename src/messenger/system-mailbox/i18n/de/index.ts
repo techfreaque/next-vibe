@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Ordner Gesendet",
       sentLastHour: "Versendet in der letzten Stunde",
       rateLimitPerHour: "Stundenlimit",
+      waiting: "Wartet auf Versand",
     },
     widget: {
       submit: "Mail senden",
       submitting: "Wird gesendet...",
       sent: "Mail gesendet",
       filed: "In Gesendet abgelegt",
+      waiting:
+        "Noch nicht gesendet: Stundenlimit erreicht. Die Mail geht von selbst raus.",
       notFiled: "Zugestellt, aber nicht in Gesendet abgelegt",
       yes: "Ja",
       no: "Nein",
@@ -494,8 +497,6 @@ export const translations: typeof enTranslations = {
       "Der Empfänger muss genau eine gültige E-Mail-Adresse sein",
     noRecipient:
       "Kein Empfänger. Einen angeben oder THEA_MAIL_REPORT_TO setzen.",
-    rateLimited:
-      "Stundenlimit erreicht ({{sent}} von {{limit}}). Später erneut versuchen.",
     smtpFailed: "Der Mailserver hat die Nachricht abgelehnt: {{error}}",
     imapFailed: "Postfach nicht erreichbar: {{error}}",
     messageNotFound: "Keine Nachricht mit dieser UID im Posteingang",

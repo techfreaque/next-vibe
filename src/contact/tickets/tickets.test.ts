@@ -103,6 +103,7 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import listDefinitions from "./list/definition";
+import { needsReplyCondition } from "./queue-predicate";
 import { SupportTicketRepository } from "./repository";
 import detailDefinitions from "./[ticketId]/definition";
 import replyDefinitions from "./[ticketId]/reply/definition";
@@ -192,6 +193,7 @@ function withMailbox(): MockInstance<
         sentFolder: "Sent",
         sentLastHour: 1,
         rateLimitPerHour: 20,
+        waiting: false,
       }),
     );
 }
@@ -587,6 +589,109 @@ describe("support tickets", () => {
     expect(!accountRead.success && accountRead.errorType).toBe(
       ErrorResponseTypes.NOT_FOUND,
     );
+  });
+
+  it("a reply over the mailbox's hourly limit waits, counts as answered and goes out by itself (T-285)", async () => {
+    const sent: string[] = [];
+    let sentLastHour = 4;
+    SystemMailboxRepository.deps = {
+      ...defaultSystemMailboxDeps,
+      env: () => ({
+        THEA_MAIL_ADDRESS: `support-${stamp}@example.com`,
+        THEA_MAIL_HOST: "mail.example.com",
+        THEA_MAIL_PASSWORD: "fixture",
+        THEA_MAIL_RATE_LIMIT_PER_HOUR: 4,
+      }),
+      loadRow: () => Promise.resolve(null),
+      sendRaw: (config, message) => {
+        expect(config.address).toBe(`support-${stamp}@example.com`);
+        sent.push(message.subject);
+        return Promise.resolve();
+      },
+      appendSent: () => Promise.resolve("Sent"),
+      countSentSince: () => Promise.resolve(sentLastHour),
+      recordSent: () => {
+        sentLastHour += 1;
+        return Promise.resolve();
+      },
+      isSharedSuppressed: () => Promise.resolve(false),
+      hasOutreachOptOut: () => Promise.resolve(false),
+      isProduction: () => false,
+    };
+    const { t: mailboxT } = mailboxScopedTranslation.scopedT(defaultLocale);
+    const report = await SystemMailboxRepository.send(
+      { to: "founder@example.com", subject: "Report", text: "Body" },
+      undefined,
+      logger,
+      mailboxT,
+    );
+    expect(report).toMatchObject({ success: true, data: { waiting: true } });
+
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `My answer never arrived. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+    const reply = await SupportTicketRepository.replyAdmin(
+      { body: "Here it is.", kind: TicketReplyKind.REPLY },
+      { ticketId: ref },
+      answerCall(),
+      logger,
+      t,
+    );
+    expect(reply).toMatchObject({
+      success: true,
+      data: {
+        emailDelivered: false,
+        emailWaiting: true,
+        ticketStatus: ContactStatus.WAITING_FOR_USER,
+      },
+    });
+    const lastMessage = async (): Promise<{
+      emailDelivered: boolean | null;
+      emailWaiting?: boolean;
+    }> => {
+      const detail = await SupportTicketRepository.getAdmin(
+        { ticketId: ref },
+        logger,
+        t,
+      );
+      const message = detail.success ? detail.data.messages.at(-1) : undefined;
+      return message ?? expect.unreachable("the reply is not on the ticket");
+    };
+    const needsReply = async (): Promise<boolean> => {
+      const [row] = await db
+        .select({ needsReply: needsReplyCondition })
+        .from(contacts)
+        .where(eq(contacts.ticketNumber, ticketNumber));
+      return row?.needsReply ?? expect.unreachable("the ticket is gone");
+    };
+    expect(await lastMessage()).toMatchObject({
+      emailDelivered: false,
+      emailWaiting: true,
+    });
+    expect(await needsReply()).toBe(false);
+
+    const signal = new AbortController().signal;
+    await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
+    expect(sent).toEqual([]);
+
+    // One place is free: the answer takes it, the older report waits on.
+    sentLastHour = 3;
+    await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain(`[#${ref}]`);
+    expect(await lastMessage()).toMatchObject({
+      emailDelivered: true,
+      emailWaiting: false,
+    });
+    expect(await needsReply()).toBe(false);
+
+    sentLastHour = 0;
+    await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
+    expect(sent.at(-1)).toBe("Report");
+    await SystemMailboxRepository.sendWaiting(logger, mailboxT, signal);
+    expect(sent).toHaveLength(2);
   });
 
   it("support replies are mailed with the ticket tag and link; notes stay internal", async () => {

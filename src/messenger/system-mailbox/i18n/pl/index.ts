@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Folder Wysłane",
       sentLastHour: "Wysłano w ostatniej godzinie",
       rateLimitPerHour: "Limit godzinowy",
+      waiting: "Czeka na wysłanie",
     },
     widget: {
       submit: "Wyślij maila",
       submitting: "Wysyłanie...",
       sent: "Mail wysłany",
       filed: "Zapisano w Wysłanych",
+      waiting:
+        "Jeszcze nie wysłano: limit godzinowy osiągnięty. Mail wyjdzie sam.",
       notFiled: "Dostarczono, ale nie zapisano w Wysłanych",
       yes: "Tak",
       no: "Nie",
@@ -488,8 +491,6 @@ export const translations: typeof enTranslations = {
       "Skrzynka platformy nie jest skonfigurowana. Ustaw THEA_MAIL_ADDRESS, THEA_MAIL_HOST i THEA_MAIL_PASSWORD.",
     invalidRecipient: "Odbiorca musi być jednym poprawnym adresem e-mail",
     noRecipient: "Brak odbiorcy. Podaj go albo ustaw THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Osiągnięto limit godzinowy ({{sent}} z {{limit}}). Spróbuj później.",
     smtpFailed: "Serwer pocztowy odrzucił wiadomość: {{error}}",
     imapFailed: "Nie można połączyć się ze skrzynką: {{error}}",
     messageNotFound: "Brak wiadomości o tym UID w skrzynce odbiorczej",

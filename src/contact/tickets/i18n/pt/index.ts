@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nome",
     body: "Mensagem",
     emailDelivered: "E-mail entregue",
+    emailWaiting: "E-mail aguardando envio",
     sourceMailbox: "Caixa de e-mail",
     requesterName: "Cliente",
     requesterEmail: "E-mail",
@@ -447,6 +448,8 @@ export const translations: typeof enTranslations = {
           "Resposta salva em {{ticketRef}} e enviada ao cliente por e-mail.",
         noAddress:
           "A tua resposta a {{ticketRef}} foi guardada. Nenhum e-mail foi enviado.",
+        mailWaiting:
+          "Resposta salva em {{ticketRef}}, e-mail ainda não enviado. A caixa atingiu o limite por hora. O e-mail sai sozinho assim que houver espaço.",
         mailFailed:
           "Resposta salva em {{ticketRef}}, mas o e-mail ao cliente falhou. Confira o log de erros e envie de novo.",
         note: "Nota interna salva em {{ticketRef}}.",
@@ -519,6 +522,7 @@ export const translations: typeof enTranslations = {
     requester: "Cliente",
     triage: "Triagem",
     mailDelivered: "Enviado ao cliente por e-mail",
+    mailWaiting: "Ainda não enviado, sai sozinho",
     mailFailed: "Falha no e-mail ao cliente",
     sentByMail: "Enviado por e-mail de {{mailbox}}",
     receivedByMail: "Recebido por e-mail em {{mailbox}}",

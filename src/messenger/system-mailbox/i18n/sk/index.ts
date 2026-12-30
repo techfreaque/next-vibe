@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Priečinok Odoslané",
       sentLastHour: "Odoslané za poslednú hodinu",
       rateLimitPerHour: "Hodinový limit",
+      waiting: "Čaká na odoslanie",
     },
     widget: {
       submit: "Odoslať e-mail",
       submitting: "Odosiela sa…",
       sent: "E-mail odoslaný",
       filed: "Uložené v priečinku Odoslané",
+      waiting:
+        "Ešte neodoslané: hodinový limit je vyčerpaný. E-mail odíde sám.",
       notFiled:
         "Poštový server správu prijal. Kópiu sa nepodarilo uložiť do priečinka Odoslané.",
       yes: "Áno",
@@ -495,8 +498,6 @@ export const translations: typeof enTranslations = {
     invalidRecipient: "Zadajte jednu platnú e-mailovú adresu príjemcu",
     noRecipient:
       "Chýba príjemca. Zadajte adresu alebo nastavte THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Dosiahol sa hodinový limit odosielania ({{sent}} z {{limit}}). Skúste to neskôr.",
     smtpFailed: "Poštový server odmietol správu: {{error}}",
     imapFailed: "Nepodarilo sa pripojiť k schránke: {{error}}",
     messageNotFound: "V doručenej pošte sa nenašla správa s týmto UID",

@@ -248,8 +248,8 @@ export const OperationalOutcome = {
     "Signup confirmation code submitted after the signup was confirmed",
   SIGNUP_LINK_ALREADY_CONFIRMED:
     "Signup confirmation link reused after the signup was confirmed",
-  SYSTEM_MAILBOX_HOURLY_CAP_REFUSED:
-    "System mailbox hourly send cap refused another mail",
+  SYSTEM_MAILBOX_HOURLY_CAP_WAITING:
+    "System mailbox mail waits for room under the hourly limit",
   // One recipient's mailbox refused a mail (no such mailbox, mailbox full):
   // the address is suppressed for automated mail and the sender's own
   // standing is untouched. Sender-policy blocks (S3150, 5.7.x) never land

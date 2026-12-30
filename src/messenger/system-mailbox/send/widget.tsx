@@ -4,9 +4,7 @@
 
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -22,6 +20,7 @@ import type React from "react";
 
 import { useMailAttachmentForm } from "@/messenger/system-mailbox/attachment-picker";
 
+import { MailDeliveryResult } from "../mail-delivery-result";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -64,32 +63,7 @@ export function SystemMailSendContainer({
       </Div>
 
       {result !== null && result !== undefined && "messageId" in result && (
-        <SectionGroup title={t("send.widget.sent")}>
-          <DetailGrid columns={2}>
-            <DetailField label={t("send.response.from")} value={result.from} />
-            <DetailField
-              label={t("send.response.to")}
-              value={result.toAddress}
-            />
-            <DetailField
-              label={t("send.response.messageId")}
-              value={result.messageId}
-              mono
-            />
-            <DetailField
-              label={t("send.response.storedInSent")}
-              value={
-                result.storedInSent
-                  ? t("send.widget.filed")
-                  : t("send.widget.notFiled")
-              }
-            />
-            <DetailField
-              label={t("send.response.sentLastHour")}
-              value={`${result.sentLastHour} / ${result.rateLimitPerHour}`}
-            />
-          </DetailGrid>
-        </SectionGroup>
+        <MailDeliveryResult result={result} t={t} />
       )}
     </WidgetShell>
   );

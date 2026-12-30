@@ -7,8 +7,6 @@ import { createHash } from "node:crypto";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -216,6 +214,7 @@ describe("composeMessage", () => {
 interface Calls {
   platform?: string[];
   sent: string[];
+  waiting?: string[];
   appended: number;
   recorded: number;
 }
@@ -261,6 +260,10 @@ function makeDeps(
       return Promise.resolve(platformImap);
     },
     countSentSince: () => Promise.resolve(state.sentLastHour),
+    keepWaiting: ({ message }) => {
+      calls.waiting?.push(message.to);
+      return Promise.resolve();
+    },
     recordSent: () => {
       calls.recorded += 1;
       return Promise.resolve();
@@ -409,30 +412,40 @@ describe("SystemMailboxRepository.send", () => {
     );
   });
 
-  it("blocks at the hourly limit and sends nothing", async () => {
-    const calls: Calls = { sent: [], appended: 0, recorded: 0 };
+  it("keeps a mail over the hourly limit waiting instead of refusing it", async () => {
+    const calls: Calls = { sent: [], waiting: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 3 }, calls);
-    const info = vi.spyOn(logger, "info");
-    const warn = vi.spyOn(logger, "warn");
     const result = await SystemMailboxRepository.send(
       input,
       undefined,
       logger,
       t,
     );
-    expect(result.success).toBe(false);
-    expect(calls).toEqual({ sent: [], appended: 0, recorded: 0 });
-    if (!result.success) {
-      expect(result.errorType).toBe(ErrorResponseTypes.TOO_MANY_REQUESTS);
-      expect(hasReportedHttpRefusal(result)).toBe(true);
-    }
-    expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_REFUSED,
-      { sentLastHour: 3, limit: 3 },
+    expect(result).toMatchObject({
+      success: true,
+      data: { waiting: true, storedInSent: false, sentLastHour: 3 },
+    });
+    expect(calls).toEqual({
+      sent: [],
+      waiting: [input.to],
+      appended: 0,
+      recorded: 0,
+    });
+  });
+
+  it("leaves the last part of the limit to answers on tickets", async () => {
+    const calls: Calls = { sent: [], waiting: [], appended: 0, recorded: 0 };
+    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 2 }, calls);
+    await SystemMailboxRepository.send(input, undefined, logger, t);
+    expect(calls.sent).toEqual([]);
+    const answer = await SystemMailboxRepository.send(
+      { ...input, subject: "Re: [#T-42] Hi" },
+      undefined,
+      logger,
+      t,
     );
-    expect(warn).not.toHaveBeenCalled();
-    info.mockRestore();
-    warn.mockRestore();
+    expect(answer).toMatchObject({ success: true, data: { waiting: false } });
+    expect(calls.sent).toEqual([input.to]);
   });
 
   it("still succeeds when only the Sent append fails", async () => {

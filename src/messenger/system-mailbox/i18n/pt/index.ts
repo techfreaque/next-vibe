@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Pasta Enviados",
       sentLastHour: "Enviados na última hora",
       rateLimitPerHour: "Limite por hora",
+      waiting: "Aguardando envio",
     },
     widget: {
       submit: "Enviar e-mail",
       submitting: "Enviando...",
       sent: "E-mail enviado",
       filed: "Guardado em Enviados",
+      waiting:
+        "Ainda não enviado: limite por hora atingido. O e-mail sai sozinho.",
       notFiled: "Entregue, com falha ao guardar em Enviados",
       yes: "Sim",
       no: "Não",
@@ -498,8 +501,6 @@ export const translations: typeof enTranslations = {
     invalidRecipient:
       "Informe um único endereço de e-mail válido como destinatário",
     noRecipient: "Informe um destinatário ou defina THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Limite de envio por hora atingido ({{sent}} de {{limit}}). Tente novamente mais tarde.",
     smtpFailed: "O servidor de e-mail recusou a mensagem ({{error}})",
     imapFailed: "Não foi possível acessar a caixa de e-mail ({{error}})",
     messageNotFound: "Nenhuma mensagem com esse UID na caixa de entrada",

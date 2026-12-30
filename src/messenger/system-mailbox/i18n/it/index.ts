@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Cartella Posta inviata",
       sentLastHour: "Inviate nell'ultima ora",
       rateLimitPerHour: "Limite orario",
+      waiting: "In attesa di invio",
     },
     widget: {
       submit: "Invia email",
       submitting: "Invio in corso...",
       sent: "Email inviata",
       filed: "Archiviata in Posta inviata",
+      waiting:
+        "Non ancora inviata: limite orario raggiunto. L’email partirà da sola.",
       notFiled: "Consegnata, ma non archiviata in Posta inviata",
       yes: "Sì",
       no: "No",
@@ -499,8 +502,6 @@ export const translations: typeof enTranslations = {
       "Il destinatario deve essere un singolo indirizzo email valido",
     noRecipient:
       "Nessun destinatario. Indicane uno o imposta THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Limite orario di invio raggiunto ({{sent}} su {{limit}}). Riprova più tardi.",
     smtpFailed: "Il server di posta ha rifiutato il messaggio: {{error}}",
     imapFailed: "Impossibile raggiungere la casella: {{error}}",
     messageNotFound: "Nessun messaggio con questo UID nella posta in arrivo",

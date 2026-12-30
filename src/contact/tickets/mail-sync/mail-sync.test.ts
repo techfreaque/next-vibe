@@ -532,6 +532,7 @@ describe("support ticket mail sync", () => {
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          waiting: false,
         }),
     );
     const { id, ref } = await openTicket(`Mail sync app reply. ${stamp}`);

@@ -522,14 +522,16 @@ export function SupportTicketAdminWidget(): JSX.Element {
           <Span
             className={cn(
               "text-xs",
-              message.emailDelivered
+              message.emailDelivered || message.emailWaiting
                 ? "text-muted-foreground"
                 : "text-destructive",
             )}
           >
             {message.emailDelivered
               ? t("widget.mailDelivered")
-              : t("widget.mailFailed")}
+              : message.emailWaiting
+                ? t("widget.mailWaiting")
+                : t("widget.mailFailed")}
           </Span>
         )}
         {notifications.length > 0 && (

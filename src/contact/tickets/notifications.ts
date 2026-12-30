@@ -96,6 +96,13 @@ export function ticketReplyMailboxMarkdown(
   ].join("\n\n");
 }
 
+export interface TicketMailOutcome {
+  /** Null: the customer has no address, the reply is in the app only. */
+  emailDelivered: boolean | null;
+  /** The mail waits for room under the hourly limit, under this Message-ID. */
+  waitingMessageId?: string | undefined;
+}
+
 /**
  * Delivers the ticket reply via the configured mailbox or platform SMTP.
  * Delivery failures leave an in-app reply. Reservation refusals stop it.
@@ -111,7 +118,7 @@ export async function sendTicketReplyMail(
     viewerLocale: CountryLanguage;
     target: ReplyTarget;
   },
-): Promise<ResponseType<boolean | null>> {
+): Promise<ResponseType<TicketMailOutcome>> {
   const locale = mailInput.linkLocale;
   const { t } = scopedTranslation.scopedT(locale);
   const { t: mailboxT } = mailboxScopedTranslation.scopedT(
@@ -145,7 +152,7 @@ export async function sendTicketReplyMail(
           return reserved;
         }
       }
-      return success(null);
+      return success({ emailDelivered: null });
     }
     const config = await SystemMailboxRepository.getConfig(logger, mailboxT);
     if (config.success) {
@@ -177,10 +184,16 @@ export async function sendTicketReplyMail(
           error: sent.message,
         });
       }
+      if (sent.success && sent.data.waiting) {
+        return success({
+          emailDelivered: false,
+          waitingMessageId: sent.data.messageId,
+        });
+      }
       if (sent.success && sent.data.messageId) {
         options?.onDelivered?.(sent.data.messageId);
       }
-      return success(sent.success);
+      return success({ emailDelivered: sent.success });
     }
     if (config.errorType !== ErrorResponseTypes.NOT_FOUND) {
       return config;
@@ -200,10 +213,10 @@ export async function sendTicketReplyMail(
         ticketNumber: input.ticketNumber,
         error: rendered.message,
       });
-      return success(false);
+      return success({ emailDelivered: false });
     }
     if ("skip" in rendered.data) {
-      return success(null);
+      return success({ emailDelivered: null });
     }
     const {
       jsx,
@@ -255,13 +268,13 @@ export async function sendTicketReplyMail(
         logger,
       );
     }
-    return success(delivery.ok);
+    return success({ emailDelivered: delivery.ok });
   } catch (error) {
     logger.error("Ticket reply mail processing failed", {
       ticketNumber: input.ticketNumber,
       error: parseError(error).message,
     });
-    return success(false);
+    return success({ emailDelivered: false });
   }
 }
 

@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "Meno",
     body: "Správa",
     emailDelivered: "E-mail doručený",
+    emailWaiting: "E-mail čaká na odoslanie",
     sourceMailbox: "Schránka",
     requesterName: "Zákazník",
     requesterEmail: "E-mail",
@@ -442,6 +443,8 @@ export const translations: typeof enTranslations = {
           "Odpoveď je uložená v {{ticketRef}} a odoslaná zákazníkovi e-mailom.",
         noAddress:
           "Tvoja odpoveď na {{ticketRef}} je uložená. E-mail sa neodoslal.",
+        mailWaiting:
+          "Odpoveď je uložená v {{ticketRef}}, e-mail ešte neodišiel. Schránka dosiahla hodinový limit. E-mail odíde sám, hneď ako bude miesto.",
         mailFailed:
           "Odpoveď je uložená v {{ticketRef}}, ale e-mail zákazníkovi sa neodoslal. Pozrite sa do logu chýb a pošlite ho znova.",
         note: "Interná poznámka je uložená v {{ticketRef}}.",
@@ -513,6 +516,7 @@ export const translations: typeof enTranslations = {
     requester: "Zákazník",
     triage: "Triedenie",
     mailDelivered: "Odoslané zákazníkovi e-mailom",
+    mailWaiting: "E-mail ešte neodišiel, odíde sám",
     mailFailed: "E-mail zákazníkovi sa neodoslal",
     sentByMail: "Odoslané mailom z {{mailbox}}",
     receivedByMail: "Prijaté mailom v {{mailbox}}",

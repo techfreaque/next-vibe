@@ -96,12 +96,15 @@ export const translations = {
       sentFolder: "Sent folder",
       sentLastHour: "Sent in the last hour",
       rateLimitPerHour: "Hourly limit",
+      waiting: "Waits to be sent",
     },
     widget: {
       submit: "Send mail",
       submitting: "Sending...",
       sent: "Mail sent",
       filed: "Filed in Sent",
+      waiting:
+        "Not sent yet: hourly limit reached. The mail goes out by itself.",
       notFiled: "Delivered, but not filed in Sent",
       yes: "Yes",
       no: "No",
@@ -481,8 +484,6 @@ export const translations = {
       "The platform mailbox is not configured. Set THEA_MAIL_ADDRESS, THEA_MAIL_HOST and THEA_MAIL_PASSWORD.",
     invalidRecipient: "Recipient must be a single valid email address",
     noRecipient: "No recipient. Pass one or set THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Hourly send limit reached ({{sent}} of {{limit}}). Try again later.",
     smtpFailed: "The mail server rejected the message: {{error}}",
     imapFailed: "Could not reach the mailbox: {{error}}",
     messageNotFound: "No message with that UID in the inbox",

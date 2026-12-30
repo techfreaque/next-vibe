@@ -25,14 +25,11 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  markHttpRefusalReported,
-  withRouteFailureSource,
-} from "next-vibe/logger/security-event";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import type { MailboxSupportReply } from "@/contact/tickets/repository";
+import { parseTicketSubjectTag } from "@/contact/tickets/constants";
 import type { TicketAnswerCall } from "@/contact/tickets/feedback-credits";
 import { ticketMailSyncEnv } from "@/contact/tickets/mail-sync/env";
 import {
@@ -40,6 +37,7 @@ import {
   supportMailboxAddress,
 } from "@/contact/tickets/mail-sync/mailboxes";
 import { findOriginalHeader } from "@/contact/tickets/mail-sync/original";
+import type { MailboxSupportReply } from "@/contact/tickets/repository";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
 
@@ -111,6 +109,14 @@ import {
 } from "./reply-guard";
 import type { SystemMailSendRequestOutput } from "./send/definition";
 import { lookupSystemMailboxSuppression } from "./suppression/lookup";
+import {
+  claimWaitingMail,
+  hourlyRoom,
+  keepWaiting,
+  type MailToSend,
+  removeWaitingMail,
+  reportLostClaims,
+} from "./waiting/repository";
 
 const HOUR_MS = 3600000;
 const correspondenceRecipient = z.email().max(320);
@@ -133,6 +139,7 @@ export interface SystemMailboxDeps {
     accountId: string,
   ) => Promise<SystemMailboxConfig["imap"] | null>;
   countSentSince: (address: string, since: Date) => Promise<number>;
+  keepWaiting: (mail: MailToSend) => Promise<void>;
   recordSent: (
     config: SystemMailboxConfig,
     message: ComposedMessage,
@@ -286,6 +293,7 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
       .where(and(eq(emails.senderEmail, address), gte(emails.sentAt, since)));
     return row?.count ?? 0;
   },
+  keepWaiting,
   recordSent: async (config, message, userId) => {
     await db.insert(emails).values({
       subject: message.subject,
@@ -356,6 +364,8 @@ export interface SystemMailboxSendResult {
   sentFolder: string | null;
   sentLastHour: number;
   rateLimitPerHour: number;
+  /** The hourly limit was reached: the mail goes out by itself later. */
+  waiting: boolean;
 }
 
 /**
@@ -515,6 +525,7 @@ export class SystemMailboxRepository {
           sentFolder,
           sentLastHour: 0,
           rateLimitPerHour: 0,
+          waiting: false,
         });
       }
 
@@ -563,6 +574,96 @@ export class SystemMailboxRepository {
     }
   }
 
+  /** One SMTP attempt and its records. Returns the Sent folder it is filed in. */
+  private static async submit(
+    config: SystemMailboxConfig,
+    { message, fromName, replyTarget, userId }: MailToSend,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<string | null>> {
+    const deps = SystemMailboxRepository.deps;
+    try {
+      await deps.sendRaw(config, message, logger);
+    } catch {
+      logger.error("System mailbox SMTP send failed");
+      return fail({
+        message: t("errors.mailDeliveryFailed"),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
+      });
+    }
+    // Delivered. From here on nothing may turn the send into a failure.
+    try {
+      await deps.recordSent({ ...config, fromName }, message, userId);
+    } catch {
+      logger.error("System mailbox send not recorded");
+    }
+    const filed = await SystemMailboxRepository.fileSentCopy(
+      config.imap,
+      message.raw,
+      logger,
+      t,
+    );
+    if (replyTarget) {
+      await recordReplyDelivered(
+        replyTarget,
+        config,
+        message.subject,
+        deps.now(),
+        logger,
+      );
+    }
+    return success(filed.success ? filed.data : null);
+  }
+
+  /** Send what met the hourly limit, as far as the limit allows it now. */
+  static async sendWaiting(
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const deps = SystemMailboxRepository.deps;
+    await reportLostClaims(deps.now(), logger);
+    const config = await SystemMailboxRepository.getConfig(logger, t);
+    if (!config.success) {
+      return;
+    }
+    while (!signal.aborted) {
+      const now = deps.now();
+      const sentLastHour = await deps.countSentSince(
+        config.data.address,
+        new Date(now.getTime() - HOUR_MS),
+      );
+      if (sentLastHour >= hourlyRoom(config.data, true)) {
+        return;
+      }
+      const mail = await claimWaitingMail(
+        sentLastHour >= hourlyRoom(config.data, false),
+        now,
+      );
+      if (!mail) {
+        return;
+      }
+      const sent = await SystemMailboxRepository.submit(
+        config.data,
+        mail,
+        logger,
+        t,
+      );
+      const { messageId } = mail.message;
+      await removeWaitingMail(messageId);
+      if (mail.isAnswer) {
+        // Loaded lazily, like fileSupportReply.
+        const { SupportTicketRepository } =
+          await import("@/contact/tickets/repository");
+        await SupportTicketRepository.settleWaitingReply(
+          messageId,
+          sent.success,
+          logger,
+        );
+      }
+    }
+  }
+
   private static async deliver(
     config: SystemMailboxConfig,
     input: ComposeInput & ReplyOverride & { replyTarget?: ReplyTarget },
@@ -579,33 +680,12 @@ export class SystemMailboxRepository {
       });
     }
     try {
-      // Rate guard: hard cap per rolling hour, counted from persisted sends.
+      // Hard cap per rolling hour, counted from persisted sends.
       const now = deps.now();
       const sentLastHour = await deps.countSentSince(
         config.address,
         new Date(now.getTime() - HOUR_MS),
       );
-      if (sentLastHour >= config.rateLimitPerHour) {
-        // The cap is the guard working: nothing was sent and the caller gets
-        // a 429 with both numbers. Prod 2026-12-09 19:45 (OtteM0 + GvFAK3):
-        // an ops batch of mail-reply calls ran into it and each refusal
-        // left a warn row here plus an "API Error: request refused 403" row.
-        // Counted by name; the refusal itself is the reported outcome.
-        logger.info(OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_REFUSED, {
-          sentLastHour,
-          limit: config.rateLimitPerHour,
-        });
-        const refusal = fail({
-          message: t("errors.rateLimited", {
-            sent: String(sentLastHour),
-            limit: String(config.rateLimitPerHour),
-          }),
-          errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
-        });
-        markHttpRefusalReported(refusal);
-        return refusal;
-      }
-
       const message = await composeMessage(config, input, now);
       const target =
         input.replyTarget ??
@@ -628,49 +708,51 @@ export class SystemMailboxRepository {
         }
       }
 
-      try {
-        await deps.sendRaw(config, message, logger);
-      } catch {
-        logger.error("System mailbox SMTP send failed");
-        return fail({
-          message: t("errors.mailDeliveryFailed"),
-          errorType: ErrorResponseTypes.EMAIL_ERROR,
-        });
-      }
-
-      // Delivered. From here on nothing may turn the send into a failure.
-      try {
-        await deps.recordSent(config, message, userId);
-      } catch {
-        logger.error("System mailbox send not recorded");
-      }
-
-      const filed = await SystemMailboxRepository.fileSentCopy(
-        config.imap,
-        message.raw,
-        logger,
-        t,
-      );
-      const sentFolder = filed.success ? filed.data : null;
-      if (target) {
-        await recordReplyDelivered(
-          target,
-          config,
-          message.subject,
-          deps.now(),
-          logger,
-        );
-      }
-
-      return success({
+      const mail: MailToSend = {
+        message,
+        fromName: config.fromName,
+        isAnswer:
+          target !== undefined ||
+          parseTicketSubjectTag(message.subject) !== undefined,
+        replyTarget: target,
+        userId,
+      };
+      const limits = {
         messageId: message.messageId,
         from: message.from,
         toAddress: message.to,
-        storedInSent: sentFolder !== null,
-        sentFolder,
-        sentLastHour: sentLastHour + 1,
         rateLimitPerHour: config.rateLimitPerHour,
-      });
+      };
+      if (sentLastHour >= hourlyRoom(config, mail.isAnswer)) {
+        await deps.keepWaiting(mail);
+        logger.info(OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_WAITING, {
+          sentLastHour,
+          limit: config.rateLimitPerHour,
+          isAnswer: mail.isAnswer,
+        });
+        return success({
+          ...limits,
+          waiting: true,
+          storedInSent: false,
+          sentFolder: null,
+          sentLastHour,
+        });
+      }
+      const sent = await SystemMailboxRepository.submit(
+        config,
+        mail,
+        logger,
+        t,
+      );
+      return sent.success
+        ? success({
+            ...limits,
+            waiting: false,
+            storedInSent: sent.data !== null,
+            sentFolder: sent.data,
+            sentLastHour: sentLastHour + 1,
+          })
+        : sent;
     } catch {
       logger.error("System mailbox delivery failed");
       return fail({
@@ -771,6 +853,7 @@ export class SystemMailboxRepository {
         attachments: files.data,
         body: input.body,
         messageId: sent.data.messageId,
+        waiting: sent.data.waiting,
         answeredAt,
         ...(reply && { parentMessageId: reply.messageId }),
       },
@@ -819,6 +902,7 @@ export class SystemMailboxRepository {
         attachments: files.data,
         body: input.body,
         messageId: delivery.messageId,
+        waiting: delivery.waiting,
         answeredAt,
         ...(parentMessageId && { parentMessageId }),
       },

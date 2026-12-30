@@ -39,7 +39,7 @@ import { scopedTranslation } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
 import { publishSupportTicketChanges } from "./list-invalidation";
 import { detectMessageLanguage } from "./message-language";
-import { sendTicketReplyMail } from "./notifications";
+import { sendTicketReplyMail, type TicketMailOutcome } from "./notifications";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketRequesterLocale } from "./requester-locale";
 
@@ -471,13 +471,17 @@ export async function settleTicketFeedback(
       call.user,
       logger,
     );
-    const emailDelivered = delivered.success ? delivered.data : false;
+    const { emailDelivered, waitingMessageId }: TicketMailOutcome =
+      delivered.success ? delivered.data : { emailDelivered: false };
     await db.transaction(async (tx) => {
       await tx
         .update(contactTicketMessages)
-        .set({ emailDelivered })
+        .set({
+          emailDelivered,
+          ...(waitingMessageId && { sourceMessageId: waitingMessageId }),
+        })
         .where(eq(contactTicketMessages.id, grant.messageId));
-      if (emailDelivered) {
+      if (emailDelivered || waitingMessageId) {
         await tx
           .update(contacts)
           .set({

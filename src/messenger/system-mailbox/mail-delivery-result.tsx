@@ -15,7 +15,9 @@ export function MailDeliveryResult({
   t: SystemMailboxT;
 }): React.JSX.Element {
   return (
-    <SectionGroup title={t("send.widget.sent")}>
+    <SectionGroup
+      title={t(result.waiting ? "send.widget.waiting" : "send.widget.sent")}
+    >
       <DetailGrid columns={2}>
         <DetailField label={t("send.response.from")} value={result.from} />
         <DetailField label={t("send.response.to")} value={result.toAddress} />
@@ -24,14 +26,16 @@ export function MailDeliveryResult({
           value={result.messageId}
           mono
         />
-        <DetailField
-          label={t("send.response.storedInSent")}
-          value={
-            result.storedInSent
-              ? t("send.widget.filed")
-              : t("send.widget.notFiled")
-          }
-        />
+        {!result.waiting && (
+          <DetailField
+            label={t("send.response.storedInSent")}
+            value={
+              result.storedInSent
+                ? t("send.widget.filed")
+                : t("send.widget.notFiled")
+            }
+          />
+        )}
         <DetailField
           label={t("send.response.sentLastHour")}
           value={`${result.sentLastHour} / ${result.rateLimitPerHour}`}

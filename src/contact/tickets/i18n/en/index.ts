@@ -101,6 +101,7 @@ export const translations = {
     authorName: "Name",
     body: "Message",
     emailDelivered: "Mail delivered",
+    emailWaiting: "Mail waits to be sent",
     sourceMailbox: "Mailbox",
     requesterName: "Customer",
     requesterEmail: "Email",
@@ -436,6 +437,8 @@ export const translations = {
       response: {
         mailed: "Reply saved on {{ticketRef}} and mailed to the customer.",
         noAddress: "Your reply to {{ticketRef}} was saved. No email was sent.",
+        mailWaiting:
+          "Reply saved on {{ticketRef}}, not mailed yet. The mailbox has reached its hourly limit. The mail goes out by itself as soon as there is room.",
         mailFailed:
           "Reply saved on {{ticketRef}}, but the mail to the customer failed. Check the error log and send it again.",
         note: "Internal note saved on {{ticketRef}}.",
@@ -507,6 +510,7 @@ export const translations = {
     requester: "Customer",
     triage: "Triage",
     mailDelivered: "Mailed to the customer",
+    mailWaiting: "Not mailed yet, goes out by itself",
     mailFailed: "Mail to the customer failed",
     sentByMail: "Sent by mail from {{mailbox}}",
     receivedByMail: "Received by mail at {{mailbox}}",

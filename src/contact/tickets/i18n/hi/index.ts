@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "नाम",
     body: "मैसेज",
     emailDelivered: "ईमेल पहुँच गया",
+    emailWaiting: "ईमेल भेजे जाने के इंतज़ार में",
     sourceMailbox: "मेलबॉक्स",
     requesterName: "ग्राहक",
     requesterEmail: "ईमेल",
@@ -436,6 +437,8 @@ export const translations: typeof enTranslations = {
         mailed: "जवाब {{ticketRef}} पर सेव हुआ और ग्राहक को ईमेल हो गया।",
         noAddress:
           "{{ticketRef}} पर आपका जवाब सहेज दिया गया। कोई ईमेल नहीं भेजा गया।",
+        mailWaiting:
+          "जवाब {{ticketRef}} पर सेव हुआ, पर ईमेल अभी नहीं गया। मेलबॉक्स की घंटे की सीमा पूरी हो गई है। जगह बनते ही ईमेल अपने आप चला जाएगा।",
         mailFailed:
           "जवाब {{ticketRef}} पर सेव हुआ, लेकिन ग्राहक को ईमेल नहीं जा सका। एरर लॉग देखें और फिर से भेजें।",
         note: "इंटरनल नोट {{ticketRef}} पर सेव हुआ।",
@@ -507,6 +510,7 @@ export const translations: typeof enTranslations = {
     requester: "ग्राहक",
     triage: "ट्राइएज",
     mailDelivered: "ग्राहक को ईमेल हो गया",
+    mailWaiting: "ईमेल अभी नहीं गया, अपने आप चला जाएगा",
     mailFailed: "ग्राहक को ईमेल नहीं जा सका",
     sentByMail: "{{mailbox}} से मेल द्वारा भेजा गया",
     receivedByMail: "{{mailbox}} पर मेल से मिला",

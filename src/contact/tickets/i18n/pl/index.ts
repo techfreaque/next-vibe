@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "Imię",
     body: "Wiadomość",
     emailDelivered: "Mail dostarczony",
+    emailWaiting: "Mail czeka na wysłanie",
     sourceMailbox: "Skrzynka",
     requesterName: "Klient",
     requesterEmail: "E-mail",
@@ -445,6 +446,8 @@ export const translations: typeof enTranslations = {
         mailed: "Odpowiedź zapisana w {{ticketRef}} i wysłana klientowi.",
         noAddress:
           "Zapisano odpowiedź na zgłoszenie {{ticketRef}}. Nie wysłano e-maila.",
+        mailWaiting:
+          "Odpowiedź zapisana w {{ticketRef}}, mail jeszcze nie wyszedł. Skrzynka osiągnęła limit godzinowy. Mail wyjdzie sam, gdy tylko zwolni się miejsce.",
         mailFailed:
           "Odpowiedź zapisana w {{ticketRef}}, ale mail do klienta nie doszedł. Sprawdź log błędów i wyślij ponownie.",
         note: "Notatka wewnętrzna zapisana w {{ticketRef}}.",
@@ -516,6 +519,7 @@ export const translations: typeof enTranslations = {
     requester: "Klient",
     triage: "Kwalifikacja",
     mailDelivered: "Wysłano mailem do klienta",
+    mailWaiting: "Mail jeszcze nie wyszedł, wyjdzie sam",
     mailFailed: "Mail do klienta nie doszedł",
     sentByMail: "Wysłane mailem z {{mailbox}}",
     receivedByMail: "Odebrane mailem w {{mailbox}}",

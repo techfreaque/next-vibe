@@ -104,6 +104,7 @@ export const translations: typeof enTranslations = {
     authorName: "Name",
     body: "Nachricht",
     emailDelivered: "E-Mail zugestellt",
+    emailWaiting: "Mail wartet auf Versand",
     sourceMailbox: "Postfach",
     requesterName: "Kunde",
     requesterEmail: "E-Mail",
@@ -453,6 +454,8 @@ export const translations: typeof enTranslations = {
           "Deine Antwort zu {{ticketRef}} wurde gespeichert und per E-Mail verschickt.",
         noAddress:
           "Deine Antwort zu {{ticketRef}} wurde gespeichert. Es wurde keine E-Mail verschickt.",
+        mailWaiting:
+          "Antwort in {{ticketRef}} gespeichert, aber noch nicht gemailt. Das Postfach hat sein Stundenlimit erreicht. Die Mail geht von selbst raus, sobald wieder Platz ist.",
         mailFailed:
           "Deine Antwort steht in {{ticketRef}}. Die E-Mail ist fehlgeschlagen. Prüfe die Zustellung.",
         note: "Interne Notiz in {{ticketRef}} gespeichert.",
@@ -525,6 +528,7 @@ export const translations: typeof enTranslations = {
     requester: "Kunde",
     triage: "Einordnung",
     mailDelivered: "An den Kunden gemailt",
+    mailWaiting: "Noch nicht gemailt, geht von selbst raus",
     mailFailed: "Mail an den Kunden fehlgeschlagen",
     sentByMail: "Per Mail gesendet von {{mailbox}}",
     receivedByMail: "Per Mail eingegangen bei {{mailbox}}",

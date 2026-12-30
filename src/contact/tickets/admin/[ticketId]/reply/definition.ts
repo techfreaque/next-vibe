@@ -145,6 +145,11 @@ const { POST } = createEndpoint({
         label: "fields.emailDelivered",
         schema: z.boolean().nullable(),
       }),
+      emailWaiting: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.emailWaiting",
+        schema: z.boolean(),
+      }),
     },
   }),
 
@@ -170,6 +175,7 @@ const { POST } = createEndpoint({
         ticketStatus: ContactStatus.WAITING_FOR_USER,
         messageId: EXAMPLE_REPLY_ID,
         emailDelivered: true,
+        emailWaiting: false,
       },
       note: {
         success: "Internal note saved on T-42.",
@@ -177,6 +183,7 @@ const { POST } = createEndpoint({
         ticketStatus: ContactStatus.IN_PROGRESS,
         messageId: EXAMPLE_REPLY_ID,
         emailDelivered: null,
+        emailWaiting: false,
       },
     },
   },

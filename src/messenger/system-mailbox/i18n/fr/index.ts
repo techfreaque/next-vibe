@@ -102,12 +102,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Dossier Envoyés",
       sentLastHour: "Envoyés dans la dernière heure",
       rateLimitPerHour: "Limite horaire",
+      waiting: "En attente d'envoi",
     },
     widget: {
       submit: "Envoyer l'e-mail",
       submitting: "Envoi...",
       sent: "E-mail envoyé",
       filed: "Classé dans Envoyés",
+      waiting:
+        "Pas encore envoyé : limite horaire atteinte. L'e-mail partira tout seul.",
       notFiled: "Livré, mais pas classé dans Envoyés",
       yes: "Oui",
       no: "Non",
@@ -497,8 +500,6 @@ export const translations: typeof enTranslations = {
       "Le destinataire doit être une seule adresse e-mail valide",
     noRecipient:
       "Aucun destinataire. Indiquez-en un ou définissez THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Limite d'envoi horaire atteinte ({{sent}} sur {{limit}}). Réessayez plus tard.",
     smtpFailed: "Le serveur de messagerie a rejeté le message : {{error}}",
     imapFailed: "Impossible de joindre la boîte mail : {{error}}",
     messageNotFound: "Aucun message avec cet UID dans la boîte de réception",

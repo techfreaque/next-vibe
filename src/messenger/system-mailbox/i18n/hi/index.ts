@@ -96,12 +96,14 @@ export const translations: typeof enTranslations = {
       sentFolder: "Sent फ़ोल्डर",
       sentLastHour: "पिछले घंटे में भेजे",
       rateLimitPerHour: "घंटे की सीमा",
+      waiting: "भेजे जाने के इंतज़ार में",
     },
     widget: {
       submit: "मेल भेजें",
       submitting: "भेजा जा रहा है...",
       sent: "मेल भेज दिया गया",
       filed: "Sent में रखा गया",
+      waiting: "अभी नहीं भेजा गया: घंटे की सीमा पूरी हो गई है। ईमेल अपने आप चला जाएगा।",
       notFiled: "डिलीवर हुआ, पर Sent में नहीं रखा गया",
       yes: "हाँ",
       no: "नहीं",
@@ -469,8 +471,6 @@ export const translations: typeof enTranslations = {
       "प्लेटफ़ॉर्म मेलबॉक्स कॉन्फ़िगर नहीं है। THEA_MAIL_ADDRESS, THEA_MAIL_HOST और THEA_MAIL_PASSWORD सेट करें।",
     invalidRecipient: "प्राप्तकर्ता एक ही सही ईमेल पता होना चाहिए",
     noRecipient: "कोई प्राप्तकर्ता नहीं। एक दें या THEA_MAIL_REPORT_TO सेट करें।",
-    rateLimited:
-      "घंटे की भेजने की सीमा पूरी हो गई ({{limit}} में से {{sent}})। बाद में दोबारा कोशिश करें।",
     smtpFailed: "मेल सर्वर ने मैसेज रिजेक्ट किया: {{error}}",
     imapFailed: "मेलबॉक्स तक नहीं पहुँच सके: {{error}}",
     messageNotFound: "इनबॉक्स में उस UID का कोई मैसेज नहीं",

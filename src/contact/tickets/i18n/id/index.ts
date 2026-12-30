@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nama",
     body: "Pesan",
     emailDelivered: "Email terkirim",
+    emailWaiting: "Email menunggu dikirim",
     sourceMailbox: "Kotak surat",
     requesterName: "Pelanggan",
     requesterEmail: "Email",
@@ -448,6 +449,8 @@ export const translations: typeof enTranslations = {
           "Balasan tersimpan di {{ticketRef}} dan sudah dikirim ke email pelanggan.",
         noAddress:
           "Balasanmu untuk {{ticketRef}} sudah disimpan. Tidak ada email yang dikirim.",
+        mailWaiting:
+          "Balasan tersimpan di {{ticketRef}}, emailnya belum terkirim. Kotak surat sudah mencapai batas per jam. Email akan terkirim sendiri begitu ada ruang.",
         mailFailed:
           "Balasan tersimpan di {{ticketRef}}, tetapi email ke pelanggan gagal terkirim. Periksa log error lalu kirim ulang.",
         note: "Catatan internal tersimpan di {{ticketRef}}.",
@@ -519,6 +522,7 @@ export const translations: typeof enTranslations = {
     requester: "Pelanggan",
     triage: "Triase",
     mailDelivered: "Terkirim ke email pelanggan",
+    mailWaiting: "Belum terkirim, akan terkirim sendiri",
     mailFailed: "Email ke pelanggan gagal terkirim",
     sentByMail: "Dikirim lewat email dari {{mailbox}}",
     receivedByMail: "Diterima lewat email di {{mailbox}}",

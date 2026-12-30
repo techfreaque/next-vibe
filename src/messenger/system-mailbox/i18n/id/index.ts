@@ -100,12 +100,15 @@ export const translations: typeof enTranslations = {
       sentFolder: "Folder Terkirim",
       sentLastHour: "Terkirim dalam satu jam terakhir",
       rateLimitPerHour: "Batas per jam",
+      waiting: "Menunggu dikirim",
     },
     widget: {
       submit: "Kirim email",
       submitting: "Mengirim...",
       sent: "Email terkirim",
       filed: "Tersimpan di Terkirim",
+      waiting:
+        "Belum terkirim: batas per jam tercapai. Email akan terkirim sendiri.",
       notFiled: "Email terkirim, tetapi gagal disimpan di Terkirim.",
       yes: "Ya",
       no: "Tidak",
@@ -493,8 +496,6 @@ export const translations: typeof enTranslations = {
     invalidRecipient: "Penerima harus berupa satu alamat email yang valid.",
     noRecipient:
       "Belum ada penerima. Masukkan satu alamat atau tetapkan THEA_MAIL_REPORT_TO.",
-    rateLimited:
-      "Batas pengiriman per jam tercapai ({{sent}} dari {{limit}}). Coba lagi nanti.",
     smtpFailed: "Server email menolak pesan: {{error}}",
     imapFailed: "Gagal menjangkau kotak surat: {{error}}",
     messageNotFound: "Tidak ada pesan dengan UID tersebut di kotak masuk.",

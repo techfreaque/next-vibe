@@ -125,6 +125,11 @@ const { POST } = createEndpoint({
         label: "send.response.rateLimitPerHour",
         schema: z.coerce.number(),
       }),
+      waiting: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "send.response.waiting",
+        schema: z.boolean(),
+      }),
     },
   }),
 
@@ -152,6 +157,7 @@ const { POST } = createEndpoint({
         sentFolder: "Sent",
         sentLastHour: 1,
         rateLimitPerHour: 20,
+        waiting: false,
       },
     },
   },

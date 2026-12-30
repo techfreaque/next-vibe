@@ -265,6 +265,11 @@ const { GET } = createEndpoint({
               label: "fields.emailDelivered",
               schema: z.boolean().nullable(),
             }),
+            emailWaiting: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.emailWaiting",
+              schema: z.boolean().optional(),
+            }),
             staffNotifications: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "staffNotifications.title",

@@ -105,6 +105,11 @@ export const mailDeliveryFields = {
     label: "send.response.rateLimitPerHour",
     schema: z.number(),
   }),
+  waiting: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "send.response.waiting",
+    schema: z.boolean(),
+  }),
 };
 
 /** mail-reply / mail-send: the support ticket the mail was filed on. */
@@ -125,4 +130,5 @@ export const mailDeliveryExample = {
   sentFolder: "Sent",
   sentLastHour: 1,
   rateLimitPerHour: 20,
+  waiting: false,
 };

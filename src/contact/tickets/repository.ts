@@ -156,6 +156,7 @@ import {
   needsReplyCondition,
   OPEN_TICKET_STATUSES,
   supportReplyDelivered,
+  supportReplyWaiting,
 } from "./queue-predicate";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketRequesterLocale } from "./requester-locale";
@@ -449,6 +450,8 @@ export interface MailboxSupportReply {
   body: string;
   /** Message-ID of the sent mail; the mail sync then never files it again. */
   messageId?: string | undefined;
+  /** The mail waits for room under the mailbox's hourly limit. */
+  waiting?: boolean;
   parentMessageId?: string;
   /** When the sender started delivery, before a new customer message can arrive. */
   answeredAt?: Date;
@@ -1265,6 +1268,7 @@ export class SupportTicketRepository {
             authorName: contactTicketMessages.authorName,
             body: contactTicketMessages.body,
             emailDelivered: contactTicketMessages.emailDelivered,
+            emailWaiting: supportReplyWaiting,
             sourceMailbox: contactTicketMessages.sourceMailbox,
             createdAt: contactTicketMessages.createdAt,
           })
@@ -1538,6 +1542,7 @@ export class SupportTicketRepository {
       const now = new Date();
       const ticketRef = formatTicketRef(contact.ticketNumber);
       let emailDelivered: boolean | null = null;
+      let emailWaiting = false;
       let sourceMessageId: string | null = null;
       let inAppReply: { id: string; subject: string } | undefined;
       if (kind === TicketReplyKind.REPLY) {
@@ -1629,7 +1634,11 @@ export class SupportTicketRepository {
         if (!delivered.success) {
           return delivered;
         }
-        emailDelivered = delivered.data;
+        emailDelivered = delivered.data.emailDelivered;
+        if (delivered.data.waitingMessageId) {
+          emailWaiting = true;
+          sourceMessageId = delivered.data.waitingMessageId;
+        }
         if (!contact.email) {
           inAppReply = { id: parentId, subject };
         }
@@ -1687,7 +1696,7 @@ export class SupportTicketRepository {
           .set({
             status:
               kind === TicketReplyKind.REPLY
-                ? emailDelivered === false
+                ? emailDelivered === false && !emailWaiting
                   ? undefined
                   : data.status && data.status !== ContactStatus.RESOLVED
                     ? data.status
@@ -1746,13 +1755,16 @@ export class SupportTicketRepository {
               ? "admin.reply.response.mailed"
               : emailDelivered === null
                 ? "admin.reply.response.noAddress"
-                : "admin.reply.response.mailFailed";
+                : emailWaiting
+                  ? "admin.reply.response.mailWaiting"
+                  : "admin.reply.response.mailFailed";
       return success({
         success: t(successKey, { ticketRef }),
         ticketRef,
         ticketStatus: message.status,
         messageId: message.id,
         emailDelivered,
+        emailWaiting,
       });
     } catch (error) {
       return dbFailure(t, logger, "support reply", parseError(error));
@@ -1955,6 +1967,25 @@ export class SupportTicketRepository {
     return "filed";
   }
 
+  /** A waiting reply left the mailbox, or the mail server refused it. */
+  static async settleWaitingReply(
+    messageId: string,
+    delivered: boolean,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const [reply] = await db
+      .update(contactTicketMessages)
+      .set({ emailDelivered: delivered })
+      .where(eq(contactTicketMessages.sourceMessageId, messageId))
+      .returning({ contactId: contactTicketMessages.contactId });
+    const [contact] = reply
+      ? await db.select().from(contacts).where(eq(contacts.id, reply.contactId))
+      : [];
+    if (contact) {
+      publishSupportTicketChanges([contact], logger);
+    }
+  }
+
   /**
    * Files a mail support sent from the mailbox as a support reply on its
    * ticket, so the ticket page, the API and the mail agree. Applies when the
@@ -2026,7 +2057,7 @@ export class SupportTicketRepository {
             authorUserId: adminId,
             authorName,
             body: mail.body,
-            emailDelivered: true,
+            emailDelivered: !mail.waiting,
             sourceMessageId: mail.messageId?.trim() || null,
             createdAt: answeredAt,
           })

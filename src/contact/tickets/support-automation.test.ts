@@ -163,6 +163,7 @@ function withMailbox(): MockInstance<
         sentFolder: "Sent",
         sentLastHour: 1,
         rateLimitPerHour: 20,
+        waiting: false,
       }),
     );
 }

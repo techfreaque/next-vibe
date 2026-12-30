@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nombre",
     body: "Mensaje",
     emailDelivered: "Correo entregado",
+    emailWaiting: "Correo en espera de envío",
     sourceMailbox: "Buzón",
     requesterName: "Cliente",
     requesterEmail: "Correo",
@@ -448,6 +449,8 @@ export const translations: typeof enTranslations = {
           "Respuesta guardada en {{ticketRef}} y enviada al cliente por correo.",
         noAddress:
           "Se guardó tu respuesta a {{ticketRef}}. No se envió ningún correo.",
+        mailWaiting:
+          "Respuesta guardada en {{ticketRef}}, aún sin enviar por correo. El buzón llegó a su límite por hora. El correo saldrá solo en cuanto haya sitio.",
         mailFailed:
           "Respuesta guardada en {{ticketRef}}, pero el correo al cliente falló. Revisa el registro de errores y vuelve a enviarlo.",
         note: "Nota interna guardada en {{ticketRef}}.",
@@ -519,6 +522,7 @@ export const translations: typeof enTranslations = {
     requester: "Cliente",
     triage: "Clasificación",
     mailDelivered: "Enviado al cliente por correo",
+    mailWaiting: "Aún sin enviar, saldrá solo",
     mailFailed: "Falló el correo al cliente",
     sentByMail: "Enviado por correo desde {{mailbox}}",
     receivedByMail: "Recibido por correo en {{mailbox}}",

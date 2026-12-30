@@ -104,6 +104,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nome",
     body: "Messaggio",
     emailDelivered: "Email consegnata",
+    emailWaiting: "Email in attesa di invio",
     sourceMailbox: "Casella",
     requesterName: "Cliente",
     requesterEmail: "Email",
@@ -449,6 +450,8 @@ export const translations: typeof enTranslations = {
           "Risposta salvata in {{ticketRef}} e inviata al cliente via email.",
         noAddress:
           "La tua risposta a {{ticketRef}} è stata salvata. Non è stata inviata alcuna email.",
+        mailWaiting:
+          "Risposta salvata in {{ticketRef}}, email non ancora inviata. La casella ha raggiunto il limite orario. L’email partirà da sola appena c’è posto.",
         mailFailed:
           "La risposta è stata salvata in {{ticketRef}}, ma l’email al cliente non è partita. Controlla il registro degli errori e inviala di nuovo.",
         note: "Nota interna salvata in {{ticketRef}}.",
@@ -520,6 +523,7 @@ export const translations: typeof enTranslations = {
     requester: "Cliente",
     triage: "Smistamento",
     mailDelivered: "Inviata al cliente via email",
+    mailWaiting: "Non ancora inviata, partirà da sola",
     mailFailed: "Email al cliente non riuscita",
     sentByMail: "Inviata via mail da {{mailbox}}",
     receivedByMail: "Ricevuta via mail su {{mailbox}}",

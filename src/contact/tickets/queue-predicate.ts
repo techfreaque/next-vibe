@@ -2,6 +2,8 @@ import "server-only";
 
 import { inArray, sql } from "drizzle-orm";
 
+import { systemMailboxWaitingMails } from "@/messenger/system-mailbox/db";
+
 import { contacts } from "../db";
 import { ContactStatus } from "../enum";
 import { contactTicketMessages } from "./db";
@@ -14,9 +16,18 @@ export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
   ContactStatus.IN_PROGRESS,
   ContactStatus.WAITING_FOR_USER,
 ];
-/** An in-app reply counts even without a mail recipient. A failed delivery does not. */
+/** The reply met the mailbox's hourly limit and goes out by itself later. */
+export const supportReplyWaiting = sql<boolean>`exists (
+  select 1 from ${systemMailboxWaitingMails}
+  where ${systemMailboxWaitingMails.messageId} = ${contactTicketMessages.sourceMessageId}
+)`;
+/**
+ * An in-app reply counts even without a mail recipient, and so does one whose
+ * mail waits for its turn. A failed delivery does not.
+ */
 export const supportReplyDelivered = sql<boolean>`(
   ${contactTicketMessages.emailDelivered} is distinct from false
+  or ${supportReplyWaiting}
 )`;
 export const needsReplyCondition = sql<boolean>`(
         ${inArray(contacts.status, OPEN_TICKET_STATUSES)}
