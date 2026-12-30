@@ -2571,13 +2571,21 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.thrown.message ===
         "Content-Length header of network response exceeds response Body.";
     const bodyEvidence = diag.bodyReadEvidence;
+    // WebKit hands over a cut body as if it were complete and has no timing for
+    // it, so the bytes read count too (prod V1EiGigBxsVAKmFP 2026-12-30).
+    const arrivedBodyBytes =
+      bodyEvidence?.["timingCorrelation"] === "edge-request-id" &&
+      typeof bodyEvidence["encodedBodySize"] === "number"
+        ? bodyEvidence["encodedBodySize"]
+        : bodyEvidence?.["hasContentEncoding"] === false
+          ? bodyEvidence["receivedBytes"]
+          : null;
     const shortJsonBody =
       diag.phase === "response-body" &&
       diag.thrown?.name === "SyntaxError" &&
-      bodyEvidence?.["timingCorrelation"] === "edge-request-id" &&
-      typeof bodyEvidence["declaredLengthBytes"] === "number" &&
-      typeof bodyEvidence["encodedBodySize"] === "number" &&
-      bodyEvidence["encodedBodySize"] < bodyEvidence["declaredLengthBytes"];
+      typeof bodyEvidence?.["declaredLengthBytes"] === "number" &&
+      typeof arrivedBodyBytes === "number" &&
+      arrivedBodyBytes < bodyEvidence["declaredLengthBytes"];
     const interruptedResponse =
       truncatedBody ||
       shortJsonBody ||
@@ -3248,6 +3256,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
 
   let recordDeadline: AbortSignal | undefined;
   let readingJsonResponse: Response | undefined;
+  let receivedJsonText: string | undefined;
   const postBody = buildBody(endpoint, requestData);
   diag.requestBody =
     endpoint.method === Methods.GET ? null : describeRequestBody(postBody);
@@ -3932,10 +3941,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       });
     }
     readingJsonResponse = response;
+    const bodyText = await response.text();
+    receivedJsonText = isTextDocument ? undefined : bodyText;
     const parsedJson = jsonWidgetDataSchema.safeParse(
       isTextDocument
-        ? { success: true, data: { body: await response.text() } }
-        : await response.json(),
+        ? { success: true, data: { body: bodyText } }
+        : JSON.parse(bodyText),
     );
     const json: WidgetData = parsedJson.success ? parsedJson.data : undefined;
     readingJsonResponse = undefined;
@@ -4176,6 +4187,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         hasContentEncoding: Boolean(encoding && encoding !== "identity"),
         responseBodyPresent: readingJsonResponse.body !== null,
         responseBodyUsed: readingJsonResponse.bodyUsed,
+        receivedBytes:
+          receivedJsonText === undefined
+            ? null
+            : new TextEncoder().encode(receivedJsonText).length,
         appDeadline: diag.recordDeadlineState ?? null,
         pagehideDuringRead:
           diag.headersReceivedAt !== undefined &&

@@ -2898,6 +2898,7 @@ describe("request id propagation", () => {
                 hasContentEncoding: true,
                 responseBodyPresent: true,
                 responseBodyUsed: true,
+                receivedBytes: null,
                 appDeadline: null,
                 pagehideDuringRead: false,
                 visibilityAtReadFailure: "visible",
@@ -2945,6 +2946,32 @@ describe("request id propagation", () => {
         data: { unreadCount: 2 },
       });
       expect(sentHeaders.length - beforeNotification).toBe(2);
+
+      const beforeCutBody = sentHeaders.length;
+      queuedResponses.push(
+        new Response('{"success":true,"da', {
+          headers: {
+            "content-type": "application/json",
+            "content-length": "117",
+          },
+        }),
+        Response.json({ success: true, data: { unreadCount: 3 } }),
+      );
+      expect(
+        await callApi<CreateApiEndpointAny>(
+          notificationCountDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        ),
+      ).toEqual({ success: true, data: { unreadCount: 3 } });
+      expect(sentHeaders.length - beforeCutBody).toBe(2);
 
       const truncatedJson = (): Response =>
         new Response(
@@ -5519,12 +5546,7 @@ describe("request id propagation", () => {
     const makeTruncatedJsonResponse = (
       headers: Record<string, string>,
     ): Response => {
-      const response = new Response("", { status: 200, headers });
-      response.json = (): Promise<never> =>
-        Promise.reject(
-          new SyntaxError("The string did not match the expected pattern."),
-        );
-      return response;
+      return new Response("", { status: 200, headers });
     };
     try {
       const admittedRows: LogRow[] = [];
