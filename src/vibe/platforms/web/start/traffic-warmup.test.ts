@@ -17,6 +17,7 @@ const entries = pageEntriesFromManifest([
   "/[locale]/threads/[...path]/page",
   "/[locale]/(marketing)/pricing/page",
   "/[locale]/docs/[[...slug]]/page",
+  "/[locale]/[...notFound]/page",
   "/api/[locale]/vibe/help-tool/route",
   "/_not-found/page",
 ]);
@@ -107,4 +108,17 @@ it("fills only the slots real visitors leave with crawler-ranked entries", () =>
     "/en-GLOBAL/models/compare",
     "/en-GLOBAL/story/business",
   ]);
+});
+
+it("keeps retired paths from taking slots from current page entries", () => {
+  expect(
+    trafficWarmupPaths({
+      rows: [{ path: "/en-GLOBAL/retired" }],
+      crawlerRows: [{ path: "/de-DE/docs" }],
+      entries,
+      alreadyWarmed: [],
+      limit: 1,
+      locale: "en-GLOBAL",
+    }),
+  ).toEqual(["/en-GLOBAL/docs"]);
 });

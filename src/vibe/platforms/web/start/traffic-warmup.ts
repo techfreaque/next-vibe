@@ -71,7 +71,8 @@ export function pageEntriesFromManifest(
   const entries: PageEntry[] = [];
   for (const key of manifestKeys) {
     const match = PAGE_ENTRY.exec(key);
-    if (!match) {
+    // The localized 404 catches retired and misspelled URLs, which should not take a warm-up slot.
+    if (!match || match[1] === "/[...notFound]") {
       continue;
     }
     const entry = match[1] ?? "";
