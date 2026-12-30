@@ -9,6 +9,7 @@
 
 import { connect } from "node:net";
 
+import { Redis } from "ioredis";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
@@ -116,8 +117,9 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     const channel = `ch-${run}-live`;
     const live: Array<{ token: number; seq: number }> = [];
     const inline: number[] = [];
-    const unsubscribe = s2.subscribe(channel, (event, data, seq) => {
+    const unsubscribe = s2.subscribe(channel, (event, data, seq, serialized) => {
       expect(event).toBe("__event__");
+      expect(serialized).toBe(JSON.stringify({ seq, event, data }));
       live.push({ token: tokenOf(data), seq });
     });
     const unsubscribeInline = s2.subscribe(channel, (_event, data) => {
@@ -141,6 +143,37 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     } finally {
       unsubscribe();
       unsubscribeInline();
+    }
+  });
+
+  it("keeps live delivery for older frames that need to be serialized again", async () => {
+    if (!available) {
+      return;
+    }
+
+    const channel = `ch-${run}-legacy`;
+    const publisher = new Redis(REDIS_URL.toString());
+    const received: Array<{ seq: number; serialized?: string }> = [];
+    const unsubscribe = s2.subscribe(channel, (_event, _data, seq, serialized) => {
+      received.push({ seq, serialized });
+    });
+    try {
+      await s2.whenSubscribed(channel);
+      const event = "__event__";
+      const data = tokenEnvelope(1);
+      await publisher.publish(channel, JSON.stringify({ event, data }));
+      await publisher.publish(
+        channel,
+        JSON.stringify({ seq: 1, event, data, channel }),
+      );
+      await delay(200);
+      expect(received).toEqual([
+        { seq: 0, serialized: undefined },
+        { seq: 1, serialized: undefined },
+      ]);
+    } finally {
+      unsubscribe();
+      publisher.disconnect();
     }
   });
 

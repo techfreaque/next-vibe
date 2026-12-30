@@ -11,12 +11,17 @@ import type { ReplayPrepareResult } from "../replay-buffer";
 
 /**
  * Handler called when a message is received from the pub/sub layer.
- * The handler should deliver the event to local WebSocket connections.
+ * The serialized frame, when present, contains only event, data and seq.
  */
 export type PubSubMessageHandler<
   TPubSubMessageData extends AnyEndpointEventEnvelope =
     AnyEndpointEventEnvelope,
-> = (event: string, data: TPubSubMessageData, seq: number) => void;
+> = (
+  event: string,
+  data: TPubSubMessageData,
+  seq: number,
+  serialized?: string,
+) => void;
 
 export type PubSubUnsubscribe = (onUnsubscribed?: () => void) => void;
 

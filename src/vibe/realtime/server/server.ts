@@ -423,6 +423,7 @@ export function broadcastLocalToAll(
   event: string,
   data: AnyEndpointEventEnvelope,
   seq: number,
+  serialized?: string,
 ): void {
   const subscribers = channels.get(channel);
   if (!subscribers || subscribers.size === 0) {
@@ -449,7 +450,9 @@ export function broadcastLocalToAll(
       }
       continue;
     }
-    payload ??= JSON.stringify(message);
+    payload ??= serialized
+      ? `{"channel":${JSON.stringify(channel)},${serialized.slice(1)}`
+      : JSON.stringify(message);
     try {
       const sent = ws.send(payload);
       if (finish) {
@@ -767,9 +770,12 @@ function subscribeToChannel(
   // would deliver every published event twice to every socket.
   const adapter = getPubSubAdapter();
   if (isNewChannel && !adapter.deliversToLocalSockets) {
-    const unsubscribe = adapter.subscribe(channel, (event, data, seq) => {
-      broadcastLocalToAll(channel, event, data, seq);
-    });
+    const unsubscribe = adapter.subscribe(
+      channel,
+      (event, data, seq, serialized) => {
+        broadcastLocalToAll(channel, event, data, seq, serialized);
+      },
+    );
     socketRelays.set(channel, unsubscribe);
   }
 }

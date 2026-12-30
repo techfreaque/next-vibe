@@ -51,13 +51,6 @@ import type {
   PubSubUnsubscribe,
 } from "./types";
 
-interface RedisWireMessage {
-  /** Replay seq; absent on messages published by an older build. */
-  readonly seq?: number;
-  readonly event: string;
-  readonly data: AnyEndpointEventEnvelope;
-}
-
 const SEQ_KEY = "vibe:ws:rb:seq";
 const eventsKey = (channel: string): string => `vibe:ws:rb:ev:${channel}`;
 const stateKey = (channel: string): string => `vibe:ws:rb:st:${channel}`;
@@ -396,14 +389,17 @@ const prepareReplySchema = z.tuple([
   z.array(z.string()),
 ]);
 
-const redisWireMessageSchema: z.ZodType<RedisWireMessage> = z.object({
+const redisWireMessageSchema = z.looseObject({
+  /** Replay seq; absent on messages published by an older build. */
   seq: z.number().optional(),
   event: z.string(),
   data: z.custom<AnyEndpointEventEnvelope>(() => true),
 });
 
 /** Parse one Redis wire message (pub/sub frame or replay entry). */
-function parseRedisWireMessage(raw: string): RedisWireMessage | null {
+function parseRedisWireMessage(
+  raw: string,
+): z.output<typeof redisWireMessageSchema> | null {
   try {
     const parsed = redisWireMessageSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
@@ -543,10 +539,24 @@ export class RedisPubSubAdapter implements PubSubAdapter {
         if (!parsed) {
           return; // Malformed message - skip
         }
+        // Only the three-field Redis frame can be sent as-is with a channel added.
+        const serialized =
+          parsed.seq !== undefined &&
+          Object.hasOwn(parsed, "data") &&
+          Object.keys(parsed).length === 3 &&
+          message.startsWith('{"seq":') &&
+          message.endsWith("}")
+            ? message
+            : undefined;
         const deliveryStartedAt = performance.now();
         try {
           for (const listener of [...listeners]) {
-            listener.handle(parsed.event, parsed.data, parsed.seq ?? 0);
+            listener.handle(
+              parsed.event,
+              parsed.data,
+              parsed.seq ?? 0,
+              serialized,
+            );
           }
         } finally {
           recordWsRedisDelivery(performance.now() - deliveryStartedAt);
