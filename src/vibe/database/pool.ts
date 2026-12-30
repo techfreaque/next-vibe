@@ -12,6 +12,7 @@ import {
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
 import { currentPgQueryContext, type PgPoolLane } from "./query-context";
+import { takeQueryTurns } from "./query-turns";
 
 // A bare Date inside `sql` skips Drizzle's encoding. pg would write it in the
 // host's zone and a `timestamp` column would keep the shifted clock time.
@@ -412,6 +413,7 @@ export class ResilientPool extends Pool {
       client.on("error", (error: Error) => {
         this.connectionErrors.set(client, error);
       });
+      takeQueryTurns(client);
     });
   }
 

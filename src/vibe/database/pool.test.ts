@@ -250,12 +250,15 @@ describe("pool self-healing (real Postgres)", () => {
         db.transaction(async (tx) => {
           await tx.execute(sql`SELECT 1`);
           proxy.setBlackHole(true);
-          await tx.execute(sql`SELECT 2`);
+          // Six timeouts one after the other would hold the client for 4.8 s.
+          await Promise.all(
+            [2, 3, 4, 5, 6, 7].map((id) => tx.execute(sql`SELECT ${id}::int`)),
+          );
         }),
       );
       expect(hung.error).not.toBeNull();
-      // Query + ROLLBACK each hit the read timeout.
-      expect(hung.ms).toBeLessThan(5_000);
+      // The first query, the ones behind it and ROLLBACK hit the read timeout.
+      expect(hung.ms).toBeLessThan(4_000);
       proxy.setBlackHole(false);
 
       // drizzle released the client without an error; the guard must still
