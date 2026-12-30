@@ -1204,6 +1204,14 @@ def runtime_diagnostic_receipt(role, line, domain, env=None):
                         details["nodeWarningCodeDigest"] = hashlib.sha256(
                             code.encode("ascii")
                         ).hexdigest()[:16]
+                elif not code:
+                    # Without a code only the library's fixed text names the source:
+                    # compare the digest with the texts in node_modules.
+                    if "pg@" in message:
+                        details["nodeWarningFamily"] = "pg"
+                    details["nodeWarningMessageDigest"] = hashlib.sha256(
+                        message.strip().encode("utf-8")
+                    ).hexdigest()[:16]
             return "warn", "Node runtime warning", details, None
         if line.startswith(
             "Error: The Server Reference ID did not match the expected format."

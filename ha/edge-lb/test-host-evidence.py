@@ -4,6 +4,7 @@ import fcntl
 import importlib.util
 import io
 import gzip
+import hashlib
 import json
 import multiprocessing
 import os
@@ -1884,9 +1885,22 @@ class Evidence(unittest.TestCase):
                 {
                     "nodeWarningKind": "DeprecationWarning",
                     "nodeWarningCodeState": "missing",
+                    "nodeWarningMessageDigest": hashlib.sha256(
+                        b"sensitive runtime message"
+                    ).hexdigest()[:16],
                 },
                 None,
             ),
+        )
+        busy_client = (
+            "(node:12) DeprecationWarning: Calling client.query() when the client is "
+            "already executing a query is deprecated and will be removed in pg@9.0."
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("app", busy_client, domain)[2][
+                "nodeWarningFamily"
+            ],
+            "pg",
         )
         code = "AISDK_DEP_PROVIDER_vendor_002Eexample__longProviderSpecificSetting"
         prefix = f"(node:12) [{code}] DeprecationWarning:"
