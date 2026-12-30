@@ -5629,10 +5629,19 @@ export class CreditRepository {
         !upstreamCost?.reason &&
         !ledgerCost?.waived
       ) {
+        // What a host bills past a stop is ours by decision and counted by the
+        // margin guard: only the cost the person was charged for has a floor.
+        const ledgerCostUsd =
+          (ledgerCost?.upstreamCostUsd ?? 0) +
+          (ledgerCost?.fallbackCostUsd ?? 0);
+        const chargedShare =
+          ledgerCostUsd > 0
+            ? 1 - (ledgerCost?.cutOffCarriedUsd ?? 0) / ledgerCostUsd
+            : 1;
         const margin = paidUsageMargin(
           paidModelProvider,
           paidDebitCredits,
-          paidDebitCostUsd,
+          paidDebitCostUsd * chargedShare,
         );
         if (margin.shortfallUsd > 0) {
           logger.error(

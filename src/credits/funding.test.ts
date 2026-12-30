@@ -463,6 +463,24 @@ it("settles the protected debit and reports the paid receipt shortfall once", as
         shortfallUsd: expect.any(Number),
       }),
     ]]);
+    error.mockClear();
+    // A stopped NanoGPT answer (prod 2026-12-30 14:27): the receipt is five
+    // times what the person pays, and the rest is carried on purpose.
+    const stopped = await CreditRepository.deductCreditsForModelUsage(
+      user, 0.137855, model, logger, creditsT, defaultLocale,
+      {
+        upstreamCostUsd: 0.0041259,
+        fallbackCostUsd: 0,
+        upstreamProvider: null,
+        billingBasis: "upstream_cost",
+        cutOffCarriedUsd: 0.003345188,
+      },
+      ApiProvider.NANO_GPT,
+    );
+    expect(stopped.success && stopped.data.charged).toBe(0.137855);
+    expect(error.mock.calls.filter(([message]) =>
+      message === "[Credits] Model usage settled below the paid margin floor",
+    )).toEqual([]);
   } finally {
     error.mockRestore();
     await deleteTestUser(user.id);
