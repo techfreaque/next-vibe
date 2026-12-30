@@ -52,6 +52,8 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { chatSettings } from "next-vibe/agent/chat/settings/db";
+import { scopedTranslation as settingsTranslation } from "next-vibe/agent/chat/settings/i18n";
 import {
   isOwnerMetered,
   type UsageExecutionLoad,
@@ -3854,6 +3856,98 @@ export class CreditRepository {
     );
   }
 
+  /** Wallet pools can change independently of the account that pays for work. */
+  private static async lockAccountSpend(
+    tx: DbTransaction,
+    userId: string,
+  ): Promise<void> {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`account-spend:${userId}`}, 0))`,
+    );
+  }
+
+  /** Called with the payer's spend lock held, before admitting a new charge. */
+  private static async monthlySpendRefusal(
+    tx: DbTransaction,
+    userId: string,
+    pool: CreditPool,
+    requested: number,
+    now: Date,
+    locale: CountryLanguage,
+  ): Promise<ErrorResponseType | undefined> {
+    const [setting] = await tx
+      .select({ limit: chatSettings.monthlyCreditLimit })
+      .from(chatSettings)
+      .where(eq(chatSettings.userId, userId));
+    if (!setting?.limit || setting.limit <= 0) {
+      return undefined;
+    }
+
+    const monthStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+    );
+    const leadWalletIds = pool.leadWallets.map((wallet) => wallet.id);
+    const [usage] = await tx
+      .select({
+        spent: sql<string>`coalesce(-sum(${creditTransactions.amount}), 0)`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          lt(creditTransactions.amount, 0),
+          gte(creditTransactions.createdAt, monthStart),
+          or(
+            eq(creditTransactions.spendingUserId, userId),
+            // Before payer attribution, paid debits used the account wallet
+            // and free debits recorded the signed-in actor in public cap metadata.
+            and(
+              isNull(creditTransactions.spendingUserId),
+              or(
+                pool.userWallet
+                  ? eq(creditTransactions.walletId, pool.userWallet.id)
+                  : undefined,
+                leadWalletIds.length
+                  ? and(
+                      inArray(creditTransactions.walletId, leadWalletIds),
+                      sql`${creditTransactions.metadata}->>'publicCapUserId' = ${userId}`,
+                    )
+                  : undefined,
+              ) ?? sql`false`,
+            ),
+          ),
+        ),
+      );
+    const [held] = await tx
+      .select({ total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)` })
+      .from(creditHolds)
+      .where(
+        and(
+          or(
+            eq(creditHolds.spendingUserId, userId),
+            and(
+              isNull(creditHolds.spendingUserId),
+              eq(creditHolds.poolKey, freeTierPoolKey(pool)),
+            ),
+          ),
+          gte(creditHolds.expiresAt, now),
+        ),
+      );
+    if (
+      roundHoldCredits(
+        Number(usage?.spent ?? 0) + Number(held?.total ?? 0) + requested,
+      ) <= setting.limit
+    ) {
+      return undefined;
+    }
+    return fail({
+      message: settingsTranslation
+        .scopedT(locale)
+        .t("post.monthlyCreditLimit.refused"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+  }
+
   /**
    * Row-lock holds in id order before writing several of them. The keepalive
    * timer (no pool lock) and a step's reservation (settle + keepAlive) write
@@ -3905,6 +3999,8 @@ export class CreditRepository {
       settle?: { holdId: string; amount: number };
       keepAlive?: readonly string[];
       nativeRun?: NativeWalletRunKey;
+      /** An opaque native provider run already in flight is allowed to settle. */
+      continuingNativeRun?: boolean;
     },
     logger: EndpointLogger,
     t: CreditsT,
@@ -3957,6 +4053,9 @@ export class CreditRepository {
           !(await CreditRepository.lockWalletOwner(tx, identifier.userId))
         ) {
           return { kind: "wallet-owner-missing" } as const;
+        }
+        if (identifier.userId) {
+          await CreditRepository.lockAccountSpend(tx, identifier.userId);
         }
         await CreditRepository.lockPoolHolds(tx, poolKey);
         const walletRun = nativeScope
@@ -4119,9 +4218,28 @@ export class CreditRepository {
             })),
           };
         }
+        if (identifier.userId && !params.continuingNativeRun) {
+          const error = await CreditRepository.monthlySpendRefusal(
+            tx,
+            identifier.userId,
+            pool,
+            granted,
+            now,
+            locale,
+          );
+          if (error) {
+            return { kind: "account-spend-refusal", error } as const;
+          }
+        }
         const [hold] = await tx
           .insert(creditHolds)
-          .values({ poolKey, amount: granted, modelId: model, expiresAt })
+          .values({
+            poolKey,
+            spendingUserId: identifier.userId,
+            amount: granted,
+            modelId: model,
+            expiresAt,
+          })
           .returning({ id: creditHolds.id });
         if (walletRun && hold) {
           await recordNativeWalletHold(tx, walletRun.runId, hold.id);
@@ -4137,7 +4255,10 @@ export class CreditRepository {
           reserved,
         };
       });
-      if (outcome.kind === "remote-refusal") {
+      if (
+        outcome.kind === "remote-refusal" ||
+        outcome.kind === "account-spend-refusal"
+      ) {
         return outcome.error;
       }
       if (outcome.kind === "wallet-owner-missing") {
@@ -4568,6 +4689,9 @@ export class CreditRepository {
         ) {
           return CreditRepository.walletOwnerMissing(t);
         }
+        if (identifier.userId) {
+          await CreditRepository.lockAccountSpend(tx, identifier.userId);
+        }
         const requiresFullAmountWithHolds =
           !allowPartial || feature === CreditFeature.TEXT_TO_SPEECH;
         const poolKey = freeTierPoolKey(pool);
@@ -4627,6 +4751,21 @@ export class CreditRepository {
         const settlingHoldIds = walletRun
           ? [...new Set([...walletRun.holdIds, ...(holdIds ?? [])])]
           : holdIds;
+        // Legacy charges that collect the full price up front use the same
+        // admission lock. A debit for work already started always settles.
+        if (identifier.userId && !allowPartial && !settlingHoldIds?.length) {
+          const refusal = await CreditRepository.monthlySpendRefusal(
+            tx,
+            identifier.userId,
+            pool,
+            amount,
+            new Date(),
+            locale,
+          );
+          if (refusal) {
+            return refusal;
+          }
+        }
         if (settlingHoldIds && settlingHoldIds.length > 0) {
           // Same lock as reserveModelRequest: the hold disappears in the same
           // commit that debits the credits it protected.
@@ -4820,6 +4959,7 @@ export class CreditRepository {
           charged = roundHoldCredits(charged - row.amount);
           const insert = tx.insert(creditTransactions).values({
             ...row,
+            spendingUserId: identifier.userId,
             ...(deliveredAt ? { createdAt: deliveredAt } : {}),
             assistantMessageId,
             providerJobId: row.providerJobId ?? primaryProviderJobId,

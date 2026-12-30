@@ -228,6 +228,7 @@ export class SubscriptionRunMeter implements RunMeter {
         apiProvider: modelConfig.apiProvider,
         desired,
         minimum,
+        continuingNativeRun: this.grant !== null,
         keepAlive: [...ctx.dbWriter.creditHoldIds],
         nativeRun:
           execution.ownerUsageRun?.actorId === user.id

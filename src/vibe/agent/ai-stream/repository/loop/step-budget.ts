@@ -363,7 +363,7 @@ export class StepBudget {
   ): Promise<ErrorResponseType | undefined> {
     const { ctx, logger, modelConfig, threadId, user } = this.p;
     if (held.kind === "failed") {
-      if (held.error.inferenceAccess) {
+      if (held.error.errorType.errorCode === 402) {
         await ctx.dbWriter.emitErrorMessage({
           threadId,
           user,

@@ -16,6 +16,8 @@ import "server-only";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { chatSettings } from "next-vibe/agent/chat/settings/db";
+import { scopedTranslation as settingsTranslation } from "next-vibe/agent/chat/settings/i18n";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/tools/web-search/constants";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -42,6 +44,8 @@ import { CreditFeature, CreditTransactionType } from "./enum";
 import { scopedTranslation as creditsScopedTranslation } from "./i18n";
 import { PublicCapRepository } from "./public-cap/repository";
 import { type CreditHoldGrant, CreditRepository } from "./repository";
+import { type CreditUsageAttribution, CreditUsageChannel } from "./usage-channel";
+import { runWithCreditUsageChannel } from "./usage-channel-context";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
@@ -59,6 +63,108 @@ const model = ChatModelId.GPT_5_MINI;
 function round6(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
+
+it("shares an opted-in account limit across concurrent chat, media, API and remote holds", async () => {
+  const created = await createTestUser(`monthly-holds-${stamp}@example.com`);
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  const user = created.data.user;
+  const refused = {
+    success: false,
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    message: settingsTranslation.scopedT(defaultLocale).t("post.monthlyCreditLimit.refused"),
+  };
+  const reserve = (amount: number, asModel = true) =>
+    CreditRepository.reserveModelRequest(
+      { user, apiProvider: undefined, model: asModel ? model : undefined, desired: amount, minimum: amount },
+      logger,
+      creditsT,
+      defaultLocale,
+    );
+  const api = { channel: CreditUsageChannel.API, apiKeyId: crypto.randomUUID() };
+  const remote = {
+    channel: CreditUsageChannel.REMOTE,
+    remoteConnectionId: crypto.randomUUID(),
+    remoteInstanceLabel: "test-peer",
+  };
+  const aiTool = {
+    channel: CreditUsageChannel.AI_TOOL,
+    parentThreadId: crypto.randomUUID(),
+    toolCallId: "test-child",
+  };
+  const scope = (attribution: CreditUsageAttribution, amount: number) =>
+    runWithCreditUsageChannel(attribution, () => reserve(amount, false));
+  const setLimit = (monthlyCreditLimit: number) =>
+    db.insert(chatSettings).values({ userId: user.id, monthlyCreditLimit })
+      .onConflictDoUpdate({ target: chatSettings.userId, set: { monthlyCreditLimit } });
+  try {
+    const pack = await CreditRepository.addUserCredits(
+      user.id, 100, "permanent", logger, creditsT, undefined, `monthly-holds-${stamp}`,
+    );
+    expect(pack.success).toBe(true);
+    const unlimited = await reserve(10);
+    expect(unlimited).toMatchObject({ success: true, data: { granted: 10 } });
+    if (!unlimited.success || !unlimited.data.holdId) {
+      return expect.unreachable("unset limit should permit a funded reservation");
+    }
+    await CreditRepository.releaseCreditHolds([unlimited.data.holdId], logger);
+    await setLimit(10);
+
+    const attempts = await Promise.all([
+      reserve(6),
+      scope({ channel: CreditUsageChannel.WEB }, 6),
+      scope(api, 6),
+      scope(remote, 6),
+      scope(aiTool, 6),
+    ]);
+    const admitted = attempts.flatMap((result) =>
+      result.success && result.data.holdId ? [result.data.holdId] : [],
+    );
+    expect(admitted).toHaveLength(1);
+    expect(attempts.filter((result) => !result.success)).toEqual([
+      expect.objectContaining(refused), expect.objectContaining(refused),
+      expect.objectContaining(refused), expect.objectContaining(refused),
+    ]);
+
+    // Lowering the limit while work runs does not reject settlement.
+    await setLimit(4);
+    const settled = await CreditRepository.deductCreditsForModelUsage(
+      user, 6, model, logger, creditsT, defaultLocale,
+      undefined, undefined, undefined, undefined, admitted,
+    );
+    expect(settled).toMatchObject({ success: true, data: { deducted: 6 } });
+    await setLimit(10);
+    expect(await scope(remote, 5)).toMatchObject(refused);
+    const exact = await scope(api, 4);
+    expect(exact).toMatchObject({ success: true, data: { granted: 4 } });
+    expect(await reserve(1)).toMatchObject(refused);
+    if (!exact.success || !exact.data.holdId) {
+      return expect.unreachable("settlement should leave four credits available");
+    }
+    await CreditRepository.releaseCreditHolds([exact.data.holdId], logger);
+    const reissued = await reserve(4);
+    expect(reissued).toMatchObject({ success: true, data: { granted: 4 } });
+    if (!reissued.success || !reissued.data.holdId) {
+      return expect.unreachable("release should restore the unused reservation");
+    }
+    await CreditRepository.releaseCreditHolds([reissued.data.holdId], logger);
+
+    // The settled usage counts only in the UTC month in which it was charged.
+    const now = new Date();
+    await db.update(creditTransactions)
+      .set({ createdAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0)) })
+      .where(eq(creditTransactions.spendingUserId, user.id));
+    expect(await scope(remote, 10)).toMatchObject({
+      success: true,
+      data: { granted: 10 },
+    });
+  } finally {
+    await db.delete(creditHolds).where(eq(creditHolds.spendingUserId, user.id));
+    await deleteTestUser(user.id);
+  }
+});
 
 describe("per-request credit holds", () => {
   let spender: TestUser;

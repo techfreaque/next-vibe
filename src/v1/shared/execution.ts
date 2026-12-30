@@ -657,6 +657,16 @@ export async function prepareV1Call(
           },
         };
       }
+      if (result.errorType.errorCode === 402) {
+        return {
+          error: v1Error(
+            402,
+            result.message,
+            "insufficient_quota",
+            "insufficient_credits",
+          ),
+        };
+      }
       return {
         error: v1Error(
           503,

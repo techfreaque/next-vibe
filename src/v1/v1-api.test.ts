@@ -7,7 +7,9 @@
  */
 
 import { APICallError } from "ai";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
+import { chatSettings } from "next-vibe/agent/chat/settings/db";
+import { scopedTranslation as settingsTranslation } from "next-vibe/agent/chat/settings/i18n";
 import {
   createE2ECreditUser,
   drainCredits,
@@ -397,6 +399,52 @@ describe("OpenAI-compatible API", () => {
   });
 
   describe("POST /v1/chat/completions", () => {
+    it("refuses two keys against the same account hold before starting inference", async () => {
+      const first = await createKey(alice.user, "account-limit-first");
+      const second = await createKey(alice.user, "account-limit-second");
+      const hold = await CreditRepository.reserveModelRequest(
+        { user: alice.user, apiProvider: undefined, desired: 1, minimum: 1 },
+        logger,
+        creditsT,
+        defaultLocale,
+      );
+      if (!hold.success || !hold.data.holdId) {
+        return expect.unreachable("fixture must hold one credit");
+      }
+      const setLimit = (monthlyCreditLimit: number) =>
+        db.insert(chatSettings).values({ userId: alice.user.id, monthlyCreditLimit })
+          .onConflictDoUpdate({ target: chatSettings.userId, set: { monthlyCreditLimit } });
+      let dispatched = 0;
+      const runner: InferenceRunner = {
+        ...fakeRunner,
+        generate: (request) => {
+          dispatched++;
+          return fakeRunner.generate(request);
+        },
+      };
+      try {
+        await setLimit(1);
+        const responses = await Promise.all([
+          completionsCall(first.key, { model: modelId }, runner),
+          completionsCall(second.key, { model: modelId }, runner),
+        ]);
+        for (const response of responses) {
+          expect(response.status).toBe(402);
+          expect(await response.json()).toMatchObject({
+            error: {
+              code: "insufficient_credits",
+              message: settingsTranslation.scopedT(defaultLocale).t("post.monthlyCreditLimit.refused"),
+            },
+          });
+        }
+        expect(dispatched).toBe(0);
+      } finally {
+        await setLimit(0);
+        await CreditRepository.releaseCreditHolds([hold.data.holdId], logger);
+        await db.delete(userApiKeys).where(inArray(userApiKeys.id, [first.id, second.id]));
+      }
+    });
+
     it("runs, bills and returns the OpenAI shape", async () => {
       const { key } = await createKey(alice.user, "chat");
       const before = await balanceOf(alice.user);

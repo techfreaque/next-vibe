@@ -550,6 +550,10 @@ export const creditTransactions = pgTable(
     }).notNull(),
 
     // Context for usage transactions
+    // The account paying for usage, even when its credits came from a lead wallet.
+    spendingUserId: uuid("spending_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
     feature: text("feature"),
     messageId: uuid("message_id"),
@@ -588,6 +592,9 @@ export const creditTransactions = pgTable(
   (table) => [
     // Fast transaction history queries
     index("idx_transactions_wallet").on(table.walletId, table.createdAt),
+    index("idx_transactions_spending_user")
+      .on(table.spendingUserId, table.createdAt)
+      .where(sql`${table.spendingUserId} IS NOT NULL`),
     // Query by transaction type
     index("idx_transactions_type").on(table.type, table.createdAt),
     // FK lookups when a pack is deleted (ON DELETE SET NULL)
@@ -661,6 +668,9 @@ export const creditHolds = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     // Stable pool key (freeTierPoolKey): all wallets of one pool share holds
     poolKey: text("pool_key").notNull(),
+    spendingUserId: uuid("spending_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
     amount: numericNumber("amount").notNull(),
     modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
     expiresAt: timestamp("expires_at").notNull(),
@@ -668,6 +678,9 @@ export const creditHolds = pgTable(
   },
   (table) => [
     index("idx_credit_holds_pool").on(table.poolKey, table.expiresAt),
+    index("idx_credit_holds_spending_user")
+      .on(table.spendingUserId, table.expiresAt)
+      .where(sql`${table.spendingUserId} IS NOT NULL`),
     index("idx_credit_holds_expires").on(table.expiresAt),
   ],
 );
