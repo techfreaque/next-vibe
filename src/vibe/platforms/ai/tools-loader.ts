@@ -264,10 +264,19 @@ function toolsTakingFields(
       return [];
     }
     const schema = generateInputSchema(endpoint, userRoles);
-    const required = toolInputToJsonSchema(schema).required ?? [];
+    const declared = toolInputToJsonSchema(schema);
+    const [field] = keys;
+    const selector =
+      field === undefined ? undefined : declared.properties?.[field];
+    // A single optional argument identifies a read only when the schema lists its values.
+    const isReadSelector =
+      endpoint.method === Methods.GET &&
+      typeof selector === "object" &&
+      selector.enum !== undefined;
     return keys.every((key) => Object.hasOwn(schema.shape, key)) &&
-      // One optional field alone says too little about the tool.
-      (required.length > 0 || keys.length > 1) &&
+      ((declared.required?.length ?? 0) > 0 ||
+        keys.length > 1 ||
+        isReadSelector) &&
       schema.safeParse(input).success
       ? [name]
       : [];

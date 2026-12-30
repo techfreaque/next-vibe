@@ -6,6 +6,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import generateImage from "../../agent/media/image-generation/definition";
+import models from "../../agent/models/list/definition";
 import webSearch from "../../agent/tools/web-search/definition";
 import executeTool from "../../execute-tool/definition";
 import toolHelp from "../../help-tool/definition";
@@ -60,6 +61,22 @@ it("runs the tool a dispatch names in input.tool or input.name", async () => {
       value: { toolName: "web-search", input: { query: "train schedules" } },
     });
   }
+});
+
+it("infers an offered read tool from a single declared enum filter", async () => {
+  const offered = [models.GET, ...all];
+  const filter = { input: { modelType: "image" } };
+  expect(await turn(offered)(filter)).toMatchObject({
+    success: true,
+    value: { toolName: "models", input: filter.input },
+  });
+  expect(await turn(all)(filter)).toMatchObject({ success: false });
+  expect(
+    await turn([models.GET])({ input: { query: "example" } }),
+  ).toMatchObject({ success: false });
+  expect(
+    await turn(offered)({ input: { modelType: "unrecognized" } }),
+  ).toMatchObject({ success: false });
 });
 
 it("refuses the same empty call once the schema was given twice", async () => {
