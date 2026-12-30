@@ -248,12 +248,14 @@ describe("Journal reversal and month close", () => {
         })
         .last()
         .click();
-      await page
-        .getByRole("button", { name: ledgerT("journalEntryGet.widget.postButton"), exact: true })
-        .last()
-        .click();
       const posted = await capture(journalPost.POST, () =>
-        page.getByTestId("endpoint-submit").filter({ visible: true }).last().click(),
+        page
+          .getByRole("button", {
+            name: ledgerT("journalCreate.widget.postNowButton"),
+            exact: true,
+          })
+          .last()
+          .click(),
       );
       expect(posted.response).toMatchObject({ success: true, data: { posted: true } });
       await openChecklist();
