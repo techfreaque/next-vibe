@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Le paiement par carte ne répond pas pour le moment. Réessayez dans une minute ou payez en crypto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Un prélèvement bancaire est déjà en cours pour cet achat. Attendez la fin du paiement avant de réessayer.",
     failed:
       "Le paiement n’a pas abouti. Vous pouvez choisir un autre moyen de paiement.",
     title: "Paiement en cours",

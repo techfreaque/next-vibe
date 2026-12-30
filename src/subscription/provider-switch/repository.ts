@@ -38,7 +38,9 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
+import { accountPriceLocale } from "@/payment/account-currency";
 import { readNowPaymentsPeriodCredits } from "@/payment/providers/nowpayments/payment-record";
+import { checkPendingBankDebit } from "@/payment/providers/whop/delayed-checkout";
 
 import type { CreditsT } from "../../credits/i18n";
 import { firstSubscriptionPaymentId } from "../../credits/payment-grant";
@@ -414,6 +416,17 @@ export class ProviderSwitchRepository {
       logger,
       request,
     } = params;
+    const planId = getPlanForTierProduct(tierProductId);
+    const billingInterval =
+      interval === "year" ? BillingInterval.YEARLY : BillingInterval.MONTHLY;
+    const pending = await checkPendingBankDebit(
+      userId,
+      { planId, billingInterval },
+      locale,
+    );
+    if (pending) {
+      return pending;
+    }
     const denied = await checkCardCheckout(userId, toProvider, locale, logger);
     if (denied) {
       return denied;
@@ -461,9 +474,6 @@ export class ProviderSwitchRepository {
       });
     }
 
-    const planId = getPlanForTierProduct(tierProductId);
-    const billingInterval =
-      interval === "year" ? BillingInterval.YEARLY : BillingInterval.MONTHLY;
     const callbackToken = crypto.randomUUID();
     const appUrl = envClient.NEXT_PUBLIC_APP_URL;
     const session = await paymentProvider.createCheckoutSession(
@@ -474,6 +484,7 @@ export class ProviderSwitchRepository {
         interval,
         country: getCountryFromLocale(locale),
         locale,
+        priceLocale: await accountPriceLocale(userId, locale, logger),
         // Same return pages as a regular plan checkout, so the existing
         // success-redirect handling (NOWPayments) runs unchanged.
         successUrl: `${appUrl}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,

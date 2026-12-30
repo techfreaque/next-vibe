@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "El pago con tarjeta no responde ahora mismo. Inténtalo en un minuto o paga con cripto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Ya hay un débito bancario pendiente para esta compra. Espera a que se complete antes de volver a intentarlo.",
     failed: "El pago no se completó. Puedes probar con otro método.",
     title: "Pago en proceso",
     bank: "El débito bancario suele tardar de 2 a 5 días hábiles. Algunos bancos tardan más.",

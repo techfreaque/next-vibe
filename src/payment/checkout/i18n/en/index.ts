@@ -261,6 +261,8 @@ export const translations = {
       "Card checkout is not responding right now. Try again in a minute or pay with crypto.",
   },
   processing: {
+    bankAlreadyPending:
+      "A bank debit for this item is already pending. Wait for it to clear before trying again.",
     failed: "The payment did not clear. You can try another payment method.",
     title: "Payment processing",
     bank: "Bank debits usually take 2 to 5 business days. Some banks take longer.",

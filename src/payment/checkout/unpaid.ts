@@ -39,7 +39,10 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
-import { findDelayedWhopCheckout } from "../providers/whop/delayed-checkout";
+import {
+  findDelayedWhopCheckout,
+  isBankDebit,
+} from "../providers/whop/delayed-checkout";
 import {
   RISK_HOLD_METADATA_KEY,
   RISK_HOLD_PAYMENT_ID_KEY,
@@ -175,10 +178,7 @@ export async function findUnpaidCheckout(
     if (checkout) {
       return {
         ...checkout,
-        bankDebit:
-          delayed.paymentMethod === "us_bank_account" ||
-          delayed.paymentMethod === "nz_bank_account" ||
-          delayed.paymentMethod?.endsWith("_debit") === true,
+        bankDebit: isBankDebit(delayed.paymentMethod),
       };
     }
   }

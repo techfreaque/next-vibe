@@ -35,7 +35,12 @@ import {
   refundWhopPayment,
   voidWhopPayment,
 } from "./api";
-import { findDelayedWhopCheckout } from "./delayed-checkout";
+import {
+  checkPendingBankDebit,
+  findDelayedWhopCheckout,
+  isBankDebit,
+  pendingBankDebitError,
+} from "./delayed-checkout";
 import { scopedTranslation } from "./i18n";
 import { WhopProvider } from "./repository";
 
@@ -76,6 +81,25 @@ export async function switchDelayedWhopCheckout(
       message: t("errors.checkoutFailed", { error: paymentId }),
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
+  }
+  if (isBankDebit(delayed.paymentMethod)) {
+    return pendingBankDebitError(locale);
+  }
+  const item =
+    metadata.type === "credit_pack"
+      ? { productId }
+      : metadata.planId
+        ? {
+            planId: metadata.planId,
+            billingInterval:
+              metadata.billingInterval ?? BillingInterval.MONTHLY,
+          }
+        : null;
+  const pending = item
+    ? await checkPendingBankDebit(userId, item, locale)
+    : undefined;
+  if (pending) {
+    return pending;
   }
   const unavailable = await checkBuyerCheckoutAvailable(
     userId,

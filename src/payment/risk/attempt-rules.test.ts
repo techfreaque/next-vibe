@@ -2,11 +2,13 @@ import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { describe, expect, it } from "bun:test";
 
 import {
+  detectPaymentMethodVelocity,
   detectPurchaseCluster,
   findLowerAmountAfterInsufficientFunds,
   findRecoveredCardDeclines,
   isCardTesting,
   type PaymentAttemptObservation,
+  type PaymentMethodObservation,
   summarizePaymentAttempts,
 } from "./attempt-rules";
 
@@ -448,4 +450,71 @@ it("counts limited card evidence locally without duplicating stronger evidence o
   expect(summarizePaymentAttempts([full, partial, second, { ...third, relatedAccount: true }], now))
     .toMatchObject({ recentCardCount: 2 });
   expect(findRecoveredCardDeclines([partial], full).size).toBe(0);
+});
+
+describe("payment method review", () => {
+  function method(
+    paymentId: string,
+    minutesAgo: number,
+    method: string,
+    instrument: string | null,
+    extras: Partial<PaymentMethodObservation> = {},
+  ): PaymentMethodObservation {
+    return {
+      paymentId,
+      checkoutId: paymentId,
+      observedAt: new Date(now.getTime() - minutesAgo * 60_000),
+      method,
+      instrument,
+      displayKey: null,
+      setup: false,
+      ...extras,
+    };
+  }
+
+  it("alerts on the pending and unfinished bank attempts before the final card settles", () => {
+    const attempts = [
+      method("pack-ach", 14, "us_bank_account", null),
+      method("plan-card", 9, "card", "amex"),
+      method("plan-ach", 7, "us_bank_account", "saved-bank"),
+      method("pack-card", 0, "card", "mastercard"),
+    ];
+    expect(detectPaymentMethodVelocity(attempts, now)).toBe(true);
+    expect(detectPaymentMethodVelocity(attempts.slice(0, 3), now)).toBe(false);
+  });
+
+  it("counts retries on the same payment when Whop supplies separate attempt times", () => {
+    const pays = [
+      method("same-debit", 17, "us_bank_account", null, { submissionAt: new Date(now.getTime() - 17 * 60_000) }),
+      method("same-debit", 12, "us_bank_account", null, { submissionAt: new Date(now.getTime() - 12 * 60_000) }),
+      method("same-card", 10, "card", null, { submissionAt: new Date(now.getTime() - 10 * 60_000) }),
+      method("same-card", 0, "card", null, { submissionAt: now }),
+    ];
+    expect(detectPaymentMethodVelocity(pays.slice(0, 3), now)).toBe(false);
+    expect(detectPaymentMethodVelocity(pays, now)).toBe(true);
+  });
+
+  it("can alert earlier when all three instruments already have evidence", () => {
+    expect(detectPaymentMethodVelocity([
+      method("pack-ach", 12, "us_bank_account", null),
+      method("bank-setup", 13, "us_bank_account", "first-bank", { setup: true, checkoutId: "pack-ach" }),
+      method("plan-card", 7, "card", "amex"),
+      method("plan-ach", 2, "us_bank_account", "second-bank"),
+    ], now)).toBe(true);
+  });
+
+  it("does not add an instrument for wallet delivery, setup, repeated debit or late evidence", () => {
+    const card = method("card-attempt", 13, "card", "same-card");
+    const debit = method("debit-attempt", 8, "sepa_debit", null);
+    expect(detectPaymentMethodVelocity([
+      card, { ...card, method: "apple_pay" }, { ...card, method: "google_pay" },
+      debit, { ...debit, observedAt: now },
+      method("setup", 9, "sepa_debit", null, { setup: true, checkoutId: "debit-attempt" }),
+      method("older", 21, "paypal", "older-method"),
+      method("late-settlement", 0, "paypal", "old-charge", {
+        methodAt: new Date(now.getTime() - 3 * 86_400_000),
+      }),
+      method("future", -1, "paypal", "later-method"),
+    ], now)).toBe(false);
+  });
 });

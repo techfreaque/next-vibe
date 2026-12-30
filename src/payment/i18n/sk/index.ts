@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     unknown: "Neznáme",
   },
   reviewMail: {
+    methodsSubject: "Vysoké riziko na účte {{id}}",
+    methodsIntro:
+      "Za {{minutes}} minút sa použilo viac spôsobov platby. Skontrolujte pokusy a históriu účtu.",
+    earlierPayments: "Predchádzajúce zaplatené nákupy",
+    method: "Spôsob platby",
     action: "Čo urobiť",
     decide:
       "Otvorte kontrolu platieb a rozhodnite, ktoré platby ponechať a ktoré vrátiť.",

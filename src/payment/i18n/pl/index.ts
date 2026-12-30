@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     unknown: "Brak danych",
   },
   reviewMail: {
+    methodsSubject: "Wysokie ryzyko na koncie {{id}}",
+    methodsIntro:
+      "W ciągu {{minutes}} minut próbowano płacić kilkoma metodami. Sprawdź próby i historię konta.",
+    earlierPayments: "Wcześniejsze opłacone zakupy",
+    method: "Metoda płatności",
     action: "Co zrobić",
     decide:
       "Otwórz przegląd płatności i zdecyduj, które płatności zatrzymać, a które zwrócić.",

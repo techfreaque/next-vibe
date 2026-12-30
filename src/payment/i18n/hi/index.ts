@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
     unknown: "अज्ञात",
   },
   reviewMail: {
+    methodsSubject: "खाते {{id}} पर उच्च जोखिम",
+    methodsIntro:
+      "{{minutes}} मिनट में कई भुगतान तरीकों से कोशिश की गई। कोशिशों और खाते के भुगतान इतिहास की जाँच करें।",
+    earlierPayments: "पहले के सफल भुगतान",
+    method: "भुगतान का तरीका",
     action: "क्या करें",
     decide: "भुगतान समीक्षा खोलें और तय करें कि कौन से भुगतान रखें और कौन से वापस करें।",
     verifyOutcome: "पेमेंट का रिकॉर्ड खोलकर उसमें दर्ज नतीजे की पुष्टि करें।",

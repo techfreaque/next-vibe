@@ -79,6 +79,7 @@ export const providerAttemptSchema = z.object({
   attemptedAt: z.iso.datetime().nullable(),
   recordedAt: z.iso.datetime(),
   status: attemptStatusSchema,
+  method: z.string().nullish(),
   reason: failureCodeSchema.nullable(),
   streetAvs: cardCheckSchema.nullable(),
   zipAvs: cardCheckSchema.nullable(),

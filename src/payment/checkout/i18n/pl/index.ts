@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Płatność kartą chwilowo nie odpowiada. Spróbuj za minutę albo zapłać krypto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Płatność za ten zakup jest już w trakcie realizacji przez polecenie zapłaty. Poczekaj na jej zakończenie, zanim spróbujesz ponownie.",
     failed: "Płatność nie przeszła. Możesz wybrać inną metodę.",
     title: "Przetwarzamy płatność",
     bank: "Polecenie zapłaty trwa zwykle od 2 do 5 dni roboczych. Niektóre banki potrzebują więcej czasu.",

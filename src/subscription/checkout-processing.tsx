@@ -66,7 +66,8 @@ export function CheckoutProcessing({
               : "processing.credits",
           )}
         </P>
-        {cardAvailable && checkout.paymentId && (
+        {checkout.bankDebit && <P>{t("processing.bankAlreadyPending")}</P>}
+        {!checkout.bankDebit && cardAvailable && checkout.paymentId && (
           <>
             <P className="mt-2">{t("processing.switchHelp")}</P>
             <Button

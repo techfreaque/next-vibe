@@ -23,7 +23,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { PaymentProvider } from "../../payment/enum";
+import { paymentTransactions, paymentWebhooks } from "../../payment/db";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../payment/enum";
 import type { CheckoutSessionParams } from "../../payment/providers/types";
 import {
   CREDIT_PACK_PRODUCT_IDS,
@@ -218,6 +219,47 @@ describe("pack purchase requires a live plan", () => {
       });
     }
   }
+
+  it("allows grace-period packs and refuses a second checkout while Whop ACH is pending", async () => {
+    await db.update(subscriptions).set({
+      status: SubscriptionStatus.PAST_DUE,
+      currentPeriodEnd: new Date(Date.now() - 3 * 86_400_000),
+      gracePeriodEndsAt: new Date(Date.now() + 4 * 86_400_000),
+    }).where(eq(subscriptions.userId, userId));
+    const request = () => CreditPurchaseRepository.createCheckoutSession(
+      { quantity: 1, productId: ProductIds.CREDIT_PACK, provider: PaymentProvider.NOWPAYMENTS, prefillPaymentEmail: true },
+      userId, leadId, "en-US", logger, purchaseT,
+    );
+    expect((await request()).success).toBe(true);
+    const checkout = `ch_${crypto.randomUUID()}`;
+    const event = `whop_${crypto.randomUUID()}`;
+    await db.insert(paymentTransactions).values({
+      userId, providerSessionId: checkout, provider: PaymentProvider.WHOP,
+      amount: "5.00", currency: "USD", mode: CheckoutMode.PAYMENT,
+      status: PaymentStatus.PENDING, metadata: { type: "credit_pack" },
+    });
+    try {
+      await db.insert(paymentWebhooks).values({
+        providerEventId: event,
+        eventType: "whop.ignored",
+        processed: true,
+        data: JSON.stringify({
+          type: "payment.pending",
+          data: { id: `pay_${crypto.randomUUID()}`, checkout_configuration_id: checkout, status: "pending", payment_method_type: "us_bank_account" },
+        }),
+      });
+      const before = capturedParams.length;
+      expect(await request()).toMatchObject({
+        success: false,
+        errorType: { errorCode: 409 },
+        message: "A bank debit for this item is already pending. Wait for it to clear before trying again.",
+      });
+      expect(capturedParams).toHaveLength(before);
+    } finally {
+      await db.delete(paymentWebhooks).where(eq(paymentWebhooks.providerEventId, event));
+      await db.delete(paymentTransactions).where(eq(paymentTransactions.providerSessionId, checkout));
+    }
+  });
 
   // Uses the retired large pack: webhooks for packs bought before the
   // retirement must still grant the credits fixed at checkout.

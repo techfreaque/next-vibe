@@ -2,9 +2,22 @@ import "server-only";
 
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ProductIds } from "@/products/repository-client";
+
+import type {
+  BillingIntervalValue,
+  SubscriptionPlanValue,
+} from "../../../subscription/enum";
+import { scopedTranslation } from "../../checkout/i18n";
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { PaymentProvider, PaymentStatus } from "../../enum";
 import { whopCheckoutIdSql } from "./api";
@@ -21,6 +34,41 @@ const payload = sql`${envelope}->'data'`;
 const paymentId = sql<string>`${payload}->>'id'`;
 const paymentMethod = sql<string | null>`${payload}->>'payment_method_type'`;
 
+const bankDebitPattern = "(^us_bank_account$|^nz_bank_account$|_debit$)";
+export function isBankDebit(method: string | null): boolean {
+  return method !== null && new RegExp(bankDebitPattern, "u").test(method);
+}
+
+type CheckoutItem =
+  | { productId: string }
+  | {
+      planId: typeof SubscriptionPlanValue;
+      billingInterval: typeof BillingIntervalValue;
+    };
+
+export function pendingBankDebitError(
+  locale: CountryLanguage,
+): ResponseType<never> {
+  const { t } = scopedTranslation.scopedT(locale);
+  return fail({
+    message: t("processing.bankAlreadyPending"),
+    errorType: ErrorResponseTypes.CONFLICT,
+    expected: true,
+  });
+}
+
+export async function checkPendingBankDebit(
+  userId: string,
+  item: CheckoutItem,
+  locale: CountryLanguage,
+): Promise<ResponseType<never> | undefined> {
+  const pending = await findDelayedWhopCheckout({
+    userId,
+    bankDebitItem: item,
+  });
+  return pending ? pendingBankDebitError(locale) : undefined;
+}
+
 // A checkout reservation is pending as soon as the link opens. Only a signed
 // payment.pending delivery proves the buyer submitted a delayed payment.
 // This also reads deliveries stored before the processing UI existed.
@@ -28,10 +76,25 @@ export async function findDelayedWhopCheckout(filters: {
   userId?: string;
   paymentId?: string;
   failedSince?: Date;
+  bankDebitItem?: CheckoutItem;
 }): Promise<DelayedWhopCheckout | null> {
   if (!filters.userId && !filters.paymentId) {
     return null;
   }
+  const metadata = paymentTransactions.metadata;
+  const item = filters.bankDebitItem;
+  const itemFilter = !item
+    ? undefined
+    : "productId" in item
+      ? and(
+          sql`${metadata}->>'type' = 'credit_pack'`,
+          sql`coalesce(${metadata}->>'productId', ${ProductIds.CREDIT_PACK}) = ${item.productId}`,
+        )
+      : and(
+          sql`${metadata}->>'type' = 'subscription'`,
+          sql`${metadata}->>'planId' = ${item.planId}`,
+          sql`${metadata}->>'billingInterval' = ${item.billingInterval}`,
+        );
   const [row] = await db
     .select({
       checkout: paymentTransactions,
@@ -74,6 +137,8 @@ export async function findDelayedWhopCheckout(filters: {
           ? eq(paymentTransactions.userId, filters.userId)
           : undefined,
         isNull(paymentTransactions.deletedUserRef),
+        itemFilter,
+        item ? sql`${paymentMethod} ~ ${bankDebitPattern}` : undefined,
         or(
           isNull(paymentTransactions.providerPaymentIntentId),
           eq(paymentTransactions.providerPaymentIntentId, paymentId),

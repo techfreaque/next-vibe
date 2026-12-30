@@ -157,6 +157,7 @@ export const whopPaymentFields = z.object({
     .optional(),
   payment_instrument: z
     .object({
+      payment_method_type: z.string().nullish(),
       card: whopFingerprintCardSchema
         .extend({ issuing_country: z.string().nullish() })
         .nullable()

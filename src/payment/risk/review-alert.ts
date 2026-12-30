@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
@@ -21,18 +22,21 @@ import {
 
 import { paymentTransactions } from "../db";
 import { scopedTranslation } from "../i18n";
+import { METHOD_REVIEW_WINDOW_MS } from "./attempt-rules";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
-export type RiskReviewReason = "clearScore" | "issuerFlag";
+export type RiskReviewReason = "clearScore" | "issuerFlag" | "methodVelocity";
 
 const claimKeys: Record<RiskReviewReason, string> = {
   clearScore: "riskReviewAlertedAt",
   issuerFlag: "issuerFlagReviewedAt",
+  methodVelocity: "methodVelocityAlertedAt",
 };
 
 const reviewSubjectTags: Record<RiskReviewReason, string> = {
   clearScore: "[clear-score]",
   issuerFlag: "[issuer-flag]",
+  methodVelocity: "[payment-methods]",
 };
 
 /** The account's card attempts, scores, blocks and linked accounts. */
@@ -89,7 +93,13 @@ export function composeRiskReviewAlertMail(
       ],
       details: [
         { label: t("reviewMail.payment"), value: input.paymentId },
-        { label: t("reviewMail.account"), value: input.userId.slice(0, 8) },
+        {
+          label: t("reviewMail.account"),
+          value:
+            input.reason === "methodVelocity"
+              ? input.userId
+              : input.userId.slice(0, 8),
+        },
       ],
     }),
   };
@@ -112,18 +122,48 @@ export async function sendRiskReviewAlert(
   }
   const key = claimKeys[input.reason];
   const payment = paymentTransactions;
-  const [claimed] = await db
-    .update(payment)
-    .set({
-      metadata: sql`coalesce(${payment.metadata}, '{}'::jsonb) || jsonb_build_object(${key}::text, now())`,
-    })
-    .where(
-      and(
-        eq(payment.id, input.paymentId),
-        sql`not (coalesce(${payment.metadata}, '{}'::jsonb) ? ${key}::text)`,
-      ),
-    )
-    .returning({ amount: payment.amount, currency: payment.currency });
+  const claimed = await db.transaction(async (tx) => {
+    if (input.reason === "methodVelocity") {
+      // Different provider events on one account can reach the same window
+      // concurrently, even when they belong to separate checkout rows.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, input.userId))
+        .for("no key update");
+      const [recent] = await tx
+        .select({ id: payment.id })
+        .from(payment)
+        .where(
+          and(
+            eq(payment.userId, input.userId),
+            gte(
+              sql`(${payment.metadata}->>${key}::text)::timestamptz`,
+              new Date(Date.now() - METHOD_REVIEW_WINDOW_MS).toISOString(),
+            ),
+          ),
+        )
+        .limit(1);
+      if (recent) {
+        return undefined;
+      }
+    }
+    const [row] = await tx
+      .update(payment)
+      .set({
+        metadata: sql`coalesce(${payment.metadata}, '{}'::jsonb) || jsonb_build_object(${key}::text, now())`,
+      })
+      .where(
+        and(
+          eq(payment.id, input.paymentId),
+          input.reason === "methodVelocity"
+            ? eq(payment.userId, input.userId)
+            : sql`not (coalesce(${payment.metadata}, '{}'::jsonb) ? ${key}::text)`,
+        ),
+      )
+      .returning({ amount: payment.amount, currency: payment.currency });
+    return row;
+  });
   if (!claimed) {
     return false;
   }

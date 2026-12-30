@@ -221,7 +221,11 @@ export function PaymentAttemptDossierWidget({
                   {(payment.providerAttempts ?? []).map((attempt) => (
                     <SectionGroup
                       key={attempt.id}
-                      title={t(`state.${attempt.status}`)}
+                      title={
+                        attempt.method
+                          ? `${t(`state.${attempt.status}`)} · ${attempt.method}`
+                          : t(`state.${attempt.status}`)
+                      }
                     >
                       <DetailGrid>
                         {attempt.network && (

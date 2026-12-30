@@ -29,6 +29,11 @@ export const translations = {
     unknown: "Unknown",
   },
   reviewMail: {
+    methodsSubject: "High risk on account {{id}}",
+    methodsIntro:
+      "Several payment methods were attempted within {{minutes}} minutes. Review the attempts and the account history.",
+    earlierPayments: "Earlier paid purchases",
+    method: "Payment method",
     action: "What to do",
     decide:
       "Open the payment review and decide which payments to keep or refund.",

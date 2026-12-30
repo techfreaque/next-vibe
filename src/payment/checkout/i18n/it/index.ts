@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Il pagamento con carta non risponde in questo momento. Riprova tra un minuto o paga in cripto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Per questo acquisto c’è già un addebito bancario in corso. Attendi che il pagamento si concluda prima di riprovare.",
     failed:
       "Il pagamento non è andato a buon fine. Puoi provare un altro metodo.",
     title: "Pagamento in elaborazione",

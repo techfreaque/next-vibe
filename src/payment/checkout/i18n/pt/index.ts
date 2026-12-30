@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "O pagamento com cartão está indisponível agora. Tente de novo em um minuto ou pague com criptomoedas.",
   },
   processing: {
+    bankAlreadyPending:
+      "Já existe um débito bancário pendente para esta compra. Aguarde a conclusão do pagamento antes de tentar novamente.",
     failed:
       "O pagamento não foi concluído. Você pode tentar outra forma de pagar.",
     title: "Pagamento em processamento",

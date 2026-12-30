@@ -11,6 +11,7 @@ import { z } from "zod";
 import { paymentAttemptAmountSchema } from "../../risk/attempt-activity";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import {
+  cardIdentityKey,
   whopCardDisplayKey,
   whopCardFingerprint,
   whopCardNumberKey,
@@ -23,6 +24,7 @@ import { type WhopPayment, whopPaymentFields } from "./api";
 
 export const whopAttemptEvidenceSchema = z.object({
   cardFingerprint: z.string().optional(),
+  methodKey: z.string().optional(),
   cardDisplayKey: z.string().optional(),
   /** Card number parts only; set on declines that carry no expiry too. */
   cardNumberKey: z.string().optional(),
@@ -55,6 +57,12 @@ export function cardholderComparisonKey(
     .digest("hex");
 }
 
+export function whopSavedMethodKey(
+  id: string | null | undefined,
+): string | undefined {
+  return id ? cardIdentityKey("whop-saved-method", id) : undefined;
+}
+
 export function whopAttemptEvidence(
   payment: WhopPayment,
   occurredAt: string | undefined,
@@ -68,6 +76,7 @@ export function whopAttemptEvidence(
   ].find((value) => value && Number.isFinite(Date.parse(value)));
   return {
     cardFingerprint: whopCardFingerprint(card),
+    methodKey: whopSavedMethodKey(payment.payment_method_id),
     cardDisplayKey: whopCardDisplayKey(card),
     cardNumberKey: whopCardNumberKey(card),
     cardholderTokens: cardholderTokenKeys(payment.billing_address?.name),

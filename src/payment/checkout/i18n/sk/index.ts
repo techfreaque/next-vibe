@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Platba kartou teraz neodpovedá. Skús to o minútu znova alebo zaplať kryptom.",
   },
   processing: {
+    bankAlreadyPending:
+      "Platba za tento nákup inkasom už prebieha. Pred ďalším pokusom počkajte na jej dokončenie.",
     failed: "Platba neprešla. Môžete zvoliť iný spôsob platby.",
     title: "Platba sa spracúva",
     bank: "Inkaso zvyčajne trvá 2 až 5 pracovných dní. Niektorým bankám to trvá dlhšie.",

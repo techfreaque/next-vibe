@@ -265,6 +265,8 @@ export const translations: typeof enTranslations = {
       "Pembayaran dengan kartu sedang tidak merespons. Coba lagi dalam satu menit atau bayar dengan kripto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Pembayaran lewat debit rekening untuk pembelian ini sedang diproses. Tunggu sampai selesai sebelum mencoba lagi.",
     failed: "Pembayaran tidak berhasil. Anda bisa mencoba metode lain.",
     title: "Pembayaran sedang diproses",
     bank: "Debit bank biasanya memakan waktu 2 hingga 5 hari kerja. Beberapa bank memerlukan waktu lebih lama.",

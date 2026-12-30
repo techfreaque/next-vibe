@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "Die Kartenzahlung antwortet gerade nicht. Versuch es in einer Minute erneut oder zahl mit Krypto.",
   },
   processing: {
+    bankAlreadyPending:
+      "Für diesen Kauf läuft bereits eine Lastschrift. Warte, bis die Zahlung abgeschlossen ist, bevor du es erneut versuchst.",
     failed:
       "Die Zahlung ist nicht durchgegangen. Du kannst eine andere Zahlungsart wählen.",
     title: "Zahlung wird verarbeitet",

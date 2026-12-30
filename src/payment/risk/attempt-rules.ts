@@ -398,3 +398,142 @@ export function summarizePaymentAttempts(
     hasMultipleUnrelatedCardholderNames(allNames);
   return counts;
 }
+
+export const METHOD_REVIEW_WINDOW_MS = 20 * 60_000;
+
+export interface PaymentMethodObservation {
+  paymentId: string;
+  checkoutId: string | null;
+  observedAt: Date;
+  methodAt?: Date;
+  submissionAt?: Date;
+  method: string | null;
+  instrument: string | null;
+  methodToken?: string | null;
+  /** A weaker key bridges sparse card deliveries without merging fingerprints. */
+  displayKey: string | null;
+  setup: boolean;
+}
+
+function methodFamily(method: string | null): string | null {
+  return method === "apple_pay" || method === "google_pay" ? "card" : method;
+}
+
+/** One alert for three evidenced instruments/methods, or four attempts across
+ * method families when at least one of the instruments was not identifiable. */
+export function detectPaymentMethodVelocity(
+  observations: readonly PaymentMethodObservation[],
+  observedAt: Date,
+): boolean {
+  const end = observedAt.getTime();
+  const recent = observations.filter((observation) => {
+    const time = (observation.methodAt ?? observation.observedAt).getTime();
+    return (
+      observation.observedAt.getTime() <= end &&
+      time >= end - METHOD_REVIEW_WINDOW_MS &&
+      time <= end
+    );
+  });
+  const resolved = recent.map((entry) => {
+    if (entry.instrument || !entry.method) {
+      return entry;
+    }
+    const aliases = new Set(
+      recent.flatMap((other) =>
+        other.instrument &&
+        methodFamily(other.method) === methodFamily(entry.method) &&
+        ((entry.methodToken && entry.methodToken === other.methodToken) ||
+          (entry.displayKey && entry.displayKey === other.displayKey) ||
+          (!entry.methodToken && other.paymentId === entry.paymentId))
+          ? [other.instrument]
+          : [],
+      ),
+    );
+    return {
+      ...entry,
+      instrument:
+        aliases.size === 1
+          ? ([...aliases][0] ?? null)
+          : (entry.methodToken ?? null),
+    };
+  });
+  const payments = resolved.filter(({ setup }) => !setup);
+  const setups = resolved.filter(({ setup }) => setup);
+  const related = (
+    left: PaymentMethodObservation,
+    right: PaymentMethodObservation,
+  ): boolean =>
+    left.checkoutId !== null &&
+    left.checkoutId === right.checkoutId &&
+    left.method === right.method &&
+    (!left.instrument ||
+      !right.instrument ||
+      left.instrument === right.instrument);
+  const attempts = [
+    ...payments.map((payment) => {
+      const setup = setups.find(
+        (candidate) => related(payment, candidate) && candidate.instrument,
+      );
+      return setup && !payment.instrument
+        ? { ...payment, instrument: setup.instrument }
+        : payment;
+    }),
+    ...setups.filter(
+      (setup) => !payments.some((payment) => related(setup, payment)),
+    ),
+  ];
+  const families = new Set(
+    attempts.flatMap(({ method }) => {
+      const family = methodFamily(method);
+      return family ? [family] : [];
+    }),
+  );
+  const instruments = new Set<string>();
+  const knownFamilies = new Set<string>();
+  for (const attempt of attempts) {
+    const { instrument, displayKey } = attempt;
+    const family = methodFamily(attempt.method);
+    if (!family) {
+      continue;
+    }
+    const aliases = displayKey
+      ? attempts.filter(
+          (other) =>
+            other.displayKey === displayKey && other.instrument !== null,
+        )
+      : [];
+    const key = instrument ?? aliases[0]?.instrument ?? displayKey;
+    if (key) {
+      instruments.add(`${family}:${key}`);
+      knownFamilies.add(family);
+    }
+  }
+  const minimumInstruments =
+    instruments.size +
+    [...families].filter((family) => !knownFamilies.has(family)).length;
+  const timestamped = new Set(
+    attempts
+      .filter(({ submissionAt }) => submissionAt)
+      .map(({ paymentId }) => paymentId),
+  );
+  const submitted = new Set(
+    attempts.flatMap(({ method, paymentId, submissionAt }) => {
+      if (!method || (!submissionAt && timestamped.has(paymentId))) {
+        return [];
+      }
+      return [
+        submissionAt ? `${paymentId}:${submissionAt.getTime()}` : paymentId,
+      ];
+    }),
+  );
+  return (
+    minimumInstruments >= 3 ||
+    (families.size >= 2 &&
+      minimumInstruments >= 2 &&
+      submitted.size >= 4 &&
+      attempts.some(
+        ({ method, instrument, displayKey }) =>
+          method && !instrument && !displayKey,
+      ))
+  );
+}

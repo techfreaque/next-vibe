@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Tidak diketahui",
   },
   reviewMail: {
+    methodsSubject: "Risiko tinggi pada akun {{id}}",
+    methodsIntro:
+      "Beberapa metode pembayaran dicoba dalam {{minutes}} menit. Periksa percobaan dan riwayat akun.",
+    earlierPayments: "Pembelian yang sudah dibayar",
+    method: "Metode pembayaran",
     action: "Yang perlu dilakukan",
     decide:
       "Buka peninjauan dan putuskan pembayaran mana yang akan dipertahankan atau dikembalikan.",

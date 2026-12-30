@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { IpNetwork } from "@/leads/geo/asn/network-type";
 
 import { paymentWebhooks } from "../../db";
-import { WHOP_PAYMENT_PREFIX } from "../provider-evidence";
+import { loadWhopMethodAttempts } from "../whop-attempts";
 import {
   attemptStatusSchema,
   cardCheck,
@@ -18,13 +18,6 @@ import {
 } from "./evidence";
 
 type Attempt = z.infer<typeof providerAttemptSchema>;
-const isoTimestamp = z.iso.datetime({ offset: true });
-const cardMethods = ["card", "apple_pay", "google_pay"];
-const whopFailureKinds = [
-  "invoice.payment_failed",
-  "payment_intent.payment_failed",
-  "whop.payment.canceled",
-];
 const stripeChargeKinds = [
   "charge.succeeded",
   "charge.failed",
@@ -37,13 +30,7 @@ const json = sql`case
   when pg_input_is_valid(${paymentWebhooks.data} #>> '{}', 'jsonb')
     then (${paymentWebhooks.data} #>> '{}')::jsonb
 end`;
-const whop = sql`(${json})->'data'`;
 const stripe = sql`(${json})->'data'->'object'`;
-
-function timestamp(value: string | null): string | null {
-  const parsed = isoTimestamp.safeParse(value);
-  return parsed.success ? new Date(parsed.data).toISOString() : null;
-}
 
 function append(
   result: Map<string, Map<string, Attempt>>,
@@ -65,6 +52,7 @@ function append(
     newer && older
       ? {
           ...newer,
+          method: newer.method ?? older.method,
           reason: newer.reason ?? older.reason,
           streetAvs: newer.streetAvs ?? older.streetAvs,
           zipAvs: newer.zipAvs ?? older.zipAvs,
@@ -97,84 +85,40 @@ function ordered(
 export async function loadWhopAttempts(
   ids: string[],
   lookup: (ip: string | null) => IpNetwork,
+  checkouts: string[],
 ): Promise<Map<string, Attempt[]>> {
-  if (!ids.length) {
-    return new Map();
-  }
-  const webhook = paymentWebhooks;
-  const payId = sql<string | null>`${whop}->>'id'`;
-  const rows = await db
-    .select({
-      id: webhook.id,
-      recordedAt: webhook.createdAt,
-      eventId: webhook.providerEventId,
-      kind: webhook.eventType,
-      payId,
-      method: sql<string | null>`${whop}->>'payment_method_type'`,
-      checkoutIp: sql<string | null>`${whop}->>'ip_address'`,
-      paidAt: sql<string | null>`${whop}->>'paid_at'`,
-      failedAt: sql<
-        string | null
-      >`coalesce(${whop}#>>'{whopAttempt,attemptedAt}', ${whop}->>'last_payment_attempt_at')`,
-      reason: sql<string | null>`${whop}->>'decline_code'`,
-      street: sql<
-        string | null
-      >`${whop}#>>'{verification_checks,address_line1}'`,
-      zip: sql<string | null>`${whop}#>>'{verification_checks,zip_code}'`,
-      threeDs: sql`${whop}->'three_ds_verified'`,
-      riskScore: sql`${whop}->'risk_score'`,
-    })
-    .from(webhook)
-    .where(sql`
-    (${inArray(
-      webhook.providerEventId,
-      ids.map((id) => WHOP_PAYMENT_PREFIX + id),
-    )}
-      and ${inArray(webhook.eventType, ["checkout.session.completed", "invoice.paid"])})
-    or (${inArray(webhook.eventType, whopFailureKinds)}
-      and left(${webhook.providerEventId}, 5) = 'whop_'
-      and ${inArray(payId, ids)})
-  `)
-    .orderBy(desc(webhook.createdAt), desc(webhook.id));
-
+  const rows = await loadWhopMethodAttempts({ intents: ids, checkouts });
   const result = new Map<string, Map<string, Attempt>>();
   for (const row of rows) {
-    if (!row.payId || (row.method && !cardMethods.includes(row.method))) {
-      continue;
-    }
-    const status =
-      row.kind === "whop.payment.canceled"
-        ? "canceled"
-        : whopFailureKinds.includes(row.kind)
-          ? "failed"
-          : "paid";
-    if (status === "paid" && row.eventId !== WHOP_PAYMENT_PREFIX + row.payId) {
-      continue;
-    }
-    const at = timestamp(status === "paid" ? row.paidAt : row.failedAt);
-    append(result, row.payId, `${status}:${at ?? row.id}`, {
+    // When the provider later supplies a method, the initial open object
+    // without method evidence is part of the same attempt.
+    const key =
+      row.status === "failed"
+        ? `${row.paymentId}:${row.attemptedAt.toISOString()}`
+        : row.paymentId;
+    const attempt: Attempt = {
       id: row.id,
-      attemptedAt: at,
-      recordedAt: row.recordedAt.toISOString(),
-      status,
-      reason:
-        status === "paid"
-          ? null
-          : (failureCodeSchema.safeParse(row.reason).data ?? null),
-      streetAvs: cardCheck(row.street),
-      zipAvs: cardCheck(row.zip),
+      attemptedAt: row.attemptedAt.toISOString(),
+      recordedAt: row.observedAt.toISOString(),
+      status: row.status,
+      method: row.method,
+      reason: failureCodeSchema.safeParse(row.failureCode).data ?? null,
+      streetAvs: row.streetAvs,
+      zipAvs: row.zipAvs,
       threeDs:
-        row.threeDs === true
-          ? "authenticated"
-          : row.threeDs === false
-            ? "not_verified"
-            : null,
-      providerRiskScore:
-        providerAttemptSchema.shape.providerRiskScore.safeParse(row.riskScore)
-          .data ?? null,
+        row.threeDs === null
+          ? null
+          : row.threeDs
+            ? "authenticated"
+            : "not_verified",
+      providerRiskScore: row.riskScore,
       providerRiskLevel: null,
-      network: row.checkoutIp ? lookup(row.checkoutIp) : undefined,
-    });
+      network: row.ip ? lookup(row.ip) : undefined,
+    };
+    append(result, row.paymentId, key, attempt);
+    if (row.checkoutId) {
+      append(result, row.checkoutId, key, attempt);
+    }
   }
   return ordered(result);
 }

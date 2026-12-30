@@ -25,6 +25,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { clientIpFromHeaders } from "@/leads/geo/lookup";
 import { GrowthJourneyRepository } from "@/leads/growth/repository";
+import { accountPriceLocale } from "@/payment/account-currency";
 
 import { openCheckoutWithFallback } from "../../payment/checkout/open";
 import { recordCheckoutOpened } from "../../payment/checkout/opened-event";
@@ -35,6 +36,7 @@ import {
   getCheckoutProviders,
 } from "../../payment/providers/availability";
 import type { CheckoutSessionResult } from "../../payment/providers/types";
+import { checkPendingBankDebit } from "../../payment/providers/whop/delayed-checkout";
 import { checkCardCheckout } from "../../payment/risk/card-block/state";
 import type {
   CreditsPurchasePostRequestOutput,
@@ -132,9 +134,19 @@ export class CreditPurchaseRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      const pending = await checkPendingBankDebit(
+        userId,
+        { productId: packProductId },
+        locale,
+      );
+      if (pending) {
+        return pending;
+      }
+
+      const priceLocale = await accountPriceLocale(userId, locale, logger);
       const product = productsRepository.getProduct(
         packProductId,
-        locale,
+        priceLocale,
         "one_time",
       );
       const totalAmount = product.price * data.quantity;
@@ -179,6 +191,7 @@ export class CreditPurchaseRepository {
             interval: "one_time",
             country,
             locale,
+            priceLocale,
             successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=credits`,
             cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=credits`,
             prefillEmail: data.prefillPaymentEmail,

@@ -677,6 +677,19 @@ export class PaymentRepository {
         })
         .returning({ id: paymentWebhooks.id });
 
+      if (provider === PaymentProvider.WHOP && !unexpectedWhop) {
+        try {
+          const { reviewWhopPaymentMethods } =
+            await import("./risk/method-review");
+          await reviewWhopPaymentMethods(body, logger);
+        } catch (error) {
+          logger.error("Whop payment method review failed", {
+            eventId: event.id,
+            error: parseError(error),
+          });
+        }
+      }
+
       if (!webhookRow) {
         // Either already processed or being processed by another request
         logger.debug("Webhook already recorded, skipping", {

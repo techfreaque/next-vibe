@@ -49,6 +49,7 @@ import {
 import { readWhopRefundIntent } from "../../refund/eligibility";
 import { PaymentRepository } from "../../repository";
 import { loadCardPaymentsBlock } from "../../risk/card-block/state";
+import * as riskReview from "../../risk/review-alert";
 import { protectiveRefundPayments } from "../../risk/protective-refund/db";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import {
@@ -59,6 +60,7 @@ import * as whopRules from "../../risk/hold-review/whop-rules";
 import * as whopApi from "./api";
 import { cardholderComparisonKey } from "./attempt-evidence";
 import { switchDelayedWhopCheckout } from "./card-switch";
+import { checkPendingBankDebit } from "./delayed-checkout";
 import * as whopConfig from "./config";
 import { WhopProvider } from "./repository";
 import { encodeWhopSignatureHeaders, signWhopPayload } from "./signature";
@@ -894,6 +896,56 @@ it.each(["upgrade", "downgrade"])(
   },
 );
 
+it("reviews payment method changes on the signed attempt before any payment settles", async () => {
+  await pgliteReady;
+  const created = await createTestUser(`whop-methods-${crypto.randomUUID()}@example.test`);
+  if (!created.success) {
+    throw new Error("test user setup failed");
+  }
+  const userId = created.data.user.id;
+  const checkoutId = `ch_${crypto.randomUUID()}`;
+  const pay = () => `pay_${crypto.randomUUID()}`;
+  const mail = vi.spyOn(riskReview, "sendRiskReviewAlert").mockResolvedValue(true);
+  try {
+    await db.insert(paymentTransactions).values({
+      userId,
+      providerSessionId: checkoutId,
+      amount: "5.00",
+      currency: "USD",
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.PAYMENT,
+      metadata: { type: "credit_pack", productId: ProductIds.CREDIT_PACK },
+    });
+    const early = { checkout_configuration_id: checkoutId };
+    expect((await deliver("setup_intent.succeeded", {
+      ...early, id: `seti_${crypto.randomUUID()}`,
+      payment_method_type: "us_bank_account", payment_method_id: "payt_bank_1",
+    })).success).toBe(true);
+    expect((await deliver("payment.pending", {
+      ...early, id: pay(), status: "pending", payment_method_type: "us_bank_account",
+    })).success).toBe(true);
+    expect((await deliver("payment.created", {
+      ...early, id: pay(), status: "open", payment_method_type: "card",
+      payment_method_id: "payt_card",
+    })).success).toBe(true);
+    expect(mail).not.toHaveBeenCalled();
+    expect((await deliver("payment.created", {
+      ...early, id: pay(), status: "open", payment_method_type: "us_bank_account",
+      payment_method_id: "payt_bank_2",
+    })).success).toBe(true);
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail.mock.calls[0]?.[0]).toMatchObject({ userId, reason: "methodVelocity" });
+    expect(await checkPendingBankDebit(userId, { productId: ProductIds.CREDIT_PACK }, "en-US")).toMatchObject({
+      success: false, errorType: { errorCode: 409 },
+    });
+    const transactions = await db.select({ status: paymentTransactions.status })
+      .from(paymentTransactions).where(eq(paymentTransactions.userId, userId));
+    expect(transactions).toEqual([{ status: PaymentStatus.PENDING }]);
+  } finally {
+    await deleteTestUser(userId);
+  }
+});
+
 it.each([
   "settles",
   "fails",
@@ -901,7 +953,7 @@ it.each([
   "cancels before pending",
   "card first",
   "debit first",
-])("handles a delayed SEPA debit that %s", async (outcome) => {
+])("handles a delayed payment that %s", async (outcome) => {
   await pgliteReady;
   const created = await createTestUser(
     `whop-delayed-${crypto.randomUUID()}@example.test`,
@@ -914,6 +966,8 @@ it.each([
   const nonce = crypto.randomUUID();
   const checkoutId = `ch_debit_${nonce}`;
   const cardCheckoutId = `ch_card_${nonce}`;
+  const bankDebit = outcome !== "card first" && outcome !== "debit first";
+  const item = { planId: SubscriptionPlan.SUBSCRIPTION, billingInterval: BillingInterval.MONTHLY };
   const debitId = `pay_debit_${nonce}`;
   const cardId = `pay_card_${nonce}`;
   const debitMembership = `mem_debit_${nonce}`;
@@ -992,7 +1046,7 @@ it.each([
       id: debitId,
       status: "pending",
       substatus: "pending",
-      payment_method_type: "sepa_debit",
+      payment_method_type: bankDebit ? "sepa_debit" : "paypal",
       paid_at: null,
       billing_reason: "subscription_create",
       currency: "eur",
@@ -1001,6 +1055,7 @@ it.each([
       membership_id: debitMembership,
       metadata,
     };
+    expect(await checkPendingBankDebit(userId, item, "en-US")).toBeUndefined();
     expect(await findUnpaidCheckout(userId)).toBeNull();
     if (outcome === "cancels before pending") {
       expect(
@@ -1026,9 +1081,17 @@ it.each([
     expect(await findUnpaidCheckout(userId)).toMatchObject({
       status: outcome === "cancels before pending" ? "failed" : "processing",
       kind: "subscription",
-      bankDebit: true,
+      bankDebit,
       paymentId: debitId,
     });
+    if (bankDebit && outcome !== "cancels before pending") {
+      const refusal = await checkPendingBankDebit(userId, item, "en-US");
+      expect(refusal).toMatchObject({ success: false, errorType: { errorCode: 409 } });
+      expect(await checkPendingBankDebit(userId, { ...item, billingInterval: BillingInterval.YEARLY }, "en-US")).toBeUndefined();
+      expect(await switchDelayedWhopCheckout(userId, debitId, "en-US", logger)).toMatchObject({
+        success: false, errorType: { errorCode: 409 },
+      });
+    }
     expect(
       await db
         .select()
@@ -1071,6 +1134,7 @@ it.each([
         .from(paymentTransactions)
         .where(eq(paymentTransactions.providerPaymentIntentId, debitId));
       expect(attempt?.status).toBe(PaymentStatus.FAILED);
+      expect(await checkPendingBankDebit(userId, item, "en-US")).toBeUndefined();
       expect(
         mail.mock.calls.filter(([params]) =>
           params.subject.endsWith("payment did not go through"),
@@ -1097,6 +1161,7 @@ it.each([
       expect(settled.success, JSON.stringify(settled)).toBe(true);
       expect((await deliver("payment.succeeded", paid)).success).toBe(true);
       expect(await findUnpaidCheckout(userId)).toBeNull();
+      expect(await checkPendingBankDebit(userId, item, "en-US")).toBeUndefined();
       expect(
         await packsFor(
           subscriptionRenewalSessionKey(debitMembership, end.getTime()),

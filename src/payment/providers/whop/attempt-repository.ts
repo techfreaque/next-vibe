@@ -223,6 +223,7 @@ export async function recordWhopFailure(
       data.whopAttempt;
     const whopAttempt = sameAttempt
       ? {
+          methodKey: incomingAttempt.methodKey ?? priorAttempt?.methodKey,
           cardDisplayKey:
             incomingAttempt.cardDisplayKey ?? priorAttempt?.cardDisplayKey,
           cardFingerprint:
@@ -311,6 +312,7 @@ export async function recordWhopFailure(
         priorAttempt?.attemptedAt === whopAttempt.attemptedAt &&
         priorAttempt?.cardFingerprint === whopAttempt.cardFingerprint &&
         priorAttempt?.cardDisplayKey === whopAttempt.cardDisplayKey &&
+        priorAttempt?.methodKey === whopAttempt.methodKey &&
         priorAttempt?.cardNumberKey === whopAttempt.cardNumberKey &&
         JSON.stringify(priorAttempt?.cardholderTokens) ===
           JSON.stringify(whopAttempt.cardholderTokens) &&

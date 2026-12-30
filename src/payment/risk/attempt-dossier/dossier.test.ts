@@ -38,6 +38,8 @@ const ambiguousPayment = crypto.randomUUID();
 const unobservedPayment = crypto.randomUUID();
 const refundId = crypto.randomUUID();
 const declinedAccount = crypto.randomUUID();
+const achUser = crypto.randomUUID();
+const achCheckout = crypto.randomUUID();
 const cryptoAccount = crypto.randomUUID();
 const paidCrypto = crypto.randomUUID();
 const pendingCrypto = crypto.randomUUID();
@@ -117,6 +119,14 @@ beforeAll(async () => {
     insert into payment_transactions values
       ('${paidCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', 'pi_fixture', '${PaymentStatus.SUCCEEDED}', '2025-02-05', null, 24.50, 'PLN'),
       ('${pendingCrypto}', '${cryptoAccount}', null, '${PaymentProvider.NOWPAYMENTS}', null, '${PaymentStatus.PENDING}', '2025-02-06', null, 24.50, 'PLN');
+    alter table payment_transactions add column provider_session_id text;
+    insert into users values ('${achUser}', '2025-01-01');
+    insert into payment_transactions (id,user_id,provider,status,created_at,provider_session_id)
+      values ('${achCheckout}','${achUser}','${PaymentProvider.WHOP}','${PaymentStatus.PENDING}','2025-02-01','ch_debit_fixture');
+    insert into payment_webhooks (provider_event_id,event_type,data,created_at)
+      values ('whop_debit_fixture','whop.payment.pending',
+      '{"type":"payment.pending","data":{"id":"pay_debit_fixture","checkout_configuration_id":"ch_debit_fixture","payment_method_type":"us_bank_account","status":"pending"}}',
+      '2025-02-01 10:00:00');
     insert into free_pool_claims values
       ('user:${target}', 'related', 0, 'fixture-anchor', '2025-01-01'),
       ('user:${peer}', 'related', 0, 'fixture-anchor', '2025-01-01'),
@@ -176,6 +186,15 @@ it("enforces admin targeting before returning any account evidence", async () =>
   expect(await lookup({ userId: unlinked, page: 1 })).toMatchObject({
     success: true,
     data: { payments: [], block: null, relatedUserIds: [] },
+  });
+});
+
+it("shows a signed ACH attempt linked only by checkout ID", async () => {
+  expect(await lookup({ userId: achUser, page: 1 })).toMatchObject({
+    success: true,
+    data: {
+      payments: [{ id: achCheckout, providerAttempts: [{ method: "us_bank_account", status: "pending" }] }],
+    },
   });
 });
 

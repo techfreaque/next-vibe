@@ -73,6 +73,7 @@ export class PaymentAttemptDossierRepository {
           .select({
             id: payment.id,
             provider: payment.provider,
+            checkout: payment.providerSessionId,
             status: payment.status,
             amount: payment.amount,
             currency: payment.currency,
@@ -157,7 +158,15 @@ export class PaymentAttemptDossierRepository {
       const refund = paymentRefunds;
       const [whop, stripe, refunds, relatedUsers, signupNetwork] =
         await Promise.all([
-          loadWhopAttempts(intents(PaymentProvider.WHOP), lookup),
+          loadWhopAttempts(
+            intents(PaymentProvider.WHOP),
+            lookup,
+            selected.flatMap(({ provider, checkout, intent }) =>
+              provider === PaymentProvider.WHOP && checkout && !intent
+                ? [checkout]
+                : [],
+            ),
+          ),
           loadStripeAttempts(intents(PaymentProvider.STRIPE)),
           selected.length
             ? db
@@ -213,8 +222,11 @@ export class PaymentAttemptDossierRepository {
               : row.provider === PaymentProvider.STRIPE
                 ? stripe
                 : undefined;
+          const attemptKey =
+            row.intent ??
+            (row.provider === PaymentProvider.WHOP ? row.checkout : null);
           const providerAttempts =
-            attempts && row.intent ? (attempts.get(row.intent) ?? []) : [];
+            attempts && attemptKey ? (attempts.get(attemptKey) ?? []) : [];
           const paid = providerAttempts.find(
             (attempt) => attempt.status === "paid",
           );

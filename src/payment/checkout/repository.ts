@@ -41,6 +41,7 @@ import {
   getCheckoutProviders,
 } from "../providers/availability";
 import type { CheckoutSessionResult } from "../providers/types";
+import { checkPendingBankDebit } from "../providers/whop/delayed-checkout";
 import type {
   CheckoutRequestOutput,
   CheckoutResponseOutput,
@@ -221,6 +222,18 @@ export class SubscriptionCheckoutRepository {
           }),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
+      }
+
+      const pending = await checkPendingBankDebit(
+        user.id,
+        {
+          planId: data.planId,
+          billingInterval: data.billingInterval,
+        },
+        locale,
+      );
+      if (pending) {
+        return pending;
       }
 
       // Generate callback token for webhook verification
