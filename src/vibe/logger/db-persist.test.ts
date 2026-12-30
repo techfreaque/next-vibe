@@ -9,12 +9,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
-import type { SQL } from "drizzle-orm";
+import { DrizzleQueryError, type SQL } from "drizzle-orm";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { scopedTranslation } from "../core/i18n/shared";
 import { wrapErrorResponse } from "../core/route/next-response";
 import { ErrorResponseTypes, fail } from "../core/route/response.schema";
+import {
+  databaseFailureDiagnostics,
+  databaseUnavailableEvidence,
+} from "../database/error-diagnostics";
+import { createLogger } from "./create-logger";
 import type {
   normalizeForFingerprint as normalizeForFingerprintFn,
   persistErrorLog as persistErrorLogFn,
@@ -183,6 +188,47 @@ function occurrencesFor(message: string): number {
 }
 
 describe("persistErrorLog", () => {
+  it("groups a database disconnect across SQL, paths, levels and a translated API response", async () => {
+    const disconnect = Object.assign(new Error("connect failed"), {
+      code: "ECONNREFUSED",
+    });
+    const failedQuery = new DrizzleQueryError("select 1", [], disconnect);
+    const message = `Database unavailable (${hostBoxLabel()})`;
+    const before = upserts.length;
+
+    persistErrorLog("error", "Could not read the document", failedQuery, [
+      { path: "/en-US/story" },
+    ], "en-US");
+    persistErrorLog("warn", "Read will be retried", undefined, [
+      { what: "look up active session", ...databaseFailureDiagnostics(disconnect) },
+    ], "de-DE");
+    const { t } = scopedTranslation.scopedT("en-US");
+    const apiFailure = {
+      ...fail({
+        message: t("errors.internalDetail", { error: "session unavailable" }),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      }),
+      ...databaseUnavailableEvidence(failedQuery),
+    };
+    const response = wrapErrorResponse(apiFailure, createLogger(false, "en-US", persistErrorLog), "en-US");
+    expect(response.headers.get("x-vibe-handled-outcome")).toBe("database-unavailable");
+    await waitForOccurrences(3);
+
+    const rows = upserts.slice(before);
+    expect(rows.map((row) => row.message)).toEqual([message, message, message]);
+    expect(new Set(rows.map((row) => row.fingerprint)).size).toBe(1);
+    expect(rows.flatMap((row) => row.recentEvidence ?? [])).toEqual([
+      expect.objectContaining({ level: "error", places: "story" }),
+      expect.objectContaining({ level: "warn", places: "look up active session" }),
+      expect.objectContaining({ level: "error" }),
+    ]);
+
+    persistErrorLog("error", "Provider connection failed", disconnect, [], "en-US");
+    persistErrorLog("error", "Query is broken", new DrizzleQueryError("select 2", [], Object.assign(new Error("missing column"), { code: "42703" })), [], "en-US");
+    await waitForOccurrences(2);
+    expect(upserts.slice(-2).every((row) => row.fingerprint !== rows[0]?.fingerprint)).toBe(true);
+  });
+
   it("groups a replay gap by channel class and retains the latest occurrence", async () => {
     const message = "[client] [WS Client] Replay gap has no recovery handler";
     const first = {

@@ -48,12 +48,19 @@ import {
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
-import { throwErrorResponse } from "../../core/route/error-response-error";
+import {
+  ErrorResponseError,
+  throwErrorResponse,
+} from "../../core/route/error-response-error";
 import type {
   ErrorResponseType,
   ResponseType,
   SuccessResponseType,
 } from "../../core/route/response.schema";
+import {
+  DATABASE_UNAVAILABLE,
+  databaseUnavailableEvidence,
+} from "../../database/error-diagnostics";
 import {
   foreignScriptRejectionOutcome,
   presentedLeadDiagnosticTag,
@@ -1250,12 +1257,14 @@ export class AuthRepository {
         context.platform === Platform.NEXT_PAGE ||
         context.platform === Platform.NEXT_API
       ) {
-        const sessionState = await AuthRepository.validateWebSession(
+        const session = await AuthRepository.validateWebSession(
           token,
           verifyResult.data.id,
           logger,
           context.locale,
         );
+        const sessionState =
+          typeof session === "string" ? session : "unavailable";
         if (sessionState === "idle" && context.platform === Platform.NEXT_API) {
           const { t } = scopedTranslation.scopedT(context.locale);
           // Keep the cookie until a document navigates to sign-in. The
@@ -1276,7 +1285,7 @@ export class AuthRepository {
               : "web-session-unavailable",
           );
           if (
-            sessionState === "unavailable" &&
+            typeof session !== "string" &&
             context.platform === Platform.NEXT_API
           ) {
             // Nobody knows whether this person is signed in. Answering as a
@@ -1284,10 +1293,13 @@ export class AuthRepository {
             // not exist (prod oFvQ2kv69TgWprRK, 4e39mBdCPPWtxfA_ 2026-12-23,
             // database outage), so the request fails and can be repeated.
             const { t } = scopedTranslation.scopedT(context.locale);
-            return fail({
-              message: t("errors.session_retrieval_failed"),
-              errorType: ErrorResponseTypes.DATABASE_ERROR,
-            });
+            return {
+              ...fail({
+                message: t("errors.session_retrieval_failed"),
+                errorType: ErrorResponseTypes.DATABASE_ERROR,
+              }),
+              ...session,
+            };
           }
           logger.debug("Session validation failed - returning public user", {
             sessionState,
@@ -1423,7 +1435,7 @@ export class AuthRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<SessionActivityState | "unavailable"> {
+  ): Promise<SessionActivityState | { [DATABASE_UNAVAILABLE]?: true }> {
     try {
       const { t: sessionT } = sessionScopedTranslation.scopedT(locale);
       const sessionResult = await SessionRepository.findByToken(
@@ -1434,7 +1446,7 @@ export class AuthRepository {
         return sessionResult.errorType.errorKey ===
           ErrorResponseTypes.NOT_FOUND.errorKey
           ? "invalid"
-          : "unavailable";
+          : { [DATABASE_UNAVAILABLE]: sessionResult[DATABASE_UNAVAILABLE] };
       }
 
       const session = sessionResult.data;
@@ -1467,8 +1479,9 @@ export class AuthRepository {
 
       return "valid";
     } catch (error) {
-      logger.error("Session validation failed", parseError(error));
-      return "unavailable";
+      const failure = parseError(error);
+      logger.error("Session validation failed", failure);
+      return databaseUnavailableEvidence(failure);
     }
   }
 
@@ -1530,11 +1543,7 @@ export class AuthRepository {
       authResult.errorType.errorKey ===
         ErrorResponseTypes.DATABASE_ERROR.errorKey
     ) {
-      const { t } = scopedTranslation.scopedT(context.locale);
-      return throwErrorResponse(
-        t("errors.session_retrieval_failed"),
-        ErrorResponseTypes.DATABASE_ERROR,
-      );
+      return Promise.reject(new ErrorResponseError(authResult));
     }
 
     try {

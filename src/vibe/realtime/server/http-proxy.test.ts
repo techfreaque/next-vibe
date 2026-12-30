@@ -19,11 +19,13 @@ import {
 } from "bun:test";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import { DATABASE_UNAVAILABLE } from "../../database/error-diagnostics";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import {
   EXTERNAL_SERVICE_ERROR_READINESS,
+  HANDLED_OUTCOME_DATABASE_UNAVAILABLE,
   HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   HANDLED_OUTCOME_HEADER,
   HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
@@ -85,6 +87,17 @@ beforeAll(() => {
             headers: requestId ? { "x-request-id": requestId } : undefined,
           },
         );
+      }
+      if (path === "/api/en-US/database-unavailable") {
+        return Response.json({ success: false }, {
+          status: 500,
+          headers: {
+            [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_DATABASE_UNAVAILABLE,
+            "x-request-id": new URL(req.url).search
+              ? "unrelated-id"
+              : (req.headers.get("x-request-id") ?? ""),
+          },
+        });
       }
       if (path === "/api/en-GLOBAL/v1/chat/completions") {
         return Response.json(
@@ -367,6 +380,25 @@ it("correlates framework API failures and preserves the upstream responses", asy
       upstreamRequestIdMatched: true,
     }),
   );
+});
+
+it("carries a database outage only from a correlated renderer response", async () => {
+  const error = mock<EndpointLogger["error"]>();
+  const context = { nextPort, logger: { ...logger, error }, isShuttingDown: (): boolean => false };
+  for (const suffix of ["", "?unrelated=1"]) {
+    const response = await handleHttpProxy(new Request(
+      `http://127.0.0.1:3000/api/en-US/database-unavailable${suffix}`,
+      { headers: { "x-request-id": "database-outage-fixture" } },
+    ), context);
+    expect(response.status).toBe(500);
+    expect(response.headers.has(HANDLED_OUTCOME_HEADER)).toBe(false);
+    expect(await response.json()).toEqual({ success: false });
+  }
+  expect(error.mock.calls.map(([, detail]) =>
+    detail && typeof detail === "object" && DATABASE_UNAVAILABLE in detail
+      ? detail[DATABASE_UNAVAILABLE]
+      : undefined,
+  )).toEqual([true, undefined]);
 });
 
 it("correlates missing and rewritten development modules", async () => {

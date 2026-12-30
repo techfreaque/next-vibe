@@ -349,6 +349,7 @@ export class UnifiedTaskRunnerRepository {
           UnifiedTaskRunnerRepository.logger!.error(
             `Task runner failed: ${task.name}`,
             errorObj,
+            { taskName: task.name },
           );
           UnifiedTaskRunnerRepository.markTaskAsFailed(
             task.name,

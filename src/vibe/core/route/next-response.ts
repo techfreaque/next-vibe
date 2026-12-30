@@ -14,6 +14,7 @@ import {
 } from "@/env/constants";
 
 import { parseStorageFileRef } from "../../agent/chat/storage/storage-url";
+import { DATABASE_UNAVAILABLE } from "../../database/error-diagnostics";
 import {
   describeHttpCaller,
   foreignScriptRejectionOutcome,
@@ -38,6 +39,7 @@ import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
 import {
+  HANDLED_OUTCOME_DATABASE_UNAVAILABLE,
   HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   HANDLED_OUTCOME_HEADER,
 } from "../../realtime/core/proxy-timing";
@@ -301,6 +303,10 @@ export function wrapErrorResponse(
   // calling an account-only endpoint, empty path params, version skew), so
   // they stay visible at warn. 5xx is an unexpected server failure.
   const errorCode = error.errorType.errorCode;
+  const databaseUnavailable =
+    errorCode >= 500 &&
+    DATABASE_UNAVAILABLE in error &&
+    error[DATABASE_UNAVAILABLE] === true;
   const requestMeta = request ? describeRequestForLog(request) : undefined;
   const refusalClass = `http-${errorCode}:${error.errorType.errorKey}`;
   const source = httpFailureSource(error);
@@ -370,6 +376,7 @@ export function wrapErrorResponse(
     ...(error.allowance ? { allowance: { ...error.allowance } } : {}),
   };
   const logMeta = {
+    ...(databaseUnavailable && { [DATABASE_UNAVAILABLE]: true }),
     ...classMeta,
     ...refusalMeta,
     method: requestMeta?.method ?? null,
@@ -534,6 +541,11 @@ export function wrapErrorResponse(
   // tells the Bun proxy not to log the same 5xx a third time.
   return NextResponse.json(validationResult.data, {
     status: error.errorType.errorCode,
+    ...(databaseUnavailable && {
+      headers: {
+        [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_DATABASE_UNAVAILABLE,
+      },
+    }),
     ...(error.errorType.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey && {
       headers: {

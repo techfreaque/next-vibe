@@ -30,6 +30,7 @@ import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { isReadInBody } from "../../core/definition/private-read";
 import { bodyWorkBudget } from "../../core/route/body-limit";
 import { parseError } from "../../core/utils/parse-error";
+import { DATABASE_UNAVAILABLE } from "../../database/error-diagnostics";
 import {
   getVisitorTelemetryEndpoint,
   TELEMETRY_PROXY_COOKIE_HEADER,
@@ -60,6 +61,7 @@ import {
 } from "../../platforms/web/middleware/tools-document";
 import {
   EXTERNAL_SERVICE_ERROR_READINESS,
+  HANDLED_OUTCOME_DATABASE_UNAVAILABLE,
   HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   HANDLED_OUTCOME_HEADER,
   HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
@@ -973,6 +975,11 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
           : "uncorrelated-upstream-response",
     };
     logger.error("[Proxy] Upstream returned an HTTP failure", {
+      ...(status >= 500 &&
+        upstreamRequestIdMatched &&
+        handledOutcome === HANDLED_OUTCOME_DATABASE_UNAVAILABLE && {
+          [DATABASE_UNAVAILABLE]: true,
+        }),
       ...occurrenceEvidence,
       occurrenceEvidence,
       path: sanitizeRoutePath(url.pathname),

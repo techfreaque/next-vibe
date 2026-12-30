@@ -3,7 +3,32 @@ import { DatabaseError } from "pg";
 
 import { checkoutTimeoutEvidence } from "./checkout-evidence";
 import { pgliteQueryFailureContext } from "./pglite-pool-client";
-import { isTransientConnectError } from "./pool";
+import { isConnectionLoss, isTransientConnectError } from "./pool";
+
+/** Internal evidence carried across log and response wrappers, never supplied by a client. */
+export const DATABASE_UNAVAILABLE = Symbol("database-unavailable");
+
+export function databaseUnavailableEvidence(error: Error): {
+  [DATABASE_UNAVAILABLE]?: true;
+} {
+  for (
+    let cause: Error | undefined = error, depth = 0;
+    cause && depth < 8;
+    depth++
+  ) {
+    if (
+      (cause instanceof DrizzleQueryError ||
+        cause instanceof DatabaseError ||
+        // parseError preserves the Drizzle message and its native cause.
+        cause.message.startsWith("Failed query: ")) &&
+      isConnectionLoss(cause)
+    ) {
+      return { [DATABASE_UNAVAILABLE]: true };
+    }
+    cause = cause.cause instanceof Error ? cause.cause : undefined;
+  }
+  return {};
+}
 
 export function leadEmailUniqueViolation(
   error: Error,
@@ -26,6 +51,7 @@ export function leadEmailUniqueViolation(
 /** Drizzle errors include bound values in their messages. Report only the
  * operation and driver diagnostics on paths that handle identity data. */
 export function databaseFailureDiagnostics(error: Error): {
+  [DATABASE_UNAVAILABLE]?: true;
   errorType: string;
   databaseCode?: string;
   constraint?: string;
@@ -68,6 +94,7 @@ export function databaseFailureDiagnostics(error: Error): {
         )?.[1]
       : undefined;
   return {
+    ...(isConnectionLoss(error) ? { [DATABASE_UNAVAILABLE]: true } : {}),
     errorType: driver.name,
     databaseCode,
     constraint: driver instanceof DatabaseError ? driver.constraint : undefined,

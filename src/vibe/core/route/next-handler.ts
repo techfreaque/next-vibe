@@ -25,6 +25,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { databaseUnavailableEvidence } from "../../database/error-diagnostics";
 import { isGoogleUserTriggeredFetcher } from "../../identity/middleware/lead-id/crawler-ranges";
 import { isEngagementEndpointPath } from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
@@ -894,18 +895,19 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       }
 
       // Handle unexpected errors
-      logger.error("Unexpected error in Next.js handler", parseError(error));
+      const failure = parseError(error);
+      logger.error("Unexpected error in Next.js handler", failure);
       const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
-      return respondWithError(
-        // `errorTypes.internal_error` is the generic ErrorResponseTypes label
-        // and renders param-free, so the thrown detail gets its own key.
-        fail({
+      // The generic internal error label renders without parameters.
+      return respondWithError({
+        ...fail({
           message: sharedT("errors.internalDetail", {
-            error: parseError(error).message,
+            error: failure.message,
           }),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         }),
-      );
+        ...databaseUnavailableEvidence(failure),
+      });
     } finally {
       if (traceAbort) {
         request.signal.removeEventListener("abort", traceAbort);

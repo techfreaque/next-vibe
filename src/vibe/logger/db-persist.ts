@@ -9,6 +9,10 @@ import { setInterval } from "node:timers";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { checkoutTimeoutEvidence } from "../database/checkout-evidence";
 import { resolveEffectiveDatabaseUrl } from "../database/effective-url";
+import {
+  DATABASE_UNAVAILABLE,
+  databaseUnavailableEvidence,
+} from "../database/error-diagnostics";
 import { RunningTaskRegistry } from "../tasks/watchdog/registry";
 import {
   errorLogs,
@@ -23,7 +27,11 @@ import {
   INVALID_MODEL_TOOL_ARGS,
   TOOL_CALL_FAILED,
 } from "./fingerprint-evidence";
-import { fingerprintFromSource } from "./fingerprint-identity";
+import {
+  fingerprintFields,
+  fingerprintFromSource,
+  normalizeEndpointTemplate,
+} from "./fingerprint-identity";
 import { hostBoxLabel } from "./host-box";
 import {
   formatHostCpuStealWarningMessage,
@@ -472,6 +480,12 @@ function enqueueRow(row: PendingRow): void {
   try {
     spool ??= openErrorSpool(spoolDirectory());
     startErrorLogReplay();
+    if (row.message.startsWith(DATABASE_UNAVAILABLE_MESSAGE_PREFIX)) {
+      // Keep every sample available for replay before updating the group.
+      spool.append(row);
+      void drainStoredLogs();
+      return;
+    }
     const now = Date.now();
     const last = lastWriteAt.get(row.fingerprint);
     if (last !== undefined && now - last < COALESCE_MS) {
@@ -626,6 +640,8 @@ export function persistErrorLog(
   }
 }
 
+const DATABASE_UNAVAILABLE_MESSAGE_PREFIX = "Database unavailable (";
+
 function buildRow(
   level: ErrorLogLevel,
   message: string,
@@ -653,6 +669,15 @@ function buildRow(
   // Read the trusted server symbol before occurrence-evidence extraction
   // copies only string keys. Otherwise refusals split by caller metadata.
   const httpFingerprint = httpRefusalFingerprint(collected);
+  const databaseUnavailable =
+    collected.some(
+      (entry) =>
+        isMetadataRecord(entry) &&
+        DATABASE_UNAVAILABLE in entry &&
+        entry[DATABASE_UNAVAILABLE] === true,
+    ) ||
+    (error instanceof Error &&
+      databaseUnavailableEvidence(error)[DATABASE_UNAVAILABLE] === true);
   // Per-occurrence signals go to recent_evidence, never into the fingerprint.
   const { meta: allMeta, evidence: loggedEvidence } =
     takeOccurrenceEvidence(collected);
@@ -668,7 +693,18 @@ function buildRow(
       ? truncate(sanitizeLogText(options.stackTrace), MAX_STACK_LENGTH)
       : null);
   const causes = error instanceof Error ? errorDiagnostics(error) : undefined;
+  const outageNode = databaseUnavailable ? hostBoxLabel() : undefined;
+  const outageMessage =
+    outageNode === undefined
+      ? undefined
+      : `${DATABASE_UNAVAILABLE_MESSAGE_PREFIX}${outageNode})`;
   const sourceFingerprint =
+    (outageMessage === undefined
+      ? undefined
+      : createHash("sha256")
+          .update(outageMessage)
+          .digest("base64url")
+          .slice(0, 16)) ??
     httpFingerprint ??
     fingerprintFromEvidence(
       level,
@@ -749,6 +785,33 @@ function buildRow(
   if (checkout) {
     serializedMeta.push(serializeLogValue({ pgCheckoutTimeout: checkout }));
   }
+  if (outageNode !== undefined) {
+    const fields = fingerprintFields(serializedMeta);
+    const places = [
+      "endpointPath",
+      "path",
+      "route",
+      "endpoint",
+      "taskName",
+      "what",
+    ]
+      .map((key) => fields.get(key))
+      .filter((value) => typeof value === "string")
+      .map((value) => normalizeEndpointTemplate(value))
+      .filter((value) => value !== null && value !== "");
+    serializedMeta.push({
+      databaseUnavailableNode: outageNode,
+      databaseUnavailableMessage: truncatedMessage,
+      databaseUnavailableLevel: level,
+    });
+    serializedMeta.push({ databaseUnavailablePlaces: [...new Set(places)] });
+    evidence = {
+      ...evidence,
+      level,
+      message: truncatedMessage,
+      places: places.join(", "),
+    };
+  }
   if (storedTemplate !== undefined) {
     serializedMeta.push(
       serializeLogValue({ logMessageTemplate: storedTemplate }),
@@ -799,7 +862,7 @@ function buildRow(
       : truncatedMessage;
 
   return {
-    message: storedMessage,
+    message: outageMessage ?? storedMessage,
     errorType,
     stackTrace,
     // jsonb would store nested Errors as `{}` - keep message/stack/cause.
@@ -825,6 +888,22 @@ async function upsertErrorLog(
   const { recordErrorLogDaily } = await import("./error-monitor/daily");
   const { upsertedMetadataSql } =
     await import("./error-monitor/cleared-details");
+  const outage = row.message.startsWith(DATABASE_UNAVAILABLE_MESSAGE_PREFIX);
+  const mergedOutageMetadata = sql`(
+    SELECT coalesce(jsonb_agg(entry ORDER BY position), '[]'::jsonb)
+    FROM jsonb_array_elements(${upsertedMetadataSql}) WITH ORDINALITY AS sample(entry, position)
+    WHERE NOT (entry ? 'databaseUnavailablePlaces')
+  ) || jsonb_build_array(
+    jsonb_build_object('databaseUnavailablePlaces', (
+      SELECT coalesce(jsonb_agg(DISTINCT place ORDER BY place), '[]'::jsonb)
+      FROM jsonb_array_elements(coalesce(${errorLogs.metadata}, '[]'::jsonb)
+        || coalesce(excluded.metadata, '[]'::jsonb)) entry
+      CROSS JOIN LATERAL jsonb_array_elements(
+        CASE WHEN jsonb_typeof(entry->'databaseUnavailablePlaces') = 'array'
+          THEN entry->'databaseUnavailablePlaces' ELSE '[]'::jsonb END
+      ) AS places(place)
+    ))
+  )`;
   // Merge markers belong to zero-count resolved rows created by the merge
   // transaction. Live metadata may contain arbitrary client-supplied keys.
   const mergedInto = sql<string | null>`CASE
@@ -881,7 +960,11 @@ async function upsertErrorLog(
                 }
               : {}),
             stackTrace: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.stack_trace ELSE ${errorLogs.stackTrace} END`,
-            metadata: upsertedMetadataSql,
+            metadata: outage ? mergedOutageMetadata : upsertedMetadataSql,
+            ...(outage && {
+              level: sql`CASE WHEN ${errorLogs.level} = 'error' OR excluded.level = 'error'
+                THEN 'error' ELSE 'warn' END`,
+            }),
             // Ring of the last occurrences' signals, oldest first.
             recentEvidence: sql`CASE WHEN jsonb_array_length(excluded.recent_evidence) = 0 THEN ${errorLogs.recentEvidence} ELSE (
               SELECT coalesce(jsonb_agg(entry ORDER BY position), '[]'::jsonb)

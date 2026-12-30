@@ -81,6 +81,7 @@ export function readLeadDatabasePhaseHeader(value: string | null): {
  * failure". Stripped before the response leaves.
  */
 export const HANDLED_OUTCOME_HEADER = "x-vibe-handled-outcome";
+export const HANDLED_OUTCOME_DATABASE_UNAVAILABLE = "database-unavailable";
 /** A /v1 call refused while our provider account is held (spend cap, balance). */
 export const HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD = "provider-account-hold";
 /**

@@ -19,6 +19,8 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import type { DATABASE_UNAVAILABLE } from "../../database/error-diagnostics";
+import { databaseUnavailableEvidence } from "../../database/error-diagnostics";
 import { users } from "../user/db";
 import { canUseAccountWithEmail } from "../user/email-access";
 import { checkSessionActivity } from "./activity";
@@ -47,7 +49,7 @@ export class SessionRepository {
   static async findByToken(
     token: string,
     t: SessionT,
-  ): Promise<ResponseType<Session>> {
+  ): Promise<ResponseType<Session> & { [DATABASE_UNAVAILABLE]?: true }> {
     try {
       // First, try to find the session in the database
       // This handles both regular sessions and JWT tokens stored during login
@@ -68,14 +70,17 @@ export class SessionRepository {
       });
     } catch (error) {
       // Note: Logger not available for internal session methods
-
-      return fail({
-        message: t("errors.session_lookup_failed", {
-          token,
-          error: parseError(error).message,
+      const failure = parseError(error);
+      return {
+        ...fail({
+          message: t("errors.session_lookup_failed", {
+            token,
+            error: failure.message,
+          }),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
         }),
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-      });
+        ...databaseUnavailableEvidence(failure),
+      };
     }
   }
 
