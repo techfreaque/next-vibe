@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       titleShort: "नया वेयरहाउस",
       description: "किसी कंपनी के लिए नया वेयरहाउस रजिस्टर करें।",
       widget: {
+        additionalDetails: "गोदाम की अन्य जानकारी",
         openWarehouse: "वेयरहाउस खोलें",
         createAnother: "एक और बनाएँ",
         backToList: "वेयरहाउस पर वापस",
@@ -90,7 +91,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "कोड",
-        description: "छोटी पहचान (जैसे WH-01)",
+        description: "कोड अपने आप बनाने के लिए यह फ़ील्ड खाली छोड़ें।",
         placeholder: "WH-01",
       },
       address: {
@@ -438,6 +439,8 @@ export const translations: typeof enTranslations = {
         back: "वापस",
         defaultLowStockRule: "{{threshold}} उपलब्ध से कम पर कम",
         reorderPointRule: "{{threshold}} उपलब्ध या उससे कम पर कम",
+        valueMissing:
+          "सामान गोदाम में है। उसका मूल्य देखने के लिए प्रति इकाई चुकाई गई कीमत दर्ज करें।",
         stockValuePrecision:
           "स्टॉक वैल्यू = हाथ में मात्रा × बिना राउंड की यूनिट लागत। दिखाई गई लागत दो दशमलव तक राउंड है।",
         lowStock: "कम स्टॉक",

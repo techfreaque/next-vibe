@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Nuevo almacén",
       description: "Registrar un nuevo almacén para una empresa.",
       widget: {
+        additionalDetails: "Más datos del almacén",
         openWarehouse: "Abrir almacén",
         createAnother: "Crear otro",
         backToList: "Volver a los almacenes",
@@ -90,7 +91,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Código",
-        description: "Identificador corto (por ejemplo. WH-01)",
+        description: "Deja el campo en blanco para que se genere un código.",
         placeholder: "WH-01",
       },
       address: {
@@ -453,6 +454,8 @@ export const translations: typeof enTranslations = {
           "Stock bajo por debajo de {{threshold}} unidades disponibles",
         reorderPointRule:
           "Stock bajo con {{threshold}} unidades disponibles o menos",
+        valueMissing:
+          "Tienes existencias. Indica cuánto pagaste por unidad para ver su valor.",
         stockValuePrecision:
           "El valor de las existencias se calcula con la cantidad en almacén × el coste unitario sin redondear. Los costes mostrados se redondean a dos decimales.",
         lowStock: "Bajo stock",

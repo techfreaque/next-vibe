@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Nowy magazyn",
       description: "Zarejestruj nowy magazyn dla firmy.",
       widget: {
+        additionalDetails: "Pozostałe dane magazynu",
         openWarehouse: "Otwórz magazyn",
         createAnother: "Utwórz kolejny",
         backToList: "Wróć do listy magazynów",
@@ -89,7 +90,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Kod",
-        description: "Krótki identyfikator (np. WH-01)",
+        description: "Zostaw pole puste, aby kod powstał automatycznie.",
         placeholder: "WH-01",
       },
       address: {
@@ -443,6 +444,8 @@ export const translations: typeof enTranslations = {
           "Niski stan poniżej {{threshold}} dostępnych jednostek",
         reorderPointRule:
           "Niski stan przy najwyżej {{threshold}} dostępnych jednostkach",
+        valueMissing:
+          "Towar jest na stanie. Wpisz cenę zakupu za sztukę, aby zobaczyć jego wartość.",
         stockValuePrecision:
           "Wartość zapasu to ilość w magazynie × niezaokrąglony koszt jednostkowy. Wyświetlane koszty są zaokrąglone do dwóch miejsc po przecinku.",
         lowStock: "Niski stan",

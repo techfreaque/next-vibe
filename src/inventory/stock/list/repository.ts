@@ -86,6 +86,13 @@ export class InventoryStockListRepository {
           })),
           filteredTotal: valueTotals.length,
           nextCursor: null,
+          note:
+            valueTotals.length === 0 &&
+            report.data.stockLevels.some(
+              ({ quantityOnHand }) => quantityOnHand > 0,
+            )
+              ? t("stockList.get.widget.valueMissing")
+              : undefined,
         },
       });
     }

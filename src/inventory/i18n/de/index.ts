@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Neues Lager",
       description: "Neues Lagerhaus für ein Unternehmen anlegen.",
       widget: {
+        additionalDetails: "Weitere Angaben zum Lager",
         openWarehouse: "Lager öffnen",
         createAnother: "Weiteres anlegen",
         backToList: "Zurück zur Lagerhausliste",
@@ -89,7 +90,8 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Kürzel",
-        description: "Kurzbezeichnung (z. B. WH-01)",
+        description:
+          "Lass das Feld frei, wenn das Kürzel automatisch vergeben werden soll.",
         placeholder: "WH-01",
       },
       address: {
@@ -446,6 +448,8 @@ export const translations: typeof enTranslations = {
           "Niedrig bei weniger als {{threshold}} verfügbaren Einheiten",
         reorderPointRule:
           "Niedrig bei höchstens {{threshold}} verfügbaren Einheiten",
+        valueMissing:
+          "Du hast Waren auf Lager. Trag ein, was du pro Stück bezahlt hast, damit du hier den Wert siehst.",
         stockValuePrecision:
           "Der Lagerwert entspricht der Lagermenge × den ungerundeten Stückkosten. Angezeigte Kosten sind auf zwei Nachkommastellen gerundet.",
         lowStock: "Mindestbestand unterschritten",

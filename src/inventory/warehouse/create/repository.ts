@@ -2,7 +2,7 @@
  * Inventory Warehouse Create Repository
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -56,31 +56,43 @@ export class InventoryWarehouseCreateRepository {
         return authResult;
       }
 
-      // If setting as default, clear existing default first
-      if (data.isDefault) {
-        await db
-          .update(warehouses)
-          .set({ isDefault: false, updatedAt: new Date() })
-          .where(eq(warehouses.companyId, data.companyId));
-      }
+      const code =
+        data.code || crypto.randomUUID().replaceAll("-", "").slice(0, 20);
+      const created = await db.transaction(async (tx) => {
+        const [warehouse] = await tx
+          .insert(warehouses)
+          .values({
+            companyId: data.companyId,
+            name: data.name,
+            code,
+            address: data.address ?? null,
+            isActive: data.isActive ?? true,
+            isDefault: data.isDefault ?? false,
+            negativeStockPolicy: data.negativeStockPolicy ?? "BLOCK",
+          })
+          .onConflictDoNothing({
+            target: [warehouses.companyId, warehouses.code],
+          })
+          .returning();
 
-      const [created] = await db
-        .insert(warehouses)
-        .values({
-          companyId: data.companyId,
-          name: data.name,
-          code: data.code,
-          address: data.address ?? null,
-          isActive: data.isActive ?? true,
-          isDefault: data.isDefault ?? false,
-          negativeStockPolicy: data.negativeStockPolicy ?? "BLOCK",
-        })
-        .returning();
-
+        if (warehouse?.isDefault) {
+          await tx
+            .update(warehouses)
+            .set({ isDefault: false, updatedAt: new Date() })
+            .where(
+              and(
+                eq(warehouses.companyId, warehouse.companyId),
+                ne(warehouses.id, warehouse.id),
+                eq(warehouses.isDefault, true),
+              ),
+            );
+        }
+        return warehouse;
+      });
       if (!created) {
         return fail({
-          message: t("warehouseCreate.post.errors.server.title"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          message: t("warehouseCreate.post.errors.conflict.description"),
+          errorType: ErrorResponseTypes.CONFLICT,
         });
       }
 
@@ -96,14 +108,6 @@ export class InventoryWarehouseCreateRepository {
         },
       });
     } catch (error) {
-      // Unique constraint on companyId + code
-      const raw = error instanceof Error ? error.message : String(error);
-      if (raw.includes("uq_warehouse_company_code")) {
-        return fail({
-          message: t("warehouseCreate.post.errors.conflict.title"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
-      }
       logger.error("Error creating warehouse", parseError(error));
       return fail({
         message: t("warehouseCreate.post.errors.server.title"),

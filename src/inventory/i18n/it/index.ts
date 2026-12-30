@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Nuovo magazzino",
       description: "Registrare un nuovo magazzino per una società.",
       widget: {
+        additionalDetails: "Altri dati del magazzino",
         openWarehouse: "Apri magazzino",
         createAnother: "Creane un altro",
         backToList: "Torna ai magazzini",
@@ -91,7 +92,8 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Codice",
-        description: "Identificatore breve (ad es. WH-01)",
+        description:
+          "Lascia il campo vuoto per creare un codice in automatico.",
         placeholder: "WH-01",
       },
       address: {
@@ -447,6 +449,8 @@ export const translations: typeof enTranslations = {
           "Scorta bassa sotto {{threshold}} unità disponibili",
         reorderPointRule:
           "Scorta bassa con {{threshold}} unità disponibili o meno",
+        valueMissing:
+          "Hai merce in magazzino. Indica quanto hai pagato per pezzo per vederne il valore.",
         stockValuePrecision:
           "Il valore delle scorte è dato dalla quantità a magazzino × il costo unitario non arrotondato. I costi visualizzati sono arrotondati a due decimali.",
         lowStock: "Basso stock",

@@ -70,6 +70,7 @@ export const translations = {
       titleShort: "New warehouse",
       description: "Register a new warehouse for a company.",
       widget: {
+        additionalDetails: "Other warehouse details",
         openWarehouse: "Open warehouse",
         createAnother: "Create another",
         backToList: "Back to warehouses",
@@ -88,7 +89,7 @@ export const translations = {
       },
       code: {
         label: "Code",
-        description: "Short identifier (e.g. WH-01)",
+        description: "Leave blank to create a code automatically.",
         placeholder: "WH-01",
       },
       address: {
@@ -440,6 +441,8 @@ export const translations = {
         back: "Back",
         defaultLowStockRule: "Low below {{threshold}} available",
         reorderPointRule: "Low at {{threshold}} available or less",
+        valueMissing:
+          "You have stock on hand. Add what you paid per item to see its value.",
         stockValuePrecision:
           "Stock value uses on-hand quantity × unrounded unit cost. Displayed costs are rounded to two decimals.",
         lowStock: "Low stock",

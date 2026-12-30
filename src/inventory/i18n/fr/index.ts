@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Nouvel entrepôt",
       description: "Enregistrer un nouvel entrepôt pour une entreprise.",
       widget: {
+        additionalDetails: "Autres détails du stock",
         openWarehouse: "Ouvrir l'entrepôt",
         createAnother: "En créer un autre",
         backToList: "Retour aux entrepôts",
@@ -90,7 +91,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Code",
-        description: "Identifiant court (ex. WH-01)",
+        description: "Laisse le champ vide pour créer un code automatiquement.",
         placeholder: "WH-01",
       },
       address: {
@@ -450,6 +451,8 @@ export const translations: typeof enTranslations = {
         defaultLowStockRule: "Stock bas sous {{threshold}} unités disponibles",
         reorderPointRule:
           "Stock bas à {{threshold}} unités disponibles ou moins",
+        valueMissing:
+          "Tu as des articles en stock. Indique ton prix d’achat par article pour voir leur valeur.",
         stockValuePrecision:
           "La valeur du stock correspond à la quantité en stock × le coût unitaire non arrondi. Les coûts affichés sont arrondis à deux décimales.",
         lowStock: "Stock bas",

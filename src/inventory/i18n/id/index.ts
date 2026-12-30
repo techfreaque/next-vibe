@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Gudang baru",
       description: "Daftarkan gudang baru untuk perusahaan.",
       widget: {
+        additionalDetails: "Rincian gudang lainnya",
         openWarehouse: "Buka gudang",
         createAnother: "Buat lagi",
         backToList: "Kembali ke daftar gudang",
@@ -90,7 +91,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Kode",
-        description: "Kode singkat gudang (mis. WH-01)",
+        description: "Kosongkan kolom ini agar kode dibuat otomatis.",
         placeholder: "WH-01",
       },
       address: {
@@ -448,6 +449,8 @@ export const translations: typeof enTranslations = {
         back: "Kembali",
         defaultLowStockRule: "Menipis jika tersedia kurang dari {{threshold}}",
         reorderPointRule: "Menipis jika tersedia {{threshold}} atau kurang",
+        valueMissing:
+          "Barang sudah ada di gudang. Masukkan harga beli satuannya untuk melihat nilai stok.",
         stockValuePrecision:
           "Nilai stok dihitung dari stok fisik × biaya per unit sebelum pembulatan. Biaya yang ditampilkan dibulatkan hingga dua desimal.",
         lowStock: "Stok menipis",

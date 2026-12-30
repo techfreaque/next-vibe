@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Novo depósito",
       description: "Cadastre um novo depósito para uma empresa.",
       widget: {
+        additionalDetails: "Outros dados do armazém",
         openWarehouse: "Abrir depósito",
         createAnother: "Criar outro",
         backToList: "Voltar para depósitos",
@@ -92,7 +93,8 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Código",
-        description: "Identificador curto (ex.: WH-01)",
+        description:
+          "Deixa o campo vazio para criar um código automaticamente.",
         placeholder: "WH-01",
       },
       address: {
@@ -451,6 +453,8 @@ export const translations: typeof enTranslations = {
         back: "Voltar",
         defaultLowStockRule: "Baixo abaixo de {{threshold}} disponíveis",
         reorderPointRule: "Baixo com {{threshold}} disponíveis ou menos",
+        valueMissing:
+          "Tens artigos em stock. Indica quanto pagaste por unidade para ver o valor.",
         stockValuePrecision:
           "O valor do estoque usa saldo físico × custo unitário sem arredondar. Os custos exibidos são arredondados para duas casas decimais.",
         lowStock: "Estoque baixo",

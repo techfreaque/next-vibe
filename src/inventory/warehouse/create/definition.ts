@@ -74,7 +74,7 @@ const { POST } = createEndpoint({
         label: "warehouseCreate.post.code.label" as const,
         description: "warehouseCreate.post.code.description" as const,
         placeholder: "warehouseCreate.post.code.placeholder" as const,
-        schema: z.string().min(1).max(20),
+        schema: z.string().trim().max(20).optional(),
       }),
       address: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

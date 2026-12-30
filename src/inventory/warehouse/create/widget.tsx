@@ -1,6 +1,5 @@
 "use client";
 
-import { Div } from "next-vibe/ui/components/div";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetLocale,
@@ -8,6 +7,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AdminFormSection } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
@@ -126,25 +126,28 @@ export function InventoryWarehouseCreateWidget({
         fieldName="companyId"
         field={field.children.companyId}
       />
-      <Div className="grid gap-4 @lg:grid-cols-[2fr_1fr]">
-        <TextFieldWidget
-          fieldName="name"
-          field={withValue(field.children.name, undefined, null)}
-        />
+      <TextFieldWidget
+        fieldName="name"
+        field={withValue(field.children.name, undefined, null)}
+      />
+      <AdminFormSection
+        title={t("warehouseCreate.post.widget.additionalDetails")}
+        columns={2}
+        collapsible
+        defaultOpen={false}
+      >
         <TextFieldWidget
           fieldName="code"
           field={withValue(field.children.code, undefined, null)}
         />
-      </Div>
-      <TextFieldWidget
-        fieldName="address"
-        field={withValue(field.children.address, undefined, null)}
-      />
-      <SelectFieldWidget
-        fieldName="negativeStockPolicy"
-        field={field.children.negativeStockPolicy}
-      />
-      <Div className="grid gap-3 border-t pt-4 @lg:grid-cols-2">
+        <TextFieldWidget
+          fieldName="address"
+          field={withValue(field.children.address, undefined, null)}
+        />
+        <SelectFieldWidget
+          fieldName="negativeStockPolicy"
+          field={field.children.negativeStockPolicy}
+        />
         <BooleanFieldWidget
           fieldName="isDefault"
           field={withValue(field.children.isDefault, undefined, null)}
@@ -153,7 +156,7 @@ export function InventoryWarehouseCreateWidget({
           fieldName="isActive"
           field={withValue(field.children.isActive, undefined, null)}
         />
-      </Div>
+      </AdminFormSection>
     </InventoryFormPage>
   );
 }

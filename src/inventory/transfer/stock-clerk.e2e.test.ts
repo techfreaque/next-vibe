@@ -76,7 +76,7 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
       const createForm = await fixtures.open(warehouseCreate.POST, {
         query: { "arg.companyId": companyId },
       });
-      await createForm.fill({ name: "E2E Clerk north", code: "CLK-N" });
+      await createForm.fill({ name: "E2E Clerk north" });
       const created = await createForm.submit();
       expect(created.sent).toBe(true);
       if (!created.sent) {
@@ -92,10 +92,10 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .where(
           and(
             eq(warehouses.companyId, companyId),
-            eq(warehouses.code, "CLK-N"),
+            eq(warehouses.name, "E2E Clerk north"),
           ),
         );
-      expect(north?.name).toBe("E2E Clerk north");
+      expect(north?.code).toMatch(/^[a-f0-9]{20}$/u);
       if (!north) {
         return;
       }

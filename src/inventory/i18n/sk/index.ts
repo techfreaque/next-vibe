@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
       titleShort: "Nový sklad",
       description: "Zaregistrovať nový sklad pre firmu.",
       widget: {
+        additionalDetails: "Ďalšie údaje o sklade",
         openWarehouse: "Otvoriť sklad",
         createAnother: "Vytvoriť ďalší",
         backToList: "Späť na zoznam skladov",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       },
       code: {
         label: "Kód",
-        description: "Krátky identifikátor (napr. WH-01)",
+        description: "Nechaj pole prázdne, ak sa má kód vytvoriť automaticky.",
         placeholder: "WH-01",
       },
       address: {
@@ -444,6 +445,8 @@ export const translations: typeof enTranslations = {
           "Nízky stav pri menej ako {{threshold}} dostupných jednotkách",
         reorderPointRule:
           "Nízky stav pri najviac {{threshold}} dostupných jednotkách",
+        valueMissing:
+          "Tovar je na sklade. Zadaj nákupnú cenu za kus, aby sa zobrazila jeho hodnota.",
         stockValuePrecision:
           "Hodnota zásob je množstvo na sklade × nezaokrúhlený jednotkový náklad. Zobrazené náklady sú zaokrúhlené na dve desatinné miesta.",
         lowStock: "Nízky stav zásob",
