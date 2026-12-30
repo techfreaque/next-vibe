@@ -6,10 +6,10 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { documentDateFormatter } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetContext,
   useWidgetForm,
   useWidgetIsSubmitting,
   useWidgetLocale,
-  useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -31,7 +31,7 @@ export function StorageUsageWidget({
   const submitting = useWidgetIsSubmitting();
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const submit = useWidgetOnSubmit();
+  const { onSubmit, submitAndWait } = useWidgetContext();
   const c = field.children;
   const companyId = useWidgetForm<typeof definition.POST>().watch("companyId");
   const dateTime = documentDateFormatter(locale, {
@@ -84,7 +84,13 @@ export function StorageUsageWidget({
           </Div>
           <SenseDashboardWidget
             inline
-            onReload={submit}
+            onReload={async () => {
+              if (submitAndWait) {
+                await submitAndWait();
+              } else {
+                onSubmit?.();
+              }
+            }}
             visibleBlock={({ id }) =>
               id !== "storageDuplicates" || data.duplicateFiles > 0
             }
