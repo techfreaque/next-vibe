@@ -51,7 +51,10 @@ import {
   CreditUsageChannel,
   usesInferenceCreditPolicy,
 } from "@/credits/usage-channel";
-import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
+import {
+  currentCreditUsageChannel,
+  refuseAboveCallBudget,
+} from "@/credits/usage-channel-context";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -547,6 +550,20 @@ export async function checkMediaBalance(
   const call = currentMediaCall();
   if (model) {
     call?.quoted({ credits: creditCost, modelId: model });
+  }
+  const aboveAccepted = refuseAboveCallBudget(creditCost, locale);
+  if (aboveAccepted) {
+    return withRouteFailureSource(
+      fail({
+        message: agentScopedTranslation
+          .scopedT(locale)
+          .t("media.priceAboveAccepted", aboveAccepted),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        expected: true,
+      }),
+      "handler-result",
+      "media-price-above-accepted",
+    );
   }
   if (isOwnerMetered(user)) {
     return success({ tCredits });
