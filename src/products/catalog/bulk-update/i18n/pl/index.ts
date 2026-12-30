@@ -14,7 +14,10 @@ export const translations: typeof enTranslations = {
       "Wpisz wartość procentową większą niż −100 i nie większą niż 1000. Zero niczego nie zmieni.",
     scope:
       "Zmienisz ceny sprzedaży w grupie. Dotychczasowe dokumenty zachowają swoje ceny, a zasady cenników nadal obowiązują.",
-    example: "Cena produktu {{name}} zmieni się z {{before}} na {{after}}.",
+    preview: "Sprawdź nowe ceny",
+    before: "Obecna cena",
+    after: "Nowa cena",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "produkty",

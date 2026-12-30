@@ -175,6 +175,17 @@ describe("Catalog Product Ownership Auth", () => {
     };
     const products = [{ name: "Small", price: 18 }, { name: "Large", price: 25.13 }];
     try {
+      const emptyGroup = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listEndpoints.GET,
+        data: { filters: { companyId: testCompanyId, categoryId: group.id } },
+        user: adminUser,
+      });
+      expect(emptyGroup.success && emptyGroup.data).toMatchObject({
+        selectedCategoryId: group.id,
+        selectedCategoryName: "Sizes",
+        total: 0,
+      });
       const duplicate = await CatalogCreateRepository.createProduct(
         { details, variants: [{ name: "Small", price: 18 }, { name: "SMALL", price: 18 }] },
         logger, adminUser.id,
@@ -209,6 +220,7 @@ describe("Catalog Product Ownership Auth", () => {
       });
       expect(preview.success).toBe(true);
       if (preview.success) {
+        expect(preview.data.selectedCategoryName).toBe("Sizes");
         expect(preview.data.products.map(({ basePrice, previewPrice }) => ({
           basePrice, previewPrice,
         }))).toEqual([

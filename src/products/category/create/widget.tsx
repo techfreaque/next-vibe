@@ -29,16 +29,15 @@ export function ProductCategoryCreateWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const companyId =
     useWidgetForm<typeof definition.POST>().watch("details.companyId");
-  const { replace, pop } = useWidgetNavigation();
+  const { replace } = useWidgetNavigation();
   const onPick = usePickerCallback<{ id: string; name: string }>();
   const handedBack = useRef(false);
   useEffect(() => {
     if (result && onPick && !handedBack.current) {
       handedBack.current = true;
       onPick({ id: result.id, name: result.name });
-      pop();
     }
-  }, [onPick, pop, result]);
+  }, [onPick, result]);
   const details = field.children.details.children;
   const openCategory = (categoryId: string): void => {
     void import("../[categoryId]/get/definition").then(({ default: record }) =>

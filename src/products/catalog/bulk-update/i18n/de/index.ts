@@ -14,7 +14,10 @@ export const translations: typeof enTranslations = {
       "Gib einen Prozentsatz über −100 und bis 1000 ein. 0 ändert keinen Preis.",
     scope:
       "Du änderst die Verkaufspreise der ganzen Gruppe. Bisherige Belege behalten ihre Preise. Die Regeln deiner Preislisten gelten weiter.",
-    example: "{{name}} kostet danach {{after}} statt {{before}}.",
+    preview: "Prüf die neuen Preise",
+    before: "Bisher",
+    after: "Danach",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "produkte",

@@ -167,10 +167,10 @@ export function NumberFieldWidget<
           <FieldFrame
             label={label}
             description={
-              presentation === "percent" || (percent && !field.description)
-                ? fieldT("percentEntry")
-                : field.description
-                  ? tField(field.description)
+              field.description
+                ? tField(field.description)
+                : percent
+                  ? fieldT("percentEntry")
                   : undefined
             }
             required={isRequired}

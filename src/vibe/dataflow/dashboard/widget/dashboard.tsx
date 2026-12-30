@@ -411,11 +411,15 @@ function PeriodChoice({ view }: { view: DashboardView }): JSX.Element | null {
   if (!form || !view.blocks.some(({ result }) => result?.range)) {
     return null;
   }
+  const firstPeriod = view.blocks[0]?.period;
+  const commonPeriod = view.blocks.every(({ period }) => period === firstPeriod)
+    ? firstPeriod
+    : undefined;
   return (
     <Div className="w-full @md:w-64">
       <Choice
         label={t("view.period")}
-        value={view.period ?? OWN_PERIODS}
+        value={view.period ?? commonPeriod ?? OWN_PERIODS}
         options={[
           { value: OWN_PERIODS, label: t("view.periodOwn") },
           ...SENSE_PERIODS.map((period) => ({

@@ -12,10 +12,8 @@ import {
 import { CollectionButtons } from "next-vibe/unified-ui/templates/collection/list-buttons";
 import { CollectionResult } from "next-vibe/unified-ui/templates/collection/result-list";
 import type { JSX, ReactNode } from "react";
-import { z } from "zod";
 
 import type definition from "./definition";
-const groupChoice = z.object({ id: z.uuid(), name: z.string() });
 
 export function ProductCategoryControls({
   children,
@@ -48,7 +46,7 @@ export function ProductCategoryControls({
 export function ProductCategoryListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const navigation = useWidgetNavigation();
-  const onPick = usePickerCallback<z.infer<typeof groupChoice>>();
+  const onPick = usePickerCallback<{ id: string; name: string }>();
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const search = form.watch("filters.search");
@@ -71,12 +69,7 @@ export function ProductCategoryListWidget(): JSX.Element {
                 navigation.replace(create.POST, {
                   data: { details: { companyId } },
                   renderInModal: true,
-                  pickerCallback: (value) => {
-                    const picked = groupChoice.safeParse(value);
-                    if (picked.success) {
-                      onPick(picked.data);
-                    }
-                  },
+                  pickerCallback: navigation.current?.pickerCallback,
                 }),
               );
             }}
@@ -107,12 +100,7 @@ export function ProductCategoryListWidget(): JSX.Element {
           category.parentName,
           category.isActive ? null : t("get.widget.inactive"),
         ],
-        onClick:
-          onPick &&
-          ((): void => {
-            onPick(category);
-            navigation.pop();
-          }),
+        onClick: onPick && (() => onPick(category)),
       }))}
     />
   );

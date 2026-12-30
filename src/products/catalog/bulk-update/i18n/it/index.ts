@@ -14,7 +14,10 @@ export const translations: typeof enTranslations = {
       "Inserisci una percentuale maggiore di −100 e fino a 1000, diversa da zero.",
     scope:
       "Cambiano i prezzi di vendita del gruppo. I documenti precedenti conservano i loro prezzi e le regole dei listini continuano a valere.",
-    example: "Il prezzo di {{name}} passa da {{before}} a {{after}}.",
+    preview: "Controlla i nuovi prezzi",
+    before: "Prezzo attuale",
+    after: "Nuovo prezzo",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "prodotti",

@@ -13,7 +13,10 @@ export const translations: typeof enTranslations = {
     percentError: "Masukkan persentase di atas −100 hingga 1000, selain nol.",
     scope:
       "Harga jual kelompok berubah. Dokumen penjualan lama tetap memakai harga sebelumnya dan aturan daftar harga tetap berlaku.",
-    example: "Harga {{name}} berubah dari {{before}} menjadi {{after}}.",
+    preview: "Periksa harga baru",
+    before: "Harga saat ini",
+    after: "Harga baru",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "produk",

@@ -25,6 +25,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { documentAmountMatch } from "@/finance/document-list";
+import { categoryNameInScope } from "@/products/category/shared/scope";
 
 import { catalogProducts } from "../../db";
 import { groupPriceAfterChange } from "../bulk-update/price-adjustment";
@@ -180,7 +181,17 @@ export class CatalogListRepository {
             .where(eq(companies.id, filters.companyId))
             .limit(1)
         : [];
+      const selectedCategoryName = filters?.categoryId
+        ? await categoryNameInScope(
+            filters.categoryId,
+            filters.companyId,
+            userId,
+          )
+        : undefined;
       return success({
+        selectedCategoryId:
+          selectedCategoryName === undefined ? undefined : filters?.categoryId,
+        selectedCategoryName,
         total: total ?? 0,
         typeCounts,
         products,

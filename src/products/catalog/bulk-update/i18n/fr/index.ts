@@ -15,7 +15,10 @@ export const translations: typeof enTranslations = {
       "Saisissez un pourcentage supérieur à −100 et inférieur ou égal à 1 000, différent de zéro.",
     scope:
       "Les prix de vente du groupe changent. Les documents précédents gardent leurs prix et les règles de tarif continuent de s’appliquer.",
-    example: "Le prix de {{name}} passe de {{before}} à {{after}}.",
+    preview: "Vérifie les nouveaux prix",
+    before: "Prix actuel",
+    after: "Nouveau prix",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "produits",

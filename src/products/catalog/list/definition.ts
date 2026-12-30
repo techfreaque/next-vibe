@@ -153,6 +153,18 @@ const fields = customWidgetObject({
       hidden: true,
       schema: z.string().optional(),
     }),
+    selectedCategoryId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.categoryId.label",
+      hidden: true,
+      schema: z.uuid().optional(),
+    }),
+    selectedCategoryName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.categoryId.label",
+      hidden: true,
+      schema: z.string().optional(),
+    }),
     customFields: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "get.response.customFields",

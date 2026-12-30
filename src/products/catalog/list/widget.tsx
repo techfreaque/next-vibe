@@ -172,6 +172,11 @@ export function CatalogCollectionControls({
     user.roles.includes(UserPermissionRole.ADMIN);
   return (
     <CollectionSlots
+      createData={
+        categoryId
+          ? { details: { companyId: activeCompanyId, categoryId } }
+          : undefined
+      }
       renderCell={(column, value) =>
         column === "unit" && typeof value === "string"
           ? catalogUnitLabel(value, locale)
@@ -264,7 +269,10 @@ export function CatalogListWidget(_props: {
   const handleCreate = (): void => {
     void (async (): Promise<void> => {
       const def = await import("../create/definition");
-      navigate(def.default.POST, {});
+      const categoryId = form.getValues("filters.categoryId");
+      navigate(def.default.POST, {
+        data: categoryId ? { details: { companyId, categoryId } } : undefined,
+      });
     })();
   };
 

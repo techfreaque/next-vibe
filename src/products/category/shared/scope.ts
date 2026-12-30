@@ -19,8 +19,18 @@ export async function categoryInScope(
   if (!categoryId) {
     return true;
   }
+  return (
+    (await categoryNameInScope(categoryId, companyId, userId)) !== undefined
+  );
+}
+
+export async function categoryNameInScope(
+  categoryId: string,
+  companyId: string | null | undefined,
+  userId: string,
+): Promise<string | undefined> {
   const [category] = await db
-    .select({ id: productCategories.id })
+    .select({ name: productCategories.name })
     .from(productCategories)
     .where(
       and(
@@ -34,5 +44,5 @@ export async function categoryInScope(
       ),
     )
     .limit(1);
-  return Boolean(category);
+  return category?.name;
 }

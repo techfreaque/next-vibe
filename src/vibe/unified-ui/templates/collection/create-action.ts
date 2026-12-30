@@ -14,6 +14,7 @@ import {
   useWidgetUser,
 } from "../../_shared/use-widget-context";
 import { resolveEndpoint } from "../../hooks/resolve-endpoint";
+import type { ResourceRecord } from "./projection";
 
 /** Shared leading path segments, e.g. leads/list and leads/create share one. */
 function sharedPrefix(
@@ -36,6 +37,7 @@ export function useCollectionCreateAction(
   endpoint: CreateApiEndpointAny,
   locale: CountryLanguage,
   enabled: boolean,
+  createData?: ResourceRecord,
 ): { title: string; open: () => void } | undefined {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
@@ -103,6 +105,7 @@ export function useCollectionCreateAction(
     title: targetTranslator.t(
       target.endpoint.titleShort ?? target.endpoint.title,
     ),
-    open: (): void => push(target.endpoint, { renderInModal: false }),
+    open: (): void =>
+      push(target.endpoint, { data: createData, renderInModal: false }),
   };
 }

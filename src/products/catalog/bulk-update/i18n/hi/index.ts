@@ -13,7 +13,10 @@ export const translations: typeof enTranslations = {
     percentError: "−100 से अधिक और 1000 तक का प्रतिशत भरें। शून्य से कीमत नहीं बदलती।",
     scope:
       "समूह की बिक्री कीमतें बदलेंगी। पुराने बिक्री दस्तावेज़ों की कीमतें और मूल्य सूचियों के नियम बने रहेंगे।",
-    example: "{{name}} की कीमत {{before}} से {{after}} हो जाएगी।",
+    preview: "नई कीमतें जाँचें",
+    before: "मौजूदा कीमत",
+    after: "नई कीमत",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "प्रोडक्ट",

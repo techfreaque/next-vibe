@@ -38,6 +38,7 @@ import { useFieldArray } from "react-hook-form";
 
 import { useCompanyInvoiceAction } from "@/companies/_shared/company-invoice-action";
 import warehouseList from "@/inventory/warehouse/list/definition";
+import categoryDefinition from "@/products/category/[categoryId]/get/definition";
 
 import { ProductType } from "../../enum";
 import { ProductVatField } from "../product-vat-field";
@@ -125,6 +126,17 @@ export function CatalogCreateWidget({
     logger,
     user,
   });
+  const categoryId = form.watch("details.categoryId");
+  const categoryQuery = useApiQuery({
+    endpoint: categoryDefinition.GET,
+    urlPathParams: { categoryId: categoryId ?? "" },
+    options: { enabled: interactive && Boolean(categoryId) },
+    logger,
+    user,
+  });
+  const selectedCategoryName = categoryQuery.isLoadingFresh
+    ? undefined
+    : categoryQuery.data?.name;
   const availableWarehouses = warehouseQuery.data?.warehouses;
   useEffect(() => {
     if (!hasOpeningStock) {
@@ -284,6 +296,15 @@ export function CatalogCreateWidget({
   const variantFields = field.children.variants.child.children;
   const addVariant = { name: "", price: Number.NaN };
   const fields = field.children.details.children;
+  const categoryPicker = (
+    <EntityPickerFieldWidget
+      fieldName="details.categoryId"
+      field={fields.categoryId}
+      listData={companyId ? { filters: { companyId } } : undefined}
+      selectedLabel={selectedCategoryName}
+      showPrefilled
+    />
+  );
   return (
     <AdminForm
       title={t("post.title")}
@@ -440,26 +461,21 @@ export function CatalogCreateWidget({
             />
           )}
         </Div>
-        {hasOpeningStock && (
-          <EntityPickerFieldWidget
-            fieldName="details.openingWarehouseId"
-            field={fields.openingWarehouseId}
-            listData={request}
-            showPrefilled
-            selectedLabel={
-              availableWarehouses?.find(
-                ({ id }) => id === form.watch("details.openingWarehouseId"),
-              )?.name
-            }
-          />
-        )}
-        {!stockEntry && (
-          <EntityPickerFieldWidget
-            fieldName="details.categoryId"
-            field={fields.categoryId}
-            listData={companyId ? { filters: { companyId } } : undefined}
-          />
-        )}
+        {hasOpeningStock &&
+          (stockEntry || (form.watch("details.openingQuantity") ?? 0) > 0) && (
+            <EntityPickerFieldWidget
+              fieldName="details.openingWarehouseId"
+              field={fields.openingWarehouseId}
+              listData={request}
+              showPrefilled
+              selectedLabel={
+                availableWarehouses?.find(
+                  ({ id }) => id === form.watch("details.openingWarehouseId"),
+                )?.name
+              }
+            />
+          )}
+        {!stockEntry && categoryPicker}
         <SectionGroup
           title={t("opening.more")}
           key={String(hasVariants)}
@@ -479,13 +495,7 @@ export function CatalogCreateWidget({
                 />
               </>
             )}
-            {stockEntry && (
-              <EntityPickerFieldWidget
-                fieldName="details.categoryId"
-                field={fields.categoryId}
-                listData={companyId ? { filters: { companyId } } : undefined}
-              />
-            )}
+            {stockEntry && categoryPicker}
             <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
               <TextFieldWidget
                 fieldName="details.unit"

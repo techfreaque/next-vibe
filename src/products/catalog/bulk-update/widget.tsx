@@ -2,7 +2,11 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { P } from "next-vibe/ui/components/typography";
 import { extractAllFields } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -35,12 +39,12 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import listDefinition from "../list/definition";
 import { scopedTranslation as listTranslation } from "../list/i18n";
 import type definition from "./definition";
-import { PRODUCT_BULK_FIELDS } from "./definition";
+import { priceChangeRateSchema, PRODUCT_BULK_FIELDS } from "./definition";
 
 /**
  * Bulk product edit outside the product list: the list's selection opens it
@@ -62,6 +66,10 @@ export function ProductBulkUpdateWidget({
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { t: listT } = listTranslation.scopedT(locale);
+  const [previewPage, setPreviewPage] = useState(1);
+  const previewSize = 10;
+  const rate = priceChangeRateSchema.safeParse(priceGroup?.rate).data;
+  const showingPreview = Boolean(priceGroup?.categoryId && rate && interactive);
   const groupProducts = useApiQuery({
     endpoint: listDefinition.GET,
     requestData: {
@@ -69,10 +77,9 @@ export function ProductBulkUpdateWidget({
         companyId: priceGroup?.companyId,
         categoryId: priceGroup?.categoryId,
       },
-      pageSize: 1,
-      priceChangeRate: Number.isFinite(priceGroup?.rate)
-        ? priceGroup?.rate
-        : undefined,
+      page: previewPage,
+      pageSize: previewSize,
+      priceChangeRate: rate,
     },
     options: {
       enabled: interactive && Boolean(priceGroup?.categoryId) && !data,
@@ -105,7 +112,25 @@ export function ProductBulkUpdateWidget({
   };
   if (priceGroup) {
     const groupFields = field.children.priceGroup.children;
-    const example = groupProducts.data?.products?.[0];
+    const previewReady =
+      !groupProducts.isLoadingFresh && !groupProducts.isError;
+    const productCount = groupProducts.data?.total ?? 0;
+    const previews =
+      previewReady && showingPreview
+        ? (groupProducts.data?.products ?? []).flatMap(
+            ({ id, name, basePrice, previewPrice, currency }) =>
+              typeof previewPrice === "number"
+                ? [
+                    {
+                      id,
+                      name,
+                      before: formatMoney(basePrice, currency, locale),
+                      after: formatMoney(previewPrice, currency, locale),
+                    },
+                  ]
+                : [],
+          )
+        : [];
     return (
       <AdminForm
         title={t("group.title")}
@@ -117,6 +142,10 @@ export function ProductBulkUpdateWidget({
         primaryAction={
           <SubmitButtonWidget<typeof definition.PATCH>
             field={{ text: "group.apply" }}
+            disabled={
+              showingPreview &&
+              (!previewReady || (productCount > 0 && previews.length === 0))
+            }
           />
         }
         result={
@@ -159,6 +188,12 @@ export function ProductBulkUpdateWidget({
               : undefined
           }
           showPrefilled
+          onValueChange={() => setPreviewPage(1)}
+          selectedLabel={
+            groupProducts.data?.selectedCategoryId === priceGroup.categoryId
+              ? groupProducts.data?.selectedCategoryName
+              : undefined
+          }
         />
         {priceGroup.categoryId && groupProducts.data && (
           <P className="text-sm text-muted-foreground">
@@ -172,19 +207,69 @@ export function ProductBulkUpdateWidget({
           field={groupFields.rate}
           presentation="percent"
         />
-        <P className="text-sm text-muted-foreground">{t("group.hint")}</P>
-        {typeof example?.previewPrice === "number" && (
-          <P className="text-sm">
-            {t("group.example", {
-              name: example.name,
-              before: formatMoney(example.basePrice, example.currency, locale),
-              after: formatMoney(
-                example.previewPrice,
-                example.currency,
-                locale,
-              ),
-            })}
-          </P>
+        {showingPreview && (
+          <SectionGroup title={t("group.preview")}>
+            {groupProducts.isError ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void groupProducts.refetch()}
+              >
+                {listT("get.widget.retry")}
+              </Button>
+            ) : !previewReady ? (
+              <LoadingBlock announce size="sm" />
+            ) : previews.length > 0 ? (
+              <>
+                <RecordTable
+                  plain
+                  label={t("group.preview")}
+                  columns={[
+                    { id: "product", label: listT("get.response.name") },
+                    { id: "before", label: t("group.before"), numeric: true },
+                    { id: "after", label: t("group.after"), numeric: true },
+                  ]}
+                  rows={previews.map(({ id, name, before, after }) => ({
+                    id,
+                    cells: { product: name, before, after },
+                  }))}
+                  compact={previews.map(({ id, name, before, after }) => (
+                    <ListItem
+                      key={id}
+                      title={name}
+                      wrapTitle
+                      subtitle={t("group.example", { before, after })}
+                      wrapSubtitle
+                    />
+                  ))}
+                />
+                {productCount > previewSize && (
+                  <Div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={previewPage < 2}
+                      onClick={() => setPreviewPage(previewPage - 1)}
+                    >
+                      {listT("get.widget.previous")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={previewPage * previewSize >= productCount}
+                      onClick={() => setPreviewPage(previewPage + 1)}
+                    >
+                      {listT("get.widget.next")}
+                    </Button>
+                  </Div>
+                )}
+              </>
+            ) : (
+              <P className="text-sm text-muted-foreground">
+                {t("group.categoryError")}
+              </P>
+            )}
+          </SectionGroup>
         )}
       </AdminForm>
     );

@@ -12,7 +12,10 @@ export const translations = {
       "Enter a percentage greater than −100 and no more than 1000, other than zero.",
     scope:
       "This changes the group's selling prices. Past sales documents keep their prices and price list rules still apply.",
-    example: "{{name}} goes from {{before}} to {{after}}.",
+    preview: "Check the new prices",
+    before: "Current price",
+    after: "New price",
+    example: "{{before}} → {{after}}",
   },
   tags: {
     products: "products",

@@ -15,6 +15,8 @@ export interface CollectionSlotsProps {
   /** A collection can name the currently selected section. */
   titleForRequest?: (request: ResourceRecord) => string | undefined;
   buttons?: ReactNode;
+  /** Values the active list can carry into its existing creation form. */
+  createData?: ResourceRecord;
   /** First action for an unfiltered empty collection, e.g. open a prerequisite. */
   emptyAction?: ReactNode;
   /** Above the records, below the control panel (a quick-add line). */

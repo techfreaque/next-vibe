@@ -313,6 +313,7 @@ export function DefinitionWorkspace({
     endpoint,
     locale,
     canCreate && !slots.buttons,
+    slots.createData,
   );
   const actorScope = JSON.stringify([user.id, companyId, instanceId]);
   // Kanban columns that load themselves: which finished for the current
