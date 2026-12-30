@@ -57205,7 +57205,7 @@ const chunk5: EndpointMeta[] = [
           searchProvider: null,
           codingAgent: null,
           turnStepLimit: 50,
-          turnCreditLimit: 50,
+          turnCreditLimit: 0,
           dreamerEnabled: false,
           dreamerFavoriteId: null,
           dreamerSchedule: "0 2 * * *",
