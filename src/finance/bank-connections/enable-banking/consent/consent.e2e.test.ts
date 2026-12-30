@@ -371,10 +371,15 @@ describe("E2E: bank consent", () => {
           redirect: "manual",
         },
       );
-      expect(realRejection.status).toBe(303);
-      expect(realRejection.headers.get("location")).toContain(
-        "bankConsent=failed",
-      );
+      if (consentOrigin(baseUrl)) {
+        expect(realRejection.status).toBe(303);
+        expect(realRejection.headers.get("location")).toContain(
+          "bankConsent=failed",
+        );
+      } else {
+        expect(realRejection.status).toBe(400);
+        expect(realRejection.headers.get("location")).toBeNull();
+      }
       expect(consentOrigin("https://unbottled.ai.evil.test")).toBeUndefined();
       expect((await callback("corrupted")).headers.get("location")).toContain(
         "bankConsent=failed&bankConsentReason=attemptUnavailable",

@@ -4,11 +4,13 @@ import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import {
   formatDocDate,
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { scopedTranslation as unifiedTranslations } from "next-vibe/unified-ui/hooks/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -41,6 +43,24 @@ import { bankStatementLines } from "../db";
 import followup from "../followup/definition";
 import { BankFollowupRepository } from "../followup/repository";
 import { contactPartners } from "@/contacts/db";
+
+async function openSupplierDocument(fixtures: E2EFixtures, billId: string): Promise<void> {
+  const { t: billT } = billTranslations.scopedT(E2E_LOCALE);
+  const { t: unifiedT } = unifiedTranslations.scopedT(E2E_LOCALE);
+  const more = fixtures.page.getByRole("button", {
+    name: unifiedT("widgets.recordState.moreActions"),
+    exact: true,
+  });
+  await fixtures.gotoReady(
+    `/tools/payment-bill-get?arg.billId=${billId}`,
+    () => more.waitFor(),
+  );
+  await more.click();
+  await fixtures.page.getByRole("menuitem", {
+    name: billT("widget.linkBankDocument"),
+    exact: true,
+  }).click();
+}
 
 describe("Bank-origin bills and supplier evidence", () => {
   const e2e = useE2E("finance/bank-bill-evidence");
@@ -112,19 +132,8 @@ describe("Bank-origin bills and supplier evidence", () => {
       );
       expect(result.success).toBe(true);
       if (!result.success || !result.data.billId) return;
-      const { t: billT } = billTranslations.scopedT(E2E_LOCALE);
       const { t: financeT } = financeTranslations.scopedT(E2E_LOCALE);
-      const link = fixtures.page
-        .getByRole("button", {
-          name: String(billT("widget.linkBankDocument")),
-          exact: true,
-        })
-        .last();
-      await fixtures.gotoReady(
-        `/tools/payment-bill-get?arg.billId=${result.data.billId}`,
-        () => link.waitFor(),
-      );
-      await link.click();
+      await openSupplierDocument(fixtures, result.data.billId);
       const context = fixtures.page.getByText(supplier, { exact: true }).last();
       await context.waitFor();
       await fixtures.page
@@ -346,26 +355,8 @@ describe("Bank-origin bills and supplier evidence", () => {
         metadata: { originalSupplierInvoicePending: false },
       });
 
-      const { t: billT } = billTranslations.scopedT(E2E_LOCALE);
       const { t: financeT } = financeTranslations.scopedT(E2E_LOCALE);
-      await fixtures.gotoReady(
-        `/tools/payment-bill-get?arg.billId=${lateBillId}`,
-        () =>
-          fixtures.page
-            .getByRole("button", {
-              name: String(billT("widget.linkBankDocument")),
-              exact: true,
-            })
-            .last()
-            .waitFor(),
-      );
-      await fixtures.page
-        .getByRole("button", {
-          name: String(billT("widget.linkBankDocument")),
-          exact: true,
-        })
-        .last()
-        .click();
+      await openSupplierDocument(fixtures, lateBillId);
       await fixtures.page
         .getByText("Fixture hosting supplier", { exact: true })
         .last()
