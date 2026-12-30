@@ -2823,6 +2823,12 @@ describe("Scrappey proxy failures", () => {
       const toolCallId = `call-${crypto.randomUUID()}`;
       const apiKey = agentEnv.SCRAPPEY_API_KEY;
       agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+      const deadline = new DOMException("Fixture deadline", "TimeoutError");
+      const timeout = proxyAuth
+        ? undefined
+        : spyOn(AbortSignal, "timeout").mockImplementationOnce(() =>
+            AbortSignal.abort(deadline),
+          );
       const service = FetchUrlContentRepository.getFetchUrlService();
       const fetchUrl = service.fetchUrl.bind(service);
       let attempts = 0;
@@ -2839,9 +2845,7 @@ describe("Scrappey proxy failures", () => {
                 { status: 500 },
               );
             }
-            return Promise.reject(
-              new DOMException("Fixture deadline", "TimeoutError"),
-            );
+            return Promise.reject(deadline);
           }
           return Response.json({
             data: "success",
@@ -2919,6 +2923,7 @@ describe("Scrappey proxy failures", () => {
           }),
         );
       } finally {
+        timeout?.mockRestore();
         error.mockRestore();
         info.mockRestore();
         scrape.mockRestore();
