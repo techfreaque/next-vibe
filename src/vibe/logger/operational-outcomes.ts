@@ -32,6 +32,8 @@ export const OperationalOutcome = {
     "[browser] Page translator recursion overflow observed",
   TRANSLATED_HYDRATION_MISMATCH:
     "[browser] Hydration text mismatch on a browser-translated page",
+  EXTENSION_HYDRATION_MISMATCH:
+    "[browser] Hydration mismatch on a page an extension had changed",
   TRANSLATOR_SCRIPT_REJECTION:
     "[browser] Page translator script rejected a promise",
   RESIZE_OBSERVER_SETTLED:
@@ -695,6 +697,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INJECTED_SNIPPET_EXCEPTION,
   OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION,
   OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH,
+  OperationalOutcome.EXTENSION_HYDRATION_MISMATCH,
   OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,
   OperationalOutcome.RESIZE_OBSERVER_SETTLED,
   OperationalOutcome.NEXT_REDIRECT_FLIGHT_ERROR,

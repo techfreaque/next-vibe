@@ -300,8 +300,17 @@ export function foreignLinkMarkers(link: {
   };
 }
 
+/** A template name nobody filled in, e.g. `__PULLTAB_CSS_URL__`. */
+const UNFILLED_TEMPLATE_URL = /(?:^|\/)__[A-Z][A-Z0-9_]*__$/;
+
+/**
+ * A script or stylesheet our app never rendered that points elsewhere, or at
+ * its author's own unfilled template name, which the browser resolves against
+ * our page (prod asNNFzTnGzIjTYEP: an add-on's `div > link` in Firefox).
+ */
 export function isForeignCrossOriginScriptResource(details: {
   tag: string;
+  resource?: string | null;
   applicationBundle: boolean;
   foreignElement: boolean;
   resourceOrigin: string | null;
@@ -316,7 +325,9 @@ export function isForeignCrossOriginScriptResource(details: {
         details.resourceExtensionOrigin !== null)) ||
       (details.tag === "link" &&
         (details.resourceExtensionOrigin !== null ||
-          details.resourceScheme === "chrome:")))
+          details.resourceScheme === "chrome:")) ||
+      ((details.tag === "script" || details.tag === "link") &&
+        UNFILLED_TEMPLATE_URL.test(details.resource ?? "")))
   );
 }
 

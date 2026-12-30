@@ -198,6 +198,25 @@ describe("isForeignCrossOriginScriptResource", () => {
     ).toBe(true);
   });
 
+  it("counts a foreign stylesheet whose template name was never filled in", () => {
+    const pulltab = {
+      ...foreignAdblockScript,
+      tag: "link",
+      resourceOrigin: "same-origin",
+      resource: "/pt-BR/threads/incognito/__PULLTAB_CSS_URL__",
+    };
+    expect(isForeignCrossOriginScriptResource(pulltab)).toBe(true);
+    expect(
+      isForeignCrossOriginScriptResource({ ...pulltab, foreignElement: false }),
+    ).toBe(false);
+    expect(
+      isForeignCrossOriginScriptResource({
+        ...pulltab,
+        resource: "/pt-BR/threads/incognito/missing.css",
+      }),
+    ).toBe(false);
+  });
+
   it("keeps same-origin, React-rendered, application-bundle, and non-script failures at warning", () => {
     expect(
       isForeignCrossOriginScriptResource({

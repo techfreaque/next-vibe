@@ -654,6 +654,7 @@ export function handleResourceLoadError(
       event.isTrusted &&
       isForeignCrossOriginScriptResource({
         tag,
+        resource: details.resource,
         applicationBundle,
         foreignElement: details.foreignElement,
         resourceOrigin: details.resourceOrigin,

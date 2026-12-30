@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import {
   compareHydratedText,
   compareRejectedText,
+  foreignCustomElement,
   hasInPlaceChromeScriptTranslation,
   hasTranslatedScriptChanges,
   hostChain,
@@ -20,6 +21,31 @@ import {
 function page(body: string): Document {
   return new JSDOM(`<!doctype html><body>${body}</body>`).window.document;
 }
+
+describe("foreignCustomElement", () => {
+  const rejected = (body: string): Element[] => [...page(body).body.children];
+
+  it("names what an extension put into the page before React ran", () => {
+    expect(
+      foreignCustomElement(
+        rejected(
+          `<main><div><input data-sharkid="1"><shark-icon-container></shark-icon-container></div></main>`,
+        ),
+      ),
+    ).toBe("shark-icon-container");
+  });
+
+  it("leaves our own markup, Next's elements and SVG alone", () => {
+    expect(
+      foreignCustomElement(
+        rejected(
+          `<main data-x="a-b"><p>x</p><svg><font-face></font-face></svg></main><next-route-announcer></next-route-announcer>`,
+        ),
+      ),
+    ).toBeNull();
+    expect(foreignCustomElement([])).toBeNull();
+  });
+});
 
 describe("compareRejectedText", () => {
   const header = (brand: string): string =>

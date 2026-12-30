@@ -165,10 +165,12 @@ export function isClosedPopperResizeObserverDelivery(
 }
 
 /**
- * An open popper fills the room between its trigger and the edge of the
- * window. When the page scrolls under it, the trigger moves and the popper
- * grows or shrinks by exactly that distance: one resize per scroll step, no
- * loop. Everything else on the page has to be still.
+ * An open popper fills at most the room between its trigger and the edge of
+ * the window. When the page scrolls under it, the trigger moves and that room
+ * grows or shrinks with it: one resize per scroll step, no loop. A sample can
+ * catch the popper one scroll step late and its content can be shorter than
+ * the room, so the popper has to stay within its room, not change by the
+ * exact distance. Everything else on the page has to be still.
  */
 export function isPopperFollowingItsTrigger(
   evidence: ResizeObserverDeliveryEvidence,
@@ -190,33 +192,48 @@ export function isPopperFollowingItsTrigger(
   ) {
     return false;
   }
-  const moved = Math.abs(after.triggerTop - before.triggerTop);
-  const isSameDistance = (from: number, to: number): boolean =>
-    Math.abs(Math.abs(to - from) - moved) <= 1;
+  const triggerMoved = after.triggerTop - before.triggerTop;
+  const scrolled = after.scrollY - before.scrollY;
+  const roomBefore = Number.parseFloat(before.availableHeight ?? "");
+  const roomAfter = Number.parseFloat(after.availableHeight ?? "");
+  const roomGrowth =
+    before.side === "top"
+      ? triggerMoved
+      : before.side === "bottom"
+        ? -triggerMoved
+        : 0;
   return (
-    moved > 0 &&
-    isSameDistance(before.scrollY, after.scrollY) &&
-    isSameDistance(before.height, after.height) &&
-    isSameDistance(
-      Number.parseFloat(before.availableHeight ?? ""),
-      Number.parseFloat(after.availableHeight ?? ""),
-    )
+    roomGrowth !== 0 &&
+    Math.abs(triggerMoved + scrolled) <= 1 &&
+    Math.sign(roomAfter - roomBefore) === Math.sign(roomGrowth) &&
+    before.height <= roomBefore + 1 &&
+    after.height <= roomAfter + 1
   );
 }
 
 /**
  * The sample ended because the next loop notice arrived, and nothing moved
  * on any sampled surface meanwhile. The next notice has its own sample, so
- * this one carries no separate verdict.
+ * this one carries no separate verdict until the shared window is over: a
+ * notice that keeps coming after that is a loop.
  */
 export function isStableResizeObserverRepeat(
   evidence: ResizeObserverDeliveryEvidence,
 ): boolean {
-  if (evidence.observation !== "repeat" || !evidence.surfaceChanges) {
+  if (!isRepeatWithinEpisode(evidence) || !evidence.surfaceChanges) {
     return false;
   }
   const changes = Object.values(evidence.surfaceChanges);
   return changes.length > 0 && changes.every((change) => change === "stable");
+}
+
+function isRepeatWithinEpisode(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  return (
+    evidence.observation === "repeat" &&
+    (evidence.episodeElapsedMs ?? evidence.elapsedMs ?? 0) < DELIVERY_WINDOW_MS
+  );
 }
 
 /**
@@ -228,11 +245,7 @@ export function isStableResizeObserverRepeat(
 export function isResizingResizeObserverRepeat(
   evidence: ResizeObserverDeliveryEvidence,
 ): boolean {
-  if (evidence.observation !== "repeat" || !evidence.surfaceChanges) {
-    return false;
-  }
-  const episodeMs = evidence.episodeElapsedMs ?? evidence.elapsedMs ?? 0;
-  if (episodeMs >= DELIVERY_WINDOW_MS) {
+  if (!isRepeatWithinEpisode(evidence) || !evidence.surfaceChanges) {
     return false;
   }
   const changes = Object.values(evidence.surfaceChanges);
@@ -458,6 +471,10 @@ export function observeResizeObserverDelivery(
   const tooltipBefore = tooltipLayout();
   let animationFrames = 0;
   let animation: number;
+  // A notice late in the shared window leaves its own sample a few
+  // milliseconds (prod GvM8t30q6hTcTLLX: 4 ms, no frame, nothing moved).
+  // Two frames have to be measured before the deadline can decide.
+  let isDeadlineOver = false;
   const finish = (observation: ObservationEnd): void => {
     if (finishPending !== finish) {
       return;
@@ -570,10 +587,19 @@ export function observeResizeObserverDelivery(
         finish("two-frames");
         return;
       }
+      if (isDeadlineOver) {
+        finish("deadline");
+        return;
+      }
     }
     animation = requestAnimationFrame(sampleFrame);
   };
-  const deadline = setTimeout(() => finish("deadline"), remainingWindowMs);
+  const deadline = setTimeout(() => {
+    isDeadlineOver = true;
+    if (animationFrames >= 2) {
+      finish("deadline");
+    }
+  }, remainingWindowMs);
   const removePagehide = addWindowListener("pagehide", () =>
     finish("pagehide"),
   );

@@ -96,6 +96,7 @@ import {
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
 import {
+  foreignCustomElement,
   hasInPlaceChromeScriptTranslation,
   hasTranslatedScriptChanges,
   hydrationMismatchKind,
@@ -1790,6 +1791,21 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     const componentStack = mismatchKind
       ? recoverableComponentStack(error)
       : undefined;
+    const rejectedDom =
+      dom && isHydrationTextMismatch(error.message)
+        ? takeRejectedServerDom()
+        : [];
+    const foreignElement =
+      event.isTrusted && mismatchKind === "html"
+        ? foreignCustomElement(rejectedDom)
+        : null;
+    if (foreignElement !== null) {
+      logger.info(OperationalOutcome.EXTENSION_HYDRATION_MISMATCH, {
+        source: "window.onerror",
+        foreignElement,
+      });
+      return;
+    }
     const foreignPage = foreignPageEvidence(
       attributed,
       null,
@@ -1913,7 +1929,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const route = getCurrentPathname();
       const browserLanguage = getLanguage();
       const browserEnvironment = readHydrationClientEnvironment();
-      const rejectedDom = takeRejectedServerDom();
       void locateHydrationMismatch(
         getCurrentUrl(),
         (evidence, htmlLang, { rejectedText, ...receipt }) => {

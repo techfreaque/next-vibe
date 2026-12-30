@@ -555,6 +555,71 @@ describe("ResizeObserver delivery diagnostics", () => {
     ).toBe(false);
   });
 
+  it("knows a following popper that was measured one scroll step late", () => {
+    const layout = (
+      height: number,
+      triggerTop: number,
+      scrollY: number,
+      room = height,
+    ): NonNullable<Delivery["dialogPopper"]>["before"] => ({
+      width: 351,
+      height,
+      scrollHeight: height,
+      side: "top",
+      triggerTop,
+      scrollY,
+      availableHeight: `${room}px`,
+    });
+    const follows = (
+      before: ReturnType<typeof layout>,
+      after: ReturnType<typeof layout>,
+    ): boolean =>
+      isPopperFollowingItsTrigger({
+        observation: "deadline",
+        surfaceChanges: { document: "stable", popper: "resized" },
+        dialogPopper: { before, after, owner: "model-picker-trigger" },
+      });
+    // Prod RwgqVqaQLoilhTQB, KdgldnpZgsZayF-_ and OROen0n8ubu7uh-P.
+    expect(follows(layout(332, 350, 112), layout(370, 394, 68))).toBe(true);
+    expect(follows(layout(213, 231, 161), layout(176, 189, 203))).toBe(true);
+    expect(follows(layout(327, 345, 117), layout(174, 187, 275))).toBe(true);
+    // Moved against the scroll, larger than its room, or no scroll at all.
+    expect(follows(layout(332, 350, 112), layout(300, 394, 68))).toBe(false);
+    expect(follows(layout(332, 350, 112), layout(390, 394, 68, 370))).toBe(
+      false,
+    );
+    expect(follows(layout(332, 350, 112), layout(370, 350, 112))).toBe(false);
+  });
+
+  it("measures two frames for a notice that arrives at the end of the window", async () => {
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    await Bun.sleep(240);
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    await Bun.sleep(40);
+    expect(reports).toHaveLength(1);
+    renderFrame();
+    renderFrame();
+    expect(reports).toHaveLength(2);
+    expect(reports[1]).toMatchObject({ observation: "two-frames" });
+    expect(
+      reports[1] ? isSettledResizeObserverDelivery(reports[1]) : false,
+    ).toBe(true);
+    // A notice that keeps coming after the window is a loop.
+    expect(
+      isStableResizeObserverRepeat({
+        observation: "repeat",
+        elapsedMs: 8,
+        episodeElapsedMs: 260,
+        surfaceChanges: { document: "stable" },
+      }),
+    ).toBe(false);
+  });
+
   it("defers a resizing repeat inside the 250 ms episode window until the next notice settles", () => {
     const popper = dom.window.document.createElement("div");
     popper.setAttribute("data-radix-popper-content-wrapper", "");

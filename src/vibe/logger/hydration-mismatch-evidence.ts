@@ -492,6 +492,26 @@ export function takeRejectedServerDom(): Element[] {
   );
 }
 
+const XHTML = "http://www.w3.org/1999/xhtml";
+
+/**
+ * The first custom element in the DOM React rejected. Our server sends none,
+ * so an extension put it there before React ran, which alone is enough for the
+ * mismatch (prod jVLNRZ_OSZjqIpw2: `shark-icon-container` beside an input).
+ * Next adds its own `next…` elements to the body.
+ */
+export function foreignCustomElement(rejected: Element[]): string | null {
+  const found = rejected
+    .flatMap((root) => [root, ...root.querySelectorAll("*")])
+    .find(
+      ({ localName, namespaceURI }) =>
+        namespaceURI === XHTML &&
+        localName.includes("-") &&
+        !localName.startsWith("next"),
+    );
+  return found?.localName.slice(0, 60) ?? null;
+}
+
 /** `div>a>span` for the innermost host elements of a component stack. */
 export function hostChain(componentStack: string): string | null {
   const hosts = componentStack.split("\n").flatMap((line) => {
