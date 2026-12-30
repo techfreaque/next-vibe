@@ -5,6 +5,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 import { MAX_REQUEST_BODY_BYTES } from "./src/vibe/core/route/body-limit";
 import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
+import { restrictImageRouteTracing } from "./src/vibe/tooling/builder/repository/next-image-route-tracing";
 import { NEXT_DEV_DIR, NEXT_PROD_DIST_DIR } from "./src/vibe/working-paths";
 
 type WebpackExternalItem =
@@ -347,7 +348,7 @@ const nextConfig: NextConfig = {
 
   webpack(
     config: WebpackConfigShape,
-    { buildId, dev, isServer, nextRuntime },
+    { buildId, config: nextBuildConfig, dev, isServer, nextRuntime },
   ): WebpackConfigShape {
     if (!dev) {
       config.parallelism = 2;
@@ -380,6 +381,10 @@ const nextConfig: NextConfig = {
     }
 
     if (!dev && nextRuntime === "nodejs") {
+      if (process.env["VIBE_OMIT_IMAGE_ROUTE_TRACES"] === "1") {
+        restrictImageRouteTracing(config.plugins ?? [], nextBuildConfig);
+      }
+
       // Only the handler entry owns these lazy imports. Its runtime and layer
       // match the App Router server entries so their modules are shared.
       const entries = config.entry;
